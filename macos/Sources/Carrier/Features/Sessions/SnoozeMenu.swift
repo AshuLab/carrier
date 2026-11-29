@@ -51,13 +51,14 @@ struct SnoozeMenu: View {
     private var picker: some View {
         VStack(alignment: .leading, spacing: Tokens.Space.s8) {
             Text(Copy.snoozeMenuTitle()).font(.caption.weight(.semibold)).foregroundStyle(.secondary)
-            DatePicker("", selection: $date, in: Date()..., displayedComponents: .date)
+            DatePicker(Copy.snoozeDay(), selection: $date, in: Date()..., displayedComponents: .date)
                 .datePickerStyle(.graphical).labelsHidden()
             HStack {
-                DatePicker("", selection: $date, in: Date()..., displayedComponents: .hourAndMinute)
+                DatePicker(Copy.snoozeHour(), selection: $date, in: Date()..., displayedComponents: .hourAndMinute)
                     .datePickerStyle(.field).labelsHidden()
                 Spacer(minLength: 0)
-                Button(Copy.snoozeCustomConfirm()) { pick(date) }.keyboardShortcut(.defaultAction)
+                // today with an hour that has passed is not a time to come back at
+                Button(Copy.snoozeCustomConfirm()) { pick(date) }.keyboardShortcut(.defaultAction).disabled(date <= Date())
             }
         }
         .padding(Tokens.Space.s6)

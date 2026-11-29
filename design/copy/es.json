@@ -695,6 +695,8 @@
   "snoozeTomorrow": "Mañana",
   "snoozeNextWeek": "La próxima semana",
   "snoozeCustom": "Personalizado…",
+  "snoozeDay": "Día",
+  "snoozeHour": "Hora",
   "snoozeCustomConfirm": "Posponer",
   "snoozeToday": "Hoy {time}",
   "snoozeTomorrowAt": "Mañana {time}",

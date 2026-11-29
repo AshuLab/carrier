@@ -118,7 +118,6 @@ struct PanelView: View {
                 shell.selection = .newSession
             }, newTerminal: createNewTerminal, closeTerminal: closeStandaloneTerminal)
                 .environment(model.flights)
-                .environment(model.snoozes)
                 .onChange(of: shell.open) { SidebarStore().open = shell.open }
                 // leaving a session takes what it did as seen; opening one is seen at once, not at the next poll
                 .onChange(of: shell.selection) { old, _ in
@@ -280,6 +279,8 @@ struct PanelView: View {
         .frame(minWidth: 1100, minHeight: 600)
         .themed()
         .environment(model.actions)
+        // the Snooze of a row's context menu is also asked on the Sessions home, which is not under the sidebar
+        .environment(model.snoozes)
         .onChange(of: focus, initial: true) { model.epics.poller.show(focus) }
         .onChange(of: shell.archiveRequest) {
             guard let id = shell.archiveRequest?.sessionId else { return }

@@ -69,10 +69,10 @@ struct SessionRowView: View {
         Task { if let refusal = await actions.restore(row.id) { tell(refusal) } }
     }
 
-    /// Where it works: an icon and its words side by side, as views. Not as one `Text` with the icon inside (`Image(inline:)`): SwiftUI draws
-    /// that apart from the row, so while the rows moved (one archived, a state that changed) this line went on its own time, over the title.
     private func wake() { snoozes?.wake(row.id) }
 
+    /// Where it works: an icon and its words side by side, as views. Not as one `Text` with the icon inside (`Image(inline:)`): SwiftUI draws
+    /// that apart from the row, so while the rows moved (one archived, a state that changed) this line went on its own time, over the title.
     private func place(_ place: SessionPlace) -> some View {
         HStack(spacing: Tokens.Space.s3) {
             switch place {

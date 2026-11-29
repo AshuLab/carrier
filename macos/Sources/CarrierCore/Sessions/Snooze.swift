@@ -71,14 +71,15 @@ public func snoozeWhen(_ date: Date, now: Date, calendar: Calendar = .current, b
     }
 }
 
-/// Why a session cannot be snoozed now, nil when it can: the same sessions the Archive refuses, the ones that work, wait for an answer or
-/// have agent work running, so the button says it beforehand and is off. A background process does not block it: snoozing leaves it running.
+/// Why a session cannot be snoozed now, nil when it can: the same sessions the Archive refuses (`pendingWork`, the one rule), the ones that
+/// work, wait for an answer or have agent work running, so the button says it beforehand and is off. A background process does not block it:
+/// snoozing leaves it running.
 public func snoozeBlock(_ row: SessionRow, bundle: Bundle? = nil, locale: Locale = .current) -> String? {
-    switch row.state {
-    case .working: Copy.snoozeBlockWorking(bundle: bundle, locale: locale)
-    case .waiting: Copy.snoozeBlockWaiting(bundle: bundle, locale: locale)
-    case .idle, .done:
-        row.background.filter(\.agentWork).isEmpty ? nil : Copy.snoozeBlockBackground(count: row.background.filter(\.agentWork).count, bundle: bundle, locale: locale)
+    switch pendingWork(row) {
+    case .working?: Copy.snoozeBlockWorking(bundle: bundle, locale: locale)
+    case .waiting?: Copy.snoozeBlockWaiting(bundle: bundle, locale: locale)
+    case .background(let count)?: Copy.snoozeBlockBackground(count: count, bundle: bundle, locale: locale)
+    case nil: nil
     }
 }
 

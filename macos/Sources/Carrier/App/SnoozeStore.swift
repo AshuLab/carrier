@@ -13,7 +13,9 @@ import SwiftUI
 
     init() { entries = store.snoozed }
 
+    /// A time that is not in the future cannot hold (`activeSnoozes` would drop it at once and the row would never leave), so it is refused.
     func snooze(_ id: String, until date: Date) {
+        guard date > Date() else { return }
         entries[id] = date
         store.snoozed = entries
         changed()

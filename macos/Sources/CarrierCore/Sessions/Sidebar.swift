@@ -19,7 +19,8 @@ public func snoozedUntil(_ stored: String) -> [String: Date] {
     var snoozes: [String: Date] = [:]
     for part in stored.split(separator: ",") {
         let pair = part.split(separator: "=", maxSplits: 1)
-        guard pair.count == 2, let seconds = TimeInterval(pair[1]) else { continue }
+        // `inf` and `nan` read as numbers, and a number too big for an `Int` would trap when the snoozes are written back: a hand-edited value is skipped
+        guard pair.count == 2, let seconds = TimeInterval(pair[1]), seconds.isFinite, abs(seconds) < 1e12 else { continue }
         snoozes[String(pair[0])] = Date(timeIntervalSince1970: seconds)
     }
     return snoozes

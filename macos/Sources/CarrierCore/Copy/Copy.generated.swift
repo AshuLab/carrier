@@ -1629,6 +1629,14 @@ public enum Copy {
         String(localized: "snoozeCustom", bundle: bundle ?? carrierResources, locale: locale)
     }
 
+    public static func snoozeDay(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "snoozeDay", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func snoozeHour(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "snoozeHour", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
     public static func snoozeCustomConfirm(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "snoozeCustomConfirm", bundle: bundle ?? carrierResources, locale: locale)
     }

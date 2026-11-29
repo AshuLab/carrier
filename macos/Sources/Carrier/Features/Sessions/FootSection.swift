@@ -40,8 +40,9 @@ struct FootSection: View {
     private func openSearch() {
         // nothing to search while the section is empty
         guard held > 0 else { return }
-        // the Archive's page is the one that shows what is found
-        if archive { selection = .archive }
+        // the Archive's page is the one that shows what is found, and selecting it unfolds the Archive; the Snoozed is unfolded here, or the
+        // field would be asked for and not drawn
+        if archive { selection = .archive } else if open == false { toggle() }
         if query == nil { query = "" }
         searching = true
     }

@@ -83,6 +83,13 @@ private func row(
     #expect(snoozedUntil("nonsense,x=,=5,ok=100") == ["ok": Date(timeIntervalSince1970: 100)])
 }
 
+@Test func aHandEditedValueThatIsNotATimeIsSkippedAndNeverTrapsOnTheWriteBack() {
+    // `inf`, `nan` and a number too big for an Int read as numbers: writing them back would trap
+    let parsed = snoozedUntil("a=inf,b=nan,c=1e30,d=-inf,ok=100")
+    #expect(parsed == ["ok": Date(timeIntervalSince1970: 100)])
+    #expect(storedSnoozes(parsed) == "ok=100")
+}
+
 @Test func aSnoozeEndsAtItsTime() {
     let held = activeSnoozes(["a": now.addingTimeInterval(60), "b": now.addingTimeInterval(-1), "c": now], rows: [row("a"), row("b"), row("c")], now: now)
     #expect(Set(held.keys) == ["a"])
@@ -105,6 +112,21 @@ private func row(
     #expect(snoozeBlock(row("a"), bundle: english.bundle, locale: english.locale) == nil)
     #expect(snoozeBlock(row("a", state: .working), bundle: english.bundle, locale: english.locale) == "Stop the session to snooze it")
     #expect(snoozeBlock(row("a", state: .waiting), bundle: english.bundle, locale: english.locale) == "Answer or stop the session to snooze it")
+}
+
+@Test func aSessionWaitingOnASubagentCannotBeSnoozedButOneWithAProcessCan() {
+    let subagent = BackgroundTask(id: "t1", kind: "subagent", description: "d", agentWork: true)
+    let process = BackgroundTask(id: "t2", kind: "command", description: "pnpm dev", agentWork: false)
+    #expect(snoozeBlock(row("a", background: [subagent]), bundle: english.bundle, locale: english.locale) != nil)
+    #expect(snoozeBlock(row("a", background: [process]), bundle: english.bundle, locale: english.locale) == nil)
+}
+
+@Test func snoozingAndArchivingRefuseTheSameSessions() {
+    let subagent = BackgroundTask(id: "t1", kind: "subagent", description: "d", agentWork: true)
+    let rows = [row("idle"), row("working", state: .working), row("waiting", state: .waiting), row("sub", background: [subagent])]
+    for r in rows { #expect((snoozeBlock(r) == nil) == (archiveBlock(r) == nil), "\(r.id)") }
+    #expect(pendingWork(row("working", state: .working)) == .working)
+    #expect(pendingWork(row("sub", background: [subagent])) == .background(count: 1))
 }
 
 // MARK: the lists

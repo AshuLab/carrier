@@ -152,10 +152,26 @@ public struct SessionMenuItem: Equatable {
 /// background, so the buttons say it beforehand and are off, and the person knows to stop it first. A background process does not block it: the
 /// archive stops it (`processesStopped`).
 public func archiveBlock(_ row: SessionRow, bundle: Bundle? = nil, locale: Locale = .current) -> String? {
+    switch pendingWork(row) {
+    case .working?: Copy.archiveBlockWorking(bundle: bundle, locale: locale)
+    case .waiting?: Copy.archiveBlockWaiting(bundle: bundle, locale: locale)
+    case .background(let count)?: Copy.archiveBlockBackground(count: count, bundle: bundle, locale: locale)
+    case nil: nil
+    }
+}
+
+/// What a session is busy with, which keeps it out of the Archive and out of the Snoozed: the one rule both read, each with its own words.
+enum PendingWork: Equatable {
+    case working, waiting
+    /// Agent work (a subagent) it waits for after its turn ended.
+    case background(count: Int)
+}
+
+func pendingWork(_ row: SessionRow) -> PendingWork? {
     switch row.state {
-    case .working: Copy.archiveBlockWorking(bundle: bundle, locale: locale)
-    case .waiting: Copy.archiveBlockWaiting(bundle: bundle, locale: locale)
-    case .idle, .done: agentWorkCount(row) == 0 ? nil : Copy.archiveBlockBackground(count: agentWorkCount(row), bundle: bundle, locale: locale)
+    case .working: .working
+    case .waiting: .waiting
+    case .idle, .done: agentWorkCount(row) == 0 ? nil : .background(count: agentWorkCount(row))
     }
 }
 

@@ -25,12 +25,13 @@ Archiving (or deleting) the session that is on screen takes the window to a new 
 ## Snooze
 
 Snooze puts a session off until a time: the sidebar's list leaves it out and the Snoozed section has it until then, when it comes back to the list by itself.
-It is the clock button of the row's hover (between Pin and Archive) and the Snooze submenu of its context menu, and it opens the menu of `SnoozeMenu` (`Carrier/Features/Sessions/SnoozeMenu.swift`): This evening (6:00 PM, not offered once it is past six), In 1 hour, In 3 hours, Tomorrow (9:00 AM), Next week (Monday 9:00 AM), each with the hour at its right, and Custom…, which swaps the list for a date and an hour to pick (`snoozeOffers`, `snoozeDate`, `CarrierCore/Sessions/Snooze.swift`, `SnoozeTests`).
+It is the clock button of the row's hover (between Pin and Archive), which opens the menu of `SnoozeMenu` (`Carrier/Features/Sessions/SnoozeMenu.swift`): This evening (6:00 PM, not offered once it is past six), In 1 hour, In 3 hours, Tomorrow (9:00 AM), Next week (Monday 9:00 AM), each with the hour at its right, and Custom…, which swaps the list for a date and an hour to pick (`snoozeOffers`, `snoozeDate`, `CarrierCore/Sessions/Snooze.swift`, `SnoozeTests`).
+The row's context menu, in the sidebar and on the Sessions home, has a Snooze submenu with the same five options (Bring back, for a snoozed row), and no Custom…, which needs the popover.
 Only a session with nothing pending can be snoozed, as only one can be archived: while it works, waits for an answer or has a subagent running, the clock button and the menu's options are off with the reason as their tooltip ("Stop the session to snooze it"; `snoozeBlock`).
 A background process does not block it, and snoozing leaves it running.
 A snoozed session that starts to work or to wait (it was opened from the Snoozed section and answered, say) is back in the list at once, and so is one that is archived (`activeSnoozes`): a session that needs the person is never put off.
 Snoozes are kept on this Mac, in the preference `sidebar.snoozed` (`SnoozeStore`; `id=seconds` pairs, as the pins are ids), and not by the host: they survive a relaunch, and `PanelModel` sets `SessionRow.snoozedUntil` from them each time it reads the lists and wakes the first one when its time comes (`scheduleWake`).
-A snoozed row leaves the sidebar's list, the counts (the badge of Sessions, the sessions that wait) and the groups; on the Sessions home it stays, dimmed and tagged "Snoozed", with when it comes back where the age would be.
+A snoozed row leaves the sidebar's list, the counts (the badge of Sessions, the sessions that wait), the groups and the status menu's list; on the Sessions home it stays, dimmed and tagged "Snoozed", with when it comes back where the age would be.
 
 The Snoozed section is the Archive's section for the other list (`FootSection`, one view for both, `kind`): it is in the sidebar's foot above the Archive, only while a session is snoozed, with the same row (the clock icon, the count, the magnifier on hover), the same list under it (grouped by the day they come back, Today, Tomorrow and Later, soonest first; no sort, as there is nothing to choose) and the same way to unfold: pressing the row.
 Only one of the two is unfolded at a time (`OpenSection.snoozed`).
@@ -98,7 +99,7 @@ A session that works or waits for an answer cannot be archived (the host refuses
 If the host refuses anyway, the row comes back and an alert says why.
 A row that leaves the sidebar's list (archived, filtered out) and a group title that goes with its last row use `.reveal`: they give their height back while they fade (the row also slides 14 pt to the right), so the rows under them close the gap without passing over them; a row that comes in grows the same way.
 With Reduce Motion it is a plain fade.
-Put to sleep, a future Snooze or any other way a row leaves takes this same transition, since it is on the row and not on the action.
+Put to sleep, a snooze or any other way a row leaves takes this same transition, since it is on the row and not on the action.
 
 A row of the Sessions home says what the sidebar's row does (`SessionHomeRow`): the icon with its violet ring while the session writes and its cyan one while it waits for something it started, what takes the time's place at the right (`SessionTimeLabel`, shared with the sidebar: "Needs you", the stopwatch, "Done" or the age), and, on the line of where it works, the branch in monospace, its turns and model, its pull request's chip and the lines it changed.
 Under the title it says what the agent last wrote, or, while it waits for what it started, what for ("Waiting on pnpm build and 2 more", `waitingOnText`).

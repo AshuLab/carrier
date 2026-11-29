@@ -13,13 +13,13 @@ private func row(_ id: String, state: SessionState = .idle, archived: Bool = fal
 private func titles(_ sections: [[SessionMenuItem]]) -> [[String]] { sections.map { $0.map(\.title) } }
 
 @Test func anIdleSessionMenuHasPinRenameOpenCopyArchiveAndDelete() {
-    #expect(titles(sessionMenu(row("a"), bundle: english.bundle, locale: english.locale)) == [["Pin", "Send to sleep"], ["Rename…"], ["Open in Terminal", "Copy"], ["Archive", "Delete…"]])
+    #expect(titles(sessionMenu(row("a"), bundle: english.bundle, locale: english.locale)) == [["Pin", "Snooze", "Send to sleep"], ["Rename…"], ["Open in Terminal", "Copy"], ["Archive", "Delete…"]])
 }
 
 @Test func theWindowsListsAddMarkAsUnreadNewSessionOnTheBranchAndProjectSettings() {
     let context = SessionMenuContext(marksUnread: true, startsSessions: true, projectKnown: true)
     #expect(titles(sessionMenu(row("a", branch: "fix/x"), context: context, bundle: english.bundle, locale: english.locale)) == [
-        ["Pin", "Mark as unread", "Send to sleep"], ["Rename…"], ["New session on fix/x", "Project settings…", "Open in Terminal", "Copy"], ["Archive", "Delete…"]])
+        ["Pin", "Snooze", "Mark as unread", "Send to sleep"], ["Rename…"], ["New session on fix/x", "Project settings…", "Open in Terminal", "Copy"], ["Archive", "Delete…"]])
     let items = sessionMenu(row("a", branch: "fix/x"), context: context, bundle: english.bundle, locale: english.locale).flatMap { $0 }
     #expect(items.first { $0.title == "Mark as unread" }?.action == .markUnread)
     #expect(items.first { $0.title == "New session on fix/x" }?.action == .newSession(base: "/Users/dev/web", branch: "fix/x"))
@@ -72,7 +72,7 @@ private func titles(_ sections: [[SessionMenuItem]]) -> [[String]] { sections.ma
 }
 
 @Test func aWorkingSessionCanBeStoppedAndAPinnedOneUnpinned() {
-    #expect(titles(sessionMenu(row("a", state: .working), pinned: true, bundle: english.bundle, locale: english.locale)).first == ["Stop", "Unpin"])
+    #expect(titles(sessionMenu(row("a", state: .working), pinned: true, bundle: english.bundle, locale: english.locale)).first == ["Stop", "Unpin", "Snooze"])
 }
 
 @Test func theCopySubmenuHasTheBranchOnlyForAWorktree() {

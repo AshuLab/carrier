@@ -18,6 +18,7 @@ private struct SessionContextMenu: ViewModifier {
     let filterWorkspace: ((String) -> Void)?
     let inWindow: Bool
     @Environment(SessionActions.self) private var actions
+    @Environment(SnoozeStore.self) private var snoozes: SnoozeStore?
     @AppStorage(Preference.sidebarPinned) private var pinnedStored
 
     func body(content: Content) -> some View {
@@ -75,6 +76,8 @@ private struct SessionContextMenu: ViewModifier {
         case .filterWorkspace(let name): filterWorkspace?(name)
         case .archive: refuse { await archiveAsking(row, actions) }
         case .restore: refuse { await actions.restore(row.id) }
+        case .snooze(let date): snoozes?.snooze(row.id, until: date)
+        case .unsnooze: snoozes?.wake(row.id)
         case .delete: deleteArchived(row, actions)
         case .markUnread: WindowController.shared.setUnread(row.id, true)
         case .markRead: WindowController.shared.setUnread(row.id, false)

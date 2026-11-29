@@ -42,6 +42,9 @@ import CarrierCore
         var rows = sessions
         var seen = self.seen()
         _ = seen.apply(to: &rows, viewing: nil)
+        // a snoozed session is not listed here either, as it is not in the sidebar
+        let snoozed = activeSnoozes(SidebarStore().snoozed, rows: rows, now: Date())
+        for index in rows.indices { rows[index].snoozedUntil = snoozed[rows[index].id] }
         let waiting = rows.filter { $0.state == .waiting && $0.archived == false }.count
         let (shown, more) = menuSessions(rows)
         var items = [NSMenuItem.sectionHeader(title: Copy.statusSessionsHeader(waiting: waiting, bundle: bundle, locale: locale))]

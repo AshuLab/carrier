@@ -153,6 +153,9 @@ public struct SessionRow: Equatable {
     public var state: SessionState
     public var updatedAt: Date
     public var archived: Bool
+    /// When the person asked for it back: while it is in the future the lists leave the session out and the Snoozed section has it. The app
+    /// sets it (`SnoozeStore`), the host does not know.
+    public var snoozedUntil: Date?
     /// The branch of a session in a worktree, nil for one in a plain folder.
     public var branch: String?
     /// For a worktree, the branch it was cut from.
@@ -189,6 +192,9 @@ public struct SessionRow: Equatable {
     /// Where the lists place it while it works: the time its turn began, held still (`WorkingOrder`), and nil otherwise, when its last activity does.
     public var orderedAt: Date?
 
+    /// Whether the lists show it as a session of the list: not archived and not put off for later.
+    public var listed: Bool { archived == false && snoozedUntil == nil }
+
     /// What the lists order and bucket the session by.
     public var sortedAt: Date { orderedAt ?? updatedAt }
 
@@ -215,7 +221,7 @@ public struct SessionRow: Equatable {
     }
 
     public init(
-        id: String, title: String, workspace: String, agent: String, state: SessionState, updatedAt: Date, archived: Bool = false, branch: String? = nil, branchFrom: String? = nil,
+        id: String, title: String, workspace: String, agent: String, state: SessionState, updatedAt: Date, archived: Bool = false, snoozedUntil: Date? = nil, branch: String? = nil, branchFrom: String? = nil,
         folder: String = "", base: String? = nil, providers: [String] = [], titled: Bool = true, kept: Bool = false, deleteAt: Date? = nil,
         lastMessage: String? = nil, turns: Int = 0, model: String? = nil, reportsActivity: Bool = false, asleep: Bool = false, unread: Bool = false,
         diff: SessionDiff? = nil, pullRequest: SessionPullRequest? = nil, background: [BackgroundTask] = [], orderedAt: Date? = nil
@@ -227,6 +233,7 @@ public struct SessionRow: Equatable {
         self.state = state
         self.updatedAt = updatedAt
         self.archived = archived
+        self.snoozedUntil = snoozedUntil
         self.branch = branch
         self.branchFrom = branchFrom
         self.folder = folder
@@ -285,14 +292,14 @@ public struct Sessions: Equatable {
         self.rows = rows
     }
 
-    /// How many sessions are open, every one that is not archived: the badge on the Sessions row.
-    public var open: Int { rows.filter { $0.archived == false }.count }
+    /// How many sessions are open, every one that is not archived or snoozed: the badge on the Sessions row.
+    public var open: Int { rows.filter(\.listed).count }
 
     /// The accessible name of that badge: "1 open session", "5 open sessions".
     public func openLabel(bundle: Bundle? = nil, locale: Locale = .current) -> String { Copy.sessionOpenLabel(count: open, bundle: bundle, locale: locale) }
 
-    /// How many listed sessions wait for the person: archived ones are not counted.
-    public var waiting: Int { rows.filter { $0.state == .waiting && $0.archived == false }.count }
+    /// How many listed sessions wait for the person: archived and snoozed ones are not counted.
+    public var waiting: Int { rows.filter { $0.state == .waiting && $0.listed }.count }
 }
 
 /// How the Sessions list is ordered.
@@ -300,14 +307,14 @@ public enum SessionSort: String, CaseIterable { case workspace, age, status }
 
 /// The sessions in the order `by` gives. By workspace: one group per workspace ordered by name ignoring case. By age: Today,
 /// Yesterday, Last 7 days and Older, counted from the start of today in `calendar`. By state: Needs attention, Working, Active and
-/// Done. Empty groups are left out, the rows of a group are newest first and no archived row is listed, searching included. A
+/// Done. Empty groups are left out, the rows of a group are newest first and no archived or snoozed row is listed, searching included. A
 /// non-empty `query` keeps the groups of that order, filtered to the rows whose title, workspace or agent contain it ignoring case.
 /// The `pinned` rows leave their groups for a "Pinned" one first.
 public func sessionGroups(
     _ rows: [SessionRow], by sort: SessionSort = .workspace, query: String = "", pinned: Set<String> = [], now: Date = Date(), calendar: Calendar = .current,
     bundle: Bundle? = nil, locale: Locale = .current
 ) -> [SessionGroup] {
-    let active = matching(rows.filter { $0.archived == false }, query)
+    let active = matching(rows.filter(\.listed), query)
     let pins = newestFirst(Copy.sessionGroupPinned(bundle: bundle, locale: locale), active.filter { pinned.contains($0.id) })
     let listed = active.filter { pinned.contains($0.id) == false }
     return (pins.map { [$0] } ?? []) + ordered(listed, by: sort, now: now, calendar: calendar, bundle: bundle, locale: locale)
@@ -361,3 +368,26 @@ private func ageGroups(_ rows: [SessionRow], now: Date, calendar: Calendar, bund
 
 /// How many of the sessions are archived, for the Archive row of the sidebar.
 public func archivedCount(_ rows: [SessionRow]) -> Int { rows.filter(\.archived).count }
+
+/// The sessions put off for later, soonest back first, in the groups of the day they come back (Today, Tomorrow, Later); empty groups left
+/// out. A snoozed session that is archived is in the Archive and not here. A non-empty `query` filters as the Archive's does.
+public func snoozedGroups(
+    _ rows: [SessionRow], query: String = "", now: Date = Date(), calendar: Calendar = .current, bundle: Bundle? = nil, locale: Locale = .current
+) -> [SessionGroup] {
+    let snoozed = matching(rows.filter { $0.archived == false && $0.snoozedUntil != nil }, query).sorted { ($0.snoozedUntil ?? .distantFuture) < ($1.snoozedUntil ?? .distantFuture) }
+    let today = calendar.startOfDay(for: now)
+    let tomorrow = calendar.date(byAdding: .day, value: 1, to: today) ?? today
+    let later = calendar.date(byAdding: .day, value: 2, to: today) ?? tomorrow
+    let buckets: [(String, (Date) -> Bool)] = [
+        (Copy.sessionGroupToday(bundle: bundle, locale: locale), { $0 < tomorrow }),
+        (Copy.snoozedGroupTomorrow(bundle: bundle, locale: locale), { $0 >= tomorrow && $0 < later }),
+        (Copy.snoozedGroupLater(bundle: bundle, locale: locale), { $0 >= later }),
+    ]
+    return buckets.compactMap { title, contains in
+        let rows = snoozed.filter { contains($0.snoozedUntil ?? .distantFuture) }
+        return rows.isEmpty ? nil : SessionGroup(title: title, rows: rows)
+    }
+}
+
+/// How many of the sessions are snoozed, for the Snoozed row of the sidebar.
+public func snoozedCount(_ rows: [SessionRow]) -> Int { rows.filter { $0.archived == false && $0.snoozedUntil != nil }.count }

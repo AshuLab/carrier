@@ -18,10 +18,15 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 - The Archive is only in the sidebar while something is archived, and pressing its row opens and folds its list: the chevron is gone.
 - An archived session shrinks to its icon where it was and flies to the Archive, whose row takes the hit as it lands, and the rows under it close the gap once it has left.
+- A session's background processes are a button in the window header, beside Subagents, with a list of them under it (name, how long it has run, Stop and Stop all), instead of a card over the message box.
+- The header's terminal button is a square with a prompt, so it is not taken for the Processes button.
+- The sidebar's foot is two icon buttons, Settings at the left and Usage at the right, instead of two rows with words; their names show as tooltips.
 
 ### Fixed
 
 - The line under a session's title (the folder or the branch) no longer drifts over the title while the rows move, when a session is archived or changes group.
+- Leaving a session no longer loses what you left in its box: the dropped files and pasted texts stay as chips and cards, and a message held while the agent was answering is still held when you come back.
+- New session keeps what you wrote (the text, pasted texts and dropped files) until you send it, instead of starting blank every time it opens.
 
 ## [0.21.0] - 2026-11-27
 

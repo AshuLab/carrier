@@ -27,6 +27,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - The sidebar's foot is two icon buttons, Settings at the left and Usage at the right, instead of two rows with words; their names show as tooltips.
 - The Archive is only in the sidebar while something is archived, and pressing its row opens and folds its list: the chevron is gone.
 - An archived session shrinks to its icon where it was and flies to the Archive, whose row takes the hit as it lands, and the rows under it close the gap once it has left.
+- The Subagents button and the subagent chips show a robot instead of two people.
+- In the Subagents list each row says what the subagent did as an icon and a count per kind of call (reads, searches, edits, shell commands) in place of "N steps", and only a subagent that is running, failed or stopped says a word after its title.
+  Each launch has a line with its age and count in place of the time bar, which said little, and the list is 600 pt wide, up from 520, so the counts fit beside a title.
 
 ### Fixed
 

@@ -200,7 +200,7 @@ public enum KindChip: Equatable {
         case .edit: .pencil
         case .shell: .terminal
         case .mcp: .plug
-        case .subagents, .subagent: .users
+        case .subagents, .subagent: .robot
         }
     }
 }

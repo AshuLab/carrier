@@ -397,16 +397,16 @@ private func group(_ events: [ChatEvent]) -> ToolGroup {
         endedAt: 2000
     )
     let fourMinsLater = 2000 + 4 * 60_000
-    #expect(spanishLaunch.barLabel(now: fourMinsLater, bundle: es.bundle, locale: es.locale) == "terminaron hace 4 min · 4 subagentes")
-    #expect(spanishLaunch.barSpoken(now: fourMinsLater, bundle: es.bundle, locale: es.locale) == "terminaron hace 4 minutos, 4 subagentes")
-    #expect(spanishLaunch.barLabel(now: 10_000, bundle: es.bundle, locale: es.locale) == "terminaron ahora mismo · 4 subagentes")
-    #expect(spanishLaunch.barLabel(now: 2000 + 2 * 3_600_000, bundle: es.bundle, locale: es.locale) == "terminaron hace 2 h · 4 subagentes")
-    #expect(spanishLaunch.barSpoken(now: 2000 + 2 * 3_600_000, bundle: es.bundle, locale: es.locale) == "terminaron hace 2 horas, 4 subagentes")
-    #expect(spanishLaunch.barLabel(now: 2000 + 2 * 86_400_000, bundle: es.bundle, locale: es.locale) == "terminaron hace 2 d · 4 subagentes")
-    #expect(spanishLaunch.barSpoken(now: 2000 + 2 * 86_400_000, bundle: es.bundle, locale: es.locale) == "terminaron hace 2 días, 4 subagentes")
+    #expect(spanishLaunch.headerLabel(now: fourMinsLater, bundle: es.bundle, locale: es.locale) == "terminaron hace 4 min · 4 subagentes")
+    #expect(spanishLaunch.headerSpoken(now: fourMinsLater, bundle: es.bundle, locale: es.locale) == "terminaron hace 4 minutos, 4 subagentes")
+    #expect(spanishLaunch.headerLabel(now: 10_000, bundle: es.bundle, locale: es.locale) == "terminaron ahora mismo · 4 subagentes")
+    #expect(spanishLaunch.headerLabel(now: 2000 + 2 * 3_600_000, bundle: es.bundle, locale: es.locale) == "terminaron hace 2 h · 4 subagentes")
+    #expect(spanishLaunch.headerSpoken(now: 2000 + 2 * 3_600_000, bundle: es.bundle, locale: es.locale) == "terminaron hace 2 horas, 4 subagentes")
+    #expect(spanishLaunch.headerLabel(now: 2000 + 2 * 86_400_000, bundle: es.bundle, locale: es.locale) == "terminaron hace 2 d · 4 subagentes")
+    #expect(spanishLaunch.headerSpoken(now: 2000 + 2 * 86_400_000, bundle: es.bundle, locale: es.locale) == "terminaron hace 2 días, 4 subagentes")
     let spanishSingle = SubagentLaunch(id: "l2", items: [spanishLaunch.items[0]], startedAt: 1000, endedAt: 2000)
-    #expect(spanishSingle.barLabel(now: fourMinsLater, bundle: es.bundle, locale: es.locale) == "terminó hace 4 min · 1 subagente")
-    #expect(spanishSingle.barSpoken(now: fourMinsLater, bundle: es.bundle, locale: es.locale) == "terminó hace 4 minutos, 1 subagente")
+    #expect(spanishSingle.headerLabel(now: fourMinsLater, bundle: es.bundle, locale: es.locale) == "terminó hace 4 min · 1 subagente")
+    #expect(spanishSingle.headerSpoken(now: fourMinsLater, bundle: es.bundle, locale: es.locale) == "terminó hace 4 minutos, 1 subagente")
     let spanishRunning = SubagentLaunch(
         id: "l3",
         items: [
@@ -416,8 +416,8 @@ private func group(_ events: [ChatEvent]) -> ToolGroup {
         startedAt: 1000,
         endedAt: nil
     )
-    #expect(spanishRunning.barLabel(now: fourMinsLater, bundle: es.bundle, locale: es.locale) == "en marcha · 2 subagentes")
-    #expect(spanishRunning.barSpoken(now: fourMinsLater, bundle: es.bundle, locale: es.locale) == "en marcha, 2 subagentes")
+    #expect(spanishRunning.headerLabel(now: fourMinsLater, bundle: es.bundle, locale: es.locale) == "en marcha · 2 subagentes")
+    #expect(spanishRunning.headerSpoken(now: fourMinsLater, bundle: es.bundle, locale: es.locale) == "en marcha, 2 subagentes")
     let spanishRow = subagentsList(in: [
         event(1, "tool_start", callId: "a1", tool: "Agent"),
         ChatEvent(id: 2, at: 1000, kind: "task", text: "Buscar", callId: "a1", taskId: "t1", state: "started", agentType: "Explore"),

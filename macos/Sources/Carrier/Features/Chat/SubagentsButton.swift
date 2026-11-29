@@ -2,7 +2,7 @@ import CarrierCore
 import CarrierUI
 import SwiftUI
 
-/// The round glass button in a session's header that counts its subagents: two figures and a count, with a turning arc while any launch runs,
+/// The round glass button in a session's header that counts its subagents: a robot and a count, with a turning arc while any launch runs,
 /// and a small red dot when nothing runs and at least one failed.
 struct SubagentsButton: View {
     let state: SubagentsButtonState
@@ -32,7 +32,7 @@ struct SubagentsButton: View {
     private func button(count: Int, running: Bool, failed: Bool) -> some View {
         Button(action: action) {
             HStack(spacing: Tokens.Space.s5) {
-                Glyph(.users, size: 12)
+                Glyph(.robot, size: 12)
                 Text("\(count)").scaledFont(12, weight: .medium).monospacedDigit()
                 if failed {
                     // the failure is a shape when the person asked for states by shape, as in the list's rows

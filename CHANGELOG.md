@@ -6,6 +6,23 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Added
+
+- Snooze: the clock button on a session's row, and Snooze in its menu, put the session off until this evening, in 1 hour, in 3 hours, tomorrow at 9:00, next Monday at 9:00 or a day and an hour you pick.
+  The session leaves the list, waits in a new Snoozed section at the foot of the sidebar and comes back by itself at its time, or at once with Bring back.
+  A session that is working or waiting for you cannot be snoozed, and one that starts to work or to wait while it is snoozed comes back.
+  Snoozes are kept on this Mac.
+- A session in the Archive has Restore when the pointer is on its row, which puts it back in the list.
+
+### Changed
+
+- The Archive is only in the sidebar while something is archived, and pressing its row opens and folds its list: the chevron is gone.
+- An archived session shrinks to its icon where it was and flies to the Archive, whose row takes the hit as it lands, and the rows under it close the gap once it has left.
+
+### Fixed
+
+- The line under a session's title (the folder or the branch) no longer drifts over the title while the rows move, when a session is archived or changes group.
+
 ## [0.21.0] - 2026-11-27
 
 Roles and Identities in Settings with extra reviewers you name, a Subagents button in the window header, eleven more themes, Send to sleep, and sessions that stop counting background processes as work.

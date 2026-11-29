@@ -13,6 +13,23 @@ public func pinnedIds(_ stored: String) -> Set<String> { Set(stored.split(separa
 /// The string to store for these ids.
 public func storedPins(_ ids: Set<String>) -> String { ids.sorted().joined(separator: ",") }
 
+/// The sessions put to sleep until a time, in the stored `Preference.sidebarSnoozed`: `id=seconds` (since 1970) joined by commas. A part that
+/// is not that is left out.
+public func snoozedUntil(_ stored: String) -> [String: Date] {
+    var snoozes: [String: Date] = [:]
+    for part in stored.split(separator: ",") {
+        let pair = part.split(separator: "=", maxSplits: 1)
+        guard pair.count == 2, let seconds = TimeInterval(pair[1]) else { continue }
+        snoozes[String(pair[0])] = Date(timeIntervalSince1970: seconds)
+    }
+    return snoozes
+}
+
+/// The string to store for these snoozes, sorted so the same ones are always the same string.
+public func storedSnoozes(_ snoozes: [String: Date]) -> String {
+    snoozes.sorted { $0.key < $1.key }.map { "\($0.key)=\(Int($0.value.timeIntervalSince1970))" }.joined(separator: ",")
+}
+
 /// The grouping, the Sessions and Archive sorts and the unfolded section, kept in user defaults so they survive a relaunch.
 public struct SidebarStore {
     /// How narrow and how wide the sidebar can be dragged, in points, and the width it opens at until the person moves it.
@@ -36,6 +53,11 @@ public struct SidebarStore {
     public var pinned: Set<String> {
         get { pinnedIds(preferences.value(Preference.sidebarPinned)) }
         nonmutating set { preferences.store(storedPins(newValue), for: Preference.sidebarPinned) }
+    }
+
+    public var snoozed: [String: Date] {
+        get { snoozedUntil(preferences.value(Preference.sidebarSnoozed)) }
+        nonmutating set { preferences.store(storedSnoozes(newValue), for: Preference.sidebarSnoozed) }
     }
 
     public var archiveSort: ArchiveSort {

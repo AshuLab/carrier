@@ -1,0 +1,36 @@
+import CarrierCore
+import Observation
+import SwiftUI
+
+/// The sessions put off for later, with when each comes back, kept in user defaults (`SidebarStore.snoozed`) so they survive a relaunch. They
+/// are on this Mac only, as the pins are: the host does not know of them. `PanelModel` reads `entries` into the rows (`snoozedUntil`) and
+/// wakes the ones whose time came.
+@MainActor @Observable final class SnoozeStore {
+    private(set) var entries: [String: Date]
+    @ObservationIgnored private let store = SidebarStore()
+    /// Said when a snooze is made or undone, for the lists to be drawn again.
+    @ObservationIgnored var changed: () -> Void = {}
+
+    init() { entries = store.snoozed }
+
+    func snooze(_ id: String, until date: Date) {
+        entries[id] = date
+        store.snoozed = entries
+        changed()
+    }
+
+    /// Brings a session back now.
+    func wake(_ id: String) {
+        guard entries[id] != nil else { return }
+        entries[id] = nil
+        store.snoozed = entries
+        changed()
+    }
+
+    /// Keeps what still holds (`activeSnoozes`); the lists have been drawn from it already, so nothing is told.
+    func settle(_ active: [String: Date]) {
+        guard active != entries else { return }
+        entries = active
+        store.snoozed = active
+    }
+}

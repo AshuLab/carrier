@@ -21,7 +21,7 @@ public enum Selection: Hashable {
 }
 
 /// Which of the Sessions, Terminal, Carrier and Archive sections is unfolded; the others are folded.
-public enum OpenSection: String { case sessions, terminal, carrier, archive }
+public enum OpenSection: String { case sessions, terminal, carrier, archive, snoozed }
 
 /// The modifier keys a shortcut can carry.
 public struct ShortcutModifiers: OptionSet {
@@ -161,6 +161,12 @@ public struct ArchiveRequest: Equatable {
     public func chooseArchived(_ id: String) {
         selection = .session(id: id)
         open = .archive
+    }
+
+    /// The same from the Snoozed list: the session opens and the Snoozed section stays open.
+    public func chooseSnoozed(_ id: String) {
+        selection = .session(id: id)
+        open = .snoozed
     }
 
     /// Opens a subagent from the header's Subagents list, replacing any open subagent at the conversation's level; choosing the one already

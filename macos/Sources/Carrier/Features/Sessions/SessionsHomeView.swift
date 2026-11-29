@@ -243,7 +243,7 @@ private struct SessionHomeRow: View {
                     if pinned { Glyph(.pinFilled, size: 10, label: Copy.sessionPinned()).foregroundStyle(.secondary) }
                     Text(row.title).scaledFont(13, weight: .medium).lineLimit(1).truncationMode(.tail)
                     if showsWorkspace { RowTag(text: row.workspace) }
-                    if row.archived { RowTag(text: Copy.sessionArchivedTag()) }
+                    if row.archived { RowTag(text: Copy.sessionArchivedTag()) } else if row.snoozedUntil != nil { RowTag(text: Copy.sessionSnoozedTag()) }
                 }
                 status
                 meta
@@ -258,7 +258,7 @@ private struct SessionHomeRow: View {
         // Pin and Archive take the place of the age and the providers, centred on the row's right edge
         .overlay(alignment: .trailing) { actionButtons.opacity(active ? 1 : 0).allowsHitTesting(active) }
         .animation(.easeInOut(duration: 0.15), value: active)
-        .opacity(row.archived ? 0.55 : 1)
+        .opacity(row.archived || row.snoozedUntil != nil ? 0.55 : 1)
         .padding(.horizontal, Tokens.Space.s10).padding(.vertical, Tokens.Space.s8)
         .background(RoundedRectangle(cornerRadius: Tokens.Radius.card).fill(active ? Color.primary.opacity(0.07) : .clear))
         .contentShape(Rectangle())
@@ -294,7 +294,11 @@ private struct SessionHomeRow: View {
         HStack(spacing: Tokens.Space.s6) {
             Group {
                 if let branch = row.branch {
-                    Text("\(Image(inline: .gitBranch)) \(Text(branch).font(textScale.font(11, design: .monospaced)))").lineLimit(1).truncationMode(.middle)
+                    // an icon and a text side by side, not an icon inside the text: that one is drawn apart from the row (`SessionRowView.place`)
+                    HStack(spacing: Tokens.Space.s3) {
+                        Glyph(.gitBranch, size: 11)
+                        Text(branch).font(textScale.font(11, design: .monospaced)).lineLimit(1).truncationMode(.middle)
+                    }
                 } else {
                     Label(Copy.sessionBaseFolder(), icon: .folder).labelStyle(.titleAndIcon).lineLimit(1)
                 }

@@ -30,6 +30,8 @@ struct SessionsRows: View {
     /// What the pointer is over, by group: the header and each row of it. A group's + shows while the pointer is anywhere in the group; a set
     /// and not a flag, because leaving one row and entering the next arrive in either order.
     @State private var hovering: [String: Set<String>] = [:]
+    /// Where each row is, for the one that is archived to fly from there (`SessionFlights`).
+    @Environment(SessionFlights.self) private var flights: SessionFlights?
 
     private func track(_ group: String, _ id: String) -> (Bool) -> Void {
         { inside in
@@ -123,10 +125,21 @@ struct SessionsRows: View {
                             title: group.title, over: hovering[group.title]?.isEmpty == false, hover: track(group.title, "header"),
                             add: sort == .workspace && group.title != Copy.sessionGroupPinned() ? group.rows.first.map { row in { newSessionIn(row.base) } } : nil
                         )
+                        .transition(reduceMotion ? .opacity : .reveal)
                     case .row(let row, let group):
                         SessionRowView(row: row, showsWorkspace: sort != .workspace, hoverActions: true, roomy: true)
                             .selectableSidebarRow(selected: selection == .session(id: row.id)) { selection = .session(id: row.id) }
                             .onHover(perform: track(group, row.id))
+                            .onGeometryChange(for: CGRect.self, of: { $0.frame(in: .named(SidebarSpace.name)) }) {
+                                flights?.frames[row.id] = SessionFlights.Placed(frame: $0, showsWorkspace: sort != .workspace)
+                            }
+                            .onDisappear { flights?.frames[row.id] = nil }
+                            // while its copy shrinks over it the row is not drawn
+                            .opacity(flights?.flying.contains { $0.id == row.id } == true ? 0 : 1)
+                            // a row that leaves (archived, put to sleep, filtered out) is gone at once and gives its height back, so the ones
+                            // under it close the gap without passing over it; an archived one is held in the list while its copy shrinks, and
+                            // then drawn flying to the Archive (`FlightsLayer`)
+                            .transition(reduceMotion ? .opacity : .asymmetric(insertion: .reveal, removal: .collapse.combined(with: .opacity.animation(.easeOut(duration: 0.08)))))
                     }
                 }
             }

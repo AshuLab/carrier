@@ -21,6 +21,8 @@ struct SidebarView: View {
     let searchRequest: SearchRequest?
     /// Choosing a session from the Archive list.
     let chooseArchived: (String) -> Void
+    /// Choosing a session from the Snoozed list.
+    let chooseSnoozed: (String) -> Void
     /// Settings is a sheet over the window, not a page: the row opens it and is never the selected one.
     let openSettings: () -> Void
     /// The + of a workspace's header: a new session in that folder.
@@ -52,7 +54,7 @@ struct SidebarView: View {
 
     private var openSlot: Slot? {
         switch open {
-        case .sessions, .archive: .sessions
+        case .sessions, .archive, .snoozed: .sessions
         case .terminal: .terminal
         case .carrier: .carrier
         case nil: nil
@@ -76,8 +78,8 @@ struct SidebarView: View {
             SessionsRows(
                 sessions: sessions, sort: $sessionSort, selection: $selection, selected: selection == .sessions,
                 select: { selection = .sessions },
-                // Archive is a panel under the list, not a replacement for it: the sessions stay unfolded while it is open
-                open: Binding(get: { open == .sessions || open == .archive }, set: { open = $0 ? .sessions : nil }), pinHeader: pinned,
+                // Archive and Snoozed are panels under the list, not a replacement for it: the sessions stay unfolded while one is open
+                open: Binding(get: { open == .sessions || open == .archive || open == .snoozed }, set: { open = $0 ? .sessions : nil }), pinHeader: pinned,
                 searchRequest: searchRequest, newSession: { selection = .newSession }, newSessionIn: newSessionIn
             )
         case .terminal:
@@ -150,6 +152,9 @@ struct SidebarView: View {
 
     var body: some View {
         let epicCount = sidebarEpicCount
+        // the Archive and the Snoozed are only there once something is in them
+        let hasArchive = archivedCount(sessions.rows) > 0
+        let hasSnoozed = snoozedCount(sessions.rows) > 0
         VStack(spacing: Tokens.Space.none) {
             VStack(alignment: .leading, spacing: SidebarMetrics.rowGap) {
                 SidebarSectionRow(title: Copy.sidebarHome(), icon: .home, selected: selection == .home, action: { selection = .home }).help(Copy.sidebarHomeHelp())
@@ -167,12 +172,25 @@ struct SidebarView: View {
                 .onScrollGeometryChange(for: Bool.self, of: { $0.contentOffset.y > 1 }, action: { _, moved in scrolled = moved })
                 .environment(\.sidebarScrolled, scrolled)
                 .frame(maxHeight: .infinity)
-                // Archive is the foot of Sessions' panel, only there while Sessions (or Archive itself) is the open section: archived sessions are noise otherwise
-                if openSlot == .sessions {
-                    ArchiveSection(
-                        sessions: sessions, selection: $selection, open: open == .archive, toggle: { open = open == .archive ? .sessions : .archive },
-                        choose: chooseArchived, searchRequest: searchRequest
-                    )
+                // Snoozed and Archive are the foot of Sessions' panel, only there while Sessions (or one of them) is the open section: archived and
+                // snoozed sessions are noise otherwise. Each is only there with a session in it; only one is unfolded at a time.
+                if openSlot == .sessions && (hasSnoozed || hasArchive) {
+                    VStack(spacing: Tokens.Space.s2) {
+                        if hasSnoozed {
+                            FootSection(
+                                kind: .snoozed, sessions: sessions, selection: $selection, open: open == .snoozed,
+                                toggle: { open = open == .snoozed ? .sessions : .snoozed }, choose: chooseSnoozed, searchRequest: searchRequest
+                            )
+                            .transition(reduceMotion ? .opacity : .reveal)
+                        }
+                        if hasArchive {
+                            FootSection(
+                                kind: .archive, sessions: sessions, selection: $selection, open: open == .archive,
+                                toggle: { open = open == .archive ? .sessions : .archive }, choose: chooseArchived, searchRequest: searchRequest
+                            )
+                            .transition(reduceMotion ? .opacity : .reveal)
+                        }
+                    }
                     .padding(.horizontal, SidebarMetrics.edge).padding(.vertical, Tokens.Space.s8)
                 }
             } else {
@@ -190,8 +208,16 @@ struct SidebarView: View {
             .padding(.horizontal, SidebarMetrics.edge).padding(.vertical, Tokens.Space.s8)
         }
         .frame(maxHeight: .infinity, alignment: .top)
+        .coordinateSpace(.named(SidebarSpace.name))
+        // the rows that archiving sends to the Archive fly over everything else
+        .overlay { FlightsLayer() }
         // the open section's list slides open and shut, and the rows move between the top, the list and the foot with it
         .animation(.smooth(duration: 0.25), value: open)
+        .animation(reduceMotion ? nil : .smooth(duration: SessionFlights.sectionEntry), value: hasArchive)
+        .animation(reduceMotion ? nil : .smooth(duration: SessionFlights.sectionEntry), value: hasSnoozed)
+        // with nothing left in a section it goes, and it comes back folded
+        .onChange(of: hasArchive) { if hasArchive == false && open == .archive { open = .sessions } }
+        .onChange(of: hasSnoozed) { if hasSnoozed == false && open == .snoozed { open = .sessions } }
         .onChange(of: searching) { if searching { searchFocused = true } else { query = "" } }
         .onChange(of: searchRequest) {
             if searchRequest?.section == .carrier && epicCount > 0 && open == .carrier {

@@ -8,6 +8,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Fixed
 
+- Dictation › Statistics: the day labels under the Words per day chart are centered under their bars instead of sitting to the left of them.
 - Leaving a session no longer loses what you left in its box: the dropped files and pasted texts stay as chips and cards, and a message held while the agent was answering is still held when you come back.
 - New session keeps what you wrote (the text, pasted texts and dropped files) until you send it, instead of starting blank every time it opens.
 

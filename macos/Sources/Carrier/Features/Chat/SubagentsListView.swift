@@ -15,7 +15,7 @@ struct SubagentsListPopover: View {
     @State private var contentHeight: CGFloat = 0
     @Environment(\.windowSize) private var windowSize
 
-    static let width: CGFloat = 520
+    static let width: CGFloat = 600
     static let maxHeight: CGFloat = 400
 
     /// Maximum popover height that fits inside `windowHeight` without overflowing the window.
@@ -131,6 +131,8 @@ struct SubagentsListRow: View {
 }
 
 /// The shared 30 pt subagent line: lead mark, type chip, title, current step (or Failed or Stopped; a finished one says nothing), its calls by kind, timer, and optional chevron.
+/// Where the row has no room for the calls by kind beside the whole title it says "N steps" instead, and so does a subagent whose own calls
+/// are not in the events (only the provider's count is).
 private struct SubagentLine<Lead: View>: View {
     let subagent: Subagent
     var clock: Date?
@@ -138,15 +140,20 @@ private struct SubagentLine<Lead: View>: View {
     var dimmed = false
     @ViewBuilder let lead: () -> Lead
 
+    /// The least the step of a running subagent keeps while its calls are drawn by kind, about "Using WebFetch" cut.
+    private let stepRoom: CGFloat = 90
+
     var body: some View {
         HStack(spacing: Tokens.Space.s10) {
             lead().frame(width: 16, height: 16)
             KindChipView(chip: .subagent(type: subagent.type))
-            Text(subagent.name).scaledFont(12.5, weight: .semibold).foregroundStyle(.primary).lineLimit(1).truncationMode(.tail)
-                .layoutPriority(1)
-            Text(subagent.status == .completed ? "" : subagent.words()).scaledFont(12).foregroundStyle(.tertiary).lineLimit(1).truncationMode(.tail)
-                .frame(maxWidth: .infinity, alignment: .leading)
-            SubagentCallCounts(subagent: subagent)
+            // the calls by kind take their width only when the whole title and the room for the step stay beside them
+            ViewThatFits(in: .horizontal) {
+                if subagent.calls.total > 0 {
+                    middle(byKind: true)
+                }
+                middle(byKind: false)
+            }
             timer
             if showsChevron { CardChevron(open: false, width: 9) }
         }
@@ -156,6 +163,20 @@ private struct SubagentLine<Lead: View>: View {
         .frame(height: 30)
         .accessibilityElement(children: .combine)
         .accessibilityLabel(subagent.spoken())
+    }
+
+    private func middle(byKind: Bool) -> some View {
+        HStack(spacing: Tokens.Space.s10) {
+            Text(subagent.name).scaledFont(12.5, weight: .semibold).foregroundStyle(.primary).lineLimit(1).truncationMode(.tail)
+                .layoutPriority(1)
+            Text(subagent.status == .completed ? "" : subagent.words()).scaledFont(12).foregroundStyle(.tertiary).lineLimit(1).truncationMode(.tail)
+                .frame(minWidth: 0, idealWidth: subagent.status == .running && byKind ? stepRoom : nil, maxWidth: .infinity, alignment: .leading)
+            if byKind {
+                SubagentCallCounts(subagent: subagent)
+            } else {
+                Text(Copy.chatSubagentSteps(count: subagent.steps)).scaledFont(12).foregroundStyle(.tertiary).lineLimit(1).fixedSize()
+            }
+        }
     }
 
     /// Ticking while it runs, its own duration once it ended.
@@ -174,26 +195,21 @@ private struct SubagentLine<Lead: View>: View {
     }
 }
 
-/// What a subagent did, as an icon and a count per kind of call (read, search, edit, shell, other), the icons of the tool group's rows.
-/// A subagent whose own calls are not in the events (only the provider's count is) says "N steps" instead.
+/// What a subagent did, as an icon and a count per kind of call (read, search, edit, shell, other).
 private struct SubagentCallCounts: View {
     let subagent: Subagent
 
     var body: some View {
-        if subagent.calls.total == 0 {
-            Text(Copy.chatSubagentSteps(count: subagent.steps)).scaledFont(12).foregroundStyle(.tertiary).lineLimit(1).fixedSize()
-        } else {
-            HStack(spacing: Tokens.Space.s8) {
-                ForEach(subagent.calls.kinds, id: \.kind) { part in
-                    HStack(spacing: Tokens.Space.s2) {
-                        Glyph(part.kind.icon, size: 11).foregroundStyle(tint(part.kind))
-                        Text("\(part.count)").scaledFont(12).foregroundStyle(.secondary)
-                    }
+        HStack(spacing: Tokens.Space.s8) {
+            ForEach(subagent.calls.kinds, id: \.kind) { part in
+                HStack(spacing: Tokens.Space.s2) {
+                    Glyph(part.kind.icon, size: 11).foregroundStyle(tint(part.kind))
+                    Text("\(part.count)").scaledFont(12).foregroundStyle(.secondary)
                 }
             }
-            .lineLimit(1)
-            .fixedSize()
         }
+        .lineLimit(1)
+        .fixedSize()
     }
 
     private func tint(_ kind: SubagentCallKind) -> Color {

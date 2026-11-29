@@ -35,13 +35,14 @@ public enum SubagentCallKind: CaseIterable, Equatable {
         }
     }
 
+    /// The icon of the kind of call, as `ToolKind` says it; an MCP call and a tool of no kind both draw the generic tool.
     public var icon: AppIcon {
         switch self {
-        case .read: .fileText
-        case .search: .search
-        case .edit: .pencil
-        case .shell: .terminal
-        case .other: .tool
+        case .read: ToolKind.read.icon
+        case .search: ToolKind.search.icon
+        case .edit: ToolKind.edit.icon
+        case .shell: ToolKind.shell.icon
+        case .other: ToolKind.other.icon
         }
     }
 }
@@ -150,9 +151,9 @@ public struct Subagent: Equatable, Identifiable {
         }
     }
 
-    /// What VoiceOver reads aloud for this subagent: its type, title, step or how it ended, and step count.
+    /// What VoiceOver reads aloud for this subagent: its type, title, step or how it ended, and step count (the sum of the counts its row shows while its own calls are known).
     public func spoken(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        let count = Copy.chatSubagentSteps(count: steps, bundle: bundle, locale: locale)
+        let count = Copy.chatSubagentSteps(count: calls.total > 0 ? calls.total : steps, bundle: bundle, locale: locale)
         return Copy.chatSubagentSpoken(type: type, name: name, words: words(bundle: bundle, locale: locale), steps: count, bundle: bundle, locale: locale)
     }
 

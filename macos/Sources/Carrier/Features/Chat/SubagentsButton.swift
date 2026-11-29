@@ -2,7 +2,7 @@ import CarrierCore
 import CarrierUI
 import SwiftUI
 
-/// The round glass button in a session's header that counts its subagents: two figures and a count, with a turning arc while any launch runs,
+/// The round glass button in a session's header that counts its subagents: a robot and a count, with a turning arc while any launch runs,
 /// and a small red dot when nothing runs and at least one failed.
 struct SubagentsButton: View {
     let state: SubagentsButtonState

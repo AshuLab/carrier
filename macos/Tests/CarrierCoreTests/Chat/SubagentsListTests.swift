@@ -360,3 +360,17 @@ private func task(
     #expect(subagent.calls.total == 0)
     #expect(subagent.steps == 12)
 }
+
+@Test func whatVoiceOverReadsIsTheCountTheRowShows() throws {
+    let en = (bundle: english.bundle, locale: english.locale)
+    func list(_ reported: Int, withOwnCall: Bool) throws -> Subagent {
+        var events = [ChatEvent(id: 1, at: 0, kind: "user", text: "go"), agentStart(2, 10, "a1"), task(3, 11, "a1", "started", text: "Old run")]
+        if withOwnCall { events.append(ChatEvent(id: 4, at: 12, kind: "tool_start", callId: "c1", tool: "Read", arg: "a.swift", parentCallId: "a1")) }
+        events.append(ChatEvent(id: 5, at: 90, kind: "task", callId: "a1", taskId: "t-a1", state: "completed", tools: reported, ms: 79))
+        return try #require(subagentsList(in: events).allSubagents.first)
+    }
+    // the row draws the one call it knows by kind, so it is read as one step although the provider counted twelve
+    #expect(try list(12, withOwnCall: true).spoken(bundle: en.bundle, locale: en.locale) == "Explore subagent, Old run, Finished, 1 step")
+    // with none of its own calls the row says the provider's count, and so does VoiceOver
+    #expect(try list(12, withOwnCall: false).spoken(bundle: en.bundle, locale: en.locale) == "Explore subagent, Old run, Finished, 12 steps")
+}

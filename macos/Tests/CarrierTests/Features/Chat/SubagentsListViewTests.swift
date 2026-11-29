@@ -99,7 +99,7 @@ func subagentsListRowKeepsOneHeightInEveryStateAndWidth(width: CGFloat) throws {
         windowSize: CGSize(width: 1100, height: 340)
     ).height
 
-    // A single running launch alone shows no bar above it; a finished launch shows its bar above its rows
+    // A single running launch alone shows no line above it; a finished launch shows its line above its rows
     #expect(hRunningAlone < hFinishedAlone)
     #expect(hFinishedAlone < h3)
     #expect(h3 < h20)
@@ -108,7 +108,7 @@ func subagentsListRowKeepsOneHeightInEveryStateAndWidth(width: CGFloat) throws {
     #expect(hShortWindow < 340 * 2)
 }
 
-@MainActor @Test func launchTimeBarDrawsOpenVsFinishedAndUpdatesWithClock() throws {
+@MainActor @Test func launchHeaderDrawsRunningVsFinishedAndUpdatesWithClock() throws {
     let runningLaunch = SubagentLaunch(
         id: "l-run",
         items: [SubagentItem(subagent: subagent(nil, id: "r1", title: "Live", step: "a.swift"))],
@@ -125,9 +125,9 @@ func subagentsListRowKeepsOneHeightInEveryStateAndWidth(width: CGFloat) throws {
     let t2 = Date(timeIntervalSince1970: 360) // 5 minutes after finishedLaunch ended
 
     for dark in [false, true] {
-        let runningShot = try render(LaunchTimeBar(launch: runningLaunch, sessionStart: 0, clock: t1), width: SubagentsListPopover.width, dark: dark)
-        let finishedAt4m = try render(LaunchTimeBar(launch: finishedLaunch, sessionStart: 0, clock: t1), width: SubagentsListPopover.width, dark: dark)
-        let finishedAt5m = try render(LaunchTimeBar(launch: finishedLaunch, sessionStart: 0, clock: t2), width: SubagentsListPopover.width, dark: dark)
+        let runningShot = try render(LaunchHeader(launch: runningLaunch, clock: t1), width: SubagentsListPopover.width, dark: dark)
+        let finishedAt4m = try render(LaunchHeader(launch: finishedLaunch, clock: t1), width: SubagentsListPopover.width, dark: dark)
+        let finishedAt5m = try render(LaunchHeader(launch: finishedLaunch, clock: t2), width: SubagentsListPopover.width, dark: dark)
         #expect(runningShot.bytes != finishedAt4m.bytes)
         #expect(finishedAt4m.bytes != finishedAt5m.bytes)
     }

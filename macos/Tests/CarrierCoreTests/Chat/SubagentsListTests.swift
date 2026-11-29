@@ -255,23 +255,22 @@ private func task(
     ]
 
     let list = subagentsList(in: emptyLaunch + finishedOlder + finishedNewer + running)
-    #expect(list.sessionStartedAt == 0)
     // running first, then finished most-recent-first
     #expect(list.launches.map { $0.items[0].id } == ["c1", "b1", "a1"])
     #expect(list.launches.map(\.isRunning) == [true, false, false])
-    #expect(list.launches.allSatisfy { list.showsBar(for: $0) })
+    #expect(list.launches.allSatisfy { list.showsHeader(for: $0) })
 
-    // A lone running launch shows no bar; a lone finished launch (stored session) shows its bar
+    // A lone running launch shows no line above its rows; a lone finished launch (stored session) shows its line
     let loneRunning = subagentsList(in: running)
     #expect(loneRunning.launches.count == 1)
-    #expect(loneRunning.showsBar(for: loneRunning.launches[0]) == false)
+    #expect(loneRunning.showsHeader(for: loneRunning.launches[0]) == false)
 
     let loneFinished = subagentsList(in: finishedOlder)
     #expect(loneFinished.launches.count == 1)
-    #expect(loneFinished.showsBar(for: loneFinished.launches[0]) == true)
+    #expect(loneFinished.showsHeader(for: loneFinished.launches[0]) == true)
 }
 
-@Test func launchTimelineSpanAndLabelsAndSpokenFollowTheSessionTimelineAndClock() {
+@Test func launchHeaderLabelAndSpokenFollowTheClock() {
     let en = (bundle: english.bundle, locale: english.locale)
     let events = [
         ChatEvent(id: 1, at: 0, kind: "user", text: "start"),
@@ -292,26 +291,22 @@ private func task(
     let runningLaunch = list.launches[0]
     let finishedLaunch = list.launches[1]
 
-    let runningSpan = runningLaunch.timelineSpan(sessionStart: list.sessionStartedAt, now: now)
-    #expect(runningSpan == LaunchTimelineSpan(start: 0.75, end: 1.0, isOpen: true))
-    #expect(runningLaunch.barLabel(now: now, bundle: en.bundle, locale: en.locale) == "running · 1 subagent")
-    #expect(runningLaunch.barSpoken(now: now, bundle: en.bundle, locale: en.locale) == "running, 1 subagent")
+    #expect(runningLaunch.headerLabel(now: now, bundle: en.bundle, locale: en.locale) == "running · 1 subagent")
+    #expect(runningLaunch.headerSpoken(now: now, bundle: en.bundle, locale: en.locale) == "running, 1 subagent")
 
-    let finishedSpan = finishedLaunch.timelineSpan(sessionStart: list.sessionStartedAt, now: now)
-    #expect(finishedSpan == LaunchTimelineSpan(start: 0.15, end: 0.4, isOpen: false))
-    #expect(finishedLaunch.barLabel(now: now, bundle: en.bundle, locale: en.locale) == "finished 4 min ago · 4 subagents")
-    #expect(finishedLaunch.barSpoken(now: now, bundle: en.bundle, locale: en.locale) == "finished 4 minutes ago, 4 subagents")
+    #expect(finishedLaunch.headerLabel(now: now, bundle: en.bundle, locale: en.locale) == "finished 4 min ago · 4 subagents")
+    #expect(finishedLaunch.headerSpoken(now: now, bundle: en.bundle, locale: en.locale) == "finished 4 minutes ago, 4 subagents")
 
     // Advancing one minute updates the label
-    #expect(finishedLaunch.barLabel(now: now + 60_000, bundle: en.bundle, locale: en.locale) == "finished 5 min ago · 4 subagents")
-    #expect(finishedLaunch.barSpoken(now: now + 60_000, bundle: en.bundle, locale: en.locale) == "finished 5 minutes ago, 4 subagents")
+    #expect(finishedLaunch.headerLabel(now: now + 60_000, bundle: en.bundle, locale: en.locale) == "finished 5 min ago · 4 subagents")
+    #expect(finishedLaunch.headerSpoken(now: now + 60_000, bundle: en.bundle, locale: en.locale) == "finished 5 minutes ago, 4 subagents")
     // Under a minute, hours and days
-    #expect(finishedLaunch.barLabel(now: 180_000, bundle: en.bundle, locale: en.locale) == "finished just now · 4 subagents")
-    #expect(finishedLaunch.barSpoken(now: 180_000, bundle: en.bundle, locale: en.locale) == "finished just now, 4 subagents")
-    #expect(finishedLaunch.barLabel(now: 160_000 + 2 * 3_600_000, bundle: en.bundle, locale: en.locale) == "finished 2 h ago · 4 subagents")
-    #expect(finishedLaunch.barSpoken(now: 160_000 + 2 * 3_600_000, bundle: en.bundle, locale: en.locale) == "finished 2 hours ago, 4 subagents")
-    #expect(finishedLaunch.barLabel(now: 160_000 + 2 * 86_400_000, bundle: en.bundle, locale: en.locale) == "finished 2 d ago · 4 subagents")
-    #expect(finishedLaunch.barSpoken(now: 160_000 + 2 * 86_400_000, bundle: en.bundle, locale: en.locale) == "finished 2 days ago, 4 subagents")
+    #expect(finishedLaunch.headerLabel(now: 180_000, bundle: en.bundle, locale: en.locale) == "finished just now · 4 subagents")
+    #expect(finishedLaunch.headerSpoken(now: 180_000, bundle: en.bundle, locale: en.locale) == "finished just now, 4 subagents")
+    #expect(finishedLaunch.headerLabel(now: 160_000 + 2 * 3_600_000, bundle: en.bundle, locale: en.locale) == "finished 2 h ago · 4 subagents")
+    #expect(finishedLaunch.headerSpoken(now: 160_000 + 2 * 3_600_000, bundle: en.bundle, locale: en.locale) == "finished 2 hours ago, 4 subagents")
+    #expect(finishedLaunch.headerLabel(now: 160_000 + 2 * 86_400_000, bundle: en.bundle, locale: en.locale) == "finished 2 d ago · 4 subagents")
+    #expect(finishedLaunch.headerSpoken(now: 160_000 + 2 * 86_400_000, bundle: en.bundle, locale: en.locale) == "finished 2 days ago, 4 subagents")
 }
 
 @Test func displayRowsKeepFinishedLauncherAboveRunningChildAndComputeGuideRails() {
@@ -333,4 +328,35 @@ private func task(
     #expect(launch.displayRows.map(\.id) == ["p1", "c1", "g1", "c2"])
     #expect(launch.displayRows.map(\.depth) == [0, 1, 2, 1])
     #expect(launch.displayRows.map(\.guides) == [[], [true], [true, false], [false]])
+}
+
+@Test func aSubagentCountsItsOwnCallsByKindInTheOrderOfTheRow() throws {
+    func call(_ id: Int, _ tool: String) -> ChatEvent {
+        ChatEvent(id: id, at: id * 10, kind: "tool_start", callId: "c\(id)", tool: tool, arg: "x", parentCallId: "a1")
+    }
+    let events = [
+        ChatEvent(id: 1, at: 0, kind: "user", text: "go"),
+        agentStart(2, 10, "a1"), task(3, 11, "a1", "started", text: "Map auth"),
+        call(4, "Bash"), call(5, "Read"), call(6, "Read"), call(7, "Grep"), call(8, "Write"),
+        call(9, "mcp__linear__create_issue"), call(10, "WebFetch"),
+        ChatEvent(id: 11, at: 120, kind: "reasoning", text: "thinking", parentCallId: "a1"),
+    ]
+    let subagent = try #require(subagentsList(in: events).allSubagents.first)
+    // a thought is not a call; an MCP call and a tool of no kind are both "other"; the order is the row's, not the order they came in
+    #expect(subagent.calls.kinds.map(\.kind) == [.read, .search, .edit, .shell, .other])
+    #expect(subagent.calls.kinds.map(\.count) == [2, 1, 1, 1, 2])
+    #expect(subagent.calls.total == 7)
+    #expect(subagent.steps == 7)
+}
+
+@Test func aSubagentWithOnlyTheProvidersCountHasNoKindsAndKeepsItsSteps() throws {
+    let events = [
+        ChatEvent(id: 1, at: 0, kind: "user", text: "go"),
+        agentStart(2, 10, "a1"), task(3, 11, "a1", "started", text: "Old run"),
+        ChatEvent(id: 4, at: 90, kind: "task", callId: "a1", taskId: "t-a1", state: "completed", tools: 12, ms: 79),
+    ]
+    let subagent = try #require(subagentsList(in: events).allSubagents.first)
+    #expect(subagent.calls.kinds.isEmpty)
+    #expect(subagent.calls.total == 0)
+    #expect(subagent.steps == 12)
 }

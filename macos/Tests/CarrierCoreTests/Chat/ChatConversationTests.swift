@@ -1686,9 +1686,9 @@ private func answered(_ json: String) throws -> ChatEvent { try JSONDecoder().de
         (.edit, "Edit", .files, .pencil),
         (.shell, "Shell", .shell, .terminal),
         (.mcp(server: "linear"), "linear", .mcp, .plug),
-        (.subagents(1), "1 subagent", .subagents, .users),
-        (.subagents(3), "3 subagents", .subagents, .users),
-        (.subagent(type: "Explore"), "Explore", .subagents, .users),
+        (.subagents(1), "1 subagent", .subagents, .robot),
+        (.subagents(3), "3 subagents", .subagents, .robot),
+        (.subagent(type: "Explore"), "Explore", .subagents, .robot),
         (.needsYou, "Needs you", .attention, nil),
     ]
     for (chip, label, tint, icon) in cases {

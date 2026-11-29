@@ -21,6 +21,45 @@ public enum SubagentStep: Equatable {
     }
 }
 
+/// The kinds of call a subagent's row counts: a call to an MCP server or to any tool of no kind of its own is `other`.
+public enum SubagentCallKind: CaseIterable, Equatable {
+    case read, search, edit, shell, other
+
+    init(_ kind: ToolKind) {
+        switch kind {
+        case .read: self = .read
+        case .search: self = .search
+        case .edit: self = .edit
+        case .shell: self = .shell
+        case .other, .mcp: self = .other
+        }
+    }
+
+    public var icon: AppIcon {
+        switch self {
+        case .read: .fileText
+        case .search: .search
+        case .edit: .pencil
+        case .shell: .terminal
+        case .other: .tool
+        }
+    }
+}
+
+/// How many calls a subagent made, by kind, from the calls made inside it.
+public struct SubagentCalls: Equatable {
+    private var counts: [SubagentCallKind: Int] = [:]
+
+    public var total: Int { counts.values.reduce(0, +) }
+
+    /// The kinds it made at least one call of, in the order of `SubagentCallKind.allCases`, with how many.
+    public var kinds: [(kind: SubagentCallKind, count: Int)] {
+        SubagentCallKind.allCases.compactMap { kind in counts[kind].map { (kind, $0) } }
+    }
+
+    mutating func add(_ kind: ToolKind) { counts[SubagentCallKind(kind), default: 0] += 1 }
+}
+
 /// One subagent the main agent launched, built from the `task` events that share its launching call's id and the events made inside it
 /// (`parentCallId` is that call). It is counted on the run line that launched it and listed in the Subagents list; the launching `Agent` call is not a call of the run.
 public struct Subagent: Equatable, Identifiable {
@@ -35,8 +74,10 @@ public struct Subagent: Equatable, Identifiable {
     public internal(set) var status = SubagentStatus.running
     /// What it is doing now, nil until it does anything: its last event, or the last tool of its latest `progress` while it has no event of its own.
     public internal(set) var step: SubagentStep?
+    /// The calls its own events show, by kind.
+    public internal(set) var calls = SubagentCalls()
     /// How many calls it made: the larger of what its own events show and what the provider reported.
-    public var steps: Int { max(ownCalls, reported) }
+    public var steps: Int { max(calls.total, reported) }
     /// Milliseconds since the epoch.
     public let startedAt: Int
     public internal(set) var endedAt: Int?
@@ -44,7 +85,6 @@ public struct Subagent: Equatable, Identifiable {
     private var reportedMs: Int?
     /// What the subagent returned (or why it failed), from its end notification; nil when none was sent or when it was stopped.
     public internal(set) var report: String?
-    private var ownCalls = 0
     private var reported = 0
 
     init(task event: ChatEvent, bundle: Bundle? = nil, locale: Locale = .current) {
@@ -64,7 +104,7 @@ public struct Subagent: Equatable, Identifiable {
         if let tools = event.tools { reported = max(reported, tools) }
         switch event.state {
         case "progress":
-            if ownCalls == 0, let tool = event.lastTool { step = .using(tool) }
+            if calls.total == 0, let tool = event.lastTool { step = .using(tool) }
         case "completed", "failed", "stopped":
             status = event.state == "completed" ? .completed : event.state == "failed" ? .failed : .stopped
             endedAt = event.at
@@ -88,8 +128,9 @@ public struct Subagent: Equatable, Identifiable {
     mutating func apply(inside event: ChatEvent) {
         switch event.kind {
         case "tool_start":
-            ownCalls += 1
-            step = .call(ToolCall(start: event))
+            let call = ToolCall(start: event)
+            calls.add(call.kind)
+            step = .call(call)
         case "reasoning": step = .thinking
         case "assistant": step = .answering
         default: break

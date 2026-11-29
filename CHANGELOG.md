@@ -9,6 +9,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ### Changed
 
 - The sidebar's foot is two icon buttons, Settings at the left and Usage at the right, instead of two rows with words; their names show as tooltips.
+- The Subagents button and the subagent chips show a robot instead of two people.
+- In the Subagents list each row says what the subagent did as an icon and a count per kind of call (reads, searches, edits, shell commands) in place of "N steps", and only a subagent that is running, failed or stopped says a word after its title.
+  Each launch has a line with its age and count in place of the time bar, which said little.
 
 ## [0.21.0] - 2026-11-27
 

@@ -32,7 +32,7 @@ struct SubagentsButton: View {
     private func button(count: Int, running: Bool, failed: Bool) -> some View {
         Button(action: action) {
             HStack(spacing: Tokens.Space.s5) {
-                Glyph(.users, size: 12)
+                Glyph(.robot, size: 12)
                 Text("\(count)").scaledFont(12, weight: .medium).monospacedDigit()
                 if failed {
                     // the failure is a shape when the person asked for states by shape, as in the list's rows

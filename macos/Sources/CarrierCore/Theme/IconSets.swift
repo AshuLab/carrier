@@ -169,6 +169,7 @@ private func iconNames(_ icon: AppIcon) -> (tabler: String, lucide: String, symb
     case .radioOn: ("outline/circle-dot", "circle-dot", "largecircle.fill.circle")
     case .record: ("outline/player-record", "disc", "record.circle")
     case .refresh: ("outline/refresh", "refresh-cw", "arrow.clockwise")
+    case .robot: ("outline/robot", "bot", "cpu")
     case .rotate: ("outline/rotate", "rotate-ccw", "arrow.counterclockwise")
     case .sealCheck: ("filled/rosette-discount-check", "badge-check", "checkmark.seal.fill")
     case .search: ("outline/search", "search", "magnifyingglass")

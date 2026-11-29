@@ -3,7 +3,7 @@ import CarrierUI
 import SwiftUI
 
 /// The list opened by the header's Subagents button: running launches first and finished launches below, most recent first,
-/// each under a time bar on the session's timeline (except a lone running launch, which shows no bar above it), with nested
+/// each under a line with its age and count (except a lone running launch, which shows none above it), with nested
 /// subagents indented under their launcher with a guide. Every launch stays open and the list scrolls within the window.
 struct SubagentsListPopover: View {
     let list: SubagentsList
@@ -30,9 +30,9 @@ struct SubagentsListPopover: View {
     private var estimatedHeight: CGFloat {
         let rows = CGFloat(list.allSubagents.count) * 30
         let rowGaps = CGFloat(list.launches.reduce(0) { $0 + max(0, $1.totalCount - 1) }) * Tokens.Space.s2
-        let bars = CGFloat(list.launches.filter { list.showsBar(for: $0) }.count) * 22
+        let headers = CGFloat(list.launches.filter { list.showsHeader(for: $0) }.count) * 22
         let launchGaps = CGFloat(max(0, list.launches.count - 1)) * Tokens.Space.s10
-        return rows + rowGaps + bars + launchGaps + Tokens.Space.s8 * 2
+        return rows + rowGaps + headers + launchGaps + Tokens.Space.s8 * 2
     }
 
     var body: some View {
@@ -40,8 +40,8 @@ struct SubagentsListPopover: View {
             VStack(alignment: .leading, spacing: Tokens.Space.s10) {
                 ForEach(list.launches) { launch in
                     VStack(alignment: .leading, spacing: Tokens.Space.s2) {
-                        if list.showsBar(for: launch) {
-                            LaunchTimeBar(launch: launch, sessionStart: list.sessionStartedAt, clock: clock)
+                        if list.showsHeader(for: launch) {
+                            LaunchHeader(launch: launch, clock: clock)
                         }
                         ForEach(launch.displayRows) { row in
                             SubagentsListRow(subagent: row.subagent, guides: row.guides, clock: clock) {
@@ -61,71 +61,27 @@ struct SubagentsListPopover: View {
     }
 }
 
-/// The time bar above a launch: spans when the launch ran on the session's timeline (open at the end while running)
-/// beside when it ended and its subagent count, updated each minute while the list stays open.
-struct LaunchTimeBar: View {
+/// The line above a launch: when it ended (or that it runs) beside its subagent count, updated each minute while the list stays open.
+struct LaunchHeader: View {
     let launch: SubagentLaunch
-    let sessionStart: Int
     /// Overrides the clock for deterministic tests.
     var clock: Date?
-
-    private static let trackWidth: CGFloat = 160
-    private static let trackHeight: CGFloat = 5
-    private static let minSegmentWidth: CGFloat = 4
 
     var body: some View {
         TickingTimeline(every: 60) { context in
             let now = Int((clock ?? context.date).timeIntervalSince1970 * 1000)
-            let span = launch.timelineSpan(sessionStart: sessionStart, now: now)
-            HStack(spacing: Tokens.Space.s10) {
-                track(span)
-                Text(launch.barLabel(now: now))
-                    .scaledFont(11.5, weight: .medium)
-                    .foregroundStyle(.secondary)
-                    .monospacedDigit()
-                    .lineLimit(1)
-                    .truncationMode(.tail)
-            }
-            .padding(.horizontal, Tokens.Space.s10)
-            .padding(.top, Tokens.Space.s4)
-            .padding(.bottom, Tokens.Space.s2)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .accessibilityElement(children: .ignore)
-            .accessibilityLabel(launch.barSpoken(now: now))
+            Text(launch.headerLabel(now: now))
+                .scaledFont(11.5, weight: .medium)
+                .foregroundStyle(.secondary)
+                .monospacedDigit()
+                .lineLimit(1)
+                .truncationMode(.tail)
+                .padding(.horizontal, Tokens.Space.s10)
+                .padding(.top, Tokens.Space.s4)
+                .padding(.bottom, Tokens.Space.s2)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .accessibilityLabel(launch.headerSpoken(now: now))
         }
-    }
-
-    private func track(_ span: LaunchTimelineSpan) -> some View {
-        let shape: AnyShape = span.isOpen
-            ? AnyShape(UnevenRoundedRectangle(topLeadingRadius: Tokens.Radius.hair, bottomLeadingRadius: Tokens.Radius.hair, bottomTrailingRadius: .zero, topTrailingRadius: .zero))
-            : AnyShape(Capsule())
-        let rawWidth = Self.trackWidth * (span.end - span.start)
-        let segWidth = max(Self.minSegmentWidth, rawWidth)
-        let offset = span.isOpen
-            ? min(Self.trackWidth - segWidth, Self.trackWidth * span.start)
-            : min(Self.trackWidth - segWidth, Self.trackWidth * span.start)
-        let fillWidth = span.isOpen ? max(Self.minSegmentWidth, Self.trackWidth - offset) : segWidth
-        return ZStack(alignment: .leading) {
-            shape.fill(Color.primary.opacity(0.10))
-            if span.isOpen {
-                UnevenRoundedRectangle(
-                    topLeadingRadius: Tokens.Radius.hair,
-                    bottomLeadingRadius: Tokens.Radius.hair,
-                    bottomTrailingRadius: .zero,
-                    topTrailingRadius: .zero
-                )
-                .fill(LinearGradient(colors: [Color.thought, Color.thought.opacity(0.45)], startPoint: .leading, endPoint: .trailing))
-                .frame(width: fillWidth, height: Self.trackHeight)
-                .offset(x: offset)
-            } else {
-                Capsule()
-                    .fill(Color.primary.opacity(0.35))
-                    .frame(width: fillWidth, height: Self.trackHeight)
-                    .offset(x: offset)
-            }
-        }
-        .frame(width: Self.trackWidth, height: Self.trackHeight)
-        .clipShape(shape)
     }
 }
 
@@ -174,7 +130,7 @@ struct SubagentsListRow: View {
     }
 }
 
-/// The shared 30 pt subagent line: lead mark, type chip, title, current step or ending, step count, timer, and optional chevron.
+/// The shared 30 pt subagent line: lead mark, type chip, title, current step (or Failed or Stopped; a finished one says nothing), its calls by kind, timer, and optional chevron.
 private struct SubagentLine<Lead: View>: View {
     let subagent: Subagent
     var clock: Date?
@@ -182,17 +138,15 @@ private struct SubagentLine<Lead: View>: View {
     var dimmed = false
     @ViewBuilder let lead: () -> Lead
 
-    private var steps: String { Copy.chatSubagentSteps(count: subagent.steps) }
-
     var body: some View {
         HStack(spacing: Tokens.Space.s10) {
             lead().frame(width: 16, height: 16)
             KindChipView(chip: .subagent(type: subagent.type))
             Text(subagent.name).scaledFont(12.5, weight: .semibold).foregroundStyle(.primary).lineLimit(1).truncationMode(.tail)
                 .layoutPriority(1)
-            Text(subagent.words()).scaledFont(12).foregroundStyle(.tertiary).lineLimit(1).truncationMode(.tail)
+            Text(subagent.status == .completed ? "" : subagent.words()).scaledFont(12).foregroundStyle(.tertiary).lineLimit(1).truncationMode(.tail)
                 .frame(maxWidth: .infinity, alignment: .leading)
-            Text(steps).scaledFont(12).foregroundStyle(.tertiary).lineLimit(1).fixedSize()
+            SubagentCallCounts(subagent: subagent)
             timer
             if showsChevron { CardChevron(open: false, width: 9) }
         }
@@ -217,6 +171,37 @@ private struct SubagentLine<Lead: View>: View {
 
     private func time(_ now: Int) -> some View {
         Text(formatCallDuration(subagent.elapsedMs(now: now))).scaledFont(12).foregroundStyle(.tertiary).lineLimit(1).fixedSize()
+    }
+}
+
+/// What a subagent did, as an icon and a count per kind of call (read, search, edit, shell, other), the icons of the tool group's rows.
+/// A subagent whose own calls are not in the events (only the provider's count is) says "N steps" instead.
+private struct SubagentCallCounts: View {
+    let subagent: Subagent
+
+    var body: some View {
+        if subagent.calls.total == 0 {
+            Text(Copy.chatSubagentSteps(count: subagent.steps)).scaledFont(12).foregroundStyle(.tertiary).lineLimit(1).fixedSize()
+        } else {
+            HStack(spacing: Tokens.Space.s8) {
+                ForEach(subagent.calls.kinds, id: \.kind) { part in
+                    HStack(spacing: Tokens.Space.s2) {
+                        Glyph(part.kind.icon, size: 11).foregroundStyle(tint(part.kind))
+                        Text("\(part.count)").scaledFont(12).foregroundStyle(.secondary)
+                    }
+                }
+            }
+            .lineLimit(1)
+            .fixedSize()
+        }
+    }
+
+    private func tint(_ kind: SubagentCallKind) -> Color {
+        switch kind {
+        case .read, .search, .edit: Color(Tokens.ToolCall.files)
+        case .shell: Color(Tokens.ToolCall.shell)
+        case .other: .secondary
+        }
     }
 }
 

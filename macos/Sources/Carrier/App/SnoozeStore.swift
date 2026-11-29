@@ -7,11 +7,14 @@ import SwiftUI
 /// wakes the ones whose time came.
 @MainActor @Observable final class SnoozeStore {
     private(set) var entries: [String: Date]
-    @ObservationIgnored private let store = SidebarStore()
+    @ObservationIgnored private let store: SidebarStore
     /// Said when a snooze is made or undone, for the lists to be drawn again.
     @ObservationIgnored var changed: () -> Void = {}
 
-    init() { entries = store.snoozed }
+    init(store: SidebarStore = SidebarStore()) {
+        self.store = store
+        entries = store.snoozed
+    }
 
     /// A time that is not in the future cannot hold (`activeSnoozes` would drop it at once and the row would never leave), so it is refused.
     func snooze(_ id: String, until date: Date) {

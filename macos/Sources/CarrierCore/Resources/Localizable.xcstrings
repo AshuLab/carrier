@@ -58418,6 +58418,23 @@
         }
       }
     },
+    "snoozeCustomPast": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pick a time that has not passed"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Elige una hora que no haya pasado"
+          }
+        }
+      }
+    },
     "snoozeDay": {
       "extractionState": "manual",
       "localizations": {

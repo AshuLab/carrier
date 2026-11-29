@@ -123,10 +123,15 @@ private func row(
 
 @Test func snoozingAndArchivingRefuseTheSameSessions() {
     let subagent = BackgroundTask(id: "t1", kind: "subagent", description: "d", agentWork: true)
-    let rows = [row("idle"), row("working", state: .working), row("waiting", state: .waiting), row("sub", background: [subagent])]
-    for r in rows { #expect((snoozeBlock(r) == nil) == (archiveBlock(r) == nil), "\(r.id)") }
+    let rows = [row("idle"), row("working", state: .working), row("waiting", state: .waiting), row("sub", background: [subagent]), row("done", state: .done, background: [subagent])]
+    // the same four that cannot be put away, by name and not only by comparing the two answers
+    #expect(rows.filter { snoozeBlock($0) != nil }.map(\.id) == ["working", "waiting", "sub", "done"])
+    #expect(rows.filter { archiveBlock($0) != nil }.map(\.id) == ["working", "waiting", "sub", "done"])
     #expect(pendingWork(row("working", state: .working)) == .working)
+    #expect(pendingWork(row("waiting", state: .waiting)) == .waiting)
     #expect(pendingWork(row("sub", background: [subagent])) == .background(count: 1))
+    #expect(pendingWork(row("done", state: .done, background: [subagent])) == .background(count: 1))
+    #expect(pendingWork(row("idle")) == nil)
 }
 
 // MARK: the lists

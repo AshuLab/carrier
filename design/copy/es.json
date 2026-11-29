@@ -698,6 +698,7 @@
   "snoozeDay": "Día",
   "snoozeHour": "Hora",
   "snoozeCustomConfirm": "Posponer",
+  "snoozeCustomPast": "Elige una hora que no haya pasado",
   "snoozeToday": "Hoy {time}",
   "snoozeTomorrowAt": "Mañana {time}",
   "snoozeBlockWorking": "Detén la sesión para posponerla",

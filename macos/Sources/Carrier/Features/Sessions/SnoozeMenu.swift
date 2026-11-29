@@ -8,6 +8,8 @@ struct SnoozeMenu: View {
     let pick: (Date) -> Void
     @State private var custom = false
     @State private var date = Date()
+    /// The clock as the picker last read it: what turns the Snooze button off.
+    @State private var now = Date()
 
     var body: some View {
         Group {
@@ -57,8 +59,10 @@ struct SnoozeMenu: View {
                 DatePicker(Copy.snoozeHour(), selection: $date, in: Date()..., displayedComponents: .hourAndMinute)
                     .datePickerStyle(.field).labelsHidden()
                 Spacer(minLength: 0)
-                // today with an hour that has passed is not a time to come back at
-                Button(Copy.snoozeCustomConfirm()) { pick(date) }.keyboardShortcut(.defaultAction).disabled(date <= Date())
+                // today with an hour that has passed is not a time to come back at; the clock is read again when it is pressed, since the minute
+                // that was picked can pass while the popover is open, and then the popover stays and the button is off
+                Button(Copy.snoozeCustomConfirm()) { if date > Date() { pick(date) } else { now = Date() } }
+                    .keyboardShortcut(.defaultAction).disabled(date <= now).help(date <= now ? Copy.snoozeCustomPast() : "")
             }
         }
         .padding(Tokens.Space.s6)

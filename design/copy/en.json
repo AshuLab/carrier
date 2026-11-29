@@ -698,6 +698,7 @@
   "snoozeDay": "Day",
   "snoozeHour": "Hour",
   "snoozeCustomConfirm": "Snooze",
+  "snoozeCustomPast": "Pick a time that has not passed",
   "snoozeToday": "Today {time}",
   "snoozeTomorrowAt": "Tomorrow {time}",
   "snoozeBlockWorking": "Stop the session to snooze it",

@@ -1641,6 +1641,10 @@ public enum Copy {
         String(localized: "snoozeCustomConfirm", bundle: bundle ?? carrierResources, locale: locale)
     }
 
+    public static func snoozeCustomPast(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "snoozeCustomPast", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
     public static func snoozeToday(time: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "snoozeToday \(time)", bundle: bundle ?? carrierResources, locale: locale)
     }

@@ -6,6 +6,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [0.22.0] - 2026-11-29
+
+Snooze for sessions, Restore in the Archive, a terminal panel that resumes an epic and folds the closed ones, a Processes button in the window header, and a Subagents list that says what each subagent did.
+
 ### Added
 
 - The terminal panel (`carrier watch` and the foreground one) resumes a stopped epic with `r`: it asks once more (a second `r` confirms) and starts it again from ship on the same agents, as the Resume button of the Mac app does.

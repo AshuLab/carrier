@@ -72,6 +72,9 @@ VoiceOver reads the gallery as a group called Themes and the chosen cell as sele
 The page's own file holds only the list of themes; the piece takes the cells, the chosen one's id and an action, so the terminal can use it too.
 The gallery of pieces (the Pieces session of `--fixture`) draws it with the real themes, with forty, at the end of its scroll and with the terminal's leading cell.
 
+The color goes with the theme: under the gallery, in the same group, are Color scheme, Accent color, Tint the windows and Translucent windows, so what sets how the app is colored is in one place.
+The rest follows in three groups: Interface (Text size, Density), Icons (Icon set, Icon weight and the sample of icons) and Accessibility (Tell states apart by shape and the sample of states), and then Code and output.
+
 ## Notifications
 
 The Notifications tab (`CarrierCore/Settings/NotificationsTab.swift`, the logic in `CarrierCore/Settings/Notifications.swift`) has four groups (Carrier, Chat, Delivery and Permission).

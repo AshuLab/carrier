@@ -48,7 +48,7 @@ private let l = spanish.locale
 
 @Test func theAppearancePageQuotesTheCurrentNumbersInSpanish() {
     let page = appearancePage(textSize: 110, iconWeight: 1.25, codeSize: 13, bundle: b, locale: l)
-    #expect([page.theme, page.look, page.color, page.code] == ["Tema", "Aspecto", "Color", "Código y salida"])
+    #expect([page.theme, page.interface, page.icons, page.accessibility, page.code] == ["Tema", "Interfaz", "Iconos", "Accesibilidad", "Código y salida"])
     #expect(page.textSize.detail == "El tamaño del texto de la interfaz, 110%; los mensajes tienen el suyo en Chat")
     #expect(page.textSizeValue == "110 por ciento")
     // the weight is written as the language writes numbers: a comma for Argentina

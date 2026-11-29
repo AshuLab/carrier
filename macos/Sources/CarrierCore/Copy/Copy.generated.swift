@@ -11335,12 +11335,16 @@ public enum Copy {
         String(localized: "appearanceTheme", bundle: bundle ?? carrierResources, locale: locale)
     }
 
-    public static func appearanceLook(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "appearanceLook", bundle: bundle ?? carrierResources, locale: locale)
+    public static func appearanceInterface(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "appearanceInterface", bundle: bundle ?? carrierResources, locale: locale)
     }
 
-    public static func appearanceColor(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "appearanceColor", bundle: bundle ?? carrierResources, locale: locale)
+    public static func appearanceIcons(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "appearanceIcons", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func appearanceAccessibility(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "appearanceAccessibility", bundle: bundle ?? carrierResources, locale: locale)
     }
 
     public static func appearanceCode(bundle: Bundle? = nil, locale: Locale = .current) -> String {

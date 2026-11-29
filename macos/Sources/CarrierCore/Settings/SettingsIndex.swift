@@ -114,13 +114,16 @@ private struct IndexBuilder {
                     ("titles-of-earlier-sessions", "providersTitlesTitle", "providersTitlesDetail"),
                 ])
         case .appearance:
-            return page(.appearance, "theme", "appearanceTheme", [("theme", "appearanceTheme", "settingsIndexAppearanceThemeDetail")])
-                + page(.appearance, "look", "appearanceLook", [
-                    ("color-scheme", "appearanceColorScheme", "appearanceColorSchemeDetail"), ("text-size", "appearanceTextSize", "settingsIndexAppearanceTextSizeDetail"), ("icon-set", "appearanceIconSet", "settingsIndexAppearanceIconSetDetail"), ("icon-weight", "appearanceIconWeight", "settingsIndexAppearanceIconWeightDetail"),
-                    ("density", "appearanceDensity", "appearanceDensityDetail"), ("tell-states-apart-by-shape", "appearanceByShape", "appearanceByShapeDetail"),
-                ]) + page(.appearance, "color", "appearanceColor", [
-                    ("accent-color", "appearanceAccent", "appearanceAccentDetail"), ("tint-the-windows", "appearanceTint", "appearanceTintDetail"),
-                    ("translucent-windows", "appearanceTranslucent", "appearanceTranslucentDetail"),
+            return page(.appearance, "theme", "appearanceTheme", [
+                ("theme", "appearanceTheme", "settingsIndexAppearanceThemeDetail"), ("color-scheme", "appearanceColorScheme", "appearanceColorSchemeDetail"),
+                ("accent-color", "appearanceAccent", "appearanceAccentDetail"), ("tint-the-windows", "appearanceTint", "appearanceTintDetail"),
+                ("translucent-windows", "appearanceTranslucent", "appearanceTranslucentDetail"),
+            ]) + page(.appearance, "interface", "appearanceInterface", [
+                ("text-size", "appearanceTextSize", "settingsIndexAppearanceTextSizeDetail"), ("density", "appearanceDensity", "appearanceDensityDetail"),
+            ]) + page(.appearance, "icons", "appearanceIcons", [
+                ("icon-set", "appearanceIconSet", "settingsIndexAppearanceIconSetDetail"), ("icon-weight", "appearanceIconWeight", "settingsIndexAppearanceIconWeightDetail"),
+            ]) + page(.appearance, "accessibility", "appearanceAccessibility", [
+                ("tell-states-apart-by-shape", "appearanceByShape", "appearanceByShapeDetail"),
                 ]) + page(.appearance, "code-and-output", "appearanceCode", [
                     ("font", "appearanceFont", "appearanceFontDetail"), ("size", "appearanceSize", "appearanceSizeDetail"),
                     ("line-height", "appearanceLineHeight", "appearanceLineHeightDetail"), ("ligatures", "appearanceLigatures", "appearanceLigaturesDetail"),

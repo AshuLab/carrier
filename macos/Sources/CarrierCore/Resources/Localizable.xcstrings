@@ -606,6 +606,23 @@
         }
       }
     },
+    "appearanceAccessibility": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Accessibility"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Accesibilidad"
+          }
+        }
+      }
+    },
     "appearanceByShape": {
       "extractionState": "manual",
       "localizations": {
@@ -731,23 +748,6 @@
                 }
               }
             }
-          }
-        }
-      }
-    },
-    "appearanceColor": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Color"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Color"
           }
         }
       }
@@ -956,6 +956,40 @@
         }
       }
     },
+    "appearanceIcons": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Icons"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Iconos"
+          }
+        }
+      }
+    },
+    "appearanceInterface": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Interface"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Interfaz"
+          }
+        }
+      }
+    },
     "appearanceLigatures": {
       "extractionState": "manual",
       "localizations": {
@@ -1054,23 +1088,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "En los bloques de código y en la salida de un comando"
-          }
-        }
-      }
-    },
-    "appearanceLook": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Look"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Aspecto"
           }
         }
       }

@@ -46,7 +46,17 @@ struct Reveal: ViewModifier {
     }
 }
 
+/// Only the height of `Reveal`, for what is drawn somewhere else while it leaves.
+struct Collapse: ViewModifier {
+    let progress: CGFloat
+
+    func body(content: Content) -> some View {
+        RevealLayout(progress: progress) { content }.clipped()
+    }
+}
+
 extension AnyTransition {
+    static var collapse: AnyTransition { .modifier(active: Collapse(progress: 0), identity: Collapse(progress: 1)) }
     static var reveal: AnyTransition { .modifier(active: Reveal(progress: 0), identity: Reveal(progress: 1)) }
 }
 

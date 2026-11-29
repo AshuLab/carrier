@@ -122,6 +122,8 @@ public func archivedSessionNotice(bundle: Bundle? = nil, locale: Locale = .curre
 
 public enum SessionMenuAction: Equatable {
     case stop, sleep, pin, unpin, rename, regenerateTitle, openInTerminal(path: String), filterWorkspace(String), archive, restore, delete
+    /// Put it off until a time, and bring a snoozed one back now.
+    case snooze(until: Date), unsnooze
     case markUnread, markRead
     /// A new session in the project at `base`, cut from `branch` in a worktree when it is given.
     case newSession(base: String, branch: String?)
@@ -150,10 +152,26 @@ public struct SessionMenuItem: Equatable {
 /// background, so the buttons say it beforehand and are off, and the person knows to stop it first. A background process does not block it: the
 /// archive stops it (`processesStopped`).
 public func archiveBlock(_ row: SessionRow, bundle: Bundle? = nil, locale: Locale = .current) -> String? {
+    switch pendingWork(row) {
+    case .working?: Copy.archiveBlockWorking(bundle: bundle, locale: locale)
+    case .waiting?: Copy.archiveBlockWaiting(bundle: bundle, locale: locale)
+    case .background(let count)?: Copy.archiveBlockBackground(count: count, bundle: bundle, locale: locale)
+    case nil: nil
+    }
+}
+
+/// What a session is busy with, which keeps it out of the Archive and out of the Snoozed: the one rule both read, each with its own words.
+enum PendingWork: Equatable {
+    case working, waiting
+    /// Agent work (a subagent) it waits for after its turn ended.
+    case background(count: Int)
+}
+
+func pendingWork(_ row: SessionRow) -> PendingWork? {
     switch row.state {
-    case .working: Copy.archiveBlockWorking(bundle: bundle, locale: locale)
-    case .waiting: Copy.archiveBlockWaiting(bundle: bundle, locale: locale)
-    case .idle, .done: agentWorkCount(row) == 0 ? nil : Copy.archiveBlockBackground(count: agentWorkCount(row), bundle: bundle, locale: locale)
+    case .working: .working
+    case .waiting: .waiting
+    case .idle, .done: agentWorkCount(row) == 0 ? nil : .background(count: agentWorkCount(row))
     }
 }
 
@@ -219,10 +237,10 @@ public func newSessionTitle(_ row: SessionRow, bundle: Bundle? = nil, locale: Lo
 /// divider: Stop (while it works) and Pin; Rename and, while the host lists `regenerateTitle` (`canRegenerateTitle`), Regenerate title; Open in Terminal, Copy (path, branch name, session id) and, where the
 /// view can filter (`canFilter`, the home), Filter by the workspace; Archive (Restore for an archived one) and Delete (off while it works or waits).
 /// `context` adds what only some views can do: Mark as unread, New session on its branch and Project settings.
-/// An archived session is not listed in the groups, so it has no Pin.
+/// An archived session is not listed in the groups, so it has no Pin and no Snooze (a snoozed one has Bring back in its place).
 public func sessionMenu(
     _ row: SessionRow, pinned: Bool = false, canFilter: Bool = false, canRegenerateTitle: Bool = false, context: SessionMenuContext = SessionMenuContext(),
-    bundle: Bundle? = nil, locale: Locale = .current
+    now: Date = Date(), calendar: Calendar = .current, bundle: Bundle? = nil, locale: Locale = .current
 ) -> [[SessionMenuItem]] {
     var copies = [SessionMenuItem(Copy.sessionMenuPath(bundle: bundle, locale: locale), "folder", .copy(row.folder))]
     if let branch = row.branch { copies.append(SessionMenuItem(Copy.sessionMenuBranchName(bundle: bundle, locale: locale), "arrow.triangle.branch", .copy(branch))) }
@@ -234,6 +252,21 @@ public func sessionMenu(
         control.append(
             pinned ? SessionMenuItem(Copy.sessionUnpin(bundle: bundle, locale: locale), "pin.slash", .unpin) : SessionMenuItem(Copy.sessionPin(bundle: bundle, locale: locale), "pin", .pin)
         )
+    }
+    if row.archived == false {
+        if row.snoozedUntil != nil {
+            control.append(SessionMenuItem(Copy.sessionUnsnooze(bundle: bundle, locale: locale), "clock.arrow.circlepath", .unsnooze))
+        } else {
+            // the options of the Snooze button, each with the hour it brings the session back; all off, with the reason, while it works or waits
+            let reason = snoozeBlock(row, bundle: bundle, locale: locale)
+            let offers = snoozeOffers(now: now, calendar: calendar).map { offer in
+                SessionMenuItem(
+                    "\(offer.option.title(bundle: bundle, locale: locale))  \(snoozeMenuTime(offer.date, now: now, calendar: calendar, locale: locale))", "clock",
+                    .snooze(until: offer.date), disabledReason: reason
+                )
+            }
+            control.append(SessionMenuItem(Copy.sessionSnooze(bundle: bundle, locale: locale), "clock", nil, children: offers))
+        }
     }
     if context.marksUnread, row.archived == false {
         let reason = context.viewing ? Copy.sessionMenuMarkWhy(bundle: bundle, locale: locale) : nil

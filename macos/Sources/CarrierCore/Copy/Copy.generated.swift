@@ -1585,6 +1585,118 @@ public enum Copy {
         String(localized: "archiveSortProject", bundle: bundle ?? carrierResources, locale: locale)
     }
 
+    public static func sessionSnooze(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "sessionSnooze", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func sessionUnsnooze(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "sessionUnsnooze", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func sessionSnoozedTag(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "sessionSnoozedTag", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func sessionSnoozedBack(when: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "sessionSnoozedBack \(when)", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func snoozeMenuTitle(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "snoozeMenuTitle", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func snoozeThisEvening(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "snoozeThisEvening", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func snoozeInOneHour(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "snoozeInOneHour", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func snoozeInThreeHours(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "snoozeInThreeHours", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func snoozeTomorrow(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "snoozeTomorrow", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func snoozeNextWeek(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "snoozeNextWeek", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func snoozeCustom(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "snoozeCustom", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func snoozeDay(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "snoozeDay", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func snoozeHour(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "snoozeHour", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func snoozeCustomConfirm(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "snoozeCustomConfirm", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func snoozeCustomPast(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "snoozeCustomPast", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func snoozeToday(time: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "snoozeToday \(time)", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func snoozeTomorrowAt(time: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "snoozeTomorrowAt \(time)", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func snoozeBlockWorking(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "snoozeBlockWorking", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func snoozeBlockWaiting(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "snoozeBlockWaiting", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func snoozeBlockBackground(count: Int, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "snoozeBlockBackground \(count)", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func snoozedTitle(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "snoozedTitle", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func snoozedCount(count: Int, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "snoozedCount \(count)", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func snoozedSearch(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "snoozedSearch", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func snoozedNoneToSearch(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "snoozedNoneToSearch", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func snoozedFold(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "snoozedFold", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func snoozedUnfold(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "snoozedUnfold", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func snoozedGroupTomorrow(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "snoozedGroupTomorrow", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func snoozedGroupLater(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "snoozedGroupLater", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
     public static func sidebarHome(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "sidebarHome", bundle: bundle ?? carrierResources, locale: locale)
     }
@@ -2791,22 +2903,6 @@ public enum Copy {
 
     public static func chatProcessesTitle(count: Int, bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "chatProcessesTitle \(count)", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
-    public static func chatProcessesHintHide(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "chatProcessesHintHide", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
-    public static func chatProcessesHintShow(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "chatProcessesHintShow", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
-    public static func chatProcessesExpanded(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "chatProcessesExpanded", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
-    public static func chatProcessesCollapsed(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "chatProcessesCollapsed", bundle: bundle ?? carrierResources, locale: locale)
     }
 
     public static func chatProcessesStopHelp(count: Int, bundle: Bundle? = nil, locale: Locale = .current) -> String {
@@ -12374,10 +12470,6 @@ public enum Copy {
 
     public static func noticesGalleryCaptionBackground(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "noticesGalleryCaptionBackground", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
-    public static func noticesGalleryCaptionProcesses(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "noticesGalleryCaptionProcesses", bundle: bundle ?? carrierResources, locale: locale)
     }
 
     public static func noticesGalleryCaptionUncommitted(bundle: Bundle? = nil, locale: Locale = .current) -> String {

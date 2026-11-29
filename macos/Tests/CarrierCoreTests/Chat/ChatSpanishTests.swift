@@ -108,19 +108,19 @@ private func group(_ events: [ChatEvent]) -> ToolGroup {
 
 @Test func theMenuOfASessionRowIsSpanish() {
     func titles(_ sections: [[SessionMenuItem]]) -> [[String]] { sections.map { $0.map(\.title) } }
-    #expect(titles(sessionMenu(row("a"), bundle: es.bundle, locale: es.locale)) == [["Fijar", "Mandar a dormir"], ["Renombrar…"], ["Abrir en Terminal", "Copiar"], ["Archivar", "Eliminar…"]])
+    #expect(titles(sessionMenu(row("a"), bundle: es.bundle, locale: es.locale)) == [["Fijar", "Posponer", "Mandar a dormir"], ["Renombrar…"], ["Abrir en Terminal", "Copiar"], ["Archivar", "Eliminar…"]])
     let context = SessionMenuContext(marksUnread: true, viewing: true, startsSessions: true, projectKnown: true)
     let full = sessionMenu(row("a", state: .working, branch: "fix/x"), pinned: true, canFilter: true, canRegenerateTitle: true, context: context, bundle: es.bundle, locale: es.locale)
     #expect(titles(full) == [
-        ["Detener", "Desfijar", "Marcar como no leída"], ["Renombrar…", "Regenerar título"],
+        ["Detener", "Desfijar", "Posponer", "Marcar como no leída"], ["Renombrar…", "Regenerar título"],
         ["Nueva sesión en fix/x", "Ajustes del proyecto…", "Abrir en Terminal", "Copiar", "Filtrar por «web»"], ["Archivar", "Eliminar…"],
     ])
-    #expect(full[0][2].disabledReason == "Está abierta: al abrir una sesión se marca como leída")
+    #expect(full[0][3].disabledReason == "Está abierta: al abrir una sesión se marca como leída")
     #expect(full[3][0].disabledReason == "Detén la sesión para archivarla")
     #expect(full[2][3].children.map(\.title) == ["Ruta", "Nombre de la rama", "ID de la sesión"])
     var unread = row("a")
     unread.unread = true
-    #expect(sessionMenu(unread, context: SessionMenuContext(marksUnread: true), bundle: es.bundle, locale: es.locale)[0].map(\.title) == ["Fijar", "Marcar como leída", "Mandar a dormir"])
+    #expect(sessionMenu(unread, context: SessionMenuContext(marksUnread: true), bundle: es.bundle, locale: es.locale)[0].map(\.title) == ["Fijar", "Posponer", "Marcar como leída", "Mandar a dormir"])
     #expect(sessionMenu(row("a", archived: true), bundle: es.bundle, locale: es.locale).last?.first?.title == "Restaurar")
     #expect(newSessionTitle(row("a"), bundle: es.bundle, locale: es.locale) == "Nueva sesión en este proyecto")
     #expect(newSessionTitle(row("a", branch: "carrier/a-very-long-branch-name-that-has-to-be-cut-in-the-middle"), bundle: es.bundle, locale: es.locale).hasPrefix("Nueva sesión en carrier/a-very-l…"))
@@ -434,6 +434,4 @@ private func group(_ events: [ChatEvent]) -> ToolGroup {
     let several = ProcessesCard([build, watch], canStop: true, bundle: es.bundle, locale: es.locale)
     #expect(several?.title == "2 procesos siguen en marcha" && several?.stop == "Detener todo" && several?.stopHelp == "Detener todos los procesos")
     #expect(ProcessesCard([build], canStop: false, bundle: es.bundle, locale: es.locale)?.stop == nil)
-    #expect(Copy.chatProcessesHintShow(bundle: es.bundle, locale: es.locale) == "Muestra los procesos" && Copy.chatProcessesHintHide(bundle: es.bundle, locale: es.locale) == "Oculta los procesos")
-    #expect(Copy.chatProcessesExpanded(bundle: es.bundle, locale: es.locale) == "Expandido" && Copy.chatProcessesCollapsed(bundle: es.bundle, locale: es.locale) == "Contraído")
 }

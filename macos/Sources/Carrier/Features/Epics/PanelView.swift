@@ -19,6 +19,7 @@ struct PanelView: View {
     @State var windowSize = CGSize(width: 1100, height: 700)
     /// Whether the Subagents list popover is open in the toolbar.
     @State var subagentsOpen = false
+    @State var processesOpen = false
     /// The right panel's width: also the empty toolbar item that keeps the epic's buttons off it.
     static let inspectorWidth: CGFloat = 316
 
@@ -112,17 +113,18 @@ struct PanelView: View {
             get: { shell.sidebarShown ? .all : .detailOnly }, set: { shell.sidebarShown = $0 != .detailOnly }
         )
         NavigationSplitView(columnVisibility: columns) {
-            SidebarView(snapshot: snapshot, state: model.state, sessions: model.sessions, terminalStore: terminalStore, selection: $shell.selection, open: $shell.open, groupBy: $groupBy, sessionSort: $sessionSort, collapse: collapse, searchRequest: shell.searchRequest, chooseArchived: shell.chooseArchived, openSettings: { WindowController.shared.showSettings() }, newSessionIn: { path in
+            SidebarView(snapshot: snapshot, state: model.state, sessions: model.sessions, terminalStore: terminalStore, selection: $shell.selection, open: $shell.open, groupBy: $groupBy, sessionSort: $sessionSort, collapse: collapse, searchRequest: shell.searchRequest, chooseArchived: shell.chooseArchived, chooseSnoozed: shell.chooseSnoozed, openSettings: { WindowController.shared.showSettings() }, newSessionIn: { path in
                 model.newSession.start(in: path)
                 shell.selection = .newSession
             }, newTerminal: createNewTerminal, closeTerminal: closeStandaloneTerminal)
+                .environment(model.flights)
                 .onChange(of: shell.open) { SidebarStore().open = shell.open }
                 // leaving a session takes what it did as seen; opening one is seen at once, not at the next poll
                 .onChange(of: shell.selection) { old, _ in
                     if case .session(let id) = old { model.leave(id) } else { model.refreshUnread() }
                 }
-                // the menu or the + while the draft is open: it starts blank again
-                .onChange(of: shell.newSessionOpened) { model.newSession.blank() }
+                // the menu or the + while the draft is open: it starts over, but what was written stays
+                .onChange(of: shell.newSessionOpened) { model.newSession.reopen() }
                 .onChange(of: terminalStore.standaloneTerminals().map(\.id)) { old, new in
                     // the selection leaves a closed terminal first, so the history can forget it
                     reconcileSelectedTerminal()
@@ -179,7 +181,7 @@ struct PanelView: View {
                         } else if let emptyPage {
                             EmptyStateView(state: emptyPage).inPageScroll()
                         } else if case .session(let id) = shell.selection {
-                            ConversationView(sessionId: id, draft: model.newSession, request: shell.conversationRequest, subagents: $shell.subagents, header: $shell.subagentHeader, subagentsList: $shell.subagentsList) { plan in
+                            ConversationView(sessionId: id, draft: model.newSession, request: shell.conversationRequest, subagents: $shell.subagents, header: $shell.subagentHeader, subagentsList: $shell.subagentsList, processes: $shell.processes) { plan in
                                 model.newSession.restore(plan)
                                 shell.selection = .newSession
                             }.id(id)
@@ -266,6 +268,9 @@ struct PanelView: View {
             .onChange(of: model.shell.subagentsList.buttonState) { _, state in
                 if state == .hidden { subagentsOpen = false }
             }
+            .onChange(of: model.shell.processes == nil) { _, gone in
+                if gone { processesOpen = false }
+            }
         }
         .toolbar { panelToolbar }
         // reachable whatever Carrier is doing: it is where a stopped Carrier is made ready
@@ -274,6 +279,8 @@ struct PanelView: View {
         .frame(minWidth: 1100, minHeight: 600)
         .themed()
         .environment(model.actions)
+        // the Snooze of a row's context menu is also asked on the Sessions home, which is not under the sidebar
+        .environment(model.snoozes)
         .onChange(of: focus, initial: true) { model.epics.poller.show(focus) }
         .onChange(of: shell.archiveRequest) {
             guard let id = shell.archiveRequest?.sessionId else { return }

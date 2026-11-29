@@ -17,8 +17,15 @@ struct SessionRowView: View {
     var hoverActions = false
     /// The sidebar's list gives its rows room around their lines and the third one, with the pull request; the Archive section keeps them compact.
     var roomy = false
+    /// The Archive section's rows: the pointer brings Restore in the age's place, which puts the session back in the list.
+    var restores = false
+    /// The Snoozed section's rows: the pointer brings Bring back in the time's place, which ends the snooze now.
+    var wakes = false
     @State private var hovered = false
+    /// The Snooze button's popover is open: its buttons stay while the pointer is in it, and not on the row.
+    @State private var snoozing = false
     @Environment(SessionActions.self) private var actions
+    @Environment(SnoozeStore.self) private var snoozes: SnoozeStore?
     private let titles = TitleRegeneration.shared
     @AppStorage(Preference.sidebarPinned) private var pinnedStored
     @AppStorage(Preference.sidebarRowIcon) private var showsIcon
@@ -29,8 +36,8 @@ struct SessionRowView: View {
     @AppStorage(Preference.sidebarRowAge) private var showsAge
     @AppStorage(Preference.appearanceDensity) private var density
     private static let titleLine: CGFloat = 17, detailLine: CGFloat = 15, metaLine: CGFloat = 17
-    /// Two buttons of 22 points and the gap between them.
-    private static let actionsWidth: CGFloat = 46
+    /// Pin, Snooze and Archive are three buttons of 22 points with the gaps between them; Restore and Bring back are one.
+    private static let actionsWidth: CGFloat = 70, restoreWidth: CGFloat = 22
     /// The orange of "Waiting for you" as text: the system's on dark, a deeper one on light, where the system's is too pale to read.
     static let attention = Color(Tokens.Status.attention)
     /// Whether the ring stays on after the agent stops, to go round once more in green when the turn ended unread (`finished`).
@@ -57,10 +64,25 @@ struct SessionRowView: View {
         Task { if let refusal = await archiveAsking(row, actions) { tell(refusal) } }
     }
 
-    private func place(_ place: SessionPlace) -> Text {
-        switch place {
-        case .branch(let name): Text("\(Image(inline: .gitBranch)) \(Text(name).font(textScale.font(11, design: .monospaced)))")
-        case .baseFolder: Text("\(Image(inline: .folder)) \(Copy.sessionBaseFolder())")
+    /// A session the host cannot restore is told in an alert, as the context menu does.
+    private func restore() {
+        Task { if let refusal = await actions.restore(row.id) { tell(refusal) } }
+    }
+
+    private func wake() { snoozes?.wake(row.id) }
+
+    /// Where it works: an icon and its words side by side, as views. Not as one `Text` with the icon inside (`Image(inline:)`): SwiftUI draws
+    /// that apart from the row, so while the rows moved (one archived, a state that changed) this line went on its own time, over the title.
+    private func place(_ place: SessionPlace) -> some View {
+        HStack(spacing: Tokens.Space.s3) {
+            switch place {
+            case .branch(let name):
+                Glyph(.gitBranch, size: 11)
+                Text(name).font(textScale.font(11, design: .monospaced)).lineLimit(1).truncationMode(.tail)
+            case .baseFolder:
+                Glyph(.folder, size: 11)
+                Text(Copy.sessionBaseFolder()).lineLimit(1)
+            }
         }
     }
 
@@ -77,12 +99,15 @@ struct SessionRowView: View {
         } else if row.status == .unread && doneAtTop(content) == false {
             Text(Copy.sessionDone()).fontWeight(.medium).foregroundStyle(Color.sessionDone)
         } else {
-            switch (content.workspace, content.place) {
-            case (let workspace?, let placed?): Text("\(workspace) · \(place(placed))").foregroundStyle(.secondary)
-            case (let workspace?, nil): Text(workspace).foregroundStyle(.secondary)
-            case (nil, let placed?): place(placed).foregroundStyle(.secondary)
-            case (nil, nil): Text("")
+            // the workspace keeps its words and the place gives way, as the end of one line did
+            HStack(spacing: Tokens.Space.s4) {
+                if let workspace = content.workspace {
+                    Text(workspace).lineLimit(1).layoutPriority(1)
+                    if content.place != nil { Text("·").layoutPriority(1) }
+                }
+                if let placed = content.place { place(placed) }
             }
+            .foregroundStyle(.secondary)
         }
     }
 
@@ -91,20 +116,34 @@ struct SessionRowView: View {
 
     /// The age, or the two buttons while the pointer is on the row. The age stays in the layout, hidden, so the column does not change its width as they come in.
     private func ageSlot(_ content: SessionRowContent) -> some View {
-        ZStack(alignment: .trailing) {
-            ageOrStopwatch(content).opacity(hoverActions && hovered ? 0 : 1)
-            if hoverActions && hovered {
+        let buttons = (hoverActions || restores || wakes) && (hovered || snoozing)
+        return ZStack(alignment: .trailing) {
+            ageOrStopwatch(content).opacity(buttons ? 0 : 1)
+            if buttons {
                 HStack(spacing: Tokens.Space.s2) {
-                    hoverButton(pinned ? .pinOff : .pin, pinned ? Copy.sessionUnpin() : Copy.sessionPin(), togglePin)
-                    hoverButton(.archive, Copy.sessionArchive(), why: archiveBlock(row), archive)
+                    if restores {
+                        hoverButton(.undo, Copy.sessionRestore(), restore)
+                    } else if wakes {
+                        hoverButton(.undo, Copy.sessionUnsnooze(), wake)
+                    } else {
+                        hoverButton(pinned ? .pinOff : .pin, pinned ? Copy.sessionUnpin() : Copy.sessionPin(), togglePin)
+                        hoverButton(.clock, Copy.sessionSnooze(), why: snoozeBlock(row)) { snoozing = true }
+                            .popover(isPresented: $snoozing, arrowEdge: .bottom) {
+                                SnoozeMenu { date in
+                                    snoozing = false
+                                    snoozes?.snooze(row.id, until: date)
+                                }
+                            }
+                        hoverButton(.archive, Copy.sessionArchive(), why: archiveBlock(row), archive)
+                    }
                 }
                 .transition(.opacity)
             }
         }
         .sidebarFont(.detail).monospacedDigit().lineLimit(1).frame(height: Self.titleLine)
         .animation(reduceMotion ? nil : .easeOut(duration: 0.12), value: hovered)
-        // room for the two buttons even while they are hidden, so the title does not move as the pointer comes in
-        .frame(minWidth: hoverActions ? Self.actionsWidth : nil, alignment: .trailing)
+        // room for the buttons even while they are hidden, so the title does not move as the pointer comes in
+        .frame(minWidth: restores || wakes ? Self.restoreWidth : hoverActions ? Self.actionsWidth : nil, alignment: .trailing)
     }
 
     var body: some View {
@@ -160,6 +199,9 @@ struct SessionRowView: View {
         // the buttons are drawn on hover only: VoiceOver reaches the same two here
         .accessibilityAction(named: pinned ? Copy.sessionUnpin() : Copy.sessionPin()) { if hoverActions { togglePin() } }
         .accessibilityAction(named: Copy.sessionArchive()) { if hoverActions && archiveBlock(row) == nil { archive() } }
+        .accessibilityAction(named: Copy.sessionRestore()) { if restores { restore() } }
+        .accessibilityAction(named: Copy.sessionUnsnooze()) { if wakes { wake() } }
+        .accessibilityAction(named: Copy.sessionSnooze()) { if hoverActions && snoozeBlock(row) == nil { snoozing = true } }
     }
 
     /// `why` is what keeps the button off: it is the tooltip then, and what VoiceOver reads after the name.
@@ -183,7 +225,7 @@ struct SessionRowView: View {
         case .baseFolder?: Copy.sessionBaseFolder()
         case nil: nil
         }
-        let age = content.age == nil ? nil : spokenAge(row.updatedAt, now: Date())
+        let age: String? = row.snoozedUntil.map { Copy.sessionSnoozedBack(when: snoozeWhen($0, now: Date())) } ?? (content.age == nil ? nil : spokenAge(row.updatedAt, now: Date()))
         let work: [String?] = roomy ? [content.pullRequest?.spoken(), content.diff.map { Copy.sessionDiffSpoken(added: $0.added, removed: String($0.removed)) }] : []
         return ([row.title, state, row.workspace, place] + work + [content.processesSpoken()] + content.providers + [age]).compactMap { $0 }.joined(separator: ", ")
     }
@@ -197,7 +239,10 @@ struct SessionTimeLabel: View {
     let age: String?
 
     var body: some View {
-        if row.state == .waiting && age != nil {
+        if let until = row.snoozedUntil, age != nil {
+            // a snoozed session says when it comes back, where the age would be
+            Text(snoozeWhen(until, now: Date())).foregroundStyle(.tertiary)
+        } else if row.state == .waiting && age != nil {
             Text(Copy.sessionStatusNeedsYou()).fontWeight(.medium).foregroundStyle(SessionRowView.attention)
         } else if row.status == .unread, let age {
             // the word, and beside it how long ago it ended: the time it would have shown

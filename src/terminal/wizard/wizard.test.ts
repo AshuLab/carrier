@@ -566,7 +566,7 @@ test('Esc at the recap goes back to the last question', async () => {
   const { deps } = fakeDeps();
   const { ui, starts } = withEsc(quietUi({ [notNow]: false }).ui, ['Save it?']);
   await runInit({ repo: ['A/b'], out: join(dir, 'recap-esc.json') }, ui, deps);
-  expect(starts['Add a lead reviewer?']).toEqual([false, false]);
+  expect(starts["Use Solve's skills for every role?"]).toEqual([true, true]);
 });
 
 test('going back across the repo listing or an added bot calls them zero more times', async () => {
@@ -747,6 +747,7 @@ test('with every default accepted the questions come in the order: accounts, orc
     'Turn failover on for the reviewer? When it runs out of credits it moves to the steps you list, each an account and a model.',
     'Add another reviewer?',
     'Add a lead reviewer?',
+    "Use Solve's skills for every role?",
     'Repos to watch',
     'Save it?',
     'Start Carrier now?',
@@ -1150,7 +1151,7 @@ test('the recap\'s "Change an answer" lists each extra reviewer by its name and 
   const spy: Ui = { ...base.ui, select: async (o) => (o.message === changeMenu && labels.push(...o.options.map((option) => option.label)), base.ui.select(o)) };
   const out = join(dir, 'extras-jump.json');
   await runInit({ repo: ['A/b'], out }, spy, deps);
-  expect(labels).toEqual(['AI accounts', 'Orchestrator GitHub profile', 'Author', 'Reviewer', 'Seguridad', 'Extra reviewer', 'Lead reviewer', 'Repos to watch']);
+  expect(labels).toEqual(['AI accounts', 'Orchestrator GitHub profile', 'Author', 'Reviewer', 'Seguridad', 'Extra reviewer', 'Lead reviewer', 'Skills', 'Repos to watch']);
   expect(base.asked.filter((m) => m === nameKey)).toHaveLength(2);
   expect(base.asked.filter((m) => m === 'GitHub profile for the author')).toHaveLength(1); // the author's block was not asked again
   expect(Object.keys(JSON.parse(written[out]!).agents.extraReviewers)).toEqual(['seguridad-web']);

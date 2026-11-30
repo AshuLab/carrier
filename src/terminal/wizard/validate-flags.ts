@@ -5,7 +5,8 @@ import type { InitFlags } from './flags.ts';
 import { effortProblem } from './questions/effort.ts';
 import { nameProblem } from './questions/extra.ts';
 import { personaProblem } from './questions/persona.ts';
-import { camel, extraFlagSuffixes, roleFlagSuffixes, maxExtraReviewers, roleName, roleSlots, type Block, type RoleSlot } from './roles.ts';
+import { skillRefusal } from './questions/skills.ts';
+import { camel, extraFlagSuffixes, roleFlagSuffixes, maxExtraReviewers, roleName, roleSlots, skillFlagSuffixes, skillStageOf, type Block, type RoleSlot } from './roles.ts';
 
 /** A step of a role's failover chain; a step with no model uses the account's, then the harness's. */
 export type FailoverStep = { provider: string; model?: string };
@@ -64,7 +65,16 @@ function stepsProblem(flag: string, given: string[]): string | undefined {
 }
 
 /** One extra reviewer as its flags name it: `name` is what `--extra-reviewer` gave (trimmed), `agent` its `<harness>:<model>`, and the rest what a field flag set, as the flag's own text. */
-export type ExtraFlags = { name: string; agent: string; type?: string; profile?: string; provider?: string; effort?: string; personaName?: string; personaPrompt?: string; failover: string[] };
+export type ExtraFlags = { name: string; agent: string; type?: string; profile?: string; provider?: string; effort?: string; personaName?: string; personaPrompt?: string; reviewSkill?: string; publishSkill?: string; failover: string[] };
+
+/** What a lead reviewer's skill flag says when the run has no lead reviewer. */
+export const noLead = (flag: string) => `${flag}: there is no lead reviewer to set it on, add one with --lead-reviewer <harness>:<model>`;
+
+/** What is wrong with the value of a skill flag, naming it (`skillRefusal` is the rule). `shown` is how the value reads in the message. */
+export function skillProblem(flag: string, stage: 'ship' | 'fix' | 'review' | 'publish', value: string, shown = value) {
+  const refusal = skillRefusal(stage, value);
+  return refusal === undefined ? undefined : `${flag} "${shown}": ${refusal}`;
+}
 
 const typeProblem = (flag: string, type: string) => {
   const parsed = slug.safeParse(type);
@@ -96,7 +106,7 @@ export function parseExtras(flags: InitFlags): { reviewers: ExtraFlags[]; proble
     if (agent !== undefined) return problem(agent);
     reviewers.push({ name: split.name.trim(), agent: split.value, failover: [] });
   }
-  const fields = { '-profile': 'profile', '-provider': 'provider', '-effort': 'effort', '-type': 'type', '-persona-name': 'personaName', '-persona-prompt': 'personaPrompt' } as const;
+  const fields = { '-profile': 'profile', '-provider': 'provider', '-effort': 'effort', '-type': 'type', '-persona-name': 'personaName', '-persona-prompt': 'personaPrompt', '-review-skill': 'reviewSkill', '-publish-skill': 'publishSkill' } as const;
   for (const suffix of extraFlagSuffixes) {
     const flag = `--extra-reviewer${suffix}`;
     for (const text of extraTexts(flags, suffix)) {
@@ -115,6 +125,7 @@ export function parseExtras(flags: InitFlags): { reviewers: ExtraFlags[]; proble
         : suffix === '-provider' ? problemOf(flag, () => parseProvider(split.value))
         : suffix === '-effort' ? effortProblem('extra-reviewer', split.value)
         : suffix === '-type' ? typeProblem(flag, split.value)
+        : suffix === '-review-skill' || suffix === '-publish-skill' ? skillProblem(flag, skillStageOf(suffix), split.value, text)
         : personaProblem('extra-reviewer', suffix === '-persona-name' ? 'name' : 'prompt', split.value);
       if (wrong !== undefined) return problem(wrong);
       reviewer[field] = split.value;
@@ -127,7 +138,7 @@ export function parseExtras(flags: InitFlags): { reviewers: ExtraFlags[]; proble
   return { reviewers };
 }
 
-/** The first thing wrong in the flags that needs no look at the machine, naming its flag; undefined when there is nothing. A value that does not parse, a level that is not one of the five, an orchestrator profile that is neither `forge:<agent>` nor `gh`, a repo that is not `owner/name`, a failover step that is malformed, a third or a repeated one, whatever is wrong with the extra reviewers' flags (`parseExtras`), and `--yes` with no `--repo`. */
+/** The first thing wrong in the flags that needs no look at the machine, naming its flag; undefined when there is nothing. A value that does not parse, a level that is not one of the five, an orchestrator profile that is neither `forge:<agent>` nor `gh`, a repo that is not `owner/name`, a failover step that is malformed, a third or a repeated one, a skill flag whose name the config refuses or that gives `none` to a stage that is not a publish, a lead's skill flag under `--yes` with no lead reviewer, whatever is wrong with the extra reviewers' flags (`parseExtras`), and `--yes` with no `--repo`. */
 export function flagProblem(flags: InitFlags): string | undefined {
   for (const slot of roleSlots) {
     const [agent, profile, provider, effort, personaName, personaPrompt] = roleFlagSuffixes.map((suffix) => text(flags, slot, suffix));
@@ -142,6 +153,14 @@ export function flagProblem(flags: InitFlags): string | undefined {
 
     const steps = stepsProblem(`--${slot}-failover`, stepTexts(flags, slot));
     if (steps !== undefined) return steps;
+
+    for (const suffix of skillFlagSuffixes[slot]) {
+      const value = text(flags, slot, suffix);
+      const wrong = value === undefined ? undefined : skillProblem(`--${slot}${suffix}`, skillStageOf(suffix), value);
+      if (wrong !== undefined) return wrong;
+      // With --yes nothing else can add the lead reviewer; an interactive run checks it when it knows the file's.
+      if (value !== undefined && slot === 'lead-reviewer' && flags.yes && !named(flags, slot)) return noLead(`--${slot}${suffix}`);
+    }
   }
   const extras = parseExtras(flags).problem;
   if (extras !== undefined) return extras;

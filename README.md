@@ -48,10 +48,11 @@ carrier           # starts Carrier and shows the live panel (Ctrl+C stops it)
 1. Your AI accounts (it finds the agent CLIs and keeps the accounts you already have).
 2. The GitHub profile of the orchestrator.
 3. One block for each role (author, reviewer, any extra reviewers and an optional lead reviewer): its GitHub profile, its account, whether to change the model and effort, whether to customise the persona, and its failover when you have two accounts.
-4. The repos to watch.
+4. Whether every role uses Solve's skills (Enter says yes), and the skill of each stage when it does not ([writing a skill](docs/writing-a-skill.md)).
+5. The repos to watch.
 
 Every question has a flag, and `--yes` asks nothing.
-An extra reviewer is named by its flags: `--extra-reviewer "<name>=<harness>:<model>"` creates one, and `--extra-reviewer-type "<name>=<type>"` and the other `--extra-reviewer-*` flags set its fields ([the flags](docs/cli.md#carrier-init)).
+An extra reviewer is named by its flags: `--extra-reviewer "<name>=<harness>:<model>"` creates one, and `--extra-reviewer-type "<name>=<type>"` and the other `--extra-reviewer-*` flags set its fields, and `--author-ship-skill`, `--reviewer-review-skill` and the other skill flags name the skill of a stage ([the flags](docs/cli.md#carrier-init)).
 
 With every default accepted a role costs its profile and its account, then Enter for the model and effort, the persona and, with two or more accounts, the failover.
 At the end it shows a recap, saves the config, runs the checks of `carrier doctor` and offers to start Carrier.

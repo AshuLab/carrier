@@ -10,6 +10,11 @@ test('flags with nothing wrong, or none, have no problem', () => {
   expect(flagProblem({ ...ok, author: 'claude:sonnet', authorProfile: 'forge:artanis-agent', orchestratorProfile: 'forge:artanis-agent', authorProvider: 'ollama', authorEffort: 'max', authorPersonaName: 'Ada', authorPersonaPrompt: 'Terse.', reviewerProfile: 'gh', leadReviewerEffort: 'low' })).toBeUndefined();
 });
 
+test('skill flags the config accepts have no problem: a name, a leading / or $, an empty value, none on a publish and a plugin:skill', () => {
+  expect(flagProblem({ ...ok, authorShipSkill: 'my-ship', authorFixSkill: '/solve:code-resolve', reviewerReviewSkill: '$x', reviewerPublishSkill: 'none', leadReviewer: 'codex:m', leadReviewerPublishSkill: '', extraReviewer: ['A=claude:m'], extraReviewerPublishSkill: ['A=none'], extraReviewerReviewSkill: ['A=plugin:skill'] })).toBeUndefined();
+  expect(parseExtras({ extraReviewer: ['A=claude:m'], extraReviewerReviewSkill: ['A=x'], extraReviewerPublishSkill: ['A=none'] }).reviewers[0]).toMatchObject({ reviewSkill: 'x', publishSkill: 'none' });
+});
+
 test.each([
   ['an effort outside the five levels', { authorEffort: 'turbo' }, '--author-effort "turbo": expected low, medium, high, xhigh, max'],
   ['an empty effort', { reviewerEffort: '' }, '--reviewer-effort ""'],

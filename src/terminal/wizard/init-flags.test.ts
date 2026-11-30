@@ -40,6 +40,15 @@ test.each([
   ['an extra reviewer flag value with no =', { extraReviewer: ['A=claude:m'], extraReviewerEffort: ['high'] }, '--extra-reviewer-effort "high"'],
   ['an extra reviewer type that is not a slug', { extraReviewer: ['A=claude:m'], extraReviewerType: ['A=Not A Slug'] }, '--extra-reviewer-type'],
   ['an extra reviewer effort that is not a level', { extraReviewer: ['A=claude:m'], extraReviewerEffort: ['A=turbo'] }, '--extra-reviewer-effort "turbo"'],
+  ['a skill name the config refuses', { authorShipSkill: 'a/b' }, '--author-ship-skill "a/b": must be a skill name'],
+  ['a skill that is only a slash', { reviewerReviewSkill: '/' }, '--reviewer-review-skill "/": must be a skill name'],
+  ['a skill with a blank inside', { leadReviewer: 'codex:m', leadReviewerReviewSkill: '/ x' }, '--lead-reviewer-review-skill "/ x"'],
+  ['none on a stage that is not a publish', { authorFixSkill: 'none' }, '--author-fix-skill "none": only a publish skill can be none'],
+  ['a lead skill flag under --yes with no lead reviewer', { yes: true, repo: ['A/b'], leadReviewerPublishSkill: 'none' }, '--lead-reviewer-publish-skill: there is no lead reviewer'],
+  ['an extra reviewer skill flag that names no reviewer', { extraReviewerReviewSkill: ['Ghost=x'] }, '--extra-reviewer-review-skill "Ghost=x": no --extra-reviewer is named "Ghost"'],
+  ['an extra reviewer skill the config refuses', { extraReviewer: ['A=claude:m'], extraReviewerPublishSkill: ['A=bad name'] }, '--extra-reviewer-publish-skill "A=bad name"'],
+  ['none as an extra reviewer\'s review skill', { extraReviewer: ['A=claude:m'], extraReviewerReviewSkill: ['A=none'] }, '--extra-reviewer-review-skill "A=none": only a publish skill can be none'],
+  ['an extra reviewer skill given twice', { extraReviewer: ['A=claude:m'], extraReviewerReviewSkill: ['A=x', 'A=y'] }, '"A" already has one'],
 ] as [string, InitFlags, string][])('%s is refused naming its flag before anything is probed, shown or written', async (_name, flags, expected) => {
   const { deps, written, calls, ui, asked, notes } = counted();
   await expect(runInit({ out: join(dir, 'never.json'), ...flags }, ui, deps)).rejects.toThrow(expected);

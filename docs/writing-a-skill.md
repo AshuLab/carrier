@@ -79,7 +79,11 @@ The prompt then does not ask for a second step.
 The lead reviewer is the last reviewer: it runs once after the reviewers agree, and nobody reviews after it.
 
 **What the prompt tells the agent.**
-The same as for a review, plus what the reviewers concluded.
+To confirm the pull request head is the one it was given (and return `needs_human` if not), and to say what the reviewers concluded, by reviewer.
+To invoke your `lead` skill against the spec and tickets, taking that into account and checking that nothing regressed, and to publish the findings with the `publish` skill when there is one.
+To give each blocker a short stable id, and to list observations (what does not stop approval) in a completed result, each with a title, a link when there is one and a short stable id.
+The prompt is not the review's: it has no list of the previous round's blockers, no rule to reuse ids or list `resolved`, and no sentence about other reviewers.
+It returns the same three outcomes as a review.
 When it finds no blocker it gives the pull request its formal approval with its own identity (`gh pr review N --approve`) and says in `approval` of the result whether it submitted it.
 Where it shares the author's account, GitHub does not let it approve, and the prompt tells it not to try.
 
@@ -99,8 +103,9 @@ It runs in the epic's worktree, the one ship left.
 
 **What the prompt tells the agent.**
 To invoke your `fix` skill on the pull request, answering every finding of the last review (the blockers, or the observations when there were no blockers) and fixing what applies.
-To reply on each thread with its decision, whether or not it changes the code, and to leave every thread open: only the reviewer says a thread is satisfied.
 Never to merge the final pull request.
+With blockers, the prompt says to leave the blockers open: the reviewer verifies them and the agent does not resolve them.
+When the last review left only observations, it also says to reply on each thread with its decision, whether or not it changes the code, and to leave every thread open: only the reviewer says a thread is satisfied.
 With several reviewers each finding says whose it is, and when two reviewers contradict each other the agent decides and says in its summary which one it did not follow and why.
 
 **What the skill has to leave for the engine.**
@@ -153,7 +158,7 @@ The account of a role is its `configDir` (or the harness's default folder when i
 The usual ones:
 
 - **Claude Code.**
-  A folder `<account>/skills/<name>/SKILL.md`, where the account is `~/.claude` by default, or a plugin installed for that account (`claude plugin install`, as in [preparing a repo](preparing-a-repo.md#the-repo-uses-solve)).
+  A folder `<account>/skills/<name>/SKILL.md`, where the account is `~/.claude` by default, or a plugin installed for that account, as Solve's is (`/plugin marketplace add <marketplace>` and `/plugin install <plugin>@<marketplace>`, shown for Solve in [preparing a repo](preparing-a-repo.md#the-repo-uses-solve)).
   A single file `<account>/commands/<name>.md` also works.
 - **Codex.**
   A folder `<account>/skills/<name>/SKILL.md`, where the account is `~/.codex` by default (its `CODEX_HOME`), or `~/.agents/skills/<name>/SKILL.md`.

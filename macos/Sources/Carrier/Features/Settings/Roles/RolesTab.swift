@@ -15,14 +15,18 @@ struct RolesTabView: View {
     var go: (SettingsPlace) -> Void = { _ in }
     /// The engine's hello lists `extraReviewers`: an extra reviewer can be added, changed and removed.
     var canEditExtras = false
+    /// The engine's hello lists `skills`: the Skills group is a field per stage; without it the group shows what the file has and cannot change it.
+    var canEditSkills = false
     @ObservedObject private var start = StartController.shared
     @State private var page: RolesPage?
-    /// why the last change was refused, in words and under the group it was made in (`who`, `persona`, `tokens`, `remove`); nothing was written
+    /// why the last change was refused, in words and under the group it was made in (`who`, `persona`, `skills`, `tokens`, `remove`); nothing was written
     @State var problems: [String: String] = [:]
     /// Switch automatically turned on for a role that has no first step yet: nothing is written until it has one
     @State var switchedOn: Set<RoleSlot> = []
     /// the Lead reviewer's switch is on in the page and the file has no role yet: what is chosen waits here until the role is whole
     @State var turningOnLead = false
+    /// counts the saves of a skill: each starts the fields of the Skills group over from the file, so a field shows what was resolved and not what was typed
+    @State var skillFields: [String: Int] = [:]
     @State var leadDraft = LeadReviewerDraft()
     /// Add a reviewer was chosen: what is chosen waits here, as the lead's does, until the reviewer has what the engine needs to write it whole. nil on any other screen.
     @State var newReviewer: NewExtraReviewer?
@@ -35,6 +39,8 @@ struct RolesTabView: View {
     @State var icons: [String: String] = [:]
     let catalog = ModelCatalog.shared
     let providers = AppHealth.providers
+    /// the doctor's checks, which say whether each skill a role names is installed: asked when the page opens and after a skill is saved
+    let doctor = AppHealth.doctor
 
     private var role: RoleSlot? { place.path.first.flatMap(RoleSlot.init(name:)) }
 
@@ -46,7 +52,7 @@ struct RolesTabView: View {
                     detail(row, role: .draft, page: page.adding(row))
                 } else if let role, let row = page.rows.first(where: { $0.slot == role }) {
                     if row.slot.isExtra, canEditExtras == false {
-                        ExtraReviewerScreen(row: row, page: page, icons: icons, open: open)
+                        ExtraReviewerScreen(row: row, page: page, icons: icons, doctor: doctor.state, open: open)
                     } else {
                         detail(turningOnLead && role == .lead ? leadDraft.shown(in: row) : row, role: role, page: page)
                     }
@@ -65,6 +71,7 @@ struct RolesTabView: View {
         .onAppear(perform: load)
         // which accounts can work now is the Providers page's answer, asked again here so the picker does not offer one that was signed out
         .task { await providers.load() }
+        .task { runSettingsDoctor() }
         .onChange(of: start.configExists) { load() }
         // what a screen said or was waiting for (a refusal, the lead reviewer being turned on) belongs to that screen
         .onChange(of: place) {
@@ -228,7 +235,7 @@ struct RolesTabView: View {
                 // the reviewer being added has no persona, steps or skills until the engine has written it
                 if role != .draft {
                     persona(row, role: role)
-                    skills(row)
+                    skills(row, role: role)
                     tokens(row, role: role, page: page)
                     if row.slot.isExtra { removal(row) }
                 } else if let newReviewer {
@@ -241,20 +248,73 @@ struct RolesTabView: View {
     }
 }
 
-/// The skill of a stage as a value that is not editable yet: its name in the box of a field, with "Default" before it.
-struct SkillValue: View {
-    let skill: String
-    var chip = Copy.rolesDefault()
+/// The skill of a stage as a field, with the label of where its name comes from before it: what the file resolves to, which the person types over (`CommitField`); an empty field is the role's default again.
+struct SkillField: View {
+    @Environment(\.pieceTheme) private var theme
+    let stage: ResolvedStage
+    let label: String
+    /// whether the skill is installed, under the field; nil where there is nothing to say
+    var answer: SkillAnswer?
+    let commit: (String) async -> Bool
 
     var body: some View {
-        HStack(spacing: Tokens.Space.s8) {
-            StatusChip(text: chip, tint: .secondary)
-            Text(skill).scaledFont(11.5, design: .monospaced).foregroundStyle(.secondary).lineLimit(1)
-                .padding(.horizontal, Tokens.Space.s8).padding(.vertical, Tokens.Space.s5).frame(width: 150, alignment: .leading)
-                .background(RoundedRectangle(cornerRadius: Tokens.Radius.control, style: .continuous).fill(Color.primary.opacity(0.06)))
+        VStack(alignment: .trailing, spacing: Tokens.Space.s4) {
+            HStack(spacing: Tokens.Space.s8) {
+                StatusChip(text: stage.skill.origin.text(), tint: stage.skill.origin == .solve ? .secondary : theme.accent)
+                CommitField(label: "\(stage.stage.title), \(label)", text: stage.typed, width: 160, mono: true, commit: commit)
+            }
+            SkillAnswerLine(answer: answer)
         }
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(Copy.rolesSkill())
-        .accessibilityValue(Copy.rolesSkillValue(skill: skill))
+    }
+}
+
+/// Whether the skill of a stage is installed, as the doctor's checks say it: a mark and a line, in the colour of the answer (orange only for a named skill that is not found). It says it is about the global install.
+struct SkillAnswerLine: View {
+    let answer: SkillAnswer?
+
+    var body: some View {
+        if let answer {
+            HStack(alignment: .top, spacing: Tokens.Space.s4) {
+                CheckMark(status: answer.mark, spinning: answer == .checking)
+                Text(answer.text()).scaledFont(11).foregroundStyle(answer.mark == .fail ? Color.orange : .secondary)
+                    .multilineTextAlignment(.trailing).fixedSize(horizontal: false, vertical: true)
+            }
+            .frame(maxWidth: 300, alignment: .trailing)
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(answer.text())
+        }
+    }
+}
+
+/// The last row of a role's Skills group, editable or not: it opens the guide to writing a skill on GitHub.
+struct SkillsGuideRow: View {
+    var body: some View {
+        SettingsTabRow(id: "skills-guide", title: Copy.rolesSkillsGuideTitle(), detail: Copy.rolesSkillsGuideDetail()) {
+            Button { if let url = browserURL(skillGuideURL) { NSWorkspace.shared.open(url) } } label: { Label(Copy.rolesSkillsGuideButton(), icon: .externalLink) }
+                .buttonStyle(SecondaryCapsuleButtonStyle()).controlSize(.small)
+        }
+    }
+}
+
+/// The skill of a stage as a value for an engine that cannot change it: its name in the box of a field, with the label of where the name comes from before it.
+struct SkillValue: View {
+    @Environment(\.pieceTheme) private var theme
+    let stage: ResolvedStage
+    var answer: SkillAnswer?
+
+    var body: some View {
+        VStack(alignment: .trailing, spacing: Tokens.Space.s4) {
+            HStack(spacing: Tokens.Space.s8) {
+                StatusChip(text: stage.skill.origin.text(), tint: stage.skill.origin == .solve ? .secondary : theme.accent)
+                Text(stage.shown()).scaledFont(11.5, design: .monospaced).foregroundStyle(.secondary).lineLimit(1).truncationMode(.middle)
+                    .textSelection(.enabled).help(stage.shown()) // a namespaced name is longer than the box: the whole of it in the tip, and it can be copied
+                    .padding(.horizontal, Tokens.Space.s8).padding(.vertical, Tokens.Space.s5).frame(width: 124, alignment: .leading)
+                    .background(RoundedRectangle(cornerRadius: Tokens.Radius.control, style: .continuous).fill(Color.primary.opacity(0.06)))
+            }
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(Copy.rolesSkill())
+            .accessibilityValue(stage.spoken())
+            SkillAnswerLine(answer: answer)
+        }
     }
 }

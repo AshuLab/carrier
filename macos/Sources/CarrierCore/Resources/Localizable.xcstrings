@@ -47962,23 +47962,6 @@
         }
       }
     },
-    "rolesDefault": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Default"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Por defecto"
-          }
-        }
-      }
-    },
     "rolesDraftAddButton": {
       "extractionState": "manual",
       "localizations": {
@@ -49760,19 +49743,206 @@
         }
       }
     },
-    "rolesSkillValue %@": {
+    "rolesSkillAnswer.cannotTell": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "%1$@, the default; it cannot be changed yet"
+            "value": "Cannot tell if it is in the global install"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "%1$@, la de por defecto; todavía no se puede cambiar"
+            "value": "No se puede saber si está en la instalación global"
+          }
+        }
+      }
+    },
+    "rolesSkillAnswer.checking": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Checking the global install…"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Comprobando la instalación global…"
+          }
+        }
+      }
+    },
+    "rolesSkillAnswer.found": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Found in the global install"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Encontrada en la instalación global"
+          }
+        }
+      }
+    },
+    "rolesSkillAnswer.notChecked": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Not checked yet"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aún sin comprobar"
+          }
+        }
+      }
+    },
+    "rolesSkillAnswer.notFound": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Not found in the global install"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No encontrada en la instalación global"
+          }
+        }
+      }
+    },
+    "rolesSkillAnswer.note": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Not found in the global install (Solve's default, so the epic runs anyway)"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No encontrada en la instalación global (es la de Solve, así que el epic corre igual)"
+          }
+        }
+      }
+    },
+    "rolesSkillAnswer.unavailable": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Could not check the global install"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No se pudo comprobar la instalación global"
+          }
+        }
+      }
+    },
+    "rolesSkillNoPublish": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The review skill publishes by itself"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La skill de revisión publica por sí misma"
+          }
+        }
+      }
+    },
+    "rolesSkillOrigin.global": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Global skills"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Skills globales"
+          }
+        }
+      }
+    },
+    "rolesSkillOrigin.role": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This role's own"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Del rol"
+          }
+        }
+      }
+    },
+    "rolesSkillOrigin.solve": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Solve's default"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "De Solve"
+          }
+        }
+      }
+    },
+    "rolesSkillValue %@ %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@, %2$@"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@, %2$@"
           }
         }
       }
@@ -49783,13 +49953,98 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Each stage runs the skill shown. Choosing another one comes with a later version of the engine."
+            "value": "Each stage runs the skill shown, and the label says where its name comes from: Solve's default, the global skills of engine.json or this role's own. They are read from the file and cannot be changed here yet. An epic that is running keeps the skills it was saved with. Under each skill, Carrier says whether the account's harness finds it in the global install, taking the worst answer of the repos it watches, as carrier doctor reads it."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Cada etapa ejecuta la skill indicada. Poder elegir otra llegará con una versión posterior del motor."
+            "value": "Cada etapa ejecuta la skill indicada, y la etiqueta dice de dónde viene su nombre: la de Solve, las skills globales de engine.json o las propias de este rol. Se leen del archivo y todavía no se pueden cambiar aquí. Un epic en curso conserva las skills con las que se guardó. Bajo cada skill, Carrier dice si el harness de la cuenta la encuentra en la instalación global, con la peor respuesta de los repos que vigila, tal como la lee carrier doctor."
+          }
+        }
+      }
+    },
+    "rolesSkillsFooterEditable": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Type another skill's name to run it in a stage, and leave the field empty to go back to what the role takes without its own. The label says where each name comes from. On a publish stage, none means the review skill publishes by itself. A skill of yours has to be installed globally, for the account this role runs on. A change applies to the epics that start from then on: an epic that is running keeps the skills it was saved with. Under each skill, Carrier says whether the account's harness finds it in the global install, taking the worst answer of the repos it watches, as carrier doctor reads it."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Escribe el nombre de otra skill para ejecutarla en una etapa, y deja el campo vacío para volver a lo que el rol toma sin una propia. La etiqueta dice de dónde viene cada nombre. En una etapa de publicación, none significa que la skill de revisión publica por sí misma. Una skill tuya tiene que estar instalada globalmente, para la cuenta con la que corre este rol. Un cambio se aplica a los epics que empiecen desde ese momento: un epic en curso conserva las skills con las que se guardó. Bajo cada skill, Carrier dice si el harness de la cuenta la encuentra en la instalación global, con la peor respuesta de los repos que vigila, tal como la lee carrier doctor."
+          }
+        }
+      }
+    },
+    "rolesSkillsFooterLeadOff": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The Lead reviewer is not in engine.json, so these are the skills it would take: the global lead skills of the file, then its review skills, then Solve's. Turn it on to name its own. An epic that is running keeps the skills it was saved with."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El Revisor líder no está en engine.json, así que estas son las skills que tomaría: las skills globales del líder en el archivo, luego sus skills de revisión y luego las de Solve. Actívalo para indicar las suyas. Un epic en curso conserva las skills con las que se guardó."
+          }
+        }
+      }
+    },
+    "rolesSkillsGuideButton": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open the guide"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Abrir la guía"
+          }
+        }
+      }
+    },
+    "rolesSkillsGuideDetail": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "What each stage gets, what its skill has to leave for the engine and how to install it globally"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Qué recibe cada etapa, qué tiene que dejar su skill para el motor y cómo instalarla globalmente"
+          }
+        }
+      }
+    },
+    "rolesSkillsGuideTitle": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Writing a skill"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cómo escribir una skill"
           }
         }
       }

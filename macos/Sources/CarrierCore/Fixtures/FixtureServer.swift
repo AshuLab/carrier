@@ -19,7 +19,7 @@ public enum FixtureError: Error, Equatable {
 /// and `send` adds the message to its events; `switchAgent` gives an idle session another listed agent and a notice that says so; anything else is an error.
 /// It owns a temporary home (`home`) holding an `engine.json` (`fixtureConfig`: the watched repos, profiles and roles, which also give the Providers page accounts in use), a `chat.json` with two chat agents, a `projects.json` with four projects (`writeProjects`) and a `providers.json` with the golden reply's accounts (`providers` follows it: Antigravity stays "found, not added" until an Add writes it), and the engine's socket in `engine/state/`, so pointing `CARRIER_HOME` at it
 /// makes `controlSocketPath()` find the socket. `stop()` removes the home and everything in it.
-/// The `engine.json` of the fixture home: the repos of the fixture snapshot, the profiles, the three global roles and two extra reviewers (one with failover steps of its own, one without), and the repos' own settings: one overrides the
+/// The `engine.json` of the fixture home: the repos of the fixture snapshot, the profiles, the three global roles and two extra reviewers (one with failover steps of its own, one with skills of its own), the file's `skills` (a fix and a lead that publishes nothing) and the reviewer's own review skill, so the Skills group shows the three origins, and the repos' own settings: one overrides the
 /// reviewer's model, one has an own map of one extra reviewer and one has `{}`, so the Watching page shows an inherited role, a mixed one and the three states of the list (`acme/api` follows Roles).
 public let fixtureConfig = """
 {
@@ -35,12 +35,13 @@ public let fixtureConfig = """
     "acme-seguridad-api": {"kind": "forge", "agent": "acme-seguridad-api"},
     "gh": {"kind": "gh"}
   },
+  "skills": {"fix": "my-fix", "lead": {"review": "lead-review", "publish": null}},
   "agents": {
     "author": {"profile": "acme-author", "provider": "claude", "model": "claude-sonnet-5-5", "effort": "high"},
-    "reviewer": {"profile": "acme-reviewer", "provider": "codex", "model": "gpt-5", "effort": "high"},
+    "reviewer": {"profile": "acme-reviewer", "provider": "codex", "model": "gpt-5", "effort": "high", "skills": {"review": {"review": "my-review"}}},
     "extraReviewers": {
       "seguridad-api": {"type": "security", "name": "Seguridad API", "profile": "acme-seguridad-api", "provider": "claude-work", "model": "claude-sonnet-5-5", "effort": "medium", "failover": [{"provider": "codex", "model": "gpt-5"}]},
-      "usabilidad": {"type": "ux", "name": "Usabilidad", "profile": "gh", "provider": "codex", "model": "gpt-5-mini", "persona": {"name": "Skeptic", "prompt": "Assume the change is wrong until the tests say it is not."}}
+      "usabilidad": {"type": "ux", "name": "Usabilidad", "profile": "gh", "provider": "codex", "model": "gpt-5-mini", "persona": {"name": "Skeptic", "prompt": "Assume the change is wrong until the tests say it is not."}, "skills": {"review": {"review": "ux-review", "publish": null}}}
     },
     "leadReviewer": {"profile": "acme-lead", "provider": "claude", "model": "claude-opus-5"}
   },
@@ -73,6 +74,7 @@ public final class FixtureServer {
 
     let listener: Int32
     private let chatListener: Int32
+    let announcesSkills: Bool
     let chatAgents: Data
     /// The golden replies of the worktree requests, and which of the suggested names `suggestName` answers next.
     let chatWorkspaces: [String: [String: Any]]
@@ -136,12 +138,14 @@ public final class FixtureServer {
     """
 
     /// The requests that change the roles, personas, failover, extra reviewers, lead reviewer or orchestrator profile in `engine.json`: `engineRolesReply` writes them.
-    static let roleRequests: Set<String> = ["editRole", "editRepoRole", "editPersona", "editFailover", "setLeadReviewer", "setOrchestratorProfile", "addExtraReviewer", "removeExtraReviewer", "setRepoExtraReviewers"]
+    static let roleRequests: Set<String> = ["editRole", "editRepoRole", "editPersona", "editFailover", "setLeadReviewer", "editSkills", "setOrchestratorProfile", "addExtraReviewer", "removeExtraReviewer", "setRepoExtraReviewers"]
     /// Accepted and answered with nothing, as the real engine would; the fixture has no one to pause or stop.
     static let controls: Set<String> = ["pause", "resume", "checkNow", "stop", "resumeEpic", "recoverEpic", "dismissEpic", "reload"]
 
     /// `longTranscript`: `events` answers with a made-up transcript of thousands of events instead of the golden file.
-    public init(fixtures: String, longTranscript: Bool = false) throws {
+    /// `announcesSkills`: the hello lists `skills` and `editSkills` is answered, as the engine that writes a role's skills does; false is an older engine, whose Skills groups the app shows read only.
+    public init(fixtures: String, longTranscript: Bool = false, announcesSkills: Bool = true) throws {
+        self.announcesSkills = announcesSkills
         var data: [String: Data] = [:]
         for (name, file) in Self.files {
             do {
@@ -208,7 +212,8 @@ public final class FixtureServer {
             longChat = try JSONSerialization.jsonObject(with: JSONEncoder().encode(longChatEvents(rounds: 500))) as? [[String: Any]]
         }
         self.data = data
-        let names = ["sessions", "events", "epic", "files", "fileDiff", "availableRepos", "availableReposPaged", "resumeEpic", "resumeFromStage", "resumeReviewerOptions", "recoverEpic", "dismissEpic", "reload", "config", "extraReviewers"].map { "\"\($0)\"" }.joined(separator: ",")
+        let announced = ["sessions", "events", "epic", "files", "fileDiff", "availableRepos", "availableReposPaged", "resumeEpic", "resumeFromStage", "resumeReviewerOptions", "recoverEpic", "dismissEpic", "reload", "config", "extraReviewers"] + (announcesSkills ? ["skills"] : [])
+        let names = announced.map { "\"\($0)\"" }.joined(separator: ",")
         hello = Data("{\"event\":\"hello\",\"protocol\":1,\"pid\":\(getpid()),\"startedAt\":0,\"version\":\"fixture\",\"capabilities\":[\(names)]}\n".utf8)
 
         // /tmp, not the default temp folder: a socket path holds 103 bytes and that folder takes about 70

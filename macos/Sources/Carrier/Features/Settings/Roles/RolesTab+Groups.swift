@@ -1,4 +1,5 @@
 import CarrierCore
+import AppKit
 import CarrierUI
 import SwiftUI
 
@@ -81,18 +82,37 @@ extension RolesTabView {
         }
     }
 
-    /// What the engine runs in each stage of the role, as the engine has it today: shown and not changeable yet (a later version of the engine reads
-    /// it from the config). `RolesReadinessTests` keeps `RoleSlot.stages` equal to what `src/prompts` invokes. An extra reviewer runs the Reviewer's.
-    func skills(_ row: RoleRow) -> some View {
-        SettingsGroup(id: "skills", title: Copy.rolesGroupSkills(), footer: Copy.rolesSkillsFooter()) {
-            ForEach(row.slot.stages()) { stage in
+    /// What the engine runs in each stage of the role, from the file (`RoleRow.resolvedStages`), and where each name comes from. With the engine's `skills` capability each stage is a field that sends its own request (`RoleSlot.skill`)
+    /// and shows what the file resolves to afterwards; without it the names are shown and cannot be changed. `RolesReadinessTests` keeps Solve's names equal to the contract fixture.
+    func skills(_ row: RoleRow, role: RoleSlot) -> some View {
+        let editable = row.editsSkills(engineAnnounces: canEditSkills)
+        // a Lead reviewer that is not in the file shows what it would take; the lead's switch on this screen is what puts it there
+        let footer = editable ? Copy.rolesSkillsFooterEditable() : row.off && canEditSkills ? Copy.rolesSkillsFooterLeadOff() : Copy.rolesSkillsFooter()
+        return SettingsGroup(id: "skills", title: Copy.rolesGroupSkills(), footer: footer) {
+            ForEach(Array(zip(role.skillStages, row.resolvedStages())), id: \.1.id) { stage, resolved in
                 SettingsTabRow(
-                    id: stage.id, title: stage.title, detail: stage.detail,
-                    note: Copy.rolesRunsAs(invocation: skillInvocation(stage.skill, icon: row.fields.provider.flatMap { icons[$0] }))
+                    id: resolved.id, title: resolved.stage.title, detail: resolved.stage.detail,
+                    note: resolved.note(icon: row.fields.provider.flatMap { icons[$0] })
                 ) {
-                    SkillValue(skill: stage.skill, chip: row.slot.isExtra ? Copy.rolesSameAsReviewer() : Copy.rolesDefault())
+                    if editable {
+                        SkillField(stage: resolved, label: Copy.rolesSkill(), answer: row.skillAnswer(for: resolved, doctor: doctor.state)) {
+                            let saved = await saveDetails(role.skill(stage, typed: $0), group: "skills")
+                            if saved {
+                                // the file may hold another spelling of what was typed (a leading `/` goes, an empty field is the default again): this stage's field starts over from it, and no other
+                                skillFields["\(row.id).\(resolved.id)", default: 0] += 1
+                                // the doctor's answer was about the name that was there: ask it again about the one that is
+                                runSettingsDoctor()
+                            }
+                            return saved
+                        }
+                        .id("\(row.id).\(resolved.id).\(skillFields["\(row.id).\(resolved.id)", default: 0])")
+                    } else {
+                        SkillValue(stage: resolved, answer: row.skillAnswer(for: resolved, doctor: doctor.state))
+                    }
                 }
             }
+            SkillsGuideRow()
+            refusal("skills")
         }
     }
 

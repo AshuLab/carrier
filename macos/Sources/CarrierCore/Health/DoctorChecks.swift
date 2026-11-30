@@ -22,9 +22,12 @@ public struct DoctorCheck: Decodable, Equatable {
     public let repo: String?
     /// The names under `config.profiles` the check stands for.
     public let profiles: [String]?
+    /// Set with `skill` on the check of one skill a role invokes: the slot the engine names the role by (`author`, `reviewer`, an extra reviewer's key or `lead`) and the skill's name. An older doctor leaves both out.
+    public let role: String?
+    public let skill: String?
 
     public init(
-        name: String, status: Status, detail: String? = nil, fix: String? = nil, repo: String? = nil, profiles: [String]? = nil,
+        name: String, status: Status, detail: String? = nil, fix: String? = nil, repo: String? = nil, profiles: [String]? = nil, role: String? = nil, skill: String? = nil,
         detailCode: String? = nil, detailParams: [String: TextParam]? = nil, fixCode: String? = nil, fixParams: [String: TextParam]? = nil
     ) {
         self.name = name
@@ -34,6 +37,8 @@ public struct DoctorCheck: Decodable, Equatable {
         (self.detailCode, self.detailParams, self.fixCode, self.fixParams) = (detailCode, detailParams, fixCode, fixParams)
         self.repo = repo
         self.profiles = profiles
+        self.role = role
+        self.skill = skill
     }
 
     /// `detail` and `fix` in the person's language: the copy of their code, else their words.

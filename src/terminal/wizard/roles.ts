@@ -23,8 +23,14 @@ export const roleKey = (block: Block) => camel(block);
 /** What follows `--<role>` in the flags that take one text: the role's `<harness>:<model>` itself, its GitHub profile, local provider, effort and persona. `-failover` is the one that repeats. */
 export const roleFlagSuffixes = ['', '-profile', '-provider', '-effort', '-persona-name', '-persona-prompt'] as const;
 
-/** What follows `--extra-reviewer` in the flags that set one field of an extra reviewer: each takes `"<name>=<value>"` and repeats, once per reviewer (`-failover` once per step). `--extra-reviewer "<name>=<harness>:<model>"` itself creates the reviewer. */
-export const extraFlagSuffixes = ['-profile', '-provider', '-effort', '-type', '-persona-name', '-persona-prompt', '-failover'] as const;
+/** What follows `--<role>` in the flags that name the skill of a stage: the author runs `ship` and `fix`, the reviewer and the lead `review` and `publish` (`none` writes no publish skill). */
+export const skillFlagSuffixes = { author: ['-ship-skill', '-fix-skill'], reviewer: ['-review-skill', '-publish-skill'], 'lead-reviewer': ['-review-skill', '-publish-skill'] } as const;
+
+/** The stage a skill flag names, from its suffix: `-ship-skill` is `ship`. */
+export const skillStageOf = (suffix: string) => suffix.slice(1, -'-skill'.length) as 'ship' | 'fix' | 'review' | 'publish';
+
+/** What follows `--extra-reviewer` in the flags that set one field of an extra reviewer: each takes `"<name>=<value>"` and repeats, once per reviewer (`-failover` once per step; the skills are `-review-skill` and `-publish-skill`). `--extra-reviewer "<name>=<harness>:<model>"` itself creates the reviewer. */
+export const extraFlagSuffixes = ['-profile', '-provider', '-effort', '-type', '-persona-name', '-persona-prompt', '-review-skill', '-publish-skill', '-failover'] as const;
 
 /** What the block's box says before its first question. */
 export const roleBlurb = (slot: Block) =>

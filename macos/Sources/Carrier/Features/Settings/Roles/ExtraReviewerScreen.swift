@@ -4,11 +4,12 @@ import SwiftUI
 
 /// An extra reviewer's screen (`agents.extraReviewers`), read only: the engine that is running does not announce `extraReviewers` (the requests that write one), so every field is shown as a value.
 /// With the capability the Roles page draws it as it draws the Reviewer's, editable (`RolesTab+Groups.swift`).
-/// It is the Reviewer's screen with its three differences: the failover steps and the skills say "Same as Reviewer" when the entry has none of its own.
+/// It is the Reviewer's screen with its differences: the failover steps say "Same as Reviewer" when the entry has none of its own, and its skills are the ones the engine runs for it (its own, the file's global `skills.review`, or Solve's), never the Reviewer's.
 struct ExtraReviewerScreen: View {
     let row: RoleRow
     let page: RolesPage
     let icons: [String: String]
+    let doctor: DoctorState
     let open: (RoleSlot) -> Void
 
     var body: some View {
@@ -31,15 +32,16 @@ struct ExtraReviewerScreen: View {
                 }
             }
             SettingsGroup(title: Copy.rolesGroupTokens()) { steps }
-            SettingsGroup(title: Copy.rolesGroupSkills(), footer: Copy.rolesSkillsFooter()) {
-                ForEach(row.slot.stages()) { stage in
+            SettingsGroup(id: "skills", title: Copy.rolesGroupSkills(), footer: Copy.rolesSkillsFooter()) {
+                ForEach(row.resolvedStages()) { resolved in
                     SettingsTabRow(
-                        title: stage.title, detail: stage.detail,
-                        note: Copy.rolesRunsAs(invocation: skillInvocation(stage.skill, icon: row.fields.provider.flatMap { icons[$0] }))
+                        id: resolved.id, title: resolved.stage.title, detail: resolved.stage.detail,
+                        note: resolved.note(icon: row.fields.provider.flatMap { icons[$0] })
                     ) {
-                        SkillValue(skill: stage.skill, chip: Copy.rolesSameAsReviewer())
+                        SkillValue(stage: resolved, answer: row.skillAnswer(for: resolved, doctor: doctor))
                     }
                 }
+                SkillsGuideRow()
             }
         }
     }

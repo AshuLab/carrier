@@ -1,0 +1,29 @@
+{
+  "request": {
+    "cmd": "editSkills",
+    "role": "author",
+    "skills": {
+      "ship": "/my-ship",
+      "fix": "my-fix"
+    }
+  },
+  "reply": {
+    "ok": true,
+    "data": {
+      "saved": {
+        "agents": {
+          "author": {
+            "profile": "author-bot",
+            "provider": "claude",
+            "model": "m",
+            "skills": {
+              "ship": "my-ship",
+              "fix": "my-fix"
+            }
+          }
+        }
+      },
+      "engine": "applied"
+    }
+  }
+}

@@ -13,6 +13,13 @@ type ReviewLevel = { review?: string; publish?: string | null };
 /** A level of the config that may name some of the skills: a repo's, or a role's own. */
 export type SkillsLevel = { ship?: string; review?: ReviewLevel; lead?: ReviewLevel; fix?: string };
 
+/**
+ * What a person types for a stage as the one name the config reads: trimmed, and one leading `/` or `$` goes only when something follows (the harness spells the invocation).
+ * What is left is the config's own rule (`skillName`), which refuses a path, a blank or a name that still starts with `/` or `$`; an empty result clears the stage.
+ * `carrier init`, `carrier config` and the app share it, so the file and the screens agree.
+ */
+export const typedSkill = (raw: string) => raw.trim().replace(/^[/$](?=.)/, '');
+
 export const defaultSkills: ResolvedSkills = {
   ship: { name: solveSkills.ship, named: false },
   review: { review: { name: solveSkills.review.review, named: false }, publish: { name: solveSkills.review.publish, named: false } },

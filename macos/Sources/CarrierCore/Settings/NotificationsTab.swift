@@ -89,17 +89,29 @@ public enum SystemNotificationAnswer: Equatable {
 public enum NotificationPermission: Equatable {
     case allowed(NotificationDelivery), denied, notAsked, noBundle
 
-    public func text(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+    /// The answer in the words every permission is told in (`PermissionAnswer`); `noBundle` cannot be asked.
+    public var answer: PermissionAnswer {
         switch self {
-        case .allowed(let delivery):
-            Copy.notificationsAllowed(state: Self.allowedState(delivery), bundle: bundle, locale: locale)
-        case .denied: Copy.notificationsDenied(bundle: bundle, locale: locale)
-        case .notAsked: Copy.notificationsNotAsked(bundle: bundle, locale: locale)
-        case .noBundle: Copy.notificationsNoBundle(bundle: bundle, locale: locale)
+        case .allowed: .allowed
+        case .denied: .notAllowed
+        case .notAsked: .notAsked
+        case .noBundle: .unavailable
         }
     }
 
-    private static func allowedState(_ delivery: NotificationDelivery) -> Copy.NotificationsAllowed {
+    /// How macOS shows what is allowed ("Banners · sound on"), the part of the answer that is not allowed or not; nil while it is not allowed.
+    public func deliveryText(bundle: Bundle? = nil, locale: Locale = .current) -> String? {
+        guard case .allowed(let delivery) = self else { return nil }
+        return Copy.notificationsDelivery(state: Self.deliveryState(delivery), bundle: bundle, locale: locale)
+    }
+
+    /// Allowed, but with notifications set to None: nothing will show, which is worth saying as a problem.
+    public var showsNothing: Bool {
+        if case .allowed(let delivery) = self { return delivery.style == .none }
+        return false
+    }
+
+    private static func deliveryState(_ delivery: NotificationDelivery) -> Copy.NotificationsDelivery {
         switch (delivery.style, delivery.soundOn) {
         case (.none, _): .none
         case (.banners, true): .bannersOn

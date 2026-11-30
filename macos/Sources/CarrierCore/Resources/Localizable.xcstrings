@@ -36458,91 +36458,6 @@
         }
       }
     },
-    "notificationsAllowed.alertsOff": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Allowed · alerts · sound off"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Permitido · alertas · sonido desactivado"
-          }
-        }
-      }
-    },
-    "notificationsAllowed.alertsOn": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Allowed · alerts · sound on"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Permitido · alertas · sonido activado"
-          }
-        }
-      }
-    },
-    "notificationsAllowed.bannersOff": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Allowed · banners · sound off"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Permitido · banners · sonido desactivado"
-          }
-        }
-      }
-    },
-    "notificationsAllowed.bannersOn": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Allowed · banners · sound on"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Permitido · banners · sonido activado"
-          }
-        }
-      }
-    },
-    "notificationsAllowed.none": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Allowed · notifications set to None"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Permitido · notificaciones en Ninguna"
-          }
-        }
-      }
-    },
     "notificationsChatDone": {
       "extractionState": "manual",
       "localizations": {
@@ -36645,19 +36560,87 @@
         }
       }
     },
-    "notificationsDenied": {
+    "notificationsDelivery.alertsOff": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Denied in System Settings"
+            "value": "Alerts · sound off"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Denegado en Ajustes del Sistema"
+            "value": "Alertas · sonido desactivado"
+          }
+        }
+      }
+    },
+    "notificationsDelivery.alertsOn": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Alerts · sound on"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Alertas · sonido activado"
+          }
+        }
+      }
+    },
+    "notificationsDelivery.bannersOff": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Banners · sound off"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Banners · sonido desactivado"
+          }
+        }
+      }
+    },
+    "notificationsDelivery.bannersOn": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Banners · sound on"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Banners · sonido activado"
+          }
+        }
+      }
+    },
+    "notificationsDelivery.none": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Notifications are set to None in System Settings, so nothing shows"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Las notificaciones están en Ninguna en Ajustes del Sistema, así que no se muestra nada"
           }
         }
       }
@@ -36828,23 +36811,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Solo disponible desde Carrier.app"
-          }
-        }
-      }
-    },
-    "notificationsNotAsked": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Not asked yet · the first notification asks"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Aún no se pidió · la primera notificación lo pide"
           }
         }
       }

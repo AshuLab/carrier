@@ -94,12 +94,11 @@ private let l = spanish.locale
 
 @Test func thePermissionAndTheReminderAreSaidInSpanish() {
     let banners = NotificationDelivery(style: .banners, soundOn: true)
-    #expect(NotificationPermission.allowed(banners).text(bundle: b, locale: l) == "Permitido · banners · sonido activado")
-    #expect(NotificationPermission.allowed(.init(style: .alerts, soundOn: false)).text(bundle: b, locale: l) == "Permitido · alertas · sonido desactivado")
-    #expect(NotificationPermission.allowed(.init(style: .none, soundOn: true)).text(bundle: b, locale: l) == "Permitido · notificaciones en Ninguna")
-    #expect(NotificationPermission.denied.text(bundle: b, locale: l) == "Denegado en Ajustes del Sistema")
-    #expect(NotificationPermission.notAsked.text(bundle: b, locale: l) == "Aún no se pidió · la primera notificación lo pide")
-    #expect(NotificationPermission.noBundle.text(bundle: b, locale: l) == "Solo disponible desde Carrier.app")
+    #expect(NotificationPermission.allowed(banners).deliveryText(bundle: b, locale: l) == "Banners · sonido activado")
+    #expect(NotificationPermission.allowed(.init(style: .alerts, soundOn: false)).deliveryText(bundle: b, locale: l) == "Alertas · sonido desactivado")
+    #expect(NotificationPermission.allowed(.init(style: .none, soundOn: true)).deliveryText(bundle: b, locale: l) == "Las notificaciones están en Ninguna en Ajustes del Sistema, así que no se muestra nada")
+    #expect(NotificationPermission.notAsked.answer.text(bundle: b, locale: l) == "Aún no se pide")
+    #expect(NotificationPermission.noBundle.answer.text(bundle: b, locale: l) == "Solo disponible desde Carrier.app")
     #expect(NotificationPermission.denied.testAdvice(bundle: b, locale: l) == "Las notificaciones de Carrier están desactivadas en Ajustes del Sistema.")
     #expect(NotificationPermission.allowed(.init(style: .none, soundOn: false)).testAdvice(bundle: b, locale: l) == "Las notificaciones de Carrier están en Ninguna en Ajustes del Sistema.")
     #expect(NotificationPermission.allowed(banners).testAdvice(bundle: b, locale: l) == nil)

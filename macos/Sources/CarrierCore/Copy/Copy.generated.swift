@@ -11849,27 +11849,19 @@ public enum Copy {
         String(localized: "notificationsReminderHour", bundle: bundle ?? carrierResources, locale: locale)
     }
 
-    public enum NotificationsAllowed: Sendable { case none; case bannersOn; case bannersOff; case alertsOn; case alertsOff }
-    public static func notificationsAllowed(state: NotificationsAllowed, bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        switch state {
-        case .none: return String(localized: "notificationsAllowed.none", bundle: bundle ?? carrierResources, locale: locale)
-        case .bannersOn: return String(localized: "notificationsAllowed.bannersOn", bundle: bundle ?? carrierResources, locale: locale)
-        case .bannersOff: return String(localized: "notificationsAllowed.bannersOff", bundle: bundle ?? carrierResources, locale: locale)
-        case .alertsOn: return String(localized: "notificationsAllowed.alertsOn", bundle: bundle ?? carrierResources, locale: locale)
-        case .alertsOff: return String(localized: "notificationsAllowed.alertsOff", bundle: bundle ?? carrierResources, locale: locale)
-        }
-    }
-
-    public static func notificationsDenied(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "notificationsDenied", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
-    public static func notificationsNotAsked(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "notificationsNotAsked", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
     public static func notificationsNoBundle(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "notificationsNoBundle", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public enum NotificationsDelivery: Sendable { case none; case bannersOn; case bannersOff; case alertsOn; case alertsOff }
+    public static func notificationsDelivery(state: NotificationsDelivery, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        switch state {
+        case .none: return String(localized: "notificationsDelivery.none", bundle: bundle ?? carrierResources, locale: locale)
+        case .bannersOn: return String(localized: "notificationsDelivery.bannersOn", bundle: bundle ?? carrierResources, locale: locale)
+        case .bannersOff: return String(localized: "notificationsDelivery.bannersOff", bundle: bundle ?? carrierResources, locale: locale)
+        case .alertsOn: return String(localized: "notificationsDelivery.alertsOn", bundle: bundle ?? carrierResources, locale: locale)
+        case .alertsOff: return String(localized: "notificationsDelivery.alertsOff", bundle: bundle ?? carrierResources, locale: locale)
+        }
     }
 
     public static func notificationsAdviceDenied(bundle: Bundle? = nil, locale: Locale = .current) -> String {

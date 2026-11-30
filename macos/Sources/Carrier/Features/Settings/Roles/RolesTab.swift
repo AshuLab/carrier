@@ -286,6 +286,16 @@ struct SkillAnswerLine: View {
     }
 }
 
+/// The last row of a role's Skills group, editable or not: it opens the guide to writing a skill on GitHub.
+struct SkillsGuideRow: View {
+    var body: some View {
+        SettingsTabRow(id: "skills-guide", title: Copy.rolesSkillsGuideTitle(), detail: Copy.rolesSkillsGuideDetail()) {
+            Button { if let url = browserURL(skillGuideURL) { NSWorkspace.shared.open(url) } } label: { Label(Copy.rolesSkillsGuideButton(), icon: .externalLink) }
+                .buttonStyle(SecondaryCapsuleButtonStyle()).controlSize(.small)
+        }
+    }
+}
+
 /// The skill of a stage as a value for an engine that cannot change it: its name in the box of a field, with the label of where the name comes from before it.
 struct SkillValue: View {
     @Environment(\.pieceTheme) private var theme
@@ -297,6 +307,7 @@ struct SkillValue: View {
             HStack(spacing: Tokens.Space.s8) {
                 StatusChip(text: stage.skill.origin.text(), tint: stage.skill.origin == .solve ? .secondary : theme.accent)
                 Text(stage.shown()).scaledFont(11.5, design: .monospaced).foregroundStyle(.secondary).lineLimit(1).truncationMode(.middle)
+                    .textSelection(.enabled).help(stage.shown()) // a namespaced name is longer than the box: the whole of it in the tip, and it can be copied
                     .padding(.horizontal, Tokens.Space.s8).padding(.vertical, Tokens.Space.s5).frame(width: 124, alignment: .leading)
                     .background(RoundedRectangle(cornerRadius: Tokens.Radius.control, style: .continuous).fill(Color.primary.opacity(0.06)))
             }

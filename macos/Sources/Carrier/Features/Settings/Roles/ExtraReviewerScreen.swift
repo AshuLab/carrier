@@ -32,15 +32,16 @@ struct ExtraReviewerScreen: View {
                 }
             }
             SettingsGroup(title: Copy.rolesGroupTokens()) { steps }
-            SettingsGroup(title: Copy.rolesGroupSkills(), footer: Copy.rolesSkillsFooter()) {
+            SettingsGroup(id: "skills", title: Copy.rolesGroupSkills(), footer: Copy.rolesSkillsFooter()) {
                 ForEach(row.resolvedStages()) { resolved in
                     SettingsTabRow(
-                        title: resolved.stage.title, detail: resolved.stage.detail,
+                        id: resolved.id, title: resolved.stage.title, detail: resolved.stage.detail,
                         note: resolved.note(icon: row.fields.provider.flatMap { icons[$0] })
                     ) {
                         SkillValue(stage: resolved, answer: row.skillAnswer(for: resolved, doctor: doctor))
                     }
                 }
+                SkillsGuideRow()
             }
         }
     }

@@ -111,10 +111,7 @@ extension RolesTabView {
                     }
                 }
             }
-            SettingsTabRow(id: "skills-guide", title: Copy.rolesSkillsGuideTitle(), detail: Copy.rolesSkillsGuideDetail()) {
-                Button { if let url = browserURL(skillGuideURL) { NSWorkspace.shared.open(url) } } label: { Label(Copy.rolesSkillsGuideButton(), icon: .externalLink) }
-                    .buttonStyle(SecondaryCapsuleButtonStyle()).controlSize(.small)
-            }
+            SkillsGuideRow()
             refusal("skills")
         }
     }

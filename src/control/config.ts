@@ -1,5 +1,5 @@
 import { editBehavior, setWatchedRepos, type BehaviorChanges } from '../config/engine-edit.ts';
-import { addExtraReviewer, editFailover, editPersona, editRepoRole, editRole, removeExtraReviewer, setLeadReviewer, setOrchestratorProfile, setRepoExtraReviewers, type EditRoleChanges, type ExtraReviewerDraft, type FailoverStep, type RepoExtraReviewer, type RepoRoleFields, type Role, type RoleChanges, type Target } from '../config/role-edit.ts';
+import { addExtraReviewer, editFailover, editPersona, editRepoRole, editRole, editSkills, removeExtraReviewer, setLeadReviewer, setOrchestratorProfile, setRepoExtraReviewers, type EditRoleChanges, type ExtraReviewerDraft, type FailoverStep, type RepoExtraReviewer, type RepoRoleFields, type Role, type RoleChanges, type SkillChanges, type Target } from '../config/role-edit.ts';
 import { ReloadRefused } from '../orchestration/reload-refused.ts';
 import type { TextParams } from '../orchestration/text-params.ts';
 
@@ -13,6 +13,7 @@ export type EngineConfigRequest =
   | { cmd: 'editRepoRole'; repo: string; role: Role; fields: RepoRoleFields | null }
   | { cmd: 'editPersona'; role: Target; name: string | null; prompt: string | null }
   | { cmd: 'editFailover'; role: Target; first: FailoverStep | null; second: FailoverStep | null }
+  | { cmd: 'editSkills'; role: Target; skills: SkillChanges }
   | { cmd: 'setLeadReviewer'; draft: RoleChanges | null }
   | { cmd: 'setOrchestratorProfile'; name: string | null }
   | { cmd: 'addExtraReviewer'; draft: ExtraReviewerDraft }
@@ -32,6 +33,7 @@ export function writeEngineConfig(request: EngineConfigRequest, file: string, fo
     case 'editRepoRole': return editRepoRole(request.repo, request.role, request.fields, file, folder);
     case 'editPersona': return editPersona(request.role, request.name, request.prompt, file, folder);
     case 'editFailover': return editFailover(request.role, request.first, request.second, file, folder);
+    case 'editSkills': return editSkills(request.role, request.skills, file, folder);
     case 'setLeadReviewer': return setLeadReviewer(request.draft, file, folder);
     case 'setOrchestratorProfile': return setOrchestratorProfile(request.name, file, folder);
     case 'addExtraReviewer': return addExtraReviewer(request.draft, file, folder);

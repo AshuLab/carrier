@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { ConfigRefused } from './engine-edit.ts';
 import { engineConfigPathOf, providersPathOf } from './places.ts';
-import { addExtraReviewer, editFailover, editPersona, editRepoRole, editRole, removeExtraReviewer, setLeadReviewer, setOrchestratorProfile, setRepoExtraReviewers } from './role-edit.ts';
+import { addExtraReviewer, editFailover, editPersona, editRepoRole, editRole, editSkills, removeExtraReviewer, setLeadReviewer, setOrchestratorProfile, setRepoExtraReviewers } from './role-edit.ts';
 import { validEngineFile } from './testing.ts';
 
 // The role writes of `engine.json`: the file after each request (every key it does not touch stays), a refusal with the words the app's checks gave, its code and its key path and kind, and the file as it was.
@@ -260,6 +260,150 @@ describe('editPersona', () => {
 
   test('a role with no entry is refused', () => {
     expect(refused(() => editPersona('leadReviewer', 'a', null, file, folder))[2]).toEqual({ path: 'agents.leadReviewer', problem: 'noEntry' });
+  });
+});
+
+describe('editSkills', () => {
+  const sec = { type: 'security', name: 'Sec', profile: 'reviewer-bot', provider: 'claude', model: 'opus' };
+  const lead = { profile: 'reviewer-bot', provider: 'claude', model: 'opus' };
+  const edit = (change: (file: Record<string, any>) => void) => withFile((edited) => {
+    edited.agents.leadReviewer = lead;
+    edited.agents.extraReviewers = { sec };
+    change(edited);
+  });
+  beforeEach(() => edit(() => {}));
+  const agents = () => written().agents;
+
+  test.each([
+    ['author', 'author', { ship: 'my-ship', fix: 'my-fix' }, ['author'], { ship: 'my-ship', fix: 'my-fix' }],
+    ['reviewer', 'reviewer', { review: 'my-review', publish: 'my-post' }, ['reviewer'], { review: { review: 'my-review', publish: 'my-post' } }],
+    ['lead', 'leadReviewer', { review: 'my-review', publish: 'my-post' }, ['leadReviewer'], { lead: { review: 'my-review', publish: 'my-post' } }],
+    ['extra reviewer', { extraReviewer: 'sec' }, { review: 'my-review', publish: 'my-post' }, ['extraReviewers', 'sec'], { review: { review: 'my-review', publish: 'my-post' } }],
+  ] as const)('the %s gets its own skills at the place of its role, and no other key of the file changes', (_name, target, skills, path, expected) => {
+    const before = written();
+    const result = editSkills(target, skills, file, folder);
+    const after = written();
+    const entry = path.reduce((at: any, key) => at[key], after.agents);
+    expect(entry.skills).toEqual(expected);
+    expect(path.reduce((at: any, key) => at[key], result.saved.agents)).toEqual(entry);
+    delete entry.skills;
+    expect(after).toEqual(before);
+    expect(Object.keys(after)).toEqual(Object.keys(before));
+  });
+
+  test('a stage left out is untouched, and the role\'s other keys stay', () => {
+    editSkills('reviewer', { review: 'my-review' }, file, folder);
+    editSkills('reviewer', { publish: 'my-post' }, file, folder);
+    expect(agents().reviewer).toEqual({ ...validEngineFile.agents.reviewer, skills: { review: { review: 'my-review', publish: 'my-post' } } });
+    editSkills('reviewer', {}, file, folder);
+    expect(agents().reviewer.skills).toEqual({ review: { review: 'my-review', publish: 'my-post' } });
+  });
+
+  test.each([
+    ['/solve:code-review', 'solve:code-review'],
+    ['$my-review', 'my-review'],
+    [' $x ', 'x'],
+    ['  my-review\n', 'my-review'],
+  ])('%j is stored as %j', (typed, stored) => {
+    edit((edited) => { edited.skills = { review: { review: 'other' } }; });
+    editSkills('reviewer', { review: typed }, file, folder);
+    expect(agents().reviewer.skills.review.review).toBe(stored);
+  });
+
+  test.each(['//x', '/', '$', '/ x', 'a/b', '../x', 'a b', 'a\nb', '$$x', '/$x'])('%j is refused naming the stage and the rule, and the file is as it was', (typed) => {
+    const [words, code, params] = refused(() => editSkills('reviewer', { review: typed }, file, folder));
+    expect(words).toContain('agents.reviewer.skills.review.review: must be a skill name');
+    expect([code, params]).toEqual(['config.problem', { path: 'agents.reviewer.skills.review.review', problem: 'invalid' }]);
+  });
+
+  test('a refusal names the stage of the author and of an extra reviewer too', () => {
+    expect(refused(() => editSkills('author', { fix: 'a b' }, file, folder))[2]).toEqual({ path: 'agents.author.skills.fix', problem: 'invalid' });
+    expect(refused(() => editSkills({ extraReviewer: 'sec' }, { publish: '/' }, file, folder))[2]).toEqual({ path: 'agents.extraReviewers.sec.skills.review.publish', problem: 'invalid' });
+    expect(refused(() => editSkills('leadReviewer', { review: '//x' }, file, folder))[2]).toEqual({ path: 'agents.leadReviewer.skills.lead.review', problem: 'invalid' });
+  });
+
+  test('an empty value, blanks or null clear the stage, and an entry or a skills object left empty goes out of the file', () => {
+    editSkills('author', { ship: 'my-ship', fix: 'my-fix' }, file, folder);
+    editSkills('author', { ship: '', fix: null }, file, folder);
+    expect(agents().author).toEqual(validEngineFile.agents.author);
+    editSkills('leadReviewer', { review: 'a', publish: 'b' }, file, folder);
+    editSkills('leadReviewer', { review: '   ', publish: null }, file, folder);
+    expect(agents().leadReviewer).toEqual(lead);
+    editSkills({ extraReviewer: 'sec' }, { review: 'a' }, file, folder);
+    editSkills({ extraReviewer: 'sec' }, { review: '   ' }, file, folder);
+    expect(agents().extraReviewers.sec).toEqual(sec);
+  });
+
+  test('a name equal to what the role takes without its own entry clears the stage: Solve\'s default, or what the global skills names', () => {
+    editSkills('author', { ship: 'my-ship' }, file, folder);
+    editSkills('author', { ship: 'ship' }, file, folder);
+    expect(agents().author.skills).toBeUndefined();
+    editSkills('reviewer', { review: 'x', publish: 'y' }, file, folder);
+    editSkills('reviewer', { review: '/code-review', publish: '$code-post' }, file, folder);
+    expect(agents().reviewer.skills).toBeUndefined();
+    edit((edited) => { edited.skills = { review: { review: 'team-review' }, lead: { publish: 'lead-post' } }; });
+    editSkills('reviewer', { review: 'team-review' }, file, folder);
+    expect(agents().reviewer.skills).toBeUndefined();
+    editSkills('reviewer', { review: 'code-review' }, file, folder);
+    expect(agents().reviewer.skills).toEqual({ review: { review: 'code-review' } });
+    editSkills('leadReviewer', { review: 'team-review', publish: 'lead-post' }, file, folder);
+    expect(agents().leadReviewer.skills).toBeUndefined();
+  });
+
+  test('an extra reviewer takes the global review skills and never the Reviewer\'s own, and given Solve\'s name where the global names another it keeps it', () => {
+    edit((edited) => {
+      edited.skills = { review: { review: 'team-review' } };
+      edited.agents.reviewer.skills = { review: { review: 'reviewer-own' } };
+    });
+    editSkills({ extraReviewer: 'sec' }, { review: 'reviewer-own' }, file, folder);
+    expect(agents().extraReviewers.sec.skills).toEqual({ review: { review: 'reviewer-own' } });
+    editSkills({ extraReviewer: 'sec' }, { review: 'team-review' }, file, folder);
+    expect(agents().extraReviewers.sec.skills).toBeUndefined();
+    editSkills({ extraReviewer: 'sec' }, { review: 'code-review' }, file, folder);
+    expect(agents().extraReviewers.sec.skills).toEqual({ review: { review: 'code-review' } });
+  });
+
+  test('the lead takes the global lead skills, then the global review ones', () => {
+    edit((edited) => {
+      edited.agents.leadReviewer = lead;
+      edited.skills = { review: { review: 'team-review' }, lead: { review: 'lead-review' } };
+    });
+    editSkills('leadReviewer', { review: 'lead-review', publish: 'code-post' }, file, folder);
+    expect(agents().leadReviewer.skills).toBeUndefined();
+    editSkills('leadReviewer', { review: 'team-review' }, file, folder);
+    expect(agents().leadReviewer.skills).toEqual({ lead: { review: 'team-review' } });
+  });
+
+  test('none on a publish stage writes null; on any other stage it is refused', () => {
+    editSkills('reviewer', { publish: 'none' }, file, folder);
+    expect(agents().reviewer.skills).toEqual({ review: { publish: null } });
+    editSkills({ extraReviewer: 'sec' }, { publish: ' none ' }, file, folder);
+    expect(agents().extraReviewers.sec.skills).toEqual({ review: { publish: null } });
+    editSkills('reviewer', { publish: null }, file, folder);
+    expect(agents().reviewer.skills).toBeUndefined();
+    expect(refused(() => editSkills('reviewer', { review: 'none' }, file, folder))).toEqual(['Only publish can be none: review has to name a skill, or be left empty.', 'config.problem', { path: 'agents.reviewer.skills.review', problem: 'noneNotAllowed' }]);
+    expect(refused(() => editSkills('author', { ship: 'none' }, file, folder))[2]).toEqual({ path: 'agents.author.skills.ship', problem: 'noneNotAllowed' });
+  });
+
+  test('a stage the role does not run, a lead the file does not have and an extra reviewer that does not exist are refused naming what was wrong', () => {
+    expect(refused(() => editSkills('author', { review: 'x' }, file, folder))).toEqual(['Author does not run review: it runs ship and fix.', 'config.problem', { path: 'agents.author.skills.review', problem: 'notRun' }]);
+    expect(refused(() => editSkills('reviewer', { ship: 'x' }, file, folder))[2]).toEqual({ path: 'agents.reviewer.skills.ship', problem: 'notRun' });
+    expect(refused(() => editSkills({ extraReviewer: 'sec' }, { fix: 'x' }, file, folder))[0]).toBe('An extra reviewer does not run fix: it runs review and publish.');
+    expect(refused(() => editSkills({ extraReviewer: 'ghost' }, { review: 'x' }, file, folder))).toEqual(['There is no extra reviewer “ghost” in engine.json.', 'config.problem', { path: 'agents.extraReviewers.ghost', problem: 'noEntry' }]);
+    expect(refused(() => editSkills({ extraReviewer: 'toString' }, { review: 'x' }, file, folder))[2]).toEqual({ path: 'agents.extraReviewers.toString', problem: 'noEntry' });
+    withFile(() => {});
+    expect(refused(() => editSkills('leadReviewer', { review: 'x' }, file, folder))).toEqual(['Lead reviewer has no entry in engine.json. Add it there first.', 'config.problem', { path: 'agents.leadReviewer', problem: 'noEntry' }]);
+  });
+
+  test('a file that would not load once changed is refused as it was', () => {
+    writeFileSync(join(folder, 'providers.json'), '{');
+    expect(refused(() => editSkills('author', { ship: 'x' }, file, folder))[2]).toMatchObject({ path: '(providers.json)' });
+  });
+
+  test('the role\'s other keys and the other roles\' skills stay', () => {
+    edit((edited) => { edited.agents.author = { ...validEngineFile.agents.author, persona: { name: 'Ada' }, skills: { fix: 'my-fix' } }; });
+    editSkills('author', { ship: 'my-ship' }, file, folder);
+    expect(agents().author).toEqual({ ...validEngineFile.agents.author, persona: { name: 'Ada' }, skills: { fix: 'my-fix', ship: 'my-ship' } });
   });
 });
 

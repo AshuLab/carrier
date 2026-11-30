@@ -14,7 +14,8 @@
     "dismissEpic",
     "reload",
     "config",
-    "extraReviewers"
+    "extraReviewers",
+    "skills"
   ],
   "chat": [
     "agents",

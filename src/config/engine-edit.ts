@@ -5,7 +5,7 @@ import type { TextParams } from '../orchestration/text-params.ts';
 import { defaults, loadConfig } from './load.ts';
 import { configProblem } from './problems.ts';
 import { providersProblem, readProvidersFile } from './providers.ts';
-import { repoNamePattern } from './schema.ts';
+import { repoNamePattern, type Config } from './schema.ts';
 
 // The writes of `engine.json` the app and the CLI ask for (ADR 0053): the file's raw JSON is read again just now, changed, checked whole with the engine's own schema and
 // written through a temporary file and a rename. `macos/Sources/CarrierCore` no longer writes these parts of the file; the words are the ones its checks used.
@@ -41,8 +41,8 @@ export function readObject(file: string): Record<string, unknown> {
   return current as Record<string, unknown>;
 }
 
-/** Checks the whole result as the engine loads it (the defaults under it, the accounts of `providers.json`), then writes it; nothing is written when it is refused. */
-export function write(file: string, next: Record<string, unknown>, folder: string) {
+/** The config the engine would load from `next` (the defaults under it, the accounts of `providers.json`), or the refusal of its first problem. */
+export function checkedConfig(next: Record<string, unknown>, folder: string): Config {
   const accounts = readProvidersFile(folder);
   if (accounts.ok === false) throw refuse('(providers.json)', 'invalid', providersProblem(folder, accounts.errors));
   const checked = loadConfig(defaults, next, accounts.providers);
@@ -52,6 +52,12 @@ export function write(file: string, next: Record<string, unknown>, folder: strin
     const words = `${first.path}: ${first.message}`;
     throw problem ? new ConfigRefused(problem.code, words, problem.params) : new ConfigRefused('config.problem', words, { path: first.path, problem: 'invalid' });
   }
+  return checked.config;
+}
+
+/** Checks the whole result as the engine loads it, then writes it; nothing is written when it is refused. */
+export function write(file: string, next: Record<string, unknown>, folder: string) {
+  checkedConfig(next, folder);
   const temporary = `${file}.${process.pid}.${randomUUID()}.tmp`;
   try {
     writeFileSync(temporary, `${JSON.stringify(next, null, 2)}\n`);

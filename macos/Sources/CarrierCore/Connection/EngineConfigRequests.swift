@@ -40,6 +40,9 @@ public struct RepoExtraReviewer: Equatable, Sendable {
     }
 }
 
+/// A stage of a role's skills: the author runs `ship` and `fix`, the reviewer, each extra reviewer and the lead `review` and `publish`.
+public enum SkillStage: String, CaseIterable, Sendable { case ship, fix, review, publish }
+
 /// A change to `engine.json` the app asks for: the watched repos, the eight values of Behavior, the roles, or the orchestrator's profile.
 public enum EngineConfigChange: Equatable, Sendable {
     /// The whole list of `owner/name`, in order; a repo that stays keeps its own fields in the file.
@@ -54,6 +57,10 @@ public enum EngineConfigChange: Equatable, Sendable {
     case persona(role: AgentRole, name: String?, prompt: String?)
     /// The first two failover steps of a global role; both nil is Switch automatically off.
     case failover(role: AgentRole, first: FailoverStep?, second: FailoverStep?)
+    /// The skills of a global role: a name sets a stage as typed (the engine drops a leading `/` or `$`), `none` on `publish` means no publish skill, nil clears it and a stage left out stays. The engine announces it with `skills`.
+    case skills(role: AgentRole, [SkillStage: String?])
+    /// The skills of an extra reviewer, pointed at by its key: its `review` and `publish`, as `skills` has them.
+    case extraReviewerSkills(key: String, [SkillStage: String?])
     /// A complete draft turns the Lead reviewer on; nil turns it off.
     case leadReviewer(LeadReviewerDraft?)
     /// nil takes the key out: the author's profile.
@@ -79,6 +86,7 @@ public enum EngineConfigChange: Equatable, Sendable {
         case .repoRole: "editRepoRole"
         case .persona, .extraReviewerPersona: "editPersona"
         case .failover, .extraReviewerFailover: "editFailover"
+        case .skills, .extraReviewerSkills: "editSkills"
         case .leadReviewer: "setLeadReviewer"
         case .orchestratorProfile: "setOrchestratorProfile"
         case .addExtraReviewer: "addExtraReviewer"
@@ -109,6 +117,10 @@ public enum EngineConfigChange: Equatable, Sendable {
             return members(["role": role.rawValue, "name": name ?? NSNull(), "prompt": prompt ?? NSNull()])
         case .failover(let role, let first, let second):
             return members(["role": role.rawValue, "first": first.map(wire) ?? NSNull(), "second": second.map(wire) ?? NSNull()])
+        case .skills(let role, let stages):
+            return members(["role": role.rawValue, "skills": wire(stages)])
+        case .extraReviewerSkills(let key, let stages):
+            return members(["role": ["extraReviewer": key], "skills": wire(stages)])
         case .leadReviewer(let draft):
             return members(["draft": draft.map { wire($0.changes) } ?? NSNull()])
         case .orchestratorProfile(let name):
@@ -155,6 +167,11 @@ public enum EngineConfigChange: Equatable, Sendable {
             }
         }
         return wire
+    }
+
+    /// A stage with a name is that name, one with nil is `null`; a stage left out of the dictionary is not sent.
+    private func wire(_ stages: [SkillStage: String?]) -> [String: Any] {
+        Dictionary(uniqueKeysWithValues: stages.map { ($0.key.rawValue, $0.value ?? NSNull() as Any) })
     }
 
     private func entry(_ reviewer: RepoExtraReviewer) -> String {

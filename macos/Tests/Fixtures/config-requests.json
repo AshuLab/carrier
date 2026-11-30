@@ -23,6 +23,7 @@
     "editPersona",
     "editRepoRole",
     "editRole",
+    "editSkills",
     "removeExtraReviewer",
     "setLeadReviewer",
     "setOrchestratorProfile",

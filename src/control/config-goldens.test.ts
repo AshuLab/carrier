@@ -63,6 +63,10 @@ test('the editFailover request and reply equal engine-edit-failover.json', () =>
   golden('engine-edit-failover', { cmd: 'editFailover', role: 'author', first: { provider: 'codex', model: 'gpt-5', effort: 'high' }, second: { provider: 'agy' } });
 });
 
+test('the editSkills request and reply equal engine-edit-skills.json', () => {
+  golden('engine-edit-skills', { cmd: 'editSkills', role: 'author', skills: { ship: '/my-ship', fix: 'my-fix' } });
+});
+
 test('the setLeadReviewer requests, on and off, and their replies equal engine-set-lead-reviewer.json and engine-set-lead-reviewer-off.json', () => {
   golden('engine-set-lead-reviewer', { cmd: 'setLeadReviewer', draft: { identity: { kind: 'gh' }, provider: 'claude', model: 'opus', effort: 'max' } });
   golden('engine-set-lead-reviewer-off', { cmd: 'setLeadReviewer', draft: null });

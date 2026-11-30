@@ -82,7 +82,7 @@ async function client() {
 test('a client gets a hello, and the snapshot as JSON when it asks', async () => {
   await open();
   const c = await client();
-  expect(c.hello).toEqual({ event: 'hello', protocol: 1, pid: process.pid, startedAt: 1234, version: JSON.parse(readFileSync('package.json', 'utf8')).version, capabilities: ['sessions', 'events', 'epic', 'files', 'fileDiff', 'availableRepos', 'availableReposPaged', 'resumeEpic', 'resumeFromStage', 'resumeReviewerOptions', 'recoverEpic', 'dismissEpic', 'reload', 'config', 'extraReviewers'] });
+  expect(c.hello).toEqual({ event: 'hello', protocol: 1, pid: process.pid, startedAt: 1234, version: JSON.parse(readFileSync('package.json', 'utf8')).version, capabilities: ['sessions', 'events', 'epic', 'files', 'fileDiff', 'availableRepos', 'availableReposPaged', 'resumeEpic', 'resumeFromStage', 'resumeReviewerOptions', 'recoverEpic', 'dismissEpic', 'reload', 'config', 'extraReviewers', 'skills'] });
   expect(await c.ask('{"id":1,"cmd":"snapshot"}')).toEqual({ id: 1, ok: true, data: snapshotData });
   expect(await c.ask('{"id":7,"cmd":"snapshot"}')).toMatchObject({ id: 7, ok: true });
 });
@@ -562,6 +562,7 @@ test('no request takes a status, a stage or a round, and each accepts exactly th
     editRepoRole: ['fields', 'repo', 'role'],
     editPersona: ['name', 'prompt', 'role'],
     editFailover: ['first', 'role', 'second'],
+    editSkills: ['role', 'skills'],
     setLeadReviewer: ['draft'],
     setOrchestratorProfile: ['name'],
     addExtraReviewer: ['draft'],
@@ -814,6 +815,7 @@ test.each([
   ['editRepoRole', '"repo":"acme/web","role":"reviewer","fields":{"model":"qwen","persona":{"name":"Rex"}}', (file: any) => file.repos[1].agents.reviewer, { model: 'qwen', persona: { name: 'Rex' } }],
   ['editPersona', '"role":"reviewer","name":"Ada","prompt":null', (file: any) => file.agents.reviewer.persona, { name: 'Ada' }],
   ['editFailover', '"role":"author","first":{"provider":"codex","model":"g"},"second":null', (file: any) => file.failover.roles.author, [{ provider: 'codex', model: 'g' }]],
+  ['editSkills', '"role":"reviewer","skills":{"review":"/my-review","publish":"none"}', (file: any) => file.agents.reviewer.skills, { review: { review: 'my-review', publish: null } }],
   ['setLeadReviewer', '"draft":{"identity":{"kind":"gh"},"provider":"claude","model":"opus"}', (file: any) => file.agents.leadReviewer, { profile: 'reviewer-bot', provider: 'claude', model: 'opus' }],
   ['setOrchestratorProfile', '"name":"author-bot"', (file: any) => file.orchestratorProfile, 'author-bot'],
   ['addExtraReviewer', '"draft":{"name":"Seguridad API","type":"security","identity":{"kind":"gh"},"provider":"claude","model":"opus"}', (file: any) => file.agents.extraReviewers, { 'seguridad-api': { type: 'security', name: 'Seguridad API', profile: 'reviewer-bot', provider: 'claude', model: 'opus' } }],
@@ -862,6 +864,9 @@ test.each([
   ['editRepoRole', '"repo":"x/y","role":"author","fields":null', 'x/y is no longer in the config file.', { path: 'repos', problem: 'notWatched' }],
   ['editRepoRole', '"repo":"acme/web","role":"author","fields":{"profile":"ghost"}', 'Identity “ghost” is not declared in profiles. Pick another one.', { path: 'repos[1].agents.author.profile', problem: 'notDeclared' }],
   ['editPersona', '"role":"author","name":"","prompt":null', 'The persona’s name cannot be empty. Leave it out instead.', { path: 'agents.author.persona.name', problem: 'empty' }],
+  ['editSkills', '"role":"author","skills":{"review":"x"}', 'Author does not run review: it runs ship and fix.', { path: 'agents.author.skills.review', problem: 'notRun' }],
+  ['editSkills', '"role":"reviewer","skills":{"review":"//x"}', expect.stringContaining('agents.reviewer.skills.review.review'), { path: 'agents.reviewer.skills.review.review', problem: 'invalid' }],
+  ['editSkills', '"role":{"extraReviewer":"ghost"},"skills":{"review":"x"}', 'There is no extra reviewer “ghost” in engine.json.', { path: 'agents.extraReviewers.ghost', problem: 'noEntry' }],
   ['editFailover', '"role":"author","first":null,"second":{"provider":"codex"}', 'Then needs a First step.', { path: 'failover.roles.author.1', problem: 'firstMissing' }],
   ['editFailover', '"role":"author","first":{"provider":"claude","model":"m"},"second":null', 'First is the role’s own provider and model, so it would move nowhere.', { path: 'failover.roles.author.0', problem: 'stepOwnRole' }],
   ['editRole', '"role":{"extraReviewer":"ghost"},"changes":{"model":"m"}', 'There is no extra reviewer “ghost” in engine.json.', { path: 'agents.extraReviewers.ghost', problem: 'noEntry' }],
@@ -896,6 +901,9 @@ test.each([
   '{"id":5,"cmd":"editRepoRole","repo":"a/b","role":"author"}',
   '{"id":5,"cmd":"editRepoRole","repo":"a/b","role":"author","fields":{"accounts":["a"]}}',
   '{"id":5,"cmd":"editPersona","role":"author","name":"a"}',
+  '{"id":5,"cmd":"editSkills","role":"author"}',
+  '{"id":5,"cmd":"editSkills","role":"author","skills":{"ship":5}}',
+  '{"id":5,"cmd":"editSkills","role":"author","skills":{"lead":"x"}}',
   '{"id":5,"cmd":"editFailover","role":"author","first":{"model":"m"},"second":null}',
   '{"id":5,"cmd":"editFailover","role":"author","first":null,"second":null,"accounts":["a"]}',
   '{"id":5,"cmd":"setLeadReviewer"}',

@@ -35,6 +35,7 @@ let goldenRoleChanges: [(String, EngineConfigChange)] = [
     ("engine-edit-repo-role.json", .repoRole(repo: "acme/web", role: .reviewer, fields: RoleFields(profile: "author-bot", model: "qwen3-coder", effort: "high", persona: RolePersona(name: "Rex")))),
     ("engine-edit-persona.json", .persona(role: .author, name: "Ada", prompt: nil)),
     ("engine-edit-failover.json", .failover(role: .author, first: FailoverStep(provider: "codex", model: "gpt-5", effort: "high"), second: FailoverStep(provider: "agy"))),
+    ("engine-edit-skills.json", .skills(role: .author, [.ship: "/my-ship", .fix: "my-fix"])),
     ("engine-set-lead-reviewer.json", .leadReviewer(goldenLead())),
     ("engine-set-lead-reviewer-off.json", .leadReviewer(nil)),
     ("engine-set-orchestrator-profile.json", .orchestratorProfile("author-bot")),
@@ -155,6 +156,11 @@ private func launcher(_ runner: FakeRunner) -> CarrierConfigLauncher { CarrierCo
 @Test func anExtraReviewerWithoutAnEffortIsSentWithoutOne() throws {
     let draft = ExtraReviewerDraft(name: "Sec", type: "security", identity: .gh, provider: "claude", model: "opus")
     #expect(try object(EngineConfigChange.addExtraReviewer(draft).request) == ["cmd": "addExtraReviewer", "draft": ["name": "Sec", "type": "security", "identity": ["kind": "gh"], "provider": "claude", "model": "opus"]] as NSDictionary)
+}
+
+@Test func theSkillsOfARoleAreSentWithAClearedStageAsNullAndAStageLeftOutNotAtAll() throws {
+    #expect(try object(EngineConfigChange.skills(role: .reviewer, [.review: nil, .publish: "none"]).request) == ["cmd": "editSkills", "role": "reviewer", "skills": ["review": NSNull(), "publish": "none"]] as NSDictionary)
+    #expect(try object(EngineConfigChange.extraReviewerSkills(key: "seguridad-api", [.review: "my-review"]).request) == ["cmd": "editSkills", "role": ["extraReviewer": "seguridad-api"], "skills": ["review": "my-review"]] as NSDictionary)
 }
 
 @MainActor @Test func theQueueSendsOneChangeAtATimeInTheOrderItWasAskedEvenWhenAnEarlierOneAnswersLast() async {

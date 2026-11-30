@@ -19,10 +19,11 @@ import { askIdentity } from './questions/identity.ts';
 import { askProviders, declareFlaggedProvider, mergeAccounts } from './questions/options.ts';
 import { askExtraName, askExtraType } from './questions/extra.ts';
 import { askRole } from './questions/role.ts';
+import { askSkills, type SkillSubject } from './questions/skills.ts';
 import { askOut } from './questions/out.ts';
 import { askRepos } from './questions/repos.ts';
-import { maxExtraReviewers, roleKey, roleName, roleSlots, type Block, type RoleSlot } from './roles.ts';
-import { extraFailoverProblem, failoverProblem, flagProblem, named, parseExtras, type ExtraFlags } from './validate-flags.ts';
+import { camel, maxExtraReviewers, roleKey, roleName, roleSlots, skillFlagSuffixes, skillStageOf, type Block, type RoleSlot } from './roles.ts';
+import { extraFailoverProblem, failoverProblem, flagProblem, named, noLead, parseExtras, type ExtraFlags } from './validate-flags.ts';
 import { foundLines, summary, tilde } from './summary.ts';
 
 /** The accounts `providers.json` already holds, as it keeps them (a folder under the home folder with its `~`); none when the file is not there or has no `providers` key. An unreadable or invalid file stops here: writing over it would lose its accounts. */
@@ -71,7 +72,7 @@ export async function runInit(flags: InitFlags, ui: Ui, deps: InitDeps = realDep
   if (wrong !== undefined) throw new Error(wrong);
   ui.intro('Carrier setup');
   const interactive = ui.interactive && !flags.yes; // --yes never asks, whatever the terminal
-  if (interactive) ui.note('Carrier works through your GitHub epics with AI agents: one writes the code, another reviews it.\nI look at this Mac first, then ask what is missing:\n  1. Your AI accounts\n  2. Who Carrier reads GitHub as (the orchestrator\'s GitHub profile)\n  3. The author, the reviewer, any extra reviewers and an optional lead reviewer, one block each: GitHub profile, account, model and effort, persona and failover\n  4. The repos to watch\n  5. Where to save it\nBefore anything is written you see the whole picture and can change it.\nEsc goes back one question, Ctrl+C leaves, and nothing is written until you save.', 'What this does');
+  if (interactive) ui.note('Carrier works through your GitHub epics with AI agents: one writes the code, another reviews it.\nI look at this Mac first, then ask what is missing:\n  1. Your AI accounts\n  2. Who Carrier reads GitHub as (the orchestrator\'s GitHub profile)\n  3. The author, the reviewer, any extra reviewers and an optional lead reviewer, one block each: GitHub profile, account, model and effort, persona and failover\n  4. The skills each role runs (Solve\'s, unless you name your own)\n  5. The repos to watch\n  6. Where to save it\nBefore anything is written you see the whole picture and can change it.\nEsc goes back one question, Ctrl+C leaves, and nothing is written until you save.', 'What this does');
 
   const forge = { agents: [] as ForgeAgent[] };
   const readForge = () => {
@@ -228,14 +229,39 @@ export async function runInit(flags: InitFlags, ui: Ui, deps: InitDeps = realDep
       const wantLead = named(flags, 'lead-reviewer') || (interactive ? await ui.confirm('Add a lead reviewer?', from?.leadReviewer !== undefined) : from?.leadReviewer !== undefined);
       const lead = wantLead ? await block('lead-reviewer', 'lead-reviewer', extraReviewers.at(-1)?.role ?? reviewer.role) : undefined;
 
+      // 4. The skills each role runs, one question for all of them, after the roles they belong to
+      journal.at('skills');
+      const skillFlags = (slot: RoleSlot) =>
+        Object.fromEntries(
+          skillFlagSuffixes[slot].flatMap((suffix) => {
+            const typed = (flags as Record<string, unknown>)[camel(`${slot}${suffix}`)];
+            return typeof typed === 'string' ? [[skillStageOf(suffix), typed]] : [];
+          }),
+        );
+      const leadFlag = skillFlagSuffixes['lead-reviewer'].find((suffix) => (flags as Record<string, unknown>)[camel(`lead-reviewer${suffix}`)] !== undefined);
+      if (leadFlag !== undefined && lead === undefined) throw new Error(noLead(`--lead-reviewer${leadFlag}`));
+      const subjects: SkillSubject[] = [
+        { label: 'Author', target: 'author', stages: ['ship', 'fix'], ...(from?.author.skills && { start: from.author.skills }), flags: skillFlags('author') },
+        { label: 'Reviewer', target: 'reviewer', stages: ['review', 'publish'], ...(from?.reviewer.skills && { start: from.reviewer.skills }), flags: skillFlags('reviewer') },
+        ...extraReviewers.map((extra, i): SkillSubject => {
+          const start = from?.extraReviewers?.find((held) => held.key === extra.key)?.role.skills;
+          const given = flaggedExtras[i];
+          return { label: 'Extra reviewer', target: { extraReviewer: extra.key }, stages: ['review', 'publish'], ...(start && { start }), flags: { ...(given?.reviewSkill !== undefined && { review: given.reviewSkill }), ...(given?.publishSkill !== undefined && { publish: given.publishSkill }) }, likeReviewer: true };
+        }),
+        ...(lead ? [{ label: 'Lead reviewer', target: 'leadReviewer', stages: ['review', 'publish'], ...(from?.leadReviewer?.skills && { start: from.leadReviewer.skills }), flags: skillFlags('lead-reviewer') } satisfies SkillSubject] : []),
+      ];
+      const [authorSkills, reviewerSkills, ...otherSkills] = await askSkills(ui, subjects, from?.globalSkills ?? defaults.skills, interactive);
+      const withSkills = (role: Role, skills: Role['skills']): Role => ({ ...role, ...(skills && { skills }) });
+      const extrasWithSkills = extraReviewers.map((extra, i) => ({ ...extra, role: withSkills(extra.role, otherSkills[i]) }));
+
       const chosen = { author: author.failover, reviewer: reviewer.failover, leadReviewer: lead?.failover };
       const roles = Object.fromEntries(Object.entries(chosen).filter(([, steps]) => steps !== undefined));
       const failover = Object.keys(roles).length > 0 ? { ...(from?.failover ?? { triggers: ['usage_limit', 'rate_limit', 'service_down'] }), roles } : undefined;
 
-      // 4. The repos, last: nothing about a role needs them
+      // 5. The repos, last: nothing about a role needs them
       journal.at('repos');
       const repos = flags.repo ?? (await askRepos(ui, deps, from?.repos));
-      return { repos, providers, ...(orchestrator && { orchestrator }), author: author.role, reviewer: reviewer.role, ...(extraReviewers.length > 0 && { extraReviewers }), ...(lead && { leadReviewer: lead.role }), ...(failover && { failover }) };
+      return { repos, providers, ...(orchestrator && { orchestrator }), author: withSkills(author.role, authorSkills), reviewer: withSkills(reviewer.role, reviewerSkills), ...(extrasWithSkills.length > 0 && { extraReviewers: extrasWithSkills }), ...(lead && { leadReviewer: withSkills(lead.role, otherSkills[extraReviewers.length]) }), ...(failover && { failover }) };
     };
 
     const make = (answers: Prior) => {
@@ -307,6 +333,7 @@ export async function runInit(flags: InitFlags, ui: Ui, deps: InitDeps = realDep
                   ...(extras < maxExtraReviewers ? [{ value: `extra-${extras + 1}`, label: 'Extra reviewer', hint: 'none yet' }] : []),
                 ];
               }),
+              { value: 'skills', label: 'Skills' },
               { value: 'repos', label: 'Repos to watch' },
             ],
           });

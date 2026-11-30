@@ -1,7 +1,7 @@
 import { isObject } from '../../config/engine-edit.ts';
 
-// What the wizard asks of a role; the rest of the role (its `skills`) stays as the file has it.
-const askedOfRole = ['profile', 'provider', 'model', 'effort', 'persona'];
+// What the wizard asks of a role; the rest of the role stays as the file has it. Its `skills` are asked too (the wizard's answers start from them), so a stage it no longer names goes.
+const askedOfRole = ['profile', 'provider', 'model', 'effort', 'persona', 'skills'];
 const askedOfExtra = [...askedOfRole, 'type', 'name', 'failover'];
 const failoverRoles = ['author', 'reviewer', 'leadReviewer'];
 
@@ -9,7 +9,7 @@ const keepRole = (old: unknown, next: Record<string, unknown>, asked = askedOfRo
 
 /**
  * The config an edit writes: `file` as it is, with only the keys the wizard owns replaced by `built` (what `buildConfig` makes from the answers).
- * Owned: `repos` (a repo that stays keeps its entry), `profiles` (set over the file's), `orchestratorProfile`, the failover of the author, the reviewer and the lead reviewer, and those three roles' profile, provider, model, effort and persona. `agents.extraReviewers` is owned too: replaced by the answers (each extra, found by its key, keeping the keys the wizard does not ask, such as its `skills`) and removed when there are none.
+ * Owned: `repos` (a repo that stays keeps its entry), `profiles` (set over the file's), `orchestratorProfile`, the failover of the author, the reviewer and the lead reviewer, and those three roles' profile, provider, model, effort, persona and own `skills`. `agents.extraReviewers` is owned too: replaced by the answers (each extra, found by its key, keeping the keys the wizard does not ask) and removed when there are none.
  */
 export function keepRest(file: Record<string, unknown>, built: Record<string, unknown>): Record<string, unknown> {
   const kept = Array.isArray(file.repos) ? file.repos.filter(isObject) : [];

@@ -347,13 +347,23 @@ export type SkillChanges = Partial<Record<SkillStage, string | null>>;
 const skillStages = (target: Target): SkillStage[] => (target === 'author' ? ['ship', 'fix'] : ['review', 'publish']);
 
 /** What each stage of the target runs without an entry of its own: the file's global `skills` over Solve's, read with the engine's resolvers. */
-function skillsWithoutOwn(target: Target, global: Config['skills']): Partial<Record<SkillStage, string | null>> {
+export function skillsWithoutOwn(target: Target, global: Config['skills']): Partial<Record<SkillStage, string | null>> {
   if (target === 'author') {
     const { ship, fix } = resolveSkills(global);
     return { ship: ship.name, fix: fix.name };
   }
   const { review, publish } = target === 'reviewer' ? resolveSkills(global).review : resolveReviewSkills(isExtra(target) ? 'review' : 'lead', global, undefined);
   return { review: review.name, publish: publish?.name ?? null };
+}
+
+/**
+ * What a stage's own entry holds for what was typed: undefined clears it (an empty value, `null`, or a name equal to `without`, what the role takes without its own entry), `null` is a publish skill typed as `none`, any other name is the typed one.
+ * `editSkills` and `carrier init` both write through it, so the file says the same whichever one the person used.
+ */
+export function storedSkill(stage: SkillStage, value: string | null, without: string | null | undefined): string | null | undefined {
+  const name = value === null ? '' : typedSkill(value);
+  const wanted = stage === 'publish' && name === 'none' ? null : name;
+  return name === '' || wanted === without ? undefined : wanted;
 }
 
 /**
@@ -377,10 +387,9 @@ export function editSkills(target: Target, skills: SkillChanges, file: string, f
   const group = target === 'author' ? undefined : target === 'leadReviewer' ? 'lead' : 'review';
   const level = group === undefined ? own : object(own[group]);
   for (const [stage, value] of asked) {
-    const name = value === null ? '' : typedSkill(value);
-    const wanted = stage === 'publish' && name === 'none' ? null : name;
-    if (name === '' || wanted === without[stage]) delete level[stage];
-    else level[stage] = wanted;
+    const stored = storedSkill(stage, value, without[stage]);
+    if (stored === undefined) delete level[stage];
+    else level[stage] = stored;
   }
   if (group !== undefined) {
     if (Object.keys(level).length > 0) own[group] = level;

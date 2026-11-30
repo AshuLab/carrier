@@ -13,13 +13,20 @@ const loaded = loadWithProviders({
   profiles: { 'acme-author': { kind: 'forge', agent: 'acme-author' }, 'acme-reviewer': { kind: 'forge', agent: 'acme-reviewer' }, 'acme-lead': { kind: 'forge', agent: 'acme-lead' }, 'acme-gh': { kind: 'gh' } },
   orchestratorProfile: 'acme-gh',
   providers: { claude: { harness: 'claude' }, codex: { harness: 'codex' } },
+  // the skills the app's own fixture config names (`fixtureConfig`), so the Roles screens have an answer for each
+  skills: { fix: 'my-fix', lead: { review: 'lead-review', publish: null } },
   agents: {
     author: { profile: 'acme-author', provider: 'claude', model: 'm' },
-    reviewer: { profile: 'acme-reviewer', provider: 'codex', model: 'm' },
+    reviewer: { profile: 'acme-reviewer', provider: 'codex', model: 'm', skills: { review: { review: 'my-review' } } },
+    extraReviewers: { usabilidad: { type: 'ux', name: 'Usabilidad', profile: 'acme-gh', provider: 'codex', model: 'm', skills: { review: { review: 'ux-review', publish: null } } } },
     leadReviewer: { profile: 'acme-lead', provider: 'claude', model: 'm' },
   },
 });
 if (loaded.ok === false) throw new Error(JSON.stringify(loaded.errors));
+
+// what each skill the file names finds: a named one that is absent fails, one that cannot be read warns, and Solve's `code-post` absent is a note (a warning that says the epic runs anyway)
+const skills = new FakeSkills();
+skills.answers = { 'my-fix': 'absent', 'my-review': 'cannot-tell', 'code-post': 'absent' };
 
 const long = 'acme/a-really-long-repository-name-for-the-sidebar';
 const deps: DoctorDeps = {
@@ -38,7 +45,7 @@ const deps: DoctorDeps = {
   startAgy: () => {
     throw new Error('no agy here');
   },
-  skills: new FakeSkills(),
+  skills,
 };
 
 test('the doctor checks equal doctor.json, with a code and params beside each detail and each fix', async () => {
@@ -57,4 +64,15 @@ test('the doctor checks equal doctor.json, with a code and params beside each de
   }
   expect(checks.map((check) => check.status)).toEqual(expect.arrayContaining(['ok', 'warn', 'fail']));
   expect(checks.some((check) => check.detail !== undefined && check.fix === undefined)).toBe(true);
+  // the check of a skill carries the repo, the role and the skill beside its sentence, and no other check carries a role or a skill
+  const skillChecks = checks.filter((check) => / can use the skill /.test(check.name));
+  expect(skillChecks.length).toBeGreaterThan(0);
+  for (const check of skillChecks) {
+    expect(check.repo).toEqual(expect.any(String));
+    expect(check.role).toEqual(expect.any(String));
+    expect(check.skill).toEqual(expect.any(String));
+    expect(check.name).toBe(`${check.repo} ${check.role} can use the skill ${check.skill}`);
+  }
+  expect(skillChecks.map((check) => check.role)).toEqual(expect.arrayContaining(['author', 'reviewer', 'lead']));
+  expect(checks.filter((check) => skillChecks.includes(check) === false).every((check) => check.role === undefined && check.skill === undefined)).toBe(true);
 });

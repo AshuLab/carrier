@@ -10110,6 +10110,19 @@ public enum Copy {
         String(localized: "rolesSkillNoPublish", bundle: bundle ?? carrierResources, locale: locale)
     }
 
+    public enum RolesSkillAnswer: Sendable { case found; case notFound; case note; case cannotTell; case checking; case unavailable; case notChecked }
+    public static func rolesSkillAnswer(which: RolesSkillAnswer, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        switch which {
+        case .found: return String(localized: "rolesSkillAnswer.found", bundle: bundle ?? carrierResources, locale: locale)
+        case .notFound: return String(localized: "rolesSkillAnswer.notFound", bundle: bundle ?? carrierResources, locale: locale)
+        case .note: return String(localized: "rolesSkillAnswer.note", bundle: bundle ?? carrierResources, locale: locale)
+        case .cannotTell: return String(localized: "rolesSkillAnswer.cannotTell", bundle: bundle ?? carrierResources, locale: locale)
+        case .checking: return String(localized: "rolesSkillAnswer.checking", bundle: bundle ?? carrierResources, locale: locale)
+        case .unavailable: return String(localized: "rolesSkillAnswer.unavailable", bundle: bundle ?? carrierResources, locale: locale)
+        case .notChecked: return String(localized: "rolesSkillAnswer.notChecked", bundle: bundle ?? carrierResources, locale: locale)
+        }
+    }
+
     public static func rolesSkillsFooterEditable(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "rolesSkillsFooterEditable", bundle: bundle ?? carrierResources, locale: locale)
     }

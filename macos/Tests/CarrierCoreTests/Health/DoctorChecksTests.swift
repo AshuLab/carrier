@@ -28,6 +28,22 @@ private let sample = #"[{"name":"config","status":"ok"},{"name":"gh","status":"w
     #expect(old.allSatisfy { $0.repo == nil && $0.profiles == nil })
 }
 
+@Test func theRoleAndSkillOfASkillCheckDecodeBesideItsRepoAndAnOlderOutputStillDoes() throws {
+    let with = #"[{"name":"o/r reviewer can use the skill my-review","status":"warn","repo":"o/r","profiles":["a"],"role":"reviewer","skill":"my-review"}]"#
+    #expect(state(ProcessOutcome(exitCode: 0, stdout: with)) == .checks([
+        .init(name: "o/r reviewer can use the skill my-review", status: .warn, repo: "o/r", profiles: ["a"], role: "reviewer", skill: "my-review"),
+    ]))
+    guard case .checks(let old) = state(ProcessOutcome(exitCode: 0, stdout: sample)) else { Issue.record("not checks"); return }
+    #expect(old.allSatisfy { $0.role == nil && $0.skill == nil })
+    // the contract fixture `doctor-contract.test.ts` writes: every skill check carries repo, role and skill, and no other check carries a role or a skill
+    let path = testPaths().fixtures.appendingPathComponent("doctor.json")
+    let golden = try JSONDecoder().decode([DoctorCheck].self, from: Data(contentsOf: path))
+    let skillChecks = golden.filter { $0.name.contains(" can use the skill ") }
+    #expect(skillChecks.isEmpty == false)
+    #expect(skillChecks.allSatisfy { $0.repo != nil && $0.role != nil && $0.skill != nil })
+    #expect(golden.filter { skillChecks.contains($0) == false }.allSatisfy { $0.role == nil && $0.skill == nil })
+}
+
 @Test func aDoctorThatDoesNotAnswerIsUnknownWithTheReasonAndNeverAPass() {
     let outcomes = [
         ProcessOutcome(startError: "no such file"), ProcessOutcome(timedOut: true), ProcessOutcome(exitCode: 2, stdout: "Error: no config"),

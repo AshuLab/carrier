@@ -55,6 +55,7 @@ Then it asks, in this order:
    Then it asks "Use Solve's skills for every role?": Enter says yes, and nothing more is asked and no skill is written.
    A no asks each stage of each role in turn: the author's `ship` and `fix`, the reviewer's `review` and `publish`, the same two for each extra reviewer and for the lead reviewer when there is one.
    Each starts on the name the stage has now, so Enter keeps it and a person with one skill of their own changes one.
+   A lone `-` puts the stage back to what the role takes without its own entry, so a person does not need to know the name of the global skill to do it.
    An extra reviewer that is not in the file starts on what the reviewer ended with, because it does not take the reviewer's own skills by itself and the file has to say so.
    A leading `/` or `$` is dropped, `publish` takes `none` for a review skill that publishes by itself, and a name the config refuses is asked again.
    A name equal to what the role would take without an entry of its own (Solve's, or what the file's global `skills` names) is not written, so a default never becomes a skill that stops an epic when it is absent.

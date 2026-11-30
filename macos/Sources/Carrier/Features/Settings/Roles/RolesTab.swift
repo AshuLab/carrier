@@ -26,7 +26,7 @@ struct RolesTabView: View {
     /// the Lead reviewer's switch is on in the page and the file has no role yet: what is chosen waits here until the role is whole
     @State var turningOnLead = false
     /// counts the saves of a skill: each starts the fields of the Skills group over from the file, so a field shows what was resolved and not what was typed
-    @State var skillFields = 0
+    @State var skillFields: [String: Int] = [:]
     @State var leadDraft = LeadReviewerDraft()
     /// Add a reviewer was chosen: what is chosen waits here, as the lead's does, until the reviewer has what the engine needs to write it whole. nil on any other screen.
     @State var newReviewer: NewExtraReviewer?
@@ -250,6 +250,7 @@ struct RolesTabView: View {
 
 /// The skill of a stage as a field, with the label of where its name comes from before it: what the file resolves to, which the person types over (`CommitField`); an empty field is the role's default again.
 struct SkillField: View {
+    @Environment(\.pieceTheme) private var theme
     let stage: ResolvedStage
     let label: String
     /// whether the skill is installed, under the field; nil where there is nothing to say
@@ -259,7 +260,7 @@ struct SkillField: View {
     var body: some View {
         VStack(alignment: .trailing, spacing: Tokens.Space.s4) {
             HStack(spacing: Tokens.Space.s8) {
-                StatusChip(text: stage.skill.origin.text(), tint: stage.skill.origin == .solve ? .secondary : .accentColor)
+                StatusChip(text: stage.skill.origin.text(), tint: stage.skill.origin == .solve ? .secondary : theme.accent)
                 CommitField(label: "\(stage.stage.title), \(label)", text: stage.typed, width: 160, mono: true, commit: commit)
             }
             SkillAnswerLine(answer: answer)
@@ -287,13 +288,14 @@ struct SkillAnswerLine: View {
 
 /// The skill of a stage as a value for an engine that cannot change it: its name in the box of a field, with the label of where the name comes from before it.
 struct SkillValue: View {
+    @Environment(\.pieceTheme) private var theme
     let stage: ResolvedStage
     var answer: SkillAnswer?
 
     var body: some View {
         VStack(alignment: .trailing, spacing: Tokens.Space.s4) {
             HStack(spacing: Tokens.Space.s8) {
-                StatusChip(text: stage.skill.origin.text(), tint: stage.skill.origin == .solve ? .secondary : .accentColor)
+                StatusChip(text: stage.skill.origin.text(), tint: stage.skill.origin == .solve ? .secondary : theme.accent)
                 Text(stage.shown()).scaledFont(11.5, design: .monospaced).foregroundStyle(.secondary).lineLimit(1).truncationMode(.middle)
                     .padding(.horizontal, Tokens.Space.s8).padding(.vertical, Tokens.Space.s5).frame(width: 124, alignment: .leading)
                     .background(RoundedRectangle(cornerRadius: Tokens.Radius.control, style: .continuous).fill(Color.primary.opacity(0.06)))

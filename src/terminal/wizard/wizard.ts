@@ -244,9 +244,10 @@ export async function runInit(flags: InitFlags, ui: Ui, deps: InitDeps = realDep
         { label: 'Author', target: 'author', stages: ['ship', 'fix'], ...(from?.author.skills && { start: from.author.skills }), flags: skillFlags('author') },
         { label: 'Reviewer', target: 'reviewer', stages: ['review', 'publish'], ...(from?.reviewer.skills && { start: from.reviewer.skills }), flags: skillFlags('reviewer') },
         ...extraReviewers.map((extra, i): SkillSubject => {
-          const start = from?.extraReviewers?.find((held) => held.key === extra.key)?.role.skills;
+          const held = from?.extraReviewers?.find((kept) => kept.key === extra.key);
+          const start = held?.role.skills;
           const given = flaggedExtras[i];
-          return { label: 'Extra reviewer', target: { extraReviewer: extra.key }, stages: ['review', 'publish'], ...(start && { start }), flags: { ...(given?.reviewSkill !== undefined && { review: given.reviewSkill }), ...(given?.publishSkill !== undefined && { publish: given.publishSkill }) }, likeReviewer: true };
+          return { label: 'Extra reviewer', target: { extraReviewer: extra.key }, stages: ['review', 'publish'], ...(start && { start }), flags: { ...(given?.reviewSkill !== undefined && { review: given.reviewSkill }), ...(given?.publishSkill !== undefined && { publish: given.publishSkill }) }, likeReviewer: held === undefined };
         }),
         ...(lead ? [{ label: 'Lead reviewer', target: 'leadReviewer', stages: ['review', 'publish'], ...(from?.leadReviewer?.skills && { start: from.leadReviewer.skills }), flags: skillFlags('lead-reviewer') } satisfies SkillSubject] : []),
       ];

@@ -175,6 +175,24 @@ test('an extra reviewer starts on what the Reviewer ended with, and a skill the 
   expect(config.agents.extraReviewers.seguridad.skills).toEqual({ review: { review: 'my-review' } }); // the extra does not inherit the Reviewer's, so it is written for it
 });
 
+test('editing: an extra reviewer already in the file without skills of its own starts on what it takes, not on what the Reviewer ended with', async () => {
+  const bare = { ...named, agents: { ...named.agents, extraReviewers: { seguridad: { ...named.agents.extraReviewers.seguridad, skills: undefined } } } };
+  const { deps, written } = fakeDeps({ exists: () => true, readConfig: asFiles(bare) });
+  const seen: Record<string, unknown> = {};
+  const answers = quietUi({ [notNow]: false });
+  await withHome(() => runInit({}, { ...answers.ui, text: async (o) => ((seen[o.message] = o.defaultValue), answers.ui.text(o)) }, deps));
+  expect(seen).toMatchObject({ 'Reviewer review skill': 'my-review', 'Extra reviewer review skill': 'code-review', 'Extra reviewer publish skill': 'code-post' });
+  expect(JSON.parse(written[join(dir, 'home', 'engine.json')]!).agents.extraReviewers.seguridad).not.toHaveProperty('skills'); // Enter wrote nothing for it
+});
+
+test('a dash puts a stage back to what the role takes, when the file names a skill for it', async () => {
+  const { deps, written } = fakeDeps({ exists: () => true, readConfig: asFiles(named) });
+  await withHome(() => runInit({}, quietUi({ [notNow]: false, 'Author ship skill': '-', 'Reviewer review skill': '-' }).ui, deps));
+  const config = JSON.parse(written[join(dir, 'home', 'engine.json')]!);
+  expect(config.agents.author.skills).toEqual({ fix: 'my-fix' });
+  expect(config.agents.reviewer.skills).toEqual({ review: { publish: null } });
+});
+
 test('editing a config that names skills starts the question on no, with the names as answers, and keeps them all', async () => {
   const { deps, written } = fakeDeps({ exists: () => true, readConfig: asFiles(named) });
   const seen: Record<string, unknown> = {};

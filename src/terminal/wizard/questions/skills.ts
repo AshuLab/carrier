@@ -24,6 +24,9 @@ export type SkillSubject = {
   likeReviewer?: boolean;
 };
 
+/** A lone `-` is how a person puts a stage back to what the role takes without its own entry: Enter keeps the answer shown, so an empty one cannot say it. */
+const typedAnswer = (answer: string) => (answer.trim() === '-' ? '' : answer);
+
 /** What a stage says in a prompt: `none` for a publish skill that is `null`. */
 const shown = (name: string | null | undefined) => (name === null ? 'none' : (name ?? ''));
 
@@ -87,13 +90,13 @@ export async function askSkills(ui: Ui, subjects: SkillSubject[], global: Config
       for (;;) {
         const answer = await ui.text({
           message: `${subject.label} ${stage} skill`,
-          placeholder: stage === 'publish' ? 'Enter keeps it; none: the review skill publishes by itself' : 'Enter keeps it',
+          placeholder: `Enter keeps it, - puts it back to what the role takes${stage === 'publish' ? '; none: the review skill publishes by itself' : ''}`,
           defaultValue: shown(current),
-          validate: (typed) => skillRefusal(stage, typed),
+          validate: (typed) => skillRefusal(stage, typedAnswer(typed)),
         });
-        const refusal = skillRefusal(stage, answer);
+        const refusal = skillRefusal(stage, typedAnswer(answer));
         if (refusal === undefined) {
-          value = stored(subject, stage, answer);
+          value = stored(subject, stage, typedAnswer(answer));
           now[stage] = value === undefined ? without : value;
           break;
         }

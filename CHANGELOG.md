@@ -6,6 +6,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Added
+
+- You can name the skill of each stage of each role (the author's `ship` and `fix`, the reviewer's and the extra reviewers' and the lead's `review` and `publish`) without opening `engine.json`: `carrier init` asks one question about skills and has `--author-ship-skill`, `--reviewer-review-skill` and the other skill flags, and the Author, Reviewer, Extra reviewer and Lead screens of Settings edit them, all through a new `editSkills` request of the engine that `carrier config` also runs.
+- The Roles screen shows the skill each stage really runs and where it comes from, and says whether the role's account finds a skill you named installed (found, not found or cannot tell, for the global install); `carrier doctor --json` now carries the `role` and `skill` of each skill check.
+- [Writing a skill](docs/writing-a-skill.md) says what a skill of each stage has to leave for the engine.
+
 ## [0.22.0] - 2026-11-29
 
 Snooze for sessions, Restore in the Archive, a terminal panel that resumes an epic and folds the closed ones, a Processes button in the window header, and a Subagents list that says what each subagent did.

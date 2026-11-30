@@ -166,7 +166,7 @@ For Claude Code the places are the account's `skills/<name>/SKILL.md` and `comma
 A bare name matches `<name>` or `<plugin>:<name>`.
 Codex and Antigravity are read the same way, in their own places; [troubleshooting](troubleshooting.md) lists them.
 
-`carrier doctor --json` prints the checks as a JSON array (`{ name, status, detail?, fix?, repo?, profiles? }`, `status` `ok`, `warn` or `fail`; `repo` and `profiles`, the names under `config.profiles` the check stands for, are set together on the checks about one repo) and nothing else, with the same exit code (1 when any fails); the macOS app's Health tab reads it.
+`carrier doctor --json` prints the checks as a JSON array (`{ name, status, detail?, fix?, repo?, profiles?, role?, skill? }`, `status` `ok`, `warn` or `fail`; `repo` and `profiles`, the names under `config.profiles` the check stands for, are set together on the checks about one repo; the check of a skill a role invokes also carries `role` (`author`, `reviewer`, an extra reviewer's key or `lead`) and `skill`, its name, beside the `repo` it is about) and nothing else, with the same exit code (1 when any fails); the macOS app's Health tab reads it.
 
 ## Writing the config by hand
 

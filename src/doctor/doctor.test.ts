@@ -497,9 +497,9 @@ test('--json prints the checks as one JSON array and nothing else, with the exit
     expect(checks).toEqual(await doctor(config(), overrides));
     expect(json.code).toBe(terminal.code);
     expect(json.code).toBe(checks.some((c) => c.status === 'fail') ? 1 : 0);
-    for (const check of checks) expect(Object.keys(check).every((key) => ['name', 'status', 'detail', 'detailCode', 'detailParams', 'fix', 'fixCode', 'fixParams', 'repo', 'profiles'].includes(key))).toBe(true);
-    // A reader that ignores repo and profiles sees what it saw before the fields existed.
-    const bare = (list: Check[]) => list.map(({ repo: _repo, profiles: _profiles, ...rest }) => rest);
+    for (const check of checks) expect(Object.keys(check).every((key) => ['name', 'status', 'detail', 'detailCode', 'detailParams', 'fix', 'fixCode', 'fixParams', 'repo', 'profiles', 'role', 'skill'].includes(key))).toBe(true);
+    // A reader that ignores repo, profiles, role and skill sees what it saw before the fields existed.
+    const bare = (list: Check[]) => list.map(({ repo: _repo, profiles: _profiles, role: _role, skill: _skill, ...rest }) => rest);
     expect(bare(checks).map((c) => c.name)).toEqual(checks.map((c) => c.name));
     expect(bare(checks).every((c) => !('repo' in c) && !('profiles' in c))).toBe(true);
   }
@@ -647,7 +647,7 @@ test('a skill an extra reviewer or the lead named that is absent fails, and a de
   expect(byStatus('fail')).toEqual(['AshuLab/carrier seguridad-api can use the skill my-review', 'AshuLab/carrier lead can use the skill my-lead']);
   expect(byStatus('warn')).toEqual(['AshuLab/carrier reviewer can use the skill code-post', 'AshuLab/carrier seguridad-api can use the skill code-post', 'AshuLab/carrier lead can use the skill code-post']);
   expect(checks.find((check) => check.status === 'fail')).toMatchObject({ detail: expect.stringContaining('does not find it for the account of the Seguridad API'), fix: expect.stringContaining('my-review') });
-  expect(checks.find((check) => check.status === 'fail')).toMatchObject({ name: 'AshuLab/carrier seguridad-api can use the skill my-review', detailParams: { role: 'Seguridad API' } }); // the check is labelled by the key, its words name the reviewer
+  expect(checks.find((check) => check.status === 'fail')).toMatchObject({ name: 'AshuLab/carrier seguridad-api can use the skill my-review', role: 'seguridad-api', skill: 'my-review', repo: 'AshuLab/carrier', detailParams: { role: 'Seguridad API' } }); // the check is labelled by the key, its words name the reviewer
 });
 
 // The code and parameters of each detail, beside its words ([ADR 0055](../../docs/adr/design/0055-a-refusal-carries-a-code-and-its-parameters-and-its-english-words-are-the-fallback.md)).

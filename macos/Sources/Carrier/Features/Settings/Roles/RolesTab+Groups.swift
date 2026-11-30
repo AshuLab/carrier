@@ -95,15 +95,17 @@ extension RolesTabView {
                     note: resolved.note(icon: row.fields.provider.flatMap { icons[$0] })
                 ) {
                     if editable {
-                        SkillField(stage: resolved, label: Copy.rolesSkill()) {
+                        SkillField(stage: resolved, label: Copy.rolesSkill(), answer: row.skillAnswer(for: resolved, doctor: doctor.state)) {
                             let saved = await saveDetails(role.skill(stage, typed: $0), group: "skills")
                             // the file may hold another spelling of what was typed (a leading `/` goes, an empty field is the default again): the fields start over from it
                             skillFields += 1
+                            // the doctor's answer was about the name that was there: ask it again about the one that is
+                            if saved { runSettingsDoctor() }
                             return saved
                         }
                         .id("\(row.id).\(resolved.id).\(skillFields)")
                     } else {
-                        SkillValue(stage: resolved)
+                        SkillValue(stage: resolved, answer: row.skillAnswer(for: resolved, doctor: doctor.state))
                     }
                 }
             }

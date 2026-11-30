@@ -39,6 +39,8 @@ struct RolesTabView: View {
     @State var icons: [String: String] = [:]
     let catalog = ModelCatalog.shared
     let providers = AppHealth.providers
+    /// the doctor's checks, which say whether each skill a role names is installed: asked when the page opens and after a skill is saved
+    let doctor = AppHealth.doctor
 
     private var role: RoleSlot? { place.path.first.flatMap(RoleSlot.init(name:)) }
 
@@ -50,7 +52,7 @@ struct RolesTabView: View {
                     detail(row, role: .draft, page: page.adding(row))
                 } else if let role, let row = page.rows.first(where: { $0.slot == role }) {
                     if row.slot.isExtra, canEditExtras == false {
-                        ExtraReviewerScreen(row: row, page: page, icons: icons, open: open)
+                        ExtraReviewerScreen(row: row, page: page, icons: icons, doctor: doctor.state, open: open)
                     } else {
                         detail(turningOnLead && role == .lead ? leadDraft.shown(in: row) : row, role: role, page: page)
                     }
@@ -69,6 +71,7 @@ struct RolesTabView: View {
         .onAppear(perform: load)
         // which accounts can work now is the Providers page's answer, asked again here so the picker does not offer one that was signed out
         .task { await providers.load() }
+        .task { runSettingsDoctor() }
         .onChange(of: start.configExists) { load() }
         // what a screen said or was waiting for (a refusal, the lead reviewer being turned on) belongs to that screen
         .onChange(of: place) {
@@ -249,12 +252,35 @@ struct RolesTabView: View {
 struct SkillField: View {
     let stage: ResolvedStage
     let label: String
+    /// whether the skill is installed, under the field; nil where there is nothing to say
+    var answer: SkillAnswer?
     let commit: (String) async -> Bool
 
     var body: some View {
-        HStack(spacing: Tokens.Space.s8) {
-            StatusChip(text: stage.skill.origin.text(), tint: stage.skill.origin == .solve ? .secondary : .accentColor)
-            CommitField(label: "\(stage.stage.title), \(label)", text: stage.typed, width: 160, mono: true, commit: commit)
+        VStack(alignment: .trailing, spacing: Tokens.Space.s4) {
+            HStack(spacing: Tokens.Space.s8) {
+                StatusChip(text: stage.skill.origin.text(), tint: stage.skill.origin == .solve ? .secondary : .accentColor)
+                CommitField(label: "\(stage.stage.title), \(label)", text: stage.typed, width: 160, mono: true, commit: commit)
+            }
+            SkillAnswerLine(answer: answer)
+        }
+    }
+}
+
+/// Whether the skill of a stage is installed, as the doctor's checks say it: a mark and a line, in the colour of the answer (orange only for a named skill that is not found). It says it is about the global install.
+struct SkillAnswerLine: View {
+    let answer: SkillAnswer?
+
+    var body: some View {
+        if let answer {
+            HStack(alignment: .top, spacing: Tokens.Space.s4) {
+                CheckMark(status: answer.mark, spinning: answer == .checking)
+                Text(answer.text()).scaledFont(11).foregroundStyle(answer.mark == .fail ? Color.orange : .secondary)
+                    .multilineTextAlignment(.trailing).fixedSize(horizontal: false, vertical: true)
+            }
+            .frame(maxWidth: 300, alignment: .trailing)
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(answer.text())
         }
     }
 }
@@ -262,16 +288,20 @@ struct SkillField: View {
 /// The skill of a stage as a value for an engine that cannot change it: its name in the box of a field, with the label of where the name comes from before it.
 struct SkillValue: View {
     let stage: ResolvedStage
+    var answer: SkillAnswer?
 
     var body: some View {
-        HStack(spacing: Tokens.Space.s8) {
-            StatusChip(text: stage.skill.origin.text(), tint: stage.skill.origin == .solve ? .secondary : .accentColor)
-            Text(stage.shown()).scaledFont(11.5, design: .monospaced).foregroundStyle(.secondary).lineLimit(1).truncationMode(.middle)
-                .padding(.horizontal, Tokens.Space.s8).padding(.vertical, Tokens.Space.s5).frame(width: 124, alignment: .leading)
-                .background(RoundedRectangle(cornerRadius: Tokens.Radius.control, style: .continuous).fill(Color.primary.opacity(0.06)))
+        VStack(alignment: .trailing, spacing: Tokens.Space.s4) {
+            HStack(spacing: Tokens.Space.s8) {
+                StatusChip(text: stage.skill.origin.text(), tint: stage.skill.origin == .solve ? .secondary : .accentColor)
+                Text(stage.shown()).scaledFont(11.5, design: .monospaced).foregroundStyle(.secondary).lineLimit(1).truncationMode(.middle)
+                    .padding(.horizontal, Tokens.Space.s8).padding(.vertical, Tokens.Space.s5).frame(width: 124, alignment: .leading)
+                    .background(RoundedRectangle(cornerRadius: Tokens.Radius.control, style: .continuous).fill(Color.primary.opacity(0.06)))
+            }
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(Copy.rolesSkill())
+            .accessibilityValue(stage.spoken())
+            SkillAnswerLine(answer: answer)
         }
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(Copy.rolesSkill())
-        .accessibilityValue(stage.spoken())
     }
 }

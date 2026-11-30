@@ -47962,23 +47962,6 @@
         }
       }
     },
-    "rolesDefault": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Default"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Por defecto"
-          }
-        }
-      }
-    },
     "rolesDraftAddButton": {
       "extractionState": "manual",
       "localizations": {
@@ -49760,19 +49743,87 @@
         }
       }
     },
-    "rolesSkillValue %@": {
+    "rolesSkillNoPublish": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "%1$@, the default; it cannot be changed yet"
+            "value": "The review skill publishes by itself"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "%1$@, la de por defecto; todavía no se puede cambiar"
+            "value": "La skill de revisión publica por sí misma"
+          }
+        }
+      }
+    },
+    "rolesSkillOrigin.global": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Global skills"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Skills globales"
+          }
+        }
+      }
+    },
+    "rolesSkillOrigin.role": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This role's own"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Del rol"
+          }
+        }
+      }
+    },
+    "rolesSkillOrigin.solve": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Solve's default"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "De Solve"
+          }
+        }
+      }
+    },
+    "rolesSkillValue %@ %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@, %2$@"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@, %2$@"
           }
         }
       }
@@ -49783,13 +49834,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Each stage runs the skill shown. Choosing another one comes with a later version of the engine."
+            "value": "Each stage runs the skill shown, and the label says where its name comes from: Solve's default, the global skills of engine.json or this role's own. They are read from the file and cannot be changed here yet. An epic that is running keeps the skills it was saved with."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Cada etapa ejecuta la skill indicada. Poder elegir otra llegará con una versión posterior del motor."
+            "value": "Cada etapa ejecuta la skill indicada, y la etiqueta dice de dónde viene su nombre: la de Solve, las skills globales de engine.json o las propias de este rol. Se leen del archivo y todavía no se pueden cambiar aquí. Un epic en curso conserva las skills con las que se guardó."
           }
         }
       }

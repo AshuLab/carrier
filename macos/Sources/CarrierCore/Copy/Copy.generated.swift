@@ -10089,16 +10089,25 @@ public enum Copy {
         String(localized: "rolesMissingProfile \(profile)", bundle: bundle ?? carrierResources, locale: locale)
     }
 
-    public static func rolesDefault(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "rolesDefault", bundle: bundle ?? carrierResources, locale: locale)
+    public enum RolesSkillOrigin: Sendable { case solve; case global; case role }
+    public static func rolesSkillOrigin(which: RolesSkillOrigin, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        switch which {
+        case .solve: return String(localized: "rolesSkillOrigin.solve", bundle: bundle ?? carrierResources, locale: locale)
+        case .global: return String(localized: "rolesSkillOrigin.global", bundle: bundle ?? carrierResources, locale: locale)
+        case .role: return String(localized: "rolesSkillOrigin.role", bundle: bundle ?? carrierResources, locale: locale)
+        }
     }
 
     public static func rolesSkill(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "rolesSkill", bundle: bundle ?? carrierResources, locale: locale)
     }
 
-    public static func rolesSkillValue(skill: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "rolesSkillValue \(skill)", bundle: bundle ?? carrierResources, locale: locale)
+    public static func rolesSkillValue(skill: String, origin: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "rolesSkillValue \(skill) \(origin)", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func rolesSkillNoPublish(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "rolesSkillNoPublish", bundle: bundle ?? carrierResources, locale: locale)
     }
 
     public static func watchingMustBeOwnerName(name: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {

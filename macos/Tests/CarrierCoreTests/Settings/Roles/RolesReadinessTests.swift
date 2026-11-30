@@ -103,6 +103,9 @@ private func readiness(_ json: String, providers: String? = nil) throws -> Roles
     let invoked = Set([skills["ship"] as? String, skills["fix"] as? String, review["review"], review["publish"]].compactMap { $0 })
     let listed = Set(AgentRole.allCases.flatMap { $0.stages(bundle: english.bundle, locale: english.locale) }.map(\.skill))
     #expect(invoked.count == 4)
+    // the names the resolution falls back to are the contract's, in the order of the stages
+    #expect(AgentRole.author.solveSkills == [skills["ship"] as? String, skills["fix"] as? String].compactMap { $0 })
+    #expect(AgentRole.reviewer.solveSkills == [review["review"], review["publish"]].compactMap { $0 } && AgentRole.leadReviewer.solveSkills == AgentRole.reviewer.solveSkills)
     #expect(listed == invoked, "AgentRole.stages and the default skills disagree on the skills each stage runs")
     // `skills.lead` names nothing by default and takes the review skills (docs/configuration.md): the lead runs the review skills of the fixture, in their order
     #expect(AgentRole.leadReviewer.stages(bundle: english.bundle, locale: english.locale).map(\.skill) == [review["review"], review["publish"]].compactMap { $0 })

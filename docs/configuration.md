@@ -460,6 +460,7 @@ A repo's `agents.<role>.persona` replaces the global persona of that role whole,
 
 The prompt of each stage invokes a skill by name, and `skills` says which.
 By default they are Solve's: `ship` for the ship stage, `code-review` (and `code-post`, which publishes its report) for the review stage, and `code-resolve` for the fix stage.
+What each stage does and what a skill of yours has to leave for the engine is in [writing a skill](writing-a-skill.md).
 
 ```json
 {

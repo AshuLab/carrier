@@ -10,6 +10,7 @@ Specs and research are history (each says whether it was built); the area docs s
 - [cli](cli.md): every command and what the engine does.
 - [configuration](configuration.md): `engine.json`, `providers.json`, `projects.json`, `chat.json`: who writes each file and every key.
 - [preparing-a-repo](preparing-a-repo.md): what a repository needs before Carrier works on it.
+- [writing-a-skill](writing-a-skill.md): what each stage does, what its skill has to leave for the engine, and how to install a skill of your own.
 - [troubleshooting](troubleshooting.md): what to check when something does not work.
 - [releasing](releasing.md): how a release is cut and reaches an installed Carrier.
 - [glossary](glossary.md): the terms Carrier uses.

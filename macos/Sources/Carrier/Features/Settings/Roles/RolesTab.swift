@@ -205,10 +205,13 @@ struct RolesTabView: View {
         let readiness = rolesReadiness(page)
         let offer = ExtraReviewerOffer(canEdit: canEditExtras, page: page)
         SettingsGroup(title: "") { RolesStatusCard(readiness: readiness, open: open) }
-        SettingsGroup(id: EpicRail.groupID, title: EpicRail.group, footer: Copy.rolesRailFoot()) {
+        SettingsGroup(id: EpicRail.groupID, title: EpicRail.group) {
             EpicRail(page: page, readiness: readiness, icons: icons, open: open)
-            // an engine that does not announce `extraReviewers` cannot write one: the row says so instead of going missing
-            SettingsTabRow(title: Copy.rolesAddReviewer(), detail: offer.addDetail()) {
+        }
+        // a group of its own under the rail, so adding a reviewer is not read as one more step of the epic; an engine that does not announce
+        // `extraReviewers` cannot write one: the row says so instead of going missing
+        SettingsGroup(title: "", footer: Copy.rolesRailFoot()) {
+            SettingsTabRow(title: Copy.rolesAddReviewer(), detail: offer.addDetail(), first: true) {
                 Button(action: add) { Label(Copy.rolesAddReviewer(), icon: .plus) }
                     .buttonStyle(SecondaryCapsuleButtonStyle()).controlSize(.small).disabled(offer.canAdd == false)
             }

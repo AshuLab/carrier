@@ -14,6 +14,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Changed
 
+- Settings › Roles: Add a reviewer is a group of its own under How an epic runs, with the note about reviewers under it, instead of the last row of the epic's card.
 - Settings › Appearance puts Color scheme, Accent color, Tint and Translucent windows in the Theme group, under the themes, and splits the rest of Look into Interface, Icons and Accessibility. No option was removed or changed.
 
 ### Fixed

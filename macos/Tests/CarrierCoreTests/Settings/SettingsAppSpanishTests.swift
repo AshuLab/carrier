@@ -13,7 +13,7 @@ private let l = spanish.locale
     #expect(SettingsPage.Group.allCases.map { $0.heading(bundle: b, locale: l) } == [nil, "Espacio de trabajo", "Carrier", "Sistema"])
     #expect(SettingsPage.allCases.map { $0.title(bundle: b, locale: l) } == [
         "General", "Proveedores", "Apariencia", "Notificaciones", "Atajos de teclado", "Dictado", "Mantener despierto", "Chat", "Sesiones", "Proyectos", "Barra lateral",
-        "Terminal", "Roles", "Identidades", "Vigilancia", "Comportamiento", "Motor", "Estado", "Acerca de",
+        "Terminal", "Roles", "Identidades", "Vigilancia", "Comportamiento", "Motor", "Estado", "Permisos", "Acerca de",
     ])
     #expect(SettingsPage.general.detail(bundle: b, locale: l) == "La barra de menús y cómo se leen las horas")
     #expect(SettingsPage.keybindings.detail(bundle: b, locale: l) == "Las teclas que ejecutan las acciones de la app")
@@ -73,14 +73,14 @@ private let l = spanish.locale
 
 @Test func theNotificationsPageIsInSpanish() {
     let page = notificationsPage(bundle: b, locale: l)
-    #expect([page.groupCarrier, page.groupChat, page.groupDelivery, page.groupPermission] == ["Carrier", "Chat", "Entrega", "Permiso"])
+    #expect([page.groupCarrier, page.groupChat, page.groupDelivery] == ["Carrier", "Chat", "Entrega"])
     #expect(page.needsAttention == PageRowText(title: "Requiere atención", detail: "Un epic se detuvo y espera a una persona"))
     // the chat's switch has its own line and its own spoken label under the same title
     #expect(page.chatNeedsAttention == PageRowText(title: "Requiere atención", detail: "Una sesión espera una aprobación") && page.chatNeedsAttentionLabel == "El chat requiere atención")
     #expect(page.chatDone.title == "Terminado" && page.chatDoneLabel == "Chat terminado")
     #expect(page.remind.detail == "Mientras un epic o una sesión sigue necesitando atención. Listo para probar y Terminado nunca recuerdan")
     #expect(page.quiet.title == "Horas de silencio" && page.from.title == "Desde" && page.until.title == "Hasta")
-    #expect([page.permission, page.checking, page.openSystemSettings, page.allow, page.sendTest] == ["Permiso del sistema", "Comprobando…", "Abrir Ajustes del Sistema", "Permitir", "Enviar una prueba"])
+    #expect([page.checking, page.openSystemSettings, page.allow, page.sendTest] == ["Comprobando…", "Abrir Ajustes del Sistema", "Permitir", "Enviar una prueba"])
 }
 
 @Test func theNotificationsPageSaysTheSameEnglishAsBefore() {
@@ -177,7 +177,7 @@ private let l = spanish.locale
     #expect(Copy.settingsResetMenu(bundle: e.bundle, locale: e.locale) == "Reset this page…" && Copy.settingsPageActions(bundle: e.bundle, locale: e.locale) == "Page actions")
     #expect(SettingsPage.allCases.map { $0.title(bundle: e.bundle, locale: e.locale) } == [
         "General", "Providers", "Appearance", "Notifications", "Keybindings", "Dictation", "Keep awake", "Chat", "Sessions", "Projects", "Sidebar", "Terminal", "Roles", "Identities", "Watching",
-        "Behavior", "Engine", "Health", "About",
+        "Behavior", "Engine", "Health", "Permissions", "About",
     ])
 }
 

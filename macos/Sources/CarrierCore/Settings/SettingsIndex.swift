@@ -139,7 +139,8 @@ private struct IndexBuilder {
                     ("dock-badge", "notificationsDock", "settingsIndexNotificationsDockBadgeDetail"), ("play-a-sound", "notificationsSound", "notificationsSoundDetail"),
                     ("remind-me-again", "notificationsRemind", "settingsIndexNotificationsRemindMeAgainDetail"), ("quiet-hours", "notificationsQuiet", "settingsIndexNotificationsQuietHoursDetail"),
                     ("from", "notificationsFrom", "notificationsFromDetail"), ("until", "notificationsUntil", "settingsIndexNotificationsUntilDetail"),
-                ]) + page(.notifications, "permission", "notificationsGroupPermission", [("system-permission", "notificationsPermission", "settingsIndexNotificationsSystemPermissionDetail")])
+                    ("send-a-test", "notificationsSendTest", "notificationsSendTestDetail"),
+                ])
         case .keybindings:
             // the titles of the shortcuts and of their groups are keys the enums read; the line under each is a key
             return ShortcutGroup.allCases.flatMap { group in
@@ -169,7 +170,7 @@ private struct IndexBuilder {
                 ])
                 + screen(.recognition, "storage", "dictationGroupStorage", [("downloaded-models", "dictationDownloadedModels", "settingsIndexDictationDownloadedModelsDetail")])
                 + screen(.global, "global-dictation", "dictationGroupGlobal", [
-                    ("dictate-in-any-app", "dictationAnyApp", "settingsIndexDictationDictateInAnyAppDetail"), ("accessibility", "dictationItemAccessibility", "settingsIndexDictationAccessibilityDetail"),
+                    ("dictate-in-any-app", "dictationAnyApp", "settingsIndexDictationDictateInAnyAppDetail"),
                     ("shortcut", "dictationShortcutTitle", "settingsIndexDictationShortcutDetail"), ("activation", "dictationActivationTitle", "settingsIndexDictationActivationDetail"),
                 ])
                 + screen(.global, "widget", "dictationGroupWidget", [
@@ -308,6 +309,11 @@ private struct IndexBuilder {
             return page(.health, "this-mac", "healthThisMac", [("this-mac", "healthThisMac", "settingsIndexHealthThisMacDetail")])
                 + page(.health, "carrier", "appName", [("chat-host", "healthChatHost", "settingsIndexHealthChatHostDetail"), ("engine", "healthEngine", "settingsIndexHealthEngineDetail")])
                 + page(.health, "engine-setup", "healthEngineSetup", [("engine-setup", "healthEngineSetup", "settingsIndexHealthEngineSetupDetail")])
+        case .permissions:
+            return page(.permissions, "macos-permissions", "permissionsGroup", [
+                ("microphone", "dictationItemMicrophone", "permissionsMicrophoneDetail"), ("accessibility", "dictationItemAccessibility", "permissionsAccessibilityDetail"),
+                ("notifications", "settingsPageNotifications", "permissionsNotificationsDetail"),
+            ])
         case .about:
             return page(.about, "about", "aboutGroupAbout", [("star-carrier-on-github", "aboutStarTitle", "aboutStarDetail")])
                 + page(.about, "updates", "aboutGroupUpdates", [

@@ -13198,40 +13198,6 @@
         }
       }
     },
-    "dictationAccessibilityDetailOff": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Without it the text goes on the clipboard instead of being pasted. Already allowed? macOS drops it when Carrier updates: reset it"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Sin ella el texto va al portapapeles en vez de pegarse. ¿Ya está permitida? macOS la quita cuando Carrier se actualiza: restablécela"
-          }
-        }
-      }
-    },
-    "dictationAccessibilityDetailOn": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Carrier can see which field has the cursor and paste into it"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Carrier puede ver qué campo tiene el cursor y pegar en él"
-          }
-        }
-      }
-    },
     "dictationActivationDetail": {
       "extractionState": "manual",
       "localizations": {
@@ -36815,23 +36781,6 @@
         }
       }
     },
-    "notificationsGroupPermission": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Permission"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Permiso"
-          }
-        }
-      }
-    },
     "notificationsNeedsAttention": {
       "extractionState": "manual",
       "localizations": {
@@ -36947,23 +36896,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Abrir Ajustes del Sistema"
-          }
-        }
-      }
-    },
-    "notificationsPermission": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "System permission"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Permiso del sistema"
           }
         }
       }
@@ -37172,6 +37104,23 @@
         }
       }
     },
+    "notificationsSendTestDetail": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Checks that a notification reaches you"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Comprueba que te llega una notificación"
+          }
+        }
+      }
+    },
     "notificationsSound": {
       "extractionState": "manual",
       "localizations": {
@@ -37236,6 +37185,159 @@
           "stringUnit": {
             "state": "translated",
             "value": "Cuándo termina, al día siguiente si es antes del inicio"
+          }
+        }
+      }
+    },
+    "permissionsAccessibilityDetail": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lets Carrier paste dictated text into another app"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deja que Carrier pegue el texto dictado en otra app"
+          }
+        }
+      }
+    },
+    "permissionsFooter": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Already allowed? macOS can drop Accessibility when Carrier updates: Reset removes it and asks again."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "¿Ya está permitido? macOS puede quitar Accesibilidad cuando Carrier se actualiza: Restablecer la quita y la vuelve a pedir."
+          }
+        }
+      }
+    },
+    "permissionsGroup": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "macOS permissions"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Permisos de macOS"
+          }
+        }
+      }
+    },
+    "permissionsMicrophoneDetail": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lets Dictation listen"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deja que Dictation escuche"
+          }
+        }
+      }
+    },
+    "permissionsNotAsked": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Not asked yet"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aún no se pide"
+          }
+        }
+      }
+    },
+    "permissionsNotificationsDeniedDetail": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "macOS is not letting Carrier send them, so nothing reaches you when an epic needs you."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "macOS no deja que Carrier las envíe, así que no te llega nada cuando un epic te necesita."
+          }
+        }
+      }
+    },
+    "permissionsNotificationsDeniedTitle": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Notifications are not allowed"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Las notificaciones no están permitidas"
+          }
+        }
+      }
+    },
+    "permissionsNotificationsDetail": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lets Carrier send banners and sounds"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deja que Carrier envíe avisos y sonidos"
+          }
+        }
+      }
+    },
+    "permissionsOpen": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open Permissions"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Abrir Permisos"
           }
         }
       }
@@ -54617,23 +54719,6 @@
         }
       }
     },
-    "settingsIndexDictationAccessibilityDetail": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "What lets Carrier paste into another app"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Lo que permite a Carrier pegar en otra app"
-          }
-        }
-      }
-    },
     "settingsIndexDictationActivationDetail": {
       "extractionState": "manual",
       "localizations": {
@@ -55531,23 +55616,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Mientras algo siga requiriendo atención"
-          }
-        }
-      }
-    },
-    "settingsIndexNotificationsSystemPermissionDetail": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Whether macOS lets Carrier send notifications"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Si macOS deja que Carrier envíe notificaciones"
           }
         }
       }
@@ -56602,6 +56670,40 @@
           "stringUnit": {
             "state": "translated",
             "value": "Qué avisarte"
+          }
+        }
+      }
+    },
+    "settingsPagePermissions": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Permissions"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Permisos"
+          }
+        }
+      }
+    },
+    "settingsPagePermissionsDetail": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "What macOS lets Carrier do"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lo que macOS deja hacer a Carrier"
           }
         }
       }

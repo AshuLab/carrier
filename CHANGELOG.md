@@ -14,6 +14,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Changed
 
+- Settings has a Permissions page, between Health and About, with the microphone, Accessibility and notifications: what macOS says about each, Open System Settings, Reset for Accessibility and Allow for notifications. Its sidebar badge counts what is in the way of something you turned on. Dictation and Notifications no longer repeat the permission: they show a row that opens Permissions while one is in the way, and Send a test moved to Delivery.
 - Settings › Roles: Add a reviewer is a group of its own, Parallel reviewers, under How an epic runs, with a bar for each of the four reviewers that can run, instead of the last row of the epic's card.
 - Settings › Roles: the screen of a new reviewer shows every group (Who, Persona, Skills and When it runs out of tokens), and the reviewer is saved with Add in the toolbar, with what you filled in, instead of by itself as soon as it had a model.
 - Settings › Appearance puts Color scheme, Accent color, Tint and Translucent windows in the Theme group, under the themes, and splits the rest of Look into Interface, Icons and Accessibility. No option was removed or changed.

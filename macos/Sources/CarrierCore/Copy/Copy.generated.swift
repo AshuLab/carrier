@@ -7817,14 +7817,6 @@ public enum Copy {
         String(localized: "dictationAnyAppDetail \(shortcut)", bundle: bundle ?? carrierResources, locale: locale)
     }
 
-    public static func dictationAccessibilityDetailOn(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "dictationAccessibilityDetailOn", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
-    public static func dictationAccessibilityDetailOff(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "dictationAccessibilityDetailOff", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
     public static func dictationReset(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "dictationReset", bundle: bundle ?? carrierResources, locale: locale)
     }
@@ -11413,6 +11405,54 @@ public enum Copy {
         String(localized: "settingsPageHealthDetail", bundle: bundle ?? carrierResources, locale: locale)
     }
 
+    public static func settingsPagePermissions(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "settingsPagePermissions", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func settingsPagePermissionsDetail(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "settingsPagePermissionsDetail", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func permissionsGroup(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "permissionsGroup", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func permissionsMicrophoneDetail(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "permissionsMicrophoneDetail", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func permissionsAccessibilityDetail(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "permissionsAccessibilityDetail", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func permissionsNotificationsDetail(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "permissionsNotificationsDetail", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func permissionsNotAsked(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "permissionsNotAsked", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func permissionsFooter(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "permissionsFooter", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func permissionsOpen(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "permissionsOpen", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func permissionsNotificationsDeniedTitle(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "permissionsNotificationsDeniedTitle", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func permissionsNotificationsDeniedDetail(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "permissionsNotificationsDeniedDetail", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func notificationsSendTestDetail(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "notificationsSendTestDetail", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
     public static func settingsPageAbout(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "settingsPageAbout", bundle: bundle ?? carrierResources, locale: locale)
     }
@@ -11681,10 +11721,6 @@ public enum Copy {
         String(localized: "notificationsGroupDelivery", bundle: bundle ?? carrierResources, locale: locale)
     }
 
-    public static func notificationsGroupPermission(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "notificationsGroupPermission", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
     public static func notificationsNeedsAttention(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "notificationsNeedsAttention", bundle: bundle ?? carrierResources, locale: locale)
     }
@@ -11783,10 +11819,6 @@ public enum Copy {
 
     public static func notificationsUntilDetail(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "notificationsUntilDetail", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
-    public static func notificationsPermission(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "notificationsPermission", bundle: bundle ?? carrierResources, locale: locale)
     }
 
     public static func notificationsChecking(bundle: Bundle? = nil, locale: Locale = .current) -> String {
@@ -12142,10 +12174,6 @@ public enum Copy {
         String(localized: "settingsIndexNotificationsUntilDetail", bundle: bundle ?? carrierResources, locale: locale)
     }
 
-    public static func settingsIndexNotificationsSystemPermissionDetail(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "settingsIndexNotificationsSystemPermissionDetail", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
     public static func settingsIndexDictationMicrophoneDetail(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "settingsIndexDictationMicrophoneDetail", bundle: bundle ?? carrierResources, locale: locale)
     }
@@ -12172,10 +12200,6 @@ public enum Copy {
 
     public static func settingsIndexDictationDictateInAnyAppDetail(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "settingsIndexDictationDictateInAnyAppDetail", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
-    public static func settingsIndexDictationAccessibilityDetail(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "settingsIndexDictationAccessibilityDetail", bundle: bundle ?? carrierResources, locale: locale)
     }
 
     public static func settingsIndexDictationShortcutDetail(bundle: Bundle? = nil, locale: Locale = .current) -> String {

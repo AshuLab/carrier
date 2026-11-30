@@ -88,33 +88,33 @@ public struct RoleStage: Equatable, Identifiable {
 }
 
 extension AgentRole {
-    /// What the engine runs for the role, in the order an epic goes through it. The Lead reviewer runs the review skills (`skills.lead` takes them when it names none).
+    /// What the engine runs for the role, in the order an epic goes through it, with Solve's skill in each (`RoleRow.resolvedStages` has the ones the file names). The Lead reviewer runs the review skills (`skills.lead` takes them when it names none).
     public func stages(bundle: Bundle? = nil, locale: Locale = .current) -> [RoleStage] {
         switch self {
         case .author: [
             RoleStage(
-                title: Copy.rolesStageTitle(which: .first, bundle: bundle, locale: locale), detail: Copy.rolesStageDetail(which: .first, bundle: bundle, locale: locale), skill: "ship"),
+                title: Copy.rolesStageTitle(which: .first, bundle: bundle, locale: locale), detail: Copy.rolesStageDetail(which: .first, bundle: bundle, locale: locale), skill: solveSkills[0]),
             RoleStage(
-                title: Copy.rolesStageTitle(which: .answer, bundle: bundle, locale: locale), detail: Copy.rolesStageDetail(which: .answer, bundle: bundle, locale: locale), skill: "code-resolve"),
+                title: Copy.rolesStageTitle(which: .answer, bundle: bundle, locale: locale), detail: Copy.rolesStageDetail(which: .answer, bundle: bundle, locale: locale), skill: solveSkills[1]),
         ]
         case .reviewer: [
             RoleStage(
-                title: Copy.rolesStageTitle(which: .review, bundle: bundle, locale: locale), detail: Copy.rolesStageDetail(which: .review, bundle: bundle, locale: locale), skill: "code-review"),
+                title: Copy.rolesStageTitle(which: .review, bundle: bundle, locale: locale), detail: Copy.rolesStageDetail(which: .review, bundle: bundle, locale: locale), skill: solveSkills[0]),
             RoleStage(
-                title: Copy.rolesStageTitle(which: .post, bundle: bundle, locale: locale), detail: Copy.rolesStageDetail(which: .post, bundle: bundle, locale: locale), skill: "code-post"),
+                title: Copy.rolesStageTitle(which: .post, bundle: bundle, locale: locale), detail: Copy.rolesStageDetail(which: .post, bundle: bundle, locale: locale), skill: solveSkills[1]),
         ]
         case .leadReviewer: [
             RoleStage(
-                title: Copy.rolesStageTitle(which: .leadReview, bundle: bundle, locale: locale), detail: Copy.rolesStageDetail(which: .leadReview, bundle: bundle, locale: locale), skill: "code-review"),
+                title: Copy.rolesStageTitle(which: .leadReview, bundle: bundle, locale: locale), detail: Copy.rolesStageDetail(which: .leadReview, bundle: bundle, locale: locale), skill: solveSkills[0]),
             RoleStage(
-                title: Copy.rolesStageTitle(which: .leadPost, bundle: bundle, locale: locale), detail: Copy.rolesStageDetail(which: .leadPost, bundle: bundle, locale: locale), skill: "code-post"),
+                title: Copy.rolesStageTitle(which: .leadPost, bundle: bundle, locale: locale), detail: Copy.rolesStageDetail(which: .leadPost, bundle: bundle, locale: locale), skill: solveSkills[1]),
         ]
         }
     }
 }
 
 extension RoleSlot {
-    /// What the engine runs for the role: an extra reviewer runs the Reviewer's review skills.
+    /// What the engine runs for the role, with Solve's skills: an extra reviewer has the Reviewer's stages.
     public func stages(bundle: Bundle? = nil, locale: Locale = .current) -> [RoleStage] { (agentRole ?? .reviewer).stages(bundle: bundle, locale: locale) }
 }
 

@@ -241,20 +241,19 @@ struct RolesTabView: View {
     }
 }
 
-/// The skill of a stage as a value that is not editable yet: its name in the box of a field, with "Default" before it.
+/// The skill of a stage as a value that is not editable yet: its name in the box of a field, with the label of where the name comes from before it.
 struct SkillValue: View {
-    let skill: String
-    var chip = Copy.rolesDefault()
+    let stage: ResolvedStage
 
     var body: some View {
         HStack(spacing: Tokens.Space.s8) {
-            StatusChip(text: chip, tint: .secondary)
-            Text(skill).scaledFont(11.5, design: .monospaced).foregroundStyle(.secondary).lineLimit(1)
+            StatusChip(text: stage.skill.origin.text(), tint: stage.skill.origin == .solve ? .secondary : .accentColor)
+            Text(stage.shown()).scaledFont(11.5, design: .monospaced).foregroundStyle(.secondary).lineLimit(1).truncationMode(.middle)
                 .padding(.horizontal, Tokens.Space.s8).padding(.vertical, Tokens.Space.s5).frame(width: 150, alignment: .leading)
                 .background(RoundedRectangle(cornerRadius: Tokens.Radius.control, style: .continuous).fill(Color.primary.opacity(0.06)))
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(Copy.rolesSkill())
-        .accessibilityValue(Copy.rolesSkillValue(skill: skill))
+        .accessibilityValue(stage.spoken())
     }
 }

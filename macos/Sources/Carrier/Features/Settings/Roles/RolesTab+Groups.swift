@@ -81,16 +81,16 @@ extension RolesTabView {
         }
     }
 
-    /// What the engine runs in each stage of the role, as the engine has it today: shown and not changeable yet (a later version of the engine reads
-    /// it from the config). `RolesReadinessTests` keeps `RoleSlot.stages` equal to what `src/prompts` invokes. An extra reviewer runs the Reviewer's.
+    /// What the engine runs in each stage of the role, from the file (`RoleRow.resolvedStages`), and where each name comes from: shown and not changeable yet.
+    /// `RolesReadinessTests` keeps Solve's names equal to the contract fixture.
     func skills(_ row: RoleRow) -> some View {
         SettingsGroup(id: "skills", title: Copy.rolesGroupSkills(), footer: Copy.rolesSkillsFooter()) {
-            ForEach(row.slot.stages()) { stage in
+            ForEach(row.resolvedStages()) { resolved in
                 SettingsTabRow(
-                    id: stage.id, title: stage.title, detail: stage.detail,
-                    note: Copy.rolesRunsAs(invocation: skillInvocation(stage.skill, icon: row.fields.provider.flatMap { icons[$0] }))
+                    id: resolved.id, title: resolved.stage.title, detail: resolved.stage.detail,
+                    note: resolved.note(icon: row.fields.provider.flatMap { icons[$0] })
                 ) {
-                    SkillValue(skill: stage.skill, chip: row.slot.isExtra ? Copy.rolesSameAsReviewer() : Copy.rolesDefault())
+                    SkillValue(stage: resolved)
                 }
             }
         }

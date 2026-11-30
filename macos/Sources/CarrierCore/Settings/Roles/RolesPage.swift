@@ -165,6 +165,8 @@ public struct RoleRow: Equatable, Identifiable {
     /// The page shows this row with what the person is choosing for a Lead reviewer they are turning on (`LeadReviewerDraft.shown`): `off` stays, since
     /// the switch still has to say the file has no role, but it is drawn and worded as a role that is on. Also the reviewer being added (`NewExtraReviewer.row`): not saved yet.
     public var drafting = false
+    /// the skill each stage of the role runs, from the file, in the order of `slot.stages()`; empty for a row that did not read it (`resolvedStages`)
+    public var skills: [StageSkill] = []
     public var id: String { slot.name }
     /// The role's name, or the name the person gave an extra reviewer (its key while the entry has none, "New reviewer" for the one being added).
     public func title(bundle: Bundle? = nil, locale: Locale = .current) -> String {
@@ -234,7 +236,8 @@ public func rolesPage(config: Data, providers: Data?, bots: ForgeBots, extraKeys
         let extra = entry as? [String: Any]
         return RoleRow(
             slot: slot, name: slot.isExtra ? extra?["name"] as? String : nil, type: slot.isExtra ? extra?["type"] as? String : nil, what: slot.purpose(bundle: bundle, locale: locale), fields: fields, identity: identity(fields),
-            providerMissing: fields.provider.map { accounts.contains($0) == false } ?? false, steps: steps, ownSteps: ownSteps, off: off
+            providerMissing: fields.provider.map { accounts.contains($0) == false } ?? false, steps: steps, ownSteps: ownSteps, off: off,
+            skills: roleSkills(file: file, slot: slot, entry: extra)
         )
     }
     let reviewerSteps = steps(lists[AgentRole.reviewer.rawValue])

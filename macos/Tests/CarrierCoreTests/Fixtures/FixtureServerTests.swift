@@ -19,7 +19,7 @@ private func sameJSON(_ a: Data, _ b: Data) throws -> Bool {
     defer { server.stop() }
     let client = try #require(ControlClient.connect(path: server.socketPath))
     let hello = try client.hello()
-    #expect(hello.capabilities == [.sessions, .events, .epic, .files, .fileDiff, .availableRepos, .availableReposPaged, .resumeEpic, .resumeFromStage, .resumeReviewerOptions, .recoverEpic, .reload, .config, .extraReviewers])
+    #expect(hello.capabilities == [.sessions, .events, .epic, .files, .fileDiff, .availableRepos, .availableReposPaged, .resumeEpic, .resumeFromStage, .resumeReviewerOptions, .recoverEpic, .dismissEpic, .reload, .config, .extraReviewers, .skills])
     let repo = ",\"repo\":\"AshuLab/web\",\"issue\":5"
     let id = ",\"executionId\":\"3f2b8c1e-5a4d-4e8b-9c1a-0d2e4f6a8b1c\""
     #expect(try sameJSON(client.request("snapshot"), golden("snapshot.json")))
@@ -32,6 +32,16 @@ private func sameJSON(_ a: Data, _ b: Data) throws -> Bool {
     let diff = try JSONSerialization.jsonObject(with: golden("reply-filediff.json")) as? [Any]
     let first = try JSONSerialization.data(withJSONObject: try #require(diff?.first))
     #expect(try sameJSON(client.request("fileDiff", fields: repo + ",\"section\":\"slice-121\",\"path\":\"src/a.ts\""), first))
+}
+
+// the older engine: it does not announce `skills`, so the app shows a role's skills read only, and it refuses the request it would not know
+@Test func theOlderEngineFixtureDoesNotAnnounceSkillsAndRefusesEditSkills() throws {
+    let server = try FixtureServer(fixtures: fixtures, announcesSkills: false)
+    defer { server.stop() }
+    let client = try #require(ControlClient.connect(path: server.socketPath))
+    let hello = try client.hello()
+    #expect(hello.capabilities.contains(.skills) == false && hello.capabilities.contains(.config) && hello.capabilities.contains(.extraReviewers))
+    #expect(throws: (any Error).self) { try client.request("editSkills", fields: ",\"role\":\"author\",\"skills\":{\"ship\":\"x\"}") }
 }
 
 @Test func theFixtureChatHostAnswersProvidersFromItsGoldenFile() throws {

@@ -50,12 +50,22 @@ Then it asks, in this order:
    Claude starts on `sonnet` at `high`.
    Codex starts on the model in its own `config.toml`, or the first model it lists, at `high`.
    Antigravity starts on `gemini-4-hydrogen-high`, or the first model `agy models` lists, with no effort because the effort is in the id.
-4. **Repos to watch**, last because nothing about a role needs them: picked from the repos your `gh` login can push to (grouped by owner and shown as `owner/name`, with "Load more…" for the next page) or typed.
+4. **Skills**, one question for all the roles, after the last block.
+   It says that Carrier runs Solve's skills (`ship`, `code-review` with `code-post`, and `code-resolve`), explains each stage in two lines (what it does and what its skill has to leave for the engine), says that a skill of yours has to be installed globally for the account of the role that runs it, and points to [writing a skill](writing-a-skill.md).
+   Then it asks "Use Solve's skills for every role?": Enter says yes, and nothing more is asked and no skill is written.
+   A no asks each stage of each role in turn: the author's `ship` and `fix`, the reviewer's `review` and `publish`, the same two for each extra reviewer and for the lead reviewer when there is one.
+   Each starts on the name the stage has now, so Enter keeps it and a person with one skill of their own changes one.
+   A lone `-` puts the stage back to what the role takes without its own entry, so a person does not need to know the name of the global skill to do it.
+   An extra reviewer that is not in the file starts on what the reviewer ended with, because it does not take the reviewer's own skills by itself and the file has to say so.
+   A leading `/` or `$` is dropped, `publish` takes `none` for a review skill that publishes by itself, and a name the config refuses is asked again.
+   A name equal to what the role would take without an entry of its own (Solve's, or what the file's global `skills` names) is not written, so a default never becomes a skill that stops an epic when it is absent.
+   The rest of the rule is the one `carrier config` writes through (`editSkills`), and a skill named here is written to the role's own `skills` ([configuration](configuration.md#skills)).
+5. **Repos to watch**, last because nothing about a role needs them: picked from the repos your `gh` login can push to (grouped by owner and shown as `owner/name`, with "Load more…" for the next page) or typed.
    "None for now" is an answer: the config is written with no repos, and Carrier watches nothing until you add one in the file or in the Mac app's Settings.
-5. **Where to save**: `~/.carrier/engine.json` (one global file per user), or another file with `--out`.
+6. **Where to save**: `~/.carrier/engine.json` (one global file per user), or another file with `--out`.
 
 Before saving it shows a recap with three choices: save, **change an answer** or cancel; nothing is written until you save.
-"Change an answer" shows a menu of the AI accounts, the orchestrator, each role (author, reviewer, the extra reviewers there are and the next one to add, lead reviewer) and the repos: you pick one, `init` asks only that block's questions starting from its current answers, and every other block keeps its answers.
+"Change an answer" shows a menu of the AI accounts, the orchestrator, each role (author, reviewer, the extra reviewers there are and the next one to add, lead reviewer), the skills and the repos: you pick one, `init` asks only that block's questions starting from its current answers, and every other block keeps its answers.
 In `init` **Esc goes back one question** (at the start of a block, to the last question of the one before) and shows it with the answer it had; every answer already given stays, and going back does not run the GitHub or CLI calls (listing repos, adding an Agent Forge bot) again.
 At the very first question Esc leaves, like Ctrl+C.
 At the recap, Esc at "Which part do you want to change?" goes back to "Save it?", and Esc at the first question of a block you jumped to goes back to the recap with that block as it was.
@@ -66,12 +76,13 @@ Ctrl+C (or Esc) at that last question, once the config is saved and checked, cou
 While `init` runs, the log lines of the checks go to `engine/logs/orchestrator.log` in the Carrier folder and never to the screen.
 
 Run again on an existing config, it offers to edit it (its answers are the starting points), start over, save a new one in another file, or leave it.
-Editing keeps the accounts of `providers.json` and lets you add more (editing or removing one is done in the file), starts each role's model, effort, persona and lead reviewer from the file, and asks whether to keep the failover steps it has; `-` in a persona field clears it.
+Editing keeps the accounts of `providers.json` and lets you add more (editing or removing one is done in the file), starts each role's model, effort, persona, skills and lead reviewer from the file (the skills question starts on no, with the names the file has, while it names any), and asks whether to keep the failover steps it has; `-` in a persona field clears it.
 Editing keeps the rest of the file: `engine.json` is written as it is, with only the keys the wizard asks replaced.
-Those are `repos` (a repo you keep keeps its entry and its per-repo overrides, a repo you leave out is dropped, a new one is `{ "name": "owner/name" }`), `profiles` (the ones you picked are set over the file's), `orchestratorProfile`, the failover of the author, the reviewer and the lead reviewer (`failover.triggers` stays), and each of those roles' `profile`, `provider`, `model`, `effort` and `persona`.
+Those are `repos` (a repo you keep keeps its entry and its per-repo overrides, a repo you leave out is dropped, a new one is `{ "name": "owner/name" }`), `profiles` (the ones you picked are set over the file's), `orchestratorProfile`, the failover of the author, the reviewer and the lead reviewer (`failover.triggers` stays), and each of those roles' `profile`, `provider`, `model`, `effort`, `persona` and own `skills`.
 `agents.extraReviewers` is owned too: each extra reviewer in the file's map is walked in the order of the map as a block starting from its name, its type and its other values, "Keep `<name>`?" starts on Yes while the file has one more, and a No drops that reviewer and the ones after it.
-The map is replaced by the answers: an extra keeps its key, even when you change its name, and the keys the wizard does not ask, such as its `skills` and the failover steps you keep; the key is removed when there are none.
-Everything else survives: `limits`, `labels`, `skills`, `logLevel`, `pollIntervalMinutes`, `finishedWindowDays` and a role's own `skills`; a lead reviewer you decline is removed.
+The map is replaced by the answers: an extra keeps its key, even when you change its name, and the keys the wizard does not ask, such as the failover steps you keep; the key is removed when there are none.
+Everything else survives: `limits`, `labels`, `skills`, `logLevel`, `pollIntervalMinutes` and `finishedWindowDays`; a lead reviewer you decline is removed.
+A role's own `skills` are the wizard's: a stage the answers no longer name goes, and "Start over" drops them all, as its hint says.
 "Start over", a new file and `--out` to another file are written whole from the answers.
 A config that does not validate is not edited: the wizard prints its first error (path and message) and asks whether to start over, save a new one in another file or leave it, and writes nothing until you answer.
 A file whose `agents.extraReviewers` is still a list is one of them: the error names the map it needs.
@@ -90,6 +101,9 @@ Every question has a flag (`carrier init --help`), and they all follow one patte
 | `--<role>-effort <level>` | `low`, `medium`, `high`, `xhigh` or `max`. |
 | `--<role>-persona-name <text>`, `--<role>-persona-prompt <text>` | The persona, within the schema's limits. |
 | `--<role>-failover <account>[:<model>]` | One failover step; repeat it, in order, for up to two. |
+| `--author-ship-skill <name>`, `--author-fix-skill <name>` | The skill of the author's `ship` and `fix` stages. |
+| `--reviewer-review-skill <name>`, `--reviewer-publish-skill <name\|none>` | The skill of the reviewer's `review` and `publish` stages; `none` writes `null`, a review skill that publishes by itself. |
+| `--lead-reviewer-review-skill <name>`, `--lead-reviewer-publish-skill <name\|none>` | The same for the lead reviewer. |
 
 With `--author` and `--reviewer` both given, the extra-accounts question and every role's failover question are skipped, and the failover steps the file has stay (a `--<role>-failover` flag still sets its role's steps).
 The extra reviewers are named by their flags, because a free name cannot be a flag of its own:
@@ -102,6 +116,7 @@ The extra reviewers are named by their flags, because a free name cannot be a fl
 | `--extra-reviewer-effort "<name>=<level>"` | `low`, `medium`, `high`, `xhigh` or `max`. |
 | `--extra-reviewer-type "<name>=<type>"` | The reviewer's type, a slug (`security`, `ux`); without it the type is asked, and `--yes` takes `general`. |
 | `--extra-reviewer-persona-name "<name>=<text>"`, `--extra-reviewer-persona-prompt "<name>=<text>"` | The persona, within the schema's limits. |
+| `--extra-reviewer-review-skill "<name>=<skill>"`, `--extra-reviewer-publish-skill "<name>=<skill\|none>"` | The skill of that reviewer's `review` and `publish` stages; repeat each once per reviewer. |
 | `--extra-reviewer-failover "<name>=<account>[:<model>]"` | One failover step of that reviewer; repeat it, in order, for up to two. |
 
 The name is everything before the first `=`, so a name that holds `=` can only be given at its question, and a name is compared without regard to case.
@@ -116,6 +131,10 @@ carrier init --yes --repo acme/web \
   --extra-reviewer "Seguridad API=claude:sonnet" --extra-reviewer-type "Seguridad API=security" \
   --extra-reviewer "Usabilidad=codex:gpt-5" --extra-reviewer-effort "Usabilidad=high"
 ```
+
+A skill flag answers its stage ahead of time and is written through the rule above: the leading `/` or `$` is dropped, a name the role takes anyway is not written, and an empty value puts the stage back to what the role takes.
+When any skill flag is given the skills question is not asked, a flag replaces just the stage it names, and the other stages keep what the file names when editing (and are Solve's otherwise); `--yes` with no skill flag writes no skill.
+A flag that cannot work is refused naming it before the Carrier folder is touched: a name the config refuses, `none` on a stage that is not a publish, a lead reviewer's flag under `--yes` with no lead reviewer (an interactive run refuses it as soon as it knows there is none), and an extra reviewer's flag that names no `--extra-reviewer`.
 
 The failover step is split at the first colon, so `--author-failover claude:llama3:8b` is the account `claude` with the model `llama3:8b`; a step with no model uses the account's, then the harness's.
 The account must be one found on this Mac or already in `providers.json` (or one a `--<role>` flag declares).
@@ -148,7 +167,7 @@ For Claude Code the places are the account's `skills/<name>/SKILL.md` and `comma
 A bare name matches `<name>` or `<plugin>:<name>`.
 Codex and Antigravity are read the same way, in their own places; [troubleshooting](troubleshooting.md) lists them.
 
-`carrier doctor --json` prints the checks as a JSON array (`{ name, status, detail?, fix?, repo?, profiles? }`, `status` `ok`, `warn` or `fail`; `repo` and `profiles`, the names under `config.profiles` the check stands for, are set together on the checks about one repo) and nothing else, with the same exit code (1 when any fails); the macOS app's Health tab reads it.
+`carrier doctor --json` prints the checks as a JSON array (`{ name, status, detail?, fix?, repo?, profiles?, role?, skill? }`, `status` `ok`, `warn` or `fail`; `repo` and `profiles`, the names under `config.profiles` the check stands for, are set together on the checks about one repo; the check of a skill a role invokes also carries `role` (`author`, `reviewer`, an extra reviewer's key or `lead`) and `skill`, its name, beside the `repo` it is about) and nothing else, with the same exit code (1 when any fails); the macOS app's Health tab reads it.
 
 ## Writing the config by hand
 
@@ -156,7 +175,7 @@ See [configuration](configuration.md): the minimal file, every field with its de
 
 ## Run without a terminal
 
-`carrier start --config <path>` launches Carrier as a detached run (its own session, its output in `<folder>/engine/logs/start.log`) and returns once the control socket answers, within 15 seconds (it opens before the engine has recovered the epics that were running, and the panel says `starting` until then); in a Carrier folder where Carrier already runs it says so, does nothing and exits 0, and if it does not come up it prints the end of the log and exits 1. `carrier stop`, `pause`, `resume` and `check` do from any terminal what the panel's `Ctrl+C`, `p` and `r` do (`check` looks at GitHub now) and confirm in one line: exit 0 on success (`stop` also when none runs), 1 when no Carrier runs (or answers), 2 when it speaks another protocol. See [ADR 0010](adr/orchestration/0010-carrier-runs-in-the-background-as-a-detached-process.md).
+`carrier start --config <path>` launches Carrier as a detached run (its own session, its output in `<folder>/engine/logs/start.log`) and returns once the control socket answers, within 15 seconds (it opens before the engine has recovered the epics that were running, and the panel says `starting` until then); in a Carrier folder where Carrier already runs it says so, does nothing and exits 0, and if it does not come up it prints the end of the log and exits 1. `carrier stop`, `pause`, `resume` and `check` do from any terminal what the panel's `Ctrl+C`, `p` and `c` do (`check` looks at GitHub now) and confirm in one line: exit 0 on success (`stop` also when none runs), 1 when no Carrier runs (or answers), 2 when it speaks another protocol. See [ADR 0010](adr/orchestration/0010-carrier-runs-in-the-background-as-a-detached-process.md).
 
 `carrier reload` asks the running Carrier to read `engine.json` and `providers.json` again and run on them, without a restart: use it after editing the files by hand (the Mac app asks by itself after each save). It prints `Reloaded` and exits 0; when a file does not match it prints the problem with the key named, exits 1 and Carrier goes on with the settings it had. It also exits 1 when no Carrier runs or when the running one is too old to reload (restart it), and 2 when it speaks another protocol. Which settings follow, and what keeps what it started with: [configuration](configuration.md#changing-the-config-while-carrier-runs).
 
@@ -171,7 +190,33 @@ Under it each reviewer that gave none has a line with its slot (an extra reviewe
 An epic with one reviewer shows nothing new, and a round still waiting for a reviewer is not counted.
 The same round is an event of the epic (`round_decided`) with the count and the reasons.
 
-The panel is a dependency-free ANSI dashboard: uptime, repos watched and the next check, slots, a card per running epic (stage chain, review round, blockers, time in stage, last activity, links, errors), the queue, epics that need you and the ones ready for test, a hint when it is idle, and below it the epics that ended inside the finished window: DONE (merged) and CANCELLED (closed without a merge, with the stored reason), ten each and a `+N more` line; plain lines when there is no TTY. On a terminal it reads keys; a row is always selected (highlighted), each running card shows a `now` line of what its agent is doing (three lines when selected), and the footer lists only the keys that apply: `↑`/`↓` (or `j`/`k`) select, `enter` opens the PR or issue, `l` shows the agent's output, `r` checks GitHub now, `p` pauses or resumes taking new epics, `?` lists them, `q` quits like `Ctrl+C` (stops Carrier; in `watch` it only leaves).
+The panel is a dependency-free ANSI dashboard: uptime, repos watched and the next check, a line that sums up what there is (`3 running · 2 queued · ▲ 1 needs you · ✔ 1 ready`, leaving out what is zero), slots, a card per running epic (stage chain, review round, blockers, time in stage, last activity, links, errors), the queue, epics that need you and the ones ready for test, a hint when it is idle, and below it the epics that ended inside the finished window (merged, and cancelled, which is closed without a merge, with the stored reason). Plain lines when there is no TTY.
+On a terminal it reads keys and keeps to the height of the window: a row is always selected (highlighted), the header and the footer stay, and what does not fit scrolls to keep the selected row in view, with `↑ N more lines` and `↓ N more lines` where it is cut (a window below about nine rows has no room for more).
+Only the selected running card is whole (its stage chain, the stages with how each went, reviewers, links, three lines of `now`, what its agent is doing, and the open blockers); the others are two lines (the title, then the stage, round, blockers, slices, time in stage and last activity) plus the retry and the error when there are any.
+The merged and cancelled epics are one section, `CLOSED 7 ▸`, folded until you open it (`▾`): they are done, and their rows would push the live ones out of view.
+The heading is a row like the others: `↓` reaches it after the live epics, and `enter` or `→` opens it and `←` folds it (`f` does either from any row).
+While it is folded its epics cannot be selected; open, it lists DONE and CANCELLED, ten each and a `+N more` line.
+Ready for test is never folded: it still waits for its merge.
+`carrier status` and a pipe list them as before, with no folding.
+The footer lists only the keys that apply: `↑`/`↓` (or `j`/`k`) select, `enter` opens the PR or issue, `l` shows the agent's output, `enter` on the `CLOSED` heading (or `f`) shows or hides the closed epics, `d` dismisses the selected closed epic, `r` resumes the selected stopped epic, `c` checks GitHub now, `p` pauses or unpauses taking new epics, `?` lists them, `q` quits like `Ctrl+C` (stops Carrier; in `watch` it only leaves).
+
+On a card, `active 6m 00s ago ▲` turns yellow after 5 minutes without agent output and red after 15 (the `▲` is there without color too); an epic waiting out a retry is not marked, since it is quiet on purpose.
+The panel is drawn again at once when the terminal changes size, and paints nothing when `NO_COLOR` is set to a non-empty value or the terminal is `dumb`.
+`r` on a row of NEEDS YOU asks first (the status bar says what it will do, and a second `r` confirms; any other key withdraws it), then resumes the epic the way `carrier restart owner/name#N` does when it has no terminal to ask in: the same agents, from ship, as the Resume button of the Mac app (the panel never asks which agent to use).
+The engine answers when the epic has started again, up to 30 seconds later, so `carrier watch` sends it on a connection of its own and the panel shows `Resuming …` until the answer, then `Resumed …` or the engine's reason.
+An epic that stopped on its agent's quota says so in the question, since resuming it on the same account stops again: `carrier restart` lets you pick another agent.
+The key is offered only when the Carrier lists `resumeEpic` in its hello.
+`d` hides a merged or cancelled epic for good: it is not asked twice, the row leaves at the next snapshot and the selection moves to the next one, and the toast says `Dismissed owner/name#N` (or why Carrier refused).
+It hides; the epic, its logs and its issue and PR on GitHub stay as they were.
+Dismissing is stored by the engine, so the epic stays hidden in the next `carrier watch`, in the Mac app and after a restart.
+`d` is offered only on a closed row, and only when the Carrier you watch can do it.
+
+## Dismiss a finished epic
+
+The panel's `d` key (on a DONE or CANCELLED row) asks the running Carrier to take that epic out of the finished lists for good: the `dismissEpic` request of the socket, `{ repo, issue }`, answering `ok` and refusing with `epic.unknown` (Carrier does not know it) or `dismiss.notClosed` (it is not merged or cancelled).
+It sets `dismissedAt` on the epic and touches nothing else (its logs, sessions and events stay, and GitHub is not written); the epic is listed again if it finishes again.
+A Carrier that does not list `dismissEpic` in its hello is too old: `carrier watch` then does not offer the key (restart it to get it).
+See the [finished epics spec](specs/finished-epics-in-view.md#addendum-dismissing-a-finished-epic).
 
 ## Restart a stopped epic
 
@@ -234,10 +279,13 @@ For `providers.json`:
 For `projects.json`:
 `addProject { folder }`, `removeProject { path }`, `editProject { path, key, value }` (`key` is `name`, `pinned` or `hidden`), `moveProject { path, folder }`, `editProjectIcon { path, changes }`, `editProjectDefaults { path, changes }`, `editProjectTags { path, add, remove }` and `setProjectActions { path, actions }`.
 
-The engine owns `engine.json`, through its eleven requests:
-`setWatchedRepos { repos }`, `editBehavior { changes }`, `editRole { role, changes }`, `editRepoRole { repo, role, fields }` (`fields: null` removes the override), `editPersona { role, name, prompt }`, `editFailover { role, first, second }`, `setLeadReviewer { draft }` (`draft: null` turns it off), `setOrchestratorProfile { name }`, `addExtraReviewer { draft }` (the draft has `name`, `type`, `identity`, `provider`, `model` and an optional `effort`; the key is derived from the name and never sent), `removeExtraReviewer { key }` and `setRepoExtraReviewers { repo, reviewers }` (`reviewers` is the repo's own list sent whole, a map from a key to `{ type, name, profile, provider, model, effort? }`; `{}` is none and `null` takes the repo's key out, so the global list applies).
+The engine owns `engine.json`, through its twelve requests:
+`setWatchedRepos { repos }`, `editBehavior { changes }`, `editRole { role, changes }`, `editRepoRole { repo, role, fields }` (`fields: null` removes the override), `editPersona { role, name, prompt }`, `editFailover { role, first, second }`, `editSkills { role, skills }` (the role's own skills, below), `setLeadReviewer { draft }` (`draft: null` turns it off), `setOrchestratorProfile { name }`, `addExtraReviewer { draft }` (the draft has `name`, `type`, `identity`, `provider`, `model` and an optional `effort`; the key is derived from the name and never sent), `removeExtraReviewer { key }` and `setRepoExtraReviewers { repo, reviewers }` (`reviewers` is the repo's own list sent whole, a map from a key to `{ type, name, profile, provider, model, effort? }`; `{}` is none and `null` takes the repo's key out, so the global list applies).
 `editRole`, `editPersona` and `editFailover` take `"role": { "extraReviewer": "<key>" }` in place of a role name to change an extra reviewer by its key; `editRole` then also takes `name` and `type` in `changes`, and `editFailover` writes the reviewer's own `failover`.
 The engine announces `addExtraReviewer`, `removeExtraReviewer`, `setRepoExtraReviewers` and the `extraReviewer` target of the three edits under the capability `extraReviewers`.
+`editSkills` takes the same `role` (a role name, or `{ "extraReviewer": "<key>" }`) and `skills`, an object with the stages the role runs: `ship` and `fix` for the author, `review` and `publish` for the reviewer, each extra reviewer and the lead.
+A stage with a name sets it (a leading `/` or `$` is dropped), `none` on `publish` writes `null` (no publish skill), `null` or an empty value clears it, and a stage left out is untouched.
+The engine announces it under the capability `skills`; see [Skills](configuration.md#skills) for what is written and the refusals.
 
 A reply that saved has `saved`, the part of the file it changed (`addProject` also says `added`, `removeProject` says `removed`).
 For `engine.json` and `providers.json` it also has `engine`: `applied` when the running engine read the file again, `refused` (with its `reason` for `engine.json`, `engineReason` for `providers.json`: words, code and params) when it kept its settings and the file is saved all the same, and `notRunning` when no engine answers.

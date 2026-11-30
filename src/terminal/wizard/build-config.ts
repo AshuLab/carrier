@@ -1,5 +1,6 @@
 import { localKinds, type LocalProvider } from '../../harnesses/local.ts';
 import type { Providers } from '../../config/providers.ts';
+import type { SkillChanges } from '../../config/role-edit.ts';
 import type { Config } from '../../config/schema.ts';
 import { harnessNames, type HarnessName } from '../../harnesses/names.ts';
 
@@ -8,7 +9,9 @@ export type Persona = NonNullable<Config['agents']['author']['persona']>;
 export type AIProvider = Providers[string];
 export type Failover = NonNullable<Config['failover']>;
 export type Effort = NonNullable<Config['agents']['author']['effort']>;
-export type Role = { identity: Identity; provider: string; model: string; effort?: Effort; persona?: Persona };
+/** The skills a role's own entry names, by stage as `editSkills` takes them: only what the person named, so a stage the role takes without its own entry is not here, and `publish: null` is a review skill that publishes by itself. */
+export type RoleSkills = SkillChanges;
+export type Role = { identity: Identity; provider: string; model: string; effort?: Effort; persona?: Persona; skills?: RoleSkills };
 /** An extra reviewer: its key in the file (the one the file has for it, or one derived from its name when it is new), what it is called and what it looks at, a role, and its own failover steps (none meaning the Reviewer's). */
 export type Extra = { key: string; name: string; type: string; role: Role; failover?: { provider: string; model?: string }[] };
 export type Answers = { repos: string[]; orchestrator?: Identity; author: Role; reviewer: Role; extraReviewers?: Extra[]; leadReviewer?: Role; failover?: Failover };
@@ -34,6 +37,13 @@ export function parseProvider(text: string): LocalProvider {
   const local = localKinds.find((kind) => kind === text);
   if (local === undefined) throw new Error(`invalid provider "${text}", expected ${localKinds.join(' or ')}`);
   return local;
+}
+
+/** The role's `skills` as its entry holds them (the author's `ship` and `fix`, the lead's under `lead`, the others' under `review`); nothing when it names none. */
+function skillsEntry(slot: 'author' | 'reviewer' | 'lead', skills: RoleSkills | undefined) {
+  const named = Object.fromEntries(Object.entries(skills ?? {}).filter(([, name]) => name !== undefined));
+  if (Object.keys(named).length === 0) return {};
+  return { skills: slot === 'author' ? named : { [slot === 'lead' ? 'lead' : 'review']: named } };
 }
 
 // A forge profile is named after its agent; the user's own login is just "gh".
@@ -62,6 +72,7 @@ export function buildConfig({ repos, orchestrator, author, reviewer, extraReview
         model: author.model,
         ...(author.effort && { effort: author.effort }),
         ...(author.persona && { persona: author.persona }),
+        ...skillsEntry('author', author.skills),
       },
       reviewer: {
         profile: r,
@@ -69,6 +80,7 @@ export function buildConfig({ repos, orchestrator, author, reviewer, extraReview
         model: reviewer.model,
         ...(reviewer.effort && { effort: reviewer.effort }),
         ...(reviewer.persona && { persona: reviewer.persona }),
+        ...skillsEntry('reviewer', reviewer.skills),
       },
       ...(extraReviewers.length > 0 && {
         extraReviewers: Object.fromEntries(
@@ -82,6 +94,7 @@ export function buildConfig({ repos, orchestrator, author, reviewer, extraReview
               model: role.model,
               ...(role.effort && { effort: role.effort }),
               ...(role.persona && { persona: role.persona }),
+              ...skillsEntry('reviewer', role.skills),
               ...(steps && steps.length > 0 && { failover: steps }),
             },
           ]),
@@ -94,6 +107,7 @@ export function buildConfig({ repos, orchestrator, author, reviewer, extraReview
           model: leadReviewer.model,
           ...(leadReviewer.effort && { effort: leadReviewer.effort }),
           ...(leadReviewer.persona && { persona: leadReviewer.persona }),
+          ...skillsEntry('lead', leadReviewer.skills),
         },
       } : {}),
     },

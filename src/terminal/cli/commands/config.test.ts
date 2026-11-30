@@ -107,6 +107,7 @@ test.each([
   [{ cmd: 'editRole', role: 'author', changes: { model: 'm2' } }, (file: any) => file.agents.author.model, 'm2'],
   [{ cmd: 'editRepoRole', repo: 'acme/web', role: 'reviewer', fields: { model: 'a' } }, (file: any) => file.repos[1].agents.reviewer, { model: 'a' }],
   [{ cmd: 'editPersona', role: 'author', name: 'Ada', prompt: null }, (file: any) => file.agents.author.persona, { name: 'Ada' }],
+  [{ cmd: 'editSkills', role: 'author', skills: { ship: '$my-ship', fix: null } }, (file: any) => file.agents.author.skills, { ship: 'my-ship' }],
   [{ cmd: 'editFailover', role: 'author', first: { provider: 'codex' }, second: null }, (file: any) => file.failover.roles.author, [{ provider: 'codex' }]],
   [{ cmd: 'setLeadReviewer', draft: null }, (file: any) => file.agents.leadReviewer, undefined],
   [{ cmd: 'setOrchestratorProfile', name: null }, (file: any) => file.orchestratorProfile, undefined],
@@ -151,6 +152,14 @@ test('a refused role change prints the refusal with its code and params and leav
   writeFileSync(engineFile(), text);
   expect(await run(engineRequest('editRole', { role: 'author', changes: { provider: 'nope' } }))).toBe(1);
   expect(printed()).toEqual({ ok: false, error: 'Provider “nope” is not an account of providers.json. Pick another one.', code: 'config.problem', params: { path: 'agents.author.provider', problem: 'notAnAccount' } });
+  expect(readFileSync(engineFile(), 'utf8')).toBe(text);
+});
+
+test('a refused skills change prints the stage and the rule, exits 1 and leaves the file as it was', async () => {
+  const text = JSON.stringify(validEngineFile);
+  writeFileSync(engineFile(), text);
+  expect(await run(engineRequest('editSkills', { role: 'reviewer', skills: { review: '/' } }))).toBe(1);
+  expect(printed()).toMatchObject({ ok: false, code: 'config.problem', params: { path: 'agents.reviewer.skills.review.review', problem: 'invalid' } });
   expect(readFileSync(engineFile(), 'utf8')).toBe(text);
 });
 

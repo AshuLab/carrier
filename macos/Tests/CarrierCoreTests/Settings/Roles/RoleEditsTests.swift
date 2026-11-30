@@ -68,3 +68,36 @@ private actor Sent {
     let page = try #require(rolesPage(config: Data(config.utf8), providers: nil, bots: ForgeBots(names: [], note: nil)))
     #expect(ExtraReviewerOffer(canEdit: true, page: page) == ExtraReviewerOffer(canEdit: true, count: 2))
 }
+
+// What a field of the Skills group sends: only its own stage, the name as typed, nothing typed to clear it, and the request for the role it belongs to.
+
+@Test func eachRoleRunsItsOwnStagesInTheOrderItsScreenDrawsThem() {
+    #expect(RoleSlot.author.skillStages == [.ship, .fix])
+    #expect(RoleSlot.reviewer.skillStages == [.review, .publish] && RoleSlot.lead.skillStages == [.review, .publish] && reviewer.skillStages == [.review, .publish])
+}
+
+@Test func aSkillFieldSendsItsOwnStageForTheRoleItBelongsToAndAnExtraReviewerByItsKey() {
+    #expect(RoleSlot.author.skill(.ship, typed: "my-ship") == .skills(role: .author, [.ship: "my-ship"]))
+    #expect(RoleSlot.reviewer.skill(.review, typed: "my-review") == .skills(role: .reviewer, [.review: "my-review"]))
+    #expect(RoleSlot.lead.skill(.publish, typed: "my-post") == .skills(role: .leadReviewer, [.publish: "my-post"]))
+    #expect(reviewer.skill(.review, typed: "ux-review") == .extraReviewerSkills(key: "seguridad-api", [.review: "ux-review"]))
+}
+
+@Test func anEmptyFieldClearsTheStageAndWhatIsTypedGoesAsTypedForTheEngineToNormalise() {
+    // blanks are an empty field: the engine puts the stage back to what the role takes without its own
+    #expect(RoleSlot.author.skill(.fix, typed: "") == .skills(role: .author, [.fix: nil]))
+    #expect(RoleSlot.author.skill(.fix, typed: "  \n") == .skills(role: .author, [.fix: nil]))
+    // `/` and `$` are the engine's to drop (one name for `init`, `carrier config` and the app), and `none` on a publish stage is the engine's word too
+    #expect(RoleSlot.reviewer.skill(.review, typed: " /solve:code-review ") == .skills(role: .reviewer, [.review: "/solve:code-review"]))
+    #expect(RoleSlot.reviewer.skill(.publish, typed: "none") == .skills(role: .reviewer, [.publish: "none"]))
+}
+
+@Test func aSkillRequestNeedsTheSkillsCapabilityAndTheOthersTheConfigOne() {
+    #expect(RoleSlot.author.skill(.ship, typed: "x").capability == .skills && reviewer.skill(.review, typed: "x").capability == .skills)
+    #expect(RoleSlot.author.persona(name: "n", prompt: nil).capability == .config && reviewer.edit([.gh]).capability == .config)
+}
+
+@Test func aPublishSkillThatIsNullIsTypedAsNoneAndTheOthersAsTheirName() {
+    #expect(ResolvedStage(stage: RoleStage(title: "", detail: "", skill: "code-post"), skill: StageSkill(name: nil, origin: .role)).typed == "none")
+    #expect(ResolvedStage(stage: RoleStage(title: "", detail: "", skill: "code-post"), skill: StageSkill(name: "my-post", origin: .global)).typed == "my-post")
+}

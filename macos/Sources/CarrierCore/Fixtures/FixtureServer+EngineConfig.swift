@@ -175,6 +175,14 @@ extension FixtureServer {
                     return nil
                 }
             }
+        case "editSkills":
+            guard announcesSkills, let stages = request["skills"] as? [String: Any] else { return nil }
+            if let extra {
+                refusal = edit { Self.applySkills(stages, slot: .extra(key: extra), called: "An extra reviewer", to: &$0) }
+            } else {
+                guard let role else { return nil }
+                refusal = edit { Self.applySkills(stages, slot: RoleSlot(role), called: role.title(bundle: Copy.bundle("en"), locale: Locale(identifier: "en_US")), to: &$0) }
+            }
         case "setOrchestratorProfile":
             guard request.keys.contains("name") else { return nil }
             refusal = edit { $0["orchestratorProfile"] = request["name"] as? String; return nil }

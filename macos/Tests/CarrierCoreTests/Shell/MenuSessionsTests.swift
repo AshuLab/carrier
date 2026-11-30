@@ -21,3 +21,11 @@ import Testing
     #expect(menuSessions(rows, limit: 4, moreLimit: 1).more.map(\.id) == ["mid"])
     #expect(menuSessions([]).shown.isEmpty)
 }
+
+@Test func aSnoozedSessionIsNotInTheMenuEither() {
+    let now = Date(timeIntervalSince1970: 1_000_000)
+    var snoozed = SessionRow(id: "later", title: "later", workspace: "w", agent: "a", state: .idle, updatedAt: now)
+    snoozed.snoozedUntil = now.addingTimeInterval(3600)
+    let plain = SessionRow(id: "now", title: "now", workspace: "w", agent: "a", state: .idle, updatedAt: now)
+    #expect(menuSessions([snoozed, plain]).shown.map(\.id) == ["now"])
+}

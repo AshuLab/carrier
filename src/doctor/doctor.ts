@@ -21,6 +21,7 @@ import { fixes, installFix } from './fixes.ts';
  * `fix` is one remedy line for the person at the terminal; only failures and warnings have one.
  * `detailCode` and `detailParams` stand for `detail`, `fixCode` and `fixParams` for `fix` ([ADR 0055](../../docs/adr/design/0055-a-refusal-carries-a-code-and-its-parameters-and-its-english-words-are-the-fallback.md)): each pair is there when its words are, and the words stay.
  * `repo` and `profiles` are set together on the checks about one repo: the names under `config.profiles` the check stands for, never empty.
+ * `role` and `skill` are set together, beside `repo`, on the check of one skill a role invokes: the slot the engine names the role by (`author`, `reviewer`, an extra reviewer's key or `lead`) and the skill's name, so no one reads the sentence to know them.
  */
 export type Check = {
   name: string;
@@ -33,6 +34,8 @@ export type Check = {
   fixParams?: TextParams;
   repo?: string;
   profiles?: string[];
+  role?: string;
+  skill?: string;
 };
 
 /** The part of the agy process the login check reads; the check kills it as soon as it knows. */
@@ -313,7 +316,7 @@ export async function runDoctor(config: Config, folder: string, overrides: Parti
         const name = `${repo.name} ${role} can use the skill ${skill.name}`;
         onStart(name);
         const answer = await deps.skills.has(agent.harness, agent.configDir, clone, skill.name);
-        const where = { repo: repo.name, profiles: [agent.profile] };
+        const where = { repo: repo.name, profiles: [agent.profile], role, skill: skill.name };
         if (answer === 'present') report({ name, status: 'ok', ...where });
         else if (answer === 'cannot-tell') report({ name, status: 'warn', ...said({ code: 'doctor.skillUnreadable', text: `could not tell whether ${harnessLabel[agent.harness]} finds it: some place it looks could not be read`, params: { harness: harnessLabel[agent.harness] } }), ...remedy(fixes.skillUnread), ...where });
         else if (skill.named) report({ name, status: 'fail', ...said({ code: 'doctor.skillNotFound', text: `${harnessLabel[agent.harness]} does not find it for the account of the ${who}`, params: { harness: harnessLabel[agent.harness], role: who } }), ...remedy(fixes.skill(skill.name)), ...where });

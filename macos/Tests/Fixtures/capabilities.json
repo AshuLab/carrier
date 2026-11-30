@@ -11,9 +11,11 @@
     "resumeFromStage",
     "resumeReviewerOptions",
     "recoverEpic",
+    "dismissEpic",
     "reload",
     "config",
-    "extraReviewers"
+    "extraReviewers",
+    "skills"
   ],
   "chat": [
     "agents",

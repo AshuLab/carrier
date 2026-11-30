@@ -1585,6 +1585,118 @@ public enum Copy {
         String(localized: "archiveSortProject", bundle: bundle ?? carrierResources, locale: locale)
     }
 
+    public static func sessionSnooze(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "sessionSnooze", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func sessionUnsnooze(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "sessionUnsnooze", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func sessionSnoozedTag(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "sessionSnoozedTag", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func sessionSnoozedBack(when: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "sessionSnoozedBack \(when)", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func snoozeMenuTitle(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "snoozeMenuTitle", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func snoozeThisEvening(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "snoozeThisEvening", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func snoozeInOneHour(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "snoozeInOneHour", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func snoozeInThreeHours(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "snoozeInThreeHours", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func snoozeTomorrow(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "snoozeTomorrow", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func snoozeNextWeek(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "snoozeNextWeek", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func snoozeCustom(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "snoozeCustom", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func snoozeDay(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "snoozeDay", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func snoozeHour(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "snoozeHour", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func snoozeCustomConfirm(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "snoozeCustomConfirm", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func snoozeCustomPast(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "snoozeCustomPast", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func snoozeToday(time: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "snoozeToday \(time)", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func snoozeTomorrowAt(time: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "snoozeTomorrowAt \(time)", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func snoozeBlockWorking(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "snoozeBlockWorking", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func snoozeBlockWaiting(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "snoozeBlockWaiting", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func snoozeBlockBackground(count: Int, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "snoozeBlockBackground \(count)", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func snoozedTitle(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "snoozedTitle", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func snoozedCount(count: Int, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "snoozedCount \(count)", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func snoozedSearch(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "snoozedSearch", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func snoozedNoneToSearch(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "snoozedNoneToSearch", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func snoozedFold(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "snoozedFold", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func snoozedUnfold(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "snoozedUnfold", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func snoozedGroupTomorrow(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "snoozedGroupTomorrow", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func snoozedGroupLater(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "snoozedGroupLater", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
     public static func sidebarHome(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "sidebarHome", bundle: bundle ?? carrierResources, locale: locale)
     }
@@ -9977,16 +10089,58 @@ public enum Copy {
         String(localized: "rolesMissingProfile \(profile)", bundle: bundle ?? carrierResources, locale: locale)
     }
 
-    public static func rolesDefault(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "rolesDefault", bundle: bundle ?? carrierResources, locale: locale)
+    public enum RolesSkillOrigin: Sendable { case solve; case global; case role }
+    public static func rolesSkillOrigin(which: RolesSkillOrigin, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        switch which {
+        case .solve: return String(localized: "rolesSkillOrigin.solve", bundle: bundle ?? carrierResources, locale: locale)
+        case .global: return String(localized: "rolesSkillOrigin.global", bundle: bundle ?? carrierResources, locale: locale)
+        case .role: return String(localized: "rolesSkillOrigin.role", bundle: bundle ?? carrierResources, locale: locale)
+        }
     }
 
     public static func rolesSkill(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "rolesSkill", bundle: bundle ?? carrierResources, locale: locale)
     }
 
-    public static func rolesSkillValue(skill: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "rolesSkillValue \(skill)", bundle: bundle ?? carrierResources, locale: locale)
+    public static func rolesSkillValue(skill: String, origin: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "rolesSkillValue \(skill) \(origin)", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func rolesSkillNoPublish(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "rolesSkillNoPublish", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public enum RolesSkillAnswer: Sendable { case found; case notFound; case note; case cannotTell; case checking; case unavailable; case notChecked }
+    public static func rolesSkillAnswer(which: RolesSkillAnswer, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        switch which {
+        case .found: return String(localized: "rolesSkillAnswer.found", bundle: bundle ?? carrierResources, locale: locale)
+        case .notFound: return String(localized: "rolesSkillAnswer.notFound", bundle: bundle ?? carrierResources, locale: locale)
+        case .note: return String(localized: "rolesSkillAnswer.note", bundle: bundle ?? carrierResources, locale: locale)
+        case .cannotTell: return String(localized: "rolesSkillAnswer.cannotTell", bundle: bundle ?? carrierResources, locale: locale)
+        case .checking: return String(localized: "rolesSkillAnswer.checking", bundle: bundle ?? carrierResources, locale: locale)
+        case .unavailable: return String(localized: "rolesSkillAnswer.unavailable", bundle: bundle ?? carrierResources, locale: locale)
+        case .notChecked: return String(localized: "rolesSkillAnswer.notChecked", bundle: bundle ?? carrierResources, locale: locale)
+        }
+    }
+
+    public static func rolesSkillsFooterEditable(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "rolesSkillsFooterEditable", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func rolesSkillsFooterLeadOff(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "rolesSkillsFooterLeadOff", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func rolesSkillsGuideTitle(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "rolesSkillsGuideTitle", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func rolesSkillsGuideDetail(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "rolesSkillsGuideDetail", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func rolesSkillsGuideButton(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "rolesSkillsGuideButton", bundle: bundle ?? carrierResources, locale: locale)
     }
 
     public static func watchingMustBeOwnerName(name: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {

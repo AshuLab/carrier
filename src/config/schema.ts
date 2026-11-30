@@ -18,6 +18,9 @@ export const persona = z.strictObject({
 const skillNamePattern = /^[A-Za-z0-9][A-Za-z0-9_.:-]{0,63}$/;
 const skillName = z.string().regex(skillNamePattern, 'must be a skill name: letters, digits, "_", ".", ":" or "-", at most 64 characters, starting with a letter or a digit');
 
+/** Why a name cannot be a skill's (the config's own rule), or undefined. */
+export const skillNameProblem = (name: string) => skillName.safeParse(name).error?.issues[0]?.message;
+
 const shipSkills = { ship: skillName.optional(), fix: skillName.optional() };
 const reviewSkill = z.strictObject({ review: skillName.optional(), publish: skillName.nullable().optional() }).optional();
 const reviewSkills = { review: reviewSkill };

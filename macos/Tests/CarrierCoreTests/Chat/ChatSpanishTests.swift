@@ -108,19 +108,19 @@ private func group(_ events: [ChatEvent]) -> ToolGroup {
 
 @Test func theMenuOfASessionRowIsSpanish() {
     func titles(_ sections: [[SessionMenuItem]]) -> [[String]] { sections.map { $0.map(\.title) } }
-    #expect(titles(sessionMenu(row("a"), bundle: es.bundle, locale: es.locale)) == [["Fijar", "Mandar a dormir"], ["Renombrar…"], ["Abrir en Terminal", "Copiar"], ["Archivar", "Eliminar…"]])
+    #expect(titles(sessionMenu(row("a"), bundle: es.bundle, locale: es.locale)) == [["Fijar", "Posponer", "Mandar a dormir"], ["Renombrar…"], ["Abrir en Terminal", "Copiar"], ["Archivar", "Eliminar…"]])
     let context = SessionMenuContext(marksUnread: true, viewing: true, startsSessions: true, projectKnown: true)
     let full = sessionMenu(row("a", state: .working, branch: "fix/x"), pinned: true, canFilter: true, canRegenerateTitle: true, context: context, bundle: es.bundle, locale: es.locale)
     #expect(titles(full) == [
-        ["Detener", "Desfijar", "Marcar como no leída"], ["Renombrar…", "Regenerar título"],
+        ["Detener", "Desfijar", "Posponer", "Marcar como no leída"], ["Renombrar…", "Regenerar título"],
         ["Nueva sesión en fix/x", "Ajustes del proyecto…", "Abrir en Terminal", "Copiar", "Filtrar por «web»"], ["Archivar", "Eliminar…"],
     ])
-    #expect(full[0][2].disabledReason == "Está abierta: al abrir una sesión se marca como leída")
+    #expect(full[0][3].disabledReason == "Está abierta: al abrir una sesión se marca como leída")
     #expect(full[3][0].disabledReason == "Detén la sesión para archivarla")
     #expect(full[2][3].children.map(\.title) == ["Ruta", "Nombre de la rama", "ID de la sesión"])
     var unread = row("a")
     unread.unread = true
-    #expect(sessionMenu(unread, context: SessionMenuContext(marksUnread: true), bundle: es.bundle, locale: es.locale)[0].map(\.title) == ["Fijar", "Marcar como leída", "Mandar a dormir"])
+    #expect(sessionMenu(unread, context: SessionMenuContext(marksUnread: true), bundle: es.bundle, locale: es.locale)[0].map(\.title) == ["Fijar", "Posponer", "Marcar como leída", "Mandar a dormir"])
     #expect(sessionMenu(row("a", archived: true), bundle: es.bundle, locale: es.locale).last?.first?.title == "Restaurar")
     #expect(newSessionTitle(row("a"), bundle: es.bundle, locale: es.locale) == "Nueva sesión en este proyecto")
     #expect(newSessionTitle(row("a", branch: "carrier/a-very-long-branch-name-that-has-to-be-cut-in-the-middle"), bundle: es.bundle, locale: es.locale).hasPrefix("Nueva sesión en carrier/a-very-l…"))
@@ -397,16 +397,16 @@ private func group(_ events: [ChatEvent]) -> ToolGroup {
         endedAt: 2000
     )
     let fourMinsLater = 2000 + 4 * 60_000
-    #expect(spanishLaunch.barLabel(now: fourMinsLater, bundle: es.bundle, locale: es.locale) == "terminaron hace 4 min · 4 subagentes")
-    #expect(spanishLaunch.barSpoken(now: fourMinsLater, bundle: es.bundle, locale: es.locale) == "terminaron hace 4 minutos, 4 subagentes")
-    #expect(spanishLaunch.barLabel(now: 10_000, bundle: es.bundle, locale: es.locale) == "terminaron ahora mismo · 4 subagentes")
-    #expect(spanishLaunch.barLabel(now: 2000 + 2 * 3_600_000, bundle: es.bundle, locale: es.locale) == "terminaron hace 2 h · 4 subagentes")
-    #expect(spanishLaunch.barSpoken(now: 2000 + 2 * 3_600_000, bundle: es.bundle, locale: es.locale) == "terminaron hace 2 horas, 4 subagentes")
-    #expect(spanishLaunch.barLabel(now: 2000 + 2 * 86_400_000, bundle: es.bundle, locale: es.locale) == "terminaron hace 2 d · 4 subagentes")
-    #expect(spanishLaunch.barSpoken(now: 2000 + 2 * 86_400_000, bundle: es.bundle, locale: es.locale) == "terminaron hace 2 días, 4 subagentes")
+    #expect(spanishLaunch.headerLabel(now: fourMinsLater, bundle: es.bundle, locale: es.locale) == "terminaron hace 4 min · 4 subagentes")
+    #expect(spanishLaunch.headerSpoken(now: fourMinsLater, bundle: es.bundle, locale: es.locale) == "terminaron hace 4 minutos, 4 subagentes")
+    #expect(spanishLaunch.headerLabel(now: 10_000, bundle: es.bundle, locale: es.locale) == "terminaron ahora mismo · 4 subagentes")
+    #expect(spanishLaunch.headerLabel(now: 2000 + 2 * 3_600_000, bundle: es.bundle, locale: es.locale) == "terminaron hace 2 h · 4 subagentes")
+    #expect(spanishLaunch.headerSpoken(now: 2000 + 2 * 3_600_000, bundle: es.bundle, locale: es.locale) == "terminaron hace 2 horas, 4 subagentes")
+    #expect(spanishLaunch.headerLabel(now: 2000 + 2 * 86_400_000, bundle: es.bundle, locale: es.locale) == "terminaron hace 2 d · 4 subagentes")
+    #expect(spanishLaunch.headerSpoken(now: 2000 + 2 * 86_400_000, bundle: es.bundle, locale: es.locale) == "terminaron hace 2 días, 4 subagentes")
     let spanishSingle = SubagentLaunch(id: "l2", items: [spanishLaunch.items[0]], startedAt: 1000, endedAt: 2000)
-    #expect(spanishSingle.barLabel(now: fourMinsLater, bundle: es.bundle, locale: es.locale) == "terminó hace 4 min · 1 subagente")
-    #expect(spanishSingle.barSpoken(now: fourMinsLater, bundle: es.bundle, locale: es.locale) == "terminó hace 4 minutos, 1 subagente")
+    #expect(spanishSingle.headerLabel(now: fourMinsLater, bundle: es.bundle, locale: es.locale) == "terminó hace 4 min · 1 subagente")
+    #expect(spanishSingle.headerSpoken(now: fourMinsLater, bundle: es.bundle, locale: es.locale) == "terminó hace 4 minutos, 1 subagente")
     let spanishRunning = SubagentLaunch(
         id: "l3",
         items: [
@@ -416,8 +416,8 @@ private func group(_ events: [ChatEvent]) -> ToolGroup {
         startedAt: 1000,
         endedAt: nil
     )
-    #expect(spanishRunning.barLabel(now: fourMinsLater, bundle: es.bundle, locale: es.locale) == "en marcha · 2 subagentes")
-    #expect(spanishRunning.barSpoken(now: fourMinsLater, bundle: es.bundle, locale: es.locale) == "en marcha, 2 subagentes")
+    #expect(spanishRunning.headerLabel(now: fourMinsLater, bundle: es.bundle, locale: es.locale) == "en marcha · 2 subagentes")
+    #expect(spanishRunning.headerSpoken(now: fourMinsLater, bundle: es.bundle, locale: es.locale) == "en marcha, 2 subagentes")
     let spanishRow = subagentsList(in: [
         event(1, "tool_start", callId: "a1", tool: "Agent"),
         ChatEvent(id: 2, at: 1000, kind: "task", text: "Buscar", callId: "a1", taskId: "t1", state: "started", agentType: "Explore"),

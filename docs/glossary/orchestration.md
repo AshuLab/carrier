@@ -46,6 +46,11 @@ _Avoid_: failed, aborted.
 
 **Finished window** - How many days after an epic ends it stays listed under Done or Cancelled (`finishedWindowDays`, 15 by default, at most 30 because the retention purge deletes logs and sessions at 30). Counted from when the epic left `running`. After it the epic is only reachable by its issue and PR on GitHub; its row stays in SQLite.
 
+**Dismissed epic** - A merged or cancelled epic a person took out of the finished lists (`dismissEpic` of the control socket; the `d` key of the terminal panel).
+Kept in SQLite as `dismissedAt`, so it stays out across restarts and for every client, until the epic finishes again after it.
+Only the listing changes: the row, its logs, sessions and events are untouched, and GitHub is not written.
+_Avoid_: deleted, archived, cleared.
+
 **Detached run** - Carrier started with `carrier start`: its own session, no terminal, its output in a log under the engine's logs folder (`engine/logs/` in the Carrier folder), reached through its control socket (`carrier status`, `watch`, `stop`, or the macOS app). Nothing starts it but a person; it is not a login service and nothing restarts it if it dies.
 _Avoid_: daemon, service (a launchd service is the alternative that was not chosen), background process.
 
@@ -97,6 +102,10 @@ The prompts of ship, review and fix invoke the names the epic was saved with, so
 Only the name is configurable; Carrier keeps the prompt around it and the result contract, and the skill has to leave what the engine checks, above all a linked worktree and an open pull request that closes the epic after ship.
 See [ADR 0045](../adr/orchestration/0045-each-stage-runs-a-skill-the-config-names-and-carrier-keeps-the-contract.md).
 _Avoid_: command, plugin, custom prompt (the prompt is not configurable).
+
+**Skill contract** - What the skill of a stage has to leave for the engine to accept it: after ship, an open final pull request that closes the epic, made in its own linked worktree; after review, blockers and observations in the result; after fix, an answer to each finding on the pull request with the threads left open.
+It is what a person needs to know to write a skill of their own for a stage, and `docs/writing-a-skill.md` says it per stage.
+_Avoid_: skill API, skill interface.
 
 **Attempt (of an epic)** - The stretch of an epic since its current start: the engine sets its start when it reserves the epic, and a resume starts a new one.
 Only the executions of the current attempt count for recovering the epic and for its retry budget, and the retries are back to the maximum with each attempt.

@@ -99,7 +99,7 @@ func subagentsListRowKeepsOneHeightInEveryStateAndWidth(width: CGFloat) throws {
         windowSize: CGSize(width: 1100, height: 340)
     ).height
 
-    // A single running launch alone shows no bar above it; a finished launch shows its bar above its rows
+    // A single running launch alone shows no line above it; a finished launch shows its line above its rows
     #expect(hRunningAlone < hFinishedAlone)
     #expect(hFinishedAlone < h3)
     #expect(h3 < h20)
@@ -108,7 +108,7 @@ func subagentsListRowKeepsOneHeightInEveryStateAndWidth(width: CGFloat) throws {
     #expect(hShortWindow < 340 * 2)
 }
 
-@MainActor @Test func launchTimeBarDrawsOpenVsFinishedAndUpdatesWithClock() throws {
+@MainActor @Test func launchHeaderDrawsRunningVsFinishedAndUpdatesWithClock() throws {
     let runningLaunch = SubagentLaunch(
         id: "l-run",
         items: [SubagentItem(subagent: subagent(nil, id: "r1", title: "Live", step: "a.swift"))],
@@ -125,10 +125,60 @@ func subagentsListRowKeepsOneHeightInEveryStateAndWidth(width: CGFloat) throws {
     let t2 = Date(timeIntervalSince1970: 360) // 5 minutes after finishedLaunch ended
 
     for dark in [false, true] {
-        let runningShot = try render(LaunchTimeBar(launch: runningLaunch, sessionStart: 0, clock: t1), width: SubagentsListPopover.width, dark: dark)
-        let finishedAt4m = try render(LaunchTimeBar(launch: finishedLaunch, sessionStart: 0, clock: t1), width: SubagentsListPopover.width, dark: dark)
-        let finishedAt5m = try render(LaunchTimeBar(launch: finishedLaunch, sessionStart: 0, clock: t2), width: SubagentsListPopover.width, dark: dark)
+        let runningShot = try render(LaunchHeader(launch: runningLaunch, clock: t1), width: SubagentsListPopover.width, dark: dark)
+        let finishedAt4m = try render(LaunchHeader(launch: finishedLaunch, clock: t1), width: SubagentsListPopover.width, dark: dark)
+        let finishedAt5m = try render(LaunchHeader(launch: finishedLaunch, clock: t2), width: SubagentsListPopover.width, dark: dark)
         #expect(runningShot.bytes != finishedAt4m.bytes)
         #expect(finishedAt4m.bytes != finishedAt5m.bytes)
     }
+}
+
+/// A subagent that made `calls` (tool name and how many) and ended as `end`, or still runs; `reported` is what the provider counted, with no calls of its own.
+private func subagent(title: String, end: String?, calls: [(String, Int)] = [], reported: Int? = nil) -> Subagent {
+    var events = [
+        ChatEvent(id: 1, at: 1_000, kind: "tool_start", callId: "a1", tool: "Agent"),
+        ChatEvent(id: 2, at: 1_100, kind: "task", text: title, callId: "a1", taskId: "t-a1", state: "started", agentType: "general-purpose"),
+    ]
+    var id = 10
+    for (tool, count) in calls {
+        for _ in 0..<count {
+            id += 1
+            events.append(ChatEvent(id: id, at: 1_200 + id, kind: "tool_start", callId: "c\(id)", tool: tool, arg: "x", parentCallId: "a1"))
+        }
+    }
+    if let end { events.append(ChatEvent(id: 999, at: 61_000, kind: "task", callId: "a1", taskId: "t-a1", state: end, tools: reported, ms: 60_000)) }
+    return subagentsList(in: events).allSubagents[0]
+}
+
+private let everyKind: [(String, Int)] = [("Read", 12), ("Grep", 3), ("Edit", 8), ("Bash", 5), ("WebFetch", 2)]
+
+// The calls by kind never make the row taller or wider: with every kind, a three-digit count and a title that is too long, in every state.
+@MainActor @Test(arguments: [CGFloat(480), 600, 900])
+func subagentsListRowKeepsOneHeightWithTheCallsOfEveryKind(width: CGFloat) throws {
+    let long = String(repeating: "a very long title that has to be cut and not wrapped ", count: 4)
+    for end in [nil, "completed", "failed", "stopped"] {
+        for title in ["Map auth", "Map the authentication flow", long] {
+            let item = subagent(title: title, end: end, calls: everyKind + [("Read", 100)])
+            let row = SubagentsListRow(subagent: item, clock: Date(timeIntervalSince1970: 31), action: {})
+            #expect(try render(row, width: width).height == 60)
+            #expect(try render(row, width: width, dark: true).height == 60)
+        }
+    }
+}
+
+// The row says what the subagent did by kind when it fits beside the whole title, and "N steps" (what the provider counted) when it does not,
+// so the counts never cost the title its width.
+@MainActor @Test func subagentsListRowDrawsTheCallsByKindWhenTheyFitAndTheStepsWhenTheyDoNot() throws {
+    let width = SubagentsListPopover.width - 2 * Tokens.Space.s8
+    let clock = Date(timeIntervalSince1970: 61)
+    func row(_ item: Subagent) throws -> [UInt8] { try render(SubagentsListRow(subagent: item, clock: clock, action: {}), width: width).bytes }
+
+    let fitsByKind = try row(subagent(title: "Find", end: "completed", calls: [("Read", 3)]))
+    let fitsAsSteps = try row(subagent(title: "Find", end: "completed", reported: 3))
+    #expect(fitsByKind != fitsAsSteps)
+
+    let long = "Map the authentication flow across the whole API and its tests"
+    let tightByKind = try row(subagent(title: long, end: "completed", calls: everyKind))
+    let tightAsSteps = try row(subagent(title: long, end: "completed", reported: 30))
+    #expect(tightByKind == tightAsSteps)
 }

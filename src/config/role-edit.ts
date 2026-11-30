@@ -1,8 +1,9 @@
 import { readForgeAgents } from '../terminal/wizard/forge-registry.ts';
-import { isObject, readObject, refuse, write } from './engine-edit.ts';
+import { checkedConfig, isObject, readObject, refuse, write } from './engine-edit.ts';
 import { extraReviewerKey, maxNameLength, reservedKeys, slugPattern } from './extra-reviewer-key.ts';
 import { providersProblem, readProvidersFile } from './providers.ts';
-import { efforts } from './schema.ts';
+import { efforts, type Config } from './schema.ts';
+import { resolveReviewSkills, resolveSkills, typedSkill } from './skills.ts';
 
 // The writes of `engine.json` the Roles page, a repo's role screens and the Engine page ask for (ADR 0053): the roles, their persona and failover, the lead reviewer and the orchestrator's profile.
 // Same way as `engine-edit.ts` (read again, changed, checked whole, renamed); the words of each refusal are the ones `macos/Sources/CarrierCore` used before it asked for these.
@@ -335,6 +336,67 @@ export function editPersona(target: Target, name: string | null, prompt: string 
   const entry = entryOf(current, target);
   if (persona === undefined) delete entry.persona;
   else entry.persona = persona;
+  write(file, withEntry(current, target, entry), folder);
+  return { saved: savedOf(target, entry) };
+}
+
+/** The stages of a role's skills: the author runs `ship` and `fix`, every other role `review` and `publish`. */
+export type SkillStage = 'ship' | 'fix' | 'review' | 'publish';
+/** What `editSkills` changes: a name sets the stage, `none` (publish only) writes `null`, `null` clears it, a stage left out is untouched. */
+export type SkillChanges = Partial<Record<SkillStage, string | null>>;
+const skillStages = (target: Target): SkillStage[] => (target === 'author' ? ['ship', 'fix'] : ['review', 'publish']);
+
+/** What each stage of the target runs without an entry of its own: the file's global `skills` over Solve's, read with the engine's resolvers. */
+export function skillsWithoutOwn(target: Target, global: Config['skills']): Partial<Record<SkillStage, string | null>> {
+  if (target === 'author') {
+    const { ship, fix } = resolveSkills(global);
+    return { ship: ship.name, fix: fix.name };
+  }
+  const { review, publish } = target === 'reviewer' ? resolveSkills(global).review : resolveReviewSkills(isExtra(target) ? 'review' : 'lead', global, undefined);
+  return { review: review.name, publish: publish?.name ?? null };
+}
+
+/**
+ * What a stage's own entry holds for what was typed: undefined clears it (an empty value, `null`, or a name equal to `without`, what the role takes without its own entry), `null` is a publish skill typed as `none`, any other name is the typed one.
+ * `editSkills` and `carrier init` both write through it, so the file says the same whichever one the person used.
+ */
+export function storedSkill(stage: SkillStage, value: string | null, without: string | null | undefined): string | null | undefined {
+  const name = value === null ? '' : typedSkill(value);
+  const wanted = stage === 'publish' && name === 'none' ? null : name;
+  return name === '' || wanted === without ? undefined : wanted;
+}
+
+/**
+ * The skills a global role or an extra reviewer runs, in its own entry: the author's `skills.ship` and `.fix`, the lead's `skills.lead` and the others' `skills.review`, each with `review` and `publish`.
+ * What is typed goes through `typedSkill`, an empty value or `null` clears the stage, and so does a name equal to what the role takes without its own (`skillsWithoutOwn`), so a default never stops an epic; the config refuses any other name that is not one.
+ * An emptied `skills` goes out of the entry, and the entry's other keys stay.
+ */
+export function editSkills(target: Target, skills: SkillChanges, file: string, folder: string) {
+  const at = atOf(target);
+  const runs = skillStages(target);
+  const asked = Object.entries(skills).filter((stage): stage is [SkillStage, string | null] => stage[1] !== undefined);
+  for (const [stage, value] of asked) {
+    const title = isExtra(target) ? 'An extra reviewer' : titles[target];
+    if (runs.includes(stage) === false) throw refuse(`${at}.skills.${stage}`, 'notRun', `${title} does not run ${stage}: it runs ${runs.join(' and ')}.`);
+    if (stage !== 'publish' && value !== null && typedSkill(value) === 'none') throw refuse(`${at}.skills.${stage}`, 'noneNotAllowed', `Only publish can be none: ${stage} has to name a skill, or be left empty.`);
+  }
+  const current = readObject(file);
+  const entry = entryOf(current, target);
+  const without = skillsWithoutOwn(target, checkedConfig(current, folder).skills);
+  const own = object(entry.skills);
+  const group = target === 'author' ? undefined : target === 'leadReviewer' ? 'lead' : 'review';
+  const level = group === undefined ? own : object(own[group]);
+  for (const [stage, value] of asked) {
+    const stored = storedSkill(stage, value, without[stage]);
+    if (stored === undefined) delete level[stage];
+    else level[stage] = stored;
+  }
+  if (group !== undefined) {
+    if (Object.keys(level).length > 0) own[group] = level;
+    else delete own[group];
+  }
+  if (Object.keys(own).length > 0) entry.skills = own;
+  else delete entry.skills;
   write(file, withEntry(current, target, entry), folder);
   return { saved: savedOf(target, entry) };
 }

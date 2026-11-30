@@ -174,6 +174,7 @@ public enum Preference {
     public static let sidebarArchiveSort = PreferenceKey<ArchiveSort>("sidebar.archiveSort", default: ArchiveSort(rawValue: "dateArchived")!)
     public static let sidebarArchiveListSort = PreferenceKey<SessionSort>("sidebar.archiveListSort", default: SessionSort(rawValue: "age")!)
     public static let sidebarPinned = PreferenceKey<String>("sidebar.pinned", default: "")
+    public static let sidebarSnoozed = PreferenceKey<String>("sidebar.snoozed", default: "")
     public static let sidebarRowIcon = PreferenceKey<Bool>("sidebar.row.icon", default: true)
     public static let sidebarRowBranch = PreferenceKey<Bool>("sidebar.row.branch", default: true)
     public static let sidebarRowProviders = PreferenceKey<Bool>("sidebar.row.providers", default: true)

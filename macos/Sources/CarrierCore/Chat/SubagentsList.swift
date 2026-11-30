@@ -44,20 +44,6 @@ public struct SubagentItem: Equatable, Identifiable {
     public var flattened: [Subagent] { [subagent] + children.flatMap(\.flattened) }
 }
 
-/// Where a launch sits on the session's time line (`0...1`), from the session's start to `now`.
-public struct LaunchTimelineSpan: Equatable, Sendable {
-    public let start: Double
-    public let end: Double
-    /// True while any subagent in the launch is still running, so the bar is drawn open at the end.
-    public let isOpen: Bool
-
-    public init(start: Double, end: Double, isOpen: Bool) {
-        self.start = start
-        self.end = end
-        self.isOpen = isOpen
-    }
-}
-
 /// One row of a launch in display order, with its nesting depth and which guide rails continue below it.
 public struct SubagentDisplayRow: Equatable, Identifiable {
     public let subagent: Subagent
@@ -110,31 +96,14 @@ public struct SubagentLaunch: Equatable, Identifiable {
         return result
     }
 
-    /// Where this launch sits on the session's time line `[sessionStart, now]`.
-    public func timelineSpan(sessionStart: Int, now: Int) -> LaunchTimelineSpan {
-        let origin = min(sessionStart, startedAt)
-        let endClock = max(origin, now)
-        let total = endClock - origin
-        guard total > 0 else {
-            return LaunchTimelineSpan(start: 0, end: 1, isOpen: isRunning)
-        }
-        let clampedStart = min(max(startedAt, origin), endClock)
-        let clampedEnd = isRunning ? endClock : min(max(endedAt ?? clampedStart, clampedStart), endClock)
-        return LaunchTimelineSpan(
-            start: Double(clampedStart - origin) / Double(total),
-            end: Double(clampedEnd - origin) / Double(total),
-            isOpen: isRunning
-        )
-    }
-
-    /// The visible label beside the launch's time bar ("finished 4 min ago · 4 subagents" or "running · 4 subagents").
-    public func barLabel(now: Int, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+    /// The line over the launch's rows ("finished 4 min ago · 4 subagents" or "running · 4 subagents").
+    public func headerLabel(now: Int, bundle: Bundle? = nil, locale: Locale = .current) -> String {
         let count = Copy.chatSubagentsButtonSpoken(count: totalCount, bundle: bundle, locale: locale)
         return "\(statusText(now: now, spoken: false, bundle: bundle, locale: locale)) · \(count)"
     }
 
-    /// What VoiceOver reads aloud for the time bar and its label as one phrase ("finished 4 minutes ago, 4 subagents").
-    public func barSpoken(now: Int, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+    /// What VoiceOver reads aloud for the line over the launch's rows ("finished 4 minutes ago, 4 subagents").
+    public func headerSpoken(now: Int, bundle: Bundle? = nil, locale: Locale = .current) -> String {
         let count = Copy.chatSubagentsButtonSpoken(count: totalCount, bundle: bundle, locale: locale)
         return "\(statusText(now: now, spoken: true, bundle: bundle, locale: locale)), \(count)"
     }
@@ -172,12 +141,9 @@ public struct SubagentsList: Equatable {
     public static let empty = SubagentsList(launches: [])
 
     public let launches: [SubagentLaunch]
-    /// Earliest timestamp in the session (ms since epoch), used as the start of the launches' timeline.
-    public let sessionStartedAt: Int
 
-    public init(launches: [SubagentLaunch], sessionStartedAt: Int? = nil) {
+    public init(launches: [SubagentLaunch]) {
         self.launches = launches
-        self.sessionStartedAt = sessionStartedAt ?? launches.map(\.startedAt).min() ?? 0
     }
 
     public var totalCount: Int { launches.reduce(0) { $0 + $1.totalCount } }
@@ -186,8 +152,8 @@ public struct SubagentsList: Equatable {
     /// Every subagent of the session in display order, flattened across launches and nesting.
     public var allSubagents: [Subagent] { launches.flatMap(\.items).flatMap(\.flattened) }
 
-    /// Whether `launch` shows a time bar above its rows: hidden only when a single running launch stands alone.
-    public func showsBar(for launch: SubagentLaunch) -> Bool {
+    /// Whether `launch` shows its line above its rows: hidden only when a single running launch stands alone.
+    public func showsHeader(for launch: SubagentLaunch) -> Bool {
         launches.count > 1 || launch.isRunning == false
     }
 
@@ -293,7 +259,5 @@ public func subagentsList(in events: [ChatEvent], working: Bool = true, bundle: 
         let e1 = $1.element.endedAt ?? $1.element.startedAt
         return e0 != e1 ? e0 > e1 : $0.offset > $1.offset
     }.map(\.element)
-    let earliestLaunch = launches.map(\.startedAt).min()
-    let sessionStartedAt = min(events.first?.at ?? earliestLaunch ?? 0, earliestLaunch ?? events.first?.at ?? 0)
-    return SubagentsList(launches: running + finished, sessionStartedAt: sessionStartedAt)
+    return SubagentsList(launches: running + finished)
 }

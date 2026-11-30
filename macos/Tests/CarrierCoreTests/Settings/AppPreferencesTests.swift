@@ -926,6 +926,7 @@ private let todaysKeys: [KeyRow] = [
     row(Preference.sidebarArchiveSort, "sidebar.archiveSort", ArchiveSort(rawValue: "dateArchived")!, .sidebar),
     row(Preference.sidebarArchiveListSort, "sidebar.archiveListSort", SessionSort(rawValue: "age")!, .sidebar),
     row(Preference.sidebarPinned, "sidebar.pinned", "", nil),
+    row(Preference.sidebarSnoozed, "sidebar.snoozed", "", nil),
     row(Preference.sidebarRowIcon, "sidebar.row.icon", true, .sidebar),
     row(Preference.sidebarRowBranch, "sidebar.row.branch", true, .sidebar),
     row(Preference.sidebarRowProviders, "sidebar.row.providers", true, .sidebar),

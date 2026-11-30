@@ -5,6 +5,8 @@ import { localKinds, localLabel, type LocalProvider } from '../../harnesses/loca
 import { sameAccount } from '../../config/resolve.ts';
 import type { AIProvider, Extra, Failover, Identity, Role } from './build-config.ts';
 
+const skillStages = ['ship', 'fix', 'review', 'publish'] as const;
+
 /** `~` for the home folder, for what is shown to a person. */
 export const tilde = (path: string) => (path.startsWith(`${homedir()}/`) ? `~${path.slice(homedir().length)}` : path);
 
@@ -42,6 +44,13 @@ export const failoverLine = (failover: Failover) =>
     .map(([role, steps]) => `${role}: ${stepsLine(steps)}`)
     .join(' · ');
 
+/** The skills the roles name, one line per role that names any (`author: ship my-ship, fix my-fix`); none when no role names one, so the recap says nothing about skills then. */
+const skillLines = (roles: [string, Role | undefined][]) =>
+  roles.flatMap(([who, role]) => {
+    const stages = skillStages.filter((stage) => role?.skills?.[stage] !== undefined).map((stage) => `${stage} ${role!.skills![stage] ?? 'none'}`);
+    return stages.length > 0 ? [`${who}: ${stages.join(', ')}`] : [];
+  });
+
 /** What is about to be written, in one box. */
 export const summary = (
   repos: string[],
@@ -54,8 +63,9 @@ export const summary = (
   leadReviewer?: Role,
   orchestrator?: Identity,
   extraReviewers: Extra[] = [],
-) =>
-  [
+) => {
+  const skills = skillLines([['author', author], ['reviewer', reviewer], ...extraReviewers.map((extra): [string, Role] => [extra.name, extra.role]), ['lead reviewer', leadReviewer]]);
+  return [
     ['Repos', repos.length > 0 ? repos.join(', ') : 'none yet'],
     ...(sameAccount(author.identity, reviewer.identity) ? [['Profile', 'shared: author and reviewer act as the same GitHub account, and the signature in what they publish will show it']] : []),
     ['Orchestrator', identityLine(orchestrator ?? author.identity)],
@@ -70,8 +80,10 @@ export const summary = (
     }),
     ...(leadReviewer ? [['Lead reviewer', roleLine(leadReviewer, providers)]] : []),
     ...(failover?.roles && failoverLine(failover) !== '' ? [['Failover', failoverLine(failover)]] : []),
+    ...(skills.length > 0 ? [['Skills', skills.join('\n              ')]] : []),
     ['Config', tilde(out)],
     ['Accounts file', `${tilde(providersPath)} (the Carrier folder, wherever the config goes)`],
   ]
     .map(([label, value]) => `${label!.padEnd(14)}${value}`)
     .join('\n');
+};

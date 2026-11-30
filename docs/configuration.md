@@ -29,7 +29,7 @@ One process writes each of the four config files, and a front-end (the Mac app) 
 
 | File | Written by | Requests (the `config` capability of its socket) |
 |---|---|---|
-| `engine.json` | the engine | `setWatchedRepos`, `editBehavior`, `editRole`, `editRepoRole`, `editPersona`, `editFailover`, `setLeadReviewer`, `setOrchestratorProfile`, `addExtraReviewer`, `removeExtraReviewer`, `setRepoExtraReviewers` |
+| `engine.json` | the engine | `setWatchedRepos`, `editBehavior`, `editRole`, `editRepoRole`, `editPersona`, `editFailover`, `editSkills`, `setLeadReviewer`, `setOrchestratorProfile`, `addExtraReviewer`, `removeExtraReviewer`, `setRepoExtraReviewers` |
 | `providers.json` | the chat host | `setAccounts`, `addAccount`, `editAccount`, `removeAccount`, `setTextGenerator` |
 | `projects.json` | the chat host | `addProject`, `removeProject`, `editProject`, `moveProject`, `editProjectIcon`, `editProjectDefaults`, `editProjectTags`, `setProjectActions` |
 | `chat.json` | the chat host | `editChatSettings`, `setProjectsFolder` |
@@ -365,7 +365,7 @@ A resume at `review` or `fix` (`carrier restart --from`) of an epic that stopped
 - `setRepoExtraReviewers` sets the own list of a repo the file watches, sent whole: a map from a key to `type`, `name`, `profile`, `provider`, `model` and an optional `effort` replaces the repo's `agents.extraReviewers` and keeps nothing of the earlier one (its persona, failover steps and skills are the Reviewer's), `{}` writes the empty map so an epic of that repo runs no extra reviewer, and `null` takes the key out so it runs the global ones.
   The other keys of the repo's `agents` stay, and `agents` goes when it is left empty.
   The engine refuses the request, naming the field, for a repo the file does not watch, for more than three entries, for a key, name or type that breaks the rules above, for an entry that lacks a `profile`, a `provider` or a `model`, and for a profile, an account or an effort the file does not know, and the file stays as it was.
-- `editRole`, `editPersona` and `editFailover` take `{ "extraReviewer": "<key>" }` in place of a role name, and change only what they name, with the rules and the refusals they have for the Reviewer.
+- `editRole`, `editPersona`, `editFailover` and `editSkills` take `{ "extraReviewer": "<key>" }` in place of a role name, and change only what they name, with the rules and the refusals they have for the Reviewer.
   `editRole` also takes `name` and `type` for an extra reviewer, with the rules of a name and a type above (the key never changes), and refuses them for the author, the reviewer and the lead.
   `editFailover` writes the `failover` of the reviewer's own entry, not `failover.roles`, and takes it out when both steps are `null`, so the reviewer goes back to the Reviewer's steps; a change of the reviewer's provider and model drops an own step that now means nothing.
   A key the file does not hold is refused, naming it, and the file stays as it was.
@@ -460,6 +460,7 @@ A repo's `agents.<role>.persona` replaces the global persona of that role whole,
 
 The prompt of each stage invokes a skill by name, and `skills` says which.
 By default they are Solve's: `ship` for the ship stage, `code-review` (and `code-post`, which publishes its report) for the review stage, and `code-resolve` for the fix stage.
+What each stage does and what a skill of yours has to leave for the engine is in [writing a skill](writing-a-skill.md).
 
 ```json
 {
@@ -490,6 +491,15 @@ Of the lead's skills only one you named stops an epic when it is absent (`skills
 The resolved skills are saved with an epic's configuration when it starts, so a reload changes nothing for a running epic, and an epic restarted from ship takes the skills of that moment.
 The extra reviewers and the resolved skills of each and of the lead are saved with it too.
 An epic saved before this version has none saved and reads Solve's, with no extra reviewers and no lead.
+`editSkills` writes the skills a role runs in its own entry, from a role (an extra reviewer by its key) and, for each stage the role runs, a name, `none` or `null`.
+The author's `ship` and `fix` go to `agents.author.skills`, the reviewer's `review` and `publish` to `agents.reviewer.skills.review`, an extra reviewer's to `agents.extraReviewers.<key>.skills.review` and the lead's to `agents.leadReviewer.skills.lead`; no other key of the file changes.
+What is typed is trimmed and one leading `/` or `$` is dropped when something follows it, and what is left goes through the rule above, so `//x`, `/`, `/ x`, a path and a name with a line break are refused naming the stage, with the file as it was.
+An empty value, blanks or `null` clear the stage, and so does a name equal to what the role takes without its own entry (Solve's default, or what the file's global `skills` names, found with the same resolvers the engine uses), so a default never stops an epic because it was typed; where the global `skills.review` names another skill, an extra reviewer given Solve's own name keeps it.
+`none` on `publish` writes `null`, and on any other stage it is refused.
+A stage the role does not run, a lead the file does not have and an extra reviewer key that does not exist are refused naming what was wrong, and a `skills` object or a role entry left empty by a clear is taken out of the file.
+The engine announces it with the capability `skills`, and reloads after the write as it does for the other role edits.
+`carrier init` writes the same entries with the same rule (see [`carrier init`](cli.md#carrier-init)): its skill flags and its skills question go through the one rule `editSkills` uses (`storedSkill`), so the file is the same whichever one you used.
+
 Carrier remembers which skills you named at any level (a global one that is Solve's own name counts as not named) and which are Solve's defaults.
 
 Before an epic starts, resumes or changes the option of a role (a failover, or `carrier restart` with an option for a role: `--author`, `--reviewer`, `--lead` or `--extra-reviewer-option "<key>=<option>"`), Carrier asks whether the harness and account of that role find each skill the role invokes.

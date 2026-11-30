@@ -113,7 +113,7 @@ private func solve(_ names: String...) -> [StageSkill] { names.map { StageSkill(
 
 @Test func theOriginsAreSaidInEnglishAndSpanish() {
     #expect([SkillOrigin.solve, .global, .role].map { $0.text(bundle: english.bundle, locale: english.locale) } == ["Solve's default", "Global skills", "This role's own"])
-    #expect([SkillOrigin.solve, .global, .role].map { $0.text(bundle: spanish.bundle, locale: spanish.locale) } == ["Por defecto de Solve", "Skills globales", "Propia del rol"])
+    #expect([SkillOrigin.solve, .global, .role].map { $0.text(bundle: spanish.bundle, locale: spanish.locale) } == ["De Solve", "Skills globales", "Del rol"])
 }
 
 @Test func theSkillOfAStageIsSaidInSpanishWithItsOrigin() throws {

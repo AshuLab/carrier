@@ -249,7 +249,7 @@ struct SkillValue: View {
         HStack(spacing: Tokens.Space.s8) {
             StatusChip(text: stage.skill.origin.text(), tint: stage.skill.origin == .solve ? .secondary : .accentColor)
             Text(stage.shown()).scaledFont(11.5, design: .monospaced).foregroundStyle(.secondary).lineLimit(1).truncationMode(.middle)
-                .padding(.horizontal, Tokens.Space.s8).padding(.vertical, Tokens.Space.s5).frame(width: 150, alignment: .leading)
+                .padding(.horizontal, Tokens.Space.s8).padding(.vertical, Tokens.Space.s5).frame(width: 124, alignment: .leading)
                 .background(RoundedRectangle(cornerRadius: Tokens.Radius.control, style: .continuous).fill(Color.primary.opacity(0.06)))
         }
         .accessibilityElement(children: .ignore)

@@ -2747,7 +2747,7 @@
   "rolesSkillsFooter": "Cada etapa ejecuta la skill indicada, y la etiqueta dice de dónde viene su nombre: la de Solve, las skills globales de engine.json o las propias de este rol. Se leen del archivo y todavía no se pueden cambiar aquí. Un epic en curso conserva las skills con las que se guardó.",
   "rolesRunsAs": "Se ejecuta como {invocation}",
   "rolesMissingProfile": "{profile} (falta)",
-  "rolesSkillOrigin": "{which, select, solve {Por defecto de Solve} global {Skills globales} role {Propia del rol}}",
+  "rolesSkillOrigin": "{which, select, solve {De Solve} global {Skills globales} role {Del rol}}",
   "rolesSkill": "Skill",
   "rolesSkillValue": "{skill}, {origin}",
   "rolesSkillNoPublish": "La skill de revisión publica por sí misma",

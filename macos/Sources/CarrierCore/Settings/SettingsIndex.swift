@@ -269,6 +269,7 @@ private struct IndexBuilder {
                         copyKeys: ["rolesGroupSkills", "settingsIndexRoleStage"])
                 }
             }
+            entries += page(.roles, "skills", "rolesGroupSkills", [("skills-guide", "rolesSkillsGuideTitle", "rolesSkillsGuideDetail")], path: role)
             entries += page(.roles, "when-it-runs-out-of-tokens", "rolesGroupTokens", [("switch-automatically", "rolesSwitch", "rolesSwitchDetail")], path: role)
             return entries
         case .identities:

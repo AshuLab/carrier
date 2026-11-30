@@ -10110,6 +10110,22 @@ public enum Copy {
         String(localized: "rolesSkillNoPublish", bundle: bundle ?? carrierResources, locale: locale)
     }
 
+    public static func rolesSkillsFooterEditable(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "rolesSkillsFooterEditable", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func rolesSkillsGuideTitle(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "rolesSkillsGuideTitle", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func rolesSkillsGuideDetail(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "rolesSkillsGuideDetail", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func rolesSkillsGuideButton(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "rolesSkillsGuideButton", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
     public static func watchingMustBeOwnerName(name: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "watchingMustBeOwnerName \(name)", bundle: bundle ?? carrierResources, locale: locale)
     }

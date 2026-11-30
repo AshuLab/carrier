@@ -34,6 +34,22 @@ extension RoleSlot {
         }
     }
 
+    /// The stages the role runs a skill in, in the order its screen draws them (`RoleRow.resolvedStages`): the author's `ship` and `fix`, `review` and `publish` for every other role.
+    public var skillStages: [SkillStage] { self == .author ? [.ship, .fix] : [.review, .publish] }
+
+    /// What a field of the Skills group sends: the name as typed (the engine drops a leading `/` or `$` and clears a name that is what the role takes anyway), nothing typed to clear the stage; `none` on a publish stage goes as typed, and the engine reads it.
+    /// Only that stage is sent: the others stay as the file has them.
+    public func skill(_ stage: SkillStage, typed: String) -> EngineConfigChange {
+        let name = typed.trimmingCharacters(in: .whitespacesAndNewlines)
+        let stages: [SkillStage: String?] = [stage: name.isEmpty ? nil : name]
+        switch self {
+        case .author: return .skills(role: .author, stages)
+        case .reviewer: return .skills(role: .reviewer, stages)
+        case .lead: return .skills(role: .leadReviewer, stages)
+        case .extra(let key): return .extraReviewerSkills(key: key, stages)
+        }
+    }
+
     /// An extra reviewer's new name; the key stays. nil for the fixed roles, which have none.
     public func renamed(_ name: String) -> EngineConfigChange? {
         guard case .extra(let key) = self else { return nil }

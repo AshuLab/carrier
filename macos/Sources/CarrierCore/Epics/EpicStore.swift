@@ -12,6 +12,8 @@ import Observation
     public internal(set) var canReload = false
     /// Whether the engine's hello lists `extraReviewers`: without it an extra reviewer is read only on Roles and there is no Add a reviewer.
     public internal(set) var canEditExtraReviewers = false
+    /// Whether the engine's hello lists `skills`: without it the Skills group of a role is read only on Roles.
+    public internal(set) var canEditSkills = false
     /// Whether the engine's hello lists `fileDiff`: without it the file rows do not open.
     public internal(set) var canOpenFiles = false
     /// The file rows opened in each epic's Files changed tab.
@@ -37,6 +39,7 @@ import Observation
                     self?.canOpenFiles = capabilities.contains(.fileDiff)
                     self?.canReload = capabilities.contains(.reload)
                     self?.canEditExtraReviewers = capabilities.contains(.extraReviewers)
+                    self?.canEditSkills = capabilities.contains(.skills)
                 }
             },
             onUpdate: { [weak self] key, value in DispatchQueue.main.async { self?.data[key] = value } }

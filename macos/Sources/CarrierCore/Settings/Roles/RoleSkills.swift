@@ -13,6 +13,9 @@ public enum SkillOrigin: String, Equatable, Sendable {
     case role
 }
 
+/// The guide to writing a skill, which the Skills group of a role opens.
+public let skillGuideURL = "https://github.com/AshuLab/carrier/blob/main/docs/writing-a-skill.md"
+
 /// The skill of one stage and where it comes from. `name` is nil for a publish skill that is `null`: the review skill publishes by itself.
 public struct StageSkill: Equatable, Sendable {
     public var name: String?
@@ -54,6 +57,9 @@ public struct ResolvedStage: Equatable, Identifiable {
 
     /// What is shown in the box of the field: the skill, or None for a publish skill that is `null`.
     public func shown(bundle: Bundle? = nil, locale: Locale = .current) -> String { skill.name ?? Copy.rolesNone(bundle: bundle, locale: locale) }
+
+    /// What the field of an editable stage holds: the skill, or `none` for a publish skill that is `null`, the word the engine reads for it (never the translated None, which cannot be typed back).
+    public var typed: String { skill.name ?? "none" }
 
     /// The line under the stage: how the account's harness is told to run the skill (`icon` is the harness as `accountIcons` gives it), or that the review skill publishes by itself.
     public func note(icon: String?, bundle: Bundle? = nil, locale: Locale = .current) -> String {

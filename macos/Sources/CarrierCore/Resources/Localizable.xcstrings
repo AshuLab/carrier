@@ -49845,6 +49845,74 @@
         }
       }
     },
+    "rolesSkillsFooterEditable": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Type another skill's name to run it in a stage, and leave the field empty to go back to what the role takes without its own. The label says where each name comes from. On a publish stage, none means the review skill publishes by itself. A skill of yours has to be installed globally, for the account this role runs on. A change applies to the epics that start from then on: an epic that is running keeps the skills it was saved with."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Escribe el nombre de otra skill para ejecutarla en una etapa, y deja el campo vacío para volver a lo que el rol toma sin una propia. La etiqueta dice de dónde viene cada nombre. En una etapa de publicación, none significa que la skill de revisión publica por sí misma. Una skill tuya tiene que estar instalada globalmente, para la cuenta con la que corre este rol. Un cambio se aplica a los epics que empiecen desde ese momento: un epic en curso conserva las skills con las que se guardó."
+          }
+        }
+      }
+    },
+    "rolesSkillsGuideButton": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open the guide"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Abrir la guía"
+          }
+        }
+      }
+    },
+    "rolesSkillsGuideDetail": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "What each stage gets, what its skill has to leave for the engine and how to install it globally"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Qué recibe cada etapa, qué tiene que dejar su skill para el motor y cómo instalarla globalmente"
+          }
+        }
+      }
+    },
+    "rolesSkillsGuideTitle": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Writing a skill"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cómo escribir una skill"
+          }
+        }
+      }
+    },
     "rolesStageDetail.answer": {
       "extractionState": "manual",
       "localizations": {

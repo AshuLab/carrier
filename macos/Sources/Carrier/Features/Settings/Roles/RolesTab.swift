@@ -15,14 +15,18 @@ struct RolesTabView: View {
     var go: (SettingsPlace) -> Void = { _ in }
     /// The engine's hello lists `extraReviewers`: an extra reviewer can be added, changed and removed.
     var canEditExtras = false
+    /// The engine's hello lists `skills`: the Skills group is a field per stage; without it the group shows what the file has and cannot change it.
+    var canEditSkills = false
     @ObservedObject private var start = StartController.shared
     @State private var page: RolesPage?
-    /// why the last change was refused, in words and under the group it was made in (`who`, `persona`, `tokens`, `remove`); nothing was written
+    /// why the last change was refused, in words and under the group it was made in (`who`, `persona`, `skills`, `tokens`, `remove`); nothing was written
     @State var problems: [String: String] = [:]
     /// Switch automatically turned on for a role that has no first step yet: nothing is written until it has one
     @State var switchedOn: Set<RoleSlot> = []
     /// the Lead reviewer's switch is on in the page and the file has no role yet: what is chosen waits here until the role is whole
     @State var turningOnLead = false
+    /// counts the saves of a skill: each starts the fields of the Skills group over from the file, so a field shows what was resolved and not what was typed
+    @State var skillFields = 0
     @State var leadDraft = LeadReviewerDraft()
     /// Add a reviewer was chosen: what is chosen waits here, as the lead's does, until the reviewer has what the engine needs to write it whole. nil on any other screen.
     @State var newReviewer: NewExtraReviewer?
@@ -228,7 +232,7 @@ struct RolesTabView: View {
                 // the reviewer being added has no persona, steps or skills until the engine has written it
                 if role != .draft {
                     persona(row, role: role)
-                    skills(row)
+                    skills(row, role: role)
                     tokens(row, role: role, page: page)
                     if row.slot.isExtra { removal(row) }
                 } else if let newReviewer {
@@ -241,7 +245,21 @@ struct RolesTabView: View {
     }
 }
 
-/// The skill of a stage as a value that is not editable yet: its name in the box of a field, with the label of where the name comes from before it.
+/// The skill of a stage as a field, with the label of where its name comes from before it: what the file resolves to, which the person types over (`CommitField`); an empty field is the role's default again.
+struct SkillField: View {
+    let stage: ResolvedStage
+    let label: String
+    let commit: (String) async -> Bool
+
+    var body: some View {
+        HStack(spacing: Tokens.Space.s8) {
+            StatusChip(text: stage.skill.origin.text(), tint: stage.skill.origin == .solve ? .secondary : .accentColor)
+            CommitField(label: "\(stage.stage.title), \(label)", text: stage.typed, width: 160, mono: true, commit: commit)
+        }
+    }
+}
+
+/// The skill of a stage as a value for an engine that cannot change it: its name in the box of a field, with the label of where the name comes from before it.
 struct SkillValue: View {
     let stage: ResolvedStage
 

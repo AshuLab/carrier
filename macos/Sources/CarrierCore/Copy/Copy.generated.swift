@@ -10114,6 +10114,10 @@ public enum Copy {
         String(localized: "rolesSkillsFooterEditable", bundle: bundle ?? carrierResources, locale: locale)
     }
 
+    public static func rolesSkillsFooterLeadOff(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "rolesSkillsFooterLeadOff", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
     public static func rolesSkillsGuideTitle(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "rolesSkillsGuideTitle", bundle: bundle ?? carrierResources, locale: locale)
     }

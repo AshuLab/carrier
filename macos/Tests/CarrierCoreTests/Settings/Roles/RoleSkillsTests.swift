@@ -91,6 +91,21 @@ private func solve(_ names: String...) -> [StageSkill] { names.map { StageSkill(
     #expect(try stages(config(skills: #"{"lead": {"review": "global-lead"}}"#, lead: nil), .lead).first == StageSkill(name: "global-lead", origin: .global))
 }
 
+@Test func everyRoleThatIsInTheFileEditsItsSkillsWhenTheEngineAnnouncesThemAndTheLeadThatIsOffDoesNot() throws {
+    func rows(_ json: String) throws -> [RoleRow] {
+        try #require(rolesPage(config: Data(json.utf8), providers: nil, bots: ForgeBots(names: []), bundle: english.bundle, locale: english.locale)).rows
+    }
+    let extra = #""x": {"type": "t", "name": "X", "profile": "a", "provider": "codex", "model": "m"}"#
+    #expect(try rows(config(extras: extra)).map { $0.editsSkills(engineAnnounces: true) } == [true, true, true, true])
+    // the lead is not in the file: its row shows what it would take and there is no entry for the engine to write into
+    let off = try rows(config(skills: #"{"lead": {"review": "global-lead"}}"#, lead: nil))
+    #expect(off.map { $0.editsSkills(engineAnnounces: true) } == [true, true, false])
+    #expect(try #require(off.first { $0.slot == .lead }).resolvedStages(bundle: english.bundle, locale: english.locale).first?.skill == StageSkill(name: "global-lead", origin: .global))
+    // an older engine edits nothing, and the reviewer being added is not in the file yet
+    #expect(try rows(config(extras: extra)).contains { $0.editsSkills(engineAnnounces: false) } == false)
+    #expect(RoleRow(slot: .draft, name: nil, type: nil, what: "", fields: RoleFields(), identity: .unset, providerMissing: false, steps: [], off: false).editsSkills(engineAnnounces: true) == false)
+}
+
 @Test func aValueThatIsNotATextIsNotANameAndFallsThrough() throws {
     #expect(try stages(config(skills: #"{"ship": 3, "review": {"review": ["x"]}}"#), .author) == solve("ship", "code-resolve"))
     #expect(try stages(config(skills: #"{"review": {"review": {"a": 1}}}"#), .reviewer) == solve("code-review", "code-post"))

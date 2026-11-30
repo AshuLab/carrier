@@ -80,6 +80,46 @@ private struct Home {
     #expect(try home.stages(.extra(key: "seguridad-api")) == [StageSkill(name: "code-review", origin: .solve), StageSkill(name: "code-post", origin: .solve)])
 }
 
+@Test func anExtraReviewerKeepsSolvesNameWhenTheFilesGlobalReviewNamesAnotherAndAnEmptyFieldPutsItBackToTheGlobalOne() async throws {
+    let home = try Home()
+    defer { home.server.stop() }
+    // the file's global review skill is another one: an extra reviewer that names none takes it, never the Reviewer's own
+    var file = try #require(JSONSerialization.jsonObject(with: Data(contentsOf: URL(fileURLWithPath: home.places.engineConfig))) as? [String: Any])
+    var skills = file["skills"] as? [String: Any] ?? [:]
+    skills["review"] = ["review": "global-review", "publish": "global-post"]
+    file["skills"] = skills
+    try JSONSerialization.data(withJSONObject: file).write(to: URL(fileURLWithPath: home.places.engineConfig))
+    let seguridad = RoleSlot.extra(key: "seguridad-api")
+    #expect(try home.stages(seguridad) == [StageSkill(name: "global-review", origin: .global), StageSkill(name: "global-post", origin: .global)])
+    // Solve's own name is a name the person typed: it is kept, and says it is the role's
+    try await home.type("code-review", .review, of: seguridad)
+    #expect(try home.stages(seguridad)[0] == StageSkill(name: "code-review", origin: .role))
+    // the global name typed again is what the role takes anyway: cleared; so is an empty field
+    try await home.type("global-review", .review, of: seguridad)
+    #expect(try home.stages(seguridad)[0] == StageSkill(name: "global-review", origin: .global))
+    try await home.type("code-post", .publish, of: seguridad)
+    #expect(try home.stages(seguridad)[1] == StageSkill(name: "code-post", origin: .role))
+    try await home.type("", .publish, of: seguridad)
+    #expect(try home.stages(seguridad)[1] == StageSkill(name: "global-post", origin: .global))
+    // an extra reviewer is sent by its key: the one next to it is as it was
+    #expect(try home.stages(.extra(key: "usabilidad")) == [StageSkill(name: "ux-review", origin: .role), StageSkill(name: nil, origin: .role)])
+}
+
+@Test func aLeadThatIsNotInTheFileIsRefusedInWordsAndTheFileStaysAsItWas() async throws {
+    let home = try Home()
+    defer { home.server.stop() }
+    var file = try #require(JSONSerialization.jsonObject(with: Data(contentsOf: URL(fileURLWithPath: home.places.engineConfig))) as? [String: Any])
+    var agents = file["agents"] as? [String: Any] ?? [:]
+    agents["leadReviewer"] = nil
+    file["agents"] = agents
+    try JSONSerialization.data(withJSONObject: file).write(to: URL(fileURLWithPath: home.places.engineConfig))
+    let before = try Data(contentsOf: URL(fileURLWithPath: home.places.engineConfig))
+    // the screen offers no field for it; the engine would refuse one that was sent
+    #expect(try #require(await home.refusal("my-lead", .review, of: .lead)).contains("has no entry in engine.json"))
+    #expect(try Data(contentsOf: URL(fileURLWithPath: home.places.engineConfig)) == before)
+    #expect(try home.stages(.lead) == [StageSkill(name: "lead-review", origin: .global), StageSkill(name: nil, origin: .global)])
+}
+
 @Test func aNameTheEngineRefusesIsRefusedInWordsAndNothingIsWritten() async throws {
     let home = try Home()
     defer { home.server.stop() }

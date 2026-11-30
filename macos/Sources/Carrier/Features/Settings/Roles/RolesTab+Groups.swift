@@ -85,13 +85,16 @@ extension RolesTabView {
     /// What the engine runs in each stage of the role, from the file (`RoleRow.resolvedStages`), and where each name comes from. With the engine's `skills` capability each stage is a field that sends its own request (`RoleSlot.skill`)
     /// and shows what the file resolves to afterwards; without it the names are shown and cannot be changed. `RolesReadinessTests` keeps Solve's names equal to the contract fixture.
     func skills(_ row: RoleRow, role: RoleSlot) -> some View {
-        SettingsGroup(id: "skills", title: Copy.rolesGroupSkills(), footer: canEditSkills ? Copy.rolesSkillsFooterEditable() : Copy.rolesSkillsFooter()) {
+        let editable = row.editsSkills(engineAnnounces: canEditSkills)
+        // a Lead reviewer that is not in the file shows what it would take; the lead's switch on this screen is what puts it there
+        let footer = editable ? Copy.rolesSkillsFooterEditable() : row.off && canEditSkills ? Copy.rolesSkillsFooterLeadOff() : Copy.rolesSkillsFooter()
+        return SettingsGroup(id: "skills", title: Copy.rolesGroupSkills(), footer: footer) {
             ForEach(Array(zip(role.skillStages, row.resolvedStages())), id: \.1.id) { stage, resolved in
                 SettingsTabRow(
                     id: resolved.id, title: resolved.stage.title, detail: resolved.stage.detail,
                     note: resolved.note(icon: row.fields.provider.flatMap { icons[$0] })
                 ) {
-                    if canEditSkills {
+                    if editable {
                         SkillField(stage: resolved, label: Copy.rolesSkill()) {
                             let saved = await saveDetails(role.skill(stage, typed: $0), group: "skills")
                             // the file may hold another spelling of what was typed (a leading `/` goes, an empty field is the default again): the fields start over from it

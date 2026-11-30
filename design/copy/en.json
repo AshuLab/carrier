@@ -2752,6 +2752,7 @@
   "rolesSkillValue": "{skill}, {origin}",
   "rolesSkillNoPublish": "The review skill publishes by itself",
   "rolesSkillsFooterEditable": "Type another skill's name to run it in a stage, and leave the field empty to go back to what the role takes without its own. The label says where each name comes from. On a publish stage, none means the review skill publishes by itself. A skill of yours has to be installed globally, for the account this role runs on. A change applies to the epics that start from then on: an epic that is running keeps the skills it was saved with.",
+  "rolesSkillsFooterLeadOff": "The Lead reviewer is not in engine.json, so these are the skills it would take: the global lead skills of the file, then its review skills, then Solve's. Turn it on to name its own. An epic that is running keeps the skills it was saved with.",
   "rolesSkillsGuideTitle": "Writing a skill",
   "rolesSkillsGuideDetail": "What each stage gets, what its skill has to leave for the engine and how to install it globally",
   "rolesSkillsGuideButton": "Open the guide",

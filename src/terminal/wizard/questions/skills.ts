@@ -30,11 +30,20 @@ const shown = (name: string | null | undefined) => (name === null ? 'none' : (na
 const explanation = [
   "Carrier runs Solve's skills: ship, code-review with code-post, and code-resolve.",
   'Each stage can run a skill of yours instead, and every role can have its own:',
-  '  ship (author): builds the epic in a linked worktree; it has to leave the open pull request that closes the epic.',
-  '  review and publish (reviewer, extra reviewers, lead reviewer): review judges the pull request; it has to leave blockers and observations with stable ids. publish posts them, and none means review publishes by itself.',
-  '  fix (author): answers the findings; it has to leave an answer to each one and the threads open for the reviewer.',
+  '  ship (author)',
+  "    does: builds the epic's slices and leaves one final pull request open for you to test.",
+  '    leaves: that pull request closing the epic, and the work in its own linked git worktree.',
+  '  review (reviewer, extra reviewers, lead reviewer)',
+  "    does: judges the final pull request against the epic's spec and tickets.",
+  '    leaves: its blockers and observations, each with an id that stays the same while the finding does.',
+  '  publish (same roles)',
+  "    does: posts the review's findings on the pull request; none means review publishes by itself.",
+  '    leaves: the findings posted on the pull request.',
+  '  fix (author)',
+  '    does: answers the findings of the last review and fixes what applies.',
+  '    leaves: an answer to each finding, its changes pushed, and the threads open for the reviewer.',
   'A skill of yours has to be installed globally for the account of the role that runs it; type its name, with plugin:skill for a plugin.',
-  'What each stage has to leave for the engine is in docs/writing-a-skill.md.',
+  'The full contract of each stage is in docs/writing-a-skill.md.',
 ].join('\n');
 
 /**

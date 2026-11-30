@@ -129,6 +129,40 @@ test('a no asks each stage of each role starting on the name it has now, and onl
   expect(notes.find((note) => note.title === recap)?.message).toContain('reviewer: publish none');
 });
 
+test('a name the config refuses is asked again naming the rule, and the name that follows is written', async () => {
+  const { deps, written } = fakeDeps();
+  const { ui, asked } = quietUi({ [gate]: false, 'Author ship skill': ['has space', 'none', '$good-ship'], [notNow]: false });
+  const out = join(dir, 'refused.json');
+  await runInit({ repo: ['A/b'], out }, ui, deps);
+  expect(asked.filter((question) => question === 'Author ship skill')).toHaveLength(3);
+  expect(asked.filter((question) => question.startsWith('warn:') && question.endsWith(': try another name'))).toEqual([
+    expect.stringContaining('starting with a letter or a digit'),
+    'warn:only a publish skill can be none, ship has to name a skill: try another name',
+  ]);
+  expect(JSON.parse(written[out]!).agents.author.skills).toEqual({ ship: 'good-ship' });
+});
+
+test('the note explains each stage in two lines, says a skill of yours is installed globally and points to the guide', async () => {
+  const { deps } = fakeDeps();
+  const { ui, notes } = quietUi({ [notNow]: false });
+  await runInit({ repo: ['A/b'], out: join(dir, 'note.json') }, ui, deps);
+  const lines = notes.find((note) => note.title === 'Skills')!.message.split('\n');
+  for (const stage of ['ship', 'review', 'publish', 'fix']) {
+    const at = lines.findIndex((line) => line.startsWith(`  ${stage} (`));
+    expect(at).toBeGreaterThan(-1);
+    expect(lines[at + 1]).toMatch(/^ {4}does: /);
+    expect(lines[at + 2]).toMatch(/^ {4}leaves: /);
+  }
+});
+
+test('--yes asks nothing about skills and uses Solve\'s, even over a file that names skills', async () => {
+  const { deps, written } = fakeDeps({ exists: () => true, readConfig: asFiles(named) });
+  const { ui, asked } = quietUi({ [notNow]: false });
+  await withHome(() => runInit({ repo: ['A/b'], yes: true }, ui, deps));
+  expect(asked.filter((question) => question === gate || question.endsWith(' skill'))).toEqual([]);
+  expect(JSON.stringify(JSON.parse(written[join(dir, 'home', 'engine.json')]!))).not.toContain('my-ship');
+});
+
 test('an extra reviewer starts on what the Reviewer ended with, and a skill the file names for it starts on its own', async () => {
   const { deps, written } = fakeDeps();
   const defaultsSeen: Record<string, string[]> = {};

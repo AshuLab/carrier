@@ -177,3 +177,11 @@ private func found(_ query: String, _ language: (bundle: Bundle, locale: Locale)
     #expect(found("mint a token", english).contains { $0.page == .identities && $0.groupID == "can-sign-in" })
     #expect(found("Abrir en GitHub", spanish).contains { $0.page == .identities && $0.rowID == "open-on-github" })
 }
+
+@Test func theSearchFindsTheSkillsGroupOfARoleAndItsGuideInBothLanguages() {
+    for (language, index, query, guide) in [(english, englishIndex, "skills", "Writing a skill"), (spanish, spanishIndex, "skills", "Cómo escribir una skill")] {
+        #expect(found(query, language).contains { $0.page == .roles && $0.groupID == "skills" && $0.path == ["author"] })
+        #expect(index.first { $0.rowID == "skills-guide" }.map { $0.title == guide && $0.groupID == "skills" && $0.path == ["author"] } == true)
+        #expect(found(guide, language).first?.anchor == "roles.skills.skills-guide")
+    }
+}

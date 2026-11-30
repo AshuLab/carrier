@@ -95,6 +95,14 @@ public enum EngineConfigChange: Equatable, Sendable {
         }
     }
 
+    /// What the engine's hello has to list for the socket to take it: `skills` for a role's skills, `config` for the rest (an engine that lacks it gets the request through `carrier config`).
+    var capability: ControlClient.Capability {
+        switch self {
+        case .skills, .extraReviewerSkills: .skills
+        default: .config
+        }
+    }
+
     /// The request's fields after `cmd` (and `id` on the socket), as JSON.
     var fields: String {
         switch self {
@@ -250,7 +258,7 @@ public struct EngineConfigSender {
         guard let client = ControlClient.connect(path: socketPath(), timeout: 10) else { return nil }
         defer { client.close() }
         _ = try client.supportedHello()
-        return try client.request(change.command, requires: .config, fields: change.fields, as: EngineConfigReply.self)
+        return try client.request(change.command, requires: change.capability, fields: change.fields, as: EngineConfigReply.self)
     }
 }
 

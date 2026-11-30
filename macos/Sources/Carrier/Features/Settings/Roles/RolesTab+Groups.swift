@@ -1,4 +1,5 @@
 import CarrierCore
+import AppKit
 import CarrierUI
 import SwiftUI
 
@@ -81,18 +82,33 @@ extension RolesTabView {
         }
     }
 
-    /// What the engine runs in each stage of the role, from the file (`RoleRow.resolvedStages`), and where each name comes from: shown and not changeable yet.
-    /// `RolesReadinessTests` keeps Solve's names equal to the contract fixture.
-    func skills(_ row: RoleRow) -> some View {
-        SettingsGroup(id: "skills", title: Copy.rolesGroupSkills(), footer: Copy.rolesSkillsFooter()) {
-            ForEach(row.resolvedStages()) { resolved in
+    /// What the engine runs in each stage of the role, from the file (`RoleRow.resolvedStages`), and where each name comes from. With the engine's `skills` capability each stage is a field that sends its own request (`RoleSlot.skill`)
+    /// and shows what the file resolves to afterwards; without it the names are shown and cannot be changed. `RolesReadinessTests` keeps Solve's names equal to the contract fixture.
+    func skills(_ row: RoleRow, role: RoleSlot) -> some View {
+        SettingsGroup(id: "skills", title: Copy.rolesGroupSkills(), footer: canEditSkills ? Copy.rolesSkillsFooterEditable() : Copy.rolesSkillsFooter()) {
+            ForEach(Array(zip(role.skillStages, row.resolvedStages())), id: \.1.id) { stage, resolved in
                 SettingsTabRow(
                     id: resolved.id, title: resolved.stage.title, detail: resolved.stage.detail,
                     note: resolved.note(icon: row.fields.provider.flatMap { icons[$0] })
                 ) {
-                    SkillValue(stage: resolved)
+                    if canEditSkills {
+                        SkillField(stage: resolved, label: Copy.rolesSkill()) {
+                            let saved = await saveDetails(role.skill(stage, typed: $0), group: "skills")
+                            // the file may hold another spelling of what was typed (a leading `/` goes, an empty field is the default again): the fields start over from it
+                            skillFields += 1
+                            return saved
+                        }
+                        .id("\(row.id).\(resolved.id).\(skillFields)")
+                    } else {
+                        SkillValue(stage: resolved)
+                    }
                 }
             }
+            SettingsTabRow(id: "skills-guide", title: Copy.rolesSkillsGuideTitle(), detail: Copy.rolesSkillsGuideDetail()) {
+                Button { if let url = browserURL(skillGuideURL) { NSWorkspace.shared.open(url) } } label: { Label(Copy.rolesSkillsGuideButton(), icon: .externalLink) }
+                    .buttonStyle(SecondaryCapsuleButtonStyle()).controlSize(.small)
+            }
+            refusal("skills")
         }
     }
 

@@ -103,6 +103,10 @@ Only the name is configurable; Carrier keeps the prompt around it and the result
 See [ADR 0045](../adr/orchestration/0045-each-stage-runs-a-skill-the-config-names-and-carrier-keeps-the-contract.md).
 _Avoid_: command, plugin, custom prompt (the prompt is not configurable).
 
+**Skill contract** - What the skill of a stage has to leave for the engine to accept it: after ship, an open final pull request that closes the epic, made in its own linked worktree; after review, blockers and observations in the result; after fix, an answer to each finding on the pull request with the threads left open.
+It is what a person needs to know to write a skill of their own for a stage, and `docs/writing-a-skill.md` says it per stage.
+_Avoid_: skill API, skill interface.
+
 **Attempt (of an epic)** - The stretch of an epic since its current start: the engine sets its start when it reserves the epic, and a resume starts a new one.
 Only the executions of the current attempt count for recovering the epic and for its retry budget, and the retries are back to the maximum with each attempt.
 It is not a retry: a retry is the automatic new execution after a technical failure inside an attempt.

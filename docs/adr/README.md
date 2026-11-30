@@ -18,6 +18,7 @@ A status that names a later record means that record changed part or all of this
 - [0045](orchestration/0045-each-stage-runs-a-skill-the-config-names-and-carrier-keeps-the-contract.md) - Each stage runs a skill the config names, and Carrier keeps the contract (accepted)
 - [0046](orchestration/0046-an-unexpected-error-stops-the-epic-it-happened-on-and-the-poll-recovers-an-epic-that-lost-its-agent.md) - An unexpected error stops the epic it happened on, and the poll recovers an epic that lost its agent (accepted)
 - [0049](orchestration/0049-a-quota-stop-wakes-up-by-itself-when-the-provider-says-the-window-is-back.md) - A quota stop wakes up by itself when the provider says the window is back (accepted)
+- [0060](orchestration/0060-a-person-names-a-stages-skill-through-the-role-and-init-and-the-app-write-the-roles-own-skills.md) - A person names a stage's skill through the role, and init and the app write the role's own skills (proposed; builds on [0045](orchestration/0045-each-stage-runs-a-skill-the-config-names-and-carrier-keeps-the-contract.md))
 
 ## review
 

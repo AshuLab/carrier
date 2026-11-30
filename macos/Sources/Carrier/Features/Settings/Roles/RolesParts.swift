@@ -274,3 +274,19 @@ struct RoleFlowStrip: View {
         .frame(minHeight: 28)
     }
 }
+
+/// One bar for each reviewer that can run (the Reviewer and up to three more), filled for those that are in the file: how many are left, at a glance.
+struct ReviewerMeter: View {
+    @Environment(\.pieceTheme) private var theme
+    let used: Int
+    let max: Int
+
+    var body: some View {
+        HStack(spacing: Tokens.Space.s4) {
+            ForEach(0..<max, id: \.self) { index in
+                Capsule().fill(index < used ? theme.accent : Color.primary.opacity(0.12)).frame(width: 22, height: 5)
+            }
+        }
+        .accessibilityElement(children: .ignore).accessibilityLabel(Copy.rolesParallelCount(used: used, max: max))
+    }
+}

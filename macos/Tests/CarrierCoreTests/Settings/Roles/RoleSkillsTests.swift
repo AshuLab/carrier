@@ -101,9 +101,9 @@ private func solve(_ names: String...) -> [StageSkill] { names.map { StageSkill(
     let off = try rows(config(skills: #"{"lead": {"review": "global-lead"}}"#, lead: nil))
     #expect(off.map { $0.editsSkills(engineAnnounces: true) } == [true, true, false])
     #expect(try #require(off.first { $0.slot == .lead }).resolvedStages(bundle: english.bundle, locale: english.locale).first?.skill == StageSkill(name: "global-lead", origin: .global))
-    // an older engine edits nothing, and the reviewer being added is not in the file yet
+    // an older engine edits nothing; the reviewer being added edits them too, in its draft, and they go once the engine has written it
     #expect(try rows(config(extras: extra)).contains { $0.editsSkills(engineAnnounces: false) } == false)
-    #expect(RoleRow(slot: .draft, name: nil, type: nil, what: "", fields: RoleFields(), identity: .unset, providerMissing: false, steps: [], off: false).editsSkills(engineAnnounces: true) == false)
+    #expect(RoleRow(slot: .draft, name: nil, type: nil, what: "", fields: RoleFields(), identity: .unset, providerMissing: false, steps: [], off: false).editsSkills(engineAnnounces: true))
 }
 
 @Test func aValueThatIsNotATextIsNotANameAndFallsThrough() throws {

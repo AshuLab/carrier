@@ -151,21 +151,6 @@ extension RolesTabView {
         }
     }
 
-    /// Add and Discard, the last rows of the reviewer being added: it is added by itself once it has everything, so Add is for sending it again as it stands (when the engine refused it, no field has
-    /// to change first), and Discard drops it.
-    func draftActions(_ draft: NewExtraReviewer, page: RolesPage) -> some View {
-        SettingsGroup(title: "") {
-            SettingsTabRow(title: Copy.rolesDraftAddTitle(), detail: Copy.rolesDraftAddDetail(), first: true) {
-                Button { Task { _ = await sendNew() } } label: { Label(Copy.rolesDraftAddButton(), icon: .plus) }
-                    .buttonStyle(SecondaryCapsuleButtonStyle()).controlSize(.small).disabled(draft.isComplete == false || draft.nameTaken(in: page) || addingReviewer)
-            }
-            SettingsTabRow(title: Copy.watchingOwnDiscard(), detail: Copy.watchingOwnDiscardDetail()) {
-                Button { newReviewer = nil; go(SettingsPlace(.roles)) } label: { Text(Copy.watchingOwnDiscard()) }
-                    .buttonStyle(SecondaryCapsuleButtonStyle()).controlSize(.small)
-            }
-        }
-    }
-
     /// Remove <name>, the last row of an extra reviewer's screen: it asks first (the alert of `RolesTabView`), says running epics keep it, and takes out the entry and nothing else.
     func removal(_ row: RoleRow) -> some View {
         SettingsGroup(title: "") {

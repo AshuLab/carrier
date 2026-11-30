@@ -9762,16 +9762,20 @@ public enum Copy {
         String(localized: "rolesAddReviewerReadOnly", bundle: bundle ?? carrierResources, locale: locale)
     }
 
-    public static func rolesDraftAddTitle(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "rolesDraftAddTitle", bundle: bundle ?? carrierResources, locale: locale)
+    public static func rolesParallelGroup(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "rolesParallelGroup", bundle: bundle ?? carrierResources, locale: locale)
     }
 
-    public static func rolesDraftAddDetail(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "rolesDraftAddDetail", bundle: bundle ?? carrierResources, locale: locale)
+    public static func rolesParallelAdd(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "rolesParallelAdd", bundle: bundle ?? carrierResources, locale: locale)
     }
 
-    public static func rolesDraftAddButton(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "rolesDraftAddButton", bundle: bundle ?? carrierResources, locale: locale)
+    public static func rolesParallelCount(used: Int, max: Int, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "rolesParallelCount \(used) \(max)", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func rolesNewParallelReviewer(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "rolesNewParallelReviewer", bundle: bundle ?? carrierResources, locale: locale)
     }
 
     public static func rolesNewReviewer(bundle: Bundle? = nil, locale: Locale = .current) -> String {

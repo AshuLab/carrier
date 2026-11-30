@@ -37,7 +37,7 @@ The first screen is today's, with every role on it.
 The status card checks what it checks today (each role has an identity, an account and a model) for every role that runs, the extra reviewers and a lead or reviewer being set up included, and names the role with what is missing and a button to open it.
 How an epic runs is the rail: the Author, then "Opens the pull request · ↺ asks for changes, the author answers", then the reviewers.
 With more than one reviewer they are drawn as one step in parallel, under "In parallel, on the same commit · one verdict is enough".
-Add a reviewer follows them while there are fewer than four, saying how many more can run; at four it is disabled and says four is the most.
+Under the rail, in a group of its own called Parallel reviewers, Add says how many more can run, with a bar for each of the four reviewers; at four it is disabled and says four is the most.
 Then "When every reviewer agrees · up to N rounds with the author" (N is `limits.maxLeadRounds`) and the Lead reviewer, or a dashed stretch and "Lead reviewer is off".
 Each role is a row with its picture, what it does, its model and effort over its identity, "Not saved yet" for a draft and "Off" for a lead that is off, and opens its screen.
 A line under the rail says each reviewer is one more agent on every epic, and that a repo can run other roles from Watching.

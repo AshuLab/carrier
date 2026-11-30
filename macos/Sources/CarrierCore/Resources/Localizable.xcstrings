@@ -47979,57 +47979,6 @@
         }
       }
     },
-    "rolesDraftAddButton": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Add"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Añadir"
-          }
-        }
-      }
-    },
-    "rolesDraftAddDetail": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Writes it to engine.json once it has everything it needs"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Lo escribe en engine.json cuando tiene todo lo que necesita"
-          }
-        }
-      }
-    },
-    "rolesDraftAddTitle": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Add this reviewer"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Añadir este revisor"
-          }
-        }
-      }
-    },
     "rolesDraftHint %@": {
       "extractionState": "manual",
       "localizations": {
@@ -48747,6 +48696,23 @@
         }
       }
     },
+    "rolesNewParallelReviewer": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "New parallel reviewer"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nuevo revisor en paralelo"
+          }
+        }
+      }
+    },
     "rolesNewReviewer": {
       "extractionState": "manual",
       "localizations": {
@@ -48998,6 +48964,57 @@
           "stringUnit": {
             "state": "translated",
             "value": "Tu propia cuenta"
+          }
+        }
+      }
+    },
+    "rolesParallelAdd": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Add"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Añadir"
+          }
+        }
+      }
+    },
+    "rolesParallelCount %lld %lld": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$lld of %2$lld reviewers"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$lld de %2$lld revisores"
+          }
+        }
+      }
+    },
+    "rolesParallelGroup": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Parallel reviewers"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Revisores en paralelo"
           }
         }
       }

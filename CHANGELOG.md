@@ -14,7 +14,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Changed
 
-- Settings › Roles: Add a reviewer is a group of its own under How an epic runs, with the note about reviewers under it, instead of the last row of the epic's card.
+- Settings › Roles: Add a reviewer is a group of its own, Parallel reviewers, under How an epic runs, with a bar for each of the four reviewers that can run, instead of the last row of the epic's card.
+- Settings › Roles: the screen of a new reviewer shows every group (Who, Persona, Skills and When it runs out of tokens), and the reviewer is saved with Add in the toolbar, with what you filled in, instead of by itself as soon as it had a model.
 - Settings › Appearance puts Color scheme, Accent color, Tint and Translucent windows in the Theme group, under the themes, and splits the rest of Look into Interface, Icons and Accessibility. No option was removed or changed.
 
 ### Fixed

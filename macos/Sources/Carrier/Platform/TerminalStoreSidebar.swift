@@ -20,18 +20,16 @@ extension CarrierTerminalStore {
 
     func groupMembers(_ groupId: UUID) -> [UUID] { sidebar.members(of: groupId, in: registry.terminalOrder) }
 
-    /// A new group, with the terminal in it when there is one; returns its id so the list can open its name for typing.
+    /// A new empty group; returns its id so the list can open its name for typing.
     @discardableResult
-    func createGroup(containing terminal: UUID? = nil) -> UUID {
+    func createGroup() -> UUID {
         let id = sidebar.createGroup()
-        if let terminal { sidebar.move(terminal, toGroup: id) }
         saveSidebarNow()
         return id
     }
 
     func renameGroup(_ id: UUID, to name: String) { change { $0.renameGroup(id, to: name) } }
     func setGroupCollapsed(_ id: UUID, _ collapsed: Bool) { change { $0.setCollapsed(id, collapsed) } }
-    func move(terminal: UUID, toGroup groupId: UUID?) { change { $0.move(terminal, toGroup: groupId) } }
     /// Moves terminals together, in order, to `index` of the group (its end when nil) or out of their groups with a nil group. One write, at the drop.
     func move(terminals: [UUID], toGroup groupId: UUID?, at index: Int? = nil) {
         change { layout in

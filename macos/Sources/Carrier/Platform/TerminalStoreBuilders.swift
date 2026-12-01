@@ -102,11 +102,20 @@ extension CarrierTerminalStore {
             }
             .store(in: &bag)
 
+        // a program that is not a Claude Code has one signal, a bell or a desktop notification, and it counts while its pane is not focused
+        let asksForAttention: (Date) -> Void = { [weak self, weak state] _ in
+            guard let self, let state, self.isTornDown == false, state.isFocused == false, self.registry.pane(id: paneId) != nil else { return }
+            self.status.setAttention(true, pane: paneId)
+        }
+        state.$lastBellAt.dropFirst().compactMap { $0 }.sink(receiveValue: asksForAttention).store(in: &bag)
+        state.$lastDesktopNotificationAt.dropFirst().compactMap { $0 }.sink(receiveValue: asksForAttention).store(in: &bag)
+
         state.$isFocused
             .removeDuplicates()
             .filter { $0 }
             .sink { [weak self] _ in
                 guard let self, self.isTornDown == false else { return }
+                self.status.setAttention(false, pane: paneId)
                 if let location = self.registry.location(ofPaneId: paneId),
                    self.registry.tab(id: location.tabId)?.activePaneId != paneId {
                     self.persistMutation(immediate: false) {
@@ -228,4 +237,10 @@ extension CarrierTerminalStore {
             registry.allPaneIds
         }
     }
+}
+
+/// Takes the variables of another Claude session out of the app's own environment, which every shell the app spawns starts from (Ghostty can add to a shell's
+/// environment and not remove from it). Nothing changes when the app was not started from a Claude session.
+func scrubClaudeSessionVariables(environment: [String: String] = ProcessInfo.processInfo.environment) {
+    for name in ClaudeSessionEnvironment.variables(in: environment) { unsetenv(name) }
 }

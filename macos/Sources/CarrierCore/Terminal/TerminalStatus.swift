@@ -16,14 +16,28 @@ public struct TerminalLastCommand: Equatable, Sendable {
     public var failed: Bool { (exitCode ?? 0) != 0 }
 }
 
-/// What the status line of a pane is made from. `needsYou` is filled by the Claude poll and `runningSince` by the process sampler.
+/// A Claude Code left waiting for the person, as `claude agents --json` says: `reason` is what it waits for (`permission prompt`), nil when it did not say.
+public struct ClaudeWait: Equatable, Sendable {
+    public var reason: String?
+
+    public init(reason: String? = nil) { self.reason = reason }
+}
+
+/// Why a pane needs the person. A Claude Code that waits says what for; any other program only rang the bell or sent a desktop notification while its pane was
+/// not focused, which claims nothing more than that it wants a look.
+public enum TerminalNeed: Equatable, Sendable {
+    case claude(reason: String?)
+    case attention
+}
+
+/// What the status line of a pane is made from. `need` is filled by the Claude poll or by a bell and `runningSince` by the process sampler.
 public struct TerminalPaneFacts: Equatable, Sendable {
-    public var needsYou = false
+    public var need: TerminalNeed?
     public var runningSince: Date?
     public var last: TerminalLastCommand?
 
-    public init(needsYou: Bool = false, runningSince: Date? = nil, last: TerminalLastCommand? = nil) {
-        (self.needsYou, self.runningSince, self.last) = (needsYou, runningSince, last)
+    public init(need: TerminalNeed? = nil, runningSince: Date? = nil, last: TerminalLastCommand? = nil) {
+        (self.need, self.runningSince, self.last) = (need, runningSince, last)
     }
 }
 
@@ -35,7 +49,7 @@ public struct TerminalStatus: Equatable, Sendable {
     }
 
     public let kind: Kind
-    /// The words of the line: `Needs you`, `✗ exit 1 · 3m`, `Done · 2m`, `Running · 12m` or `✓ swift build · 2m`.
+    /// The words of the line: `Needs you · permission prompt` (or `Needs attention`), `✗ exit 1 · 3m`, `Done · 2m`, `Running · 12m` or `✓ swift build · 2m`.
     public let text: String
     /// What a screen reader says: the symbols and the short times written out.
     public let spoken: String
@@ -52,8 +66,13 @@ public func terminalPaneStatus(
     let locale = time.locale
     func ago(_ date: Date) -> String { timeText(date, now: now, format: time, bundle: bundle) }
     func spokenAgo(_ date: Date) -> String { spokenAge(date, now: now, locale: locale) }
-    if facts.needsYou {
-        let words = Copy.sessionStatusNeedsYou(bundle: bundle, locale: locale)
+    if let need = facts.need {
+        let words: String
+        switch need {
+        case .claude(let reason?): words = Copy.terminalStatusNeedsYouReason(reason: reason, bundle: bundle, locale: locale)
+        case .claude(nil): words = Copy.sessionStatusNeedsYou(bundle: bundle, locale: locale)
+        case .attention: words = Copy.terminalStatusNeedsAttention(bundle: bundle, locale: locale)
+        }
         return TerminalStatus(kind: .needsYou, text: words, spoken: words)
     }
     if let last = facts.last, let code = last.exitCode, last.failed {
@@ -142,6 +161,10 @@ public final class TerminalStatusModel {
     public private(set) var lastCommands: [UUID: TerminalLastCommand] = [:]
     /// By pane id: since when a program runs in its foreground, as the process sampler last saw it.
     public private(set) var runningSince: [UUID: Date] = [:]
+    /// By pane id: a Claude Code that waits for the person, as the last poll of `claude agents --json` said.
+    public private(set) var claudeWaits: [UUID: ClaudeWait] = [:]
+    /// The panes where a program rang the bell or sent a notification while the pane was not focused, until it is focused.
+    public private(set) var attention: Set<UUID> = []
     public private(set) var seen = TerminalSeen()
     /// The terminal open on screen, if any.
     public private(set) var viewing: UUID?
@@ -171,6 +194,18 @@ public final class TerminalStatusModel {
     public func forget(pane: UUID) {
         lastCommands.removeValue(forKey: pane)
         runningSince.removeValue(forKey: pane)
+        claudeWaits.removeValue(forKey: pane)
+        attention.remove(pane)
+    }
+
+    /// The Claude poll's word on `pane`: its Claude waits for the person, or nothing does (it was answered, it ended, it never waited).
+    public func setClaudeWait(_ wait: ClaudeWait?, pane: UUID) {
+        if claudeWaits[pane] != wait { claudeWaits[pane] = wait }
+    }
+
+    /// A bell or a desktop notification came from `pane` while it was not focused; the pane being focused takes it back.
+    public func setAttention(_ asking: Bool, pane: UUID) {
+        if asking { attention.insert(pane) } else { attention.remove(pane) }
     }
 
     /// The process sampler's word on `pane`: a program runs in its foreground since a date, or none does.
@@ -183,13 +218,21 @@ public final class TerminalStatusModel {
         seen.keep(terminals)
         lastCommands = lastCommands.filter { panes.contains($0.key) }
         runningSince = runningSince.filter { panes.contains($0.key) }
+        claudeWaits = claudeWaits.filter { panes.contains($0.key) }
+        attention.formIntersection(panes)
+    }
+
+    /// Why `pane` needs the person: the Claude that waits, else a bell, else nothing.
+    private func need(of pane: UUID) -> TerminalNeed? {
+        if let wait = claudeWaits[pane] { return .claude(reason: wait.reason) }
+        return attention.contains(pane) ? .attention : nil
     }
 
     /// The facts of each pane of a terminal, its active pane first.
     private func facts(of summary: StandaloneTerminalSummary) -> [TerminalPaneFacts] {
         let activeId = summary.activeTab.activePaneId
         let panes = summary.panes
-        return (panes.filter { $0.id == activeId } + panes.filter { $0.id != activeId }).map { TerminalPaneFacts(runningSince: runningSince[$0.id], last: lastCommands[$0.id]) }
+        return (panes.filter { $0.id == activeId } + panes.filter { $0.id != activeId }).map { TerminalPaneFacts(need: need(of: $0.id), runningSince: runningSince[$0.id], last: lastCommands[$0.id]) }
     }
 
     public func status(of summary: StandaloneTerminalSummary, now: Date, time: TimeFormat = .stored(), bundle: Bundle? = nil) -> TerminalStatus? {
@@ -203,7 +246,7 @@ public final class TerminalStatusModel {
         let last = lastCommands[pane]
         let anyLast = summary.panes.contains { lastCommands[$0.id] != nil }
         let unread = isUnread(summary.id) && (last != nil || (anyLast == false && pane == summary.activeTab.activePaneId))
-        return terminalPaneStatus(TerminalPaneFacts(last: last), unread: unread, now: now, time: time, bundle: bundle)
+        return terminalPaneStatus(TerminalPaneFacts(need: need(of: pane), last: last), unread: unread, now: now, time: time, bundle: bundle)
     }
 
     /// How many of these terminals need the person, failed or ended unread.

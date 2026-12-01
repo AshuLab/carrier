@@ -6975,6 +6975,14 @@ public enum Copy {
         String(localized: "terminalStatusRunningWord", bundle: bundle ?? carrierResources, locale: locale)
     }
 
+    public static func terminalStatusNeedsYouReason(reason: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "terminalStatusNeedsYouReason \(reason)", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func terminalStatusNeedsAttention(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "terminalStatusNeedsAttention", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
     public static func terminalStatusLast(command: String, time: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "terminalStatusLast \(command) \(time)", bundle: bundle ?? carrierResources, locale: locale)
     }

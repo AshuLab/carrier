@@ -2,6 +2,8 @@
 
 Status: spec
 
+Amended by [one clone per project](one-clone-per-project.md) ([0061](../adr/projects/0061-the-engine-cuts-each-epics-worktree-from-the-projects-own-clone-and-the-projects-folder-is-at-the-top-of-the-carrier-folder.md), [0062](../adr/projects/0062-every-folder-a-person-uses-is-a-project-and-a-repository-is-one-project.md)): every folder a session uses is a project, the sheet no longer lists the folders used lately, new clones go to `projects/` at the top of the Carrier folder, the page lists every worktree git reports for the clone, and a repository is watched only if it is a project.
+
 ## Problem
 
 A person who works with Carrier has no place to manage the projects they work on.
@@ -23,12 +25,12 @@ The remote, the branch, the worktrees, their state and their size are derived an
 
 There is no folder where projects have to live and none is scanned.
 Each project is added by its own folder, from one redesigned sheet that replaces today's Choose a workspace and is the same wherever a person chooses where to work: in Settings it is Add project and a choice acts at once, and in New Session a choice only fills the plan and nothing is cloned or written until the first message ([0018](../adr/sessions/0018-a-new-session-is-a-plan-and-the-host-prepares-it-when-the-first-message-is-sent.md)).
-It has one field that takes a pasted GitHub address, a search over the person's repositories and folders used lately, or a path; drag and drop, the keyboard, the clone destination shown at the action and changeable for that clone, "already a project" instead of a second entry, an error that says what to do when the login cannot see a repository, and, in Settings, a clone that runs in the list with its progress and does not hold the sheet. `projectsFolder` stays only as the default destination of a new clone or new project, and the Projects page ends with a line that says where new clones go, with Change…, which writes it as the old sheet's footer did.
+It has one field that takes a pasted GitHub address, a search over the person's repositories, or a path; drag and drop, the keyboard, the clone destination shown at the action and changeable for that clone, "Already a project" instead of a second entry, matched by the repository's `origin`, an error that says what to do when the login cannot see a repository, and, in Settings, a clone that runs in the list with its progress and does not hold the sheet. `projectsFolder` stays only as the default destination of a new clone or new project, and the Projects page ends with a line that says where new clones go, with Change…, which writes it as the old sheet's footer did.
 The clones that exist from before are not imported: the list starts empty and the person adds what they want.
 
 A project is born by hand from Settings, or when a new session's plan that clones or creates a workspace is prepared successfully at the first message ([0018](../adr/sessions/0018-a-new-session-is-a-plan-and-the-host-prepares-it-when-the-first-message-is-sent.md)).
-A folder chosen with Open a folder in a new session stays a plain workspace with an Add as project.
-The sheet that New Session opens lists the projects that are not hidden first, with their icons, then the folders used lately that are not projects and the person's repositories.
+A folder chosen with Open a folder in a new session becomes a project too, when the first message is sent, a repository or not.
+The sheet that New Session opens lists the projects that are not hidden first, with their icons, then the person's repositories that are not projects.
 A repository to clone there keeps the choice "Let Carrier watch this repo", on by default, as today, while Add project in Settings does not watch what it adds: watching is the switch on the project's page.
 Hiding a project takes it out of that sheet and nowhere else.
 
@@ -40,7 +42,7 @@ Choosing a row opens the project as a page of its own, in a centred column, with
 The project's page has these groups, in this order: Identity (name, icon colour and mark or image, tags); New sessions here (whether it shows when starting a session, agent, work in, base branch); Worktrees and disk (the total and a bar, the main clone and each worktree with its branch, the session that made it, its age, its state and its size; a button to clean up the merged ones and one to remove a worktree, which take only the worktree's folder as [0035](../adr/projects/0035-a-worktree-folder-goes-when-its-work-is-done-and-its-branch-stays.md) does, so the branch and the session stay and the next message brings the folder back and runs the actions; neither touches a worktree with uncommitted changes or one whose session is open); Carrier (only the watch switch, off and explained when there is no GitHub origin); Actions (one row with how many, opening a screen of its own); and Folder (path, remote and Remove).
 A folder that is not a git repository is a project too, without Worktrees, base branch and Carrier, and says why.
 A project whose folder is gone shows a notice with Locate… and hides the disk.
-Watching writes the project's `owner/name` to `engine.json`'s `repos`, read as it is when the page opens; removing a project never touches it, and the Repos page is unchanged.
+Watching writes the project's `owner/name` to `engine.json`'s `repos`, read as it is when the page opens; removing a project never touches it, and the Repos page's picker offers only projects.
 
 Actions are commands kept with the project in Carrier and never read from the repository ([0039](../adr/projects/0039-a-projects-actions-are-kept-in-carrier-and-never-read-from-the-repository.md)).
 They run in a new worktree or after a clone, as steps of the preparation between the worktree and the agent, and again when a cleaned worktree comes back; each has a name, a command, an on switch and what happens if it fails (warn and continue by default, or stop the session).
@@ -49,8 +51,8 @@ They are the setup that [0035](../adr/projects/0035-a-worktree-folder-goes-when-
 A project's name and icon are used wherever the project shows, not only on its page: the sidebar's groups, the rows of a session, the new session's picker and the rows of an epic whose repository is the project's `origin`.
 An icon that is not set is drawn as it is today, with initials on a hashed colour; one that is set is a colour and a mark or an image, and the image is copied small into the app's folder.
 
-A project's worktrees are the sessions whose base folder is its path.
-The layout of `worktrees/` is unchanged, and adding a project whose worktree directory would be another project's is refused with the reason.
+A project's worktrees are the ones `git worktree list` reports for its folder: the sessions', the epics' and the reviewers', and any the person made.
+The layout of the chat's `worktrees/` is unchanged, and adding a project whose worktree directory would be another project's is refused with the reason.
 
 Removing a project asks whether it leaves only Carrier or its files go too.
 Deleting from disk is offered only for what Carrier made, moves the folder and its worktrees to the Trash, and stops at uncommitted changes or branches not pushed unless the person confirms after seeing them, and does not go ahead while a session of the project is working, waiting or open; the idle ones stay as history with a notice that their folder is gone ([0040](../adr/projects/0040-deleting-a-project-from-disk-is-only-for-what-carrier-made-and-goes-to-the-trash.md)).
@@ -62,13 +64,13 @@ Deleting from disk is offered only for what Carrier made, moves the folder and i
 3. A path that is a folder inside Carrier's own, a file, a folder that cannot be read or a worktree of another project is refused with the reason, from Add project, from Locate… and from a drop.
 4. In Settings, a person adds a repository from the Add project sheet by pasting an address, by searching their repositories, and sees where it will be cloned and can change that for this clone; the project appears in the list as cloning with its progress, and a failed clone shows its reason in its row.
 5. In Settings, a person creates a new project with a name and a place, and it becomes a project.
-6. A repository cloned, or a new project created, by a new session's first message becomes a project when the preparation succeeds; a folder that was already there and was fetched becomes one as added, and a folder chosen with Open a folder stays a plain workspace that offers Add as project.
+6. A repository cloned, or a new project created, by a new session's first message becomes a project when the preparation succeeds; a folder that was already there and was fetched becomes one as added, and so does a folder chosen with Open a folder, with the first message.
 7. The list shows the columns Project, Tags, Last active, Disk and Carrier, and is searched by name, filtered by tag, Watched, Local only and Hidden, grouped by tag or by Carrier, and sorted by name, last activity or disk with the pinned first.
 8. A project's page lets the person rename it, pin it, set its tags, and choose its icon's colour and mark or an image.
 9. A project's name and icon, when set, are what the sidebar's groups, the session rows, the new session's picker and the epic rows of its repository show; when not set they are drawn as they are today.
-10. A person turns off "Show when starting a session" and the project leaves the sheet New Session opens, among projects and among suggested folders, and stays in the sidebar and in the list as hidden.
+10. A person turns off "Show when starting a session" and the project leaves the sheet New Session opens and stays in the sidebar and in the list as hidden.
 11. The agent, work in and base branch a project sets fill a new session draft when the project is chosen, win over Settings > Sessions, and can be changed in the draft.
-12. The sheet New Session opens to choose where to work is the same one as Add project, lists the projects that are not hidden first with their icons, then the suggested folders and the person's repositories, and replaces the old chooser together with its list of what is in the projects folder and its Projects folder footer.
+12. The sheet New Session opens to choose where to work is the same one as Add project, lists the projects that are not hidden first with their icons, then the person's repositories that are not projects, and replaces the old chooser together with its list of what is in the projects folder and its Projects folder footer.
 13. A project's page shows what it takes on disk (a total and a bar, the main clone and each worktree with its branch, session, age, state and size), measured in the background, with the last known figure shown meanwhile, and a worktree whose session is gone shown as having no session.
 14. A person removes a worktree from a project's page and only its folder goes; it is refused with the reason while its session is open or it has uncommitted changes, and the next message of its session brings the folder back.
 15. A person cleans up the merged worktrees in one action that says how many and how much first, and it takes the folders of those whose session's pull request is merged and that nothing blocks.
@@ -109,7 +111,7 @@ The host writes an entry when a preparation that cloned or created succeeds, and
 The app watches the file, since the host can change it while Settings is open.
 
 **What the host answers.** The chat host gets requests behind one capability (`projects`) in its hello, following [`src/control/AGENTS.md`](../../src/control/AGENTS.md#adding-a-request-to-a-socket): a project's worktrees with their branch, session, state and size; removing a worktree's folder; cloning a project into a folder, with its progress; and the clones in flight.
-A worktree is listed from `git worktree list` of the project's folder, kept to those under the chat's `worktrees/`, and joined to the session whose `worktreePath` it is; one with no session is listed with none.
+A worktree is listed from `git worktree list` of the project's folder, wherever it lives, and joined to the session whose `worktreePath` it is; one with no session is listed with none, and its kind says whose it is (a session's, an epic's, a reviewer's or the person's).
 Removing one is `previewWorktree` and `clearWorktree` of [0035](../adr/projects/0035-a-worktree-folder-goes-when-its-work-is-done-and-its-branch-stays.md), the same ones `cleanWorktrees` uses, so it keeps the branch and refuses a dirty worktree or a live session.
 The app that finds a host without the capability says the host is older and to restart it, as [0018](../adr/sessions/0018-a-new-session-is-a-plan-and-the-host-prepares-it-when-the-first-message-is-sent.md) does.
 

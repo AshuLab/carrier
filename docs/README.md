@@ -118,6 +118,7 @@ Images used by the README: [assets](assets/) (`carrier-logo.png`, `app-overview.
 - [providers-in-settings](specs/providers-in-settings.md): the Providers page and `providers.json`. Implemented (v0.2.0).
 - [repos-in-settings](specs/repos-in-settings.md): the Repos page. Implemented (v0.2.0).
 - [projects](specs/projects.md): the Projects page, a project as an entry of `projects.json`, its worktrees and disk, its actions. Spec.
+- [one-clone-per-project](specs/one-clone-per-project.md): one clone per repository shared by the chat and the engine, every folder a project, one sheet to choose where to work. Spec.
 - [agents-in-settings](specs/agents-in-settings.md): the Agents page for the three roles. Implemented (v0.2.0).
 - [updates-in-settings](specs/updates-in-settings.md): the Updates page and Check for Updates. Implemented (v0.3.0).
 - [behavior-in-settings](specs/behavior-in-settings.md): the Behavior page in the Carrier group. Implemented (v0.4.0).
@@ -192,6 +193,8 @@ Images used by the README: [assets](assets/) (`carrier-logo.png`, `app-overview.
 - [0039 A project's actions are kept in Carrier and never read from the repository](adr/projects/0039-a-projects-actions-are-kept-in-carrier-and-never-read-from-the-repository.md)
 - [0040 Deleting a project from disk is only for what Carrier made, goes to the Trash and stops at unsaved work](adr/projects/0040-deleting-a-project-from-disk-is-only-for-what-carrier-made-and-goes-to-the-trash.md)
 - [0041 A project is an entry of `projects.json`, identified by its folder](adr/projects/0041-a-project-is-an-entry-of-projects-json-identified-by-its-folder.md)
+- [0061 The engine cuts each epic's worktree from the project's own clone, and the projects folder is at the top of the Carrier folder](adr/projects/0061-the-engine-cuts-each-epics-worktree-from-the-projects-own-clone-and-the-projects-folder-is-at-the-top-of-the-carrier-folder.md)
+- [0062 Every folder a person uses is a project, and a repository is one project](adr/projects/0062-every-folder-a-person-uses-is-a-project-and-a-repository-is-one-project.md)
 
 ### Dictation
 
@@ -239,6 +242,7 @@ Images used by the README: [assets](assets/) (`carrier-logo.png`, `app-overview.
 - [headless-agents](research/headless-agents.md): Claude and Codex in headless mode (2026-10-15).
 - [logging-panel](research/logging-panel.md): logging without breaking the terminal panel (2026-10-15).
 - [shared-root](research/shared-root.md): a root folder shared with Solve (2026-10-15).
+- [epic-worktree-from-the-projects-clone](research/epic-worktree-from-the-projects-clone.md): what `ship` does in an epic's worktree cut from the project's clone (2026-12-01).
 - [antigravity](research/antigravity.md): Antigravity (`agy`) as a third harness (2026-10-17).
 - [antigravity-stream](research/antigravity-stream.md): Antigravity's `stream-json` event shapes (2026-10-21).
 - [codex-exec-stream](research/codex-exec-stream.md): Codex's `exec --json` event shapes (2026-10-21).

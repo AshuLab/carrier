@@ -2,6 +2,8 @@
 
 Status: implemented (v0.1.0)
 
+> Superseded in part by [one clone per project](one-clone-per-project.md) ([0061](../adr/projects/0061-the-engine-cuts-each-epics-worktree-from-the-projects-own-clone-and-the-projects-folder-is-at-the-top-of-the-carrier-folder.md)): the projects folder is `<folder>/projects`, at the top of the Carrier folder and owned by neither process, and not `chat/projects`.
+
 ## Problem
 
 A person who opens the macOS app cannot use its sessions unless someone started the chat host by hand. The app starts the host only at the moment a new session is created, and only when three settings (`node`, `carrier`, the config path) were filled in by someone who knows what they are, so opening the app on a Mac where the host is not running shows an empty list of sessions that look lost. The author has run the host in a terminal of its own for the whole of the work on the chat, and nobody else could use the app at all.
@@ -12,7 +14,7 @@ We know it is solved when someone opens the app with Carrier installed, with no 
 
 ## Solution
 
-The chat host and its client take only the Carrier folder, `~/.carrier/` or `CARRIER_HOME`, as ADR 0016 defines it. Everything the chat owns lives in `<folder>/chat/`: `state/` (the database, the socket and the lock), `logs/`, `projects/` and `worktrees/`, and its configuration in `<folder>/chat/chat.json`. The `<root>/chat` folder, `root` as far as the chat is concerned, and `--config` on `chat-host` and on the way `carrier chat` starts the host all go away, and nothing from the old locations is read.
+The chat host and its client take only the Carrier folder, `~/.carrier/` or `CARRIER_HOME`, as ADR 0016 defines it. Everything the chat owns lives in `<folder>/chat/`: `state/` (the database, the socket and the lock), `logs/` and `worktrees/`, and its configuration in `<folder>/chat/chat.json`. The `<root>/chat` folder, `root` as far as the chat is concerned, and `--config` on `chat-host` and on the way `carrier chat` starts the host all go away, and nothing from the old locations is read.
 
 The chat's configuration is a level of its own. `chat.json` holds the agents a chat can start with (the same shape as the engine's `chat.agents` today, `claude` and `codex` by default), the projects folder (`<folder>/projects` by default, an absolute path or one starting with `~/`), the GitHub timeout in seconds (30 by default) and the log level (`info` by default). Every key is optional and the file may not exist. A file that cannot be read or does not match its schema makes the host refuse to start and say which key, and the app shows that as it shows any host that fails to start (the alert with the tail of the log), instead of running on defaults the person did not choose. The `chat` section leaves the engine's config, which rejects it as any other unknown key, and the engine keeps its own GitHub timeout and log level.
 
@@ -31,7 +33,7 @@ The documentation that describes the chat is rewritten to the new model in this 
 ## Scope
 
 1. A person with no engine configured runs `carrier chat-host`, or `carrier chat`, with nothing but the Carrier folder and the host starts.
-2. Everything the chat keeps is under `<folder>/chat/` (state, logs, projects, worktrees), and a throwaway `CARRIER_HOME` leaves the person's real folder untouched.
+2. Everything the chat keeps is under `<folder>/chat/` (state, logs, worktrees), and a throwaway `CARRIER_HOME` leaves the person's real folder untouched.
 3. The person sets the chat's agents, projects folder, GitHub timeout and log level in `chat/chat.json`, each optional and the file too.
 4. A `chat.json` that cannot be read or is wrong stops the host with a message that names the key, and the app shows it as a failed start.
 5. The engine's config rejects a `chat` section.

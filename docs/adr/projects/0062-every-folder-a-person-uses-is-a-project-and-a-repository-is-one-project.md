@@ -1,6 +1,6 @@
 # 0062 - Every folder a person uses is a project, and a repository is one project
 
-- Status: proposed; amends [0041](0041-a-project-is-an-entry-of-projects-json-identified-by-its-folder.md) (a folder chosen with Open a folder stays a plain workspace; a repository already cloned elsewhere is not looked for)
+- Status: accepted; amends [0041](0041-a-project-is-an-entry-of-projects-json-identified-by-its-folder.md) (a folder chosen with Open a folder stays a plain workspace; a repository already cloned elsewhere is not looked for)
 - Date: 2026-12-01
 
 ## Context

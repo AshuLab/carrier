@@ -36,7 +36,7 @@ brew uninstall --cask carrier   # the app first: it depends on the command
 brew uninstall carrier          # the command
 ```
 
-This leaves `~/.carrier` (or your `CARRIER_HOME`), with your config, sessions and clones. Add `--zap` to the cask (`brew uninstall --zap --cask carrier`) to remove also the app's own preferences (`~/Library/Preferences/dev.ashulab.carrier.plist`) and its cache, where the updater keeps what it downloads (`~/Library/Caches/dev.ashulab.carrier`), and nothing else.
+This leaves `~/.carrier` (or your `CARRIER_HOME`), with your config, sessions and `projects/`, the clones and new projects Carrier made, which are your own working copies. Add `--zap` to the cask (`brew uninstall --zap --cask carrier`) to remove also the app's own preferences (`~/Library/Preferences/dev.ashulab.carrier.plist`) and its cache, where the updater keeps what it downloads (`~/Library/Caches/dev.ashulab.carrier`), and nothing else.
 
 To remove the Carrier folder as well, stop Carrier first (`carrier stop` and `carrier chat --stop`), then delete it by hand:
 
@@ -44,7 +44,7 @@ To remove the Carrier folder as well, stop Carrier first (`carrier stop` and `ca
 rm -rf ~/.carrier
 ```
 
-That deletes everything in it, for good: `engine.json`; `chat.json`; `providers.json`; `engine/` (its `state/` with `carrier.db`, the control socket and the lock, its `logs/`, the managed clones in `repos/`, the reviewer's checkouts in `reviews/` and the epics' `worktrees/`); and `chat/` (its `state/` with `chat.db`, the chat socket and the lock, its `logs/`, the session `worktrees/`, the attached files waiting in `pending/` and each session's own files in `sessions/`); and `app/` (the app's terminals and dictation history in `state/`, its `logs/`, and the speech models and terminal shim in `cache/`). `projects/` goes too: it holds the repositories Carrier cloned and the projects it made, which are your own working copies, with any work in them that is not pushed. Move out of it, or commit and push, whatever you want to keep before you delete the folder, and the same for the work in the worktrees. See [Where it keeps things](#where-it-keeps-things).
+That deletes everything in it, for good: `engine.json`; `chat.json`; `providers.json`; `engine/` (its `state/` with `carrier.db`, the control socket and the lock, its `logs/`, the reviewer's checkouts in `reviews/` and the epics' `worktrees/`); and `chat/` (its `state/` with `chat.db`, the chat socket and the lock, its `logs/`, the session `worktrees/`, the attached files waiting in `pending/` and each session's own files in `sessions/`); and `app/` (the app's terminals and dictation history in `state/`, its `logs/`, and the speech models and terminal shim in `cache/`). `projects/` goes too: it holds the repositories Carrier cloned and the projects it made, which are your own working copies, with any work in them that is not pushed. Move out of it, or commit and push, whatever you want to keep before you delete the folder, and the same for the work in the worktrees. See [Where it keeps things](#where-it-keeps-things).
 
 ## Where it keeps things
 
@@ -58,5 +58,5 @@ The engine keeps its files in `~/.carrier/engine/`, in the same Carrier folder; 
 - `engine/logs/` — `orchestrator.log`, `executions/<id>/` with each agent's full output, and `start.log`. Logs and sessions of a merged or cancelled epic are deleted 30 days after the merge or the close.
   An epic still waiting in ready-for-test keeps them; SQLite and worktrees are never touched.
 - `projects/<owner>/<repo>/` and `projects/local/<name>/` at the top of the folder — the clones and new projects Carrier makes by default (`projectsFolder` in `chat.json` changes where). They are yours: the chat host clones and creates there, the engine fetches there, and neither process owns them.
-- `engine/repos/<org>/<repo>/` — managed clones; `engine/reviews/<repo>/<epic>/` — the reviewer's separate checkout.
+- `engine/reviews/<repo>/<epic>/` — the reviewer's separate checkout.
 - `engine/worktrees/epic-<n>/<repo>/` — the worktree Carrier cuts for each epic from the project's folder, removed when the epic ends; the lanes of a parallel batch go where the repo's `docs/agents/solve.md` says, and Carrier finds them with git.

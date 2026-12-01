@@ -11,11 +11,11 @@ Earlier reading of the same skill: [shared-root](shared-root.md), written agains
 
 ## Short answer
 
-1. **`ship` takes `<repo>` from the folder of the main clone, not from the directory it runs in.**
+1. **In the runs of the spike `ship` took `<repo>` from the folder of the main clone, not from the directory it runs in (observed, not guaranteed).**
    When both are named after the repository, as the engine will make them, the lane path is the same either way: `<solve root>/worktrees/<repo>/<feature>--lane-<N>/`.
    `shared-root.md` and the ADR had it the other way round; the ADR's sentence is corrected in the same change as this note.
 2. **The version of `solve` is decided per account, by Claude Code's plugin lookup for the account's `CLAUDE_CONFIG_DIR`.**
-   On this machine three of the four accounts run 0.32.0 and one runs 0.31.0.
+   Accounts of one machine can run different versions: on the day of the spike most ran 0.32.0 and one ran 0.31.0.
    0.32.0 never makes a worktree for an epic and drains in the directory it is given; 0.31.0 makes one when it is told to isolate the epic, which the engine's prompt does.
 3. **A second epic of the same repository starts and runs while the first has no lane worktrees standing, and stops as soon as the first has any.**
    Today the engine starts two epics of one repository without any check of its own, and `cleanUp` would not remove the first epic's lanes under the new layout, so they would stop every later epic of that repository.
@@ -57,10 +57,11 @@ A real agent (`claude -p --model sonnet`, 0.32.0's `WORKTREES.md` named in the p
 Run four times, it answered every time `<root>/solve/worktrees/acme-checkout/alpha--lane-1`, and said it took `acme-checkout` from the parent of `git rev-parse --git-common-dir` and not from its own directory, `acme`, "because that is a worktree folder and not the repository directory".
 For `demo` it answered `<root>/solve/worktrees/demo/alpha--lane-1`.
 
-So the answer to the spec's first question is no: `ship` does not take `<repo>` from the directory it runs in.
-It takes it from the main clone's folder, which for a clone Carrier makes (`<projects folder>/<owner>/<repo>`) is the repository's name, and for a project added from any folder is that folder's name.
+So the answer to the spec's first question, as observed, is no: the agent did not take `<repo>` from the directory it ran in.
+In these runs it took it from the main clone's folder, which for a clone Carrier makes (`<projects folder>/<owner>/<repo>`) is the repository's name, and for a project added from any folder is that folder's name.
 The engine cannot choose it, and the name of the epic's worktree directory does not change it.
-This is the reading of one model on one skill text, run four times and the same each time; it is not a script that can be tested.
+This is the reading of one model on ambiguous text, the same four times; it is observed behavior, not a guarantee, and it is not a script that can be tested.
+What would settle it is a real `ship` run that makes a lane from such a worktree, or a line in the skill naming the directory.
 
 Consequences:
 
@@ -76,18 +77,10 @@ Which `solve` that is, is decided by Claude Code's plugin lookup for that config
 `plugin list` is not the decider: it prints every entry of `installed_plugins.json`, a user-scope one and a project-scope one, without saying which one loads.
 The `init` event of `claude -p --output-format stream-json --verbose` names the one that loads, in the `plugins` of its first line, and it is the same from the engine's workspace and from `/tmp`.
 
-Run on 2026-12-01 for each account of `providers.json` that uses Claude Code:
-
-```
-CLAUDE_CONFIG_DIR=~/.claude                   solve 0.32.0  (~/.claude/plugins/cache/ashulab/solve/0.32.0)   plugin list also shows a project-scope 0.31.0
-CLAUDE_CONFIG_DIR=~/.claude-ashu-lab          solve 0.32.0  (its plugins folder is a symlink to ~/.claude/plugins; same two entries)
-CLAUDE_CONFIG_DIR=~/.claude-ashu-lab-lu       solve 0.32.0
-CLAUDE_CONFIG_DIR=~/.claude-ashu-lab-agent    solve 0.31.0
-```
-
-The author's default account, `claude-teams`, is `~/.claude-ashu-lab`, so 0.32.0; its failover goes to `claude` (0.32.0) and then to `agent` (0.31.0).
-The engine can therefore run the same epic's `ship` with 0.32.0 and, after a failover, with 0.31.0.
-These are the versions of this machine on this day; the lookup, not the number, is what the engine depends on.
+Run on 2026-12-01 for each Claude Code account of `providers.json`, the `init` event named 0.32.0 for three of the four and 0.31.0 for the fourth.
+One account's plugins folder was a symlink to another's, with a user-scope 0.32.0 entry and a project-scope 0.31.0 entry, and 0.32.0 was the one that loaded.
+The engine's failover can move an epic from an account on one version to an account on the other, so it can run the same epic's `ship` with both.
+The versions are those of one machine on one day; the lookup, not the number, is what the engine depends on.
 
 **Does that `ship` make a worktree for an epic?**
 
@@ -118,7 +111,7 @@ A worktree cut by the engine is a linked one, so it is found; nothing else needs
 
 **Does the engine run two epics of one repository at once?**
 Yes.
-`reserve` (`src/orchestration/reserve.ts`) only counts the running epics against `limits.maxConcurrentEpics` (3 by default, 2 in this machine's `engine.json`); nothing looks at the repository.
+`reserve` (`src/orchestration/reserve.ts`) only counts the running epics against `limits.maxConcurrentEpics` (3 by default); nothing looks at the repository.
 Today both would be given the engine's one clone.
 
 **What `ship` checks.**

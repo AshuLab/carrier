@@ -124,15 +124,16 @@ Creating the repository on GitHub for a new project, and watching a repository t
 The spike of #1656 ran them against the real skill and a throwaway repository; the evidence is [the findings](../research/epic-worktree-from-the-projects-clone.md).
 
 Does `ship` take `<repo>` for its lane worktrees' path from the name of the directory it runs in, as `docs/research/shared-root.md` says it does, when that directory is a worktree whose parent is named after the epic?
-No: it takes it from the folder of the main clone, the parent of git's common directory, in four runs of a real agent against 0.32.0's text, and never from the epic's folder.
-So the lanes are at `<solve root>/worktrees/<clone's folder name>/<feature>--lane-<N>`, and the name of the epic's worktree directory does not change that.
-It is a decision here: the directory stays `epic-<n>/<repo>` for readability, and the engine finds lanes by what git reports and not by a path it computes.
+Observed, not proven: the skill's text says only "the repository directory's name", and in four runs of a real agent against 0.32.0's text, where the clone's folder and the epic's worktree folder had different names, it took the folder of the main clone (the parent of git's common directory) every time and never the epic's folder.
+The lanes are then at `<solve root>/worktrees/<clone's folder name>/<feature>--lane-<N>`, but it is one model's reading of ambiguous text, so nothing here depends on it: the directory stays `epic-<n>/<repo>` for readability, and the engine finds lanes by what git reports and not by a path it computes.
+What would settle it is a real `ship` run that makes a lane from an epic's worktree whose folder name differs from its clone's, or a line in the skill that says which directory it means.
 
 Does the engine run two epics of one repository at once today, and if it does, does `ship`'s stop for another epic's lane worktrees, which any worktree of the same repository shows, make the second one stop?
 It does run them: `reserve` counts only the limit of concurrent epics, never the repository.
-`ship` 0.32.0 stops only for another epic's lane worktrees, or a worktree holding its own branch, so two epics of one repository run side by side until one makes lanes, and from then on a second one stops, as the out of scope above has it.
+`ship` 0.32.0 stops only for another epic's lane worktrees, or a worktree holding its own branch, so two epics of one repository run side by side until one makes lanes, and from then on a second one stops, which is the "Running two epics of one repository at once" line of Out of scope.
+0.31.0's first check is wider: it counts any other epic's worktree, which includes the engine's own `epic-<n>` worktree of another epic, so a stage run by 0.31.0 may stop for a second epic from the start; that was read in the skill's text and not tried.
 The lanes stay until `land` or the engine's cleanup removes them, which is why the cleanup finds them as the decision above says.
 
 Is the version of Solve that the engine runs the one whose `ship` always drains in the shared tree, 0.32.0, or an older one that made a worktree for the epic?
-Both, by account: the version is the one Claude Code loads for the `CLAUDE_CONFIG_DIR` of the account the stage runs as, which on 2026-12-01 is 0.32.0 for three accounts and 0.31.0 for one.
+Either, by account: the version is the one Claude Code loads for the `CLAUDE_CONFIG_DIR` of the account the stage runs as, so accounts of one machine can differ (on the day of the spike most ran 0.32.0 and one ran 0.31.0).
 Neither is asked to make the epic's worktree, so `prepareAuthor` makes it and the prompt stops asking for one, as the decision above has it.

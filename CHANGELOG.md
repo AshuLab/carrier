@@ -6,6 +6,16 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Added
+
+- The Terminal list in the sidebar and on the Terminal home has two sizes, Large and Small, chosen in Settings › Terminal, and each row says what the terminal is doing: Needs you (for a Claude Code waiting at a prompt, or a bell on a pane you are not looking at), the exit code of a failed command, Done when a command ends while you are elsewhere, Running with how long, the git branch with its changes and commits to push, a `:3000` pill for a port it serves and a purple host pill for a shell on another machine.
+- Terminals can be put in named, coloured groups that fold, pinned to a Pinned section, renamed in place, given an icon or an uploaded image, dragged to organise, duplicated, and kept as templates that start a group of terminals again in one step.
+- A terminal with several tabs shows each tab, and each split, as a row of its own, and hovering a row shows its full path, process, status, git state, last command, ports and host.
+
+### Fixed
+
+- The "pin prompt to bottom" option of the terminal no longer stops the shell from reporting when a command ends.
+
 ## [0.23.0] - 2026-11-30
 
 Name the skill of each stage of each role from `carrier init` and from Settings, a Roles screen that shows the skill each stage really runs, a Permissions page in Settings, and Parallel reviewers as a group of their own.

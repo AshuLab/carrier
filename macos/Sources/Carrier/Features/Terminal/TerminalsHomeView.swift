@@ -58,7 +58,7 @@ struct TerminalsHomeView: View {
                         ForEach(sections) { section in
                             if let group = section.group {
                                 TerminalGroupHeader(
-                                    group: group, count: section.count, expanded: queried || group.collapsed == false, canFold: queried == false,
+                                    group: group, count: section.count, pills: store.status.pills(of: section.terminals), expanded: queried || group.collapsed == false, canFold: queried == false,
                                     editing: renaming == group.id,
                                     toggle: { store.setGroupCollapsed(group.id, group.collapsed == false) },
                                     beginRename: { renaming = group.id },
@@ -103,11 +103,12 @@ struct TerminalsHomeView: View {
             summary: summary,
             size: size,
             git: store.git,
+            status: store.status,
             expanded: open,
             toggle: { if open { expanded.remove(summary.id) } else { expanded.insert(summary.id) } },
             highlighted: highlighted == summary.id && listFocused,
             open: { select(summary.id) },
-            menu: terminalMenu(terminal: summary.id, layout: store.sidebar),
+            menu: terminalMenu(terminal: summary.id, layout: store.sidebar, marksUnread: store.status.canMarkUnread(summary.id)),
             perform: { actions.perform($0, on: summary) },
             close: { closeTerminal(summary.id) }
         )
@@ -163,6 +164,7 @@ private struct TerminalHomeRow: View {
     let summary: StandaloneTerminalSummary
     let size: TerminalListSize
     let git: TerminalGitModel
+    let status: TerminalStatusModel
     let expanded: Bool
     let toggle: () -> Void
     let highlighted: Bool
@@ -174,7 +176,7 @@ private struct TerminalHomeRow: View {
 
     var body: some View {
         let active = hovered || highlighted
-        TerminalRowFace(summary: summary, size: size, git: git, expanded: expanded, toggle: toggle, highlighted: highlighted,
+        TerminalRowFace(summary: summary, size: size, git: git, status: status, expanded: expanded, toggle: toggle, highlighted: highlighted,
                          showsCounts: true, closeName: Copy.terminalCloseNamed(title: summary.title()), close: close)
             .background(RoundedRectangle(cornerRadius: Tokens.Radius.card).fill(active ? Color.primary.opacity(0.07) : .clear))
             .contentShape(Rectangle())

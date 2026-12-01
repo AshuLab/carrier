@@ -143,7 +143,7 @@ public func terminalAfterClosing(_ closed: UUID, in order: [UUID], remaining: Se
 // MARK: menus
 
 public enum TerminalMenuAction: Equatable, Sendable {
-    case open, newTab, close
+    case open, newTab, close, markUnread
     case moveToGroup(UUID), moveToNewGroup, removeFromGroup
     case renameGroup, toggleFold, ungroup, closeGroup
 }
@@ -165,23 +165,25 @@ public struct TerminalMenuItem: Equatable, Sendable {
 }
 
 /// The context menu of a terminal as sections the view separates with a divider: Open and New Tab; Move to Group (the other groups, then New Group…)
-/// and, in a group, Remove from Group; Close.
+/// and, in a group, Remove from Group; Mark as Unread (`marksUnread`: every terminal but the open one); Close.
 public func terminalMenu(
-    terminal: UUID, layout: TerminalSidebarLayout, bundle: Bundle? = nil, locale: Locale = .current
+    terminal: UUID, layout: TerminalSidebarLayout, marksUnread: Bool = false, bundle: Bundle? = nil, locale: Locale = .current
 ) -> [[TerminalMenuItem]] {
     let current = layout.groupId(of: terminal)
     let move = layout.groups.filter { $0.id != current }.map { TerminalMenuItem($0.name, .stack, .moveToGroup($0.id)) }
         + [TerminalMenuItem(Copy.terminalGroupNewMenu(bundle: bundle, locale: locale), .folderPlus, .moveToNewGroup)]
     var organise = [TerminalMenuItem(Copy.terminalMoveToGroup(bundle: bundle, locale: locale), .stack, nil, children: move)]
     if current != nil { organise.append(TerminalMenuItem(Copy.terminalRemoveFromGroup(bundle: bundle, locale: locale), .undo, .removeFromGroup)) }
-    return [
+    var sections = [
         [
             TerminalMenuItem(Copy.terminalOpen(bundle: bundle, locale: locale), .terminal, .open),
             TerminalMenuItem(Copy.terminalNewTab(bundle: bundle, locale: locale), .copyPlus, .newTab),
         ],
         organise,
-        [TerminalMenuItem(Copy.terminalClose(bundle: bundle, locale: locale), .close, .close, destructive: true)],
     ]
+    if marksUnread { sections.append([TerminalMenuItem(Copy.terminalMenuMarkUnread(bundle: bundle, locale: locale), .circleFilled, .markUnread)]) }
+    sections.append([TerminalMenuItem(Copy.terminalClose(bundle: bundle, locale: locale), .close, .close, destructive: true)])
+    return sections
 }
 
 /// The context menu of a group's header: Rename and Collapse or Expand; Ungroup (off while the group is empty, with the reason); and Close Group

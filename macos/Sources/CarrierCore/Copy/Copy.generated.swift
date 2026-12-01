@@ -6815,6 +6815,54 @@ public enum Copy {
         String(localized: "terminalGitAhead \(count)", bundle: bundle ?? carrierResources, locale: locale)
     }
 
+    public static func terminalStatusFailed(code: String, time: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "terminalStatusFailed \(code) \(time)", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func terminalStatusFailedSpoken(code: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "terminalStatusFailedSpoken \(code)", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func terminalStatusDone(time: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "terminalStatusDone \(time)", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func terminalStatusRunning(time: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "terminalStatusRunning \(time)", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func terminalStatusRunningWord(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "terminalStatusRunningWord", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func terminalStatusLast(command: String, time: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "terminalStatusLast \(command) \(time)", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func terminalStatusLastUnnamed(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "terminalStatusLastUnnamed", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func terminalStatusLastSpoken(command: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "terminalStatusLastSpoken \(command)", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func terminalMenuMarkUnread(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "terminalMenuMarkUnread", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func terminalGroupPillNeedsYou(count: Int, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "terminalGroupPillNeedsYou \(count)", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func terminalGroupPillFailed(count: Int, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "terminalGroupPillFailed \(count)", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func terminalGroupPillDone(count: Int, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "terminalGroupPillDone \(count)", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
     public static func terminalAddTab(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "terminalAddTab", bundle: bundle ?? carrierResources, locale: locale)
     }

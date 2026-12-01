@@ -1123,6 +1123,59 @@ extension CarrierTerminalStoreTests {
         #expect(store.displayedTerminals().first?.id == second)
     }
 
+    @Test func aCommandGhosttyReportsFinishedIsReadPerPaneAndMarksTheTerminalNobodyIsLookingAtUnread() async throws {
+        let (prefs, cleanup) = makeIsolatedPreferences()
+        defer { cleanup() }
+        let store = makeStore(prefs)
+        defer { store.teardownAll() }
+
+        let open = store.createStandaloneTerminal(workingDirectory: "/tmp")
+        let other = store.createStandaloneTerminal(workingDirectory: "/tmp")
+        let openPane = try #require(store.standaloneTerminal(id: open)?.activeTab.activePaneId)
+        let otherPane = try #require(store.standaloneTerminal(id: other)?.activeTab.activePaneId)
+        store.status.view(open)
+
+        // what the surface does when the shell's integration marks the end of a command: its title is the command, then the end mark
+        let openState = try #require(store.state(for: openPane))
+        let otherState = try #require(store.state(for: otherPane))
+        for state in [openState, otherState] { state.terminalDidChangeTitle("swift build") }
+        #expect(await waitUntil { openState.title == "swift build" && otherState.title == "swift build" })
+        openState.terminalDidFinishCommand(exitCode: 0, durationNanos: 3_000_000_000)
+        otherState.terminalDidFinishCommand(exitCode: 2, durationNanos: 9_000_000_000)
+        #expect(await waitUntil { store.status.lastCommands.count == 2 })
+
+        let opened = try #require(store.status.lastCommands[openPane])
+        #expect(opened.exitCode == 0 && opened.durationNanos == 3_000_000_000 && opened.command == "swift build")
+        let elsewhere = try #require(store.status.lastCommands[otherPane])
+        #expect(elsewhere.exitCode == 2 && elsewhere.durationNanos == 9_000_000_000 && elsewhere.failed)
+        // the open terminal is seen as it moves; the other is unread until it is opened, and a terminal says it in its row's words
+        #expect(store.status.isUnread(open) == false && store.status.isUnread(other))
+        let summary = try #require(store.standaloneTerminal(id: other))
+        #expect(store.status.status(of: summary, now: Date(), time: TimeFormat(style: .relative, locale: english.locale), bundle: english.bundle)?.text == "✗ exit 2 · now")
+        store.status.view(other)
+        #expect(store.status.isUnread(other) == false)
+    }
+
+    @Test func aPaneWithACommandOfItsOwnOrOutsideTheTerminalListSaysNothingAboutAFinishedCommand() async throws {
+        let (prefs, cleanup) = makeIsolatedPreferences()
+        defer { cleanup() }
+        let store = makeStore(prefs)
+        defer { store.teardownAll() }
+
+        // a command pane has no shell integration, so Ghostty says nothing; were it to, the row still does not pretend
+        let terminal = TerminalOwner.terminal(UUID())
+        let commandTab = store.openTab(for: terminal, workingDirectory: "/tmp", command: "claude")
+        let session = store.openTab(for: .session("s-status"), workingDirectory: "/tmp")
+        let commandState = try #require(store.state(for: commandTab.activePaneId))
+        let sessionState = try #require(store.state(for: session.activePaneId))
+        commandState.terminalDidFinishCommand(exitCode: 1, durationNanos: 1)
+        sessionState.terminalDidFinishCommand(exitCode: 1, durationNanos: 1)
+        #expect(await waitUntil { commandState.lastCommandDurationNanos != nil && sessionState.lastCommandDurationNanos != nil })
+        #expect(store.status.lastCommands.isEmpty)
+        guard case .terminal(let id) = terminal else { return }
+        #expect(store.status.isUnread(id) == false)
+    }
+
     @Test func aSearchListsEachTerminalOnceAndOnlyTheGroupsThatHaveAMatch() {
         let (prefs, cleanup) = makeIsolatedPreferences()
         defer { cleanup() }

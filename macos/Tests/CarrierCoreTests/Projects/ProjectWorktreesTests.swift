@@ -20,7 +20,7 @@ private func ms(daysAgo days: Double) -> Double { (now.timeIntervalSince1970 - d
     ])
     let rows = worktreeRows(reply, now: now, format: format, bundle: english.bundle, locale: english.locale)
     #expect(rows.map(\.id) == ["/p/app", "/w/a", "/w/b", "/w/c", "/w/d", "/w/e", "/w/f"])
-    #expect(rows[0] == WorktreeRow(id: "/p/app", branch: "main", session: nil, age: nil, activity: nil, activityKind: nil, integration: nil, integrationKind: nil, pullRequest: nil))
+    #expect(rows[0] == WorktreeRow(id: "/p/app", branch: "main", kind: nil, session: nil, age: nil, activity: nil, activityKind: nil, integration: nil, integrationKind: nil, pullRequest: nil))
     // the activity says only when there is one, and the integration is always there
     #expect(rows.dropFirst().map(\.activity) == ["Session open", nil, "Uncommitted changes", nil, nil, nil])
     #expect(rows.dropFirst().compactMap(\.activityKind) == [.sessionOpen, .uncommitted])
@@ -41,7 +41,7 @@ private func ms(daysAgo days: Double) -> Double { (now.timeIntervalSince1970 - d
     let rows = worktreeRows(reply, now: now, format: format, bundle: english.bundle, locale: english.locale)
     #expect(rows[0].branch == "Detached HEAD")
     #expect(rows[1].detail(bundle: english.bundle, locale: english.locale) == "No session · 40d")
-    #expect(rows[1] == WorktreeRow(id: "/w/orphan", branch: "Detached HEAD", session: "No session", age: "40d", activity: nil, activityKind: nil, integration: "In main", integrationKind: .inMain, pullRequest: nil))
+    #expect(rows[1] == WorktreeRow(id: "/w/orphan", branch: "Detached HEAD", kind: .session, session: "No session", age: "40d", activity: nil, activityKind: nil, integration: "In main", integrationKind: .inMain, pullRequest: nil))
 }
 
 @Test func aProjectWithNoWorktreesHasOnlyItsMainClone() {
@@ -58,6 +58,38 @@ private func ms(daysAgo days: Double) -> Double { (now.timeIntervalSince1970 - d
     #expect(rows.map(\.hasRemove) == [false, true, true, true])
     // an open session turns it off with the reason; uncommitted changes are the host's refusal, said when it is pressed
     #expect(rows.map { $0.removeBlockedBy(bundle: english.bundle, locale: english.locale) } == [nil, "Its session is open", nil, nil])
+}
+
+@Test func anEpicsAReviewersAndThePersonsOwnWorktreeAreRowsWithTheirKindTheEnginesSayItRemovesThemAndNoneHasRemove() {
+    let reply = ProjectWorktrees(main: .init(path: "/p/app", branch: "main"), worktrees: [
+        .init(path: "/w/a", kind: .session, branch: "carrier/a", session: .init(id: "1", title: "Add retry"), lastActiveAt: ms(daysAgo: 3), integration: .pushed),
+        .init(path: "/e/epic-7/app", kind: .epic, branch: nil, session: nil, lastActiveAt: ms(daysAgo: 1), integration: .inMain),
+        .init(path: "/e/reviews/app/7", kind: .reviewer, branch: nil, session: nil, lastActiveAt: ms(daysAgo: 2), activity: .uncommitted, integration: .inMain),
+        .init(path: "/me/app-fix", kind: .own, branch: "fix", session: nil, lastActiveAt: ms(daysAgo: 12), integration: .notPushed),
+    ])
+    let rows = worktreeRows(reply, sizes: ["/e/epic-7/app": 2048, "/me/app-fix": 4096], now: now, format: format, bundle: english.bundle, locale: english.locale)
+    #expect(rows.map(\.kind) == [nil, .session, .epic, .reviewer, .own])
+    // each row's size is the figure the page already has by folder, a dash when it has none
+    #expect(rows.map(\.size) == ["—", "—", formatDiskSize(2048), "—", formatDiskSize(4096)])
+    // the engine's rows say it removes them when the epic ends; the person's own says only whose it is
+    #expect(rows.map { $0.detail(bundle: english.bundle, locale: english.locale) } == [
+        "Main clone", "Add retry · 3d",
+        "Epic worktree · 1d\nThe engine removes it when the epic ends", "Review worktree · 2d\nThe engine removes it when the epic ends", "Your worktree · 12d",
+    ])
+    #expect(rows.map(\.isEngines) == [false, false, true, true, false])
+    // only a session's worktree has Remove; none of the others has a session to name
+    #expect(rows.map(\.hasRemove) == [false, true, false, false, false])
+    #expect(rows.map(\.session) == [nil, "Add retry", nil, nil, nil])
+    // an epic's worktree reads as In main and still is not what Clean up would ask about
+    #expect(rows[2].integrationKind == .inMain && reply.worktrees.hasFinished == false)
+}
+
+@Test func aReplyFromAHostThatDoesNotSayTheKindIsASessionsWorktree() throws {
+    let json = #"{"path":"/w/a","branch":"carrier/a","session":{"id":"1"},"lastActiveAt":1000,"activity":null,"integration":"pushed","pullRequest":null}"#
+    let worktree = try JSONDecoder().decode(ProjectWorktree.self, from: Data(json.utf8))
+    #expect(worktree.kind == .session && worktree.session == .init(id: "1") && worktree.integration == .pushed)
+    let epic = try JSONDecoder().decode(ProjectWorktree.self, from: Data(json.replacingOccurrences(of: "{\"path\"", with: "{\"kind\":\"epic\",\"path\"").utf8))
+    #expect(epic.kind == .epic)
 }
 
 @Test func cleanUpSaysHowManyWorktreesAndHowMuchBeforeAndWhatWentAndWasSkippedAfter() {

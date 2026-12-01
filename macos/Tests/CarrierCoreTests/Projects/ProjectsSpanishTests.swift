@@ -127,6 +127,19 @@ private func temporaryFolder() throws -> String {
     #expect(worktreeOpenWords(bundle: b, locale: l) == "Su sesión está abierta")
 }
 
+@Test func theKindsOfWorktreeAndTheEnginesRemovalAreSaidInSpanish() {
+    let reply = ProjectWorktrees(main: .init(path: "/p/app", branch: "main"), worktrees: [
+        .init(path: "/e/epic-7/app", kind: .epic, branch: nil, session: nil, lastActiveAt: ms(daysAgo: 1), integration: .inMain),
+        .init(path: "/e/reviews/app/7", kind: .reviewer, branch: nil, session: nil, lastActiveAt: ms(daysAgo: 1), integration: .inMain),
+        .init(path: "/me/app-fix", kind: .own, branch: "fix", session: nil, lastActiveAt: ms(daysAgo: 1), integration: .pushed),
+    ])
+    let rows = worktreeRows(reply, now: now, format: utc, bundle: b, locale: l)
+    let age = rows[1].age ?? ""
+    #expect(rows[1].detail(bundle: b, locale: l) == "Worktree de un epic · \(age)\nEl motor lo elimina cuando termina el epic")
+    #expect(rows[2].detail(bundle: b, locale: l) == "Worktree de revisión · \(age)\nEl motor lo elimina cuando termina el epic")
+    #expect(rows[3].detail(bundle: b, locale: l) == "Tu worktree · \(age)")
+}
+
 @Test func theCleanUpAndTheDiskAreSaidInSpanish() {
     let one = ProjectCleanup(removed: [.init(path: "/w/a", bytes: 1_000_000_000)], skipped: [])
     #expect(cleanUpWords(one, bundle: b, locale: l) == "1 worktree, \(size(1_000_000_000))")

@@ -119,8 +119,8 @@ private struct WatchingRowView: View {
     }
 }
 
-/// Watch a project: the Projects Carrier can watch, searched by name or repository; a click watches it. A project it cannot watch is there, off, with the
-/// reason. Add project… goes to the Projects page, where a folder is added or a repository cloned.
+/// Watch a project: the Projects that have a GitHub origin and are not watched yet, searched by name or repository; a click watches it. A project it cannot watch
+/// is there, off, with the reason. Add project… opens the sheet that chooses where to work, where a folder is added or a repository cloned.
 struct WatchPicker: View {
     let choices: [WatchChoice]
     let carrierFolder: String

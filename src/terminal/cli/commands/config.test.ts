@@ -173,6 +173,15 @@ test('with the engine answering, a role request is forwarded and nothing is writ
   expect(() => readFileSync(engineFile())).toThrow();
 });
 
+test('setWatchedRepos for a repository that is not a project is refused with the reason that says to add it as a project, exit 1, and nothing is written', async () => {
+  const text = JSON.stringify(validEngineFile);
+  writeFileSync(engineFile(), text);
+  addProjects(folder, validEngineRepos); // new/one is not a project
+  expect(await run(engineRequest('setWatchedRepos', { repos: ['acme/web', 'new/one'] }))).toBe(1);
+  expect(printed()).toEqual({ ok: false, error: 'repos.1.name: new/one is not a project: add it as a project, then turn on its Carrier switch', code: 'config.problem', params: { path: 'repos[1]', problem: 'notAProject' } });
+  expect(readFileSync(engineFile(), 'utf8')).toBe(text);
+});
+
 test('a refused engine.json change prints the refusal with its code and params, leaves the file as it was and exits 1', async () => {
   const text = JSON.stringify(validEngineFile);
   writeFileSync(engineFile(), text);

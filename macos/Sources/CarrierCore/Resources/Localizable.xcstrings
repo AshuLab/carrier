@@ -44213,6 +44213,74 @@
         }
       }
     },
+    "projectsWorktreeEngineRemoves": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The engine removes it when the epic ends"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El motor lo elimina cuando termina el epic"
+          }
+        }
+      }
+    },
+    "projectsWorktreeKindEpic": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Epic worktree"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Worktree de un epic"
+          }
+        }
+      }
+    },
+    "projectsWorktreeKindOwn": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your worktree"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tu worktree"
+          }
+        }
+      }
+    },
+    "projectsWorktreeKindReviewer": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Review worktree"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Worktree de revisión"
+          }
+        }
+      }
+    },
     "projectsWorktreeMainClone": {
       "extractionState": "manual",
       "localizations": {
@@ -44440,13 +44508,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "The worktrees Carrier made for sessions of this project, and what each folder takes on disk."
+            "value": "Every worktree of this project's repository (the sessions', the epics' and the ones you made) and what each folder takes on disk."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Los worktrees que Carrier creó para sesiones de este proyecto, y lo que ocupa cada carpeta en el disco."
+            "value": "Todos los worktrees del repositorio de este proyecto (los de las sesiones, los de los epics y los que hiciste tú) y lo que ocupa cada carpeta en el disco."
           }
         }
       }
@@ -74933,23 +75001,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Ningún proyecto coincide."
-          }
-        }
-      }
-    },
-    "watchingNoOrigin": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "No GitHub origin: Carrier watches GitHub repositories"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Sin origin de GitHub: Carrier vigila repositorios de GitHub"
           }
         }
       }

@@ -1,3 +1,4 @@
+import { execFileSync } from 'node:child_process';
 import { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -65,6 +66,14 @@ describe('setWatchedRepos', () => {
     rmSync(projectsPathOf(folder));
     expect(refusal(() => setWatchedRepos(['acme/web'], file, folder)).params).toEqual({ path: 'repos[0]', problem: 'notAProject' });
     expect(existsSync(projectsPathOf(folder))).toBe(false);
+  });
+
+  test('a project is matched by the origin of its folder in any form of the address and any case, and a project with another origin is not the repository', () => {
+    addProjects(folder, [...validEngineRepos, 'mixed/case', 'someone-else/lib']);
+    execFileSync('git', ['-C', join(folder, 'projects', 'mixed/case'), 'config', 'remote.origin.url', 'ssh://git@github.com/Mixed/Case/']);
+    execFileSync('git', ['-C', join(folder, 'projects', 'someone-else/lib'), 'config', 'remote.origin.url', 'git@github.com:someone-else/lib.git']);
+    setWatchedRepos(['acme/web', 'mixed/case'], file, folder);
+    expect(refusal(() => setWatchedRepos(['acme/web', 'mixed/case', 'acme/lib'], file, folder)).params).toEqual({ path: 'repos[2]', problem: 'notAProject' });
   });
 
   test.each([

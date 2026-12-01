@@ -21,12 +21,13 @@ public struct WatchChoice: Equatable, Identifiable {
     public var canWatch: Bool { reason == nil }
 }
 
-/// The projects to offer, those Carrier can watch first and then by name. A project already watched is not offered; one with no GitHub origin, or whose
-/// repository the engine would refuse next to the ones watched (the same folder name), is offered off with the reason. A clone that is running is not a project yet.
+/// The projects to offer, those Carrier can watch first and then by name: the ones that have a GitHub origin and are not watched yet, hidden or not (hiding a
+/// project hides it from New session only). A folder with no GitHub origin is not offered, and neither is a clone that is running, which is not a project yet.
+/// One whose repository the engine would refuse next to the ones watched (the same folder name) is offered off with the reason.
 public func watchChoices(projects: [ProjectRow], watched: [String], bundle: Bundle? = nil, locale: Locale = .current) -> [WatchChoice] {
     let choices: [WatchChoice] = projects.compactMap { project in
         guard project.clone == nil else { return nil }
-        guard let repo = project.repo else { return WatchChoice(project: project, reason: Copy.watchingNoOrigin(bundle: bundle, locale: locale)) }
+        guard let repo = project.repo else { return nil }
         if isWatched(repo, in: watched) { return nil }
         return WatchChoice(project: project, reason: repoProblem(repo, joining: watched, bundle: bundle, locale: locale))
     }

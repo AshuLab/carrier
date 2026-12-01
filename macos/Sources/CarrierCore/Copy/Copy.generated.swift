@@ -5143,6 +5143,22 @@ public enum Copy {
         String(localized: "projectsWorktreeOpen", bundle: bundle ?? carrierResources, locale: locale)
     }
 
+    public static func projectsWorktreeKindEpic(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "projectsWorktreeKindEpic", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func projectsWorktreeKindReviewer(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "projectsWorktreeKindReviewer", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func projectsWorktreeKindOwn(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "projectsWorktreeKindOwn", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func projectsWorktreeEngineRemoves(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "projectsWorktreeEngineRemoves", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
     public static func projectsCleanUpWords(count: Int, size: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "projectsCleanUpWords \(count) \(size)", bundle: bundle ?? carrierResources, locale: locale)
     }
@@ -10233,10 +10249,6 @@ public enum Copy {
 
     public static func watchingCheckSolve(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "watchingCheckSolve", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
-    public static func watchingNoOrigin(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "watchingNoOrigin", bundle: bundle ?? carrierResources, locale: locale)
     }
 
     public static func watchingRefusalTitle(bundle: Bundle? = nil, locale: Locale = .current) -> String {

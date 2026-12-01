@@ -38,7 +38,7 @@ Nothing is restarted.
 
 ## A new project
 
-The form for a new project, Add as project and a project's defaults are in [projects](projects.md#a-new-project).
+The form for a new project, a folder chosen for a session and a project's defaults are in [projects](projects.md#a-new-project).
 
 ## When a tool is missing or signed out
 

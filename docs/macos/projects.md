@@ -20,7 +20,7 @@ Typing filters the suggested folders, and a path starting with `~` or `/` offers
 A folder inside Carrier's own folders (`engine`, `chat/state`, `chat/logs`, `chat/worktrees`, `chat/pending`, `chat/sessions`, with symlinks resolved), a file, a folder that cannot be read, or a worktree linked to another project is refused with the reason in orange (`projectFolderRefusal` in `CarrierCore/Projects/WorkspaceSources.swift`, `ProblemLine`), and writes nothing.
 A folder whose worktree directory (`<owner>/<repo>`, or `local/<folder name>` without a GitHub origin, compared without regard to case) is the one of another project is refused the same way, with the other project named, whether it comes from the sheet, a drop or Locate… (`worktreeClashRefusal` in `CarrierCore/Projects/WorkspaceSources.swift`, `ProjectsModel.addRefusal`).
 The host's `checkWorktreeClash` in `src/chat/names.ts` is the same rule for what it registers (a clone started from Settings that would clash is not registered and fails with the same words, the clone left as it is), and both tests read `macos/Tests/Fixtures/worktree-clash.json`.
-A folder that already is a project, written any way (`~`, a trailing slash, a symlink), writes nothing and opens that project's page.
+A folder that already is a project, written any way (`~`, a trailing slash, a symlink), or that is another clone of a repository that is a project (`ProjectsModel.projectOfClone`, by `sameRepository` of their origins), writes nothing and opens that project's page.
 The same field takes a GitHub address or `owner/name` (`repoReference`) and searches the person's repositories (the host's `githubRepos`, five pages of thirty at most, with each one's description and last push and a Private chip): a pasted repository is the result "Clone owner/name" with "Clones into <projects folder>/<owner>/<name>" and Choose…, which changes the parent folder for that clone only and leaves `projectsFolder` as it is; a repository that already is a project (its `origin`) shows "Already a project · <folder>" with Open (Use in New session) instead of Clone, whichever form of its address is pasted (`https` or `ssh`, with or without `.git`, in any case): the sheet matches by `sameRepository` in `CarrierCore/Projects/WorkspaceSources.swift`, and the host's `sameRepository` in `src/chat/folder.ts` runs the same table, `macos/Tests/Fixtures/same-repository.json`.
 The host's `cloneProject` for a repository that is a project (only `origin` of each project's folder is looked at) answers `state: alreadyProject` with that project's folder, and makes nothing and writes nothing.
 A pasted repository that is not among the person's own is looked up with `repoBranches` once typing pauses, and one the login cannot see shows "Your GitHub login can't see this repository. Check the name, or sign in with another account." in orange with Clone off (`repoNotVisibleLine`, told from a failure of `gh` by the host's words, `isRepoNotVisible`); a missing or signed-out `gh` shows the host's own wording for it.
@@ -102,12 +102,14 @@ New project… in the sheet's footer swaps the sheet for the form of Settings (`
 The app no longer calls `createProject`.
 It has no watch box, and having no commits (`WorkspaceInfo.offersWorktree` needs a branch) the sentence reads "in the folder (new project, no commits yet: no worktree)".
 
-## Add as project
+## A folder chosen for a session
 
-A folder chosen with Open a folder (or dropped, or a recent one) stays a plain workspace.
-Under the sentence the draft then shows a small Secondary button, Add as project (`NewSessionModel.offersAddAsProject`, drawn in `NewSessionView`), that writes an entry of origin `added` with the same writer the Projects page uses (`ProjectsModel.add`, which refuses a folder that cannot be a project and says why next to the button, `addProjectProblem`).
-The button is gone once the folder is a project, and a repository, a new project and a folder the host could not read never show it.
-A repository the host clones, a repository only fetched and a new project are registered by the host when the preparation succeeds, with no button ([the chat host](../../src/chat/AGENTS.md)).
+Every folder a session works in is a project, a repository or not, so there is no plain workspace and no Add as project button ([ADR 0062](../adr/projects/0062-every-folder-a-person-uses-is-a-project-and-a-repository-is-one-project.md)).
+A folder chosen with Open a folder (or dropped, or typed) only fills the plan (`NewSessionModel.choose(folder:)`); the host registers it, with origin `added`, when the preparation succeeds, and writes nothing when it fails or is cancelled ([the chat host](../../src/chat/AGENTS.md)).
+A folder that is a clone of a repository that is a project already chooses that project instead and nothing is registered (`ProjectsModel.projectOfClone`; in Settings `add` answers the existing project the same way).
+A folder whose worktree directory is another project's is refused with the reason, in the draft (`workspaceProblem`, with nothing chosen) as in Settings.
+A folder that is not a git repository is a project like any other, and its page says why it has no worktrees, base branch, remote or Carrier switch (`ProjectPage`); the repository check is read each time the list is, so a folder that becomes a repository shows the repository's page the next time it opens.
+A repository the host clones, a repository only fetched and a new project are registered by the host in the same way, when the preparation succeeds.
 
 ## A project's defaults
 

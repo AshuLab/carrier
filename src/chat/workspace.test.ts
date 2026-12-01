@@ -5,6 +5,7 @@ import { join } from 'node:path';
 import { afterEach, describe, expect, test } from 'vitest';
 import { FakeGit } from './fake.ts';
 import { realGit } from './git.ts';
+import { listWorktrees } from './worktree.ts';
 import { countPorcelain, FETCH_FRESH_MS, fetchFolder, inspectFolder, parseBranches, parseDefaultBranch, parseOrigin, projectOfRepository, resolveOrigin } from './workspace.ts';
 
 describe('parseOrigin', () => {
@@ -217,5 +218,21 @@ describe('projectOfRepository', () => {
     const projects = [{ path: join(tmpdir(), 'po-missing') }, { path: clone }];
     for (const repo of ['AshuLab/carrier', 'ashulab/CARRIER']) expect(await projectOfRepository(realGit, repo, projects)).toBe(clone);
     expect(await projectOfRepository(realGit, 'diego/carrier', projects)).toBeUndefined();
+  });
+
+  test('a folder that was not a repository and becomes one is read as a repository the next time, and is matched by its origin like any other', async () => {
+    const folder = realpathSync(mkdtempSync(join(tmpdir(), 'po-')));
+    made.push(folder);
+    const projects = [{ path: folder }];
+    expect(await inspectFolder(realGit, folder)).toMatchObject({ git: false, repo: null });
+    await expect(listWorktrees(realGit, folder)).rejects.toThrow('could not list the worktrees');
+    expect(await projectOfRepository(realGit, 'AshuLab/carrier', projects)).toBeUndefined();
+    execFileSync('git', ['init', '-q', '-b', 'main'], { cwd: folder });
+    expect(await inspectFolder(realGit, folder)).toMatchObject({ git: true, repo: null });
+    expect(await listWorktrees(realGit, folder)).toMatchObject([{ path: folder }]);
+    expect(await projectOfRepository(realGit, 'AshuLab/carrier', projects)).toBeUndefined(); // no origin yet
+    execFileSync('git', ['remote', 'add', 'origin', 'git@github.com:ashulab/Carrier.git'], { cwd: folder });
+    expect(await inspectFolder(realGit, folder)).toMatchObject({ git: true, repo: { owner: 'ashulab', name: 'Carrier' } });
+    expect(await projectOfRepository(realGit, 'https://github.com/AshuLab/carrier', projects)).toBe(folder);
   });
 });

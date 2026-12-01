@@ -813,29 +813,7 @@ private final class FakeConfig {
     #expect(host.plans == [SessionPlan(agent: "claude", workspace: .newProject("my-idea"), text: "hello")])
 }
 
-@MainActor @Test func aFolderThatIsNotAProjectOffersAddAsProjectWhichWritesAnAddedEntryAndThenGoes() async throws {
-    let carrier = NSTemporaryDirectory() + "carrier-" + UUID().uuidString
-    let folder = NSTemporaryDirectory() + "plain-" + UUID().uuidString
-    try FileManager.default.createDirectory(atPath: folder, withIntermediateDirectories: true)
-    defer {
-        try? FileManager.default.removeItem(atPath: carrier)
-        try? FileManager.default.removeItem(atPath: folder)
-    }
-    let file = ProjectsFile(folder: carrier)
-    let model = NewSessionModel(host: FakeChat(), ensureHost: { true }, log: { _ in }, sleep: { _ in }, projects: ProjectsModel(host: CloneHost(writing: carrier), file: file, bundle: english.bundle, locale: english.locale) { _ in nil }, bundle: english.bundle, locale: english.locale)
-    #expect(model.offersAddAsProject == false) // nothing chosen
-    await model.choose(folder: folder)
-    #expect(model.offersAddAsProject)
-    await model.addAsProject()
-    #expect(model.offersAddAsProject == false && model.addProjectProblem == nil)
-    let entries = try file.read()
-    #expect(entries.map(\.path) == [folder] && entries[0].origin == "added")
-    // a project chosen again, or one that was added elsewhere, offers nothing
-    await model.choose(folder: folder)
-    #expect(model.offersAddAsProject == false)
-}
-
-@MainActor @Test func aRepositoryOrANewProjectOffersNoAddAsProjectAndAFileThatCannotBeWrittenSaysWhy() async throws {
+@MainActor @Test func aFolderThatIsNotAProjectOnlyFillsThePlanAndWritesNothingUntilTheFirstMessage() async throws {
     let carrier = NSTemporaryDirectory() + "carrier-" + UUID().uuidString
     let folder = NSTemporaryDirectory() + "plain-" + UUID().uuidString
     try FileManager.default.createDirectory(atPath: carrier, withIntermediateDirectories: true)
@@ -845,17 +823,52 @@ private final class FakeConfig {
         try? FileManager.default.removeItem(atPath: folder)
     }
     let file = ProjectsFile(folder: carrier)
-    let model = NewSessionModel(host: FakeChat(), ensureHost: { true }, log: { _ in }, sleep: { _ in }, projectsFolder: { "/nowhere" }, projects: ProjectsModel(host: CloneHost(writing: carrier), file: file, bundle: english.bundle, locale: english.locale) { _ in nil }, bundle: english.bundle, locale: english.locale)
-    model.choose(newProject: "my-idea")
-    #expect(model.offersAddAsProject == false) // the host registers a new project itself
-    await model.choose(repo: "acme/web")
-    #expect(model.offersAddAsProject == false)
-    try Data("{ nope".utf8).write(to: file.url)
+    let host = FakeChat()
+    let model = NewSessionModel(host: host, ensureHost: { true }, log: { _ in }, sleep: { _ in }, projects: ProjectsModel(host: CloneHost(writing: carrier), file: file, bundle: english.bundle, locale: english.locale) { _ in nil }, bundle: english.bundle, locale: english.locale)
     await model.choose(folder: folder)
-    #expect(model.offersAddAsProject)
-    await model.addAsProject()
-    #expect(model.addProjectProblem != nil && model.offersAddAsProject)
-    #expect(try String(contentsOf: file.url, encoding: .utf8) == "{ nope")
+    // the folder is the plan's: no entry yet (the host writes it when the first message is prepared), and nothing to press to add it
+    #expect(model.folder == folder && model.workspaceProblem == nil)
+    #expect(try file.read().isEmpty)
+}
+
+@MainActor @Test func aFolderThatIsACloneOfAProjectsRepositoryChoosesThatProjectAndWritesNothing() async throws {
+    let carrier = NSTemporaryDirectory() + "carrier-" + UUID().uuidString
+    let work = NSTemporaryDirectory() + "work-" + UUID().uuidString
+    try FileManager.default.createDirectory(atPath: carrier, withIntermediateDirectories: true)
+    for name in ["mine", "copy"] { try FileManager.default.createDirectory(atPath: work + "/" + name, withIntermediateDirectories: true) }
+    defer {
+        try? FileManager.default.removeItem(atPath: carrier)
+        try? FileManager.default.removeItem(atPath: work)
+    }
+    let file = ProjectsFile(folder: carrier)
+    try Data(#"{"projects":[{"path":"\#(work)/mine","origin":"added"}]}"#.utf8).write(to: file.url)
+    let remote: (String) -> String? = { $0.hasSuffix("/mine") || $0.hasSuffix("/copy") ? "acme/web" : nil }
+    let before = try Data(contentsOf: file.url)
+    let model = NewSessionModel(host: FakeChat(), ensureHost: { true }, log: { _ in }, sleep: { _ in }, projects: ProjectsModel(host: CloneHost(writing: carrier), file: file, bundle: english.bundle, locale: english.locale, remote: remote), bundle: english.bundle, locale: english.locale)
+    await model.choose(folder: work + "/copy")
+    #expect(model.folder == work + "/mine" && model.workspaceProblem == nil)
+    #expect(try Data(contentsOf: file.url) == before)
+}
+
+@MainActor @Test func aFolderWhoseWorktreeFolderIsAnotherProjectsIsRefusedWithTheReasonAndNothingIsChosen() async throws {
+    let carrier = NSTemporaryDirectory() + "carrier-" + UUID().uuidString
+    let work = NSTemporaryDirectory() + "work-" + UUID().uuidString
+    try FileManager.default.createDirectory(atPath: carrier, withIntermediateDirectories: true)
+    for name in ["a/app", "b/app", "c/other"] { try FileManager.default.createDirectory(atPath: work + "/" + name, withIntermediateDirectories: true) }
+    defer {
+        try? FileManager.default.removeItem(atPath: carrier)
+        try? FileManager.default.removeItem(atPath: work)
+    }
+    let file = ProjectsFile(folder: carrier)
+    try Data(#"{"projects":[{"path":"\#(work)/a/app","origin":"added"}]}"#.utf8).write(to: file.url)
+    let model = NewSessionModel(host: FakeChat(), ensureHost: { true }, log: { _ in }, sleep: { _ in }, projects: ProjectsModel(host: CloneHost(writing: carrier), file: file, bundle: english.bundle, locale: english.locale) { _ in nil }, bundle: english.bundle, locale: english.locale)
+    await model.choose(folder: work + "/b/app")
+    #expect(model.workspaceProblem == "The worktrees of app already use the folder local/app; two projects cannot share it" && model.workspace == nil)
+    // a folder that is a project already is used as it is, and another with a free name is chosen
+    await model.choose(folder: work + "/a/app")
+    #expect(model.workspaceProblem == nil && model.folder == work + "/a/app")
+    await model.choose(folder: work + "/c/other")
+    #expect(model.workspaceProblem == nil && model.folder == work + "/c/other")
 }
 
 @MainActor @Test func aRepositoryToCloneOffersToWatchItOnByDefaultAndSaysWhyItCannotBe() async throws {

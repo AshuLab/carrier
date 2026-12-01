@@ -80,14 +80,13 @@ private func temporaryFolder() throws -> String {
         try? FileManager.default.removeItem(atPath: carrier)
         try? FileManager.default.removeItem(atPath: work)
     }
-    for name in ["first", "second"] { try FileManager.default.createDirectory(atPath: work + "/" + name, withIntermediateDirectories: true) }
-    let repos = [work + "/first": "acme/app", work + "/second": "acme/app"]
-    let model = ProjectsModel(host: CloneHost(writing: carrier), file: ProjectsFile(folder: carrier), bundle: b, locale: l) { repos[$0] }
+    for name in ["x/app", "y/app"] { try FileManager.default.createDirectory(atPath: work + "/" + name, withIntermediateDirectories: true) }
+    let model = ProjectsModel(host: CloneHost(writing: carrier), file: ProjectsFile(folder: carrier), bundle: b, locale: l) { _ in nil }
     model.reload()
-    #expect(await model.add(folder: work + "/first") == .added(work + "/first"))
-    #expect(await model.add(folder: work + "/second") == nil)
-    #expect(model.failure == "Los worktrees de first ya usan la carpeta acme/app; dos proyectos no pueden compartirla")
-    #expect(await model.locate(path: work + "/first", to: work + "/missing") == false)
+    #expect(await model.add(folder: work + "/x/app") == .added(work + "/x/app"))
+    #expect(await model.add(folder: work + "/y/app") == nil)
+    #expect(model.failure == "Los worktrees de app ya usan la carpeta local/app; dos proyectos no pueden compartirla")
+    #expect(await model.locate(path: work + "/x/app", to: work + "/missing") == false)
     #expect(model.failure == "Esa carpeta no existe")
     try Data("{".utf8).write(to: ProjectsFile(folder: carrier).url)
     model.reload()

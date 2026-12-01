@@ -23,7 +23,7 @@ Specs and research are history (each says whether it was built); the area docs s
 - [new-session](macos/new-session.md): Sessions: a new session as a plan, its workspace, worktree and preparation.
 - [chat](macos/chat.md): Chat: the conversation, changing the agent, and the context and limits beside the microphone.
 - [epics](macos/epics.md): Epics: the resume card, the pipeline, slices and findings, and the Agent output.
-- [projects](macos/projects.md): Projects: the Projects page, a new project, Add as project and a project's defaults.
+- [projects](macos/projects.md): Projects: the Projects page, a new project, a folder chosen for a session and a project's defaults.
 - [terminal](macos/terminal.md): Terminal: the embedded Ghostty terminal.
 - [dictation](macos/dictation.md): Dictation: recognizers, the microphone, the global shortcut and the Dictation page.
 - [usage](macos/usage.md): Usage: the quotas and the history of what was used.

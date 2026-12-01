@@ -975,12 +975,11 @@ export function createSessions({ db, agents, clock, runners, env, git, shell = r
   }
 
   /**
-   * Once a preparation that cloned or made its workspace has succeeded, the folder is a project in `projects.json` (docs/specs/projects.md, Who writes what): `created` for a
-   * new project, `cloned` when the clone step ran in this preparation (a retry counts the one an earlier try did) and `added` for a folder that was only fetched. A folder that
-   * is a project already is left as it is. A folder that cannot be written is told in a notice, since the session itself went well.
+   * Once a preparation has succeeded, the folder is a project in `projects.json` (ADR 0062, 0018): `created` for a new project, `cloned` when the clone step ran in this
+   * preparation (a retry counts the one an earlier try did) and `added` for a folder that was only fetched or that the person chose. A folder that is a project already is left
+   * as it is. A folder that cannot be written is told in a notice, since the session itself went well.
    */
   async function register(sessionId: string, plan: Plan, folder: string) {
-    if (plan.workspace.kind === 'folder') return; // a folder the person chose stays a plain workspace until they add it
     const origin = plan.workspace.kind === newProjectKind ? 'created' : lastStatus(sessionId, 'clone') === 'done' ? 'cloned' : 'added';
     try {
       const listed = readProjectsFile();

@@ -929,6 +929,18 @@ describe.skipIf(!enabled)('the worktrees of a project, with the real git', () =>
     mkdirSync(plain);
     await expect(sessionsOf().projectWorktrees({ folder: plain })).rejects.toThrow('Git could not list the worktrees of this folder');
   });
+
+  test('a folder that was not a repository and becomes one answers the repository\'s page from then on', async () => {
+    const folder = join(dir, 'becomes-pw');
+    mkdirSync(folder);
+    const s = sessionsOf();
+    await expect(s.projectWorktrees({ folder })).rejects.toThrow('Git could not list the worktrees of this folder');
+    git(folder, 'init', '-q', '-b', 'main');
+    writeFileSync(join(folder, 'a.txt'), 'a\n');
+    git(folder, 'add', '.');
+    git(folder, 'commit', '-q', '-m', 'one');
+    expect(await s.projectWorktrees({ folder })).toEqual({ main: { path: realpathSync(folder), branch: 'main', state: 'notPushed' }, worktrees: [] });
+  });
 });
 
 describe.skipIf(!enabled)('sshHost, with the real ssh', () => {

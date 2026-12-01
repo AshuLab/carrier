@@ -32891,40 +32891,6 @@
         }
       }
     },
-    "newSessionAddAsProject": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Add as project"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Añadir como proyecto"
-          }
-        }
-      }
-    },
-    "newSessionAddAsProjectHelp": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Keep this folder in your projects"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Guardar esta carpeta en tus proyectos"
-          }
-        }
-      }
-    },
     "newSessionAgentIs %@ %@": {
       "extractionState": "manual",
       "localizations": {

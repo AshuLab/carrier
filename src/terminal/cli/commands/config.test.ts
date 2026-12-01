@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import { Readable } from 'node:stream';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { chatConfigPathOf, chatPlacesOf, engineConfigPathOf, enginePlacesOf, projectsPathOf, providersPathOf } from '../../../config/places.ts';
-import { validEngineFile } from '../../../config/testing.ts';
+import { addProjects, validEngineFile, validEngineRepos } from '../../../config/testing.ts';
 import { startControlServer, type Controls } from '../../../control/server.ts';
 import { fakeEngine } from '../../../chat/fake-engine.ts';
 import { startChatServer, type ChatControls } from '../../../chat/server.ts';
@@ -19,6 +19,7 @@ beforeEach(() => {
   folder = mkdtempSync(join(tmpdir(), 'cc-')); // short: a socket path holds 103 bytes on macOS
   written = [];
   closers = [];
+  addProjects(folder, [...validEngineRepos, 'new/one']);
   vi.spyOn(process.stdout, 'write').mockImplementation((text) => (written.push(String(text)), true));
 });
 afterEach(() => {

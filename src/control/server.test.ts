@@ -11,7 +11,7 @@ import { ReloadRefused } from '../orchestration/reload-refused.ts';
 import { ResumeRefused } from '../orchestration/resume-refused.ts';
 import { editBehavior, setWatchedRepos } from '../config/engine-edit.ts';
 import { engineConfigPathOf } from '../config/places.ts';
-import { validEngineFile } from '../config/testing.ts';
+import { addProjects, validEngineFile, validEngineRepos } from '../config/testing.ts';
 import { withEngine, writeEngineConfig, type ConfigReply } from './config.ts';
 import { request, socketPathFits, startControlServer, type EngineFileRequest } from './server.ts';
 
@@ -22,6 +22,7 @@ beforeEach(() => {
   dir = mkdtempSync(join(tmpdir(), 'cs-')) // short: a socket path holds 103 bytes on macOS;
   sockets = [];
   closers = [];
+  addProjects(dir, [...validEngineRepos, 'new/one', 'a/b']);
 });
 afterEach(() => {
   for (const socket of sockets) socket.destroy();

@@ -154,7 +154,7 @@ Without `--author` and `--reviewer`, `--yes` gives the author the first account 
 
 ## `carrier doctor` and `carrier schema`
 
-`carrier doctor` verifies the tools are installed, that each profile can get a token for each repo, that the orchestrator can read it, and that each repo it could read has the labels Carrier reads (`labels.epic` and `labels.ready`, by default `solve:epic` and `solve:epic:ready`; the fix is to run `solve:setup` in the repo).
+`carrier doctor` verifies that each repo of the config is a project of `projects.json` (it loads a config that has one that is not, to say so, where `start` refuses it), the tools are installed, that each profile can get a token for each repo, that the orchestrator can read it, and that each repo it could read has the labels Carrier reads (`labels.epic` and `labels.ready`, by default `solve:epic` and `solve:epic:ready`; the fix is to run `solve:setup` in the repo).
 It checks a config of yours or a hand-written one at any time.
 `carrier schema` prints the JSON Schema of the config for your editor.
 

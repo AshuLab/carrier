@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { engineConfigPathOf } from '../config/places.ts';
-import { validEngineFile } from '../config/testing.ts';
+import { addProjects, validEngineFile, validEngineRepos } from '../config/testing.ts';
 import { withEngine, writeEngineConfig, type EngineConfigRequest } from './config.ts';
 import { request } from './server.ts';
 
@@ -26,6 +26,7 @@ function golden(name: string, built: EngineConfigRequest, file: object = validEn
   const folder = mkdtempSync(join(tmpdir(), 'cg-'));
   try {
     writeFileSync(engineConfigPathOf(folder), JSON.stringify(file));
+    addProjects(folder, [...validEngineRepos, 'new/one']);
     expect(request.safeParse({ id: 1, ...built }).success).toBe(true);
     const json = `${JSON.stringify({ request: built, reply: { ok: true, data: withEngine(writeEngineConfig(built, engineConfigPathOf(folder), folder), () => {}) } }, null, 2)}\n`;
     const golden = fileURLToPath(new URL(`../../macos/Tests/Fixtures/${name}.json`, import.meta.url));

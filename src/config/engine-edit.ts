@@ -4,7 +4,9 @@ import { dirname } from 'node:path';
 import type { TextParams } from '../orchestration/text-params.ts';
 import { defaults, loadConfig } from './load.ts';
 import { configProblem } from './problems.ts';
+import { projectFinder } from './project-origin.ts';
 import { providersProblem, readProvidersFile } from './providers.ts';
+import { projectsProblem, readProjectsFile } from './projects.ts';
 import { repoNamePattern, type Config } from './schema.ts';
 
 // The writes of `engine.json` the app and the CLI ask for (ADR 0053): the file's raw JSON is read again just now, changed, checked whole with the engine's own schema and
@@ -41,11 +43,16 @@ export function readObject(file: string): Record<string, unknown> {
   return current as Record<string, unknown>;
 }
 
-/** The config the engine would load from `next` (the defaults under it, the accounts of `providers.json`), or the refusal of its first problem. */
-export function checkedConfig(next: Record<string, unknown>, folder: string): Config {
+/**
+ * The config the engine would load from `next` (the defaults under it, the accounts of `providers.json`, the projects of `projects.json`), or the refusal of its first problem.
+ * `checkProjects: false` leaves out that a watched repo is a project, for the file `carrier init` makes: its doctor reports the repos that are not.
+ */
+export function checkedConfig(next: Record<string, unknown>, folder: string, checkProjects = true): Config {
   const accounts = readProvidersFile(folder);
   if (accounts.ok === false) throw refuse('(providers.json)', 'invalid', providersProblem(folder, accounts.errors));
-  const checked = loadConfig(defaults, next, accounts.providers);
+  const projects = checkProjects ? readProjectsFile(folder) : undefined;
+  if (projects?.ok === false) throw refuse('(projects.json)', 'invalid', projectsProblem(folder, projects.errors));
+  const checked = loadConfig(defaults, next, accounts.providers, projects && projectFinder(projects.projects));
   if (checked.ok === false) {
     const first = checked.errors[0]!;
     const problem = configProblem(first);
@@ -56,8 +63,8 @@ export function checkedConfig(next: Record<string, unknown>, folder: string): Co
 }
 
 /** Checks the whole result as the engine loads it, then writes it; nothing is written when it is refused. */
-export function write(file: string, next: Record<string, unknown>, folder: string) {
-  checkedConfig(next, folder);
+export function write(file: string, next: Record<string, unknown>, folder: string, checkProjects = true) {
+  checkedConfig(next, folder, checkProjects);
   const temporary = `${file}.${process.pid}.${randomUUID()}.tmp`;
   try {
     writeFileSync(temporary, `${JSON.stringify(next, null, 2)}\n`);
@@ -68,10 +75,10 @@ export function write(file: string, next: Record<string, unknown>, folder: strin
   }
 }
 
-/** `carrier init` makes the whole file: the folder it goes in is made when it is not there, then it is checked and written like every other write of `engine.json`. */
+/** `carrier init` makes the whole file: the folder it goes in is made when it is not there, then it is checked and written like every other write of `engine.json`, except that its repos need no project yet. */
 export function saveEngineConfig(config: Record<string, unknown>, file: string, folder: string) {
   mkdirSync(dirname(file), { recursive: true });
-  write(file, config, folder);
+  write(file, config, folder, false);
 }
 
 const folderOf = (name: string) => name.split('/').pop()!.toLowerCase();

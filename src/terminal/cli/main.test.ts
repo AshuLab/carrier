@@ -5,6 +5,7 @@ import { createServer } from 'node:net';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { afterAll, expect, test, vi } from 'vitest';
+import { addProjects } from '../../config/testing.ts';
 import { acquireLock } from '../../storage/lock.ts';
 import { connectControl } from './control-client.ts';
 import { pidAt } from './detached.ts';
@@ -29,6 +30,7 @@ const valid = {
 function withAccounts(folder: string) {
   mkdirSync(folder, { recursive: true });
   writeFileSync(join(folder, 'providers.json'), JSON.stringify({ providers: { claude: { harness: 'claude' }, codex: { harness: 'codex' } } }));
+  addProjects(folder, ['AshuLab/carrier']);
   return folder;
 }
 
@@ -141,7 +143,7 @@ test('--config chooses the file and not the engine\'s folder', async () => {
     child.kill('SIGINT');
   }
   await closed;
-  expect(readdirSync(home).sort()).toEqual(['engine', 'providers.json']); // the config sits outside the Carrier folder, the accounts do not, and nothing else appeared in it
+  expect(readdirSync(home).sort()).toEqual(['engine', 'projects', 'projects.json', 'providers.json']); // the config sits outside the Carrier folder, the accounts and projects do not, and nothing else appeared in it
 });
 
 test('missing file exits non-zero', () => {
@@ -230,6 +232,7 @@ test('init with no terminal and no --yes on a file that is already there exits 1
 
 test.skipIf(!hasInitTools)('init with --lead-reviewer flags forwards them and configures the lead reviewer', () => {
   const out = join(dir, 'init-lead.json');
+  addProjects(home, ['AshuLab/carrier']); // init ends in the doctor, which fails on a repo that is not a project
   const result = run(
     'init',
     '--repo', 'AshuLab/carrier',
@@ -260,6 +263,19 @@ test('doctor refuses an invalid config like the run command does', () => {
   expect(result.status).toBe(1);
   expect(result.stderr).toContain('orchestratorProfile');
   expect(run('doctor').stderr).toContain('Usage: carrier doctor --config');
+});
+
+test('a repo with no project is refused by start with the reason, and the doctor still loads the config to report it', () => {
+  home = withAccounts(join(dir, 'no-project'));
+  rmSync(join(home, 'projects.json'));
+  const config = write('no-project.json', valid);
+  const started = run('start', '--config', config);
+  expect([started.status, started.stderr]).toEqual([1, expect.stringContaining('AshuLab/carrier is not a project: add it as a project, then turn on its Carrier switch')]);
+  const empty = join(dir, 'no-project-path');
+  mkdirSync(empty);
+  const doctor = spawnSync(process.execPath, [main, 'doctor', '--config', config, '--json'], { cwd: dir, encoding: 'utf8', env: { ...process.env, CARRIER_HOME: home, PATH: empty } });
+  expect(JSON.parse(doctor.stdout)).toContainEqual(expect.objectContaining({ name: 'AshuLab/carrier is a project', status: 'fail', detailCode: 'doctor.notAProject' }));
+  expect(existsSync(join(home, 'projects.json'))).toBe(false); // the engine only reads it
 });
 
 test('doctor --json prints only the checks as a JSON array on stdout and exits like the report: 1 when a check failed', () => {

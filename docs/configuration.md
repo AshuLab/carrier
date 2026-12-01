@@ -113,7 +113,7 @@ The accounts the roles name (`claude` and `codex` here) are declared in `provide
 
 | Field | Required | Default | Meaning |
 |-------|----------|---------|---------|
-| `repos` | yes, may be `[]` | | Repos to watch. Each is `{ "name": "owner/name", "agents"?: ... }`. With none, Carrier runs and watches nothing until one is added (in the file, or in the app's Settings, Repos). |
+| `repos` | yes, may be `[]` | | Repos to watch. Each is `{ "name": "owner/name", "agents"?: ... }`. With none, Carrier runs and watches nothing until one is added (in the file, or in the app's Settings, Repos). Each must be a project of `projects.json` (one whose `origin` is that repository): a repo with no project is refused when the config loads, and the doctor reports it, saying to add it as a project; the engine only reads `projects.json`, and no `projects.json` is no projects. |
 | `profiles` | yes | | The GitHub identities you can use, by name (below). |
 | `orchestratorProfile` | no | the author's profile | Profile used to read issues and PRs and to change labels. Left out, it is `agents.author.profile`; set it only when the author's profile cannot read a repo, for instance a repo of another owner where the author's bot is not installed. `carrier init` asks for it, before the author and the reviewer. You can also choose it in the Mac app, under GitHub identity in Settings > Engine (the default takes the key out of the file). When a repo's read check fails with a 404, the doctor's fix names this key as the second way out, besides installing the App. |
 | `agents.author` / `agents.reviewer` | yes | | `{ profile, provider, model, persona? }` for each role: the GitHub identity it acts as, the AI provider it connects through, and the model it uses. |

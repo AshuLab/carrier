@@ -130,6 +130,11 @@
       "command": "example"
     }
   },
+  "doctor.fix.addProject": {
+    "params": {
+      "repo": "example"
+    }
+  },
   "doctor.fix.agentNotFound": {
     "params": {}
   },
@@ -253,8 +258,18 @@
       "have": "example"
     }
   },
+  "doctor.notAProject": {
+    "params": {
+      "repo": "example"
+    }
+  },
   "doctor.notOnPath": {
     "params": {}
+  },
+  "doctor.projectsUnreadable": {
+    "params": {
+      "error": "example"
+    }
   },
   "doctor.readFailed": {
     "params": {

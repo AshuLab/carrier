@@ -57,6 +57,12 @@ final class CloneHost: ChatHost, @unchecked Sendable {
         if let failure { throw failure }
         return current
     }
+    /// What `projectWorktrees` answers, by folder; a folder not listed is refused as a host that predates it does.
+    var worktrees: [String: ProjectWorktrees] = [:]
+    func projectWorktrees(_ folder: String) async throws -> ProjectWorktrees {
+        if let reply = lock.withLock({ worktrees[folder] }) { return reply }
+        throw ControlError.remote(.projectsNeedNewerHost)
+    }
     /// What `projectDisk` was asked, and what it answers from the folders and the refresh.
     private(set) var diskAsked: [(folders: [String], refresh: ProjectDiskRefresh)] = []
     var diskAnswer: @Sendable ([String], ProjectDiskRefresh) -> ProjectDiskReply = { _, _ in ProjectDiskReply(projects: []) }

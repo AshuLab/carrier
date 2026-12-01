@@ -26,6 +26,8 @@ struct AddProjectSheet: View {
     /// The sessions the host lists, active and archived, for when a session last worked in each project.
     @State private var sessions: [SessionRow] = []
     @State var github = ProjectSheetGithub(defaultParent: "")
+    /// The `repos` of the engine's config, for the eye of a watched project; nil when the file cannot be read.
+    @State private var watchedRepos: [String]?
     @State var checkTask: Task<Void, Never>?
     @State var capabilities: Set<ControlClient.Capability> = []
     @State var creating = false
@@ -39,7 +41,9 @@ struct AddProjectSheet: View {
         var known = github
         known.defaultParent = newSession?.projectsPath ?? model.projectsPath
         known.watched = newSession?.watched
-        let projects = projectsWithDisk(projectsWithLastActive(model.rows, sessions: sessions), figures: model.disk)
+        let projects = projectsWithUnpushed(
+            projectsWithWatched(projectsWithDisk(projectsWithLastActive(model.rows, sessions: sessions), figures: model.disk), repos: newSession?.watched ?? watchedRepos),
+            folders: model.unpushed)
         return projectSheetState(mode: mode, query: query, projects: projects, github: known)
     }
 
@@ -122,11 +126,15 @@ struct AddProjectSheet: View {
                 guard loadedOnce == false else { return }
                 loadedOnce = true
                 let host = SocketChatHost()
+                watchedRepos = (try? Data(contentsOf: URL(fileURLWithPath: configFilePath()))).flatMap { configRepoNames(json: $0) }
                 newSession?.openPicker()
+                // the worktrees are read apart, one project after another, and a row says what asks for the person when its project's are
+                async let unpushed: Void = model.refreshUnpushed()
                 let active = (try? await host.list(archived: false)) ?? []
                 let archived = (try? await host.list(archived: true)) ?? []
                 sessions = sessionRows(active + archived)
                 await loadRepositories(host)
+                await unpushed
             }
         }
     }
@@ -193,6 +201,10 @@ struct AddProjectSheet: View {
 
     func activate(_ item: ProjectSheetResult) {
         guard item.isEnabled else { return }
+        if item.isMissing {
+            locate(item)
+            return
+        }
         if let newSession {
             dismiss()
             Task { await newSession.choose(item) }
@@ -207,6 +219,13 @@ struct AddProjectSheet: View {
         case .cloneRepo(let repo, let parent):
             clone(repo, into: parent)
         }
+    }
+
+    /// Points the project whose folder is gone at the folder the person chooses, as its page's Locate… does; the row follows the file.
+    private func locate(_ item: ProjectSheetResult) {
+        guard let folder = chooseLocatedFolder(of: item.title) else { return }
+        problem = nil
+        Task { if await model.locate(path: item.path, to: folder) == false { problem = model.failure } }
     }
 
     private func addFolder(_ path: String) {

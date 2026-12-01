@@ -43261,6 +43261,40 @@
         }
       }
     },
+    "projectsSheetNotFound": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Not found"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No se encuentra"
+          }
+        }
+      }
+    },
+    "projectsSheetNotPushed": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Work not pushed"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Trabajo sin subir"
+          }
+        }
+      }
+    },
     "projectsSheetPanelNewSession": {
       "extractionState": "manual",
       "localizations": {
@@ -43478,6 +43512,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Usar esta carpeta"
+          }
+        }
+      }
+    },
+    "projectsSheetWatching": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Carrier watches this project"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Carrier vigila este proyecto"
           }
         }
       }

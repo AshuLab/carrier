@@ -5539,6 +5539,18 @@ public enum Copy {
         String(localized: "projectsSheetLocal", bundle: bundle ?? carrierResources, locale: locale)
     }
 
+    public static func projectsSheetWatching(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "projectsSheetWatching", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func projectsSheetNotFound(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "projectsSheetNotFound", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func projectsSheetNotPushed(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "projectsSheetNotPushed", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
     public static func projectsSheetYourRepositories(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "projectsSheetYourRepositories", bundle: bundle ?? carrierResources, locale: locale)
     }

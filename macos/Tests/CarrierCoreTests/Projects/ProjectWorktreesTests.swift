@@ -122,3 +122,19 @@ private func ms(daysAgo days: Double) -> Double { (now.timeIntervalSince1970 - d
     #expect([worktree("/w/a", nil, .merged), worktree("/w/b", nil, .inMain)].hasFinished == false)
     #expect([.notPushed, .prOpen, .prClosed, .pushed].map { worktree("/w/a", session, $0) }.hasFinished == false)
 }
+
+@Test func onlyAWorktreeOfThePersonWhoseWorkIsNotPushedRaisesTheChip() {
+    func worktrees(_ kind: ProjectWorktree.Kind, _ integration: ProjectWorktree.Integration) -> [ProjectWorktree] {
+        [.init(path: "/w/a", kind: kind, branch: "carrier/a", session: nil, lastActiveAt: 0, integration: integration)]
+    }
+    let states: [ProjectWorktree.Integration] = [.merged, .inMain, .notPushed, .prOpen, .prClosed, .pushed]
+    // a session's and one the person made: only the one whose work is not pushed asks for them
+    for kind in [ProjectWorktree.Kind.session, .own] {
+        #expect(states.filter { worktrees(kind, $0).hasUnpushedWork } == [.notPushed], Comment(rawValue: "\(kind)"))
+    }
+    // the engine's own are its to remove when the epic ends
+    for kind in [ProjectWorktree.Kind.epic, .reviewer] { #expect(states.contains { worktrees(kind, $0).hasUnpushedWork } == false, Comment(rawValue: "\(kind)")) }
+    // one among several is enough, and none at all asks for nothing
+    #expect((worktrees(.session, .pushed) + worktrees(.session, .notPushed)).hasUnpushedWork)
+    #expect([ProjectWorktree]().hasUnpushedWork == false)
+}

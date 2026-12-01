@@ -30,14 +30,23 @@ public func projectSheetState(
     let trimmed = query.trimmingCharacters(in: .whitespacesAndNewlines)
 
     func existingResult(_ project: ProjectRow, detail: String) -> ProjectSheetResult {
-        ProjectSheetResult(
+        let missing = project.status == .notFound
+        var result = ProjectSheetResult(
             id: "existing:\(project.path)",
             kind: .existingProject(project),
             title: project.name,
             detail: detail,
-            actionTitle: Copy.projectsSheetUse(bundle: bundle, locale: locale),
+            actionTitle: missing ? Copy.projectsLocate(bundle: bundle, locale: locale) : Copy.projectsSheetUse(bundle: bundle, locale: locale),
             tile: project.tile
         )
+        // only what asks for the person is said, and the rest of the row stays quiet: a folder that is gone, else work that is not pushed
+        if missing {
+            result.attention = Copy.projectsSheetNotFound(bundle: bundle, locale: locale)
+        } else if project.unpushed {
+            result.attention = Copy.projectsSheetNotPushed(bundle: bundle, locale: locale)
+        }
+        result.watching = project.watched
+        return result
     }
 
     /// The row of a project in the list: where it is (`owner/repo` or "local", then its folder, so two projects with one name differ by it), and at the trailing side

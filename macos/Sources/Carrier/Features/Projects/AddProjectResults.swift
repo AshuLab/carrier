@@ -93,14 +93,18 @@ extension AddProjectSheet {
             fill: highlighted ? theme.accent.opacity(0.16) : nil
         ) { hovering in
             HStack(spacing: Tokens.Space.s12) {
-                ProjectIcon(tile: item.tile)
+                // a folder that is gone is a grey tile, whatever the row is doing
+                ProjectIcon(tile: item.tile).environment(\.rowActive, item.isMissing == false)
                 VStack(alignment: .leading, spacing: Tokens.Space.s2) {
                     HStack(spacing: Tokens.Space.s6) {
                         Text(item.title)
                             .scaledFont(13, weight: .medium)
                             .lineLimit(1)
                             .truncationMode(.tail)
+                        if item.watching { Glyph(.eye, size: 11, label: Copy.projectsSheetWatching()).foregroundStyle(.teal) }
                         if let chip = item.chip { StatusChip(text: chip, tint: .secondary) }
+                        // what asks for the person is orange, never red
+                        if let attention = item.attention { StatusChip(text: attention, tint: .orange) }
                     }
                     Text(item.detail)
                         .scaledFont(11, design: item.kind.isRepository ? .default : .monospaced)
@@ -112,13 +116,15 @@ extension AddProjectSheet {
                 if item.trailing.isEmpty == false {
                     Text(item.trailing).scaledFont(11).foregroundStyle(.tertiary).lineLimit(1).fixedSize()
                 }
-                actionBadge(item.actionTitle, shown: item.kind.isRepository || ((hovering || highlighted) && item.isEnabled))
+                actionBadge(item.actionTitle, shown: item.kind.isRepository || item.isMissing || ((hovering || highlighted) && item.isEnabled))
             }
             .padding(.horizontal, Tokens.Space.s10)
             .padding(.vertical, Tokens.Space.s8)
         }
         .disabled(item.isEnabled == false)
-        .accessibilityLabel(item.problem.map { "\(item.title), \($0)" } ?? "\(item.title), \(item.detail)")
+        .accessibilityLabel(
+            item.problem.map { "\(item.title), \($0)" }
+                ?? [item.title, item.detail, item.attention, item.watching ? Copy.projectsSheetWatching() : nil].compactMap { $0 }.joined(separator: ", "))
         .accessibilityAddTraits(highlighted ? .isSelected : [])
     }
 

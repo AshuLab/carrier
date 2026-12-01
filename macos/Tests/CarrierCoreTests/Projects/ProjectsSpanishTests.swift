@@ -326,7 +326,7 @@ private func temporaryFolder() throws -> String {
 @Test func theCountsOfARepositoryAreSaidInSpanishWithTheirPlural() {
     func status(queued: Int, running: Int, needsYou: Int) -> String? {
         let row = RepoRow(name: "a/b", health: .ok, line: "", epics: RepoEpics(running: running, queued: queued, needsYou: needsYou), isNew: false, isLoaded: true)
-        return repoStatus(row, engine: "/e", cloneExists: false, notLoaded: "n", bundle: b, locale: l).epics
+        return repoStatus(row, projectFolder: nil, cloneExists: false, notLoaded: "n", bundle: b, locale: l).epics
     }
     #expect(status(queued: 0, running: 0, needsYou: 0) == "Ninguno listo · ninguno en marcha")
     #expect(status(queued: 3, running: 1, needsYou: 0) == "3 listos · 1 en marcha")

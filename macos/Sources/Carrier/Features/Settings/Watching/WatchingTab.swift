@@ -48,8 +48,6 @@ struct WatchingTabView: View {
 
     private var path: String { configFilePath() }
 
-    private var engine: String { engineFolder() }
-
     private var snapshot: PanelSnapshot? {
         if case .running(let snapshot) = state { return snapshot }
         return nil
@@ -225,8 +223,8 @@ struct WatchingTabView: View {
 
     /// The chosen repo's screen. Open on GitHub and Check again are the toolbar's.
     private func repoScreen(_ row: RepoRow, page: RolesPage?) -> some View {
-        let status = repoStatus(row, engine: engine, cloneExists: FileManager.default.fileExists(atPath: row.clonePath(engine: engine)), notLoaded: settingsNote(state: state, canReload: canReload, outcome: reloaded.outcome))
         let owner = project(of: row)
+        let status = repoStatus(row, projectFolder: owner?.path, cloneExists: owner.map { FileManager.default.fileExists(atPath: $0.path) } ?? false, notLoaded: settingsNote(state: state, canReload: canReload, outcome: reloaded.outcome))
         let roles = configData.flatMap { repoRoles(json: $0, repo: row.name) }
         return RepoScreen(
             row: row, status: status, project: owner?.name,

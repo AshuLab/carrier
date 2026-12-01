@@ -9,9 +9,8 @@ public struct RepoStatus: Equatable {
     public var lastCheck: String?
     /// said in place of the epics and the last check
     public var note: String?
-    /// the clone with `~` for the home folder
-    public var clone: String
-    public var clonePath: String
+    /// The folder of the project that has the repo as its origin, which is the engine's clone; nil when no project has it.
+    public var clonePath: String?
     /// Reveal is offered only for a clone that exists
     public var canRevealClone: Bool
     /// Open
@@ -19,10 +18,9 @@ public struct RepoStatus: Equatable {
 }
 
 public func repoStatus(
-    _ row: RepoRow, engine: String, home: String = NSHomeDirectory(), cloneExists: Bool, notLoaded: String, bundle: Bundle? = nil, locale: Locale = .current
+    _ row: RepoRow, projectFolder: String?, cloneExists: Bool, notLoaded: String, bundle: Bundle? = nil, locale: Locale = .current
 ) -> RepoStatus {
-    let path = row.clonePath(engine: engine)
-    var status = RepoStatus(clone: tildePath(path, home: home), clonePath: path, canRevealClone: cloneExists, gitHubURL: row.gitHubURL)
+    var status = RepoStatus(clonePath: projectFolder, canRevealClone: cloneExists, gitHubURL: row.gitHubURL)
     guard row.isLoaded, let epics = row.epics else {
         status.note = notLoaded
         return status

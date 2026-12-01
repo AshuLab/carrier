@@ -6,6 +6,18 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Added
+
+- A repository is one project on one clone, matched by its origin: pasting an address (`https`, `ssh` or `owner/name`, in any case) of a repository that already is a project answers "Already a project" with its folder and clones nothing, and every folder you use in Carrier, in Settings or in a new session, becomes a project.
+- The sheet that chooses where to work lists Projects and Your repositories one line each, with a small eye for what Carrier watches and an orange chip only for a folder that is gone or work not pushed; a pasted address or path answers with a result card that shows where the clone will be saved, with one accent button and Change… for that clone only.
+- The project's page lists every worktree of its clone, each with its kind and size; the worktrees an epic and its reviewer use say that the engine removes them when the epic ends.
+
+### Changed
+
+- The engine takes the clone of a watched repository from its project, never from `engine/repos`, and cuts each epic's own worktree from that clone, `engine/worktrees/epic-<n>/<repo>`, and removes it when the epic ends; your project's folder is only fetched, so its branch, index and files are never touched (an epic whose branch is checked out there stops and says so).
+- Watching a repository needs a project: `carrier start`, a reload and `carrier config` refuse a repository in `repos` that no project has as its origin, the doctor reports it, and the Repos page offers only projects, with Add project… to make one; its Status card shows and reveals the project's folder as the clone.
+- New clones and new projects go to `~/.carrier/projects` by default; `projectsFolder` in `chat.json` still wins.
+
 ## [0.23.0] - 2026-11-30
 
 Name the skill of each stage of each role from `carrier init` and from Settings, a Roles screen that shows the skill each stage really runs, a Permissions page in Settings, and Parallel reviewers as a group of their own.

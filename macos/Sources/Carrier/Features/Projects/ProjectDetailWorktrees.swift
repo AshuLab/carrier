@@ -27,7 +27,7 @@ extension ProjectDetailView {
                         .overlay(alignment: .top) { SettingsDivider() }
                 }
                 ForEach(items) { item in
-                    SettingsTabRow(title: item.branch, detail: item.detail(), mono: true, problem: removeProblems[item.id]) {
+                    SettingsTabRow(title: item.branch, detail: item.detail(), mono: true, problem: removeProblems[item.id], wrapsDetail: item.isEngines) {
                         HStack(spacing: Tokens.Space.s10) {
                             // the activity above the integration: both chips and the link keep their width, so the row's words are what gives way at the narrowest window
                             VStack(alignment: .trailing, spacing: Tokens.Space.s4) {

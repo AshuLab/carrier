@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os';
 import { createHash, randomUUID } from 'node:crypto';
 import { and, asc, count, desc, eq, gt, inArray, isNotNull, isNull, lt, min, ne, sql } from 'drizzle-orm';
 import { createScopedLogger } from '@ashulab/universal-logger';
-import { carrierHome, expandHome } from '../config/places.ts';
+import { carrierHome, enginePlacesOf, expandHome } from '../config/places.ts';
 import { updateProjectsFile, readProjectsFile } from '../config/projects.ts';
 import { type ChatAgents, chatAccount, readAccounts } from './account.ts';
 import { claimAttachments, releaseAttachments, sessionFolder } from './attachments.ts';
@@ -74,9 +74,13 @@ export type TitleSource = NonNullable<(typeof sessions.$inferSelect)['titleSourc
 /** Where a session works: the folder it was opened in, or a worktree made for it from that base folder. */
 export type SessionWorkspace = { kind: 'folder' } | { kind: 'worktree'; branch: string; from: string; base: string; path: string };
 
+/** Whose a worktree is: a session's (under the chat's worktrees folder, or with a session), an epic's or a reviewer's (under the engine's worktrees or reviews folder), else the person's own. */
+export type ProjectWorktreeKind = 'session' | 'epic' | 'reviewer' | 'own';
+
 /** One worktree of a project's page: the session that made it (or none), what is happening to it and where its work stands, see `projectWorktrees`. */
 export type ProjectWorktree = {
   path: string;
+  kind: ProjectWorktreeKind;
   branch: string | null;
   session: { id: string; title: string | null } | null;
   lastActiveAt: number;
@@ -347,9 +351,16 @@ export function createSessions({ db, agents, clock, runners, env, git, shell = r
   const readProjectWorktrees = async (folder: string, { refresh = false } = {}) => {
     const base = checkFolder(folder, carrierHome());
     const [main, ...linked] = await listWorktrees(git, base);
-    const root = real(worktreesDir()) + sep;
+    const under = (folder: string) => {
+      const root = real(folder) + sep;
+      return (path: string) => real(path).startsWith(root);
+    };
+    const inSessions = under(worktreesDir());
+    const inEpics = under(enginePlacesOf(carrierHome()).worktrees);
+    const inReviews = under(enginePlacesOf(carrierHome()).reviews);
     const sessionsByPath = () => new Map(db.select().from(sessions).where(and(eq(sessions.workspaceKind, 'worktree'), isNull(sessions.parentSessionId))).all().map((found) => [real(found.worktreePath!), found]));
-    const shown = linked.filter(({ path }) => existsSync(path) && real(path).startsWith(root));
+    // every worktree git lists for the clone that is still on disk, wherever it lives
+    const shown = linked.filter(({ path }) => existsSync(path));
     if (refresh) {
       // the pull requests the page is about to say, one request for all; without an answer the saved states are used
       const known = sessionsByPath();
@@ -367,6 +378,8 @@ export function createSessions({ db, agents, clock, runners, env, git, shell = r
     // one worktree after another: each reads a few git processes, and this is one project's page opening
     for (const { path, branch } of shown) {
       const found = bySession.get(real(path));
+      // a session's has its session (or lies where sessions' worktrees go, its session gone); the engine's lie under its folders; any other is the person's own
+      const kind: ProjectWorktreeKind = found !== undefined ? 'session' : inEpics(path) ? 'epic' : inReviews(path) ? 'reviewer' : inSessions(path) ? 'session' : 'own';
       const family = found === undefined ? undefined : familyClock(found);
       const preview = await previewWorktree(git, { path, branch: branch ?? '', from: '', base }, branch === null ? [] : [branch]);
       const { dirty } = preview;
@@ -377,7 +390,7 @@ export function createSessions({ db, agents, clock, runners, env, git, shell = r
       const activity = family?.live ? 'sessionOpen' : dirty > 0 ? 'uncommitted' : null;
       const integration = pr === 'merged' ? 'merged' : inMain ? 'inMain' : unpushed > 0 ? 'notPushed' : pr === 'open' || pr === 'draft' ? 'prOpen' : pr === 'closed' ? 'prClosed' : 'pushed';
       const pullRequest = found?.prNumber != null && found.prUrl != null ? { number: found.prNumber, url: found.prUrl } : null;
-      const worktree: ProjectWorktree = { path, branch, session: found === undefined ? null : { id: found.id, title: found.title }, lastActiveAt: family?.lastActiveAt ?? statSync(path).mtimeMs, activity, integration, pullRequest };
+      const worktree: ProjectWorktree = { path, kind, branch, session: found === undefined ? null : { id: found.id, title: found.title }, lastActiveAt: family?.lastActiveAt ?? statSync(path).mtimeMs, activity, integration, pullRequest };
       entries.push({ worktree, found, live: family?.live === true, dirty });
     }
     return { base, main: { path: base, branch: main?.branch ?? null }, entries };
@@ -1878,8 +1891,8 @@ export function createSessions({ db, agents, clock, runners, env, git, shell = r
     },
 
     /**
-     * A project's worktrees for its page: the main clone and each worktree git lists for the project's folder that lies under the worktrees folder and is still on disk,
-     * joined to the session whose worktree it is (none for an orphan). Its age is the session's last activity, or the folder's modification time with no session.
+     * A project's worktrees for its page: the main clone and each worktree git lists for the project's folder that is still on disk, wherever it lives, with its `kind`
+     * (a session's, an epic's or a reviewer's under the engine's folders, or the person's own), joined to the session whose worktree it is (none for an orphan). Its age is the session's last activity, or the folder's modification time with no session.
      * Each worktree says its activity (its session is open, else it has uncommitted changes, else none) and its integration, the first that applies: its session's saved pull request
      * is merged (so a squash merge is not "not pushed"), its HEAD is in the remote default branch (`origin/HEAD`, never guessed), it has commits no other branch holds
      * (a detached HEAD's commits that no branch holds), its pull request is open or draft, closed, else pushed. The main clone says only whether it has uncommitted changes, commits on its branch that no remote holds, or neither,
@@ -1892,10 +1905,10 @@ export function createSessions({ db, agents, clock, runners, env, git, shell = r
       return { main: { ...main, state: unsaved.dirty > 0 ? 'uncommitted' : unsaved.unpushed > 0 ? 'notPushed' : 'clean' }, worktrees: entries.map(({ worktree }) => worktree) };
     },
 
-    /** Removes only the folder of one worktree of a project and keeps its branch and its session, which brings the folder back on its next message; refused in words while its session is open or it has uncommitted changes. */
+    /** Removes only the folder of one session's worktree of a project (an epic's, a reviewer's and the person's own are not listed for it) and keeps its branch and its session, which brings the folder back on its next message; refused in words while its session is open or it has uncommitted changes. */
     async removeProjectWorktree({ folder, path }: { folder: string; path: string }) {
       const { base, entries } = await readProjectWorktrees(folder);
-      const entry = entries.find((candidate) => candidate.worktree.path === path);
+      const entry = entries.find((candidate) => candidate.worktree.path === path && candidate.worktree.kind === 'session');
       if (entry === undefined) throw new ChatRefused('worktree.unknown', 'That is not a worktree of this project');
       await removeProjectEntry(base, entry);
       return {};
@@ -1910,7 +1923,7 @@ export function createSessions({ db, agents, clock, runners, env, git, shell = r
       const { base, entries } = await readProjectWorktrees(folder, { refresh: true });
       const removed: { path: string; bytes: number }[] = [];
       const skipped: { path: string; reason: string; code: string; params: TextParams }[] = [];
-      for (const entry of entries.filter(({ found, worktree }) => found !== undefined && (worktree.integration === 'merged' || worktree.integration === 'inMain'))) {
+      for (const entry of entries.filter(({ found, worktree }) => worktree.kind === 'session' && found !== undefined && (worktree.integration === 'merged' || worktree.integration === 'inMain'))) {
         const { path } = entry.worktree;
         const reason = blockOf(entry);
         if (reason !== null) {

@@ -89,7 +89,7 @@ struct NewSessionView: View {
                     )
                 }
                 .buttonStyle(SelectButtonStyle()).accessibilityLabel(Copy.newSessionWorkspace())
-                .sheet(isPresented: $foldersOpen) { AddProjectSheet(mode: .newSession, model: ProjectsModel.shared, recent: model.recent, newSession: model, openHealth: openHealth).themed() }
+                .sheet(isPresented: $foldersOpen) { AddProjectSheet(mode: .newSession, model: ProjectsModel.shared, newSession: model, openHealth: openHealth).themed() }
                 // GitHub's branches are being read, or the fetch that choosing a project starts is bringing its own up to date
                 if model.loadingBranches || model.fetching { ProgressView().controlSize(.small).accessibilityLabel(model.fetching ? Copy.newSessionFetchingBranches() : Copy.newSessionReadingBranches()) }
                 if model.folder != nil {

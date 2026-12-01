@@ -50,9 +50,9 @@ extension WindowController {
         model.shell.selection = .newSession
         await model.newSession.load()
         let draft = model.newSession
-        var lines = ["new session: \"\(draft.sentence)\", agents \(draft.agents.map { choice in choice.note().map { "\(choice.name) (\($0))" } ?? choice.name }), agent \(draft.agent ?? "none"), recent \(draft.recent.map(\.name))"]
-        // the worktree half, for the first recent folder: what the host says it is, then the sentence in a new worktree
-        if let folder = draft.recent.first?.path {
+        var lines = ["new session: \"\(draft.sentence)\", agents \(draft.agents.map { choice in choice.note().map { "\(choice.name) (\($0))" } ?? choice.name }), agent \(draft.agent ?? "none")"]
+        // the worktree half, for the first project: what the host says it is, then the sentence in a new worktree
+        if let folder = ProjectsModel.shared.rows.first(where: { $0.status == .ready })?.path {
             await draft.choose(folder: folder)
             lines.append("new session folder: \"\(draft.sentence)\", warning \(draft.warning ?? "none"), worktree \(draft.offersWorktree ? "offered" : "not offered")")
             await draft.useWorktree(true)
@@ -62,12 +62,12 @@ extension WindowController {
                 await draft.useWorktree(false)
             }
         }
-        // the sheet New session opens: what it lists (the projects that are not hidden, folders used lately, the person's repositories) and what choosing fills
+        // the sheet New session opens: what it lists (the projects that are not hidden, then the person's repositories that are not projects) and what choosing fills
         draft.openPicker()
         var github = ProjectSheetGithub(defaultParent: draft.projectsPath)
         github.watched = draft.watched
         let known = ProjectsModel.shared.rows
-        func sheet(_ query: String) -> ProjectSheetState { projectSheetState(mode: .newSession, query: query, recent: draft.recent, projects: known, github: github) }
+        func sheet(_ query: String) -> ProjectSheetState { projectSheetState(mode: .newSession, query: query, projects: known, github: github) }
         lines.append("new session sheet: \(sheet("").sections.map { "\($0.title ?? "result") \($0.items.count)" }), projects \(known.filter { $0.hidden == false }.map(\.name)), folder \(draft.projectsPath)")
         // a repository (one the host lists, then one it does not) only fills the plan; nothing is cloned and the repository is watched unless the person said no
         for text in ["https://github.com/AshuLab/web", "AshuLab/api", "AshuLab/nope"] {

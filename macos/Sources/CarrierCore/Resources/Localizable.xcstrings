@@ -43114,13 +43114,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Clone"
+            "value": "Clone…"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Clonar"
+            "value": "Clonar…"
           }
         }
       }
@@ -43210,36 +43210,53 @@
         }
       }
     },
+    "projectsSheetLocal": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "local"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "local"
+          }
+        }
+      }
+    },
     "projectsSheetNoMatchLine": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Nothing in your recent folders or repositories matches. Paste a GitHub address, or type a path starting with ~ or / to add any folder."
+            "value": "Nothing in your projects or repositories matches. Paste a GitHub address, or type a path starting with ~ or / to add any folder."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Nada de tus carpetas recientes ni de tus repositorios coincide. Pega una dirección de GitHub o escribe una ruta que empiece por ~ o / para añadir cualquier carpeta."
+            "value": "Nada de tus proyectos ni de tus repositorios coincide. Pega una dirección de GitHub o escribe una ruta que empiece por ~ o / para añadir cualquier carpeta."
           }
         }
       }
     },
-    "projectsSheetNoRecent": {
+    "projectsSheetNoProjects": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "No recent folders"
+            "value": "No projects yet"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "No hay carpetas recientes"
+            "value": "Aún no hay proyectos"
           }
         }
       }
@@ -43329,6 +43346,23 @@
         }
       }
     },
+    "projectsSheetProjectDetail %@ %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ · %2$@"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ · %2$@"
+          }
+        }
+      }
+    },
     "projectsSheetProjects": {
       "extractionState": "manual",
       "localizations": {
@@ -43376,23 +43410,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Pega una dirección de GitHub, busca en tus repositorios o elige una carpeta de este Mac."
-          }
-        }
-      }
-    },
-    "projectsSheetSuggested": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Suggested folders"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Carpetas sugeridas"
           }
         }
       }

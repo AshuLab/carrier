@@ -1,7 +1,7 @@
 import Foundation
 
 // The shared Add project / workspace sheet's pure model (docs/specs/projects.md, "Add project"):
-// one function of the mode, the query, the recent folders and the projects.
+// one function of the mode, the query, the projects and what is known of GitHub.
 
 /// How the shared sheet acts: in Settings a choice acts at once; in New session it only fills the plan, and nothing is cloned or written until the
 /// first message is sent (docs/adr/0018).
@@ -46,9 +46,6 @@ public enum ProjectSheetMode: Equatable, Sendable {
         actsAtOnce ? Copy.projectsSheetClone(bundle: bundle, locale: locale) : Copy.projectsSheetUse(bundle: bundle, locale: locale)
     }
 
-    /// Settings suggests only folders that are not projects; New session lists the projects that are not hidden first.
-    public var includesExistingProjects: Bool { actsAtOnce == false }
-
     public func openPanelPrompt(bundle: Bundle? = nil, locale: Locale = .current) -> String { folderActionTitle(bundle: bundle, locale: locale) }
 
     public func openPanelMessage(bundle: Bundle? = nil, locale: Locale = .current) -> String {
@@ -63,8 +60,6 @@ public struct ProjectSheetResult: Equatable, Identifiable, Sendable {
         case addPath(path: String)
         /// A typed path (or listed project) that is already a project.
         case existingProject(ProjectRow)
-        /// A recent folder that is not yet a project.
-        case suggestedFolder(RecentFolder)
         /// A GitHub repository to clone: `owner/name`, and the parent folder chosen for this clone only (nil: the projects folder, which the host knows).
         case cloneRepo(repo: String, parent: String?)
 
@@ -79,12 +74,13 @@ public struct ProjectSheetResult: Equatable, Identifiable, Sendable {
     public let kind: Kind
     public let title: String
     public var detail: String
-    public let actionTitle: String
+    public var actionTitle: String
     public let tile: ProjectTile
     /// "Private", on a repository that is.
     public var chip: String?
-    /// When the repository was last pushed ("pushed 3 d ago"); empty when GitHub gave none.
-    public var pushed: String = ""
+    /// The quiet text at the trailing side: for a repository when it was last pushed ("pushed 3 d ago"), for a project what it takes on disk and when a session last
+    /// worked in it ("1.2 GB · 3d"); empty when nothing is known.
+    public var trailing: String = ""
     /// What is wrong with the result, in the words to show in orange; the result then cannot be acted on.
     public var problem: String?
     /// Where a clone goes, for a repository to clone.
@@ -98,7 +94,6 @@ public struct ProjectSheetResult: Equatable, Identifiable, Sendable {
         switch kind {
         case .addPath(let path): path
         case .existingProject(let row): row.path
-        case .suggestedFolder(let folder): folder.path
         case .cloneRepo(let repo, _): repo
         }
     }
@@ -205,19 +200,6 @@ public func isSameSheetFolder(_ a: String, _ b: String, home: String = NSHomeDir
         return URL(fileURLWithPath: expanded).resolvingSymlinksInPath().path
     }
     return normalize(a) == normalize(b)
-}
-
-/// Distinct base folders of `sessions` (from the main window's session rows), newest first, up to `limit`.
-public func recentFolders(from sessions: [SessionRow], limit: Int = 8) -> [RecentFolder] {
-    var seen: Set<String> = []
-    var folders: [RecentFolder] = []
-    for session in sessions.sorted(by: { $0.updatedAt > $1.updatedAt }) {
-        let path = session.base
-        guard seen.insert(path).inserted else { continue }
-        folders.append(RecentFolder(name: URL(fileURLWithPath: path).lastPathComponent, path: path))
-        if folders.count == limit { break }
-    }
-    return folders
 }
 
 /// The sheet's New project… form (docs/specs/projects.md, Scope 5): a name, and where it is made: `<parent>/local/<name>`, with the projects folder as the

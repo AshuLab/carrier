@@ -5531,8 +5531,12 @@ public enum Copy {
         String(localized: "projectsSheetProjects", bundle: bundle ?? carrierResources, locale: locale)
     }
 
-    public static func projectsSheetSuggested(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "projectsSheetSuggested", bundle: bundle ?? carrierResources, locale: locale)
+    public static func projectsSheetProjectDetail(repo: String, path: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "projectsSheetProjectDetail \(repo) \(path)", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func projectsSheetLocal(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "projectsSheetLocal", bundle: bundle ?? carrierResources, locale: locale)
     }
 
     public static func projectsSheetYourRepositories(bundle: Bundle? = nil, locale: Locale = .current) -> String {
@@ -6211,8 +6215,8 @@ public enum Copy {
         String(localized: "projectsCloneIntoMessage \(repo)", bundle: bundle ?? carrierResources, locale: locale)
     }
 
-    public static func projectsSheetNoRecent(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "projectsSheetNoRecent", bundle: bundle ?? carrierResources, locale: locale)
+    public static func projectsSheetNoProjects(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "projectsSheetNoProjects", bundle: bundle ?? carrierResources, locale: locale)
     }
 
     public static func projectsSheetEmptyLine(bundle: Bundle? = nil, locale: Locale = .current) -> String {

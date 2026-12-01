@@ -91,7 +91,7 @@ struct WatchingTabView: View {
         }
         .sheet(isPresented: $adding, onDismiss: { projects.clearFailure() }) {
             // a project made here with a GitHub origin is in `projects.rows` at once, so the picker offers it without the page being opened again
-            AddProjectSheet(mode: .settings, model: projects, recent: []).themed()
+            AddProjectSheet(mode: .settings, model: projects).themed()
         }
         // a clone started in the sheet ends while the page is open: the picker follows `projects.json`
         .task { await projects.follow() }

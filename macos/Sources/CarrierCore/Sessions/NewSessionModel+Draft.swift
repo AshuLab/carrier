@@ -2,7 +2,7 @@ import Foundation
 import Observation
 
 extension NewSessionModel {
-    /// Reads the agents and the recent folders again, each time the draft opens. A host that does not answer is started (the + is always
+    /// Reads the agents again, each time the draft opens. A host that does not answer is started (the + is always
     /// on, so this is where it comes up) and asked once more; one that still does not answer leaves what was there.
     public func load() async {
         reopen()
@@ -120,7 +120,6 @@ extension NewSessionModel {
 
     func read() async throws {
         listed = try await host.agents()
-        recent = recentFolders(try await host.list(archived: false) + (try await host.list(archived: true)))
         let capabilities = try await host.capabilities()
         hostOlder = capabilities.contains(.plan) == false
         hostCreates = capabilities.contains(.createProject)

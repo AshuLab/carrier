@@ -69,7 +69,6 @@ struct ProjectsTabView: View {
             AddProjectSheet(
                 mode: .settings,
                 model: model,
-                recent: recentFolders(from: sessions),
                 openProject: open
             )
             .themed()

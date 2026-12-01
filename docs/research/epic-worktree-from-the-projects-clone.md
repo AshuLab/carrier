@@ -101,7 +101,7 @@ The engine's prompt tells it exactly that, so a 0.31.0 `ship` would make a secon
 Without the request, 0.31.0's "Off or absent -> the shared tree" drains in the directory it is given, as 0.32.0 does (a repository whose `solve.md` has Worktrees **off**, as this one does, or none).
 This was read, not run: no epic was drained.
 
-So the answer to the spec's third question is that the engine runs both, by account, and that `prepareAuthor` makes the worktree.
+So the answer to the spec's third question is that the engine runs either, by account, and that `prepareAuthor` makes the worktree.
 The prompt must stop asking for one, so that both versions drain in the engine's.
 
 A second effect of 0.32.0 on today's code: with the engine's own clone given to `ship`, the epic branch is checked out in the clone itself, and `GitWorkspaces.linkedWorktrees` skips the first block of `git worktree list` (the clone), so `findWorktree` answers none and the epic stops with "could not find the worktree for branch".

@@ -4,8 +4,8 @@ import CarrierUI
 import SwiftUI
 import UniformTypeIdentifiers
 
-/// The shared sheet for choosing a folder or project (docs/specs/projects.md, "Add project"): one search/path field, suggested recent
-/// folders, a pasted GitHub address or a search over the person's repositories (cloned with the host, the list showing the clone), drag and drop,
+/// The shared sheet for choosing a folder or project (docs/specs/projects.md, "Add project"): one search/path field, the projects and then
+/// the person's repositories that are not projects, a pasted GitHub address or a search over the repositories (cloned with the host, the list showing the clone), drag and drop,
 /// keyboard navigation, Open a folder… and New project…, which swaps the sheet for a form (a name and where it is made). Driven by `ProjectSheetMode`:
 /// in Settings a choice acts at once; in New session (`newSession` is the draft) a choice only fills its plan, and nothing is cloned or written until the
 /// first message is sent.
@@ -13,7 +13,6 @@ struct AddProjectSheet: View {
     @Environment(\.pieceTheme) var theme
     let mode: ProjectSheetMode
     let model: ProjectsModel
-    let recent: [RecentFolder]
     var openProject: (String) -> Void = { _ in }
     var newSession: NewSessionModel?
     /// Opens the Health tab of Settings, for the reason `gh` gives when it blocks the repositories.
@@ -24,7 +23,8 @@ struct AddProjectSheet: View {
     @State var highlightedId: String?
     @State var problem: String?
     @State private var dropping = false
-    @State private var loadedRecent: [RecentFolder] = []
+    /// The sessions the host lists, active and archived, for when a session last worked in each project.
+    @State private var sessions: [SessionRow] = []
     @State var github = ProjectSheetGithub(defaultParent: "")
     @State var checkTask: Task<Void, Never>?
     @State var capabilities: Set<ControlClient.Capability> = []
@@ -35,17 +35,17 @@ struct AddProjectSheet: View {
     @FocusState private var fieldFocused: Bool
     @FocusState var nameFocused: Bool
 
-    private var effectiveRecent: [RecentFolder] { recent.isEmpty ? loadedRecent : recent }
-
     private var state: ProjectSheetState {
         var known = github
         known.defaultParent = newSession?.projectsPath ?? model.projectsPath
         known.watched = newSession?.watched
-        return projectSheetState(mode: mode, query: query, recent: effectiveRecent, projects: model.rows, github: known)
+        let projects = projectsWithDisk(projectsWithLastActive(model.rows, sessions: sessions), figures: model.disk)
+        return projectSheetState(mode: mode, query: query, projects: projects, github: known)
     }
 
     var body: some View {
-        if creating { newProjectForm } else { chooser }
+        Group { if creating { newProjectForm } else { chooser } }
+            .windowSheetSize(maxWidth: 700)
     }
 
     private var chooser: some View {
@@ -96,7 +96,6 @@ struct AddProjectSheet: View {
 
                 footer
             }
-            .frame(width: 580, height: 460)
             .overlay { if dropping { dropVeil } }
             .onDrop(of: [.fileURL], isTargeted: $dropping) { handleDrop($0) }
             .onAppear {
@@ -124,14 +123,9 @@ struct AddProjectSheet: View {
                 loadedOnce = true
                 let host = SocketChatHost()
                 newSession?.openPicker()
-                if recent.isEmpty {
-                    let active = (try? await host.list(archived: false)) ?? []
-                    let archived = (try? await host.list(archived: true)) ?? []
-                    let combined = active + archived
-                    if combined.isEmpty == false {
-                        loadedRecent = recentFolders(combined)
-                    }
-                }
+                let active = (try? await host.list(archived: false)) ?? []
+                let archived = (try? await host.list(archived: true)) ?? []
+                sessions = sessionRows(active + archived)
                 await loadRepositories(host)
             }
         }
@@ -207,8 +201,6 @@ struct AddProjectSheet: View {
         switch item.kind {
         case .addPath(let path):
             addFolder(path)
-        case .suggestedFolder(let folder):
-            addFolder(folder.path)
         case .existingProject(let project):
             dismiss()
             openProject(project.path)

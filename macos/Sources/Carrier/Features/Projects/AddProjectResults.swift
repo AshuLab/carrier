@@ -3,7 +3,7 @@ import CarrierCore
 import CarrierUI
 import SwiftUI
 
-// The results of the shared sheet: the sections of folders, projects and repositories, and what a hovered or chosen row shows.
+// The results of the shared sheet: the groups of projects and repositories as cards, and what a hovered or chosen row shows.
 
 extension AddProjectSheet {
     @ViewBuilder func resultsList(_ current: ProjectSheetState) -> some View {
@@ -11,7 +11,7 @@ extension AddProjectSheet {
             let emptyQuery = query.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
             EmptyStateView(
                 icon: emptyQuery ? .folder : .search,
-                title: emptyQuery ? Copy.projectsSheetNoRecent() : Copy.projectsNothingMatches(),
+                title: emptyQuery ? Copy.projectsSheetNoProjects() : Copy.projectsNothingMatches(),
                 line: emptyQuery
                     ? Copy.projectsSheetEmptyLine()
                     : Copy.projectsSheetNoMatchLine()
@@ -21,20 +21,25 @@ extension AddProjectSheet {
             ScrollView {
                 LazyVStack(alignment: .leading, spacing: Tokens.Space.s14) {
                     ForEach(current.sections) { section in
-                        VStack(alignment: .leading, spacing: Tokens.Space.s4) {
+                        VStack(alignment: .leading, spacing: Tokens.Space.s6) {
                             if let title = section.title {
                                 Text(title)
                                     .sectionLabel()
                                     .padding(.horizontal, Tokens.Space.s10)
-                                    .padding(.bottom, Tokens.Space.s2)
                             }
-                            ForEach(section.items) { item in
-                                VStack(alignment: .leading, spacing: Tokens.Space.s2) {
-                                    resultRow(item, highlighted: highlightedId == item.id)
-                                    if item.destination != nil, highlightedId == item.id || section.id == "path" { destinationLine(item) }
+                            // a group is a card with a line between its rows, as in Settings
+                            VStack(alignment: .leading, spacing: Tokens.Space.none) {
+                                ForEach(Array(section.items.enumerated()), id: \.element.id) { index, item in
+                                    VStack(alignment: .leading, spacing: Tokens.Space.s2) {
+                                        if index > 0 { SettingsDivider() }
+                                        resultRow(item, highlighted: highlightedId == item.id)
+                                        if item.destination != nil, highlightedId == item.id || section.id == "path" { destinationLine(item) }
+                                    }
+                                    .id(item.id)
                                 }
-                                .id(item.id)
                             }
+                            .padding(Tokens.Space.s4)
+                            .settingsCard()
                         }
                     }
                 }
@@ -67,10 +72,10 @@ extension AddProjectSheet {
                         .truncationMode(item.kind.isRepository ? .tail : .middle)
                 }
                 Spacer(minLength: 8)
-                if item.pushed.isEmpty == false {
-                    Text(item.pushed).scaledFont(11).foregroundStyle(.tertiary).lineLimit(1).fixedSize()
+                if item.trailing.isEmpty == false {
+                    Text(item.trailing).scaledFont(11).foregroundStyle(.tertiary).lineLimit(1).fixedSize()
                 }
-                actionBadge(item.actionTitle, active: (hovering || highlighted) && item.isEnabled)
+                actionBadge(item.actionTitle, shown: item.kind.isRepository || ((hovering || highlighted) && item.isEnabled))
             }
             .padding(.horizontal, Tokens.Space.s10)
             .padding(.vertical, Tokens.Space.s8)
@@ -118,13 +123,16 @@ extension AddProjectSheet {
         }
     }
 
-    private func actionBadge(_ title: String, active: Bool) -> some View {
+    /// The quiet word of a row's action: a project's shows on hover or when the row is chosen, a repository's always; it keeps its place when it is not shown.
+    private func actionBadge(_ title: String, shown: Bool) -> some View {
         Text(title)
             .scaledFont(11, weight: .semibold)
-            .foregroundStyle(active ? .white : .secondary)
+            .foregroundStyle(.secondary)
             .padding(.horizontal, Tokens.Space.s10)
             .padding(.vertical, Tokens.Space.s3)
-            .background(Capsule().fill(active ? theme.accentGlass : Color.primary.opacity(0.08)))
+            .background(Capsule().fill(Color.primary.opacity(0.08)))
+            .opacity(shown ? 1 : 0)
+            .accessibilityHidden(true)
     }
 
     // MARK: Drop Veil

@@ -14,51 +14,41 @@ public struct ProjectSheetState: Equatable, Sendable {
     public var firstResult: ProjectSheetResult? { items.first }
 }
 
-/// Computes the sheet's sections and rows from `mode`, `query`, `recent` and `projects`.
+/// Computes the sheet's sections and rows from `mode`, `query` and `projects` (docs/specs/one-clone-per-project.md, "The sheet that chooses where to work"):
+/// the projects that are not hidden, then the person's repositories that are not projects, and no folder used lately. `time` says how the last activity reads.
 public func projectSheetState(
     mode: ProjectSheetMode,
     query: String,
-    recent: [RecentFolder],
     projects: [ProjectRow],
     github: ProjectSheetGithub? = nil,
     home: String = NSHomeDirectory(),
+    now: Date = Date(),
+    time: TimeFormat = .stored(),
     bundle: Bundle? = nil,
     locale: Locale = .current
 ) -> ProjectSheetState {
     let trimmed = query.trimmingCharacters(in: .whitespacesAndNewlines)
-
-    // Deduplicate recent folders by resolved path, keeping newest order.
-    var uniqueRecent: [RecentFolder] = []
-    for folder in recent {
-        guard uniqueRecent.contains(where: { isSameSheetFolder($0.path, folder.path, home: home) }) == false else { continue }
-        uniqueRecent.append(folder)
-    }
-
-    // Recent folders that are not already projects.
-    let suggestions = uniqueRecent.filter { folder in
-        projects.contains(where: { isSameSheetFolder($0.path, folder.path, home: home) }) == false
-    }
-
-    func suggestedResult(_ folder: RecentFolder) -> ProjectSheetResult {
-        ProjectSheetResult(
-            id: "suggested:\(folder.path)",
-            kind: .suggestedFolder(folder),
-            title: folder.name,
-            detail: abbreviatedSheetPath(folder.path, home: home),
-            actionTitle: mode.folderActionTitle(bundle: bundle, locale: locale),
-            tile: projectTile(name: folder.name, colorKey: projectColorKey(folder.path))
-        )
-    }
 
     func existingResult(_ project: ProjectRow) -> ProjectSheetResult {
         ProjectSheetResult(
             id: "existing:\(project.path)",
             kind: .existingProject(project),
             title: project.name,
-            detail: mode.includesExistingProjects ? abbreviatedSheetPath(project.path, home: home) : mode.existingDetail(bundle: bundle, locale: locale),
+            detail: mode.actsAtOnce ? mode.existingDetail(bundle: bundle, locale: locale) : abbreviatedSheetPath(project.path, home: home),
             actionTitle: mode.existingActionTitle(bundle: bundle, locale: locale),
             tile: project.tile
         )
+    }
+
+    /// The row of a project in the list: where it is (`owner/repo` or "local", then its folder, so two projects with one name differ by it), and at the trailing side
+    /// what it takes on disk and when a session last worked in it, as far as they are known.
+    func listedResult(_ project: ProjectRow) -> ProjectSheetResult {
+        var result = existingResult(project)
+        result.detail = Copy.projectsSheetProjectDetail(
+            repo: project.repo ?? Copy.projectsSheetLocal(bundle: bundle, locale: locale), path: abbreviatedSheetPath(project.path, home: home), bundle: bundle, locale: locale)
+        result.actionTitle = Copy.projectsSheetUse(bundle: bundle, locale: locale)
+        result.trailing = [project.diskBytes.map(formatDiskSize), project.lastActive.map { timeText($0, now: now, format: time, bundle: bundle) }].compactMap { $0 }.joined(separator: " · ")
+        return result
     }
 
     /// The project whose `origin` is the repository `address` names, in any of its forms (`sameRepository`).
@@ -96,7 +86,7 @@ public func projectSheetState(
             actionTitle: mode.repoActionTitle(bundle: bundle, locale: locale),
             tile: projectTile(name: repo.split(separator: "/").last.map(String.init) ?? repo, colorKey: repo),
             chip: listed?.isPrivate == true ? Copy.projectsSheetPrivate(bundle: bundle, locale: locale) : nil,
-            pushed: pushedLine(listed?.pushedAt, now: github.now, bundle: bundle, locale: locale),
+            trailing: pushedLine(listed?.pushedAt, now: github.now, bundle: bundle, locale: locale),
             problem: problem,
             destination: ProjectSheetDestination(
                 line: mode.actsAtOnce
@@ -108,10 +98,11 @@ public func projectSheetState(
         )
     }
 
-    /// The person's repositories that contain `needle` in their name or description, other than the one that was pasted (it is the first result).
+    /// The person's repositories that contain `needle` in their name or description, other than the one that was pasted (it is the first result) and those that
+    /// are projects, hidden or not: a repository is shown once.
     func matchingRepos(_ needle: String, except pasted: String?) -> [ProjectSheetResult] {
         (github?.repos ?? []).filter {
-            $0.name.lowercased() != pasted
+            $0.name.lowercased() != pasted && projectOfRepo($0.name) == nil
                 && (needle.isEmpty || $0.name.localizedCaseInsensitiveContains(needle) || ($0.about?.localizedCaseInsensitiveContains(needle) ?? false))
         }.compactMap { repoResult($0.name, listed: $0) }
     }
@@ -136,30 +127,18 @@ public func projectSheetState(
             )
         }
         sections.append(ProjectSheetSection(id: "path", title: nil, items: [pathResult]))
-
-        let matchingSuggested = suggestions.filter { folder in
-            isSameSheetFolder(folder.path, typedPath, home: home) == false
-                && (folder.name.localizedCaseInsensitiveContains(trimmed)
-                    || folder.path.localizedCaseInsensitiveContains(trimmed)
-                    || abbreviatedSheetPath(folder.path, home: home).localizedCaseInsensitiveContains(trimmed))
-        }
-        if matchingSuggested.isEmpty == false {
-            sections.append(ProjectSheetSection(id: "suggested", title: Copy.projectsSheetSuggested(bundle: bundle, locale: locale), items: matchingSuggested.map(suggestedResult)))
-        }
     } else {
         // a pasted address of a repository that is a project: that project first, with its folder, and it is not listed again below
         let pasted = projectOfRepo(trimmed)
         if let pasted { sections.append(ProjectSheetSection(id: "path", title: nil, items: [alreadyResult(pasted)])) }
-        if mode.includesExistingProjects {
-            let shown = projects.filter { $0.hidden == false && $0.path != pasted?.path }
-            let matchingProjects = trimmed.isEmpty ? shown : shown.filter {
-                $0.name.localizedCaseInsensitiveContains(trimmed)
-                    || $0.path.localizedCaseInsensitiveContains(trimmed)
-                    || ($0.repo?.localizedCaseInsensitiveContains(trimmed) ?? false)
-            }
-            if matchingProjects.isEmpty == false {
-                sections.append(ProjectSheetSection(id: "projects", title: Copy.projectsSheetProjects(bundle: bundle, locale: locale), items: matchingProjects.map(existingResult)))
-            }
+        let shown = projects.filter { $0.hidden == false && $0.path != pasted?.path }
+        let matchingProjects = trimmed.isEmpty ? shown : shown.filter {
+            $0.name.localizedCaseInsensitiveContains(trimmed)
+                || $0.path.localizedCaseInsensitiveContains(trimmed)
+                || ($0.repo?.localizedCaseInsensitiveContains(trimmed) ?? false)
+        }
+        if matchingProjects.isEmpty == false {
+            sections.append(ProjectSheetSection(id: "projects", title: Copy.projectsSheetProjects(bundle: bundle, locale: locale), items: matchingProjects.map(listedResult)))
         }
 
         // a pasted GitHub address, or `owner/name`: the repository itself first
@@ -171,15 +150,6 @@ public func projectSheetState(
                 sections.append(ProjectSheetSection(id: "path", title: nil, items: [result]))
                 reference = name.lowercased()
             }
-        }
-
-        let matchingSuggested = trimmed.isEmpty ? suggestions : suggestions.filter { folder in
-            folder.name.localizedCaseInsensitiveContains(trimmed)
-                || folder.path.localizedCaseInsensitiveContains(trimmed)
-                || abbreviatedSheetPath(folder.path, home: home).localizedCaseInsensitiveContains(trimmed)
-        }
-        if matchingSuggested.isEmpty == false {
-            sections.append(ProjectSheetSection(id: "suggested", title: Copy.projectsSheetSuggested(bundle: bundle, locale: locale), items: matchingSuggested.map(suggestedResult)))
         }
 
         let repos = matchingRepos(trimmed, except: reference)

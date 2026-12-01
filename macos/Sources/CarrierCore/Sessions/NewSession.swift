@@ -1,30 +1,10 @@
 import Foundation
 import Observation
 
-// The draft of a new session (docs/specs/sessions-in-the-app.md, "New session"): the recent folders and the agents it offers, the
+// The draft of a new session (docs/specs/sessions-in-the-app.md, "New session"): the agents it offers, the
 // sentence that says where the session works, and the model that opens the session and sends the first message. Nothing exists
 // until that message is sent. What the sentence says about the branch, uncommitted changes, non-git folders and the new worktree
 // is in WorktreeChoice.swift; the model asks the host what the folder is and drives the worktree's name and branch.
-
-/// A folder the workspace picker offers: its last component and its full path.
-public struct RecentFolder: Equatable, Sendable {
-    public let name: String
-    public let path: String
-}
-
-/// The distinct base folders of the sessions the host lists (`workspace.base` for a session in a worktree, its folder otherwise),
-/// the most recently active first, at most `limit`. `sessions` are the active and the archived ones together.
-public func recentFolders(_ sessions: [ChatSession], limit: Int = 8) -> [RecentFolder] {
-    var seen: Set<String> = []
-    var folders: [RecentFolder] = []
-    for session in sessions.sorted(by: { $0.lastActiveAt > $1.lastActiveAt }) {
-        let path = session.workspace?.base ?? session.folder
-        guard seen.insert(path).inserted else { continue }
-        folders.append(RecentFolder(name: URL(fileURLWithPath: path).lastPathComponent, path: path))
-        if folders.count == limit { break }
-    }
-    return folders
-}
 
 /// An entry of the agent chip's menu: one that is missing or signed out is listed, disabled, with why ("not installed", "signed out").
 public struct AgentChoice: Equatable {
@@ -60,7 +40,6 @@ public struct WatchNote: Equatable {
 
 /// The draft: loads what it offers, and `send()` opens the session with one request that carries the plan and the first message.
 @MainActor @Observable public final class NewSessionModel {
-    public internal(set) var recent: [RecentFolder] = []
     /// The host's agents, with the health the app last had for them.
     public var agents: [AgentChoice] { agentChoices(listed, health: health?.latest) }
     /// The language the draft says its sentences in: the app's, unless a test says another.

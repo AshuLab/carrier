@@ -12,7 +12,6 @@ extension NewSessionModel {
     public func choose(_ result: ProjectSheetResult) async {
         switch result.kind {
         case .addPath(let path): await choose(folder: path)
-        case .suggestedFolder(let folder): await choose(folder: folder.path)
         case .existingProject(let project): await choose(folder: project.path)
         case .cloneRepo(let repo, _): await choose(repo: repo)
         }

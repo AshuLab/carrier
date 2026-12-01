@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { ConfigRefused } from './engine-edit.ts';
 import { engineConfigPathOf, providersPathOf } from './places.ts';
 import { addExtraReviewer, editFailover, editPersona, editRepoRole, editRole, editSkills, removeExtraReviewer, setLeadReviewer, setOrchestratorProfile, setRepoExtraReviewers } from './role-edit.ts';
-import { validEngineFile } from './testing.ts';
+import { addProjects, validEngineFile, validEngineRepos } from './testing.ts';
 
 // The role writes of `engine.json`: the file after each request (every key it does not touch stays), a refusal with the words the app's checks gave, its code and its key path and kind, and the file as it was.
 let folder: string;
@@ -14,6 +14,7 @@ beforeEach(() => {
   folder = mkdtempSync(join(tmpdir(), 're-'));
   file = engineConfigPathOf(folder);
   writeFileSync(file, JSON.stringify(validEngineFile, null, 2));
+  addProjects(folder, validEngineRepos);
   writeFileSync(join(folder, 'agents.json'), JSON.stringify({ agents: [{ name: 'artanis-agent' }, { name: 'nova' }, { name: 'zeus' }] }));
   vi.stubEnv('AGENT_FORGE_CONFIG', join(folder, 'agents.json'));
 });

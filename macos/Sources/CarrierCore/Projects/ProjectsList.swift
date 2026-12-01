@@ -58,6 +58,15 @@ public func projectsWithWatched(_ rows: [ProjectRow], repos: [String]?) -> [Proj
     }
 }
 
+/// `rows` with `unpushed` set for those whose folder is in `folders` (the ones whose worktrees the host last said hold work that is not pushed, by the folder with `~` expanded).
+public func projectsWithUnpushed(_ rows: [ProjectRow], folders: Set<String>) -> [ProjectRow] {
+    rows.map { row in
+        var row = row
+        row.unpushed = folders.contains((row.path as NSString).expandingTildeInPath)
+        return row
+    }
+}
+
 /// What the Projects list is ordered by: the name, when a session last worked in the project, or what it takes on disk.
 public enum ProjectSortKey: Equatable, Hashable, Sendable {
     case name

@@ -2740,7 +2740,7 @@ describe('where a new worktree of a plan starts', () => {
   test('a GitHub project keeps its own step: it fetches as before and a failure of it fails the session', async () => {
     const git = new FakeGit();
     const s = setup(undefined, { git });
-    const repoFolder = join(dir, 'home', 'chat', 'projects', 'acme', 'app');
+    const repoFolder = join(dir, 'home', 'projects', 'acme', 'app');
     mkdirSync(join(repoFolder, '.git'), { recursive: true });
     git.repos.set(repoFolder, { head: 'main', branches: ['main'], remoteBranches: ['main'], origin: 'https://github.com/acme/app.git' });
     git.failures.set('fetch origin --prune', { ok: false, code: 128, stderr: 'no' });
@@ -2982,7 +2982,7 @@ test('a failed preparation is still failed, with its failed step and plan, after
 
 // A plan for a new project: the `project` step makes the folder with git init.
 const projectPlan = (name = 'my-app', extra: object = {}) => planFor({ workspace: { kind: 'project' as const, name }, ...extra });
-const projectsDir = () => join(dir, 'home', 'chat', 'projects', 'local');
+const projectsDir = () => join(dir, 'home', 'projects', 'local');
 
 test('a project plan makes the folder with git init as its first step, and the agent works in it', async () => {
   const s = setup(undefined, { git: new FakeGit() });
@@ -3040,7 +3040,7 @@ test('a retry after the project was made does not make it twice', async () => {
 
 // A plan for a repository: the `clone` step (or `fetch`) comes first, then the rest as for a folder.
 const repoPlan = (extra: object = {}, repo = 'acme/app') => planFor({ workspace: { kind: 'repo' as const, repo }, ...extra });
-const cloneOf = (repo = 'acme/app') => join(dir, 'home', 'chat', 'projects', ...repo.split('/'));
+const cloneOf = (repo = 'acme/app') => join(dir, 'home', 'projects', ...repo.split('/'));
 const clonesOf = (s: { git: FakeGit }) => s.git.calls.filter((call) => call.args[0] === 'clone');
 const repoSession = (cloned: Partial<FakeRepo> = {}) => {
   const git = new FakeGit();
@@ -3231,16 +3231,116 @@ test('a failed or cancelled preparation writes no entry, and a retry that finish
   expect(registered()).toEqual([{ path: cloneOf(), origin: 'cloned' }]);
 });
 
-test('a path that is a project already is not repeated or changed, and a folder the person chose is not made one', async () => {
+test('a path that is a project already is not repeated or changed', async () => {
   mkdirSync(join(dir, 'home'), { recursive: true });
-  writeFileSync(join(dir, projectsFile), JSON.stringify({ projects: [{ path: cloneOf(), origin: 'added', name: 'mine' }] }));
+  const entries = [{ path: cloneOf(), origin: 'added', name: 'mine' }, { path: realpathSync(work), origin: 'cloned', name: 'work' }];
+  writeFileSync(join(dir, projectsFile), JSON.stringify({ projects: entries }));
   const s = repoSession();
   await s.sessions.openPlan({ plan: repoPlan() });
   await vi.waitFor(() => expect(s.claude.opened).toHaveLength(1));
-  const plain = setup();
-  await plain.sessions.openPlan({ plan: planFor() });
-  await vi.waitFor(() => expect(plain.claude.opened).toHaveLength(1));
-  expect(registered()).toEqual([{ path: cloneOf(), origin: 'added', name: 'mine' }]);
+  const chosen = setup();
+  await chosen.sessions.openPlan({ plan: planFor() });
+  await vi.waitFor(() => expect(chosen.claude.opened).toHaveLength(1));
+  expect(registered()).toEqual(entries);
+});
+
+test('a folder the person chose becomes a project with the first message, once the preparation succeeded; one that is not a repository is registered like any other', async () => {
+  const s = setup(); // the fake git knows `work` as no repository: no origin, no worktrees
+  const { session } = await s.sessions.openPlan({ plan: planFor() });
+  expect(registered()).toEqual([]); // choosing it wrote nothing: the plan was only sent
+  await vi.waitFor(() => expect(stepsOf(s, session.id)).toContain('message:running'));
+  await vi.waitFor(() => expect(registered()).toEqual([{ path: realpathSync(work), origin: 'added' }]));
+  await s.sessions.openPlan({ plan: planFor() }); // a project already: not repeated
+  await vi.waitFor(() => expect(s.claude.opened).toHaveLength(2));
+  expect(registered()).toHaveLength(1);
+});
+
+test('a folder the person chose is not registered when the preparation fails or is cancelled', async () => {
+  const failing = setup();
+  failing.claude.refuseWith = 'claude is not logged in';
+  await failing.sessions.openPlan({ plan: planFor() });
+  await vi.waitFor(() => expect(failing.sessions.list({}).sessions[0]).toMatchObject({ preparation: 'failed' }));
+  expect(registered()).toEqual([]);
+
+  const git = new FakeGit();
+  git.repos.set(realpathSync(work), { head: 'main', branches: ['main'] });
+  const cancelled = setup(undefined, { git });
+  git.worktreePending = new Promise<void>(() => {});
+  const { session } = await cancelled.sessions.openPlan({ plan: planFor({ branch: 'main', worktree: { name: 'my-fix' } }) });
+  await vi.waitFor(() => expect(git.calls.some((call) => call.args[0] === 'worktree' && call.args[1] === 'add')).toBe(true));
+  await cancelled.sessions.cancelPreparation({ sessionId: session.id });
+  expect(registered()).toEqual([]);
+});
+
+test('a folder that cannot be a project (a worktree linked to another project, Carrier\'s own chat folders) still runs the session, is never registered, and a notice says why', async () => {
+  const main = join(dir, 'main');
+  const linked = join(dir, 'linked');
+  mkdirSync(join(main, '.git', 'worktrees', 'w'), { recursive: true });
+  writeFileSync(join(main, '.git', 'worktrees', 'w', 'commondir'), '../..\n');
+  mkdirSync(linked);
+  writeFileSync(join(linked, '.git'), `gitdir: ${join(main, '.git', 'worktrees', 'w')}\n`);
+  const own = ['state', 'logs', 'worktrees', 'pending', 'sessions'].map((name) => join(dir, 'home', 'chat', name, 'x'));
+  for (const folder of own) mkdirSync(folder, { recursive: true });
+  const notices = (s: ReturnType<typeof setup>, id: string) => (s.sessions.events({ sessionId: id, limit: 200 }).events as any[]).filter((e) => e.kind === 'notice' && e.code === 'session.notice.projectNotAdded');
+  const s = setup();
+  for (const folder of [linked, ...own]) {
+    const { session } = await s.sessions.openPlan({ plan: planFor({ workspace: { kind: 'folder', folder } }) });
+    await vi.waitFor(() => expect(stepsOf(s, session.id)).toContain('message:running'));
+    await vi.waitFor(() => expect(notices(s, session.id)).toHaveLength(1), { timeout: 2000 });
+    expect(s.claude.opened.at(-1)).toMatchObject({ folder: realpathSync(folder) }); // the session ran there all the same
+  }
+  expect(notices(s, rows('sessions')[0].id)[0].text).toContain('linked to another project');
+  expect(registered()).toEqual([]);
+});
+
+test('a repository that became a project at another folder before the first message is fetched there, not cloned a second time, and the session works in that project', async () => {
+  const mine = join(dir, 'mine', 'carrier-copy');
+  mkdirSync(join(mine, '.git'), { recursive: true });
+  const git = new FakeGit();
+  git.repos.set(mine, { head: 'main', branches: ['main'], origin: 'git@github.com:Acme/App.git' });
+  mkdirSync(join(dir, 'home'), { recursive: true });
+  const entries = [{ path: mine, origin: 'added', name: 'mine' }];
+  writeFileSync(join(dir, projectsFile), JSON.stringify({ projects: entries }));
+  const s = setup(undefined, { git });
+  const { session } = await s.sessions.openPlan({ plan: repoPlan() }); // the plan was made when the repository was no project: its folder is the projects folder's
+  await vi.waitFor(() => expect(stepsOf(s, session.id)).toEqual(['fetch:running', 'fetch:done', 'agent:running', 'agent:done', 'message:running']));
+  expect(clonesOf({ git })).toHaveLength(0);
+  expect(existsSync(cloneOf())).toBe(false);
+  expect(git.calls.some((call) => call.args[0] === 'fetch' && call.folder === mine)).toBe(true);
+  expect(s.claude.opened[0]).toMatchObject({ folder: mine });
+  expect(rows('sessions')[0]).toMatchObject({ folder: mine, workspaceKind: 'folder' });
+  expect(registered()).toEqual(entries);
+});
+
+test('a retry of a repository plan whose repository is a project elsewhere goes on in that project and does not fetch or clone again', async () => {
+  const mine = join(dir, 'mine', 'carrier-copy');
+  mkdirSync(join(mine, '.git'), { recursive: true });
+  const git = new FakeGit();
+  git.repos.set(mine, { head: 'main', branches: ['main'], origin: 'https://github.com/acme/app' });
+  mkdirSync(join(dir, 'home'), { recursive: true });
+  writeFileSync(join(dir, projectsFile), JSON.stringify({ projects: [{ path: mine, origin: 'added' }] }));
+  const s = setup(undefined, { git });
+  s.claude.refuseWith = 'claude is not logged in';
+  const { session } = await s.sessions.openPlan({ plan: repoPlan() });
+  await vi.waitFor(() => expect(s.sessions.list({}).sessions[0]).toMatchObject({ preparation: 'failed' }));
+  s.claude.refuseWith = undefined;
+  git.calls.length = 0;
+  await s.sessions.retryPreparation({ sessionId: session.id });
+  await vi.waitFor(() => expect(stepsOf(s, session.id).at(-1)).toBe('message:running'));
+  expect(git.calls.filter((call) => ['clone', 'fetch'].includes(call.args[0]!))).toEqual([]);
+  expect(s.claude.opened.at(-1)).toMatchObject({ folder: mine });
+});
+
+test('a folder the person chose whose worktree folder is another project\'s is not registered and the notice says why', async () => {
+  const git = new FakeGit();
+  git.repos.set(realpathSync(work), { head: 'main', branches: ['main'], origin: 'git@github.com:acme/app.git' });
+  git.repos.set('/other/app', { head: 'main', branches: ['main'], origin: 'https://github.com/acme/app' });
+  mkdirSync(join(dir, 'home'), { recursive: true });
+  writeFileSync(join(dir, projectsFile), JSON.stringify({ projects: [{ path: '/other/app', origin: 'added', name: 'app' }] }));
+  const s = setup(undefined, { git });
+  const { session } = await s.sessions.openPlan({ plan: planFor() });
+  await vi.waitFor(() => expect((s.sessions.events({ sessionId: session.id, limit: 200 }).events as any[]).some((e) => e.kind === 'notice' && e.text.includes('two projects cannot share it'))).toBe(true));
+  expect(registered().map((entry) => entry.path)).toEqual(['/other/app']);
 });
 
 test('a project stored with ~/ is the same one as its absolute path: a preparation that clones it does not repeat it', async () => {
@@ -4656,7 +4756,8 @@ test('a projects.json that does not match its schema adds a notice that actions 
   writeFileSync(join(dir, projectsFile), JSON.stringify({ projects: [{ path: realpathSync(work), origin: 'added', actions: [{ name: 'Install', command: ' ', when: 'newWorktree' }] }] }));
   const { session } = await s.sessions.openPlan({ plan: planFor({ branch: 'feat', worktree: { name: 'my-fix' } }) });
   await vi.waitFor(() => expect(actionStepsOf(s, session.id).at(-1)).toBe('message:running'));
-  expect(noticesOf(s, session.id)).toEqual(["This project's actions did not run: projects.json projects.0.actions.0.command must not be blank."]);
+  // the folder is not added to the projects either, which the session tells apart (it is a notice of its own)
+  expect(noticesOf(s, session.id).filter((text) => text.startsWith("This project's actions"))).toEqual(["This project's actions did not run: projects.json projects.0.actions.0.command must not be blank."]);
   expect(s.shell.calls).toEqual([]);
   expect(actionStepsOf(s, session.id)).not.toContain('action:Install:running');
 });
@@ -4918,5 +5019,5 @@ test('a projects.json that does not match tells in a notice with its code, the k
   writeFileSync(join(dir, projectsFile), JSON.stringify({ projects: [{ path: realpathSync(work), origin: 'added', actions: [{ name: 'Install', command: ' ', when: 'newWorktree' }] }] }));
   const { session } = await s.sessions.openPlan({ plan: planFor({ branch: 'feat', worktree: { name: 'my-fix' } }) });
   await vi.waitFor(() => expect(actionStepsOf(s, session.id).at(-1)).toBe('message:running'));
-  expect(noticeCodes(s, session.id)).toEqual([{ code: 'session.notice.actionsNotRun', params: { path: 'projects.0.actions.0.command', problem: 'must not be blank' } }]);
+  expect(noticeCodes(s, session.id).filter(({ code }) => code === 'session.notice.actionsNotRun')).toEqual([{ code: 'session.notice.actionsNotRun', params: { path: 'projects.0.actions.0.command', problem: 'must not be blank' } }]);
 });

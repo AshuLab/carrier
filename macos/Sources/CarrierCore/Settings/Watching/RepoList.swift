@@ -41,6 +41,11 @@ public func configRepoNames(json: Data) -> [String]? {
     return (file["repos"] as? [[String: Any]] ?? []).compactMap { $0["name"] as? String }
 }
 
+/// The watched repos of the engine's config file, read now; nil when the file is not there, cannot be read or is not a JSON object.
+public func watchedRepoNames(configFile: String = configFilePath()) -> [String]? {
+    (try? Data(contentsOf: URL(fileURLWithPath: configFile))).flatMap { configRepoNames(json: $0) }
+}
+
 /// The epics of one repo that stop when it leaves the config: the ones running, queued or waiting for a person.
 public struct RepoEpics: Equatable {
     public var running = 0
@@ -103,8 +108,6 @@ public struct RepoRow: Equatable, Identifiable {
     public var owner: String { String(name.split(separator: "/").first ?? "") }
     public var repo: String { String(name.split(separator: "/").last ?? "") }
     public var gitHubURL: URL? { URL(string: "https://github.com/\(name)") }
-    /// Where Carrier keeps its clone: `<folder>/engine/repos/owner/name`; `engine` is the engine's folder.
-    public func clonePath(engine: String) -> String { "\(engine)/repos/\(name)" }
 }
 
 /// `path` with the home folder as `~`.

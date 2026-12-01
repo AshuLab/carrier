@@ -164,13 +164,14 @@ type Card = { id: string; kind: FilesReply['sections'][number]['kind']; title: s
  * so the two cannot drift apart. null for an unknown epic, 'none' for one whose worktree git does not list for the engine's clone.
  */
 type Cards = { workspace: string; head: string; base: string | null; cards: Card[]; complete: boolean } | 'none' | null; // `head` and `base` are commits; `complete`: git read every lane and the merges
-async function cardsOf(db: Db, reposDir: string, repo: string, issue: number, executionId?: string): Promise<Cards> {
+async function cardsOf(db: Db, clonePath: (repo: string) => string | undefined, repo: string, issue: number, executionId?: string): Promise<Cards> {
   const epic = db.select().from(epics).where(and(eq(epics.repo, repo), eq(epics.issue, issue))).get();
   if (epic === undefined) return null;
   const workspace = epic.workspace === null ? null : real(epic.workspace);
   // the folder comes from the database, but it is only read when git lists it for the engine's clone of the repo; asked once per request
   if (workspace === null) return 'none';
-  const clone = join(reposDir, repo);
+  const clone = clonePath(repo);
+  if (clone === undefined) return 'none'; // no project: no clone
   const [list, base] = await Promise.all([git(clone, ['worktree', 'list', '--porcelain']), defaultBase(clone)]); // list null: no clone yet
   const entry = list === null ? null : entryOf(list, workspace);
   if (list === null || entry === null || entry.branch === undefined || entry.sha === undefined) return 'none'; // not listed, or on a detached head
@@ -240,8 +241,8 @@ export function cardsMemo(now: () => number): CardsMemo {
     return cards;
   };
 }
-const cardsFor = (db: Db, reposDir: string, repo: string, issue: number, executionId: string | undefined, memo: CardsMemo | undefined) =>
-  memo === undefined || executionId !== undefined ? cardsOf(db, reposDir, repo, issue, executionId) : memo(`${repo}#${issue}`, () => cardsOf(db, reposDir, repo, issue), (found) => found !== null && found !== 'none' && found.complete);
+const cardsFor = (db: Db, clonePath: (repo: string) => string | undefined, repo: string, issue: number, executionId: string | undefined, memo: CardsMemo | undefined) =>
+  memo === undefined || executionId !== undefined ? cardsOf(db, clonePath, repo, issue, executionId) : memo(`${repo}#${issue}`, () => cardsOf(db, clonePath, repo, issue), (found) => found !== null && found !== 'none' && found.complete);
 
 /** A lane's card with the guard of this moment: what a worktree's config says now, not what it said when the cards were remembered. null when the worktree cannot be read safely. */
 async function guarded(card: Card): Promise<Card | null> {
@@ -257,8 +258,8 @@ async function guarded(card: Card): Promise<Card | null> {
  * With `executionId`, only that fix round.
  * The cards (which lanes, which merged slices) come from `memo` when one is given: a few seconds old at most, and never for a fix round's own request.
  */
-export async function filesOf(db: Db, reposDir: string, repo: string, issue: number, executionId?: string, memo?: CardsMemo): Promise<FilesReply | null> {
-  const found = await cardsFor(db, reposDir, repo, issue, executionId, memo);
+export async function filesOf(db: Db, clonePath: (repo: string) => string | undefined, repo: string, issue: number, executionId?: string, memo?: CardsMemo): Promise<FilesReply | null> {
+  const found = await cardsFor(db, clonePath, repo, issue, executionId, memo);
   if (found === null) return null;
   if (found === 'none') return { sections: [], total: null, truncated: false };
   const { workspace, head, base } = found;
@@ -311,8 +312,8 @@ async function diffText({ cwd, range, guard }: Card, path: string): Promise<{ te
  * a `..` or a NUL byte never reaches git. A lane's untracked file is read as `files` counts it, every line a '+'.
  * Redacted as a whole, then cut at MAX_DIFF_ROWS and MAX_LINE.
  */
-export async function fileDiff(db: Db, reposDir: string, repo: string, issue: number, section: string, path: string, memo?: CardsMemo): Promise<FileDiffReply | null> {
-  const found = await cardsFor(db, reposDir, repo, issue, undefined, memo);
+export async function fileDiff(db: Db, clonePath: (repo: string) => string | undefined, repo: string, issue: number, section: string, path: string, memo?: CardsMemo): Promise<FileDiffReply | null> {
+  const found = await cardsFor(db, clonePath, repo, issue, undefined, memo);
   const known = found === null || found === 'none' ? undefined : found;
   const listed = known?.cards.find((c) => c.id === section);
   if (known === undefined || listed === undefined || path.length > MAX_PATH) return null;

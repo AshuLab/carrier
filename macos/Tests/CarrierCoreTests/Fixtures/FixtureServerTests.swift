@@ -155,9 +155,11 @@ private func sameJSON(_ a: Data, _ b: Data) throws -> Bool {
     let host = SocketChatHost(socketPath: { server.chatSocketPath })
     let listed = try await host.projectWorktrees(server.home + "/projects/carrier")
     #expect(listed.main == .init(path: server.home + "/projects/carrier", branch: "main", state: .notPushed))
-    #expect(listed.worktrees.count == 6 && listed.worktrees.contains { $0.session == nil })
+    #expect(listed.worktrees.count == 9 && listed.worktrees.contains { $0.session == nil })
+    // every kind: the sessions', an epic's and a reviewer's under the engine's folders, and one the person made
+    #expect(listed.worktrees.map(\.kind) == Array(repeating: .session, count: 6) + [.epic, .reviewer, .own])
     // the golden file draws every activity and every integration, with a pull request on three of them
-    #expect(listed.worktrees.compactMap(\.activity) == [.sessionOpen, .uncommitted])
+    #expect(listed.worktrees.compactMap(\.activity) == [.sessionOpen, .uncommitted, .uncommitted])
     #expect(Set(listed.worktrees.map(\.integration)) == [.merged, .inMain, .notPushed, .prOpen, .prClosed, .pushed])
     #expect(listed.worktrees.compactMap(\.pullRequest?.number) == [1496, 1495, 1480])
     // a project the golden file does not list has its main clone and nothing else
@@ -172,7 +174,7 @@ private func sameJSON(_ a: Data, _ b: Data) throws -> Bool {
     let reply = try await host.projectDisk([carrier, server.home + "/projects/studio"], refresh: .stale)
     #expect(reply.measuring.isEmpty)
     // the golden's "main" is the folder asked for, and the parts add up to the total
-    #expect(reply.projects[0].bytes == 6_420_000_000 && reply.projects[0].parts[carrier] == 1_830_000_000 && reply.projects[0].parts.count == 6)
+    #expect(reply.projects[0].bytes == 8_130_000_000 && reply.projects[0].parts[carrier] == 1_830_000_000 && reply.projects[0].parts.count == 9)
     #expect(reply.projects[0].parts.values.reduce(0, +) == reply.projects[0].bytes)
     #expect(reply.projects[1] == .init(folder: server.home + "/projects/studio", bytes: nil))
 }
@@ -187,16 +189,20 @@ private func sameJSON(_ a: Data, _ b: Data) throws -> Bool {
     await #expect(throws: ControlError.remote(Refusal(code: "worktree.sessionOpen", text: "Its session is open"))) { try await host.removeProjectWorktree(project, path: worktree("kerrigan")) }
     await #expect(throws: ControlError.remote(Refusal(code: "worktree.uncommitted", text: "It has uncommitted changes"))) { try await host.removeProjectWorktree(project, path: worktree("zeratul")) }
     await #expect(throws: ControlError.remote(Refusal(code: "worktree.unknown", text: "That is not a worktree of this project"))) { try await host.removeProjectWorktree(project, path: "/nowhere") }
-    #expect(try await host.projectWorktrees(project).worktrees.count == 6)
+    // the engine's and the person's own are not removable by the app, and the host says so as it says one it does not list
+    for path in ["/Users/dev/.carrier/engine/worktrees/epic-1655/carrier", "/Users/dev/.carrier/engine/reviews/carrier/1700", "/Users/dev/work/carrier-spike"] {
+        await #expect(throws: ControlError.remote(Refusal(code: "worktree.unknown", text: "That is not a worktree of this project"))) { try await host.removeProjectWorktree(project, path: path) }
+    }
+    #expect(try await host.projectWorktrees(project).worktrees.count == 9)
 
     try await host.removeProjectWorktree(project, path: worktree("tassadar"))
     #expect(try await host.projectWorktrees(project).worktrees.map(\.path).contains(worktree("tassadar")) == false)
 
     let preview = try await host.cleanProjectWorktrees(project, run: false)
     #expect(preview.removed.map(\.path) == [worktree("raynor")] && preview.skipped.map(\.path) == [worktree("zeratul")])
-    #expect(try await host.projectWorktrees(project).worktrees.count == 5) // a preview lists nothing away
+    #expect(try await host.projectWorktrees(project).worktrees.count == 8) // a preview lists nothing away
     #expect(try await host.cleanProjectWorktrees(project, run: true) == preview)
-    #expect(try await host.projectWorktrees(project).worktrees.count == 4)
+    #expect(try await host.projectWorktrees(project).worktrees.count == 7)
     #expect(try await host.cleanProjectWorktrees(project, run: false).removed.isEmpty)
 }
 

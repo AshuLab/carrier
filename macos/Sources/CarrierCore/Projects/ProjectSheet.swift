@@ -1,7 +1,7 @@
 import Foundation
 
 // The shared Add project / workspace sheet's pure model (docs/specs/projects.md, "Add project"):
-// one function of the mode, the query, the recent folders and the projects.
+// one function of the mode, the query, the projects and what is known of GitHub.
 
 /// How the shared sheet acts: in Settings a choice acts at once; in New session it only fills the plan, and nothing is cloned or written until the
 /// first message is sent (docs/adr/0018).
@@ -32,22 +32,20 @@ public enum ProjectSheetMode: Equatable, Sendable {
         actsAtOnce ? Copy.projectsSheetAdd(bundle: bundle, locale: locale) : Copy.projectsSheetUse(bundle: bundle, locale: locale)
     }
 
-    public func addFolderTitle(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        actsAtOnce ? Copy.projectsSheetAddFolder(bundle: bundle, locale: locale) : Copy.projectsSheetUseFolder(bundle: bundle, locale: locale)
+    /// The accent button of the card of a folder that is not a project.
+    public func addFolderActionTitle(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        actsAtOnce ? Copy.projectsSheetAddAsProject(bundle: bundle, locale: locale) : Copy.projectsSheetUseThisFolder(bundle: bundle, locale: locale)
     }
 
-    public func existingDetail(bundle: Bundle? = nil, locale: Locale = .current) -> String { Copy.projectsSheetExisting(bundle: bundle, locale: locale) }
-
-    public func existingActionTitle(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        actsAtOnce ? Copy.projectsSheetOpen(bundle: bundle, locale: locale) : Copy.projectsSheetUse(bundle: bundle, locale: locale)
+    /// The accent button of the card of a repository that is not a project.
+    public func cloneActionTitle(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        actsAtOnce ? Copy.projectsSheetCloneAndAdd(bundle: bundle, locale: locale) : Copy.projectsSheetCloneAndUse(bundle: bundle, locale: locale)
     }
 
+    /// The quiet action of a repository's row in the list.
     public func repoActionTitle(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         actsAtOnce ? Copy.projectsSheetClone(bundle: bundle, locale: locale) : Copy.projectsSheetUse(bundle: bundle, locale: locale)
     }
-
-    /// Settings suggests only folders that are not projects; New session lists the projects that are not hidden first.
-    public var includesExistingProjects: Bool { actsAtOnce == false }
 
     public func openPanelPrompt(bundle: Bundle? = nil, locale: Locale = .current) -> String { folderActionTitle(bundle: bundle, locale: locale) }
 
@@ -63,8 +61,6 @@ public struct ProjectSheetResult: Equatable, Identifiable, Sendable {
         case addPath(path: String)
         /// A typed path (or listed project) that is already a project.
         case existingProject(ProjectRow)
-        /// A recent folder that is not yet a project.
-        case suggestedFolder(RecentFolder)
         /// A GitHub repository to clone: `owner/name`, and the parent folder chosen for this clone only (nil: the projects folder, which the host knows).
         case cloneRepo(repo: String, parent: String?)
 
@@ -78,27 +74,47 @@ public struct ProjectSheetResult: Equatable, Identifiable, Sendable {
     public let id: String
     public let kind: Kind
     public let title: String
-    public let detail: String
-    public let actionTitle: String
+    public var detail: String
+    public var actionTitle: String
     public let tile: ProjectTile
-    /// "Private", on a repository that is.
+    /// "Private" or "Public", on a repository whose visibility is known.
     public var chip: String?
-    /// When the repository was last pushed ("pushed 3 d ago"); empty when GitHub gave none.
-    public var pushed: String = ""
+    /// What asks for the person, in the words of the orange chip: "Not found" on a project whose folder is gone, "Work not pushed" on one with a worktree whose work is not
+    /// pushed; nil when nothing does, which is most rows.
+    public var attention: String?
+    /// Whether Carrier watches the project, which its row says with a small teal eye.
+    public var watching = false
+    /// The quiet text at the trailing side: for a repository when it was last pushed ("pushed 3 d ago"), for a project what it takes on disk and when a session last
+    /// worked in it ("1.2 GB · 3d"); empty when nothing is known.
+    public var trailing: String = ""
     /// What is wrong with the result, in the words to show in orange; the result then cannot be acted on.
     public var problem: String?
     /// Where a clone goes, for a repository to clone.
     public var destination: ProjectSheetDestination?
     /// "Let Carrier watch this repo", on a repository to clone in New session only (a choice of the plan, acted on once the first message was prepared).
     public var watch: ProjectSheetWatch?
+    /// Whether GitHub is still being asked whether the login can see this pasted repository; the card then shows a small spinner.
+    public var checking = false
 
     public var isEnabled: Bool { problem == nil }
+
+    /// What a row says aloud: the title, its chip, what is wrong or else the detail, what asks for the person, whether Carrier watches it and the quiet text at the end
+    /// (the row's action word is its hint, `actionTitle`).
+    public func accessibilityLabel(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        let said: [String?] = problem.map { [title, chip, $0] } ?? [title, chip, detail, attention, watching ? Copy.projectsSheetWatching(bundle: bundle, locale: locale) : nil, trailing]
+        return said.compactMap { $0 }.filter { $0.isEmpty == false }.joined(separator: ", ")
+    }
+
+    /// Whether the result is a project whose folder is gone: its tile is grey and its action is Locate…, which points it at another folder.
+    public var isMissing: Bool {
+        if case .existingProject(let row) = kind { return row.status == .notFound }
+        return false
+    }
 
     public var path: String {
         switch kind {
         case .addPath(let path): path
         case .existingProject(let row): row.path
-        case .suggestedFolder(let folder): folder.path
         case .cloneRepo(let repo, _): repo
         }
     }
@@ -149,6 +165,8 @@ public struct ProjectSheetGithub: Equatable, Sendable {
     public var chosenParents: [String: String] = [:]
     /// What was found out about the repositories that are not in `repos`, by lower-case `owner/name`.
     public var visibility: [String: RepoCheck] = [:]
+    /// What GitHub says of a pasted repository that is not in `repos` (private or public, its description), by lower-case `owner/name`, once it was looked up.
+    public var found: [String: AvailableRepo] = [:]
     /// The `repos` of the engine's config, for the watch choice; nil when the file cannot be read.
     public var watched: [String]?
     /// Whether the host can clone (its hello lists `projects`); when it cannot, a repository says the host is older and to restart it.
@@ -156,6 +174,9 @@ public struct ProjectSheetGithub: Equatable, Sendable {
     public var now: Date = Date()
 
     public init(defaultParent: String) { self.defaultParent = defaultParent }
+
+    /// Chooses the folder one clone goes in with Change…: the projects folder, `defaultParent`, stays as it is and so does every other clone.
+    public mutating func choose(parent: String, for repo: String) { chosenParents[repo.lowercased()] = parent }
 }
 
 /// A named section of the sheet's list (`title` is nil for the top path result).
@@ -205,19 +226,6 @@ public func isSameSheetFolder(_ a: String, _ b: String, home: String = NSHomeDir
         return URL(fileURLWithPath: expanded).resolvingSymlinksInPath().path
     }
     return normalize(a) == normalize(b)
-}
-
-/// Distinct base folders of `sessions` (from the main window's session rows), newest first, up to `limit`.
-public func recentFolders(from sessions: [SessionRow], limit: Int = 8) -> [RecentFolder] {
-    var seen: Set<String> = []
-    var folders: [RecentFolder] = []
-    for session in sessions.sorted(by: { $0.updatedAt > $1.updatedAt }) {
-        let path = session.base
-        guard seen.insert(path).inserted else { continue }
-        folders.append(RecentFolder(name: URL(fileURLWithPath: path).lastPathComponent, path: path))
-        if folders.count == limit { break }
-    }
-    return folders
 }
 
 /// The sheet's New project… form (docs/specs/projects.md, Scope 5): a name, and where it is made: `<parent>/local/<name>`, with the projects folder as the

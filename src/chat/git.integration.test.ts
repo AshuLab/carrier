@@ -620,7 +620,7 @@ describe.skipIf(!enabled)('the worktrees of a project, with the real git', () =>
   const db = () => openChatDatabase(join(home, 'chat.db'));
   const sessionsOf = (chatDb = db(), extra: Partial<ChatSessionsDeps> = {}) => createSessions({ db: chatDb, agents: [{ name: 'claude', account: 'claude' }], clock: new FakeClock(), runners: { claude: new FakeChatRunner() }, env: {}, git: realGit, projects: fakeProjects(realGit), binaryFound: () => true, ages: () => ({ archiveAfterDays: 15, deleteAfterDays: 30 }), onLiveChange: () => {}, ...extra });
 
-  test('lists the main clone and each worktree under the worktrees folder, joined to its session, with its activity and its integration, an orphan and a vanished folder left out', async () => {
+  test('lists the main clone and every worktree git reports for it, wherever it lives, with its kind, joined to its session, with its activity and its integration, a vanished folder left out', async () => {
     const chatDb = db();
     const s = sessionsOf(chatDb);
     const base = repoAt('project');
@@ -654,7 +654,12 @@ describe.skipIf(!enabled)('the worktrees of a project, with the real git', () =>
     commit(made['held']!, 'held by a branch');
     git(base, 'branch', 'keeps-held', git(made['held']!.path, 'rev-parse', 'HEAD').trim());
     rmSync(made['gone']!.path, { recursive: true, force: true }); // git still lists the folder until it prunes
-    git(base, 'worktree', 'add', '-q', '-b', 'mine', join(dir, `elsewhere-${Math.random().toString(36).slice(2)}`)); // a worktree git lists that is not under the worktrees folder
+    // the worktrees git lists that are not a session's: the person's own anywhere else, an epic's and a reviewer's under the engine's folders
+    const own = join(dir, `elsewhere-${Math.random().toString(36).slice(2)}`);
+    const epic = join(home, 'engine', 'worktrees', 'epic-7', 'project');
+    const reviewer = join(home, 'engine', 'reviews', 'project', '7');
+    git(base, 'worktree', 'add', '-q', '-b', 'mine', own);
+    for (const path of [epic, reviewer]) git(base, 'worktree', 'add', '-q', '--detach', path, 'main');
     // the remote default branch: origin/HEAD points at origin/main, which is where main is
     git(base, 'update-ref', 'refs/remotes/origin/main', git(base, 'rev-parse', 'main').trim());
     git(base, 'symbolic-ref', 'refs/remotes/origin/HEAD', 'refs/remotes/origin/main');
@@ -664,7 +669,13 @@ describe.skipIf(!enabled)('the worktrees of a project, with the real git', () =>
     const of = (entry: { path: string }) => found[entry.path];
     // the project's only commit is held by remote branches
     expect(main).toEqual({ path: realpathSync(base), branch: 'main', state: 'clean' });
-    expect(Object.keys(found).sort()).toEqual([...names.filter((name) => name !== 'gone').map((name) => made[name]!), live].map((entry) => entry.path).sort());
+    expect(Object.keys(found).sort()).toEqual([...names.filter((name) => name !== 'gone').map((name) => made[name]!), live].map((entry) => entry.path).concat(realpathSync(own), realpathSync(epic), realpathSync(reviewer)).sort());
+    // a session's has its session; one under the engine's worktrees folder is an epic's, under its reviews folder a reviewer's, and any other with no session is the person's own
+    expect(of(made['clean']!)).toMatchObject({ kind: 'session' });
+    expect(of(made['orphan']!)).toMatchObject({ kind: 'session', session: null });
+    expect(of({ path: realpathSync(epic) })).toMatchObject({ kind: 'epic', branch: null, session: null });
+    expect(of({ path: realpathSync(reviewer) })).toMatchObject({ kind: 'reviewer', branch: null, session: null });
+    expect(of({ path: realpathSync(own) })).toMatchObject({ kind: 'own', branch: 'mine', session: null });
     expect(of(made['clean']!)).toMatchObject({ branch: made['clean']!.branch, session: { id: made['clean']!.id }, activity: null, integration: 'inMain', pullRequest: null });
     expect(of(made['pushed']!)).toMatchObject({ activity: null, integration: 'pushed', pullRequest: null });
     expect(of(made['ahead']!)).toMatchObject({ activity: null, integration: 'notPushed' });
@@ -685,7 +696,7 @@ describe.skipIf(!enabled)('the worktrees of a project, with the real git', () =>
     // with a session the age is its last activity
     expect(of(made['clean']!)?.lastActiveAt).toBe(chatDb.select().from(sessions).where(eq(sessions.id, made['clean']!.id)).get()!.lastActiveAt);
     // the reply has no `state` for a worktree
-    expect(Object.keys(of(made['clean']!)!).sort()).toEqual(['activity', 'branch', 'integration', 'lastActiveAt', 'path', 'pullRequest', 'session']);
+    expect(Object.keys(of(made['clean']!)!).sort()).toEqual(['activity', 'branch', 'integration', 'kind', 'lastActiveAt', 'path', 'pullRequest', 'session']);
     // the main clone: a commit no remote holds is not pushed, a changed file is uncommitted (and wins over it)
     git(base, 'commit', '-q', '--allow-empty', '-m', 'local only');
     expect((await s.projectWorktrees({ folder: base })).main.state).toBe('notPushed');
@@ -776,6 +787,25 @@ describe.skipIf(!enabled)('the worktrees of a project, with the real git', () =>
     // what is not blocked goes by hand, merged or not
     await s.removeProjectWorktree({ folder: base, path: made['fine']!.path });
     expect(existsSync(made['fine']!.path)).toBe(false);
+  });
+
+  test('an epic\'s, a reviewer\'s and the person\'s own worktree are never removed or cleaned up, even when they read as In main, and a session\'s still is', async () => {
+    const { s, base, made } = await projectWith(['done']);
+    const own = join(dir, `own-${Math.random().toString(36).slice(2)}`);
+    const epic = join(home, 'engine', 'worktrees', 'epic-9', 'project');
+    const reviewer = join(home, 'engine', 'reviews', 'project', '9');
+    git(base, 'worktree', 'add', '-q', '-b', 'mine', own, 'main');
+    for (const path of [epic, reviewer]) git(base, 'worktree', 'add', '-q', '--detach', path, 'main'); // freshly made: no commit of its own, so In main
+    git(base, 'update-ref', 'refs/remotes/origin/main', git(base, 'rev-parse', 'main').trim());
+    git(base, 'symbolic-ref', 'refs/remotes/origin/HEAD', 'refs/remotes/origin/main');
+    const listed = (await s.projectWorktrees({ folder: base })).worktrees;
+    expect(listed.filter(({ path }) => path !== made['done']!.path).map(({ kind, integration }) => [kind, integration]).sort()).toEqual([['epic', 'inMain'], ['own', 'inMain'], ['reviewer', 'inMain']]);
+    const preview = await s.cleanProjectWorktrees({ folder: base, run: false });
+    expect(preview.removed.map((entry) => entry.path)).toEqual([made['done']!.path]);
+    expect(await s.cleanProjectWorktrees({ folder: base, run: true })).toEqual(preview);
+    expect([own, epic, reviewer].map((path) => existsSync(path))).toEqual([true, true, true]);
+    for (const path of [own, epic, reviewer]) await expect(s.removeProjectWorktree({ folder: base, path: realpathSync(path) })).rejects.toThrow('That is not a worktree of this project');
+    expect([own, epic, reviewer].map((path) => existsSync(path))).toEqual([true, true, true]);
   });
 
   test('a worktree with no session can be removed by hand, and is never in the clean-up', async () => {
@@ -898,6 +928,18 @@ describe.skipIf(!enabled)('the worktrees of a project, with the real git', () =>
     const plain = join(dir, 'plain-pw');
     mkdirSync(plain);
     await expect(sessionsOf().projectWorktrees({ folder: plain })).rejects.toThrow('Git could not list the worktrees of this folder');
+  });
+
+  test('a folder that was not a repository and becomes one answers the repository\'s page from then on', async () => {
+    const folder = join(dir, 'becomes-pw');
+    mkdirSync(folder);
+    const s = sessionsOf();
+    await expect(s.projectWorktrees({ folder })).rejects.toThrow('Git could not list the worktrees of this folder');
+    git(folder, 'init', '-q', '-b', 'main');
+    writeFileSync(join(folder, 'a.txt'), 'a\n');
+    git(folder, 'add', '.');
+    git(folder, 'commit', '-q', '-m', 'one');
+    expect(await s.projectWorktrees({ folder })).toEqual({ main: { path: realpathSync(folder), branch: 'main', state: 'notPushed' }, worktrees: [] });
   });
 });
 

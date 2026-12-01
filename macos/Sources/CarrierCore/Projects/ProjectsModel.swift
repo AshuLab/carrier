@@ -18,6 +18,8 @@ import Observation
     public private(set) var clones: [ProjectClone] = []
     /// What the host last said each project folder takes on disk, by the folder with `~` expanded; a project never measured is not here.
     public internal(set) var disk: [String: ProjectDiskFigure] = [:]
+    /// The project folders (with `~` expanded) whose worktrees the host last said hold work that is not pushed (`refreshUnpushed`).
+    public private(set) var unpushed: Set<String> = []
     /// The project folders the host has queued or is measuring, as it last said.
     public private(set) var measuring: Set<String> = []
     @ObservationIgnored private let host: ChatHost
@@ -93,6 +95,16 @@ import Observation
         if queued != measuring { measuring = queued }
     }
 
+    /// Asks the host, one project after another, for the worktrees of those whose folder is there and is a repository, and keeps which hold work that is not pushed. A project the
+    /// host cannot answer for (an older host, a folder it refuses) keeps what was known: the row says nothing it does not know.
+    public func refreshUnpushed() async {
+        for row in rows where row.status == .ready && row.isGit {
+            guard let reply = try? await worktrees(of: row.path) else { continue }
+            let folder = (row.path as NSString).expandingTildeInPath
+            if reply.worktrees.hasUnpushedWork { unpushed.insert(folder) } else { unpushed.remove(folder) }
+        }
+    }
+
     /// The worktrees of a project, as the host lists them (`projectWorktrees`); the host is asked about the folder as written, `~` expanded.
     public func worktrees(of path: String) async throws -> ProjectWorktrees {
         try await host.projectWorktrees((path as NSString).expandingTildeInPath)
@@ -111,7 +123,9 @@ import Observation
     /// Asks the host again, just now, what a project holds and which sessions it has, and what that says of deleting it from disk (`projectDeletionCheck`);
     /// `worktrees` are the folders the Trash move takes with the project's. Throws the host's words when it cannot answer: nothing is deleted on a guess.
     public func deletionCheck(of path: String) async throws -> (check: ProjectDeletionCheck, worktrees: [String]) {
-        let reply = try await worktrees(of: path)
+        var reply = try await worktrees(of: path)
+        // only the sessions' worktrees go to the Trash with the project; an epic's is the engine's and one the person made is theirs
+        reply = ProjectWorktrees(main: reply.main, worktrees: reply.worktrees.filter { $0.kind == .session })
         let sessions = try await host.list(archived: false)
         return (projectDeletionCheck(path: path, reply: reply, sessions: sessions, bundle: bundle, locale: locale), reply.worktrees.map(\.path))
     }
@@ -139,8 +153,13 @@ import Observation
     }
 
     /// Starts cloning `repo` into `parent` (nil: the projects folder) and puts the clone in the list at once; throws the host's words when it refuses.
+    /// A repository that is a project already (`alreadyProject`) is not a clone: nothing is listed, and `folder` of the answer is that project's.
     @discardableResult public func startClone(_ repo: String, into parent: String?) async throws -> ProjectClone {
         let started = try await host.cloneProject(repo, into: parent)
+        if started.state == .alreadyProject {
+            reload()
+            return started
+        }
         clones = clones.filter { $0.id != started.id } + [started]
         return started
     }
@@ -163,9 +182,15 @@ import Observation
         if let left = try? await host.dismissClone(repo) { clones = left }
     }
 
-    /// Adds `folder` as a project, or says it already is one and writes nothing. nil when it could not be: `failure` says why (the folder is refused, or the host refused the file).
+    /// Adds `folder` as a project, or says it already is one and writes nothing: a folder that is a clone of a repository that is a project already is that project
+    /// (`projectOfClone`). nil when it could not be: `failure` says why (the folder is refused, or the host refused the file).
     @discardableResult public func add(folder: String) async -> ProjectAdd? {
-        if let refusal = addRefusal(folder: folder, replacing: nil) {
+        if let refusal = folderRefusal(folder) {
+            failure = refusal
+            return nil
+        }
+        if let existing = projectOfClone(at: folder) { return .existing(existing.path) }
+        if let refusal = clashRefusal(folder: folder, replacing: nil) {
             failure = refusal
             return nil
         }
@@ -173,11 +198,27 @@ import Observation
         return reply.added == true ? .added(path) : .existing(path)
     }
 
+    /// The project, other than the one at `folder`, whose repository is the `origin` of `folder` (`sameRepository`): the folder is a second clone of it, and choosing the
+    /// folder chooses that project (ADR 0063). nil for a folder with no GitHub origin and for one that is a project's own folder.
+    public func projectOfClone(at folder: String) -> ProjectRow? {
+        guard let origin = remote(folder) else { return nil }
+        return rows.first { isSameFolder($0.path, folder) == false && ($0.repo.map { sameRepository($0, origin) } ?? false) }
+    }
+
     /// Why `folder` cannot be a project: `projectFolderRefusal`, else a worktree directory that is another project's (`worktreeClashRefusal`), naming it.
     /// `replacing` is the path of the project being pointed at `folder` (Locate…), which does not count as another. nil when it can; a file that does not
     /// read is left to the write, which says why.
     public func addRefusal(folder: String, replacing: String?) -> String? {
-        if let refusal = projectFolderRefusal(folder, carrierFolder: file.folder) { return refusal.shown(bundle: bundle, locale: locale) }
+        folderRefusal(folder) ?? clashRefusal(folder: folder, replacing: replacing)
+    }
+
+    /// Why `folder` is refused as a project whatever the other projects are (`projectFolderRefusal`), in words.
+    func folderRefusal(_ folder: String) -> String? {
+        projectFolderRefusal(folder, carrierFolder: file.folder)?.shown(bundle: bundle, locale: locale)
+    }
+
+    /// Why `folder`'s worktree directory is another project's, in words naming it; the project at `replacing` does not count.
+    public func clashRefusal(folder: String, replacing: String?) -> String? {
         let others = projectRows((try? file.read()) ?? [], remote: remote).filter { $0.path != replacing }
         return worktreeClashRefusal(folder: folder, repo: remote(folder), among: others)?.shown(bundle: bundle, locale: locale)
     }

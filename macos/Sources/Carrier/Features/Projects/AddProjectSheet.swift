@@ -4,8 +4,8 @@ import CarrierUI
 import SwiftUI
 import UniformTypeIdentifiers
 
-/// The shared sheet for choosing a folder or project (docs/specs/projects.md, "Add project"): one search/path field, suggested recent
-/// folders, a pasted GitHub address or a search over the person's repositories (cloned with the host, the list showing the clone), drag and drop,
+/// The shared sheet for choosing a folder or project (docs/specs/projects.md, "Add project"): one search/path field, the projects and then
+/// the person's repositories that are not projects, a pasted GitHub address or a search over the repositories (cloned with the host, the list showing the clone), drag and drop,
 /// keyboard navigation, Open a folder… and New project…, which swaps the sheet for a form (a name and where it is made). Driven by `ProjectSheetMode`:
 /// in Settings a choice acts at once; in New session (`newSession` is the draft) a choice only fills its plan, and nothing is cloned or written until the
 /// first message is sent.
@@ -13,7 +13,6 @@ struct AddProjectSheet: View {
     @Environment(\.pieceTheme) var theme
     let mode: ProjectSheetMode
     let model: ProjectsModel
-    let recent: [RecentFolder]
     var openProject: (String) -> Void = { _ in }
     var newSession: NewSessionModel?
     /// Opens the Health tab of Settings, for the reason `gh` gives when it blocks the repositories.
@@ -22,30 +21,41 @@ struct AddProjectSheet: View {
     @Environment(\.dismiss) var dismiss
     @State var query = ""
     @State var highlightedId: String?
+    /// The row under the pointer: it shows its destination line like the chosen one, but is not chosen, so Return does not follow it.
+    @State var hoveredId: String?
     @State var problem: String?
     @State private var dropping = false
-    @State private var loadedRecent: [RecentFolder] = []
+    /// The sessions the host lists, active and archived, for when a session last worked in each project.
+    @State private var sessions: [SessionRow] = []
     @State var github = ProjectSheetGithub(defaultParent: "")
+    /// The `repos` of the engine's config, for the eye of a watched project; nil when the file cannot be read.
+    @State private var watchedRepos: [String]?
     @State var checkTask: Task<Void, Never>?
     @State var capabilities: Set<ControlClient.Capability> = []
+    /// True while the person's repositories are being read from GitHub.
+    @State var loadingRepos = false
     @State var creating = false
     @State var form = NewProjectForm(defaultParent: "")
     @State var making = false
     @State private var loadedOnce = false
     @FocusState private var fieldFocused: Bool
     @FocusState var nameFocused: Bool
-
-    private var effectiveRecent: [RecentFolder] { recent.isEmpty ? loadedRecent : recent }
+    /// The listed row Tab has reached: it becomes the chosen one, so its destination line opens and stays while Tab goes on to Change… and the switch.
+    @FocusState var focusedRowId: String?
 
     private var state: ProjectSheetState {
         var known = github
         known.defaultParent = newSession?.projectsPath ?? model.projectsPath
         known.watched = newSession?.watched
-        return projectSheetState(mode: mode, query: query, recent: effectiveRecent, projects: model.rows, github: known)
+        let projects = projectsWithUnpushed(
+            projectsWithWatched(projectsWithDisk(projectsWithLastActive(model.rows, sessions: sessions), figures: model.disk), repos: newSession?.watched ?? watchedRepos),
+            folders: model.unpushed)
+        return projectSheetState(mode: mode, query: query, projects: projects, github: known)
     }
 
     var body: some View {
-        if creating { newProjectForm } else { chooser }
+        Group { if creating { newProjectForm } else { chooser } }
+            .windowSheetSize(maxWidth: 700)
     }
 
     private var chooser: some View {
@@ -70,6 +80,13 @@ struct AddProjectSheet: View {
                             dismiss()
                             return .handled
                         }
+                    if loadingRepos {
+                        HStack(spacing: Tokens.Space.s6) {
+                            ProgressView().controlSize(.small)
+                            Text(Copy.projectsSheetLoadingRepos()).scaledFont(12).foregroundStyle(.secondary)
+                        }
+                        .accessibilityElement(children: .combine)
+                    }
                     if let problem {
                         ProblemLine(text: problem)
                     } else if let notice = current.notice {
@@ -96,12 +113,14 @@ struct AddProjectSheet: View {
 
                 footer
             }
-            .frame(width: 580, height: 460)
             .overlay { if dropping { dropVeil } }
             .onDrop(of: [.fileURL], isTargeted: $dropping) { handleDrop($0) }
             .onAppear {
                 fieldFocused = true
                 highlightedId = current.firstResult?.id
+            }
+            .onChange(of: focusedRowId) { _, id in
+                if let id { highlightedId = id }
             }
             .onChange(of: query) {
                 problem = nil
@@ -123,16 +142,15 @@ struct AddProjectSheet: View {
                 guard loadedOnce == false else { return }
                 loadedOnce = true
                 let host = SocketChatHost()
+                watchedRepos = watchedRepoNames()
                 newSession?.openPicker()
-                if recent.isEmpty {
-                    let active = (try? await host.list(archived: false)) ?? []
-                    let archived = (try? await host.list(archived: true)) ?? []
-                    let combined = active + archived
-                    if combined.isEmpty == false {
-                        loadedRecent = recentFolders(combined)
-                    }
-                }
+                // the worktrees are read apart, one project after another, and a row says what asks for the person when its project's are
+                async let unpushed: Void = model.refreshUnpushed()
+                let active = (try? await host.list(archived: false)) ?? []
+                let archived = (try? await host.list(archived: true)) ?? []
+                sessions = sessionRows(active + archived)
                 await loadRepositories(host)
+                await unpushed
             }
         }
     }
@@ -199,6 +217,10 @@ struct AddProjectSheet: View {
 
     func activate(_ item: ProjectSheetResult) {
         guard item.isEnabled else { return }
+        if item.isMissing {
+            locate(item)
+            return
+        }
         if let newSession {
             dismiss()
             Task { await newSession.choose(item) }
@@ -207,14 +229,19 @@ struct AddProjectSheet: View {
         switch item.kind {
         case .addPath(let path):
             addFolder(path)
-        case .suggestedFolder(let folder):
-            addFolder(folder.path)
         case .existingProject(let project):
             dismiss()
             openProject(project.path)
         case .cloneRepo(let repo, let parent):
             clone(repo, into: parent)
         }
+    }
+
+    /// Points the project whose folder is gone at the folder the person chooses, as its page's Locate… does; the row follows the file.
+    private func locate(_ item: ProjectSheetResult) {
+        guard let folder = chooseLocatedFolder(of: item.title) else { return }
+        problem = nil
+        Task { if await model.locate(path: item.path, to: folder) == false { problem = model.failure } }
     }
 
     private func addFolder(_ path: String) {

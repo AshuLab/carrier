@@ -1,12 +1,15 @@
-import { homedir } from 'node:os';
+import { mkdtempSync, readdirSync, rmSync } from 'node:fs';
+import { homedir, tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { describe, expect, test } from 'vitest';
+import { afterEach, beforeEach, describe, expect, test } from 'vitest';
 import { engineConfigPathOf } from './places.ts';
+import { projectFinder } from './project-origin.ts';
+import { readProjectsFile } from './projects.ts';
 import { userConfigJsonSchema } from './json-schema.ts';
 import { defaults, loadConfig } from './load.ts';
 import { resolveRepoConfig } from './resolve.ts';
 import { loadProviders } from './providers.ts';
-import { loadWithProviders } from './testing.ts';
+import { addProjects, loadWithProviders } from './testing.ts';
 
 const valid = {
   repos: [{ name: 'AshuLab/carrier' }],
@@ -759,5 +762,43 @@ describe('extra reviewers, the lead\'s skills and the new reasons', () => {
     const reasons = { reviewers_failed: 'carrier:reason:reviewers-failed', lead_limit: 'carrier:reason:lead-limit' };
     expect(load({ labels: { reasons } })).toMatchObject({ ok: true, config: { labels: { reasons } } });
     expect(errorsOf({ labels: { reasons: { reviewers_failed: 'carrier:reason:x', lead_limit: 'carrier:reason:x' } } })[0]!.message).toContain('is the same label as');
+  });
+});
+
+describe('a repo is watched only when it is a project (ADR 0062)', () => {
+  let folder: string;
+  beforeEach(() => void (folder = mkdtempSync(join(tmpdir(), 'lp-'))));
+  afterEach(() => rmSync(folder, { recursive: true, force: true }));
+  const loadIn = (user: object) => {
+    const projects = readProjectsFile(folder);
+    if (!projects.ok) throw new Error('projects.json should be readable');
+    return loadWithProviders({ ...valid, ...user }, projectFinder(projects.projects));
+  };
+
+  test('a repo with a project whose origin is that repository loads as before', () => {
+    addProjects(folder, ['AshuLab/carrier', 'acme/web']);
+    expect(loadIn({ repos: [{ name: 'AshuLab/carrier' }, { name: 'acme/web' }] })).toMatchObject({ ok: true, config: { repos: [{ name: 'AshuLab/carrier' }, { name: 'acme/web' }] } });
+  });
+
+  test('a repo with no project is refused, saying to add it as a project', () => {
+    addProjects(folder, ['AshuLab/carrier']);
+    const result = loadIn({ repos: [{ name: 'AshuLab/carrier' }, { name: 'acme/web' }] });
+    expect(result).toEqual({ ok: false, errors: [{ path: 'repos.1.name', message: 'acme/web is not a project: add it as a project, then turn on its Carrier switch' }] });
+  });
+
+  test('without a projects.json there are no projects, so every entry is refused, and the engine creates nothing', () => {
+    expect(loadIn({ repos: [{ name: 'AshuLab/carrier' }, { name: 'acme/web' }] })).toMatchObject({ ok: false, errors: [{ path: 'repos.0.name' }, { path: 'repos.1.name' }] });
+    expect(readdirSync(folder)).toEqual([]);
+  });
+
+  test('a project whose folder is gone or has no origin is not the repository', () => {
+    addProjects(folder, ['AshuLab/carrier', 'acme/web']);
+    rmSync(join(folder, 'projects', 'AshuLab'), { recursive: true });
+    rmSync(join(folder, 'projects', 'acme', 'web', '.git'), { recursive: true }); // a folder that is not a repository has no origin
+    expect(loadIn({ repos: [{ name: 'AshuLab/carrier' }, { name: 'acme/web' }] })).toMatchObject({ ok: false, errors: [{ path: 'repos.0.name' }, { path: 'repos.1.name' }] });
+  });
+
+  test('an engine with no repos needs no project', () => {
+    expect(loadIn({ repos: [] }).ok).toBe(true);
   });
 });

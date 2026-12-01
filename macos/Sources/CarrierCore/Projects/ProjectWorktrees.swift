@@ -2,8 +2,11 @@ import Foundation
 
 // The worktrees group of a project's page (docs/specs/projects.md, Scope 13, docs/specs/worktree-state-in-projects.md): the host's `projectWorktrees` answer and the words of its rows.
 
-/// A worktree of a project as the host lists it: under Carrier's worktrees folder, still on disk, with the session whose worktree it is.
+/// A worktree of a project as the host lists it: any that git reports for the project's clone and that is still on disk, with its kind and the session whose worktree it is.
 public struct ProjectWorktree: Decodable, Equatable, Identifiable, Sendable {
+    /// Whose it is, by where it lives and by its session: a session's, an epic's or a reviewer's (the engine's, removed by the engine when the epic ends), or one the person made.
+    public enum Kind: String, Decodable, Sendable { case session, epic, reviewer, own }
+
     /// What is happening to it now: a session of it is open (first), or it holds uncommitted changes.
     public enum Activity: String, Decodable, Sendable { case sessionOpen, uncommitted }
 
@@ -33,6 +36,7 @@ public struct ProjectWorktree: Decodable, Equatable, Identifiable, Sendable {
     }
 
     public let path: String
+    public let kind: Kind
     /// Nil when HEAD is detached.
     public let branch: String?
     /// Nil for a worktree whose session is gone.
@@ -47,8 +51,24 @@ public struct ProjectWorktree: Decodable, Equatable, Identifiable, Sendable {
 
     public var id: String { path }
 
-    public init(path: String, branch: String?, session: Session?, lastActiveAt: Double, activity: Activity? = nil, integration: Integration, pullRequest: PullRequest? = nil) {
+    /// A host that predates the kinds says none, and every worktree it lists is a session's.
+    public init(from decoder: Decoder) throws {
+        let values = try decoder.container(keyedBy: CodingKeys.self)
+        path = try values.decode(String.self, forKey: .path)
+        kind = try values.decodeIfPresent(Kind.self, forKey: .kind) ?? .session
+        branch = try values.decodeIfPresent(String.self, forKey: .branch)
+        session = try values.decodeIfPresent(Session.self, forKey: .session)
+        lastActiveAt = try values.decode(Double.self, forKey: .lastActiveAt)
+        activity = try values.decodeIfPresent(Activity.self, forKey: .activity)
+        integration = try values.decode(Integration.self, forKey: .integration)
+        pullRequest = try values.decodeIfPresent(PullRequest.self, forKey: .pullRequest)
+    }
+
+    private enum CodingKeys: String, CodingKey { case path, kind, branch, session, lastActiveAt, activity, integration, pullRequest }
+
+    public init(path: String, kind: Kind = .session, branch: String?, session: Session?, lastActiveAt: Double, activity: Activity? = nil, integration: Integration, pullRequest: PullRequest? = nil) {
         self.path = path
+        self.kind = kind
         self.branch = branch
         self.session = session
         self.lastActiveAt = lastActiveAt
@@ -86,8 +106,12 @@ public struct ProjectWorktrees: Decodable, Equatable, Sendable {
 }
 
 extension Array where Element == ProjectWorktree {
+    /// Whether one of the person's worktrees (a session's, or one they made) holds work that is not pushed, which is what a project's row in the sheet says in orange;
+    /// an epic's or a reviewer's is the engine's, which removes it when the epic ends, and never asks the person for anything.
+    public var hasUnpushedWork: Bool { contains { ($0.kind == .session || $0.kind == .own) && $0.integration == .notPushed } }
+
     /// Whether one has a session and is Merged or In main, the only ones Clean up can take, so the only case where the page asks the host what it takes (that walks the folders).
-    public var hasFinished: Bool { contains { $0.session != nil && ($0.integration == .merged || $0.integration == .inMain) } }
+    public var hasFinished: Bool { contains { $0.kind == .session && $0.session != nil && ($0.integration == .merged || $0.integration == .inMain) } }
 }
 
 /// One row of the Worktrees and disk group, in words.
@@ -95,7 +119,9 @@ public struct WorktreeRow: Equatable, Identifiable, Sendable {
     public let id: String
     /// The branch, "Detached HEAD" when it has none.
     public let branch: String
-    /// The session that made it ("No session" when it is gone); nil for the main clone.
+    /// Whose it is; nil for the main clone.
+    public let kind: ProjectWorktree.Kind?
+    /// The session that made it ("No session" when it is gone); nil for the main clone and for a worktree that is not a session's.
     public let session: String?
     /// How long since it was last used ("3d"); nil for the main clone.
     public let age: String?
@@ -115,14 +141,25 @@ public struct WorktreeRow: Equatable, Identifiable, Sendable {
     /// The size as the row says it: a dash until it is measured.
     public var size: String { bytes.map(formatDiskSize) ?? "—" }
 
-    /// Whether the row has a Remove button: every worktree does, the main clone does not.
-    public var hasRemove: Bool { integrationKind != nil }
+    /// Whether the row has a Remove button: a session's worktree does; the main clone, an epic's, a reviewer's and the person's own do not.
+    public var hasRemove: Bool { kind == .session }
+    /// Whether the engine makes this worktree and removes it when the epic ends, which its row says.
+    public var isEngines: Bool { kind == .epic || kind == .reviewer }
     /// Why its Remove button is disabled: only while its session is open. An uncommitted change is refused by the host, with its words, when the button is pressed.
     public func removeBlockedBy(bundle: Bundle? = nil, locale: Locale = .current) -> String? { activityKind == .sessionOpen ? worktreeOpenWords(bundle: bundle, locale: locale) : nil }
 
-    /// The row's second line: the session and the age, "Main clone" for the main one.
+    /// The row's second line: the session (or the kind, for one that is not a session's) and the age, "Main clone" for the main one; an epic's or a reviewer's adds a line that says the engine removes it.
     public func detail(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        session.map { [$0, age].compactMap { $0 }.joined(separator: " · ") } ?? Copy.projectsWorktreeMainClone(bundle: bundle, locale: locale)
+        guard let kind else { return Copy.projectsWorktreeMainClone(bundle: bundle, locale: locale) }
+        let who: String
+        switch kind {
+        case .session: who = session ?? Copy.projectsWorktreeNoSession(bundle: bundle, locale: locale)
+        case .epic: who = Copy.projectsWorktreeKindEpic(bundle: bundle, locale: locale)
+        case .reviewer: who = Copy.projectsWorktreeKindReviewer(bundle: bundle, locale: locale)
+        case .own: who = Copy.projectsWorktreeKindOwn(bundle: bundle, locale: locale)
+        }
+        let line = [who, age].compactMap { $0 }.joined(separator: " · ")
+        return isEngines ? line + "\n" + Copy.projectsWorktreeEngineRemoves(bundle: bundle, locale: locale) : line
     }
 }
 
@@ -132,12 +169,13 @@ private func branchWords(_ branch: String?, bundle: Bundle?, locale: Locale) -> 
 public func worktreeRows(
     _ reply: ProjectWorktrees, sizes: [String: Int] = [:], now: Date, format: TimeFormat = .stored(), bundle: Bundle? = nil, locale: Locale = .current
 ) -> [WorktreeRow] {
-    let main = WorktreeRow(id: reply.main.path, branch: branchWords(reply.main.branch, bundle: bundle, locale: locale), session: nil, age: nil, activity: nil, activityKind: nil, integration: nil, integrationKind: nil, pullRequest: nil, bytes: sizes[reply.main.path])
+    let main = WorktreeRow(id: reply.main.path, branch: branchWords(reply.main.branch, bundle: bundle, locale: locale), kind: nil, session: nil, age: nil, activity: nil, activityKind: nil, integration: nil, integrationKind: nil, pullRequest: nil, bytes: sizes[reply.main.path])
     return [main] + reply.worktrees.map { worktree in
         WorktreeRow(
             id: worktree.path,
             branch: branchWords(worktree.branch, bundle: bundle, locale: locale),
-            session: worktree.session.map { $0.title ?? Copy.projectsWorktreeUntitled(bundle: bundle, locale: locale) } ?? Copy.projectsWorktreeNoSession(bundle: bundle, locale: locale),
+            kind: worktree.kind,
+            session: worktree.kind == .session ? worktree.session.map { $0.title ?? Copy.projectsWorktreeUntitled(bundle: bundle, locale: locale) } ?? Copy.projectsWorktreeNoSession(bundle: bundle, locale: locale) : nil,
             age: timeText(Date(timeIntervalSince1970: worktree.lastActiveAt / 1000), now: now, format: format, bundle: bundle),
             activity: worktree.activity.map { activityWords($0, bundle: bundle, locale: locale) },
             activityKind: worktree.activity,

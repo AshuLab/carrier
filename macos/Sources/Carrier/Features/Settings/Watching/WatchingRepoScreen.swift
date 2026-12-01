@@ -47,9 +47,11 @@ struct RepoScreen: View {
             SettingsTabRow(id: "project", title: Copy.watchingProject(), detail: project ?? Copy.watchingNotAProject(), first: true) {
                 Button(project == nil ? Copy.watchingAddProject() : Copy.watchingOpenProject(), action: openProject).controlSize(.small)
             }
-            SettingsTabRow(id: "clone", title: Copy.watchingClone(), detail: tildePath(status.clonePath), mono: true) {
-                if status.canRevealClone {
-                    Button(Copy.watchingReveal()) { NSWorkspace.shared.activateFileViewerSelecting([URL(fileURLWithPath: status.clonePath)]) }.controlSize(.small)
+            if let clonePath = status.clonePath {
+                SettingsTabRow(id: "clone", title: Copy.watchingClone(), detail: tildePath(clonePath), mono: true) {
+                    if status.canRevealClone {
+                        Button(Copy.watchingReveal()) { NSWorkspace.shared.activateFileViewerSelecting([URL(fileURLWithPath: clonePath)]) }.controlSize(.small)
+                    }
                 }
             }
             SettingsTabRow(id: "on-github", title: Copy.watchingOnGitHub(), detail: status.gitHubURL.map { "github.com\($0.path)" } ?? "", mono: true) { EmptyView() }

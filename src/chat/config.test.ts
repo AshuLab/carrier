@@ -25,7 +25,7 @@ const write = (text: string) => writeFileSync(chatConfigPathOf(), text);
 test('without the file, or with an empty one, every setting has its default', () => {
   const defaults = {
     agents: undefined,
-    projectsFolder: join(folder, 'chat', 'projects'),
+    projectsFolder: join(folder, 'projects'),
     githubCallTimeoutSeconds: 30,
     logLevel: 'info',
     archiveAfterDays: 15,

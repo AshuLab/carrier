@@ -1,6 +1,9 @@
 import { statSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { createScopedLogger } from '@ashulab/universal-logger';
+import { expandHome } from '../config/places.ts';
+import { LOCK_WORDS } from '../execution/git-lock.ts';
+import { sameRepository } from './folder.ts';
 import type { Git, GitResult } from './git.ts';
 import { ChatRefused } from './runner.ts';
 
@@ -40,6 +43,23 @@ export async function resolveOrigin(git: Git, url: string): Promise<{ owner: str
   const aliased = ALIASED.exec(url.trim());
   if (aliased === null || GITHUB_SSH_HOSTS.includes((await git.sshHost(aliased[1]!)).toLowerCase()) === false) return null;
   return parseOrigin(`git@github.com:${aliased[2]}`); // the same checks of the owner and the name as any other GitHub remote
+}
+
+/**
+ * The folder of the project whose `origin` is `repo` (`owner/name`), or undefined. Only `origin` is looked at: a project whose origin is a fork is another repository
+ * than the upstream, whatever its other remotes are. A project whose folder git cannot read is skipped, and so is one that is not the top of its repository: git walks up from a subfolder to the origin of the repository around it, which is not that folder's own (ADR 0063).
+ */
+export async function projectOfRepository(git: Git, repo: string, projects: { path: string }[]): Promise<string | undefined> {
+  for (const project of projects) {
+    const folder = expandHome(project.path);
+    const prefix = await git.run(folder, ['rev-parse', '--show-prefix']); // empty at the top of a repository, the way down to the folder below it
+    if (prefix.ok === false || prefix.out.trim() !== '') continue;
+    const url = await git.run(folder, ['remote', 'get-url', 'origin']);
+    if (url.ok === false) continue;
+    const found = await resolveOrigin(git, url.out);
+    if (found !== null && sameRepository(`${found.owner}/${found.name}`, repo)) return folder;
+  }
+  return undefined;
 }
 
 /** The number of lines `git status --porcelain` printed. */
@@ -175,7 +195,8 @@ export async function fetchFolder(git: Git, folder: string, { signal, now }: { s
   const fetched = await git.run(folder, ['fetch', 'origin', '--prune'], { timeoutMs: FETCH_TIMEOUT_MS, signal });
   if (fetched.ok === false) {
     if (fetched.aborted === true) throw new ChatRefused('workspace.fetchStopped', 'The fetch was stopped'); // the person left: not a failure of git
-    log.error('git fetch failed', { code: fetched.code, timedOut: fetched.timedOut === true });
+    log.error('git fetch failed', { code: fetched.code, timedOut: fetched.timedOut === true, locked: fetched.locked === true });
+    if (fetched.locked === true) throw new ChatRefused('workspace.fetchLocked', `The fetch of origin failed: ${LOCK_WORDS}`);
     throw fetched.timedOut === true ? new ChatRefused('workspace.fetchTimedOut', 'The fetch took too long and was stopped') : new ChatRefused('workspace.fetchFailed', 'The fetch of origin failed');
   }
   return inspectFolder(git, folder);

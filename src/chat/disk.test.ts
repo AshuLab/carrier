@@ -14,6 +14,7 @@ let db: ReturnType<typeof openChatDatabase>;
 let app: string;
 let other: string;
 let worktree: string;
+let elsewhere: string;
 beforeEach(() => {
   root = realpathSync(mkdtempSync(join(tmpdir(), 'disk-')));
   vi.stubEnv('CARRIER_HOME', root);
@@ -23,7 +24,8 @@ beforeEach(() => {
   app = join(root, 'projects', 'app');
   other = join(root, 'projects', 'other');
   worktree = join(root, 'chat', 'worktrees', 'acme', 'app', 'kerrigan');
-  for (const folder of [app, other, worktree]) mkdirSync(folder, { recursive: true });
+  elsewhere = join(root, 'mine', 'app-fix');
+  for (const folder of [app, other, worktree, elsewhere]) mkdirSync(folder, { recursive: true });
 });
 afterEach(() => {
   db.$client.close();
@@ -31,10 +33,10 @@ afterEach(() => {
   vi.unstubAllEnvs();
 });
 
-/** `git worktree list` for `app` says its worktree, a folder outside `worktrees/` and one that is gone; any other folder is not a repository. */
+/** `git worktree list` for `app` says its worktree, a folder outside `worktrees/` (the person's own) and one that is gone; any other folder is not a repository. */
 const git: Git = {
   sshHost: async (host) => host,
-  run: async (folder) => (folder === app ? { ok: true, out: `worktree ${app}\nbranch refs/heads/main\n\nworktree ${worktree}\nbranch refs/heads/carrier/kerrigan\n\nworktree ${other}\nbranch refs/heads/x\n\nworktree ${join(root, 'chat', 'worktrees', 'acme', 'app', 'gone')}\nbranch refs/heads/y\n` } : { ok: false, code: 128, stderr: 'fatal: not a git repository' }),
+  run: async (folder) => (folder === app ? { ok: true, out: `worktree ${app}\nbranch refs/heads/main\n\nworktree ${worktree}\nbranch refs/heads/carrier/kerrigan\n\nworktree ${elsewhere}\nbranch refs/heads/x\n\nworktree ${join(root, 'chat', 'worktrees', 'acme', 'app', 'gone')}\nbranch refs/heads/y\n` } : { ok: false, code: 128, stderr: 'fatal: not a git repository' }),
 };
 
 /** A measurer that answers `sizes` by folder, one measure at a time, and says how many ran together. */
@@ -53,15 +55,15 @@ function measurer(sizes: Record<string, number>) {
 }
 const settled = async (ask: () => ProjectDisk) => await vi.waitFor(() => expect(ask().measuring).toEqual([]));
 
-test('a project never measured has no figure, and a stale ask measures its folder and the worktrees under worktrees/, keeping each part', async () => {
-  const { measure, measured } = measurer({ [app]: 1000, [worktree]: 5000 });
+test('a project never measured has no figure, and a stale ask measures its folder and every worktree git lists that is on disk, wherever it lives, keeping each part', async () => {
+  const { measure, measured } = measurer({ [app]: 1000, [worktree]: 5000, [elsewhere]: 200 });
   const disk = createDisk({ db, clock, git, measure });
   const ask = () => disk.projectDisk({ folders: [app] });
   expect(ask()).toEqual({ projects: [{ folder: app, bytes: null, measuredAt: null, parts: {} }], measuring: [] });
   expect(disk.projectDisk({ folders: [app], refresh: 'stale' }).measuring).toEqual([app]);
   await settled(ask);
-  expect(measured).toEqual([app, worktree]);
-  expect(ask().projects).toEqual([{ folder: app, bytes: 6000, measuredAt: 1_000, parts: { [app]: 1000, [worktree]: 5000 } }]);
+  expect(measured).toEqual([app, worktree, elsewhere]);
+  expect(ask().projects).toEqual([{ folder: app, bytes: 6200, measuredAt: 1_000, parts: { [app]: 1000, [worktree]: 5000, [elsewhere]: 200 } }]);
 });
 
 test('a project that is not a repository is its own folder', async () => {
@@ -99,7 +101,7 @@ test('the projects are measured one at a time, each queued once, and the last kn
   expect(disk.projectDisk({ folders, refresh: 'stale' }).measuring).toEqual(folders);
   expect(disk.projectDisk({ folders, refresh: 'stale' }).measuring).toEqual(folders); // asked again while they wait: not queued twice
   await settled(() => disk.projectDisk({ folders }));
-  expect(measured).toEqual([other, app, worktree]);
+  expect(measured).toEqual([other, app, worktree, elsewhere]);
   expect(most()).toBe(1);
   const measuring = disk.projectDisk({ folders: [other], refresh: 'now' });
   expect(measuring).toMatchObject({ projects: [{ bytes: 9 }], measuring: [other] });

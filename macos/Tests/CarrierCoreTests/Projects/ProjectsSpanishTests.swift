@@ -80,14 +80,13 @@ private func temporaryFolder() throws -> String {
         try? FileManager.default.removeItem(atPath: carrier)
         try? FileManager.default.removeItem(atPath: work)
     }
-    for name in ["first", "second"] { try FileManager.default.createDirectory(atPath: work + "/" + name, withIntermediateDirectories: true) }
-    let repos = [work + "/first": "acme/app", work + "/second": "acme/app"]
-    let model = ProjectsModel(host: CloneHost(writing: carrier), file: ProjectsFile(folder: carrier), bundle: b, locale: l) { repos[$0] }
+    for name in ["x/app", "y/app"] { try FileManager.default.createDirectory(atPath: work + "/" + name, withIntermediateDirectories: true) }
+    let model = ProjectsModel(host: CloneHost(writing: carrier), file: ProjectsFile(folder: carrier), bundle: b, locale: l) { _ in nil }
     model.reload()
-    #expect(await model.add(folder: work + "/first") == .added(work + "/first"))
-    #expect(await model.add(folder: work + "/second") == nil)
-    #expect(model.failure == "Los worktrees de first ya usan la carpeta acme/app; dos proyectos no pueden compartirla")
-    #expect(await model.locate(path: work + "/first", to: work + "/missing") == false)
+    #expect(await model.add(folder: work + "/x/app") == .added(work + "/x/app"))
+    #expect(await model.add(folder: work + "/y/app") == nil)
+    #expect(model.failure == "Los worktrees de app ya usan la carpeta local/app; dos proyectos no pueden compartirla")
+    #expect(await model.locate(path: work + "/x/app", to: work + "/missing") == false)
     #expect(model.failure == "Esa carpeta no existe")
     try Data("{".utf8).write(to: ProjectsFile(folder: carrier).url)
     model.reload()
@@ -125,6 +124,19 @@ private func temporaryFolder() throws -> String {
     #expect(rows[1].detail(bundle: b, locale: l) == "Add retry · \(rows[1].age ?? "")")
     #expect(rows.map { $0.removeBlockedBy(bundle: b, locale: l) } == [nil, "Su sesión está abierta", nil, nil, nil, nil, nil])
     #expect(worktreeOpenWords(bundle: b, locale: l) == "Su sesión está abierta")
+}
+
+@Test func theKindsOfWorktreeAndTheEnginesRemovalAreSaidInSpanish() {
+    let reply = ProjectWorktrees(main: .init(path: "/p/app", branch: "main"), worktrees: [
+        .init(path: "/e/epic-7/app", kind: .epic, branch: nil, session: nil, lastActiveAt: ms(daysAgo: 1), integration: .inMain),
+        .init(path: "/e/reviews/app/7", kind: .reviewer, branch: nil, session: nil, lastActiveAt: ms(daysAgo: 1), integration: .inMain),
+        .init(path: "/me/app-fix", kind: .own, branch: "fix", session: nil, lastActiveAt: ms(daysAgo: 1), integration: .pushed),
+    ])
+    let rows = worktreeRows(reply, now: now, format: utc, bundle: b, locale: l)
+    let age = rows[1].age ?? ""
+    #expect(rows[1].detail(bundle: b, locale: l) == "Worktree de un epic · \(age)\nEl motor lo elimina cuando termina el epic")
+    #expect(rows[2].detail(bundle: b, locale: l) == "Worktree de revisión · \(age)\nEl motor lo elimina cuando termina el epic")
+    #expect(rows[3].detail(bundle: b, locale: l) == "Tu worktree · \(age)")
 }
 
 @Test func theCleanUpAndTheDiskAreSaidInSpanish() {
@@ -189,10 +201,10 @@ private func temporaryFolder() throws -> String {
     defer { try? FileManager.default.removeItem(atPath: root) }
     let carrier = root + "/carrier", home = root + "/home"
     let fm = FileManager.default
-    for folder in [carrier + "/chat/projects/acme/app/.git", carrier + "/chat/worktrees/acme/app/k", home + "/plain", carrier + "/engine"] {
+    for folder in [carrier + "/projects/acme/app/.git", carrier + "/chat/worktrees/acme/app/k", home + "/plain", carrier + "/engine"] {
         try fm.createDirectory(atPath: folder, withIntermediateDirectories: true)
     }
-    let project = carrier + "/chat/projects/acme/app"
+    let project = carrier + "/projects/acme/app"
     func refusal(_ path: String, _ worktrees: [String] = []) -> String? {
         projectTrashRefusal(path: path, worktrees: worktrees, carrierFolder: carrier, home: home, bundle: b, locale: l)
     }
@@ -219,44 +231,44 @@ private func temporaryFolder() throws -> String {
     #expect(newSession.subtitle(bundle: b, locale: l).hasPrefix("Elige un proyecto, pega una dirección de GitHub o elige una carpeta."))
     #expect(settings.fieldPlaceholder(bundle: b, locale: l) == "Pega una dirección de GitHub, busca o escribe una ruta…")
     #expect([settings, newSession].map { $0.folderActionTitle(bundle: b, locale: l) } == ["Añadir", "Usar"])
-    #expect([settings, newSession].map { $0.addFolderTitle(bundle: b, locale: l) } == ["Añadir carpeta", "Usar carpeta"])
-    #expect([settings, newSession].map { $0.existingActionTitle(bundle: b, locale: l) } == ["Abrir", "Usar"])
-    #expect([settings, newSession].map { $0.repoActionTitle(bundle: b, locale: l) } == ["Clonar", "Usar"])
+    #expect([settings, newSession].map { $0.addFolderActionTitle(bundle: b, locale: l) } == ["Añadir como proyecto", "Usar esta carpeta"])
+    #expect([settings, newSession].map { $0.cloneActionTitle(bundle: b, locale: l) } == ["Clonar y añadir", "Clonar y usar"])
+    #expect([settings, newSession].map { $0.repoActionTitle(bundle: b, locale: l) } == ["Clonar…", "Usar"])
     #expect([settings, newSession].map { $0.openPanelPrompt(bundle: b, locale: l) } == ["Añadir", "Usar"])
     #expect([settings, newSession].map { $0.openPanelMessage(bundle: b, locale: l) } == ["Elige la carpeta de un proyecto", "Elige la carpeta donde trabajar"])
-    #expect(settings.existingDetail(bundle: b, locale: l) == "Ya es un proyecto · Abrir")
     #expect(repoNotVisibleLine(bundle: b, locale: l) == "Tu cuenta de GitHub no ve este repositorio. Revisa el nombre o inicia sesión con otra cuenta.")
     #expect(hostNotRunningWords(bundle: b, locale: l) == "El host de chat no se está ejecutando")
 }
 
 @Test func theSheetsRowsAndSectionsAreSaidInSpanish() {
     let home = "/Users/ana"
-    let recent = [RecentFolder(name: "web", path: "/Users/ana/web")]
-    let suggested = projectSheetState(mode: .settings, query: "", recent: recent, projects: [], home: home, bundle: b, locale: l)
-    #expect(suggested.sections.map(\.title) == ["Carpetas sugeridas"] && suggested.items.map(\.actionTitle) == ["Añadir"])
-    let typed = projectSheetState(mode: .settings, query: "~/code/new", recent: [], projects: [], home: home, bundle: b, locale: l)
-    #expect(typed.firstResult?.title == "Añadir carpeta" && typed.firstResult?.actionTitle == "Añadir")
+    let typed = projectSheetState(mode: .settings, query: "~/code/new", projects: [], home: home, bundle: b, locale: l)
+    #expect(typed.firstResult?.title == "new" && typed.firstResult?.actionTitle == "Añadir como proyecto")
     let existing = ProjectRow(path: "/Users/ana/web", name: "Web", repo: "acme/web")
-    let known = projectSheetState(mode: .settings, query: "/Users/ana/web", recent: [], projects: [existing], home: home, bundle: b, locale: l)
-    #expect(known.firstResult?.detail == "Ya es un proyecto · Abrir" && known.firstResult?.actionTitle == "Abrir")
-    let picking = projectSheetState(mode: .newSession, query: "", recent: [], projects: [existing], home: home, bundle: b, locale: l)
+    let known = projectSheetState(mode: .settings, query: "/Users/ana/web", projects: [existing], home: home, bundle: b, locale: l)
+    #expect(known.firstResult?.detail == "Ya es un proyecto · ~/web" && known.firstResult?.actionTitle == "Usar")
+    let picking = projectSheetState(mode: .newSession, query: "", projects: [existing], home: home, bundle: b, locale: l)
     #expect(picking.sections.map(\.title) == ["Proyectos"] && picking.items.map(\.actionTitle) == ["Usar"])
+    #expect(picking.items.first?.detail == "acme/web · ~/web")
+    #expect(projectSheetState(mode: .settings, query: "", projects: [ProjectRow(path: "/Users/ana/a", name: "A", repo: nil)], home: home, bundle: b, locale: l).items.first?.detail == "local · ~/a")
 
     var github = ProjectSheetGithub(defaultParent: "/Users/ana/Carrier/projects")
     github.repos = [AvailableRepo(name: "acme/api", isPrivate: true, pushedAt: nil, about: "The API")]
     github.now = Date(timeIntervalSince1970: 1_800_000_000)
-    let repos = projectSheetState(mode: .settings, query: "", recent: [], projects: [], github: github, home: home, bundle: b, locale: l)
-    #expect(repos.sections.map(\.title) == ["Tus repositorios"] && repos.items.first?.chip == "Privado" && repos.items.first?.actionTitle == "Clonar")
+    let repos = projectSheetState(mode: .settings, query: "", projects: [], github: github, home: home, bundle: b, locale: l)
+    #expect(repos.sections.map(\.title) == ["Tus repositorios"] && repos.items.first?.chip == "Privado" && repos.items.first?.actionTitle == "Clonar…")
     #expect(repos.items.first?.destination?.line == "Se clona en ~/Carrier/projects/acme/api")
-    let pasted = projectSheetState(mode: .settings, query: "acme/new", recent: [], projects: [], github: github, home: home, bundle: b, locale: l)
-    #expect(pasted.firstResult?.title == "Clonar acme/new")
-    let planned = projectSheetState(mode: .newSession, query: "acme/new", recent: [], projects: [], github: github, home: home, bundle: b, locale: l)
+    let pasted = projectSheetState(mode: .settings, query: "acme/new", projects: [], github: github, home: home, bundle: b, locale: l)
+    #expect(pasted.firstResult?.title == "acme/new" && pasted.firstResult?.actionTitle == "Clonar y añadir")
+    github.found["acme/new"] = AvailableRepo(name: "acme/new", isPrivate: false)
+    #expect(projectSheetState(mode: .settings, query: "acme/new", projects: [], github: github, home: home, bundle: b, locale: l).firstResult?.chip == "Público")
+    let planned = projectSheetState(mode: .newSession, query: "acme/new", projects: [], github: github, home: home, bundle: b, locale: l)
     #expect(planned.firstResult?.destination?.line == "Se clona en ~/Carrier/projects/acme/new cuando envíes el primer mensaje")
     github.visibility["acme/new"] = .notVisible
-    let hidden = projectSheetState(mode: .settings, query: "acme/new", recent: [], projects: [], github: github, home: home, bundle: b, locale: l)
+    let hidden = projectSheetState(mode: .settings, query: "acme/new", projects: [], github: github, home: home, bundle: b, locale: l)
     #expect(hidden.firstResult?.problem == "Tu cuenta de GitHub no ve este repositorio. Revisa el nombre o inicia sesión con otra cuenta.")
     github.canClone = false
-    let older = projectSheetState(mode: .settings, query: "acme/new", recent: [], projects: [], github: github, home: home, bundle: b, locale: l)
+    let older = projectSheetState(mode: .settings, query: "acme/new", projects: [], github: github, home: home, bundle: b, locale: l)
     #expect(older.firstResult?.problem?.hasPrefix("El host de chat que se está ejecutando es más antiguo que esta app") == true)
 }
 
@@ -314,7 +326,7 @@ private func temporaryFolder() throws -> String {
 @Test func theCountsOfARepositoryAreSaidInSpanishWithTheirPlural() {
     func status(queued: Int, running: Int, needsYou: Int) -> String? {
         let row = RepoRow(name: "a/b", health: .ok, line: "", epics: RepoEpics(running: running, queued: queued, needsYou: needsYou), isNew: false, isLoaded: true)
-        return repoStatus(row, engine: "/e", cloneExists: false, notLoaded: "n", bundle: b, locale: l).epics
+        return repoStatus(row, projectFolder: nil, cloneExists: false, notLoaded: "n", bundle: b, locale: l).epics
     }
     #expect(status(queued: 0, running: 0, needsYou: 0) == "Ninguno listo · ninguno en marcha")
     #expect(status(queued: 3, running: 1, needsYou: 0) == "3 listos · 1 en marcha")

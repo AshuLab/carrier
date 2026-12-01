@@ -32,7 +32,7 @@ extension FixtureServer {
         return Self.answer(id, ["folder": folder])
     }
 
-    private var currentProjectsFolderOfFixture: String { CarrierPlaces(folder: home).chatProjects }
+    private var currentProjectsFolderOfFixture: String { CarrierPlaces(folder: home).projectsFolder }
 
     func chatReply(to line: Data) -> Data {
         let request = (try? JSONSerialization.jsonObject(with: line)) as? [String: Any]
@@ -114,7 +114,8 @@ extension FixtureServer {
         case "removeProjectWorktree":
             guard let folder = request?["folder"] as? String, let path = request?["path"] as? String else { break }
             let listed = chatProjectWorktrees[(folder as NSString).lastPathComponent]?["worktrees"] as? [[String: Any]] ?? []
-            guard let found = listed.first(where: { $0["path"] as? String == path }), locked({ removedWorktrees.contains(path) }) == false else { return Self.refused(id, "worktree.unknown", "That is not a worktree of this project") }
+            // only a session's worktree can be removed: an epic's, a reviewer's and the person's own are the engine's or theirs
+            guard let found = listed.first(where: { $0["path"] as? String == path && ($0["kind"] as? String ?? "session") == "session" }), locked({ removedWorktrees.contains(path) }) == false else { return Self.refused(id, "worktree.unknown", "That is not a worktree of this project") }
             switch found["activity"] as? String {
             case "sessionOpen": return Self.refused(id, "worktree.sessionOpen", "Its session is open")
             case "uncommitted": return Self.refused(id, "worktree.uncommitted", "It has uncommitted changes")

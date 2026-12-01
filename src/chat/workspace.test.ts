@@ -1,9 +1,13 @@
-import { mkdtempSync, utimesSync, writeFileSync } from 'node:fs';
+import { execFileSync } from 'node:child_process';
+import { mkdirSync, mkdtempSync, realpathSync, rmSync, utimesSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { describe, expect, test } from 'vitest';
+import { afterEach, describe, expect, test } from 'vitest';
 import { FakeGit } from './fake.ts';
-import { countPorcelain, FETCH_FRESH_MS, fetchFolder, inspectFolder, parseBranches, parseDefaultBranch, parseOrigin, resolveOrigin } from './workspace.ts';
+import { LOCK_WORDS } from '../execution/git-lock.ts';
+import { realGit, retryingOnLock } from './git.ts';
+import { listWorktrees } from './worktree.ts';
+import { countPorcelain, FETCH_FRESH_MS, fetchFolder, inspectFolder, parseBranches, parseDefaultBranch, parseOrigin, projectOfRepository, resolveOrigin } from './workspace.ts';
 
 describe('parseOrigin', () => {
   test.each([
@@ -185,5 +189,70 @@ describe('fetchFolder with the fake git', () => {
     await fetchFolder(git, folder, { now: fetchedAt });
     expect(fetches(git)).toBe(1);
     await expect(fetchFolder(new FakeGit(), folder, { now: fetchedAt })).rejects.toThrow('not a git repository');
+  });
+  test('a fetch that meets a lock another process holds is tried again, and refuses with the reason in words when it fails again', async () => {
+    const git = setup();
+    git.failures.set('fetch origin --prune', { ok: false, code: 128, stderr: "error: cannot lock ref 'refs/remotes/origin/main': Unable to create '/work/app/.git/refs/remotes/origin/main.lock': File exists." });
+    const waits: number[] = [];
+    await expect(fetchFolder(retryingOnLock(git, async (ms) => void waits.push(ms)), folder)).rejects.toMatchObject({ code: 'workspace.fetchLocked', message: `The fetch of origin failed: ${LOCK_WORDS}` });
+    expect([fetches(git), waits.length]).toEqual([2, 1]);
+  });
+});
+
+describe('projectOfRepository', () => {
+  const upstream = 'https://github.com/AshuLab/carrier';
+  const fork = 'git@github.com:diego/carrier.git';
+  const made: string[] = [];
+  afterEach(() => {
+    for (const folder of made.splice(0)) rmSync(folder, { recursive: true, force: true });
+  });
+  const repoWith = (remotes: Record<string, string>) => {
+    const folder = realpathSync(mkdtempSync(join(tmpdir(), 'po-')));
+    made.push(folder);
+    execFileSync('git', ['init', '-q', '-b', 'main'], { cwd: folder });
+    for (const [name, url] of Object.entries(remotes)) execFileSync('git', ['remote', 'add', name, url], { cwd: folder });
+    return folder;
+  };
+
+  test('only origin is looked at: a fork whose other remote is the upstream is another repository than the upstream', async () => {
+    const mine = repoWith({ origin: fork, upstream });
+    const projects = [{ path: mine }];
+    expect(await projectOfRepository(realGit, 'AshuLab/carrier', projects)).toBeUndefined();
+    expect(await projectOfRepository(realGit, 'Diego/Carrier', projects)).toBe(mine);
+  });
+
+  test('the upstream cloned as origin is the project of its repository in any of its forms, and a folder git cannot read is skipped', async () => {
+    const clone = repoWith({ origin: upstream, fork });
+    const projects = [{ path: join(tmpdir(), 'po-missing') }, { path: clone }];
+    for (const repo of ['AshuLab/carrier', 'ashulab/CARRIER']) expect(await projectOfRepository(realGit, repo, projects)).toBe(clone);
+    expect(await projectOfRepository(realGit, 'diego/carrier', projects)).toBeUndefined();
+  });
+
+  test('a project that is a subfolder of a repository, with no repository of its own, is not that repository\'s project', async () => {
+    const parent = repoWith({ origin: upstream });
+    const sub = join(parent, 'packages', 'app');
+    mkdirSync(sub, { recursive: true });
+    const projects = [{ path: sub }];
+    expect(await projectOfRepository(realGit, 'AshuLab/carrier', projects)).toBeUndefined();
+    expect(await projectOfRepository(realGit, 'AshuLab/carrier', [...projects, { path: parent }])).toBe(parent);
+    execFileSync('git', ['init', '-q', '-b', 'main'], { cwd: sub });
+    execFileSync('git', ['remote', 'add', 'origin', fork], { cwd: sub });
+    expect(await projectOfRepository(realGit, 'diego/carrier', projects)).toBe(sub); // its own repository now
+  });
+
+  test('a folder that was not a repository and becomes one is read as a repository the next time, and is matched by its origin like any other', async () => {
+    const folder = realpathSync(mkdtempSync(join(tmpdir(), 'po-')));
+    made.push(folder);
+    const projects = [{ path: folder }];
+    expect(await inspectFolder(realGit, folder)).toMatchObject({ git: false, repo: null });
+    await expect(listWorktrees(realGit, folder)).rejects.toThrow('could not list the worktrees');
+    expect(await projectOfRepository(realGit, 'AshuLab/carrier', projects)).toBeUndefined();
+    execFileSync('git', ['init', '-q', '-b', 'main'], { cwd: folder });
+    expect(await inspectFolder(realGit, folder)).toMatchObject({ git: true, repo: null });
+    expect(await listWorktrees(realGit, folder)).toMatchObject([{ path: folder }]);
+    expect(await projectOfRepository(realGit, 'AshuLab/carrier', projects)).toBeUndefined(); // no origin yet
+    execFileSync('git', ['remote', 'add', 'origin', 'git@github.com:ashulab/Carrier.git'], { cwd: folder });
+    expect(await inspectFolder(realGit, folder)).toMatchObject({ git: true, repo: { owner: 'ashulab', name: 'Carrier' } });
+    expect(await projectOfRepository(realGit, 'https://github.com/AshuLab/carrier', projects)).toBe(folder);
   });
 });

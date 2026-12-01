@@ -36,7 +36,9 @@ extension AppDelegate {
             SidebarStore().pinned = Set(server.pinnedSessionIds)
             // the standalone terminals live in the fixture's own folder, so none is ever read from or written to the real Carrier folder
             MainActor.assumeIsolated {
-                CarrierTerminalStore.shared.registry = fixtureTerminalRegistry(home: server.home)
+                let terminals = fixtureTerminals(home: server.home)
+                CarrierTerminalStore.shared.registry = terminals.registry
+                CarrierTerminalStore.shared.sidebar = terminals.layout
                 CarrierTerminalStore.shared.git = fixtureTerminalGit(home: server.home)
             }
             let recognizer = FixtureRecognizer(mode: Self.fixtureDictationMode)

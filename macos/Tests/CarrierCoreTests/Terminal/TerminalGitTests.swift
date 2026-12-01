@@ -251,7 +251,7 @@ struct TerminalGitTests {
     @Test func theFixtureShowsBranchesChangesCommitsAheadAndALongBranchName() async {
         let scratch = Scratch()
         defer { scratch.end() }
-        let registry = fixtureTerminalRegistry(home: scratch.root)
+        let registry = fixtureTerminals(home: scratch.root).registry
         let model = fixtureTerminalGit(home: scratch.root)
         for terminal in registry.standaloneTerminals() { await model.refresh(terminal.workingDirectory, force: true) }
         let states = registry.standaloneTerminals().compactMap { model.state(for: $0.workingDirectory) }

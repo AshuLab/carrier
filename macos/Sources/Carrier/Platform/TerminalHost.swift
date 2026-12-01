@@ -34,9 +34,16 @@ final class CarrierTerminalStore {
     }
 
     var registry: TerminalRegistry
+    /// The terminal list's groups and which terminal is in which (`terminal-sidebar.json`); read only through `sidebarSections`.
+    var sidebar = TerminalSidebarLayout()
     var appearanceProfile: TerminalAppearanceProfile
     @ObservationIgnored let controller: TerminalController
     @ObservationIgnored let fileStore: TerminalWorkspaceFileStore
+    @ObservationIgnored let sidebarFileStore: StateFile<TerminalSidebarLayout>
+    /// What `terminal-sidebar.json` holds now, so a save that changes nothing writes nothing.
+    @ObservationIgnored var lastSavedSidebar = TerminalSidebarLayout()
+    /// Set when the file is of a newer schema or cannot be read: it is left as it is, as `terminals.json` is.
+    @ObservationIgnored var sidebarWriteBlocked = false
     @ObservationIgnored let preferences: AppPreferences
     @ObservationIgnored let processInspector: any TerminalProcessInspecting
     /// The git branch and changes of the folders the rows show; `--fixture` swaps it for one that answers from the fixture's folders.
@@ -72,6 +79,7 @@ final class CarrierTerminalStore {
 
     init(
         fileStore: TerminalWorkspaceFileStore? = nil,
+        sidebarFileStore: StateFile<TerminalSidebarLayout>? = nil,
         preferences: AppPreferences = AppPreferences(),
         scheme: ThemeScheme? = nil,
         processInspector: (any TerminalProcessInspecting)? = nil,
@@ -88,6 +96,11 @@ final class CarrierTerminalStore {
             fileURL: isEphemeralRun ? nil : terminalWorkspaceURL(carrierFolder: currentCarrierFolder())
         )
         self.fileStore = resolvedStore
+        let resolvedSidebarStore = sidebarFileStore ?? StateFile(
+            fileURL: resolvedStore.fileURL?.deletingLastPathComponent().appendingPathComponent(TerminalSidebarLayout.fileName),
+            label: "terminal sidebar"
+        )
+        self.sidebarFileStore = resolvedSidebarStore
         self.preferences = preferences
         self.processInspector = processInspector ?? GhosttyTerminalProcessInspector()
         self.processEnvironment = processEnvironment
@@ -140,6 +153,18 @@ final class CarrierTerminalStore {
                 self.hasLoadedOrMutatedPersistence = false
                 self.persistenceWriteBlocked = true
             }
+        }
+
+        let known = Set(registry.terminalOrder)
+        switch resolvedSidebarStore.loadResult() {
+        case .loaded(let persisted):
+            self.sidebar = persisted.reconciled(known: known)
+            self.lastSavedSidebar = persisted
+        case .missing, .rejected(.corrupt(backedUp: true)):
+            break
+        case .rejected:
+            // a newer app's file or one that cannot be read is left as it is; every terminal shows, in no group
+            self.sidebarWriteBlocked = true
         }
 
         if observesSystemAppearance {

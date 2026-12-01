@@ -63,7 +63,7 @@ _Avoid_: tab (a page is a row of the sidebar, not a tab), section (that is a par
 **Legacy group** - The Settings group that held the pages that existed before the groups. It is gone: its last page, Health, is in the Carrier group.
 _Avoid_: old settings, misc, other.
 
-**Terminal owner** - The Carrier context that owns a group of embedded terminal tabs (`session` for a chat session, or `quick` for standalone quick terminals), defining their lifecycle boundary and default working folder.
+**Terminal owner** - The Carrier context that owns a set of embedded terminal tabs (`session` for a chat session, `epic` for an epic's Continue in Terminal, or `terminal` for a standalone terminal of the sidebar), defining their lifecycle boundary and default working folder.
 _Avoid_: project workspace (in Carrier UI and docs, workspace means the project folder), thread, terminal parent.
 
 **Terminal tab** - One named workspace item inside a terminal owner's strip that holds a binary split tree of one or more terminal panes, tracks its active and zoomed pane, and can be reordered, restored on launch, or closed as a unit.

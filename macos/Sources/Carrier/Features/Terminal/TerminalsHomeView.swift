@@ -9,8 +9,11 @@ struct TerminalsHomeView: View {
     let newTerminal: () -> Void
     let select: (UUID) -> Void
     let closeTerminal: (UUID) -> Void
+    let closeGroup: (UUID) -> Void
 
     @State private var query: String?
+    /// The group whose name is open for typing.
+    @State private var renaming: UUID?
     @FocusState private var searching: Bool
     @FocusState private var listFocused: Bool
     @State private var highlighted: UUID?
@@ -21,13 +24,14 @@ struct TerminalsHomeView: View {
     private var terminals: [StandaloneTerminalSummary] { store.standaloneTerminals() }
 
     var body: some View {
-        let shown = filteredStandaloneTerminals(terminals, query: query ?? "")
-        terminalsContent(terminals: shown)
+        terminalsContent(sections: store.sidebarSections(query: query ?? ""))
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
             .toolbar { toolbar }
     }
 
-    @ViewBuilder private func terminalsContent(terminals shown: [StandaloneTerminalSummary]) -> some View {
+    @ViewBuilder private func terminalsContent(sections: [TerminalSidebarSection]) -> some View {
+        let shown = sections.displayedTerminals
+        let queried = (query ?? "").trimmingCharacters(in: .whitespacesAndNewlines).isEmpty == false
         if terminals.isEmpty {
             EmptyStateView(
                 state: .noTerminals,
@@ -43,37 +47,28 @@ struct TerminalsHomeView: View {
             )
             .inPageScroll()
         } else {
-            let ids = shown.map(\.id)
+            // the keyboard walks the rows that are shown, so a folded group is skipped
+            let ids = sections.filter { $0.group == nil || queried || $0.group?.collapsed == false }.flatMap(\.terminals).map(\.id)
+            let actions = TerminalListActions(
+                store: store, select: select, closeTerminal: closeTerminal, closeGroup: closeGroup, rename: { renaming = $0 }
+            )
             ScrollViewReader { proxy in
                 ScrollView {
                     LazyVStack(alignment: .leading, spacing: Tokens.Space.s2) {
-                        ForEach(shown) { summary in
-                            let open = expanded.contains(summary.id)
-                            TerminalHomeRow(
-                                summary: summary,
-                                size: size,
-                                git: store.git,
-                                expanded: open,
-                                toggle: { if open { expanded.remove(summary.id) } else { expanded.insert(summary.id) } },
-                                highlighted: highlighted == summary.id && listFocused,
-                                open: { select(summary.id) },
-                                newTab: {
-                                    _ = store.openTab(for: .terminal(summary.id), workingDirectory: summary.workingDirectory)
-                                    select(summary.id)
-                                },
-                                close: { closeTerminal(summary.id) }
-                            )
-                            .id(summary.id)
-                            if open {
-                                ForEach(summary.panes) { pane in
-                                    TerminalSplitFace(pane: pane, size: size)
-                                        .padding(.leading, TerminalSplitFace.indent(size))
-                                        .contentShape(Rectangle())
-                                        .onTapGesture {
-                                            store.selectPane(pane.id)
-                                            select(summary.id)
-                                        }
-                                }
+                        ForEach(sections) { section in
+                            if let group = section.group {
+                                TerminalGroupHeader(
+                                    group: group, count: section.count, expanded: queried || group.collapsed == false, canFold: queried == false,
+                                    editing: renaming == group.id,
+                                    toggle: { store.setGroupCollapsed(group.id, group.collapsed == false) },
+                                    beginRename: { renaming = group.id },
+                                    rename: { store.renameGroup(group.id, to: $0) },
+                                    endRename: { renaming = nil },
+                                    perform: { actions.perform($0, on: group) }
+                                )
+                            }
+                            if section.group == nil || queried || section.group?.collapsed == false {
+                                ForEach(section.terminals) { summary in terminalRows(summary, actions) }
                             }
                         }
                     }
@@ -98,6 +93,34 @@ struct TerminalsHomeView: View {
                     closeTerminal(highlighted)
                     return .handled
                 }
+            }
+        }
+    }
+
+    @ViewBuilder private func terminalRows(_ summary: StandaloneTerminalSummary, _ actions: TerminalListActions) -> some View {
+        let open = expanded.contains(summary.id)
+        TerminalHomeRow(
+            summary: summary,
+            size: size,
+            git: store.git,
+            expanded: open,
+            toggle: { if open { expanded.remove(summary.id) } else { expanded.insert(summary.id) } },
+            highlighted: highlighted == summary.id && listFocused,
+            open: { select(summary.id) },
+            menu: terminalMenu(terminal: summary.id, layout: store.sidebar),
+            perform: { actions.perform($0, on: summary) },
+            close: { closeTerminal(summary.id) }
+        )
+        .id(summary.id)
+        if open {
+            ForEach(summary.panes) { pane in
+                TerminalSplitFace(pane: pane, size: size)
+                    .padding(.leading, TerminalSplitFace.indent(size))
+                    .contentShape(Rectangle())
+                    .onTapGesture {
+                        store.selectPane(pane.id)
+                        select(summary.id)
+                    }
             }
         }
     }
@@ -144,7 +167,8 @@ private struct TerminalHomeRow: View {
     let toggle: () -> Void
     let highlighted: Bool
     let open: () -> Void
-    let newTab: () -> Void
+    let menu: [[TerminalMenuItem]]
+    let perform: (TerminalMenuAction) -> Void
     let close: () -> Void
     @State private var hovered = false
 
@@ -157,20 +181,9 @@ private struct TerminalHomeRow: View {
             .onTapGesture(perform: open)
             .onMiddleClick(perform: close)
             .onHover { hovered = $0 }
-            .contextMenu {
-                Button(action: open) {
-                    Label(Copy.terminalOpen(), systemIcon: .terminal).labelStyle(.titleAndIcon)
-                }
-                Button(action: newTab) {
-                    Label(Copy.terminalNewTab(), systemIcon: .copyPlus).labelStyle(.titleAndIcon)
-                }
-                Divider()
-                Button(role: .destructive, action: close) {
-                    Label(Copy.terminalClose(), systemIcon: .close).labelStyle(.titleAndIcon)
-                }
-            }
+            .contextMenu { TerminalMenuContent(sections: menu, perform: perform) }
             .accessibilityAddTraits(.isButton)
             .accessibilityAction(named: Copy.terminalOpen(), open)
-            .accessibilityAction(named: Copy.terminalNewTab(), newTab)
+            .accessibilityAction(named: Copy.terminalNewTab()) { perform(.newTab) }
     }
 }

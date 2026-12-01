@@ -24,6 +24,7 @@ struct TerminalTabView: View {
     @AppStorage(Preference.terminalPaddingY) private var paddingY
     @AppStorage(Preference.terminalMinimumContrast) private var minimumContrast
     @AppStorage(Preference.terminalListSize) private var listSize
+    @AppStorage(Preference.terminalGroupStyle) private var groupStyle
     @AppStorage(Preference.terminalPanesDimInactive) private var dimInactivePanes
     @AppStorage(Preference.terminalPanesFocusFollowsMouse) private var focusFollowsMouse
     @AppStorage(Preference.terminalInputOptionAsAlt) private var optionAsAlt
@@ -174,6 +175,10 @@ struct TerminalTabView: View {
         TerminalListSize.allCases.map { (value: $0, title: $0.title(), icon: nil) }
     }
 
+    private var groupStyleOptions: [(value: TerminalGroupStyle, title: String, icon: AppIcon?)] {
+        TerminalGroupStyle.allCases.map { (value: $0, title: $0.title(), icon: nil) }
+    }
+
     private var optionAsAltOptions: [(value: TerminalOptionAsAlt, title: String)] {
         TerminalOptionAsAlt.allCases.map { (value: $0, title: $0.title()) }
     }
@@ -251,6 +256,9 @@ struct TerminalTabView: View {
             SettingsGroup(id: "list", title: Copy.terminalSettingsList()) {
                 SettingsTabRow(id: "list-size", title: Copy.terminalSettingsListSize(), detail: Copy.terminalSettingsListSizeDetail(), first: true) {
                     SegmentedChoice(options: listSizeOptions, selection: $listSize)
+                }
+                SettingsTabRow(id: "group-style", title: Copy.terminalSettingsGroupStyle(), detail: Copy.terminalSettingsGroupStyleDetail()) {
+                    SegmentedChoice(options: groupStyleOptions, selection: $groupStyle)
                 }
             }
 

@@ -2,6 +2,8 @@
 
 Status: spec
 
+> **Superseded in part (2026-12-01, the Terminal list simplification):** a row no longer says what the terminal is doing (status line, Needs you for Claude, the dot and the lap on the icon, Done, failed), shows the git branch, a port, the ssh host or a pin mark, a group's header has no pills and there is no Mark as Unread. A row says its name and folder, what runs in it is its icon, and the hover card keeps the folder, program, last command, host and panes. Groups, pins, icons, templates, drag and drop, renaming and the tab and split rows stand as written. See `docs/macos/terminal.md` for what is true now.
+
 ## Problem
 
 Diego runs many standalone terminals at once in the app (an agent, a build, a dev server, logs, a shell on a remote host), and the sidebar's `Terminal` section lists them as a flat list of rows that all look alike: a name and a path.

@@ -33,6 +33,17 @@ public struct PieceTheme: Equatable, Sendable {
     /// loud as the accent itself; on light the accent at 45 % behind the dark words is already quiet.
     public func selectedRow(dark: Bool) -> Color { dark ? accent.mix(with: .black, by: 0.5).opacity(0.85) : accent.opacity(0.45) }
 
+    /// The fill of the selected row of a group: a darker tone of the group's own colour, deepened on dark so the words keep their contrast, and the colour
+    /// deepened and at about half on light; a row in no group (`group` nil) wears the person's.
+    public func selectedRow(dark: Bool, group: Color?) -> Color {
+        guard let group else { return selectedRow(dark: dark) }
+        let shade = dark ? Self.groupRowShade.dark : Self.groupRowShade.light
+        return group.mix(with: .black, by: shade.darken).opacity(shade.alpha)
+    }
+
+    /// How a group's colour is deepened and how opaque it is as the fill of its chosen row, in light and in dark.
+    static let groupRowShade = (light: (darken: 0.3, alpha: 0.5), dark: (darken: 0.4, alpha: 0.95))
+
     /// The accent as text on its own tinted piece (the chosen filter, the chosen segment): a little lifted in the dark and deepened in the light, so it keeps its contrast.
     public func accentInk(_ scheme: ColorScheme) -> Color { accent.mix(with: scheme == .dark ? .white : .black, by: scheme == .dark ? 0.3 : 0.2) }
 }

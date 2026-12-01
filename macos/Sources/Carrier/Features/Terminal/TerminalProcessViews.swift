@@ -1,51 +1,31 @@
 import CarrierCore
 import CarrierUI
+import AppKit
 import SwiftUI
 
-/// The green `:3000` pill of a port the terminal serves (`:3000 +1` for more): a click opens `http://localhost:3000` and is not the row's click.
-struct TerminalPortPill: View {
-    let ports: [Int]
-    @Environment(\.openURL) private var openURL
+/// A process's icon at `size`: a symbol, the mark of its AI provider (in the text colour) or the icon of its language or tool, which the bundle draws in its own colours.
+struct TerminalProcessIcon: View {
+    let process: TerminalProcess
+    var size: CGFloat
+    @MainActor private static var images: [URL: NSImage] = [:]
 
     var body: some View {
-        if let first = ports.first {
-            let tint = Color(Tokens.Status.done)
-            Button {
-                if let url = URL(string: "http://localhost:\(first)") { openURL(url) }
-            } label: {
-                Text(ports.count > 1 ? ":\(first) +\(ports.count - 1)" : ":\(first)")
-                    .sidebarFont(.detail, weight: .semibold).monospacedDigit()
-                    .foregroundStyle(tint)
-                    .padding(.horizontal, Tokens.Space.s6)
-                    .background(Capsule().fill(tint.opacity(0.16)))
-                    .fixedSize()
-                    .contentShape(Capsule())
+        switch process.mark {
+        case .symbol(let icon): Glyph(icon, size: size).foregroundStyle(process.tint)
+        case .provider(let name): ProviderMark(name: name, size: size + 1).foregroundStyle(.primary)
+        case .file(let name):
+            if case .bundled(_, let url) = fileIcon(name), let image = Self.image(url) {
+                Image(nsImage: image).resizable().scaledToFit().frame(width: size + 1, height: size + 1)
+            } else {
+                Glyph(.terminal, size: size).foregroundStyle(.secondary)
             }
-            .buttonStyle(.plain)
-            .help([Copy.terminalPortOpen(port: String(first)), ports.count > 1 ? Copy.terminalPortsListening(ports: ports.map { ":\($0)" }.joined(separator: " ")) : nil]
-                .compactMap { $0 }.joined(separator: "\n"))
-            .accessibilityLabel(Copy.terminalPortOpen(port: String(first)))
         }
     }
-}
 
-/// The purple pill with the host a shell is on: with the purple outline of the icon, a shell on another machine is never taken for a local one.
-struct TerminalRemotePill: View {
-    let host: String
-
-    var body: some View {
-        let tint = Color(Tokens.ToolCall.subagents)
-        HStack(spacing: Tokens.Space.s2) {
-            Glyph(.lock, size: 9)
-            Text(host).lineLimit(1).truncationMode(.middle)
-        }
-        .sidebarFont(.detail, weight: .semibold)
-        .foregroundStyle(tint)
-        .padding(.horizontal, Tokens.Space.s6)
-        .background(Capsule().fill(tint.opacity(0.16)))
-        .frame(maxWidth: 130, alignment: .leading)
-        .help(Copy.terminalRemoteShell(host: host))
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(Copy.terminalRemoteShell(host: host))
+    @MainActor private static func image(_ url: URL) -> NSImage? {
+        if let known = images[url] { return known }
+        guard let image = NSImage(contentsOf: url) else { return nil }
+        images[url] = image
+        return image
     }
 }

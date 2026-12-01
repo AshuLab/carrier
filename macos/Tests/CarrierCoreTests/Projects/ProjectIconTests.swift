@@ -22,11 +22,11 @@ import Testing
     #expect(projectColorIndex("/x", count: 0) == 0)
 }
 
-@Test func theTileOffersEightColoursAndEightExistingAppIcons() {
+@Test func theTileOffersEightColoursAnd24ExistingAppIcons() {
     #expect(ProjectColor.allCases.count == 8)
-    #expect(projectIconMarks.count == 8)
-    #expect(Set(projectIconMarks).count == 8)
-    #expect(projectIconMarks.map(\.rawValue) == ["code", "terminal", "cube", "book", "home", "bolt", "brain", "star"])
+    #expect(projectIconMarks.count == 24)
+    #expect(Set(projectIconMarks).count == 24)
+    #expect(projectIconMarks.prefix(8).map(\.rawValue) == ["code", "terminal", "cube", "book", "home", "bolt", "brain", "star"])
 }
 
 private func projectRowList(_ json: String) throws -> [ProjectRow] {

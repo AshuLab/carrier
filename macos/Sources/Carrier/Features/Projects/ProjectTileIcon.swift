@@ -4,6 +4,20 @@ import CarrierUI
 import SwiftUI
 
 extension ProjectColor {
+    /// The step of the hue a group's name and glyph are drawn in: the same as `color` in light, a lighter one in dark, where `color` is too dim on the sidebar.
+    var textColor: Color {
+        switch self {
+        case .red: Color(Tokens.ProjectColorText.red)
+        case .orange: Color(Tokens.ProjectColorText.orange)
+        case .yellow: Color(Tokens.ProjectColorText.yellow)
+        case .green: Color(Tokens.ProjectColorText.green)
+        case .teal: Color(Tokens.ProjectColorText.teal)
+        case .blue: Color(Tokens.ProjectColorText.blue)
+        case .purple: Color(Tokens.ProjectColorText.purple)
+        case .pink: Color(Tokens.ProjectColorText.pink)
+        }
+    }
+
     /// Muted hues chosen to match `ProjectIcon.palette` so white initials and marks keep readable contrast in both light and dark appearances.
     var color: Color {
         switch self {

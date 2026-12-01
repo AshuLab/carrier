@@ -1123,7 +1123,7 @@ extension CarrierTerminalStoreTests {
         #expect(store.displayedTerminals().first?.id == second)
     }
 
-    @Test func aCommandGhosttyReportsFinishedIsReadPerPaneAndMarksTheTerminalNobodyIsLookingAtUnread() async throws {
+    @Test func aCommandGhosttyReportsFinishedIsReadPerPane() async throws {
         let (prefs, cleanup) = makeIsolatedPreferences()
         defer { cleanup() }
         let store = makeStore(prefs)
@@ -1133,7 +1133,6 @@ extension CarrierTerminalStoreTests {
         let other = store.createStandaloneTerminal(workingDirectory: "/tmp")
         let openPane = try #require(store.standaloneTerminal(id: open)?.activeTab.activePaneId)
         let otherPane = try #require(store.standaloneTerminal(id: other)?.activeTab.activePaneId)
-        store.status.view(open)
 
         // what the surface does when the shell's integration marks the end of a command: its title is the command, then the end mark
         let openState = try #require(store.state(for: openPane))
@@ -1147,13 +1146,7 @@ extension CarrierTerminalStoreTests {
         let opened = try #require(store.status.lastCommands[openPane])
         #expect(opened.exitCode == 0 && opened.durationNanos == 3_000_000_000 && opened.command == "swift build")
         let elsewhere = try #require(store.status.lastCommands[otherPane])
-        #expect(elsewhere.exitCode == 2 && elsewhere.durationNanos == 9_000_000_000 && elsewhere.failed)
-        // the open terminal is seen as it moves; the other is unread until it is opened, and a terminal says it in its row's words
-        #expect(store.status.isUnread(open) == false && store.status.isUnread(other))
-        let summary = try #require(store.standaloneTerminal(id: other))
-        #expect(store.status.status(of: summary, now: Date(), time: TimeFormat(style: .relative, locale: english.locale), bundle: english.bundle)?.text == "✗ exit 2 · now")
-        store.status.view(other)
-        #expect(store.status.isUnread(other) == false)
+        #expect(elsewhere.exitCode == 2 && elsewhere.durationNanos == 9_000_000_000)
     }
 
     @Test func theRowOfATabOrASplitIsTheOpenOneAndFollowsAClickOnItsRow() throws {
@@ -1256,8 +1249,6 @@ extension CarrierTerminalStoreTests {
         sessionState.terminalDidFinishCommand(exitCode: 1, durationNanos: 1)
         #expect(await waitUntil { commandState.lastCommandDurationNanos != nil && sessionState.lastCommandDurationNanos != nil })
         #expect(store.status.lastCommands.isEmpty)
-        guard case .terminal(let id) = terminal else { return }
-        #expect(store.status.isUnread(id) == false)
     }
 
     @Test func aSearchListsEachTerminalOnceAndOnlyTheGroupsThatHaveAMatch() {

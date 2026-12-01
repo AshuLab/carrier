@@ -4,7 +4,7 @@ import Testing
 @testable import Carrier
 
 // A shell the app spawns starts from the app's own environment, which Ghostty can add to and not take from: the variables of another Claude session
-// are taken out of the app's environment before the first terminal starts. The rule itself is `TerminalAgentsTests`.
+// are taken out of the app's environment before the first terminal starts. The rule itself is `ClaudeSessionEnvironmentTests`.
 
 struct ClaudeSessionScrubTests {
     @Test func theVariablesOfAnotherClaudeSessionLeaveTheAppsEnvironmentAndOthersStay() {

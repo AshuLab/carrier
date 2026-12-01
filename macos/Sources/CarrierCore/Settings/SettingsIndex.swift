@@ -247,7 +247,7 @@ private struct IndexBuilder {
                 ("font", "terminalSettingsFont", "terminalSettingsFontDetail"), ("size", "terminalSettingsSize", "terminalSettingsSizeDetail"),
                 ("ligatures", "terminalSettingsLigatures", "terminalSettingsLigaturesDetail"), ("thicken-font", "terminalSettingsThicken", "terminalSettingsThickenDetail"),
             ]) + page(.terminal, "cursor", "terminalSettingsCursor", [("cursor-style", "terminalSettingsCursorStyle", "terminalSettingsCursorStyleDetail"), ("blink-cursor", "terminalSettingsBlink", "terminalSettingsBlinkDetail")])
-                + page(.terminal, "list", "terminalSettingsList", [("list-size", "terminalSettingsListSize", "terminalSettingsListSizeDetail")])
+                + page(.terminal, "list", "terminalSettingsList", [("list-size", "terminalSettingsListSize", "terminalSettingsListSizeDetail"), ("group-style", "terminalSettingsGroupStyle", "terminalSettingsGroupStyleDetail")])
                 + page(.terminal, "panes", "terminalSettingsPanes", [
                     ("dim-inactive-panes", "terminalSettingsDim", "terminalSettingsDimDetail"),
                     ("focus-follows-mouse", "terminalSettingsFocusFollows", "terminalSettingsFocusFollowsDetail"),

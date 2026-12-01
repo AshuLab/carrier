@@ -8,35 +8,30 @@ extension TTYProcesses {
     /// The programs on the tty that are not a shell, each once: what a close would end.
     public var commands: [String] {
         var seen: Set<String> = []
-        return processes.map(\.name).filter { shellNames.contains($0) == false && seen.insert($0).inserted }
+        return processes.filter { shellNames.contains($0.name) == false }.map(\.program).filter { seen.insert($0).inserted }
     }
 
     /// The program in the foreground, nil at a prompt.
     var running: SampledProcess? { processes.first { $0.foreground && shellNames.contains($0.name) == false } }
 }
 
-/// What a row says of one pane from its tty: the program in the foreground (its name, its pid and since when it runs), the ports the pane serves and the host when
-/// that program is ssh.
+/// What a row says of one pane from its tty: the program in the foreground (its name, its pid and since when it runs) and the host when that program is ssh.
 public struct PaneProcess: Equatable, Sendable {
     public var runningSince: Date?
-    public var ports: [Int]
     public var sshHost: String?
     public var program: String?
     public var pid: Int32?
-    /// The pid of the Claude Code in the foreground, which `claude agents --json` names its session by.
-    public var claudePid: Int32?
 
-    public init(runningSince: Date? = nil, ports: [Int] = [], sshHost: String? = nil, program: String? = nil, pid: Int32? = nil, claudePid: Int32? = nil) {
-        (self.runningSince, self.ports, self.sshHost, self.program, self.pid, self.claudePid) = (runningSince, ports, sshHost, program, pid, claudePid)
+    public init(runningSince: Date? = nil, sshHost: String? = nil, program: String? = nil, pid: Int32? = nil) {
+        (self.runningSince, self.sshHost, self.program, self.pid) = (runningSince, sshHost, program, pid)
     }
 
     public init(_ tty: TTYProcesses) {
         let running = tty.running
         self.init(
-            runningSince: running?.startedAt, ports: tty.ports,
+            runningSince: running?.startedAt,
             sshHost: running.flatMap { $0.name == "ssh" ? typedSSHHost(arguments: $0.arguments) : nil },
-            program: running?.name, pid: running.flatMap { $0.pid > 0 ? $0.pid : nil },
-            claudePid: running.flatMap { $0.isClaude && $0.pid > 0 ? $0.pid : nil })
+            program: running?.program, pid: running.flatMap { $0.pid > 0 ? $0.pid : nil })
     }
 }
 
@@ -76,27 +71,29 @@ public final class TerminalProcessModel {
     public private(set) var panes: [UUID: PaneProcess] = [:]
     @ObservationIgnored private let sampler: any ProcessSampler
     @ObservationIgnored private let ttyName: @MainActor (UUID) -> String?
-    @ObservationIgnored private let status: TerminalStatusModel
     @ObservationIgnored private let tick: Duration
-    @ObservationIgnored private let agents: TerminalAgentModel?
 
-    /// `ttyName` is the tty of a pane, nil while it has no shell; `status` is told which panes run something, since the line of a row weighs it with the rest.
-    /// `agents` is told which panes have a Claude in the foreground, and polls `claude agents --json` while any does.
+    /// `ttyName` is the tty of a pane, nil while it has no shell.
     public init(
-        sampler: any ProcessSampler, status: TerminalStatusModel, agents: TerminalAgentModel? = nil, tick: Duration = .seconds(2),
+        sampler: any ProcessSampler, tick: Duration = .seconds(2),
         ttyName: @escaping @MainActor (UUID) -> String?
     ) {
         self.sampler = sampler
-        self.status = status
-        self.agents = agents
         self.tick = tick
         self.ttyName = ttyName
     }
 
-    /// The ports of a terminal's panes, its active one first, each once.
-    public func ports(of summary: StandaloneTerminalSummary) -> [Int] {
-        var seen: Set<Int> = []
-        return ordered(summary).flatMap { panes[$0.id]?.ports ?? [] }.filter { seen.insert($0).inserted }
+    /// What a pane runs, for its icon: what its tty says once it has been read (the program in the foreground, or a shell at its prompt, whatever the title the
+    /// shell set: a folder called `go` is not Go), and until then the command the pane was started with.
+    public func kind(of pane: TerminalPane) -> TerminalProcess {
+        guard let sampled = panes[pane.id] else { return pane.process }
+        return sampled.program.map { TerminalProcess(running: $0) } ?? .shell
+    }
+
+    /// What a terminal runs: its active pane's, unless another pane of it runs a program and the active one is at a prompt.
+    public func kind(of summary: StandaloneTerminalSummary) -> TerminalProcess {
+        let found = ordered(summary).map { kind(of: $0) }
+        return found.first { $0 != .shell } ?? .shell
     }
 
     /// The host of the first pane, the active one first, whose foreground program is ssh.
@@ -119,13 +116,14 @@ public final class TerminalProcessModel {
         let ttys = ids.compactMap { id in ttyName(id).map { (id, $0) } }
         let found = ttys.isEmpty ? [:] : (try? sampler.sample(ttys: ttys.map(\.1))) ?? [:]
         for id in ids {
-            let tty = ttys.first { $0.0 == id }?.1
-            let pane = tty.flatMap { found[$0] }.map(PaneProcess.init) ?? PaneProcess()
+            // no shell yet (a terminal not opened since it was made): nothing was read, and the pane is what its launch command says
+            guard let tty = ttys.first(where: { $0.0 == id })?.1 else {
+                if panes[id] != nil { panes[id] = nil }
+                continue
+            }
+            let pane = found[tty].map(PaneProcess.init) ?? PaneProcess()
             if panes[id] != pane { panes[id] = pane }
-            status.setRunning(since: pane.runningSince, pane: id)
-            agents?.sawClaude(pid: pane.claudePid, pane: id)
         }
-        agents?.pollIfDue()
     }
 
     /// Reads them now and then on every tick until cancelled, which is when the row goes off screen or its panes change.

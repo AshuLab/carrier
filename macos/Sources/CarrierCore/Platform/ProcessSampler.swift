@@ -11,7 +11,7 @@ public struct SampledProcess: Equatable, Sendable {
     /// Whether it is in the tty's foreground process group: the job the person typed, or the shell itself at a prompt.
     public var foreground: Bool
     public var arguments: [String]
-    /// The process id, which `claude agents --json` names its sessions by; 0 when it is not known.
+    /// The process id; 0 when it is not known.
     public var pid: Int32
 
     public init(name: String, startedAt: Date, foreground: Bool, arguments: [String] = [], pid: Int32 = 0) {
@@ -19,13 +19,12 @@ public struct SampledProcess: Equatable, Sendable {
     }
 }
 
-/// Everything found on one tty: its processes and the TCP ports any of them listens on, ascending.
+/// Everything found on one tty: its processes.
 public struct TTYProcesses: Equatable, Sendable {
     public var processes: [SampledProcess]
-    public var ports: [Int]
 
-    public init(processes: [SampledProcess] = [], ports: [Int] = []) {
-        (self.processes, self.ports) = (processes, ports)
+    public init(processes: [SampledProcess] = []) {
+        self.processes = processes
     }
 }
 

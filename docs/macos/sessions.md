@@ -57,7 +57,7 @@ A session whose turn ended and that the person has not opened since (`SessionRow
 "Needs you" is for a permission or a question the agent is blocked on, "Done" for a turn that simply ended.
 When the turn ends while the row is on screen, the icon's glow turns green and goes once round, fast, from where the arc was (`WorkingRing`, `finished`); with Reduce Motion the lap is skipped and the word still appears.
 What was seen is kept in `sessions.seen`.
-A terminal's row follows the same rule (`TerminalSeen`, in [terminal](terminal.md)): a command that ends in a terminal nobody is looking at says "Done" in green and its icon goes once round, with the same Reduce Motion exception; only the storage differs, since a terminal's mark is not kept across launches.
+A terminal's row does not say that a command ended: it says its name and folder, and what runs in it is its icon ([terminal](terminal.md)).
 A list the host does not answer (not started yet, being replaced) changes nothing: the lists keep the last rows and no mark is lost, and before the first list that answered nothing is pruned or stored.
 When the check of the chat host at open answers, the window's session list is read at once and not at the next tick.
 

@@ -6915,10 +6915,6 @@ public enum Copy {
         String(localized: "terminalSectionRest", bundle: bundle ?? carrierResources, locale: locale)
     }
 
-    public static func terminalPinnedMark(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "terminalPinnedMark", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
     public static func terminalChangeIcon(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "terminalChangeIcon", bundle: bundle ?? carrierResources, locale: locale)
     }
@@ -6963,72 +6959,8 @@ public enum Copy {
         String(localized: "terminalRowLabel \(title) \(subtitle)", bundle: bundle ?? carrierResources, locale: locale)
     }
 
-    public static func terminalGitDetached(commit: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "terminalGitDetached \(commit)", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
-    public static func terminalGitLabel(head: String, changes: Int, ahead: Int, bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "terminalGitLabel \(head) \(changes) \(ahead)", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
-    public static func terminalGitChanges(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "terminalGitChanges", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
-    public static func terminalGitAhead(count: Int, bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "terminalGitAhead \(count)", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
-    public static func terminalPortOpen(port: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "terminalPortOpen \(port)", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
-    public static func terminalPortsListening(ports: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "terminalPortsListening \(ports)", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
-    public static func terminalRemoteShell(host: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "terminalRemoteShell \(host)", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
-    public static func terminalStatusFailed(code: String, time: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "terminalStatusFailed \(code) \(time)", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
-    public static func terminalStatusFailedSpoken(code: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "terminalStatusFailedSpoken \(code)", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
-    public static func terminalStatusDone(time: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "terminalStatusDone \(time)", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
-    public static func terminalStatusRunning(time: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "terminalStatusRunning \(time)", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
-    public static func terminalStatusRunningWord(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "terminalStatusRunningWord", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
-    public static func terminalStatusNeedsYouReason(reason: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "terminalStatusNeedsYouReason \(reason)", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
-    public static func terminalStatusNeedsAttention(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "terminalStatusNeedsAttention", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
-    public static func terminalStatusLast(command: String, time: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "terminalStatusLast \(command) \(time)", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
     public static func terminalStatusLastUnnamed(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "terminalStatusLastUnnamed", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
-    public static func terminalStatusLastSpoken(command: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "terminalStatusLastSpoken \(command)", bundle: bundle ?? carrierResources, locale: locale)
     }
 
     public static func terminalTooltipFolder(bundle: Bundle? = nil, locale: Locale = .current) -> String {
@@ -7039,20 +6971,8 @@ public enum Copy {
         String(localized: "terminalTooltipProcess", bundle: bundle ?? carrierResources, locale: locale)
     }
 
-    public static func terminalTooltipStatus(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "terminalTooltipStatus", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
-    public static func terminalTooltipGit(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "terminalTooltipGit", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
     public static func terminalTooltipLast(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "terminalTooltipLast", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
-    public static func terminalTooltipPorts(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "terminalTooltipPorts", bundle: bundle ?? carrierResources, locale: locale)
     }
 
     public static func terminalTooltipHost(bundle: Bundle? = nil, locale: Locale = .current) -> String {
@@ -7073,22 +6993,6 @@ public enum Copy {
 
     public static func terminalTooltipExit(code: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "terminalTooltipExit \(code)", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
-    public static func terminalMenuMarkUnread(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "terminalMenuMarkUnread", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
-    public static func terminalGroupPillNeedsYou(count: Int, bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "terminalGroupPillNeedsYou \(count)", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
-    public static func terminalGroupPillFailed(count: Int, bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "terminalGroupPillFailed \(count)", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
-    public static func terminalGroupPillDone(count: Int, bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "terminalGroupPillDone \(count)", bundle: bundle ?? carrierResources, locale: locale)
     }
 
     public static func terminalAddTab(bundle: Bundle? = nil, locale: Locale = .current) -> String {
@@ -7452,6 +7356,42 @@ public enum Copy {
 
     public static func terminalSettingsListSizeDetail(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "terminalSettingsListSizeDetail", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public enum TerminalGroupStyle: Sendable { case header; case other }
+    public static func terminalGroupStyle(style: TerminalGroupStyle, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        switch style {
+        case .header: return String(localized: "terminalGroupStyle.header", bundle: bundle ?? carrierResources, locale: locale)
+        case .other: return String(localized: "terminalGroupStyle.other", bundle: bundle ?? carrierResources, locale: locale)
+        }
+    }
+
+    public static func terminalSettingsGroupStyle(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "terminalSettingsGroupStyle", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func terminalSettingsGroupStyleDetail(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "terminalSettingsGroupStyleDetail", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func terminalPinnedState(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "terminalPinnedState", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func terminalGroupStateOpen(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "terminalGroupStateOpen", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func terminalGroupStateFolded(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "terminalGroupStateFolded", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func terminalMoreActions(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "terminalMoreActions", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func terminalGroupAddHelp(name: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "terminalGroupAddHelp \(name)", bundle: bundle ?? carrierResources, locale: locale)
     }
 
     public static func terminalSettingsPanes(bundle: Bundle? = nil, locale: Locale = .current) -> String {
@@ -13794,6 +13734,70 @@ public enum Copy {
 
     public static func choiceProjectMarkStar(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "choiceProjectMarkStar", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func choiceProjectMarkServer(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "choiceProjectMarkServer", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func choiceProjectMarkCpu(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "choiceProjectMarkCpu", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func choiceProjectMarkDrive(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "choiceProjectMarkDrive", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func choiceProjectMarkCloud(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "choiceProjectMarkCloud", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func choiceProjectMarkWorld(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "choiceProjectMarkWorld", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func choiceProjectMarkPackage(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "choiceProjectMarkPackage", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func choiceProjectMarkTool(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "choiceProjectMarkTool", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func choiceProjectMarkFlag(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "choiceProjectMarkFlag", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func choiceProjectMarkRobot(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "choiceProjectMarkRobot", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func choiceProjectMarkSparkles(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "choiceProjectMarkSparkles", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func choiceProjectMarkBranch(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "choiceProjectMarkBranch", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func choiceProjectMarkBell(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "choiceProjectMarkBell", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func choiceProjectMarkChart(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "choiceProjectMarkChart", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func choiceProjectMarkShield(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "choiceProjectMarkShield", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func choiceProjectMarkMessage(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "choiceProjectMarkMessage", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func choiceProjectMarkUser(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "choiceProjectMarkUser", bundle: bundle ?? carrierResources, locale: locale)
     }
 
     public static func timeNow(bundle: Bundle? = nil, locale: Locale = .current) -> String {

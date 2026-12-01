@@ -47,12 +47,13 @@ private struct SelectableSidebarRow: ViewModifier {
     let action: () -> Void
     @State private var hovered = false
     @Environment(\.colorScheme) private var scheme
+    @Environment(\.rowSelectionTint) private var group
 
     func body(content: Content) -> some View {
         let dark = scheme == .dark
         content
             .frame(maxWidth: .infinity, alignment: .leading)
-            .background(RoundedRectangle(cornerRadius: Tokens.Radius.control).fill(selected ? theme.selectedRow(dark: dark) : Color.primary.opacity(hovered ? (dark ? 0.07 : 0.05) : 0)))
+            .background(RoundedRectangle(cornerRadius: Tokens.Radius.control).fill(selected ? theme.selectedRow(dark: dark, group: group) : Color.primary.opacity(hovered ? (dark ? 0.07 : 0.05) : 0)))
             .contentShape(RoundedRectangle(cornerRadius: Tokens.Radius.control))
             .environment(\.rowActive, selected || hovered)
             .environment(\.rowState, selected ? .selected : hovered ? .hovered : .resting)

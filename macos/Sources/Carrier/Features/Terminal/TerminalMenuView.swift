@@ -65,6 +65,14 @@ struct TerminalMenuContent: View {
     /// Opens the Change Icon… picker of a terminal or a group.
     let pickIcon: (TerminalIconTarget) -> Void
 
+    /// A new terminal in the group, which opens if it was folded; the new terminal is the one shown.
+    func newTerminal(in group: TerminalGroup) {
+        let id = store.createStandaloneTerminal(workingDirectory: NSHomeDirectory())
+        store.move(terminals: [id], toGroup: group.id)
+        if group.collapsed { store.setGroupCollapsed(group.id, false) }
+        select(id)
+    }
+
     /// `among` is the selection the menu was opened on (several terminals), which Move, Remove from Group and Pin act on together.
     func perform(_ action: TerminalMenuAction, on summary: StandaloneTerminalSummary, among selection: [UUID]? = nil) {
         let chosen = selection ?? [summary.id]
@@ -79,7 +87,6 @@ struct TerminalMenuContent: View {
         case .renameTerminal: renameTerminal(summary.id)
         case .pin: store.setPinned(chosen, true)
         case .unpin: store.setPinned(chosen, false)
-        case .markUnread: store.status.markUnread(summary.id)
         case .moveToGroup(let groupId): store.move(terminals: chosen, toGroup: groupId)
         case .moveToNewGroup:
             let group = store.createGroup()
@@ -101,7 +108,7 @@ struct TerminalMenuContent: View {
         case .closeGroup: closeGroup(group.id)
         case .changeIcon: pickIcon(.group(group.id))
         case .saveAsTemplate: if store.saveTemplate(ofGroup: group.id) { tell(Copy.terminalTemplateSaved(name: group.name)) }
-        case .open, .newTab, .duplicate, .close, .markUnread, .renameTerminal, .moveToGroup, .moveToNewGroup, .removeFromGroup,
+        case .open, .newTab, .duplicate, .close, .renameTerminal, .moveToGroup, .moveToNewGroup, .removeFromGroup,
             .newTerminal, .newGroup, .startTemplate, .deleteTemplate: break
         }
     }

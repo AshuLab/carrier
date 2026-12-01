@@ -156,7 +156,7 @@ struct TerminalRowButtons: View {
 
 /// A block of the Terminal list, as the sidebar and the Terminal home draw it: its label, and for a group its header and its rows in one box. Under
 /// `TerminalGroupStyle.box` the group's tint is one rounded box behind the header and every row, and the gap above the group is outside it. The rows keep their
-/// own padding, so a terminal's icon is in the same column whether it is in a group or not. Folding is `TerminalRowsFold`, so everything under the block follows
+/// own padding, so a terminal's icon is in the same column whether it is in a group or not, and the box ends where the last row's own fill does. Folding is `TerminalRowsFold`, so everything under the block follows
 /// it in one movement.
 struct TerminalBlockBox<Header: View, Rows: View>: View {
     let block: TerminalListBlock
@@ -171,9 +171,7 @@ struct TerminalBlockBox<Header: View, Rows: View>: View {
             if let group = block.group {
                 VStack(alignment: .leading, spacing: Tokens.Space.none) {
                     header(group)
-                    TerminalRowsFold(open: block.open, reduceMotion: reduceMotion) {
-                        rows.padding(.bottom, style == .box ? Tokens.Space.s4 : Tokens.Space.none)
-                    }
+                    TerminalRowsFold(open: block.open, reduceMotion: reduceMotion) { rows }
                 }
                 .background(RoundedRectangle(cornerRadius: Tokens.Radius.card).fill(group.projectColor.color.opacity(style == .box ? 0.16 : 0)))
                 .padding(.top, SidebarMetrics.groupTop)

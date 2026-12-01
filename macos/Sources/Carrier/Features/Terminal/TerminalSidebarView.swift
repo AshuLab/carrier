@@ -204,6 +204,8 @@ struct TerminalRows: View {
             }
         }
         .animation(reduceMotion ? nil : .smooth(duration: 0.35), value: block.lines.map(\.id))
+        // the chosen row of a group wears a darker tone of the group's colour, and the person's own outside one
+        .environment(\.rowSelectionTint, block.group?.projectColor.color)
     }
 
     private func groupHeader(_ group: TerminalGroup, count: Int, actions: TerminalListActions, queried: Bool) -> some View {

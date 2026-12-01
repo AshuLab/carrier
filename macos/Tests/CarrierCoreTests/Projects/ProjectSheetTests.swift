@@ -433,3 +433,60 @@ private let myRepos = [
         #expect(state.firstResult?.kind != .existingProject(project), Comment(rawValue: form))
     }
 }
+
+@Test func aWatchedProjectHasTheEyeAndOneNotWatchedHasNone() {
+    let projects = [
+        ProjectRow(path: "/w/web", name: "Web", repo: "acme/web", watched: true),
+        ProjectRow(path: "/w/api", name: "Api", repo: "acme/api"),
+    ]
+    for mode in [ProjectSheetMode.settings, .newSession] {
+        let state = projectSheetState(mode: mode, query: "", projects: projects, home: "/Users/ana", bundle: english.bundle, locale: english.locale)
+        #expect(state.items.map(\.watching) == [true, false], Comment(rawValue: "\(mode)"))
+    }
+    // the eye says so to VoiceOver in words
+    #expect(Copy.projectsSheetWatching(bundle: english.bundle, locale: english.locale) == "Carrier watches this project")
+    // and it is the same project when it is found by its pasted address
+    #expect(projectSheetState(mode: .settings, query: "acme/web", projects: projects, github: github([]), home: "/Users/ana", bundle: english.bundle, locale: english.locale).firstResult?.watching == true)
+}
+
+@Test func aProjectWithWorkNotPushedHasTheOrangeChipAndOnlyThatOne() {
+    let projects = [
+        ProjectRow(path: "/w/ahead", name: "Ahead", repo: "acme/ahead"),
+        ProjectRow(path: "/w/quiet", name: "Quiet", repo: "acme/quiet", watched: true),
+    ]
+    let rows = projectsWithUnpushed(projects, folders: ["/w/ahead"])
+    #expect(rows.map(\.unpushed) == [true, false])
+    let state = projectSheetState(mode: .settings, query: "", projects: rows, home: "/Users/ana", bundle: english.bundle, locale: english.locale)
+    #expect(state.items.map(\.attention) == ["Work not pushed", nil])
+    // a row that asks for nothing says nothing, however watched it is, and the chip leaves the row usable
+    #expect(state.items.map(\.isEnabled) == [true, true] && state.items.map(\.chip) == [nil, nil] && state.items.map(\.problem) == [nil, nil])
+}
+
+@Test func aProjectWhoseFolderIsGoneHasTheNotFoundChipAGreyTileAndLocate() {
+    let gone = ProjectRow(path: "/w/gone", name: "Gone", repo: "acme/gone", status: .notFound, watched: true)
+    var ahead = ProjectRow(path: "/w/ahead", name: "Ahead", repo: nil)
+    ahead.unpushed = true
+    var both = gone
+    both.unpushed = true
+    for mode in [ProjectSheetMode.settings, .newSession] {
+        let state = projectSheetState(mode: mode, query: "", projects: [gone, ahead], home: "/Users/ana", bundle: english.bundle, locale: english.locale)
+        #expect(state.items.map(\.attention) == ["Not found", "Work not pushed"], Comment(rawValue: "\(mode)"))
+        #expect(state.items.map(\.isMissing) == [true, false])
+        #expect(state.items.map(\.actionTitle) == ["Locate…", "Use"])
+    }
+    // a folder that is gone says that and not the other, and found by its pasted address or its path it is the same
+    let state = projectSheetState(mode: .settings, query: "", projects: [both], home: "/Users/ana", bundle: english.bundle, locale: english.locale)
+    #expect(state.items.map(\.attention) == ["Not found"])
+    #expect(projectSheetState(mode: .settings, query: "acme/gone", projects: [gone], github: github([]), home: "/Users/ana", bundle: english.bundle, locale: english.locale).firstResult?.isMissing == true)
+    #expect(projectSheetState(mode: .newSession, query: "/w/gone", projects: [gone], home: "/Users/ana", bundle: english.bundle, locale: english.locale).firstResult?.actionTitle == "Locate…")
+}
+
+@Test func aProjectWithNothingThatNeedsThePersonHasNoChipAndTheRowDoesNotSayTheBranchTheWorktreesOrTheDisk() {
+    let project = ProjectRow(path: "/Users/ana/work/web", name: "Web", repo: "acme/web", lastActive: Date(timeIntervalSince1970: 1_799_000_000))
+    let state = projectSheetState(mode: .settings, query: "", projects: [project], home: "/Users/ana", bundle: english.bundle, locale: english.locale)
+    let row = state.items[0]
+    #expect(row.attention == nil && row.chip == nil && row.problem == nil && row.watching == false && row.isMissing == false)
+    // what it says is the repository and the folder, and the quiet trailing text (no branch, no worktrees)
+    #expect(row.detail == "acme/web · ~/work/web")
+    #expect(row.trailing.contains("worktree") == false && row.detail.contains("worktree") == false)
+}

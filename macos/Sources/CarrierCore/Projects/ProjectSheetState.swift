@@ -30,14 +30,23 @@ public func projectSheetState(
     let trimmed = query.trimmingCharacters(in: .whitespacesAndNewlines)
 
     func existingResult(_ project: ProjectRow) -> ProjectSheetResult {
-        ProjectSheetResult(
+        let missing = project.status == .notFound
+        var result = ProjectSheetResult(
             id: "existing:\(project.path)",
             kind: .existingProject(project),
             title: project.name,
             detail: mode.actsAtOnce ? mode.existingDetail(bundle: bundle, locale: locale) : abbreviatedSheetPath(project.path, home: home),
-            actionTitle: mode.existingActionTitle(bundle: bundle, locale: locale),
+            actionTitle: missing ? Copy.projectsLocate(bundle: bundle, locale: locale) : mode.existingActionTitle(bundle: bundle, locale: locale),
             tile: project.tile
         )
+        // only what asks for the person is said, and the rest of the row stays quiet: a folder that is gone, else work that is not pushed
+        if missing {
+            result.attention = Copy.projectsSheetNotFound(bundle: bundle, locale: locale)
+        } else if project.unpushed {
+            result.attention = Copy.projectsSheetNotPushed(bundle: bundle, locale: locale)
+        }
+        result.watching = project.watched
+        return result
     }
 
     /// The row of a project in the list: where it is (`owner/repo` or "local", then its folder, so two projects with one name differ by it), and at the trailing side
@@ -46,7 +55,7 @@ public func projectSheetState(
         var result = existingResult(project)
         result.detail = Copy.projectsSheetProjectDetail(
             repo: project.repo ?? Copy.projectsSheetLocal(bundle: bundle, locale: locale), path: abbreviatedSheetPath(project.path, home: home), bundle: bundle, locale: locale)
-        result.actionTitle = Copy.projectsSheetUse(bundle: bundle, locale: locale)
+        if result.isMissing == false { result.actionTitle = Copy.projectsSheetUse(bundle: bundle, locale: locale) }
         result.trailing = [project.diskBytes.map(formatDiskSize), project.lastActive.map { timeText($0, now: now, format: time, bundle: bundle) }].compactMap { $0 }.joined(separator: " · ")
         return result
     }

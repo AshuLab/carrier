@@ -17,7 +17,7 @@ const BRANCH = 'feat/x/epic';
 const config = { name: 'AshuLab/a', agents: { author: { profile: 'a', option: 'o', harness: 'claude' as const, model: 'm' }, reviewer: { profile: 'b', option: 'o', harness: 'codex' as const, model: 'r' } } };
 
 let root: string;
-let repos: string; // the engine's clones: <root>/repos
+let repos: (repo: string) => string | undefined; // where each repo's clone is: <root>/repos/<repo>
 let db: Db;
 let clone: string; // <root>/repos/AshuLab/a
 let epic: string; // <root>/worktrees/a/x, on the epic branch
@@ -26,8 +26,8 @@ beforeEach(() => {
   db = openDatabase(join(root, 'carrier.db'));
   const origin = join(root, 'origin.git');
   execFileSync('git', ['init', '-q', '--bare', '-b', 'main', origin]);
-  repos = join(root, 'repos');
-  clone = join(repos, 'AshuLab', 'a');
+  repos = (repo) => join(root, 'repos', repo);
+  clone = join(root, 'repos', 'AshuLab', 'a');
   mkdirSync(join(root, 'repos', 'AshuLab'), { recursive: true });
   execFileSync('git', ['clone', '-q', origin, clone]);
   writeFileSync(join(clone, 'base.ts'), lines(10, 'base'));
@@ -179,9 +179,10 @@ test('an unknown epic is null; a missing, unset or unlisted worktree gives no se
   symlinkSync(unlisted, join(root, 'worktrees', 'a', 'link'));
   db.update(epics).set({ workspace: join(root, 'worktrees', 'a', 'link') }).where(eq(epics.id, id)).run();
   expect(await filesOf(db, repos, 'AshuLab/a', 1)).toEqual(empty);
-  // a repo with no clone yet
+  // a repo with no project, and a project whose folder has no repository
   db.update(epics).set({ workspace: epic }).where(eq(epics.id, id)).run();
-  expect(await filesOf(db, join(root, 'no-clones'), 'AshuLab/a', 1)).toEqual(empty);
+  expect(await filesOf(db, () => undefined, 'AshuLab/a', 1)).toEqual(empty);
+  expect(await filesOf(db, () => join(root, 'no-clones'), 'AshuLab/a', 1)).toEqual(empty);
 });
 
 test('a worktree git lists outside the engine folder is read, with its lanes and merged slices; a link is compared by its real path', async () => {

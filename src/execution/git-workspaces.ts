@@ -5,6 +5,7 @@ import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { promisify } from 'node:util';
 import type { EnginePlaces } from '../config/places.ts';
+import { notAProject } from '../config/load.ts';
 import { repoNamePattern } from '../config/schema.ts';
 import type { GitHubProfile } from '../integrations/github.ts';
 import { slugPattern } from '../config/extra-reviewer-key.ts';
@@ -20,12 +21,12 @@ export const tokenEnv = (token: string): NodeJS.ProcessEnv => ({
 });
 
 export interface GitWorkspacesOptions {
-  /** The engine's places: clones go to `<repos>/<owner>/<name>`, reviewer checkouts to `<reviews>/<name>/<epic>`. */
-  places: Pick<EnginePlaces, 'repos' | 'reviews'>;
+  /** The engine's places: reviewer checkouts go to `<reviews>/<name>/<epic>`. */
+  places: Pick<EnginePlaces, 'reviews'>;
+  /** The folder of the clone of a repository, which is the project's (`projectClone`); undefined when the repository has no project. The engine never clones on its own. */
+  clonePath: (repo: string) => string | undefined;
   /** Token for git over HTTPS as the author's profile, minted per command and never stored. Absent: no credentials (local remotes). */
   token?: (repo: string) => Promise<string>;
-  /** Defaults to the GitHub HTTPS URL; never carries a token. */
-  remoteUrl?: (repo: string) => string;
   /** What the reviewer checks out for a PR; defaults to GitHub's `refs/pull/<pr>/head`. */
   reviewRef?: (pr: number) => string;
   /** Per git command; the process is killed when it passes. */
@@ -75,7 +76,7 @@ export function profileToken(profile: GitHubProfile, remoteUrl: (repo: string) =
 export class GitWorkspaces implements Workspaces {
   private readonly places: GitWorkspacesOptions['places'];
   private readonly token?: (repo: string) => Promise<string>;
-  private readonly remoteUrl: (repo: string) => string;
+  private readonly clonePath: GitWorkspacesOptions['clonePath'];
   private readonly reviewRef: (pr: number) => string;
   private readonly timeoutMs: number;
   private readonly queues = new Map<string, Promise<unknown>>();
@@ -83,13 +84,9 @@ export class GitWorkspaces implements Workspaces {
   constructor(options: GitWorkspacesOptions) {
     this.places = options.places;
     this.token = options.token;
-    this.remoteUrl = options.remoteUrl ?? defaultRemoteUrl;
+    this.clonePath = options.clonePath;
     this.reviewRef = options.reviewRef ?? ((pr) => `refs/pull/${pr}/head`);
     this.timeoutMs = options.timeoutMs ?? 10 * 60_000;
-  }
-
-  private clonePath(repo: string) {
-    return join(this.places.repos, repo);
   }
 
   /** One git operation at a time per repo: concurrent fetches and worktree adds on one clone collide on its locks. */
@@ -105,19 +102,17 @@ export class GitWorkspaces implements Workspaces {
     return git(args, { cwd, env, timeoutMs: this.timeoutMs });
   }
 
-  /** Clones or fetches; returns the clone. Callers hold the repo's queue. */
+  /** Fetches in the project's clone, which is only fetched: its branch, index and files stay as the person left them. Refuses a repo with no project. Callers hold the repo's queue. */
   private async ensureClone(repo: string) {
     if (!repoNamePattern.test(repo)) throw new Error(`invalid repo "${repo}", expected owner/name`);
     const path = this.clonePath(repo);
-    if (existsSync(join(path, '.git'))) await this.remote(repo, ['fetch', '--prune', 'origin'], path);
-    else {
-      await mkdir(dirname(path), { recursive: true });
-      await this.remote(repo, ['clone', this.remoteUrl(repo), path]);
-    }
+    if (path === undefined) throw new Error(`${repo} ${notAProject}`);
+    if (!existsSync(join(path, '.git'))) throw new Error(`the folder of the project ${repo} (${path}) is not a git repository any more`);
+    await this.remote(repo, ['fetch', '--prune', 'origin'], path);
     return path;
   }
 
-  /** The clone, up to date. `ship` runs here and puts the epic's worktree where the repo's solve.md says. */
+  /** The project's clone, fetched. `ship` runs here and puts the epic's worktree where the repo's solve.md says. */
   async prepareAuthor(repo: string, epic: number) {
     assertCount(epic, 'epic');
     return this.serial(repo, () => this.ensureClone(repo));
@@ -140,7 +135,10 @@ export class GitWorkspaces implements Workspaces {
   }
 
   async findWorktree(repo: string, branch: string) {
-    return this.serial(repo, async () => (await this.linkedWorktrees(this.clonePath(repo))).find((w) => w.branch === branch)?.path ?? null);
+    return this.serial(repo, async () => {
+      const clone = this.clonePath(repo);
+      return clone === undefined ? null : ((await this.linkedWorktrees(clone)).find((w) => w.branch === branch)?.path ?? null);
+    });
   }
 
   /**
@@ -153,7 +151,7 @@ export class GitWorkspaces implements Workspaces {
     assertCount(epic, 'epic');
     return this.serial(repo, async () => {
       const clone = this.clonePath(repo);
-      if (!existsSync(join(clone, '.git'))) return { kept: [] };
+      if (clone === undefined || !existsSync(join(clone, '.git'))) return { kept: [] };
       const linked = await this.linkedWorktrees(clone);
       const author = branch ? linked.find((w) => w.branch === branch)?.path : undefined;
       // Every checkout of the epic's reviewers: the mandatory one's path, and the paths beside it that are named with a slot (an extra reviewer's key, or the lead).

@@ -3,7 +3,7 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, realpath
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, test } from 'vitest';
-import { GitWorkspaces, profileToken } from './git-workspaces.ts';
+import { GitWorkspaces, profileToken, tokenEnv } from './git-workspaces.ts';
 import { enginePlacesOf } from '../config/places.ts';
 
 const git = (cwd: string, ...args: string[]) =>
@@ -18,6 +18,7 @@ let tmp: string;
 let root: string;
 let bare: string;
 let work: string;
+let project: string; // the person's folder of the repo: the clone the engine uses, which it only fetches
 
 // A local bare remote stands in for GitHub: `refs/pull/<n>/head` is how GitHub exposes a PR's head.
 const commit = (name: string) => {
@@ -37,16 +38,20 @@ beforeEach(() => {
   git(tmp, 'clone', '-q', bare, work);
   commit('one');
   git(work, 'push', '-q', 'origin', 'HEAD:main');
+  project = join(tmp, 'project');
+  git(tmp, 'clone', '-q', bare, project);
 });
 afterEach(() => rmSync(tmp, { recursive: true, force: true }));
 
-const workspaces = (token?: () => Promise<string>) => new GitWorkspaces({ places: enginePlacesOf(root), remoteUrl: () => bare, token });
+const clonePath = (name: string) => (name === repo ? project : undefined);
+const workspaces = (token?: () => Promise<string>) => new GitWorkspaces({ places: enginePlacesOf(root), clonePath, token });
 
 describe('GitWorkspaces against a local bare remote', () => {
-  test('prepareAuthor clones, then only fetches, and is idempotent', async () => {
+  test('prepareAuthor fetches in the project\'s folder, makes nothing under the engine\'s own repos folder, and is idempotent', async () => {
     const ws = workspaces();
     const path = await ws.prepareAuthor(repo, 3);
-    expect(path).toBe(join(root, 'engine', 'repos', 'AshuLab', 'demo'));
+    expect(path).toBe(project);
+    expect(existsSync(join(root, 'engine', 'repos'))).toBe(false);
     expect(git(path, 'rev-parse', 'origin/main')).toBe(git(work, 'rev-parse', 'HEAD'));
 
     const next = commit('two');
@@ -55,6 +60,52 @@ describe('GitWorkspaces against a local bare remote', () => {
     expect(git(path, 'rev-parse', 'origin/main')).toBe(next);
     // The checked-out branch is not touched: only refs are updated.
     expect(existsSync(join(path, 'two'))).toBe(false);
+    expect(existsSync(join(root, 'engine', 'repos'))).toBe(false);
+  });
+
+  test('the project\'s folder keeps its branch, its index and every file through prepareAuthor, a reviewer and the end of an epic, with uncommitted changes in it', async () => {
+    const ws = workspaces();
+    git(project, 'checkout', '-q', '-b', 'my/feature');
+    writeFileSync(join(project, 'one'), 'edited, staged');
+    git(project, 'add', 'one');
+    writeFileSync(join(project, 'one'), 'edited again, not staged');
+    writeFileSync(join(project, 'staged-new'), 'new file in the index');
+    git(project, 'add', 'staged-new');
+    writeFileSync(join(project, 'untracked'), 'not added');
+    const snapshot = () => ({
+      branch: git(project, 'branch', '--show-current'),
+      head: git(project, 'rev-parse', 'HEAD'),
+      index: git(project, 'ls-files', '--stage'),
+      status: git(project, 'status', '--porcelain=v2'),
+      files: Object.fromEntries(['one', 'staged-new', 'untracked'].map((name) => [name, readFileSync(join(project, name), 'utf8')])),
+    });
+    const before = snapshot();
+
+    const next = commit('two');
+    git(work, 'push', '-q', 'origin', 'HEAD:main');
+    openPr(7, next);
+    await ws.prepareAuthor(repo, 3);
+    await ws.prepareReviewer(repo, 3, 7);
+    await ws.cleanUp(repo, 3, null);
+
+    expect(git(project, 'rev-parse', 'origin/main')).toBe(next); // it did fetch
+    expect(snapshot()).toEqual(before);
+  });
+
+  test('a repo with no project is refused and never cloned on the side', async () => {
+    const ws = workspaces();
+    await expect(ws.prepareAuthor('AshuLab/other', 3)).rejects.toThrow('AshuLab/other is not a project');
+    await expect(ws.prepareReviewer('AshuLab/other', 3, 7)).rejects.toThrow('AshuLab/other is not a project');
+    expect(await ws.findWorktree('AshuLab/other', 'feat/x/epic')).toBeNull();
+    expect(await ws.cleanUp('AshuLab/other', 3, 'feat/x/epic')).toEqual({ kept: [] });
+    expect(existsSync(root)).toBe(false);
+  });
+
+  test('a project whose folder is no longer a repository is refused in words, and nothing is cloned in its place', async () => {
+    rmSync(project, { recursive: true });
+    await expect(workspaces().prepareAuthor(repo, 3)).rejects.toThrow('is not a git repository any more');
+    expect(existsSync(project)).toBe(false);
+    expect(existsSync(root)).toBe(false);
   });
 
   test('prepareReviewer checks out the PR head detached, reuses the path and re-points it', async () => {
@@ -262,7 +313,7 @@ describe('GitWorkspaces against a local bare remote', () => {
     expect(readFileSync(join(review, '.git'), 'utf8')).not.toContain('SECRET');
     expect(git(clone, 'remote', 'get-url', 'origin')).toBe(bare);
 
-    await expect(new GitWorkspaces({ places: enginePlacesOf(root), remoteUrl: () => bare, token: async () => Promise.reject(new Error('no token')) }).prepareAuthor(repo, 3)).rejects.toThrow('no token');
+    await expect(new GitWorkspaces({ places: enginePlacesOf(root), clonePath, token: async () => Promise.reject(new Error('no token')) }).prepareAuthor(repo, 3)).rejects.toThrow('no token');
   });
 
   test('rejects malformed input before touching the disk', async () => {
@@ -283,14 +334,19 @@ if (!enabled) console.warn('GitWorkspaces Forge test skipped: set CARRIER_IT_WS_
 
 describe.skipIf(!enabled)('GitWorkspaces against GitHub through Forge', () => {
   test(
-    'clones, fetches and checks out a commit without leaving a token behind',
+    'fetches the project\'s clone and checks out a commit without leaving a token behind',
     async () => {
       const real = mkdtempSync(join(tmpdir(), 'carrier-ws-real-'));
       try {
         let sha = '';
+        const token = profileToken({ kind: 'forge', agent: agent! });
+        // The person's own clone, which the engine only fetches.
+        const project = join(real, 'project');
+        execFileSync('git', ['clone', '-q', `https://github.com/${realRepo}.git`, project], { env: { ...process.env, GIT_TERMINAL_PROMPT: '0', ...tokenEnv(await token(realRepo!)) } });
         const ws = new GitWorkspaces({
           places: enginePlacesOf(real),
-          token: profileToken({ kind: 'forge', agent: agent! }),
+          clonePath: () => project,
+          token,
           reviewRef: () => sha,
           timeoutMs: 120_000,
         });

@@ -36,8 +36,6 @@ export type EnginePlaces = {
   db: string;
   /** `orchestrator.log`, `executions/<executionId>/` and the start logs. */
   logs: string;
-  /** The engine's clones: `<owner>/<repo>`. */
-  repos: string;
   /** The review checkouts. */
   reviews: string;
   /** Carrier's own place for an epic's worktree; the engine does not create it. */
@@ -50,7 +48,7 @@ export const controlSocketIn = (state: string) => join(state, 'control.sock');
 export function enginePlacesOf(folder: string): EnginePlaces {
   const dir = join(folder, 'engine');
   const state = join(dir, 'state');
-  return { dir, state, socket: controlSocketIn(state), db: join(state, 'carrier.db'), logs: join(dir, 'logs'), repos: join(dir, 'repos'), reviews: join(dir, 'reviews'), worktrees: join(dir, 'worktrees') };
+  return { dir, state, socket: controlSocketIn(state), db: join(state, 'carrier.db'), logs: join(dir, 'logs'), reviews: join(dir, 'reviews'), worktrees: join(dir, 'worktrees') };
 }
 
 /** The chat socket in a chat state folder; the host opens it from the folder it is given. */

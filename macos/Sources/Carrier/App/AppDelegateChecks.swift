@@ -41,6 +41,7 @@ extension AppDelegate {
                 CarrierTerminalStore.shared.sidebar = terminals.layout
                 CarrierTerminalStore.shared.status.seed(lastCommands: terminals.lastCommands, unread: terminals.unread)
                 CarrierTerminalStore.shared.git = fixtureTerminalGit(home: server.home)
+                CarrierTerminalStore.shared.process = fixtureTerminalProcess(terminals.processes, status: CarrierTerminalStore.shared.status)
             }
             let recognizer = FixtureRecognizer(mode: Self.fixtureDictationMode)
             MainActor.assumeIsolated { RecognizerRegistry.shared.register(recognizer) }

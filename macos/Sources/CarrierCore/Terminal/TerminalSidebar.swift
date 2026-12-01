@@ -44,6 +44,17 @@ extension TerminalGroup {
     }
 }
 
+extension TerminalSidebarLayout {
+    public init(from decoder: Decoder) throws {
+        let values = try decoder.container(keyedBy: CodingKeys.self)
+        self.init()
+        schemaVersion = try values.decode(Int.self, forKey: .schemaVersion)
+        groups = try values.decode([TerminalGroup].self, forKey: .groups)
+        terminals = try values.decode([TerminalSidebarEntry].self, forKey: .terminals)
+        templates = try values.decodeIfPresent([TerminalGroupTemplate].self, forKey: .templates) ?? []
+    }
+}
+
 extension TerminalSidebarEntry {
     public init(from decoder: Decoder) throws {
         let values = try decoder.container(keyedBy: CodingKeys.self)
@@ -66,6 +77,8 @@ public struct TerminalSidebarLayout: Equatable, Codable, Sendable, VersionedStat
     public var schemaVersion = Self.currentSchemaVersion
     public var groups: [TerminalGroup] = []
     public var terminals: [TerminalSidebarEntry] = []
+    /// The templates saved from groups, in the order they were saved (`TerminalTemplates.swift`).
+    public var templates: [TerminalGroupTemplate] = []
 
     public init() {}
 
@@ -82,7 +95,7 @@ public struct TerminalSidebarLayout: Equatable, Codable, Sendable, VersionedStat
 
     /// The uploaded images the layout names, so the ones no longer named can be deleted.
     public var imageNames: Set<String> {
-        Set((groups.compactMap(\.icon) + terminals.compactMap(\.icon)).compactMap { icon in
+        Set((groups.compactMap(\.icon) + terminals.compactMap(\.icon) + templates.compactMap(\.icon)).compactMap { icon in
             if case .image(let name) = icon.content { name } else { nil }
         })
     }
@@ -223,6 +236,8 @@ public struct TerminalSidebarLayout: Equatable, Codable, Sendable, VersionedStat
             entry.icon = entry.icon?.sanitised
             if entry.isEmpty == false { result.terminals.append(entry) }
         }
+        var templateIds: Set<UUID> = []
+        result.templates = templates.filter { templateIds.insert($0.id).inserted }.compactMap(\.cleaned)
         return result
     }
 

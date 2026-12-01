@@ -6791,6 +6791,46 @@ public enum Copy {
         String(localized: "terminalGroupCloseConfirm", bundle: bundle ?? carrierResources, locale: locale)
     }
 
+    public static func terminalGroupSaveTemplate(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "terminalGroupSaveTemplate", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func terminalGroupSaveTemplateEmpty(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "terminalGroupSaveTemplateEmpty", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func terminalTemplateSaved(name: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "terminalTemplateSaved \(name)", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func terminalTemplateNew(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "terminalTemplateNew", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func terminalTemplateDelete(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "terminalTemplateDelete", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func terminalTemplateNone(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "terminalTemplateNone", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func terminalTemplateItem(name: String, count: Int, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "terminalTemplateItem \(name) \(count)", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func terminalTemplateStartTitle(count: Int, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "terminalTemplateStartTitle \(count)", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func terminalTemplateStartMessage(name: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "terminalTemplateStartMessage \(name)", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func terminalTemplateStartConfirm(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "terminalTemplateStartConfirm", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
     public static func terminalRename(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "terminalRename", bundle: bundle ?? carrierResources, locale: locale)
     }
@@ -6901,6 +6941,18 @@ public enum Copy {
 
     public static func terminalGitAhead(count: Int, bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "terminalGitAhead \(count)", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func terminalPortOpen(port: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "terminalPortOpen \(port)", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func terminalPortsListening(ports: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "terminalPortsListening \(ports)", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func terminalRemoteShell(host: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "terminalRemoteShell \(host)", bundle: bundle ?? carrierResources, locale: locale)
     }
 
     public static func terminalStatusFailed(code: String, time: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {

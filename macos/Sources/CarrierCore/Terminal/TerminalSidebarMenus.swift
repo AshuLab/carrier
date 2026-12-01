@@ -9,6 +9,8 @@ public enum TerminalMenuAction: Equatable, Sendable {
     case renameTerminal, pin, unpin
     case renameGroup, toggleFold, ungroup, closeGroup
     case changeIcon
+    case saveAsTemplate
+    case newTerminal, newGroup, startTemplate(UUID), deleteTemplate(UUID)
 }
 
 /// A line of a terminal's or a group's context menu, built the way `SessionMenuItem` is: the title, the icon, what it does and, where it cannot
@@ -19,11 +21,16 @@ public struct TerminalMenuItem: Equatable, Sendable {
     public let action: TerminalMenuAction?
     public var children: [TerminalMenuItem] = []
     public var destructive = false
+    /// The colour the item's dot wears instead of its icon: a template's.
+    public var color: ProjectColor?
     /// Why the item cannot be used now, in words for its tooltip; nil while it can.
     public var disabledReason: String?
 
-    init(_ title: String, _ icon: AppIcon, _ action: TerminalMenuAction?, children: [TerminalMenuItem] = [], destructive: Bool = false, disabledReason: String? = nil) {
-        (self.title, self.icon, self.action, self.children, self.destructive, self.disabledReason) = (title, icon, action, children, destructive, disabledReason)
+    init(
+        _ title: String, _ icon: AppIcon, _ action: TerminalMenuAction?, children: [TerminalMenuItem] = [], destructive: Bool = false, color: ProjectColor? = nil,
+        disabledReason: String? = nil
+    ) {
+        (self.title, self.icon, self.action, self.children, self.destructive, self.color, self.disabledReason) = (title, icon, action, children, destructive, color, disabledReason)
     }
 }
 
@@ -82,7 +89,7 @@ public func terminalPaneMenu(bundle: Bundle? = nil, locale: Locale = .current) -
     ]
 }
 
-/// The context menu of a group's header: Rename, Change Icon…, Pin or Unpin and Collapse or Expand; Ungroup (off while the group is empty, with the reason); and Close Group
+/// The context menu of a group's header: Rename, Change Icon…, Pin or Unpin and Collapse or Expand; Save as Template… and Ungroup (both off while the group is empty, with the reason); and Close Group
 /// with the number of terminals it closes, or Delete Group when there are none.
 public func terminalGroupMenu(
     group: TerminalGroup, count: Int, bundle: Bundle? = nil, locale: Locale = .current
@@ -98,9 +105,14 @@ public func terminalGroupMenu(
                 group.collapsed ? Copy.terminalGroupExpand(bundle: bundle, locale: locale) : Copy.terminalGroupCollapse(bundle: bundle, locale: locale),
                 group.collapsed ? .chevronDown : .chevronUp, .toggleFold),
         ],
-        [TerminalMenuItem(
-            Copy.terminalGroupUngroup(bundle: bundle, locale: locale), .undo, .ungroup,
-            disabledReason: count == 0 ? Copy.terminalGroupUngroupEmpty(bundle: bundle, locale: locale) : nil)],
+        [
+            TerminalMenuItem(
+                Copy.terminalGroupSaveTemplate(bundle: bundle, locale: locale), .layoutColumns, .saveAsTemplate,
+                disabledReason: count == 0 ? Copy.terminalGroupSaveTemplateEmpty(bundle: bundle, locale: locale) : nil),
+            TerminalMenuItem(
+                Copy.terminalGroupUngroup(bundle: bundle, locale: locale), .undo, .ungroup,
+                disabledReason: count == 0 ? Copy.terminalGroupUngroupEmpty(bundle: bundle, locale: locale) : nil),
+        ],
         [TerminalMenuItem(Copy.terminalGroupClose(count: count, bundle: bundle, locale: locale), .close, .closeGroup, destructive: true)],
     ]
 }

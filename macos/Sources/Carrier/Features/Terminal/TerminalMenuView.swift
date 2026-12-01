@@ -1,3 +1,4 @@
+import AppKit
 import CarrierCore
 import CarrierUI
 import SwiftUI
@@ -29,10 +30,25 @@ struct TerminalMenuContent: View {
         Button(role: item.destructive ? .destructive : nil) {
             if let action = item.action { perform(action) }
         } label: {
-            Label(item.title, systemIcon: item.icon).labelStyle(.titleAndIcon)
+            if let color = item.color {
+                Label { Text(item.title) } icon: { Image(nsImage: Self.dot(color)) }.labelStyle(.titleAndIcon)
+            } else {
+                Label(item.title, systemIcon: item.icon).labelStyle(.titleAndIcon)
+            }
         }
         .disabled(item.disabledReason != nil)
         .help(item.disabledReason ?? "")
+    }
+
+    /// A menu draws a template's colour as a dot that keeps its own colour, which a template image would not.
+    private static func dot(_ color: ProjectColor) -> NSImage {
+        let image = NSImage(size: NSSize(width: 10, height: 10), flipped: false) { rect in
+            NSColor(color.color).setFill()
+            NSBezierPath(ovalIn: rect).fill()
+            return true
+        }
+        image.isTemplate = false
+        return image
     }
 }
 
@@ -69,7 +85,7 @@ struct TerminalMenuContent: View {
             rename(group)
         case .removeFromGroup: store.move(terminals: chosen, toGroup: nil)
         case .changeIcon: pickIcon(.terminal(summary.id))
-        case .renameGroup, .toggleFold, .ungroup, .closeGroup: break
+        case .renameGroup, .toggleFold, .ungroup, .closeGroup, .saveAsTemplate, .newTerminal, .newGroup, .startTemplate, .deleteTemplate: break
         }
     }
 
@@ -82,7 +98,9 @@ struct TerminalMenuContent: View {
         case .ungroup: store.removeGroup(group.id)
         case .closeGroup: closeGroup(group.id)
         case .changeIcon: pickIcon(.group(group.id))
-        case .open, .newTab, .duplicate, .close, .markUnread, .renameTerminal, .moveToGroup, .moveToNewGroup, .removeFromGroup: break
+        case .saveAsTemplate: if store.saveTemplate(ofGroup: group.id) { tell(Copy.terminalTemplateSaved(name: group.name)) }
+        case .open, .newTab, .duplicate, .close, .markUnread, .renameTerminal, .moveToGroup, .moveToNewGroup, .removeFromGroup,
+            .newTerminal, .newGroup, .startTemplate, .deleteTemplate: break
         }
     }
 }

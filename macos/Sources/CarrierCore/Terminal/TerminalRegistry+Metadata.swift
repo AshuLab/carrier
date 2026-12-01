@@ -85,7 +85,8 @@ extension TerminalRegistry {
         }
     }
 
-    mutating func insertTab(_ tab: TerminalTab, at requestedIndex: Int?, activate: Bool) {
+    /// Opens a tab that is already built (a template's terminal), at `requestedIndex` of its owner's tabs or last.
+    public mutating func insertTab(_ tab: TerminalTab, at requestedIndex: Int? = nil, activate: Bool = false) {
         var cleanTab = tab
         cleanTab.normalize()
         tabsById[cleanTab.id] = cleanTab

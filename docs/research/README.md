@@ -39,3 +39,4 @@ Folders hold the code or mockups of a spike and are linked from the document tha
 - [session-titles-model-and-prompt](session-titles-model-and-prompt.md): which local model and system message write session titles, measured on LM Studio (2026-11-21).
 - [chat-subagent-failed](chat-subagent-failed.md): a real failed chat subagent, what its `task_notification` carries and what its block should show (2026-11-26).
 - [theme-gallery-lazyhgrid](theme-gallery-lazyhgrid.md): whether SwiftUI's horizontal grid gives the theme gallery its three rows, the cut column, the arrows and the scroll to the chosen cell (2026-11-26).
+- [epic-worktree-from-the-projects-clone](epic-worktree-from-the-projects-clone.md): where `ship` puts its lane worktrees when an epic runs in a worktree of the project's clone, which `solve` the engine runs, and what a second epic of the repository meets (2026-12-01).

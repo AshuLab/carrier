@@ -74,7 +74,7 @@ The engine's change is that it makes the worktree an epic drains in, where it us
 
 The Carrier folder has a third kind of top-level folder, `projects/`, that holds the person's work beside the files they edit, and a removal of `engine/` or of the chat's folder no longer takes a clone with it.
 A branch cannot be checked out in two worktrees, so an epic branch that the person has checked out in their own folder keeps the engine from using it, and `ship` says so.
-Solve derives `<repo>` in the path of its lane worktrees from the name of the directory it runs in, so the directory of an epic's worktree has to be named after the repository for the lanes to keep their place.
+The skill says only that `<repo>` is "the repository directory's name"; in the spike's runs an agent took it from the folder of the main clone and not from the directory it ran in ([findings](../../research/epic-worktree-from-the-projects-clone.md)), which is observed behavior and not a guarantee, so the engine does not depend on where the lanes of an epic are and finds them by what `git worktree list` reports.
 
 Fetches and worktree pruning of the chat and of the engine now run on one repository that the person also uses, and nothing coordinates them across processes, so a lock error between two of them can appear; each retries once and says the reason if it fails again.
 Two epics of one repository still do not drain at once while one has lane worktrees standing, as with the engine's own clone.

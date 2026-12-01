@@ -1,0 +1,1062 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Terminal sidebar — turn things on and off</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="shared.css">
+<style>
+.pg{display:flex;gap:28px;align-items:flex-start;flex-wrap:wrap}
+.mockwrap{width:330px;flex:none}
+.gh-side{border-radius:18px;background:var(--side);box-shadow:0 0 0 .5px var(--line) inset;padding:10px 8px 14px;display:flex;flex-direction:column;gap:2px;position:relative}
+.panel{flex:1;min-width:360px;max-width:520px}
+.panel h3{font-size:12px;text-transform:uppercase;letter-spacing:.05em;color:var(--faint);margin:16px 0 6px}
+.panel h3:first-of-type{margin-top:0}
+.sw{display:grid;grid-template-columns:34px 1fr;column-gap:10px;align-items:center;padding:5px 0;cursor:pointer}
+.sw input{display:none}
+.knob{width:30px;height:18px;border-radius:99px;background:var(--card2);position:relative;transition:background .15s;grid-row:span 2}
+.knob:after{content:"";position:absolute;left:2px;top:2px;width:14px;height:14px;border-radius:50%;background:#fff;transition:transform .15s}
+.sw input:checked+.knob{background:var(--green)}
+.sw input:checked+.knob:after{transform:translateX(12px)}
+.nm{font-size:13px}.nm i{color:var(--faint);font-style:normal;font-size:11px}
+.sw small{grid-column:2;color:var(--dim);font-size:11.5px;line-height:1.3}
+.opts{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:6px}
+.out{position:sticky;top:12px}
+.out textarea{width:100%;height:470px;background:var(--card);color:var(--text);border:0;border-radius:12px;padding:12px;font:12px/1.55 var(--mono);box-shadow:0 0 0 .5px var(--line) inset;resize:vertical}
+.out .bar{margin:8px 0 0}
+/* mock */
+.sec{display:flex;align-items:center;gap:8px;padding:6px 12px 8px}
+.sh{font-weight:500;font-size:16px;display:flex;gap:8px;align-items:center;flex:1}
+.sh .gi{width:18px;height:18px;opacity:.7}.sh i{font:600 11px var(--font);font-style:normal;background:var(--card2);color:var(--dim);padding:1px 7px;border-radius:99px;margin-left:auto}
+.srch{font-size:11px;color:var(--faint);background:var(--card);border-radius:7px;padding:2px 8px}
+.lab{font:600 10px var(--font);letter-spacing:.04em;color:var(--faint);padding:8px 12px 2px}
+.gi{width:16px;height:16px;display:block}
+.row{display:flex;gap:12px;align-items:center;padding:7px 12px;border-radius:8px;position:relative;cursor:default}
+.row:hover{background:var(--card)}
+.ico{position:relative;flex:none;display:flex}
+.tile{width:32px;height:32px;border-radius:10px;background:var(--card2);display:grid;place-items:center;color:var(--dim);position:relative}
+.tile .gi{width:16px;height:16px}
+.tile.k{width:24px;height:24px;border-radius:7px}.tile.k .gi{width:12px;height:12px}
+.txt{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px}
+.txt b{font-size:14px;font-weight:550;line-height:17px;display:flex;gap:4px;align-items:center}
+.det{font-size:12px;color:var(--dim);line-height:15px;display:flex;gap:6px;align-items:center;white-space:nowrap;overflow:hidden}
+.s.warn{color:var(--orange)}.s.bad{color:var(--red)}.s.ok{color:var(--green)}
+.pm .gi{width:9px;height:9px;opacity:.5}
+.dot{position:absolute;right:-2px;top:-2px;width:8px;height:8px;border-radius:50%;box-shadow:0 0 0 2px #333337}
+.dot.o{background:var(--orange)}.dot.r{background:var(--red)}.dot.g{background:var(--green)}
+.lap{position:absolute;inset:-2px;border-radius:12px;border:2px solid var(--green);animation:lap 2.4s linear infinite}
+@keyframes lap{0%,100%{opacity:0}20%,70%{opacity:1}}
+.rem{position:absolute;inset:-2px;border-radius:12px;border:1.5px solid var(--purple)}
+.pl{display:inline-flex;gap:3px;align-items:center;font:600 11px var(--font);padding:0 6px;border-radius:99px;color:#c08bf0;background:rgba(191,90,242,.16)}.pl .gi{width:9px;height:9px}
+.pt{font:600 11px var(--font);color:var(--green);background:rgba(48,209,88,.16);padding:0 6px;border-radius:99px}
+.br{font-size:11px}.br .od{display:inline-block;width:6px;height:6px;background:var(--orange);border-radius:50%}.br .gr{color:var(--green);font-style:normal}
+.hv{display:none;gap:0;color:var(--dim)}.hv .gi{width:14px;height:14px;margin:5px}
+.row:hover .hv,.gh:hover .hv{display:flex}
+.x{display:none;color:var(--dim);width:24px;text-align:center}.row:hover .x{display:block}
+.row:hover .cnt{display:inline-block}
+/* split tile */
+.grid{display:grid;grid-template-columns:repeat(2,12px);gap:2px}.grid .real,.grid .gen{display:contents}.grid .gi{width:10px;height:10px}
+.chv{position:absolute;inset:0;display:none;place-items:center;background:var(--card2);border-radius:10px;color:var(--text)}.chv .gi{width:16px;height:16px}
+.sp:hover .chv{display:grid}.sp .tile{overflow:hidden}
+.split.open .chv .gi{transform:rotate(90deg)}
+.kids{padding-left:18px}.split:not(.open) .kids{display:none}
+.row.k{padding:4px 12px}.row.k .txt b{font-size:13px;font-weight:500}
+.tile.single{display:none}
+/* groups */
+.grp{margin-top:8px;border-radius:12px}
+.gh{display:flex;gap:12px;align-items:center;padding:7px 12px;border-radius:8px;cursor:default}
+.gh b{flex:1;font-size:14px;font-weight:600}
+.g1{--c:#3c824d;--cb:#6fd68b}.g2{--c:#7e4ea3;--cb:#c08bf0}
+.gh{background:color-mix(in srgb,var(--c) 22%,transparent)}.gh:hover{background:color-mix(in srgb,var(--c) 30%,transparent)}
+.gh b,.gt{color:var(--cb)}.gt{background:color-mix(in srgb,var(--c) 45%,transparent)}
+.gt>span{display:grid;place-items:center}.gt>span.f-gicon-off{display:none}
+.gch{position:absolute;inset:0;display:none!important;place-items:center;background:color-mix(in srgb,var(--c) 60%,transparent);border-radius:10px}.gch .gi{width:16px;height:16px}
+.gt:hover .gch{display:grid!important}.grp:not(.folded) .gch .gi{transform:rotate(90deg)}
+.pills{display:flex;gap:4px}.pills i{font:600 11px var(--font);font-style:normal;padding:0 7px;border-radius:99px;line-height:17px}
+.pills .o{color:var(--orange);background:rgba(255,159,10,.16)}.pills .r{color:var(--red);background:rgba(255,69,58,.16)}.pills .g{color:var(--green);background:rgba(48,209,88,.16)}
+.cnt{font:600 11px var(--font);color:var(--dim);background:var(--card2);padding:1px 7px;border-radius:99px}
+.grp.folded .rows{display:none}
+.f-gicon-off{display:none}
+/* tooltip */
+.tipc{display:none;position:absolute;left:44px;top:100%;z-index:9;width:230px;background:#2b2b2f;border-radius:10px;padding:9px 11px;font-size:11.5px;line-height:1.45;color:var(--dim);box-shadow:0 8px 28px rgba(0,0,0,.5),0 0 0 .5px var(--line) inset}
+.tipc b{color:var(--text)}
+.row:hover .tipc{display:block;animation:tip .01s .6s backwards}
+@keyframes tip{from{display:none}}
+/* small */
+.small .tile:not(.gt):not(.k){width:18px;height:18px;background:none;border-radius:0}.small .tile .gi{width:14px;height:14px}
+.small .row{padding:4px 12px;gap:8px}.small .txt{flex-direction:row;align-items:baseline;gap:8px}.small .txt b{font-size:13px;line-height:20px}.small .det{line-height:20px}
+.small .gh{padding:3px 12px;gap:8px}.small .gt{width:18px;height:18px;border-radius:5px}.small .gt .gi{width:11px;height:11px}.small .gch .gi{width:14px;height:14px}
+.small .dot{right:-3px;top:-2px}.small .tile.k{width:18px;height:18px}.small .grid{grid-template-columns:repeat(2,8px);gap:0}.small .grid .gi{width:8px;height:8px}
+/* whole group */
+.whole .grp{background:color-mix(in srgb,var(--c) 16%,transparent);padding-bottom:4px;border-radius:12px}
+.whole .grp.folded{padding-bottom:0}
+.whole .gh{background:transparent;border-radius:12px}.whole .gh:hover{background:color-mix(in srgb,var(--c) 18%,transparent)}
+body.light .dot{box-shadow:0 0 0 2px #e6e6ec}body.light .tipc{background:#fff}
+/* feature switches: hiding rules */
+.off-status .f-status{display:none!important}.off-path .f-path{display:none!important}.off-dot .f-dot{display:none!important}.off-lap .f-lap{display:none!important}.off-ssh .f-ssh{display:none!important}.off-pinmark .f-pinmark{display:none!important}.off-splittile .f-splittile{display:none!important}.off-owncolor .f-owncolor{display:none!important}.off-tooltip .f-tooltip{display:none!important}.off-branch .f-branch{display:none!important}.off-ports .f-ports{display:none!important}.off-gcolor .f-gcolor{display:none!important}.off-gcount .f-gcount{display:none!important}.off-pills .f-pills{display:none!important}.off-plus .f-plus{display:none!important}.off-hoverbtns .f-hoverbtns{display:none!important}.off-fold .f-fold{display:none!important}.off-gicon .f-gicon{display:none!important}.off-pinned .f-pinned{display:none!important}.off-search .f-search{display:none!important}.off-subrows .f-subrows{display:none!important}
+.off-icons .f-icons .real{display:none}.on-icons .f-icons .gen,.f-icons .gen{display:none}.off-icons .f-icons .gen{display:contents}
+.off-status .row.hs .s{display:none}
+.row.hs .p{display:none}.off-status .row.hs .p{display:inline}.off-path .p{display:none!important}
+.off-splittile .tile.single{display:grid}.off-splittile .tile.f-splittile{display:none!important}
+.off-owncolor .row.own .tile{background:var(--card2)}
+.off-gcolor .gh{background:var(--card)}.off-gcolor .gh b,.off-gcolor .gt{color:var(--text)}.off-gcolor .gt{background:var(--card2)}.off-gcolor .grp{background:transparent!important}
+.off-gicon .gt>span.f-gicon-off{display:grid}
+.off-owncolor .row.own .real{display:none}.off-owncolor .row.own .gen{display:block}
+.off-pinned .row .pm{display:none}
+.off-fold .gh{cursor:default}
+.off-hoverbtns .hv.f-hoverbtns{display:none!important}
+.f-branch,.f-ports{display:none}.on-branch .f-branch{display:inline}.on-ports .f-ports{display:inline-block}
+.off-subrows .split .chv{display:none!important}.off-subrows .kids{display:none!important}
+</style></head>
+<body>
+<h1>Terminal sidebar: turn things on and off</h1>
+<p class="sub">Switch what you want to keep. The sidebar on the left changes right away (hover rows and groups; click a group’s icon to fold it, click “build + watch” to open its panes). The box on the right collects exactly what stays and what goes, ready to paste back.</p>
+<div class="bar"><button class="tab on" data-t="dark">Dark</button><button class="tab" data-t="light">Light</button><span class="sp"></span>
+<button class="tab on" data-size="large">Large</button><button class="tab" data-size="small">Small</button><span style="width:10px"></span>
+<button class="tab on" data-gs="header">Header only</button><button class="tab" data-gs="whole">Whole group</button></div>
+<div class="pg">
+ <div class="mockwrap"><div class="gh-side" id="mock">
+<div class="sec"><span class="sh">
+<svg class="gi"
+  class="lucide lucide-terminal"
+  xmlns="http://www.w3.org/2000/svg"
+  
+  
+  viewBox="0 0 24 24"
+  fill="none"
+  stroke="currentColor"
+  stroke-width="2"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+>
+  <path d="M12 19h8" />
+  <path d="m4 17 6-6-6-6" />
+</svg>
+ Terminal <i>6</i></span><span class="srch f-search">⌕ Search ⌘F</span></div>
+<div class="lab f-pinned">PINNED</div>
+<div class="row  hs" tabindex="0">
+ <span class="ico"><span class="tile "><span class="f-icons"><span class="real">
+<svg class="gi"
+  class="lucide lucide-list"
+  xmlns="http://www.w3.org/2000/svg"
+  
+  
+  viewBox="0 0 24 24"
+  fill="none"
+  stroke="currentColor"
+  stroke-width="2"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+>
+  <path d="M3 5h.01" />
+  <path d="M3 12h.01" />
+  <path d="M3 19h.01" />
+  <path d="M8 5h13" />
+  <path d="M8 12h13" />
+  <path d="M8 19h13" />
+</svg>
+</span><span class="gen">
+<svg class="gi"
+  class="lucide lucide-terminal"
+  xmlns="http://www.w3.org/2000/svg"
+  
+  
+  viewBox="0 0 24 24"
+  fill="none"
+  stroke="currentColor"
+  stroke-width="2"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+>
+  <path d="M12 19h8" />
+  <path d="m4 17 6-6-6-6" />
+</svg>
+</span></span></span></span>
+ <span class="txt"><b>engine logs<span class="pm f-pinmark">
+<svg class="gi"
+  class="lucide lucide-pin"
+  xmlns="http://www.w3.org/2000/svg"
+  
+  
+  viewBox="0 0 24 24"
+  fill="none"
+  stroke="currentColor"
+  stroke-width="2"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+>
+  <path d="M12 17v5" />
+  <path d="M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z" />
+</svg>
+</span></b><span class="det"><span class="s f-status ">Running · 3h</span><span class="p f-path">~/carrier/logs</span><span class="br f-branch">⎇ feat/sidebar <i class="od"></i> <i class="gr">↑2</i></span></span></span>
+ <span class="pt f-ports">:3000 +1</span><span class="hv f-hoverbtns">
+<svg class="gi"
+  class="lucide lucide-pin"
+  xmlns="http://www.w3.org/2000/svg"
+  
+  
+  viewBox="0 0 24 24"
+  fill="none"
+  stroke="currentColor"
+  stroke-width="2"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+>
+  <path d="M12 17v5" />
+  <path d="M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z" />
+</svg>
+
+<svg class="gi"
+  class="lucide lucide-ellipsis"
+  xmlns="http://www.w3.org/2000/svg"
+  
+  
+  viewBox="0 0 24 24"
+  fill="none"
+  stroke="currentColor"
+  stroke-width="2"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+>
+  <circle cx="12" cy="12" r="1" />
+  <circle cx="19" cy="12" r="1" />
+  <circle cx="5" cy="12" r="1" />
+</svg>
+</span><span class="x">×</span>
+ <span class="tipc f-tooltip"><b>engine logs</b><br>~/carrier/logs<br>tail · PID 4310 · running 3h<br>last: pnpm build ✓ 41 s</span>
+</div>
+<div class="lab f-pinned">TERMINALS</div>
+<div class="row  hs" tabindex="0">
+ <span class="ico"><span class="tile "><span class="f-icons"><span class="real"><svg class="gi" fill="currentColor" fill-rule="evenodd"   viewBox="0 0 24 24"  xmlns="http://www.w3.org/2000/svg"><path d="M4.709 15.955l4.72-2.647.08-.23-.08-.128H9.2l-.79-.048-2.698-.073-2.339-.097-2.266-.122-.571-.121L0 11.784l.055-.352.48-.321.686.06 1.52.103 2.278.158 1.652.097 2.449.255h.389l.055-.157-.134-.098-.103-.097-2.358-1.596-2.552-1.688-1.336-.972-.724-.491-.364-.462-.158-1.008.656-.722.881.06.225.061.893.686 1.908 1.476 2.491 1.833.365.304.145-.103.019-.073-.164-.274-1.355-2.446-1.446-2.49-.644-1.032-.17-.619a2.97 2.97 0 01-.104-.729L6.283.134 6.696 0l.996.134.42.364.62 1.414 1.002 2.229 1.555 3.03.456.898.243.832.091.255h.158V9.01l.128-1.706.237-2.095.23-2.695.08-.76.376-.91.747-.492.584.28.48.685-.067.444-.286 1.851-.559 2.903-.364 1.942h.212l.243-.242.985-1.306 1.652-2.064.73-.82.85-.904.547-.431h1.033l.76 1.129-.34 1.166-1.064 1.347-.881 1.142-1.264 1.7-.79 1.36.073.11.188-.02 2.856-.606 1.543-.28 1.841-.315.833.388.091.395-.328.807-1.969.486-2.309.462-3.439.813-.042.03.049.061 1.549.146.662.036h1.622l3.02.225.79.522.474.638-.079.485-1.215.62-1.64-.389-3.829-.91-1.312-.329h-.182v.11l1.093 1.068 2.006 1.81 2.509 2.33.127.578-.322.455-.34-.049-2.205-1.657-.851-.747-1.926-1.62h-.128v.17l.444.649 2.345 3.521.122 1.08-.17.353-.608.213-.668-.122-1.374-1.925-1.415-2.167-1.143-1.943-.14.08-.674 7.254-.316.37-.729.28-.607-.461-.322-.747.322-1.476.389-1.924.315-1.53.286-1.9.17-.632-.012-.042-.14.018-1.434 1.967-2.18 2.945-1.726 1.845-.414.164-.717-.37.067-.662.401-.589 2.388-3.036 1.44-1.882.93-1.086-.006-.158h-.055L4.132 18.56l-1.13.146-.487-.456.061-.746.231-.243 1.908-1.312-.006.006z"></path></svg></span><span class="gen">
+<svg class="gi"
+  class="lucide lucide-terminal"
+  xmlns="http://www.w3.org/2000/svg"
+  
+  
+  viewBox="0 0 24 24"
+  fill="none"
+  stroke="currentColor"
+  stroke-width="2"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+>
+  <path d="M12 19h8" />
+  <path d="m4 17 6-6-6-6" />
+</svg>
+</span></span></span><span class="dot f-dot o"></span></span>
+ <span class="txt"><b>claude</b><span class="det"><span class="s f-status warn">Needs you · permission</span><span class="p f-path">~/carrier</span><span class="br f-branch">⎇ feat/sidebar <i class="od"></i> <i class="gr">↑2</i></span></span></span>
+ <span class="pt f-ports">:3000 +1</span><span class="hv f-hoverbtns">
+<svg class="gi"
+  class="lucide lucide-pin"
+  xmlns="http://www.w3.org/2000/svg"
+  
+  
+  viewBox="0 0 24 24"
+  fill="none"
+  stroke="currentColor"
+  stroke-width="2"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+>
+  <path d="M12 17v5" />
+  <path d="M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z" />
+</svg>
+
+<svg class="gi"
+  class="lucide lucide-ellipsis"
+  xmlns="http://www.w3.org/2000/svg"
+  
+  
+  viewBox="0 0 24 24"
+  fill="none"
+  stroke="currentColor"
+  stroke-width="2"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+>
+  <circle cx="12" cy="12" r="1" />
+  <circle cx="19" cy="12" r="1" />
+  <circle cx="5" cy="12" r="1" />
+</svg>
+</span><span class="x">×</span>
+ <span class="tipc f-tooltip"><b>claude</b><br>~/carrier<br>claude · PID 4821 · running 12 m<br>needs you: permission prompt</span>
+</div>
+<div class="row lapped hs" tabindex="0">
+ <span class="ico"><span class="tile "><span class="f-icons"><span class="real">
+<svg class="gi"
+  class="lucide lucide-package"
+  xmlns="http://www.w3.org/2000/svg"
+  
+  
+  viewBox="0 0 24 24"
+  fill="none"
+  stroke="currentColor"
+  stroke-width="2"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+>
+  <path d="M11 21.73a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73z" />
+  <path d="M12 22V12" />
+  <polyline points="3.29 7 12 12 20.71 7" />
+  <path d="m7.5 4.27 9 5.15" />
+</svg>
+</span><span class="gen">
+<svg class="gi"
+  class="lucide lucide-terminal"
+  xmlns="http://www.w3.org/2000/svg"
+  
+  
+  viewBox="0 0 24 24"
+  fill="none"
+  stroke="currentColor"
+  stroke-width="2"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+>
+  <path d="M12 19h8" />
+  <path d="m4 17 6-6-6-6" />
+</svg>
+</span></span></span><span class="lap f-lap"></span></span>
+ <span class="txt"><b>api</b><span class="det"><span class="s f-status ">Running · 12m</span><span class="p f-path">~/carrier/api</span><span class="br f-branch">⎇ feat/sidebar <i class="od"></i> <i class="gr">↑2</i></span></span></span>
+ <span class="pt f-ports">:3000 +1</span><span class="hv f-hoverbtns">
+<svg class="gi"
+  class="lucide lucide-pin"
+  xmlns="http://www.w3.org/2000/svg"
+  
+  
+  viewBox="0 0 24 24"
+  fill="none"
+  stroke="currentColor"
+  stroke-width="2"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+>
+  <path d="M12 17v5" />
+  <path d="M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z" />
+</svg>
+
+<svg class="gi"
+  class="lucide lucide-ellipsis"
+  xmlns="http://www.w3.org/2000/svg"
+  
+  
+  viewBox="0 0 24 24"
+  fill="none"
+  stroke="currentColor"
+  stroke-width="2"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+>
+  <circle cx="12" cy="12" r="1" />
+  <circle cx="19" cy="12" r="1" />
+  <circle cx="5" cy="12" r="1" />
+</svg>
+</span><span class="x">×</span>
+ <span class="tipc f-tooltip"><b>api</b><br>~/carrier/api<br>pnpm · PID 5120 · running 12 m</span>
+</div>
+<div class="row  hs" tabindex="0">
+ <span class="ico"><span class="tile "><span class="f-icons"><span class="real">
+<svg class="gi"
+  class="lucide lucide-lock"
+  xmlns="http://www.w3.org/2000/svg"
+  
+  
+  viewBox="0 0 24 24"
+  fill="none"
+  stroke="currentColor"
+  stroke-width="2"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+>
+  <rect width="18" height="11" x="3" y="11" rx="2" ry="2" />
+  <path d="M7 11V7a5 5 0 0 1 10 0v4" />
+</svg>
+</span><span class="gen">
+<svg class="gi"
+  class="lucide lucide-terminal"
+  xmlns="http://www.w3.org/2000/svg"
+  
+  
+  viewBox="0 0 24 24"
+  fill="none"
+  stroke="currentColor"
+  stroke-width="2"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+>
+  <path d="M12 19h8" />
+  <path d="m4 17 6-6-6-6" />
+</svg>
+</span></span></span><span class="rem f-ssh"></span></span>
+ <span class="txt"><b>staging</b><span class="det"><span class="s f-status ">Running · 2h</span><span class="p f-path">~/</span><span class="pl pu f-ssh">
+<svg class="gi"
+  class="lucide lucide-lock"
+  xmlns="http://www.w3.org/2000/svg"
+  
+  
+  viewBox="0 0 24 24"
+  fill="none"
+  stroke="currentColor"
+  stroke-width="2"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+>
+  <rect width="18" height="11" x="3" y="11" rx="2" ry="2" />
+  <path d="M7 11V7a5 5 0 0 1 10 0v4" />
+</svg>
+ staging.example.com</span><span class="br f-branch">⎇ feat/sidebar <i class="od"></i> <i class="gr">↑2</i></span></span></span>
+ <span class="pt f-ports">:3000 +1</span><span class="hv f-hoverbtns">
+<svg class="gi"
+  class="lucide lucide-pin"
+  xmlns="http://www.w3.org/2000/svg"
+  
+  
+  viewBox="0 0 24 24"
+  fill="none"
+  stroke="currentColor"
+  stroke-width="2"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+>
+  <path d="M12 17v5" />
+  <path d="M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z" />
+</svg>
+
+<svg class="gi"
+  class="lucide lucide-ellipsis"
+  xmlns="http://www.w3.org/2000/svg"
+  
+  
+  viewBox="0 0 24 24"
+  fill="none"
+  stroke="currentColor"
+  stroke-width="2"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+>
+  <circle cx="12" cy="12" r="1" />
+  <circle cx="19" cy="12" r="1" />
+  <circle cx="5" cy="12" r="1" />
+</svg>
+</span><span class="x">×</span>
+ <span class="tipc f-tooltip"><b>staging</b><br>host staging.example.com</span>
+</div>
+<div class="split open" data-split>
+ <div class="row sp hs" tabindex="0"><span class="ico"><span class="tile f-splittile"><span class="grid f-icons"><span class="real"><svg class="gi" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16"><path fill="#ffca28" d="M2 2v12h12V2zm6 6h1v4a1.003 1.003 0 0 1-1 1H7a1.003 1.003 0 0 1-1-1v-1h1v1h1zm3 0h2v1h-2v1h1a1.003 1.003 0 0 1 1 1v1a1.003 1.003 0 0 1-1 1h-2v-1h2v-1h-1a1.003 1.003 0 0 1-1-1V9a1.003 1.003 0 0 1 1-1"/></svg><svg class="gi" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><path fill="#ffca28" d="M16 24c-5.525 0-10-.9-10-2v4c0 1.1 4.475 2 10 2s10-.9 10-2v-4c0 1.1-4.475 2-10 2m0-8c-5.525 0-10-.9-10-2v4c0 1.1 4.475 2 10 2s10-.9 10-2v-4c0 1.1-4.475 2-10 2m0-12C10.477 4 6 4.895 6 6v4c0 1.1 4.475 2 10 2s10-.9 10-2V6c0-1.105-4.477-2-10-2"/></svg></span><span class="gen">
+<svg class="gi"
+  class="lucide lucide-terminal"
+  xmlns="http://www.w3.org/2000/svg"
+  
+  
+  viewBox="0 0 24 24"
+  fill="none"
+  stroke="currentColor"
+  stroke-width="2"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+>
+  <path d="M12 19h8" />
+  <path d="m4 17 6-6-6-6" />
+</svg>
+
+<svg class="gi"
+  class="lucide lucide-terminal"
+  xmlns="http://www.w3.org/2000/svg"
+  
+  
+  viewBox="0 0 24 24"
+  fill="none"
+  stroke="currentColor"
+  stroke-width="2"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+>
+  <path d="M12 19h8" />
+  <path d="m4 17 6-6-6-6" />
+</svg>
+</span></span></span><span class="tile single f-splittile-off"><span class="f-icons"><span class="real"><svg class="gi" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16"><path fill="#ffca28" d="M2 2v12h12V2zm6 6h1v4a1.003 1.003 0 0 1-1 1H7a1.003 1.003 0 0 1-1-1v-1h1v1h1zm3 0h2v1h-2v1h1a1.003 1.003 0 0 1 1 1v1a1.003 1.003 0 0 1-1 1h-2v-1h2v-1h-1a1.003 1.003 0 0 1-1-1V9a1.003 1.003 0 0 1 1-1"/></svg></span><span class="gen">
+<svg class="gi"
+  class="lucide lucide-terminal"
+  xmlns="http://www.w3.org/2000/svg"
+  
+  
+  viewBox="0 0 24 24"
+  fill="none"
+  stroke="currentColor"
+  stroke-width="2"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+>
+  <path d="M12 19h8" />
+  <path d="m4 17 6-6-6-6" />
+</svg>
+</span></span></span><span class="chv f-subrows">
+<svg class="gi"
+  class="lucide lucide-chevron-right"
+  xmlns="http://www.w3.org/2000/svg"
+  
+  
+  viewBox="0 0 24 24"
+  fill="none"
+  stroke="currentColor"
+  stroke-width="2"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+>
+  <path d="m9 18 6-6-6-6" />
+</svg>
+</span></span>
+ <span class="txt"><b>build + watch</b><span class="det"><span class="s f-status">2 panes · Running</span><span class="p f-path">~/carrier</span></span></span><span class="hv f-hoverbtns">
+<svg class="gi"
+  class="lucide lucide-pin"
+  xmlns="http://www.w3.org/2000/svg"
+  
+  
+  viewBox="0 0 24 24"
+  fill="none"
+  stroke="currentColor"
+  stroke-width="2"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+>
+  <path d="M12 17v5" />
+  <path d="M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z" />
+</svg>
+
+<svg class="gi"
+  class="lucide lucide-ellipsis"
+  xmlns="http://www.w3.org/2000/svg"
+  
+  
+  viewBox="0 0 24 24"
+  fill="none"
+  stroke="currentColor"
+  stroke-width="2"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+>
+  <circle cx="12" cy="12" r="1" />
+  <circle cx="19" cy="12" r="1" />
+  <circle cx="5" cy="12" r="1" />
+</svg>
+</span><span class="x">×</span></div>
+ <div class="kids f-subrows"><div class="row k"><span class="ico"><span class="tile k"><span class="f-icons"><span class="real"><svg class="gi" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16"><path fill="#ffca28" d="M2 2v12h12V2zm6 6h1v4a1.003 1.003 0 0 1-1 1H7a1.003 1.003 0 0 1-1-1v-1h1v1h1zm3 0h2v1h-2v1h1a1.003 1.003 0 0 1 1 1v1a1.003 1.003 0 0 1-1 1h-2v-1h2v-1h-1a1.003 1.003 0 0 1-1-1V9a1.003 1.003 0 0 1 1-1"/></svg></span><span class="gen">
+<svg class="gi"
+  class="lucide lucide-terminal"
+  xmlns="http://www.w3.org/2000/svg"
+  
+  
+  viewBox="0 0 24 24"
+  fill="none"
+  stroke="currentColor"
+  stroke-width="2"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+>
+  <path d="M12 19h8" />
+  <path d="m4 17 6-6-6-6" />
+</svg>
+</span></span></span></span><span class="txt"><b>web</b><span class="det"><span class="p">~/carrier/web</span></span></span></div>
+ <div class="row k"><span class="ico"><span class="tile k"><span class="f-icons"><span class="real"><svg class="gi" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><path fill="#ffca28" d="M16 24c-5.525 0-10-.9-10-2v4c0 1.1 4.475 2 10 2s10-.9 10-2v-4c0 1.1-4.475 2-10 2m0-8c-5.525 0-10-.9-10-2v4c0 1.1 4.475 2 10 2s10-.9 10-2v-4c0 1.1-4.475 2-10 2m0-12C10.477 4 6 4.895 6 6v4c0 1.1 4.475 2 10 2s10-.9 10-2V6c0-1.105-4.477-2-10-2"/></svg></span><span class="gen">
+<svg class="gi"
+  class="lucide lucide-terminal"
+  xmlns="http://www.w3.org/2000/svg"
+  
+  
+  viewBox="0 0 24 24"
+  fill="none"
+  stroke="currentColor"
+  stroke-width="2"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+>
+  <path d="M12 19h8" />
+  <path d="m4 17 6-6-6-6" />
+</svg>
+</span></span></span></span><span class="txt"><b>db</b><span class="det"><span class="p">~/carrier/db</span></span></span></div></div>
+</div>
+<div class="row own " tabindex="0">
+ <span class="ico"><span class="tile "><span class="f-icons"><span class="real">
+<svg class="gi"
+  class="lucide lucide-star"
+  xmlns="http://www.w3.org/2000/svg"
+  
+  
+  viewBox="0 0 24 24"
+  fill="none"
+  stroke="currentColor"
+  stroke-width="2"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+>
+  <path d="M11.525 2.295a.53.53 0 0 1 .95 0l2.31 4.679a2.123 2.123 0 0 0 1.595 1.16l5.166.756a.53.53 0 0 1 .294.904l-3.736 3.638a2.123 2.123 0 0 0-.611 1.878l.882 5.14a.53.53 0 0 1-.771.56l-4.618-2.428a2.122 2.122 0 0 0-1.973 0L6.396 21.01a.53.53 0 0 1-.77-.56l.881-5.139a2.122 2.122 0 0 0-.611-1.879L2.16 9.795a.53.53 0 0 1 .294-.906l5.165-.755a2.122 2.122 0 0 0 1.597-1.16z" />
+</svg>
+</span><span class="gen">
+<svg class="gi"
+  class="lucide lucide-terminal"
+  xmlns="http://www.w3.org/2000/svg"
+  
+  
+  viewBox="0 0 24 24"
+  fill="none"
+  stroke="currentColor"
+  stroke-width="2"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+>
+  <path d="M12 19h8" />
+  <path d="m4 17 6-6-6-6" />
+</svg>
+</span></span></span></span>
+ <span class="txt"><b>release notes</b><span class="det"><span class="p f-path">~/docs</span><span class="br f-branch">⎇ feat/sidebar <i class="od"></i> <i class="gr">↑2</i></span></span></span>
+ <span class="pt f-ports">:3000 +1</span><span class="hv f-hoverbtns">
+<svg class="gi"
+  class="lucide lucide-pin"
+  xmlns="http://www.w3.org/2000/svg"
+  
+  
+  viewBox="0 0 24 24"
+  fill="none"
+  stroke="currentColor"
+  stroke-width="2"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+>
+  <path d="M12 17v5" />
+  <path d="M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z" />
+</svg>
+
+<svg class="gi"
+  class="lucide lucide-ellipsis"
+  xmlns="http://www.w3.org/2000/svg"
+  
+  
+  viewBox="0 0 24 24"
+  fill="none"
+  stroke="currentColor"
+  stroke-width="2"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+>
+  <circle cx="12" cy="12" r="1" />
+  <circle cx="19" cy="12" r="1" />
+  <circle cx="5" cy="12" r="1" />
+</svg>
+</span><span class="x">×</span>
+ 
+</div>
+<div class="grp g1" data-g>
+ <div class="gh"><span class="ico"><span class="tile gt"><span class="f-gicon">
+<svg class="gi"
+  class="lucide lucide-folder"
+  xmlns="http://www.w3.org/2000/svg"
+  
+  
+  viewBox="0 0 24 24"
+  fill="none"
+  stroke="currentColor"
+  stroke-width="2"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+>
+  <path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z" />
+</svg>
+</span><span class="f-gicon-off">
+<svg class="gi"
+  class="lucide lucide-terminal"
+  xmlns="http://www.w3.org/2000/svg"
+  
+  
+  viewBox="0 0 24 24"
+  fill="none"
+  stroke="currentColor"
+  stroke-width="2"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+>
+  <path d="M12 19h8" />
+  <path d="m4 17 6-6-6-6" />
+</svg>
+</span><span class="gch f-fold">
+<svg class="gi"
+  class="lucide lucide-chevron-right"
+  xmlns="http://www.w3.org/2000/svg"
+  
+  
+  viewBox="0 0 24 24"
+  fill="none"
+  stroke="currentColor"
+  stroke-width="2"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+>
+  <path d="m9 18 6-6-6-6" />
+</svg>
+</span></span></span>
+  <b>Servers</b><span class="pills f-pills"><i class="o">! 1</i><i class="r">✗ 1</i><i class="g">✓ 1</i></span>
+  <span class="hv f-hoverbtns">
+<svg class="gi"
+  class="lucide lucide-pin"
+  xmlns="http://www.w3.org/2000/svg"
+  
+  
+  viewBox="0 0 24 24"
+  fill="none"
+  stroke="currentColor"
+  stroke-width="2"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+>
+  <path d="M12 17v5" />
+  <path d="M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z" />
+</svg>
+
+<svg class="gi"
+  class="lucide lucide-ellipsis"
+  xmlns="http://www.w3.org/2000/svg"
+  
+  
+  viewBox="0 0 24 24"
+  fill="none"
+  stroke="currentColor"
+  stroke-width="2"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+>
+  <circle cx="12" cy="12" r="1" />
+  <circle cx="19" cy="12" r="1" />
+  <circle cx="5" cy="12" r="1" />
+</svg>
+</span><span class="hv f-plus">
+<svg class="gi"
+  class="lucide lucide-plus"
+  xmlns="http://www.w3.org/2000/svg"
+  
+  
+  viewBox="0 0 24 24"
+  fill="none"
+  stroke="currentColor"
+  stroke-width="2"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+>
+  <path d="M5 12h14" />
+  <path d="M12 5v14" />
+</svg>
+</span><span class="cnt f-gcount">3</span></div>
+ <div class="rows">
+ <div class="row  hs" tabindex="0">
+ <span class="ico"><span class="tile "><span class="f-icons"><span class="real"><svg class="gi" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16"><path fill="#ffca28" d="M2 2v12h12V2zm6 6h1v4a1.003 1.003 0 0 1-1 1H7a1.003 1.003 0 0 1-1-1v-1h1v1h1zm3 0h2v1h-2v1h1a1.003 1.003 0 0 1 1 1v1a1.003 1.003 0 0 1-1 1h-2v-1h2v-1h-1a1.003 1.003 0 0 1-1-1V9a1.003 1.003 0 0 1 1-1"/></svg></span><span class="gen">
+<svg class="gi"
+  class="lucide lucide-terminal"
+  xmlns="http://www.w3.org/2000/svg"
+  
+  
+  viewBox="0 0 24 24"
+  fill="none"
+  stroke="currentColor"
+  stroke-width="2"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+>
+  <path d="M12 19h8" />
+  <path d="m4 17 6-6-6-6" />
+</svg>
+</span></span></span></span>
+ <span class="txt"><b>web</b><span class="det"><span class="s f-status ">Running · 9m</span><span class="p f-path">~/web</span><span class="br f-branch">⎇ feat/sidebar <i class="od"></i> <i class="gr">↑2</i></span></span></span>
+ <span class="pt f-ports">:3000 +1</span><span class="hv f-hoverbtns">
+<svg class="gi"
+  class="lucide lucide-pin"
+  xmlns="http://www.w3.org/2000/svg"
+  
+  
+  viewBox="0 0 24 24"
+  fill="none"
+  stroke="currentColor"
+  stroke-width="2"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+>
+  <path d="M12 17v5" />
+  <path d="M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z" />
+</svg>
+
+<svg class="gi"
+  class="lucide lucide-ellipsis"
+  xmlns="http://www.w3.org/2000/svg"
+  
+  
+  viewBox="0 0 24 24"
+  fill="none"
+  stroke="currentColor"
+  stroke-width="2"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+>
+  <circle cx="12" cy="12" r="1" />
+  <circle cx="19" cy="12" r="1" />
+  <circle cx="5" cy="12" r="1" />
+</svg>
+</span><span class="x">×</span>
+ 
+</div>
+ <div class="row  hs" tabindex="0">
+ <span class="ico"><span class="tile "><span class="f-icons"><span class="real"><svg class="gi" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><path fill="#ffca28" d="M16 24c-5.525 0-10-.9-10-2v4c0 1.1 4.475 2 10 2s10-.9 10-2v-4c0 1.1-4.475 2-10 2m0-8c-5.525 0-10-.9-10-2v4c0 1.1 4.475 2 10 2s10-.9 10-2v-4c0 1.1-4.475 2-10 2m0-12C10.477 4 6 4.895 6 6v4c0 1.1 4.475 2 10 2s10-.9 10-2V6c0-1.105-4.477-2-10-2"/></svg></span><span class="gen">
+<svg class="gi"
+  class="lucide lucide-terminal"
+  xmlns="http://www.w3.org/2000/svg"
+  
+  
+  viewBox="0 0 24 24"
+  fill="none"
+  stroke="currentColor"
+  stroke-width="2"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+>
+  <path d="M12 19h8" />
+  <path d="m4 17 6-6-6-6" />
+</svg>
+</span></span></span><span class="dot f-dot g"></span></span>
+ <span class="txt"><b>db</b><span class="det"><span class="s f-status ok">✓ Done</span><span class="p f-path">~/db</span><span class="br f-branch">⎇ feat/sidebar <i class="od"></i> <i class="gr">↑2</i></span></span></span>
+ <span class="pt f-ports">:3000 +1</span><span class="hv f-hoverbtns">
+<svg class="gi"
+  class="lucide lucide-pin"
+  xmlns="http://www.w3.org/2000/svg"
+  
+  
+  viewBox="0 0 24 24"
+  fill="none"
+  stroke="currentColor"
+  stroke-width="2"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+>
+  <path d="M12 17v5" />
+  <path d="M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z" />
+</svg>
+
+<svg class="gi"
+  class="lucide lucide-ellipsis"
+  xmlns="http://www.w3.org/2000/svg"
+  
+  
+  viewBox="0 0 24 24"
+  fill="none"
+  stroke="currentColor"
+  stroke-width="2"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+>
+  <circle cx="12" cy="12" r="1" />
+  <circle cx="19" cy="12" r="1" />
+  <circle cx="5" cy="12" r="1" />
+</svg>
+</span><span class="x">×</span>
+ 
+</div>
+ <div class="row  hs" tabindex="0">
+ <span class="ico"><span class="tile "><span class="f-icons"><span class="real">
+<svg class="gi"
+  class="lucide lucide-list"
+  xmlns="http://www.w3.org/2000/svg"
+  
+  
+  viewBox="0 0 24 24"
+  fill="none"
+  stroke="currentColor"
+  stroke-width="2"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+>
+  <path d="M3 5h.01" />
+  <path d="M3 12h.01" />
+  <path d="M3 19h.01" />
+  <path d="M8 5h13" />
+  <path d="M8 12h13" />
+  <path d="M8 19h13" />
+</svg>
+</span><span class="gen">
+<svg class="gi"
+  class="lucide lucide-terminal"
+  xmlns="http://www.w3.org/2000/svg"
+  
+  
+  viewBox="0 0 24 24"
+  fill="none"
+  stroke="currentColor"
+  stroke-width="2"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+>
+  <path d="M12 19h8" />
+  <path d="m4 17 6-6-6-6" />
+</svg>
+</span></span></span><span class="dot f-dot r"></span></span>
+ <span class="txt"><b>logs</b><span class="det"><span class="s f-status bad">✗ exit 1 · 4m</span><span class="p f-path">~/logs</span><span class="br f-branch">⎇ feat/sidebar <i class="od"></i> <i class="gr">↑2</i></span></span></span>
+ <span class="pt f-ports">:3000 +1</span><span class="hv f-hoverbtns">
+<svg class="gi"
+  class="lucide lucide-pin"
+  xmlns="http://www.w3.org/2000/svg"
+  
+  
+  viewBox="0 0 24 24"
+  fill="none"
+  stroke="currentColor"
+  stroke-width="2"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+>
+  <path d="M12 17v5" />
+  <path d="M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z" />
+</svg>
+
+<svg class="gi"
+  class="lucide lucide-ellipsis"
+  xmlns="http://www.w3.org/2000/svg"
+  
+  
+  viewBox="0 0 24 24"
+  fill="none"
+  stroke="currentColor"
+  stroke-width="2"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+>
+  <circle cx="12" cy="12" r="1" />
+  <circle cx="19" cy="12" r="1" />
+  <circle cx="5" cy="12" r="1" />
+</svg>
+</span><span class="x">×</span>
+ 
+</div>
+ </div>
+</div>
+<div class="grp g2 folded" data-g>
+ <div class="gh"><span class="ico"><span class="tile gt"><span class="f-gicon">
+<svg class="gi"
+  class="lucide lucide-folder"
+  xmlns="http://www.w3.org/2000/svg"
+  
+  
+  viewBox="0 0 24 24"
+  fill="none"
+  stroke="currentColor"
+  stroke-width="2"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+>
+  <path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z" />
+</svg>
+</span><span class="f-gicon-off">
+<svg class="gi"
+  class="lucide lucide-terminal"
+  xmlns="http://www.w3.org/2000/svg"
+  
+  
+  viewBox="0 0 24 24"
+  fill="none"
+  stroke="currentColor"
+  stroke-width="2"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+>
+  <path d="M12 19h8" />
+  <path d="m4 17 6-6-6-6" />
+</svg>
+</span><span class="gch f-fold">
+<svg class="gi"
+  class="lucide lucide-chevron-right"
+  xmlns="http://www.w3.org/2000/svg"
+  
+  
+  viewBox="0 0 24 24"
+  fill="none"
+  stroke="currentColor"
+  stroke-width="2"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+>
+  <path d="m9 18 6-6-6-6" />
+</svg>
+</span></span></span>
+  <b>Ideas</b><span class="hv f-hoverbtns">
+<svg class="gi"
+  class="lucide lucide-pin"
+  xmlns="http://www.w3.org/2000/svg"
+  
+  
+  viewBox="0 0 24 24"
+  fill="none"
+  stroke="currentColor"
+  stroke-width="2"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+>
+  <path d="M12 17v5" />
+  <path d="M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z" />
+</svg>
+
+<svg class="gi"
+  class="lucide lucide-ellipsis"
+  xmlns="http://www.w3.org/2000/svg"
+  
+  
+  viewBox="0 0 24 24"
+  fill="none"
+  stroke="currentColor"
+  stroke-width="2"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+>
+  <circle cx="12" cy="12" r="1" />
+  <circle cx="19" cy="12" r="1" />
+  <circle cx="5" cy="12" r="1" />
+</svg>
+</span><span class="hv f-plus">
+<svg class="gi"
+  class="lucide lucide-plus"
+  xmlns="http://www.w3.org/2000/svg"
+  
+  
+  viewBox="0 0 24 24"
+  fill="none"
+  stroke="currentColor"
+  stroke-width="2"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+>
+  <path d="M5 12h14" />
+  <path d="M12 5v14" />
+</svg>
+</span><span class="cnt f-gcount">0</span></div>
+</div>
+</div></div>
+ <div class="panel"><h3>Terminal row</h3><label class="sw" title="Claude, Codex, node, python… by what runs. Off: every row a plain terminal glyph."><input type="checkbox" data-f="icons" checked><span class="knob"></span><span class="nm">Process icon</span><small>Claude, Codex, node, python… by what runs. Off: every row a plain terminal glyph.</small></label><label class="sw" title="Running · 12m, Needs you, ✗ exit 1, ✓ Done. Off: only the folder."><input type="checkbox" data-f="status" checked><span class="knob"></span><span class="nm">Status line</span><small>Running · 12m, Needs you, ✗ exit 1, ✓ Done. Off: only the folder.</small></label><label class="sw" title="The terminal’s current folder."><input type="checkbox" data-f="path" checked><span class="knob"></span><span class="nm">Folder path</span><small>The terminal’s current folder.</small></label><label class="sw" title="Orange needs you, red failed, green done."><input type="checkbox" data-f="dot" checked><span class="knob"></span><span class="nm">Dot on the icon</span><small>Orange needs you, red failed, green done.</small></label><label class="sw" title="Ring that runs once when a command ends unseen."><input type="checkbox" data-f="lap" checked><span class="knob"></span><span class="nm">Green lap</span><small>Ring that runs once when a command ends unseen.</small></label><label class="sw" title="Purple pill with the host and a purple outline."><input type="checkbox" data-f="ssh" checked><span class="knob"></span><span class="nm">SSH host</span><small>Purple pill with the host and a purple outline.</small></label><label class="sw" title="Small pin after a pinned name."><input type="checkbox" data-f="pinmark" checked><span class="knob"></span><span class="nm">Pin mark</span><small>Small pin after a pinned name.</small></label><label class="sw" title="Icons of the panes together in one tile."><input type="checkbox" data-f="splittile" checked><span class="knob"></span><span class="nm">Split tile</span><small>Icons of the panes together in one tile.</small></label><label class="sw" title="Change Icon… marks on a row."><input type="checkbox" data-f="owncolor" checked><span class="knob"></span><span class="nm">Own icon / colour</span><small>Change Icon… marks on a row.</small></label><label class="sw" title="0.6 s on a row: path, process, last command, host, panes."><input type="checkbox" data-f="tooltip" checked><span class="knob"></span><span class="nm">Tooltip card</span><small>0.6 s on a row: path, process, last command, host, panes.</small></label><label class="sw" title="Removed in this round; turn on to see it again."><input type="checkbox" data-f="branch" ><span class="knob"></span><span class="nm">Branch and GitHub status</span><small>Removed in this round; turn on to see it again.</small></label><label class="sw" title="Removed in this round; turn on to see it again."><input type="checkbox" data-f="ports" ><span class="knob"></span><span class="nm">Ports pill</span><small>Removed in this round; turn on to see it again.</small></label><h3>Groups</h3><label class="sw" title="The tint of the header. Off: a neutral header."><input type="checkbox" data-f="gcolor" checked><span class="knob"></span><span class="nm">Group colour</span><small>The tint of the header. Off: a neutral header.</small></label><label class="sw" title="How many terminals it has."><input type="checkbox" data-f="gcount" checked><span class="knob"></span><span class="nm">Group count</span><small>How many terminals it has.</small></label><label class="sw" title="Needs you / failed / done inside the group."><input type="checkbox" data-f="pills" checked><span class="knob"></span><span class="nm">Pills ! ✗ ✓</span><small>Needs you / failed / done inside the group.</small></label><label class="sw" title="Adds a terminal to the group."><input type="checkbox" data-f="plus" checked><span class="knob"></span><span class="nm">+ in group (hover)</span><small>Adds a terminal to the group.</small></label><label class="sw" title="On rows and on groups."><input type="checkbox" data-f="hoverbtns" checked><span class="knob"></span><span class="nm">Pin and ⋯ (hover)</span><small>On rows and on groups.</small></label><label class="sw" title="Chevron in the group icon; click folds."><input type="checkbox" data-f="fold" checked><span class="knob"></span><span class="nm">Folding</span><small>Chevron in the group icon; click folds.</small></label><label class="sw" title="The folder or the icon the person chose."><input type="checkbox" data-f="gicon" checked><span class="knob"></span><span class="nm">Own group icon</span><small>The folder or the icon the person chose.</small></label><h3>List</h3><label class="sw" title="“Pinned” label over pinned terminals."><input type="checkbox" data-f="pinned" checked><span class="knob"></span><span class="nm">Pinned section</span><small>“Pinned” label over pinned terminals.</small></label><label class="sw" title="The search field of the section."><input type="checkbox" data-f="search" checked><span class="knob"></span><span class="nm">Search ⌘F</span><small>The search field of the section.</small></label><label class="sw" title="Open a split terminal to see its panes."><input type="checkbox" data-f="subrows" checked><span class="knob"></span><span class="nm">Panes under a terminal</span><small>Open a split terminal to see its panes.</small></label><h3>Behaviours (not drawn here)</h3><label class="sw" title="Save a group as a template, start one from a template."><input type="checkbox" data-f="templates" checked><span class="knob"></span><span class="nm">Templates <i>(not drawn)</i></span><small>Save a group as a template, start one from a template.</small></label><label class="sw" title=""><input type="checkbox" data-f="closegroup" checked><span class="knob"></span><span class="nm">Close group / Ungroup <i>(not drawn)</i></span></label><label class="sw" title="Into groups, reorder groups."><input type="checkbox" data-f="dnd" checked><span class="knob"></span><span class="nm">Drag and drop <i>(not drawn)</i></span><small>Into groups, reorder groups.</small></label><label class="sw" title=""><input type="checkbox" data-f="multi" checked><span class="knob"></span><span class="nm">Multi-select ⌘ ⇧ <i>(not drawn)</i></span></label><label class="sw" title=""><input type="checkbox" data-f="rename" checked><span class="knob"></span><span class="nm">Rename in place (double-click, F2) <i>(not drawn)</i></span></label><label class="sw" title=""><input type="checkbox" data-f="duplicate" checked><span class="knob"></span><span class="nm">Duplicate <i>(not drawn)</i></span></label><label class="sw" title=""><input type="checkbox" data-f="closesafe" checked><span class="knob"></span><span class="nm">Confirm before closing a running terminal <i>(not drawn)</i></span></label><label class="sw" title="Polls `claude agents --json` while a Claude runs."><input type="checkbox" data-f="claudeneeds" checked><span class="knob"></span><span class="nm">“Needs you” for Claude (reads its permission prompts) <i>(not drawn)</i></span><small>Polls `claude agents --json` while a Claude runs.</small></label><label class="sw" title="The overview with the same groups."><input type="checkbox" data-f="home" checked><span class="knob"></span><span class="nm">Terminal home page <i>(not drawn)</i></span><small>The overview with the same groups.</small></label></div>
+ <div class="panel out"><h3 style="margin-top:0">What stays, what goes</h3><textarea id="out" readonly></textarea>
+  <div class="bar"><button class="tab" id="copy">Copy</button><button class="tab" id="reset">Reset</button><span class="dim" id="msg"></span></div></div>
+</div>
+<script>
+const feats=[["icons", "Process icon", "Row", 1, 1], ["status", "Status line", "Row", 1, 1], ["path", "Folder path", "Row", 1, 1], ["dot", "Dot on the icon", "Row", 1, 1], ["lap", "Green lap", "Row", 1, 1], ["ssh", "SSH host", "Row", 1, 1], ["pinmark", "Pin mark", "Row", 1, 1], ["splittile", "Split tile", "Row", 1, 1], ["owncolor", "Own icon / colour", "Row", 1, 1], ["tooltip", "Tooltip card", "Row", 1, 1], ["branch", "Branch and GitHub status", "Row", 0, 1], ["ports", "Ports pill", "Row", 0, 1], ["gcolor", "Group colour", "Groups", 1, 1], ["gcount", "Group count", "Groups", 1, 1], ["pills", "Pills ! \u2717 \u2713", "Groups", 1, 1], ["plus", "+ in group (hover)", "Groups", 1, 1], ["hoverbtns", "Pin and \u22ef (hover)", "Groups", 1, 1], ["fold", "Folding", "Groups", 1, 1], ["gicon", "Own group icon", "Groups", 1, 1], ["pinned", "Pinned section", "List", 1, 1], ["search", "Search \u2318F", "List", 1, 1], ["subrows", "Panes under a terminal", "List", 1, 1], ["templates", "Templates", "Behaviour", 1, 0], ["closegroup", "Close group / Ungroup", "Behaviour", 1, 0], ["dnd", "Drag and drop", "Behaviour", 1, 0], ["multi", "Multi-select \u2318 \u21e7", "Behaviour", 1, 0], ["rename", "Rename in place (double-click, F2)", "Behaviour", 1, 0], ["duplicate", "Duplicate", "Behaviour", 1, 0], ["closesafe", "Confirm before closing a running terminal", "Behaviour", 1, 0], ["claudeneeds", "\u201cNeeds you\u201d for Claude (reads its permission prompts)", "Behaviour", 1, 0], ["home", "Terminal home page", "Behaviour", 1, 0]];
+const root=document.getElementById('mock'),out=document.getElementById('out');
+const key='terminal-sidebar-decisions';
+const saved=JSON.parse(localStorage.getItem(key)||'{}');
+const boxes=[...document.querySelectorAll('input[data-f]')];
+function apply(){
+  const keep=[],drop=[];
+  boxes.forEach(b=>{const id=b.dataset.f;root.classList.toggle('off-'+id,!b.checked);root.classList.toggle('on-'+id,b.checked);
+    (b.checked?keep:drop).push(feats.find(f=>f[0]==id));});
+  const line=f=>'- '+f[1]+(f[4]?'':' (behaviour)');
+  const sizeTxt=document.body.classList.contains('small-on')?'Small':'Large';
+  out.value='KEEP ('+keep.length+')\n'+keep.map(line).join('\n')+'\n\nDROP ('+drop.length+')\n'+(drop.map(line).join('\n')||'- nothing');
+  const s={};boxes.forEach(b=>s[b.dataset.f]=b.checked);localStorage.setItem(key,JSON.stringify(s));
+}
+const urlOff=(location.hash.match(/off=([\w,]+)/)||[])[1];
+boxes.forEach(b=>{if(urlOff!==undefined)b.checked=feats.find(f=>f[0]==b.dataset.f)[3]==1&&!urlOff.split(',').includes(b.dataset.f);else if(b.dataset.f in saved)b.checked=saved[b.dataset.f];b.onchange=apply});apply();
+document.getElementById('reset').onclick=()=>{boxes.forEach(b=>b.checked=feats.find(f=>f[0]==b.dataset.f)[3]==1);apply()};
+document.getElementById('copy').onclick=()=>{navigator.clipboard.writeText(out.value).then(()=>{document.getElementById('msg').textContent='Copied'}).catch(()=>{out.select()})};
+document.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>{document.body.classList.toggle('light',b.dataset.t=='light');document.querySelectorAll('[data-t]').forEach(x=>x.classList.toggle('on',x==b))});
+document.querySelectorAll('[data-size]').forEach(b=>b.onclick=()=>{root.classList.toggle('small',b.dataset.size=='small');document.querySelectorAll('[data-size]').forEach(x=>x.classList.toggle('on',x==b))});
+document.querySelectorAll('[data-gs]').forEach(b=>b.onclick=()=>{root.classList.toggle('whole',b.dataset.gs=='whole');document.querySelectorAll('[data-gs]').forEach(x=>x.classList.toggle('on',x==b))});
+document.querySelectorAll('[data-g] .gt').forEach(t=>t.onclick=e=>{if(root.classList.contains('off-fold'))return;t.closest('[data-g]').classList.toggle('folded');e.stopPropagation()});
+document.querySelectorAll('.gh').forEach(h=>h.onclick=()=>{if(root.classList.contains('off-fold'))return;h.parentElement.classList.toggle('folded')});
+document.querySelectorAll('[data-split] .row.sp').forEach(r=>r.onclick=()=>{if(!root.classList.contains('off-subrows'))r.parentElement.classList.toggle('open')});
+</script>
+</body></html>

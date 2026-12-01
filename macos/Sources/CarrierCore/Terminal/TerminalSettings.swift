@@ -63,6 +63,16 @@ public enum TerminalListSize: String, CaseIterable, Codable, Sendable {
     }
 }
 
+/// How a terminal group is coloured in the sidebar and on the Terminal home: its title row only, or the title and every terminal under it.
+public enum TerminalGroupStyle: String, CaseIterable, Codable, Sendable {
+    case header
+    case box
+
+    public func title(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        Copy.terminalGroupStyle(style: self == .header ? .header : .other, bundle: bundle, locale: locale)
+    }
+}
+
 /// How macOS Option keys map to Alt/Meta inside Ghostty.
 public enum TerminalOptionAsAlt: String, CaseIterable, Codable, Sendable {
     case off = "false"

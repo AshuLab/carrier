@@ -225,20 +225,6 @@ private func ask(
     #expect(Copy.terminalCursorStyle(style: .other, bundle: b, locale: l) == "Subrayado")
 }
 
-@Test func theGitStateOfARowIsSaidInSpanishWithItsPlurals() {
-    #expect(GitState(head: .detached("3f2a1b7")).branchName(bundle: b, locale: l) == "Desacoplado en 3f2a1b7")
-    #expect(GitState(head: .branch("main")).label(bundle: b, locale: l) == "Git main")
-    #expect(GitState(head: .branch("main"), changed: true).label(bundle: b, locale: l) == "Git main, cambios sin confirmar")
-    #expect(GitState(head: .branch("main"), ahead: 1).label(bundle: b, locale: l) == "Git main, 1 commit por subir")
-    #expect(GitState(head: .branch("main"), changed: true, ahead: 3).label(bundle: b, locale: l) == "Git main, cambios sin confirmar, 3 commits por subir")
-    #expect(Copy.terminalGitAhead(count: 1, bundle: b, locale: l) == "1 commit por subir")
-    #expect(Copy.terminalGitAhead(count: 2, bundle: b, locale: l) == "2 commits por subir")
-    #expect(Copy.terminalPortOpen(port: "3000", bundle: b, locale: l) == "Abrir http://localhost:3000")
-    #expect(Copy.terminalPortsListening(ports: ":3000 :3001", bundle: b, locale: l) == "Escuchando en :3000 :3001")
-    #expect(Copy.terminalRemoteShell(host: "staging", bundle: b, locale: l) == "Shell en staging")
-    #expect(Copy.terminalGitChanges(bundle: b, locale: l) == "Cambios sin confirmar")
-}
-
 @Test func theGroupMenusAndTheCloseGroupQuestionAreSaidInSpanishWithTheirPlurals() {
     var layout = TerminalSidebarLayout()
     layout.createGroup(named: "Servidores")

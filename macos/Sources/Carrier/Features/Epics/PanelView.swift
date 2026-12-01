@@ -125,10 +125,6 @@ struct PanelView: View {
                 }
                 // the menu or the + while the draft is open: it starts over, but what was written stays
                 .onChange(of: shell.newSessionOpened) { model.newSession.reopen() }
-                // the terminal on screen is the one a command may end in unseen: opening one marks it read
-                .onChange(of: shell.selection, initial: true) {
-                    if case .terminal(let id) = shell.selection { terminalStore.status.view(id) } else { terminalStore.status.view(nil) }
-                }
                 .onChange(of: terminalStore.displayedTerminals().map(\.id)) { old, new in
                     // the selection leaves a closed terminal first, so the history can forget it
                     reconcileSelectedTerminal(listedAs: old)

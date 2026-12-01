@@ -25,6 +25,7 @@ struct TerminalsHomeView: View {
     /// The terminals opened on their splits.
     @State private var expanded: Set<UUID> = []
     @AppStorage(Preference.terminalListSize) private var size
+    @AppStorage(Preference.terminalGroupStyle) private var groupStyle
 
     /// A row the keyboard can be on: a terminal's, or one of the splits opened under it (named by the row it is under, since a pinned terminal shows twice).
     private enum HomeRowID: Hashable {
@@ -71,20 +72,24 @@ struct TerminalsHomeView: View {
                     LazyVStack(alignment: .leading, spacing: Tokens.Space.s2) {
                         ForEach(sections) { section in
                             if let label = section.label { TerminalSectionLabel(label: label) }
-                            if let group = section.group {
-                                TerminalGroupHeader(
-                                    group: group, count: section.count, pills: store.status.pills(of: section.terminals), expanded: queried || group.collapsed == false, canFold: queried == false,
-                                    editing: renaming == group.id,
-                                    toggle: { store.setGroupCollapsed(group.id, group.collapsed == false) },
-                                    beginRename: { renaming = group.id },
-                                    rename: { store.renameGroup(group.id, to: $0) },
-                                    endRename: { renaming = nil },
-                                    perform: { actions.perform($0, on: group) }
-                                )
-                                .terminalIconPopover(.group(group.id), picking: $picking, store: store)
-                            }
-                            if section.group == nil || queried || section.group?.collapsed == false {
-                                ForEach(section.rows) { terminalRows($0, actions) }
+                            TerminalGroupBox(group: section.group, style: groupStyle, open: queried || section.group?.collapsed == false) {
+                                if let group = section.group {
+                                    TerminalGroupHeader(
+                                        group: group, count: section.count, expanded: queried || group.collapsed == false, canFold: queried == false,
+                                        editing: renaming == group.id, size: size, style: groupStyle,
+                                        toggle: { store.setGroupCollapsed(group.id, group.collapsed == false) },
+                                        beginRename: { renaming = group.id },
+                                        rename: { store.renameGroup(group.id, to: $0) },
+                                        endRename: { renaming = nil },
+                                        add: { actions.newTerminal(in: group) },
+                                        perform: { actions.perform($0, on: group) }
+                                    )
+                                    .terminalIconPopover(.group(group.id), picking: $picking, store: store)
+                                }
+                            } rows: {
+                                if section.group == nil || queried || section.group?.collapsed == false {
+                                    ForEach(section.rows) { terminalRows($0, actions) }
+                                }
                             }
                         }
                     }
@@ -125,7 +130,6 @@ struct TerminalsHomeView: View {
             summary: summary,
             size: size,
             look: store.look(of: summary.id),
-            git: store.git,
             process: store.process,
             status: store.status,
             expanded: open,
@@ -137,7 +141,7 @@ struct TerminalsHomeView: View {
             endRename: { renamingTerminal = nil },
             highlighted: highlighted == .terminal(row.id) && listFocused,
             open: { select(summary.id) },
-            menu: terminalMenu(terminal: summary.id, layout: store.sidebar, marksUnread: store.status.canMarkUnread(summary.id)),
+            menu: terminalMenu(terminal: summary.id, layout: store.sidebar),
             perform: { actions.perform($0, on: summary) },
             close: { closeTerminal(summary.id) }
         )
@@ -152,8 +156,8 @@ struct TerminalsHomeView: View {
                     select(summary.id)
                 } label: {
                     TerminalSplitFace(
-                        pane: pane, size: size,
-                        tooltip: { TerminalTooltipFacts(pane: pane, in: summary, git: store.git, status: store.status, process: store.process, now: $0) })
+                        pane: pane, size: size, processes: store.process,
+                        tooltip: { TerminalTooltipFacts(pane: pane, status: store.status, process: store.process) })
                         .padding(.leading, TerminalSplitFace.indent(size))
                         .background(RoundedRectangle(cornerRadius: Tokens.Radius.card).fill(active ? Color.primary.opacity(0.07) : .clear))
                         .contentShape(Rectangle())
@@ -202,7 +206,6 @@ private struct TerminalHomeRow: View {
     let summary: StandaloneTerminalSummary
     let size: TerminalListSize
     let look: TerminalLook
-    let git: TerminalGitModel
     let process: TerminalProcessModel
     let status: TerminalStatusModel
     let expanded: Bool
@@ -220,9 +223,9 @@ private struct TerminalHomeRow: View {
 
     var body: some View {
         let active = hovered || highlighted
-        TerminalRowFace(summary: summary, size: size, look: look, git: git, status: status, process: process, expanded: expanded, toggle: toggle, highlighted: highlighted,
+        TerminalRowFace(summary: summary, size: size, look: look, status: status, process: process, expanded: expanded, toggle: toggle, highlighted: highlighted,
                          showsCounts: true, closeName: Copy.terminalCloseNamed(title: summary.title()),
-                         pinned: pinned, editing: editing, rename: rename, endRename: endRename, close: close)
+                         pinned: pinned, editing: editing, rename: rename, endRename: endRename, close: close, menu: menu, perform: perform)
             .background(RoundedRectangle(cornerRadius: Tokens.Radius.card).fill(active ? Color.primary.opacity(0.07) : .clear))
             .contentShape(Rectangle())
             .onTapGesture(perform: open)

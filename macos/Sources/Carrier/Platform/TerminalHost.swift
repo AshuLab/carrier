@@ -50,15 +50,11 @@ final class CarrierTerminalStore {
     @ObservationIgnored var sidebarWriteBlocked = false
     @ObservationIgnored let preferences: AppPreferences
     @ObservationIgnored let processInspector: any TerminalProcessInspecting
-    /// The git branch and changes of the folders the rows show; `--fixture` swaps it for one that answers from the fixture's folders.
-    @ObservationIgnored var git = TerminalGitModel(sampler: GitSampler(runner: SystemProcessRunner()))
-    /// What each pane's last finished command did and which terminals are unread; `--fixture` seeds it with made-up ones.
+    /// What each pane's last finished command did; `--fixture` seeds it with made-up ones.
     @ObservationIgnored let status = TerminalStatusModel()
     @ObservationIgnored let processSampler: any ProcessSampler
     /// What runs on each pane's tty, sampled while the rows are on screen; `--fixture` swaps it for one that answers from made-up data.
-    @ObservationIgnored lazy var process = TerminalProcessModel(sampler: processSampler, status: status, agents: agents) { [weak self] in self?.ttyName(of: $0) }
-    /// Polls `claude agents --json` while a pane has a Claude Code in its foreground, to say which one waits for the person.
-    @ObservationIgnored lazy var agents = TerminalAgentModel(runner: SystemProcessRunner(), status: status)
+    @ObservationIgnored lazy var process = TerminalProcessModel(sampler: processSampler) { [weak self] in self?.ttyName(of: $0) }
     @ObservationIgnored let zshShimDirectory: URL
     @ObservationIgnored let processEnvironment: [String: String]
     @ObservationIgnored let persistDebounceNanoseconds: UInt64

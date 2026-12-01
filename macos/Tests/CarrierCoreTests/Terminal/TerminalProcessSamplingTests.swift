@@ -79,43 +79,38 @@ struct TerminalProcessSamplingTests {
 
     @MainActor @Test func theRowsSayWhatRunsWhichPortsAreServedAndWhichHostIsRemote() {
         let (web, remote) = twoTerminals()
-        let status = TerminalStatusModel()
         let ttys = [web.activeTab.activePaneId: "ttys001", remote.activeTab.activePaneId: "ttys002"]
         let sampler = FakeSampler(byTTY: [
             "ttys001": TTYProcesses(processes: [process("node", ["node", "dev"])], ports: [3000, 3001]),
             "ttys002": TTYProcesses(processes: [process("ssh", ["ssh", "deploy@staging.example.com"])]),
         ])
-        let model = TerminalProcessModel(sampler: sampler, status: status) { ttys[$0] }
+        let model = TerminalProcessModel(sampler: sampler) { ttys[$0] }
         model.refresh([web.activeTab.activePaneId, remote.activeTab.activePaneId])
         #expect(model.ports(of: web) == [3000, 3001] && model.sshHost(of: web) == nil)
         #expect(model.ports(of: remote).isEmpty && model.sshHost(of: remote) == "staging.example.com")
-        // a row says Running with how long, in its place in the order of weight
-        let time = TimeFormat(style: .relative, locale: english.locale)
-        let now = started.addingTimeInterval(12 * 60)
-        #expect(status.status(of: web, now: now, time: time, bundle: english.bundle)?.text == "Running · 12m")
+        #expect(model.running(of: web)?.program == "node" && model.running(of: web)?.runningSince == started)
     }
 
     @MainActor @Test func aTtyThatGivesNothingLeavesNoPortsNoHostAndNoError() {
         let (web, other) = twoTerminals()
         let pane = web.activeTab.activePaneId
-        let status = TerminalStatusModel()
         var ttys: [UUID: String] = [pane: "ttys001"]
         let sampler = FakeSampler(byTTY: ["ttys001": TTYProcesses(processes: [process("node")], ports: [3000])])
-        let model = TerminalProcessModel(sampler: sampler, status: status) { ttys[$0] }
+        let model = TerminalProcessModel(sampler: sampler) { ttys[$0] }
         model.refresh([pane])
-        #expect(model.ports(of: web) == [3000] && status.runningSince[pane] == started)
+        #expect(model.ports(of: web) == [3000] && model.panes[pane]?.runningSince == started)
         // the program ends: nothing runs and the port is gone
         ttys[pane] = "ttys009"
         model.refresh([pane])
-        #expect(model.ports(of: web).isEmpty && status.runningSince[pane] == nil)
+        #expect(model.ports(of: web).isEmpty && model.panes[pane]?.runningSince == nil)
         // no shell yet, a terminal never refreshed and a machine that cannot be listed say the same
         ttys[pane] = nil
         model.refresh([pane, other.activeTab.activePaneId])
         #expect(model.panes[pane] == PaneProcess() && model.sshHost(of: web) == nil && model.ports(of: other).isEmpty)
         ttys[pane] = "ttys001"
-        let broken = TerminalProcessModel(sampler: FakeSampler(fails: true), status: status) { ttys[$0] }
+        let broken = TerminalProcessModel(sampler: FakeSampler(fails: true)) { ttys[$0] }
         broken.refresh([pane])
-        #expect(broken.panes[pane] == PaneProcess() && status.runningSince[pane] == nil)
+        #expect(broken.panes[pane] == PaneProcess())
     }
 
     @MainActor @Test func theActivePanesPortsComeFirstEachOnce() {
@@ -128,7 +123,7 @@ struct TerminalProcessSamplingTests {
             "ttys001": TTYProcesses(processes: [process("node")], ports: [5173, 8080]),
             "ttys002": TTYProcesses(processes: [process("node")], ports: [3000, 8080]),
         ])
-        let model = TerminalProcessModel(sampler: sampler, status: TerminalStatusModel()) { ttys[$0] }
+        let model = TerminalProcessModel(sampler: sampler) { ttys[$0] }
         model.refresh(terminal.panes.map(\.id))
         #expect(model.ports(of: terminal) == [5173, 8080, 3000])
     }
@@ -143,7 +138,7 @@ struct TerminalProcessSamplingTests {
             "ttys001": TTYProcesses(processes: [process("zsh")]),
             "ttys002": TTYProcesses(processes: [SampledProcess(name: "vite", startedAt: started, foreground: true, pid: 4821)]),
         ])
-        let model = TerminalProcessModel(sampler: sampler, status: TerminalStatusModel()) { ttys[$0] }
+        let model = TerminalProcessModel(sampler: sampler) { ttys[$0] }
         #expect(model.running(of: terminal) == nil)
         model.refresh(terminal.panes.map(\.id))
         // the active pane is at its prompt, so the other one's program is the terminal's
@@ -153,7 +148,7 @@ struct TerminalProcessSamplingTests {
     @MainActor @Test func watchingReadsAgainOnEveryTickUntilCancelled() async {
         let (web, _) = twoTerminals()
         let pane = web.activeTab.activePaneId
-        let model = TerminalProcessModel(sampler: FakeSampler(byTTY: ["t": TTYProcesses(processes: [process("node")])]), status: TerminalStatusModel(), tick: .milliseconds(5)) { _ in "t" }
+        let model = TerminalProcessModel(sampler: FakeSampler(byTTY: ["t": TTYProcesses(processes: [process("node")])]), tick: .milliseconds(5)) { _ in "t" }
         let watching = Task { await model.watch([pane]) }
         for _ in 0..<200 where model.panes[pane]?.runningSince == nil { try? await Task.sleep(for: .milliseconds(5)) }
         #expect(model.panes[pane]?.runningSince == started)
@@ -165,11 +160,10 @@ struct TerminalProcessSamplingTests {
         let root = FileManager.default.temporaryDirectory.appendingPathComponent("carrier-process-\(UUID().uuidString)").path
         defer { try? FileManager.default.removeItem(atPath: root) }
         let fixture = fixtureTerminals(home: root)
-        let status = TerminalStatusModel()
-        let model = fixtureTerminalProcess(fixture.processes, status: status)
+        let model = fixtureTerminalProcess(fixture.processes)
         let terminals = fixture.registry.standaloneTerminals()
         model.refresh(terminals.flatMap { $0.panes.map(\.id) })
-        #expect(terminals.contains { status.status(of: $0, now: Date())?.kind == .running })
+        #expect(terminals.contains { model.running(of: $0) != nil })
         #expect(terminals.contains { model.ports(of: $0).count > 1 })
         #expect(terminals.compactMap { model.sshHost(of: $0) } == ["staging.example.com"])
     }

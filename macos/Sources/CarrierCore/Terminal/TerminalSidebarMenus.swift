@@ -3,7 +3,7 @@ import Foundation
 // MARK: menus
 
 public enum TerminalMenuAction: Equatable, Sendable {
-    case open, newTab, duplicate, close, markUnread
+    case open, newTab, duplicate, close
     case moveToGroup(UUID), moveToNewGroup, removeFromGroup
     /// On a terminal's row it renames the terminal; on a tab's or a split's row, that tab or split.
     case renameTerminal, pin, unpin
@@ -35,11 +35,11 @@ public struct TerminalMenuItem: Equatable, Sendable {
 }
 
 /// The context menu of a terminal as sections the view separates with a divider: Open, New Tab and Duplicate; Rename and Pin or Unpin; Change Icon…, Move to Group
-/// (the other groups, then New Group…) and, in a group, Remove from Group; Mark as Unread (`marksUnread`: every terminal but the open one); Close.
+/// (the other groups, then New Group…) and, in a group, Remove from Group; Close.
 /// For a selection of several terminals (`selection`, the terminal clicked among them) only the lines that can act on all of them stay: Pin or Unpin,
 /// Move to Group and Remove from Group.
 public func terminalMenu(
-    terminal: UUID, layout: TerminalSidebarLayout, selection: [UUID]? = nil, marksUnread: Bool = false, bundle: Bundle? = nil,
+    terminal: UUID, layout: TerminalSidebarLayout, selection: [UUID]? = nil, bundle: Bundle? = nil,
     locale: Locale = .current
 ) -> [[TerminalMenuItem]] {
     let chosen = selection ?? [terminal]
@@ -56,7 +56,7 @@ public func terminalMenu(
         pinned ? .unpin : .pin)
     if many { return [[pin], organise] }
     organise.insert(TerminalMenuItem(Copy.terminalChangeIcon(bundle: bundle, locale: locale), .photo, .changeIcon), at: 0)
-    var sections = [
+    return [
         [
             TerminalMenuItem(Copy.terminalOpen(bundle: bundle, locale: locale), .terminal, .open),
             TerminalMenuItem(Copy.terminalNewTab(bundle: bundle, locale: locale), .copyPlus, .newTab),
@@ -64,10 +64,8 @@ public func terminalMenu(
         ],
         [TerminalMenuItem(Copy.terminalRename(bundle: bundle, locale: locale), .pencil, .renameTerminal), pin],
         organise,
+        [TerminalMenuItem(Copy.terminalClose(bundle: bundle, locale: locale), .close, .close, destructive: true)],
     ]
-    if marksUnread { sections.append([TerminalMenuItem(Copy.terminalMenuMarkUnread(bundle: bundle, locale: locale), .circleFilled, .markUnread)]) }
-    sections.append([TerminalMenuItem(Copy.terminalClose(bundle: bundle, locale: locale), .close, .close, destructive: true)])
-    return sections
 }
 
 /// The context menu of a tab's row: Rename Tab and Close Tab.

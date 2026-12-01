@@ -6,10 +6,10 @@ import SwiftUI
 struct TerminalSplitFace: View {
     let pane: TerminalPane
     let size: TerminalListSize
-    /// What the split did, as of a time; nil where the row says nothing of it (the Terminal home).
-    var status: ((Date) -> TerminalStatus?)?
-    /// What the tooltip says of the split, as of a time; nil where the row has none.
-    var tooltip: ((Date) -> TerminalTooltipFacts)?
+    /// What runs in the panes, which gives the icon; without it the icon is what the pane's command or title says.
+    var processes: TerminalProcessModel?
+    /// What the tooltip says of the split; nil where the row has none.
+    var tooltip: (() -> TerminalTooltipFacts)?
     /// The row is being dragged, which keeps its tooltip closed.
     var dragging = false
     /// The name is open for typing (`InlineNameField`): `rename` gets the text as typed and `endRename` is called once it is done.
@@ -22,8 +22,6 @@ struct TerminalSplitFace: View {
     @Environment(\.rowState) private var rowState
     @AppStorage(Preference.appearanceDensity) private var density
 
-    private var current: TerminalStatus? { status?(Date()) }
-
     var body: some View {
         HStack(spacing: size == .large ? Tokens.Space.s10 : Tokens.Space.s8) {
             if size == .large {
@@ -31,19 +29,19 @@ struct TerminalSplitFace: View {
                     RoundedRectangle(cornerRadius: Tokens.Radius.small)
                         .fill(Color.secondary.opacity(0.14))
                         .frame(width: 24, height: 24)
-                    Glyph(pane.process.icon, size: 12).foregroundStyle(pane.process.tint)
+                    TerminalProcessIcon(process: processes?.kind(of: pane) ?? pane.process, size: 12)
                 }
             } else {
-                Glyph(pane.process.icon, size: 13).foregroundStyle(pane.process.tint).frame(width: 18)
+                TerminalProcessIcon(process: processes?.kind(of: pane) ?? pane.process, size: 13).frame(width: 18)
             }
             if size == .large {
                 VStack(alignment: .leading, spacing: Tokens.Space.s1) {
                     name
-                    line(quietly: false)
+                    folder.foregroundStyle(.secondary)
                 }
             } else {
                 name
-                line(quietly: true)
+                folder.foregroundStyle(.tertiary)
             }
             Spacer(minLength: Tokens.Space.s4)
             // on the selected row the button is there for the keyboard and VoiceOver, and is seen under the pointer
@@ -54,11 +52,11 @@ struct TerminalSplitFace: View {
         .padding(.horizontal, density.rowPadding)
         .padding(.vertical, size == .large ? Tokens.Space.s4 : density.rowPadding / 2)
         .onHover { hovered = $0 }
-        .terminalTooltip(title: pane.displayTitle(), enabled: tooltip != nil && editing == false && dragging == false) {
-            tooltip?($0) ?? TerminalTooltipFacts(folder: pane.workingDirectory)
+        .terminalTooltip(title: pane.displayTitle(), enabled: tooltip != nil && editing == false && dragging == false) { _ in
+            tooltip?() ?? TerminalTooltipFacts(folder: pane.workingDirectory)
         }
         .accessibilityElement(children: editing ? .contain : .combine)
-        .accessibilityLabel(Copy.terminalRowLabel(title: pane.displayTitle(), subtitle: [abbreviatedTerminalPath(pane.workingDirectory), current?.spoken].compactMap { $0 }.joined(separator: " · ")))
+        .accessibilityLabel(Copy.terminalRowLabel(title: pane.displayTitle(), subtitle: abbreviatedTerminalPath(pane.workingDirectory)))
         .accessibilityActions { if let close { Button(Copy.terminalClosePaneName(), action: close) } }
     }
 
@@ -70,17 +68,8 @@ struct TerminalSplitFace: View {
         }
     }
 
-    /// What the split did when that is told (Large always, Small only for what needs the person), else its folder.
-    @ViewBuilder private func line(quietly: Bool) -> some View {
-        if let current, quietly == false || current.matters {
-            TerminalStatusText(line: { status?($0) }).sidebarFont(.detail)
-        } else {
-            Text(abbreviatedTerminalPath(pane.workingDirectory))
-                .scaledFont(11)
-                .foregroundStyle(quietly ? .tertiary : .secondary)
-                .lineLimit(1)
-                .truncationMode(.middle)
-        }
+    private var folder: some View {
+        Text(abbreviatedTerminalPath(pane.workingDirectory)).scaledFont(11).lineLimit(1).truncationMode(.middle)
     }
 }
 
@@ -89,6 +78,7 @@ struct TerminalSplitFace: View {
 struct TerminalTabFace: View {
     let tab: TerminalTab
     let size: TerminalListSize
+    var processes: TerminalProcessModel?
     let expanded: Bool
     let toggle: () -> Void
     var editing = false
@@ -96,24 +86,16 @@ struct TerminalTabFace: View {
     var endRename: () -> Void = {}
     let close: () -> Void
     @State private var hovered = false
+    @State private var overIcon = false
     @Environment(\.rowState) private var rowState
     @AppStorage(Preference.appearanceDensity) private var density
 
     private var split: Bool { tab.paneCount > 1 }
-    private var process: TerminalProcess { tab.activePane?.process ?? .shell }
+    private var process: TerminalProcess { tab.activePane.map { processes?.kind(of: $0) ?? $0.process } ?? .shell }
 
     var body: some View {
         HStack(spacing: size == .large ? Tokens.Space.s10 : Tokens.Space.s8) {
-            if size == .large {
-                ZStack {
-                    RoundedRectangle(cornerRadius: Tokens.Radius.small)
-                        .fill(Color.secondary.opacity(0.14))
-                        .frame(width: 24, height: 24)
-                    Glyph(process.icon, size: 12).foregroundStyle(process.tint)
-                }
-            } else {
-                Glyph(process.icon, size: 13).foregroundStyle(process.tint).frame(width: 18)
-            }
+            icon
             if size == .large {
                 VStack(alignment: .leading, spacing: Tokens.Space.s1) {
                     name
@@ -137,7 +119,6 @@ struct TerminalTabFace: View {
                     IconButton(icon: .close, name: Copy.terminalCloseTab(), action: close).opacity(hovered ? 1 : 0)
                 }
             }
-            if split { chevron }
         }
         .padding(.horizontal, density.rowPadding)
         .padding(.vertical, size == .large ? Tokens.Space.s4 : density.rowPadding / 2)
@@ -163,16 +144,32 @@ struct TerminalTabFace: View {
         Text(abbreviatedTerminalPath(tab.workingDirectory)).scaledFont(11).lineLimit(1).truncationMode(.middle)
     }
 
-    private var chevron: some View {
-        Button(action: toggle) {
-            Glyph(.chevronRight, size: 9).foregroundStyle(.secondary)
-                .rotationEffect(.degrees(expanded ? 90 : 0))
-                .frame(width: 20, height: 20)
-                .contentShape(Rectangle())
+    /// The tab's process icon; with splits the chevron takes its place under the pointer and a click on it opens or closes them.
+    @ViewBuilder private var icon: some View {
+        let face = ZStack {
+            if size == .large {
+                RoundedRectangle(cornerRadius: Tokens.Radius.small).fill(Color.secondary.opacity(0.14)).frame(width: 24, height: 24)
+            }
+            TerminalProcessIcon(process: process, size: size == .large ? 12 : 13)
+                .opacity(split && overIcon ? 0 : 1)
+            if split {
+                Glyph(.chevronRight, size: size == .large ? 14 : 12).foregroundStyle(.secondary)
+                    .rotationEffect(.degrees(expanded ? 90 : 0))
+                    .opacity(overIcon ? 1 : 0)
+                    .animation(.easeOut(duration: 0.15), value: expanded)
+            }
         }
-        .buttonStyle(.plain)
-        .help(expanded ? Copy.terminalHidePanes() : Copy.terminalShowPanes())
-        .accessibilityLabel(expanded ? Copy.terminalHidePanes() : Copy.terminalShowPanes())
+        .frame(width: size == .large ? 24 : 18, height: size == .large ? 24 : 18)
+        .animation(.easeOut(duration: 0.12), value: overIcon)
+        if split {
+            Button(action: toggle) { face }
+                .buttonStyle(.plain)
+                .onHover { overIcon = $0 }
+                .help(expanded ? Copy.terminalHidePanes() : Copy.terminalShowPanes())
+                .accessibilityLabel(expanded ? Copy.terminalHidePanes() : Copy.terminalShowPanes())
+        } else {
+            face
+        }
     }
 }
 

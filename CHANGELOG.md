@@ -6,6 +6,19 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Changed
+
+- The Terminal list is simpler: a row says its name and its folder, and what runs in it is its icon. The status line, the dot and the green lap on the icon, the git branch and changes, the port pill, the ssh host pill and the pin mark are gone, and so are the pills of a group; the hover card on a row lists the folder, the program, the last command, the host and the panes.
+- The icon of a terminal is what runs in it: Claude, Codex, Antigravity and Ollama show their own mark, Node, Python, Swift, Go, Rust, Docker and the databases the icon of their language, and package managers, other command-line agents, make, git, editors, ssh and logs a symbol.
+- A group of terminals is as tall as a terminal's row, tinted in its colour with a lighter name and tile, and its chevron is in its icon while the pointer is on it, as a terminal's with splits is. Settings › Terminal › Group colour tints the header only or the whole group.
+- Hovering a terminal or a group shows Pin or Unpin and a ⋯ that opens its menu, and a group also shows a `+` that adds a terminal to it.
+- The icon picker of a terminal, a group and a project is brighter, its cells take the chosen colour and it offers 24 marks instead of 8.
+- Folding and unfolding a group, and the terminals, tabs and splits that come and go in the Terminal list, move in one animation: the rows close over their own height and what is under them follows, with no gap, no overlap and no seams in the group's colour.
+
+### Removed
+
+- The "Needs you" of a Claude Code waiting at a prompt, the Mark as Unread item, and the git and port readings of the Terminal list.
+
 ## [0.24.0] - 2026-12-01
 
 A new Terminal sidebar: two row sizes, rows that say what each terminal is doing, groups, pins, icons and templates, and a row for every tab and split.

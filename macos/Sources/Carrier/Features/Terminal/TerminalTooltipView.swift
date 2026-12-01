@@ -3,7 +3,7 @@ import CarrierUI
 import SwiftUI
 
 /// The card that opens beside a terminal's or a split's row when the pointer rests on it (`hoverCard`, as a session's and an epic's do): its name and the lines of
-/// `terminalTooltipLines`, the full path, process, status, git state, last command, ports, host and panes, each only when it is known.
+/// `terminalTooltipLines`, the full path, process, last command, host and panes, each only when it is known.
 struct TerminalTooltipView: View {
     let title: String
     let lines: [TerminalTooltipLine]
@@ -21,9 +21,8 @@ struct TerminalTooltipView: View {
     private static func fact(_ line: TerminalTooltipLine) -> CardFactsGrid<EmptyView>.Fact {
         let kind: CardFactsGrid<EmptyView>.Fact.Kind =
             switch line.kind {
-            case .folder, .lastCommand, .ports, .host: .path
-            case .git: .branch
-            case .process, .status, .panes: .text
+            case .folder, .lastCommand, .host: .path
+            case .process, .panes: .text
             }
         return .init(label: line.label, value: line.value, kind: kind, detail: line.detail)
     }

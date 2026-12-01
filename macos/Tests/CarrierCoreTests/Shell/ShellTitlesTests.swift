@@ -79,8 +79,10 @@ private let el = english.locale
 @Test func theColorsAndTheMarksOfAProjectAreNamedInBothLanguages() {
     #expect(ProjectColor.allCases.map { $0.title(bundle: en, locale: el) } == ["Red", "Orange", "Yellow", "Green", "Teal", "Blue", "Purple", "Pink"])
     #expect(ProjectColor.allCases.map { $0.title(bundle: b, locale: l) } == ["Rojo", "Naranja", "Amarillo", "Verde", "Verde azulado", "Azul", "Morado", "Rosa"])
-    #expect(projectIconMarks.map { projectMarkTitle($0, bundle: en, locale: el) } == ["Code", "Terminal", "Cube", "Book", "Home", "Bolt", "Brain", "Star"])
-    #expect(projectIconMarks.map { projectMarkTitle($0, bundle: b, locale: l) } == ["Código", "Terminal", "Cubo", "Libro", "Casa", "Rayo", "Cerebro", "Estrella"])
+    #expect(projectIconMarks.prefix(8).map { projectMarkTitle($0, bundle: en, locale: el) } == ["Code", "Terminal", "Cube", "Book", "Home", "Bolt", "Brain", "Star"])
+    #expect(projectIconMarks.prefix(8).map { projectMarkTitle($0, bundle: b, locale: l) } == ["Código", "Terminal", "Cubo", "Libro", "Casa", "Rayo", "Cerebro", "Estrella"])
+    // every mark the picker offers is told apart by its name
+    #expect(Set(projectIconMarks.map { projectMarkTitle($0, bundle: b, locale: l) }).count == projectIconMarks.count)
     // a mark written in projects.json by hand that the picker does not offer shows by its own name
     #expect(projectMarkTitle(.brush, bundle: b, locale: l) == "Brush")
 }

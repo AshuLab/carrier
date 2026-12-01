@@ -101,7 +101,7 @@ struct ProjectIconPopover: View {
             if showsColor { colors }
             VStack(alignment: .leading, spacing: Tokens.Space.s6) {
                 Text(Copy.projectsMark()).sectionLabel()
-                let tint = (hasImage ? nil : selectedColor)?.color ?? Color.primary
+                let tint = (hasImage ? nil : selectedColor)?.textColor ?? Color.primary
                 LazyVGrid(columns: grid, alignment: .leading, spacing: Self.gap) {
                     if let auto {
                         let on = hasImage == false && selectedMark == nil
@@ -145,7 +145,7 @@ struct ProjectIconPopover: View {
                     let on = (auto != nil || hasImage == false) && selectedColor == choice
                     let name = choice.title()
                     Button { setColor(on ? nil : choice) } label: {
-                        Circle().fill(choice.color)
+                        Circle().fill(choice.textColor)
                             .frame(width: 20, height: 20).padding(Tokens.Space.s5)
                             .overlay(Circle().strokeBorder(Color.primary, lineWidth: 2).opacity(on ? 1 : 0))
                             .frame(width: Self.tile, height: Self.tile)
@@ -157,11 +157,16 @@ struct ProjectIconPopover: View {
         }
     }
 
+    /// The cells take the chosen colour, so the marks and the colour read as one; with none chosen they are a plain grey a little stronger than the popover's.
+    private var cellFill: Color {
+        (hasImage ? nil : selectedColor)?.color.opacity(0.35) ?? Color.primary.opacity(0.14)
+    }
+
     private func cell<Content: View>(on: Bool, name: String, action: @escaping () -> Void, @ViewBuilder content: () -> Content) -> some View {
         Button(action: action) {
             content()
                 .frame(width: Self.tile, height: Self.tile)
-                .background(RoundedRectangle(cornerRadius: Tokens.Radius.control).fill(Color.secondary.opacity(0.12)))
+                .background(RoundedRectangle(cornerRadius: Tokens.Radius.control).fill(cellFill))
                 .overlay(RoundedRectangle(cornerRadius: Tokens.Radius.control).strokeBorder(.tint, lineWidth: on ? 2 : 0))
                 .contentShape(Rectangle())
         }

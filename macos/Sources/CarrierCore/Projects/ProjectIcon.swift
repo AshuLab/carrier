@@ -37,8 +37,12 @@ public enum ProjectColor: String, CaseIterable, Sendable {
     }
 }
 
-/// The eight marks a project's icon can wear in `projects.json` (`icon.mark`): existing icons of the app, stored by `AppIcon.rawValue`.
-public let projectIconMarks: [AppIcon] = [.code, .terminal, .cube, .book, .home, .bolt, .brain, .star]
+/// The twenty-four marks a project's icon can wear in `projects.json` (`icon.mark`): existing icons of the app, stored by `AppIcon.rawValue`.
+public let projectIconMarks: [AppIcon] = [
+    .code, .terminal, .cube, .book, .home, .bolt, .brain, .star,
+    .server, .cpu, .harddrive, .cloud, .world, .package, .tool, .flag,
+    .robot, .sparkles, .gitBranch, .bell, .chartBar, .shieldCheck, .message, .user,
+]
 
 /// A mark's name in the app's language. A mark the picker does not offer, written in `projects.json` by hand, shows by its own name.
 public func projectMarkTitle(_ mark: AppIcon, bundle: Bundle? = nil, locale: Locale = .current) -> String {
@@ -51,6 +55,22 @@ public func projectMarkTitle(_ mark: AppIcon, bundle: Bundle? = nil, locale: Loc
     case .bolt: Copy.choiceProjectMarkBolt(bundle: bundle, locale: locale)
     case .brain: Copy.choiceProjectMarkBrain(bundle: bundle, locale: locale)
     case .star: Copy.choiceProjectMarkStar(bundle: bundle, locale: locale)
+    case .server: Copy.choiceProjectMarkServer(bundle: bundle, locale: locale)
+    case .cpu: Copy.choiceProjectMarkCpu(bundle: bundle, locale: locale)
+    case .harddrive: Copy.choiceProjectMarkDrive(bundle: bundle, locale: locale)
+    case .cloud: Copy.choiceProjectMarkCloud(bundle: bundle, locale: locale)
+    case .world: Copy.choiceProjectMarkWorld(bundle: bundle, locale: locale)
+    case .package: Copy.choiceProjectMarkPackage(bundle: bundle, locale: locale)
+    case .tool: Copy.choiceProjectMarkTool(bundle: bundle, locale: locale)
+    case .flag: Copy.choiceProjectMarkFlag(bundle: bundle, locale: locale)
+    case .robot: Copy.choiceProjectMarkRobot(bundle: bundle, locale: locale)
+    case .sparkles: Copy.choiceProjectMarkSparkles(bundle: bundle, locale: locale)
+    case .gitBranch: Copy.choiceProjectMarkBranch(bundle: bundle, locale: locale)
+    case .bell: Copy.choiceProjectMarkBell(bundle: bundle, locale: locale)
+    case .chartBar: Copy.choiceProjectMarkChart(bundle: bundle, locale: locale)
+    case .shieldCheck: Copy.choiceProjectMarkShield(bundle: bundle, locale: locale)
+    case .message: Copy.choiceProjectMarkMessage(bundle: bundle, locale: locale)
+    case .user: Copy.choiceProjectMarkUser(bundle: bundle, locale: locale)
     default: capitalizingFirst(mark.rawValue)
     }
 }

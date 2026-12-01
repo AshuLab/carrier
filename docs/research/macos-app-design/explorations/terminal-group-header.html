@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Terminal sidebar — group header B, two sizes, + and chevron on hover</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="shared.css">
+<style>
+/* gh- = group header */
+.gh-wrap{display:flex;gap:26px;align-items:flex-start;flex-wrap:wrap}
+.gh-col{width:300px}
+.gh-col h2{font-size:13px;margin:0 0 2px;font-weight:650}
+.gh-col p{margin:0 0 10px;color:var(--dim);font-size:12px;line-height:1.4;min-height:34px}
+.gh-side{border-radius:18px;background:var(--side);box-shadow:0 0 0 .5px var(--line) inset;padding:10px 8px 12px;display:flex;flex-direction:column;gap:2px}
+.gh-ref{font:600 10px var(--font);letter-spacing:.04em;text-transform:uppercase;color:var(--faint);padding:2px 12px 0}
+
+.g-green{--c:#3c824d;--cb:#6fd68b}
+.g-purple{--c:#7e4ea3;--cb:#c08bf0}
+body.light .g-green{--cb:#2f7a43}
+body.light .g-purple{--cb:#7e4ea3}
+
+/* a terminal row: the tile is at the 12 pt inset, and so is the header's */
+.gh-row{display:flex;gap:12px;align-items:center;padding:6px 12px;border-radius:10px;cursor:default}
+.gh-row:hover{background:var(--card)}
+.gh-row.sel{background:var(--sel)}
+.gh-tile{width:32px;height:32px;flex:none;border-radius:8px;display:grid;place-items:center;background:var(--card2);color:var(--dim);font:600 12px var(--mono)}
+.gh-txt{flex:1;min-width:0}
+.gh-txt b{display:block;font-weight:550;font-size:14px;line-height:17px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.gh-txt span{display:block;color:var(--dim);font-size:12px;line-height:15px;margin-top:3px}
+
+/* header B: tinted row, name in the bright step */
+.gh-h{display:flex;gap:12px;align-items:center;padding:6px 12px;border-radius:10px;cursor:default;margin-top:8px;height:44px;position:relative;
+  background:color-mix(in srgb,var(--c) 22%,transparent)}
+.gh-h:hover{background:color-mix(in srgb,var(--c) 30%,transparent)}
+.gh-gt{width:32px;height:32px;flex:none;border-radius:8px;display:grid;place-items:center;position:relative;background:color-mix(in srgb,var(--c) 45%,transparent);color:var(--cb)}
+.gh-gt svg{width:16px;height:16px;position:absolute;transition:opacity .12s}
+.gh-gt .gh-ch{opacity:0;width:12px;height:12px;transition:transform .15s,opacity .12s}
+.gh-h.open .gh-ch{transform:rotate(90deg)}
+/* the chevron takes the glyph's place while the pointer is on the icon */
+.gh-gt:hover .gh-fo{opacity:0}
+.gh-gt:hover .gh-ch{opacity:1}
+.gh-gt:hover{background:color-mix(in srgb,var(--c) 60%,transparent)}
+.gh-h b{flex:1;min-width:0;font-weight:600;font-size:14px;color:var(--cb);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.gh-n{font:600 11px var(--font);color:var(--dim);background:var(--card2);padding:1px 6px;border-radius:99px;font-variant-numeric:tabular-nums}
+
+/* the + is the section's: a 24 pt button, glyph 14, HoverFillButtonStyle; it takes its room while hidden and fades in .15 s with the row's hover */
+.gh-plus{width:24px;height:24px;flex:none;border:0;border-radius:7px;display:grid;place-items:center;background:transparent;color:var(--dim);padding:0;cursor:default;
+  opacity:0;pointer-events:none;transition:opacity .15s ease-out}
+.gh-plus svg{width:14px;height:14px}
+.gh-h:hover .gh-plus{opacity:1;pointer-events:auto}
+.gh-plus:hover{background:var(--card2);color:var(--text)}
+
+/* Small: a bare icon column of 18, one line */
+.sm .gh-row{padding:4px 12px;gap:8px;align-items:baseline}
+.sm .gh-tile{width:18px;height:18px;background:none;border-radius:0;font-size:11px;align-self:center}
+.sm .gh-txt{display:flex;gap:8px;align-items:baseline}
+.sm .gh-txt b{font-size:13px;line-height:20px;flex:0 1 auto}
+.sm .gh-txt span{margin:0;line-height:20px;font-size:11.5px;color:var(--faint)}
+.sm .gh-h{height:28px;padding:2px 12px;gap:8px;margin-top:8px}
+.sm .sm .gh-gt{width:18px;height:18px;border-radius:5px}
+.sm .gh-gt svg{width:11px;height:11px}
+.sm .gh-gt .gh-ch{width:9px;height:9px}
+.sm .gh-h b{font-size:13px}
+
+
+/* split terminals: the tile is a grid of the panes' icons, a chevron sits at the right and each pane is a sub-row indented 18 (Small 14) */
+.gh-tile.multi{display:grid;grid-template-columns:repeat(2,12px);grid-auto-rows:12px;gap:2px;place-content:center;font-size:9px;line-height:12px;text-align:center}
+.gh-rc{width:12px;flex:none;color:var(--faint);transition:transform .15s;display:grid;place-items:center}
+.gh-rc svg{width:10px;height:10px}
+.gh-row.open .gh-rc{transform:rotate(90deg)}
+.gh-pane{display:flex;gap:10px;align-items:center;padding:4px 12px 4px 30px;border-radius:10px;cursor:default}
+.gh-pane:hover{background:var(--card)}
+.gh-pt{width:24px;height:24px;border-radius:7px;background:var(--card2);color:var(--dim);display:grid;place-items:center;font:600 10px var(--mono);flex:none}
+.gh-pane .gh-txt b{font-size:13px;font-weight:500;line-height:16px}
+.gh-pane .gh-txt span{font-size:11.5px;margin-top:1px;line-height:14px}
+.sm .gh-pane{padding:3px 12px 3px 26px;gap:8px}
+.sm .gh-pt{width:18px;height:18px;background:none;font-size:10px}
+.sm .gh-pane .gh-txt{display:flex;gap:8px;align-items:baseline}
+.sm .gh-pane .gh-txt b{font-size:12.5px;line-height:18px}
+.sm .gh-pane .gh-txt span{margin:0;line-height:18px;font-size:11px}
+.sm .gh-tile.multi{display:flex;gap:1px;font-size:9px;width:22px;overflow:hidden}
+.sm .gh-txt b{flex:0 0 auto;max-width:60%;overflow:hidden;text-overflow:ellipsis}
+.sm .gh-txt span,.sm .gh-pane .gh-txt span{min-width:0;flex:1;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.sm .gh-row{gap:6px}
+
+
+/* whole group: the tint is the group's, behind the header and every row under it */
+body.whole [data-g]{background:color-mix(in srgb,var(--c) 16%,transparent);border-radius:12px;margin-top:8px;padding-bottom:4px;box-shadow:0 0 0 .5px color-mix(in srgb,var(--cb) 22%,transparent) inset}
+body.whole .gh-h{margin-top:0;background:transparent}
+body.whole .gh-h:hover{background:color-mix(in srgb,var(--c) 18%,transparent)}
+body.whole body.whole [data-g] .gh-row:hover,body.whole [data-g] .gh-pane:hover{background:color-mix(in srgb,var(--c) 18%,transparent)}
+body.whole [data-g] .gh-kids{padding:0 4px}
+body.whole [data-g] .gh-tile{background:color-mix(in srgb,var(--c) 28%,transparent)}
+body.whole [data-g] .gh-pt{background:color-mix(in srgb,var(--c) 28%,transparent)}
+body.whole [data-g] .gh-n{background:color-mix(in srgb,var(--c) 30%,transparent)}
+body.whole .sm [data-g] .gh-tile,body.whole .sm [data-g] .gh-pt{background:none}
+
+.gh-note{max-width:900px;margin:18px 0 0;color:var(--dim)}
+.gh-note b{color:var(--text)}
+</style></head>
+<body>
+<h1>Terminal group header: B</h1>
+<p class="sub">Tinted row, in the two sizes of Settings › Terminal. The chevron is gone from the left: the group's icon is at the same 12 pt inset as every terminal's and the chevron takes its place while the pointer is on it. The + is the section's button (24 pt, same hover fill, fades in with the row and holds its room). Click the icon or the header to fold; the second group starts folded. Terminals with 2 or 3 panes show their icons together in the tile and open with the chevron on the right; click one to open it.</p>
+<div class="bar"><button class="tab on" data-t="dark">Dark</button><button class="tab" data-t="light">Light</button><span class="sp"></span><button class="tab on" data-w="0">Only the header</button><button class="tab" data-w="1">The whole group</button></div>
+
+<div class="gh-wrap" id="wrap"></div>
+
+<p class="gh-note"><b>Not in the prototype's reach:</b> the Small heights (28 pt header, 18 pt icon column) follow the row's bare icon; I read the real values from code when I build it. <b>Folded, at rest</b> a group looks the same as an open one but for its rows missing and the count: say if you want a different glyph (a closed folder) for that.</p>
+
+<script>
+const plus='<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M8 3v10M3 8h10"/></svg>';
+const folder='<svg class="gh-fo" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"><path d="M1.75 4.5a1 1 0 0 1 1-1h3l1.4 1.5h6.1a1 1 0 0 1 1 1v6a1 1 0 0 1-1 1h-10.5a1 1 0 0 1-1-1z"/></svg>';
+const chev='<svg class="gh-ch" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 2l4 4-4 4"/></svg>';
+const rc='<span class="gh-rc"><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 2l4 4-4 4"/></svg></span>';
+// a terminal is [name, detail, selected?, panes?, open?]; a pane is [name, detail]
+const kid=(n,d,sel,panes,open)=>{
+ if(!panes)return `<div class="gh-row ${sel?'sel':''}"><div class="gh-tile">&gt;_</div><div class="gh-txt"><b>${n}</b><span>${d}</span></div></div>`;
+ const icons=panes.map(x=>x[2]||'&gt;_').slice(0,4).map(i=>`<i style="font-style:normal">${i}</i>`).join('');
+ return `<div class="gh-sp ${open?'':'closed'}"><div class="gh-row ${sel?'sel':''} ${open?'open':''}" onclick="this.classList.toggle('open');this.nextElementSibling.hidden=!this.classList.contains('open')"><div class="gh-tile multi">${icons}</div><div class="gh-txt"><b>${n}</b><span>${d}</span></div>${rc}</div><div ${open?'':'hidden'}>${panes.map(x=>`<div class="gh-pane"><div class="gh-pt">${x[2]||'&gt;_'}</div><div class="gh-txt"><b>${x[0]}</b><span>${x[1]}</span></div></div>`).join('')}</div></div>`};
+const groups=[['g-green','Carrier',3,true,[
+  ['dev servers','3 panes · Running · 10:00 AM',1,[['api','Running · :3000','⬢'],['web','Running · :5173','⬢'],['logs','~/carrier · main','&gt;_']],true],
+  ['claude + tests','2 panes · Needs you · 10:01 AM',0,[['claude','Needs you','✻'],['pnpm test','Running · 10:01 AM','&gt;_']],false],
+  ['zsh','Running · 10:02 AM']]],
+ ['g-purple','EnCaja',1,false,[['vemec@Mac-Studio:~','Running · 10:01 AM']]]];
+const cols=[['','Large','The default: a 32 pt tile, two lines. Header 44 pt, the same as a loose terminal.'],['sm','Small','One line, a bare icon. Header 28 pt.']];
+document.getElementById('wrap').innerHTML=cols.map(([v,t,d])=>`<div class="gh-col ${v}"><h2>${t}</h2><p>${d}</p><div class="gh-side">
+ <div class="gh-ref">Loose terminal, for alignment</div>
+ ${kid('Terminal sin grupo','~')}${kid('build + watch','2 panes · Running · 9:58 AM',0,[['make','Running','⚙'],['tail -f','~/logs','&gt;_']],false)}
+ ${groups.map(([g,n,c,open,r])=>`<div class="${g}" data-g><div class="gh-h ${open?'open':''}"><div class="gh-gt">${folder}${chev}</div><b>${n}</b><button class="gh-plus" title="New terminal in ${n}" aria-label="New terminal in ${n}">${plus}</button><span class="gh-n">${c}</span></div><div class="gh-kids" ${open?'':'hidden'}>${r.map(x=>kid(x[0],x[1],x[2],x[3],x[4])).join('')}</div></div>`).join('')}
+</div></div>`).join('');
+document.querySelectorAll('.gh-h').forEach(h=>h.onclick=e=>{if(e.target.closest('.gh-plus'))return;h.classList.toggle('open');h.nextElementSibling.hidden=!h.classList.contains('open')});
+document.querySelectorAll('[data-w]').forEach(b=>b.onclick=()=>{document.body.classList.toggle('whole',b.dataset.w=='1');document.querySelectorAll('[data-w]').forEach(x=>x.classList.toggle('on',x==b))});
+document.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>{document.body.classList.toggle('light',b.dataset.t=='light');document.querySelectorAll('[data-t]').forEach(x=>x.classList.toggle('on',x==b))});
+if(location.hash.includes('whole'))document.querySelector('[data-w="1"]').click();
+if(location.hash.includes('light'))document.querySelector('[data-t="light"]').click();
+</script>
+</body></html>

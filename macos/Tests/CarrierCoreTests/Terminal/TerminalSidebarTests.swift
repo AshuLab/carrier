@@ -491,3 +491,32 @@ struct TerminalSidebarTests {
         #expect(layout.groupId(of: terminal) == group)
     }
 }
+
+struct TerminalListBlocksTests {
+    @Test func aGroupKeepsItsRowsWhenFoldedAndOnlyItsOpenFlagChanges() {
+        var registry = TerminalRegistry()
+        for index in 0..<4 {
+            _ = registry.openTab(owner: .terminal(UUID()), spec: TerminalLaunchSpec(workingDirectory: "/tmp/t\(index)", title: "t\(index)"))
+        }
+        let terminals = registry.standaloneTerminals()
+        var layout = TerminalSidebarLayout().reconciled(known: Set(terminals.map(\.id)))
+        let group = layout.createGroup(named: "Servers")
+        layout.move(terminals[0].id, toGroup: group)
+        layout.move(terminals[1].id, toGroup: group)
+
+        var blocks = terminalListBlocks(terminalSidebarSections(terminals: terminals, layout: layout), searching: false, expanded: [], expandedTabs: [])
+        // the two loose terminals, then the group with its two rows
+        #expect(blocks.map(\.lines.count) == [2, 2])
+        #expect(blocks.map(\.open) == [true, true])
+        #expect(Set(blocks.flatMap(\.lines).map(\.id)).count == 4)
+
+        layout.setCollapsed(group, true)
+        let folded = terminalSidebarSections(terminals: terminals, layout: layout)
+        blocks = terminalListBlocks(folded, searching: false, expanded: [], expandedTabs: [])
+        // folded: still two lines, so folding closes them instead of taking them out
+        #expect(blocks.map(\.lines.count) == [2, 2])
+        #expect(blocks.map(\.open) == [true, false])
+        // a search opens it again
+        #expect(terminalListBlocks(folded, searching: true, expanded: [], expandedTabs: []).map(\.open) == [true, true])
+    }
+}

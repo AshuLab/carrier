@@ -35,6 +35,7 @@ struct TerminalRows: View {
     @State private var drag = TerminalDragState()
     @FocusState private var searching: Bool
     @AppStorage(Preference.terminalListSize) private var size
+    @AppStorage(Preference.terminalGroupStyle) private var groupStyle
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     private var terminalCount: Int { store.standaloneTerminals().count }
@@ -142,6 +143,7 @@ struct TerminalRows: View {
             )
             // the terminals that are shown, once each, which Shift-click and a drag of several walk
             let order = sections.shownTerminals(searching: queried)
+            let blocks = terminalListBlocks(sections, searching: queried, expanded: expanded, expandedTabs: expandedTabs)
             LazyVStack(alignment: .leading, spacing: SidebarMetrics.rowGap) {
                 if query != nil {
                     SidebarSearchField(
@@ -164,39 +166,90 @@ struct TerminalRows: View {
                 case .rows:
                     EmptyView()
                 }
-                ForEach(sections) { section in
-                    if let label = section.label { TerminalSectionLabel(label: label) }
-                    if let group = section.group {
-                        let target = drag.target
-                        TerminalGroupHeader(
-                            group: group, count: section.count, pills: store.status.pills(of: section.terminals), expanded: queried || group.collapsed == false, canFold: queried == false,
-                            editing: renaming == group.id,
-                            dropping: target == .group(group.id),
-                            toggle: { store.setGroupCollapsed(group.id, group.collapsed == false) },
-                            beginRename: { renaming = group.id },
-                            rename: { store.renameGroup(group.id, to: $0) },
-                            endRename: { renaming = nil },
-                            perform: { actions.perform($0, on: group) }
-                        )
-                        .terminalDropLine(target.flatMap { if case .groupEdge(group.id, let after) = $0 { after } else { nil } })
-                        .terminalListDrag(.group(group.id), enabled: renaming != group.id, state: $drag)
-                        .terminalListDrop(.header(group: group.id), state: $drag, drop: drop)
-                        .terminalIconPopover(.group(group.id), picking: $picking, store: store)
-                    }
-                    if section.group == nil || queried || section.group?.collapsed == false {
-                        ForEach(section.rows) { row($0, in: section, actions, order: order) }
+                // A group is one block: its header and its rows in one box. Folding does not take the rows out, which would leave a ghost of their old
+                // size for the blocks under them to slide over: it closes them over their own height (`TerminalRowsFold`), and everything under follows
+                // that layout in the same movement. A terminal or a block that comes or goes does so with the transitions of the Sessions list.
+                VStack(alignment: .leading, spacing: Tokens.Space.none) {
+                    ForEach(blocks) { block in
+                        blockView(block, actions: actions, queried: queried, order: order)
+                            .transition(Self.lineTransition(reduceMotion))
                     }
                 }
+                .animation(reduceMotion ? nil : .smooth(duration: 0.35), value: blocks.map(\.id))
             }
             .background(RoundedRectangle(cornerRadius: Tokens.Radius.control).fill(Color.accentColor.opacity(drag.target == .outside ? 0.1 : 0)))
             .terminalListDrop(.list, state: $drag, drop: drop)
-            .animation(reduceMotion ? nil : .smooth(duration: 0.35), value: sections.displayedTerminals.map(\.id))
-            .animation(reduceMotion ? nil : .smooth(duration: 0.25), value: store.sidebar.groups.map(\.collapsed))
             .transition(reduceMotion ? .opacity : .reveal)
         }
     }
 
-    @ViewBuilder private func row(_ row: TerminalSidebarRow, in section: TerminalSidebarSection, _ actions: TerminalListActions, order: [UUID]) -> some View {
+    /// How a terminal, a tab, a split or a block comes in and goes out: in, it opens over its own height; out, it is gone at once and gives its height back, so
+    /// the ones under it close the gap without passing over it.
+    private static func lineTransition(_ reduceMotion: Bool) -> AnyTransition {
+        reduceMotion ? .opacity : .asymmetric(insertion: .reveal, removal: .collapse.combined(with: .opacity.animation(.easeOut(duration: 0.08))))
+    }
+
+    @ViewBuilder private func blockView(_ block: TerminalListBlock, actions: TerminalListActions, queried: Bool, order: [UUID]) -> some View {
+        VStack(alignment: .leading, spacing: Tokens.Space.none) {
+            if let label = block.label { TerminalSectionLabel(label: label) }
+            if let group = block.group {
+                VStack(alignment: .leading, spacing: Tokens.Space.none) {
+                    groupHeader(group, count: block.count, actions: actions, queried: queried)
+                    TerminalRowsFold(open: block.open, reduceMotion: reduceMotion) {
+                        rows(of: block, actions: actions, order: order)
+                            .padding(.bottom, groupStyle == .box ? Tokens.Space.s4 : Tokens.Space.none)
+                    }
+                }
+                .background(RoundedRectangle(cornerRadius: Tokens.Radius.card).fill(group.projectColor.color.opacity(groupStyle == .box ? 0.16 : 0)))
+                // the gap above a group is outside its box
+                .padding(.top, SidebarMetrics.groupTop)
+            } else {
+                rows(of: block, actions: actions, order: order)
+            }
+        }
+        .padding(.bottom, SidebarMetrics.rowGap)
+    }
+
+    private func rows(of block: TerminalListBlock, actions: TerminalListActions, order: [UUID]) -> some View {
+        VStack(alignment: .leading, spacing: SidebarMetrics.rowGap) {
+            ForEach(block.lines) { line in
+                lineView(line, actions: actions, order: order).transition(Self.lineTransition(reduceMotion))
+            }
+        }
+        .animation(reduceMotion ? nil : .smooth(duration: 0.35), value: block.lines.map(\.id))
+    }
+
+    private func groupHeader(_ group: TerminalGroup, count: Int, actions: TerminalListActions, queried: Bool) -> some View {
+        let target = drag.target
+        return TerminalGroupHeader(
+            group: group, count: count, expanded: queried || group.collapsed == false, canFold: queried == false,
+            editing: renaming == group.id, size: size, style: groupStyle,
+            dropping: target == .group(group.id),
+            toggle: { store.setGroupCollapsed(group.id, group.collapsed == false) },
+            beginRename: { renaming = group.id },
+            rename: { store.renameGroup(group.id, to: $0) },
+            endRename: { renaming = nil },
+            add: { actions.newTerminal(in: group) },
+            perform: { actions.perform($0, on: group) }
+        )
+        .terminalDropLine(target.flatMap { if case .groupEdge(group.id, let after) = $0 { after } else { nil } })
+        .terminalListDrag(.group(group.id), enabled: renaming != group.id, state: $drag)
+        .terminalListDrop(.header(group: group.id), state: $drag, drop: drop)
+        .terminalIconPopover(.group(group.id), picking: $picking, store: store)
+    }
+
+    @ViewBuilder private func lineView(_ line: TerminalListLine, actions: TerminalListActions, order: [UUID]) -> some View {
+        switch line.content {
+        case .row(let row, let grouped):
+            self.row(row, grouped: grouped, actions, order: order)
+        case .tab(let tab, let summary):
+            tabRow(tab, of: summary)
+        case .split(let pane, let tab, let summary, let depth):
+            splitRow(pane, of: summary, in: tab, chosen: selection == .terminal(id: summary.id), depth: CGFloat(depth))
+        }
+    }
+
+    @ViewBuilder private func row(_ row: TerminalSidebarRow, grouped: Bool, _ actions: TerminalListActions, order: [UUID]) -> some View {
         let summary = row.summary
         let open = expanded.contains(summary.id)
         let chosen = selection == .terminal(id: summary.id)
@@ -205,12 +258,14 @@ struct TerminalRows: View {
         let editing = store.renamingTerminal == summary.id && (row.id.place == .pinned) == store.sidebar.isPinned(summary.id)
         let line: Bool? = if case .row(summary.id, let after) = drag.target, row.id.place == .body { after } else { nil }
         TerminalRowFace(
-            summary: summary, size: size, look: store.look(of: summary.id), git: store.git, status: store.status, process: store.process, expanded: open,
+            summary: summary, size: size, look: store.look(of: summary.id), status: store.status, process: store.process, expanded: open,
             toggle: { if open { expanded.remove(summary.id) } else { expanded.insert(summary.id) } },
             pinned: store.sidebar.isPinned(summary.id), editing: editing,
             rename: { store.renameTerminal(summary.id, to: $0) }, endRename: { store.renamingTerminal = nil },
             dragging: drag.dragging != nil,
-            close: { closeTerminal(summary.id) }
+            close: { closeTerminal(summary.id) },
+            menu: terminalMenu(terminal: summary.id, layout: store.sidebar, selection: ids),
+            perform: { actions.perform($0, on: summary, among: ids) }
         )
         // an open terminal marks its active split, so it is the split's row that is selected
         .selectableSidebarRow(selected: picked.contains(summary.id) || (picked.isEmpty && chosen && open == false)) {
@@ -220,61 +275,52 @@ struct TerminalRows: View {
         .terminalDropLine(line)
         .terminalListDrag(.terminals(ids), enabled: editing == false, state: $drag)
         .terminalListDrop(
-            row.id.place == .pinned ? .pinnedRow : .row(terminal: summary.id, grouped: section.group != nil), state: $drag, drop: drop
+            row.id.place == .pinned ? .pinnedRow : .row(terminal: summary.id, grouped: grouped), state: $drag, drop: drop
         )
         .terminalIconPopover(.terminal(summary.id), picking: $picking, store: store)
         .onMiddleClick {
             closeTerminal(summary.id)
         }
         .contextMenu {
-            TerminalMenuContent(sections: terminalMenu(terminal: summary.id, layout: store.sidebar, selection: ids, marksUnread: store.status.canMarkUnread(summary.id))) {
+            TerminalMenuContent(sections: terminalMenu(terminal: summary.id, layout: store.sidebar, selection: ids)) {
                 actions.perform($0, on: summary, among: ids)
             }
         }
-        if open { subRows(of: summary, chosen: chosen, actions) }
     }
 
-    /// A terminal with one tab lists its splits under its row; with several, each tab is a row and opens on its own splits. The open tab and split are the selected row.
-    @ViewBuilder private func subRows(of summary: StandaloneTerminalSummary, chosen: Bool, _ actions: TerminalListActions) -> some View {
-        if summary.tabs.count > 1 {
-            ForEach(summary.tabs) { tab in
-                let tabOpen = expandedTabs.contains(tab.id)
-                TerminalTabFace(
-                    tab: tab, size: size, expanded: tabOpen,
-                    toggle: { if tabOpen { expandedTabs.remove(tab.id) } else { expandedTabs.insert(tab.id) } },
-                    editing: renamingSub == tab.id,
-                    rename: { store.renameTab(tab.id, customTitle: TerminalSidebarLayout.cleaned($0)) }, endRename: { renamingSub = nil },
-                    close: { closeTab(tab.id) }
-                )
-                .selectableSidebarRow(selected: chosen && tab.id == summary.activeTab.id && (tabOpen == false || tab.paneCount == 1)) {
-                    store.selectTab(tab.id, for: .terminal(summary.id))
-                    selection = .terminal(id: summary.id)
-                }
-                .simultaneousGesture(TapGesture(count: 2).onEnded { renamingSub = tab.id })
-                .onMiddleClick { closeTab(tab.id) }
-                .contextMenu {
-                    TerminalMenuContent(sections: terminalTabMenu()) { action in
-                        switch action {
-                        case .renameTerminal: renamingSub = tab.id
-                        case .close: closeTab(tab.id)
-                        default: break
-                        }
-                    }
-                }
-                .padding(.leading, TerminalSplitFace.indent(size))
-                if tabOpen && tab.paneCount > 1 {
-                    ForEach(tab.orderedPanes) { splitRow($0, of: summary, in: tab, chosen: chosen, depth: 2) }
+    /// A tab of a terminal that has several; its splits are the lines under it while it is open. The open tab and split are the selected row.
+    private func tabRow(_ tab: TerminalTab, of summary: StandaloneTerminalSummary) -> some View {
+        let tabOpen = expandedTabs.contains(tab.id)
+        let chosen = selection == .terminal(id: summary.id)
+        return TerminalTabFace(
+            tab: tab, size: size, processes: store.process, expanded: tabOpen,
+            toggle: { if tabOpen { expandedTabs.remove(tab.id) } else { expandedTabs.insert(tab.id) } },
+            editing: renamingSub == tab.id,
+            rename: { store.renameTab(tab.id, customTitle: TerminalSidebarLayout.cleaned($0)) }, endRename: { renamingSub = nil },
+            close: { closeTab(tab.id) }
+        )
+        .selectableSidebarRow(selected: chosen && tab.id == summary.activeTab.id && (tabOpen == false || tab.paneCount == 1)) {
+            store.selectTab(tab.id, for: .terminal(summary.id))
+            selection = .terminal(id: summary.id)
+        }
+        .simultaneousGesture(TapGesture(count: 2).onEnded { renamingSub = tab.id })
+        .onMiddleClick { closeTab(tab.id) }
+        .contextMenu {
+            TerminalMenuContent(sections: terminalTabMenu()) { action in
+                switch action {
+                case .renameTerminal: renamingSub = tab.id
+                case .close: closeTab(tab.id)
+                default: break
                 }
             }
-        } else {
-            ForEach(summary.panes) { splitRow($0, of: summary, in: summary.activeTab, chosen: chosen, depth: 1) }
         }
+        .padding(.leading, TerminalSplitFace.indent(size))
     }
 
     private func splitRow(_ pane: TerminalPane, of summary: StandaloneTerminalSummary, in tab: TerminalTab, chosen: Bool, depth: CGFloat) -> some View {
         TerminalSplitFace(
-            pane: pane, size: size, status: { store.status.status(ofPane: pane.id, in: summary, now: $0) },
-            tooltip: { TerminalTooltipFacts(pane: pane, in: summary, git: store.git, status: store.status, process: store.process, now: $0) },
+            pane: pane, size: size, processes: store.process,
+            tooltip: { TerminalTooltipFacts(pane: pane, status: store.status, process: store.process) },
             dragging: drag.dragging != nil, editing: renamingSub == pane.id,
             rename: { store.renamePane(pane.id, customTitle: TerminalSidebarLayout.cleaned($0)) }, endRename: { renamingSub = nil },
             close: { closePane(pane.id) }

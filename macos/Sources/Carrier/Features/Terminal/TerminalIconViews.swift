@@ -87,8 +87,8 @@ private struct TerminalIconPicker: View {
     private var auto: AnyView {
         switch target {
         case .terminal(let id):
-            let process = store.standaloneTerminals().first { $0.id == id }?.activeTab.activePane?.process ?? .shell
-            return AnyView(Glyph(process.icon, size: 15).foregroundStyle(process.tint))
+            let summary = store.standaloneTerminals().first { $0.id == id }
+            return AnyView(TerminalProcessIcon(process: summary.map { store.process.kind(of: $0) } ?? .shell, size: 15))
         case .group:
             return AnyView(RoundedRectangle(cornerRadius: Tokens.Radius.tiny).fill((store.color(of: target) ?? .blue).color).frame(width: 11, height: 11))
         }

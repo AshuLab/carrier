@@ -12,29 +12,21 @@ private func lines(_ facts: TerminalTooltipFacts, in language: (bundle: Bundle, 
     terminalTooltipLines(facts, now: now, bundle: language.bundle, locale: language.locale)
 }
 
-/// "Running · 12m", made by the status function, which a running pane gives with the fewest inputs.
-private func runningStatus() -> TerminalStatus {
-    terminalPaneStatus(TerminalPaneFacts(runningSince: now.addingTimeInterval(-12 * 60)), unread: false, now: now, time: TimeFormat(style: .relative, locale: english.locale), bundle: english.bundle)!
-}
-
 private let everything = TerminalTooltipFacts(
     folder: "/Users/diego/code/carrier/macos",
-    process: PaneProcess(runningSince: now.addingTimeInterval(-12 * 60), ports: [3000], program: "pnpm", pid: 4821),
-    status: runningStatus(),
-    git: GitState(head: .branch("feat/terminal-sidebar"), changed: true, ahead: 2),
+    process: PaneProcess(runningSince: now.addingTimeInterval(-12 * 60), program: "pnpm", pid: 4821),
     last: TerminalLastCommand(command: "swift build", exitCode: 1, durationNanos: 42_000_000_000, endedAt: now.addingTimeInterval(-180)),
-    ports: [3000, 3001], host: "staging.example.com", splits: ["claude", "zsh", "pnpm dev"])
+    host: "staging.example.com", splits: ["claude", "zsh", "pnpm dev"])
 
 struct TerminalTooltipTests {
     @Test func everyLineIsThereWhenEveryFactIsKnown() {
         let all = lines(everything)
         #expect(all.map(\.kind) == TerminalTooltipLine.Kind.allCases)
-        #expect(all.map(\.label) == ["Folder", "Process", "Status", "Git", "Last command", "Ports", "Host", "Panes"])
+        #expect(all.map(\.label) == ["Folder", "Process", "Last command", "Host", "Panes"])
         #expect(all.map(\.value) == [
-            "/Users/diego/code/carrier/macos", "pnpm · PID 4821 · running 12m", "Running · 12m", "feat/terminal-sidebar", "swift build",
-            ":3000, :3001", "staging.example.com", "claude\nzsh\npnpm dev",
+            "/Users/diego/code/carrier/macos", "pnpm · PID 4821 · running 12m", "swift build", "staging.example.com", "claude\nzsh\npnpm dev",
         ])
-        #expect(all.map(\.detail) == [nil, nil, nil, "Uncommitted changes · 2 commits to push", "exit 1 · 42s", nil, nil, nil])
+        #expect(all.map(\.detail) == [nil, nil, "exit 1 · 42s", nil, nil])
     }
 
     @Test func aLineWhoseFactIsNotKnownIsNotShown() {
@@ -42,17 +34,14 @@ struct TerminalTooltipTests {
         #expect(bare.map(\.kind) == [.folder])
         // each fact on its own brings only its own line
         #expect(lines(TerminalTooltipFacts(folder: "/tmp", process: PaneProcess(program: "node"))).map(\.kind) == [.folder, .process])
-        #expect(lines(TerminalTooltipFacts(folder: "/tmp", git: GitState(head: .branch("main")))).map(\.kind) == [.folder, .git])
-        #expect(lines(TerminalTooltipFacts(folder: "/tmp", ports: [8080])).map(\.kind) == [.folder, .ports])
         #expect(lines(TerminalTooltipFacts(folder: "/tmp", host: "build")).map(\.kind) == [.folder, .host])
-        #expect(lines(TerminalTooltipFacts(folder: "/tmp", status: runningStatus())).map(\.kind) == [.folder, .status])
     }
 
     @Test func noLineHasAnEmptyLabelOrValue() {
         let odd = TerminalTooltipFacts(
-            folder: "  ", process: PaneProcess(ports: [3000]), git: GitState(head: .branch("main")), ports: [], host: " ", splits: ["", "  "])
+            folder: "  ", process: PaneProcess(ports: [3000]), host: " ", splits: ["", "  "])
         let shown = lines(odd)
-        #expect(shown.map(\.kind) == [.git])
+        #expect(shown.isEmpty)
         for line in lines(everything) + shown { #expect(line.label.isEmpty == false && line.value.isEmpty == false && line.detail != "") }
     }
 
@@ -62,14 +51,6 @@ struct TerminalTooltipTests {
         #expect(lines(TerminalTooltipFacts(folder: "/", process: PaneProcess(runningSince: now.addingTimeInterval(-3_700), program: "vim")))[1].value == "vim · running 1h 01m")
         // nothing in the foreground is no process, whatever else the pane holds
         #expect(lines(TerminalTooltipFacts(folder: "/", process: PaneProcess(runningSince: now, pid: 5))).map(\.kind) == [.folder])
-    }
-
-    @Test func gitSaysItsBranchAndOnlyTheChangesItHas() {
-        func git(_ state: GitState) -> TerminalTooltipLine { lines(TerminalTooltipFacts(folder: "/", git: state))[1] }
-        #expect(git(GitState(head: .branch("main"))).detail == nil)
-        #expect(git(GitState(head: .branch("main"), changed: true)).detail == "Uncommitted changes")
-        #expect(git(GitState(head: .branch("main"), ahead: 1)).detail == "1 commit to push")
-        #expect(git(GitState(head: .detached("a1b2c3d"))).value == "Detached at a1b2c3d")
     }
 
     @Test func theLastCommandSaysItsExitCodeAndDurationWhenKnown() {
@@ -89,33 +70,29 @@ struct TerminalTooltipTests {
 
     @Test func theWordsAreSaidInSpanish() {
         let all = lines(everything, in: spanish)
-        #expect(all.map(\.label) == ["Carpeta", "Proceso", "Estado", "Git", "Último comando", "Puertos", "Host", "Paneles"])
+        #expect(all.map(\.label) == ["Carpeta", "Proceso", "Último comando", "Host", "Paneles"])
         #expect(all[1].value == "pnpm · PID 4821 · lleva 12m")
-        #expect(all[3].detail == "Cambios sin confirmar · 2 commits por subir")
-        #expect(all[4].detail == "código 1 · 42s")
-        #expect(lines(TerminalTooltipFacts(folder: "/", git: GitState(head: .branch("m"), ahead: 1)), in: spanish)[1].detail == "1 commit por subir")
+        #expect(all[2].detail == "código 1 · 42s")
     }
 }
 
 extension TerminalTooltipTests {
     /// The fixture is what the running app is looked at with, so between its terminals every line shows, for a terminal and for a split.
-    @MainActor @Test func theFixtureShowsEachKindOfLineInSomeRow() async {
+    @MainActor @Test func theFixtureShowsEachKindOfLineInSomeRow() {
         let root = FileManager.default.temporaryDirectory.appendingPathComponent("carrier-tooltip-\(UUID().uuidString)").path
         defer { try? FileManager.default.removeItem(atPath: root) }
         let fixture = fixtureTerminals(home: root)
         let status = TerminalStatusModel()
-        status.seed(lastCommands: fixture.lastCommands, unread: fixture.unread)
-        let process = fixtureTerminalProcess(fixture.processes, status: status)
-        let git = fixtureTerminalGit(home: root)
+        status.seed(lastCommands: fixture.lastCommands)
+        let process = fixtureTerminalProcess(fixture.processes)
         let terminals = fixture.registry.standaloneTerminals()
         process.refresh(terminals.flatMap { $0.panes.map(\.id) })
-        for terminal in terminals { await git.refresh(terminal.workingDirectory, force: true) }
         var terminalKinds: Set<TerminalTooltipLine.Kind> = []
         var splitKinds: Set<TerminalTooltipLine.Kind> = []
         for terminal in terminals {
-            terminalKinds.formUnion(terminalTooltipLines(TerminalTooltipFacts(summary: terminal, git: git, status: status, process: process, now: Date()), now: Date()).map(\.kind))
+            terminalKinds.formUnion(terminalTooltipLines(TerminalTooltipFacts(summary: terminal, status: status, process: process), now: Date()).map(\.kind))
             for pane in terminal.panes {
-                splitKinds.formUnion(terminalTooltipLines(TerminalTooltipFacts(pane: pane, in: terminal, git: git, status: status, process: process, now: Date()), now: Date()).map(\.kind))
+                splitKinds.formUnion(terminalTooltipLines(TerminalTooltipFacts(pane: pane, status: status, process: process), now: Date()).map(\.kind))
             }
         }
         #expect(terminalKinds == Set(TerminalTooltipLine.Kind.allCases))

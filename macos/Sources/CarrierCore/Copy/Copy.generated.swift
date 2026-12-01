@@ -6799,6 +6799,22 @@ public enum Copy {
         String(localized: "terminalRowLabel \(title) \(subtitle)", bundle: bundle ?? carrierResources, locale: locale)
     }
 
+    public static func terminalGitDetached(commit: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "terminalGitDetached \(commit)", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func terminalGitLabel(head: String, changes: Int, ahead: Int, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "terminalGitLabel \(head) \(changes) \(ahead)", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func terminalGitChanges(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "terminalGitChanges", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func terminalGitAhead(count: Int, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "terminalGitAhead \(count)", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
     public static func terminalAddTab(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "terminalAddTab", bundle: bundle ?? carrierResources, locale: locale)
     }

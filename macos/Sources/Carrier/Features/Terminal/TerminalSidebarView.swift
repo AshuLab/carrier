@@ -156,7 +156,7 @@ struct TerminalRows: View {
         let open = expanded.contains(summary.id)
         let chosen = selection == .terminal(id: summary.id)
         TerminalRowFace(
-            summary: summary, size: size, expanded: open,
+            summary: summary, size: size, git: store.git, expanded: open,
             toggle: { if open { expanded.remove(summary.id) } else { expanded.insert(summary.id) } },
             close: { closeTerminal(summary.id) }
         )

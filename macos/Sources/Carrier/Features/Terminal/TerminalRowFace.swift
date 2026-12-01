@@ -8,6 +8,8 @@ import SwiftUI
 struct TerminalRowFace: View {
     let summary: StandaloneTerminalSummary
     let size: TerminalListSize
+    /// The git branch and changes of the terminal's folder, read while the row is on screen.
+    let git: TerminalGitModel
     let expanded: Bool
     let toggle: () -> Void
     /// The row the keyboard is on, which shows its close button as the pointer does.
@@ -23,6 +25,9 @@ struct TerminalRowFace: View {
 
     private var panes: [TerminalPane] { summary.panes }
     private var split: Bool { panes.count > 1 }
+    private var gitState: GitState? { git.state(for: summary.workingDirectory) }
+    /// What reads the folder again: a new folder, and the row being chosen (the first read is when the row is shown).
+    private struct GitWatch: Hashable { var folder: String, chosen: Bool }
 
     var body: some View {
         HStack(spacing: size == .large ? SidebarMetrics.inset : Tokens.Space.s8) {
@@ -35,12 +40,15 @@ struct TerminalRowFace: View {
                         .lineLimit(1)
                         .truncationMode(.tail)
                         .frame(height: Self.titleLine, alignment: .leading)
-                    Text(showsCounts ? summary.subtitle() : abbreviatedTerminalPath(summary.workingDirectory))
-                        .sidebarFont(.detail)
-                        .foregroundStyle(.secondary)
-                        .lineLimit(1)
-                        .truncationMode(.middle)
-                        .frame(height: Self.detailLine, alignment: .leading)
+                    HStack(spacing: Tokens.Space.s6) {
+                        Text(showsCounts ? summary.subtitle() : abbreviatedTerminalPath(summary.workingDirectory))
+                            .sidebarFont(.detail)
+                            .foregroundStyle(.secondary)
+                            .lineLimit(1)
+                            .truncationMode(.middle)
+                        if let gitState { TerminalGitLine(state: gitState).layoutPriority(1) }
+                    }
+                    .frame(height: Self.detailLine, alignment: .leading)
                 }
             case .small:
                 Text(summary.title())
@@ -48,11 +56,16 @@ struct TerminalRowFace: View {
                     .lineLimit(1)
                     .truncationMode(.tail)
                     .layoutPriority(1)
-                Text(abbreviatedTerminalPath(summary.workingDirectory))
-                    .sidebarFont(.detail)
-                    .foregroundStyle(.tertiary)
-                    .lineLimit(1)
-                    .truncationMode(.middle)
+                // no status that matters yet, so the line is the branch when there is one and the folder when there is not
+                if let gitState {
+                    TerminalGitLine(state: gitState)
+                } else {
+                    Text(abbreviatedTerminalPath(summary.workingDirectory))
+                        .sidebarFont(.detail)
+                        .foregroundStyle(.tertiary)
+                        .lineLimit(1)
+                        .truncationMode(.middle)
+                }
             }
             Spacer(minLength: Tokens.Space.s4)
             trailing
@@ -61,9 +74,10 @@ struct TerminalRowFace: View {
         .padding(.horizontal, density.rowPadding)
         .padding(.vertical, size == .large ? density.rowPadding : density.rowPadding / 2)
         .onHover { hovered = $0 }
+        .task(id: GitWatch(folder: summary.workingDirectory, chosen: rowState == .selected)) { await git.watch(summary.workingDirectory) }
         .help(Copy.terminalRowHelp(title: summary.title(), folder: summary.workingDirectory))
         .accessibilityElement(children: .combine)
-        .accessibilityLabel(Copy.terminalRowLabel(title: summary.title(), subtitle: summary.subtitle()))
+        .accessibilityLabel(Copy.terminalRowLabel(title: summary.title(), subtitle: [summary.subtitle(), gitState?.label()].compactMap { $0 }.joined(separator: " · ")))
         .accessibilityAction(named: Copy.terminalClose(), close)
     }
 
@@ -123,6 +137,28 @@ struct TerminalRowFace: View {
         .buttonStyle(.plain)
         .help(expanded ? Copy.terminalHidePanes() : Copy.terminalShowPanes())
         .accessibilityLabel(expanded ? Copy.terminalHidePanes() : Copy.terminalShowPanes())
+    }
+}
+
+/// The branch of a terminal's folder with an orange dot when the tree has changes and `↑n` in green for the commits not yet pushed; a long branch name is cut at the end.
+struct TerminalGitLine: View {
+    let state: GitState
+
+    var body: some View {
+        HStack(spacing: Tokens.Space.s3) {
+            Glyph(.gitBranch, size: 10).foregroundStyle(.tertiary)
+            Text(state.branchName()).lineLimit(1).truncationMode(.tail).foregroundStyle(.tertiary)
+            if state.changed {
+                Circle().fill(Color(Tokens.Status.attention)).frame(width: 5, height: 5).help(Copy.terminalGitChanges())
+            }
+            if state.ahead > 0 {
+                Text("↑\(state.ahead)").foregroundStyle(Color(Tokens.Status.done)).fixedSize().help(Copy.terminalGitAhead(count: state.ahead))
+            }
+        }
+        .sidebarFont(.detail)
+        .frame(maxWidth: 130, alignment: .leading)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(state.label())
     }
 }
 

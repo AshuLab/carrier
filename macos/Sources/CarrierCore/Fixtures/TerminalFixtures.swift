@@ -43,3 +43,33 @@ public func fixtureTerminals(home: String) -> (registry: TerminalRegistry, layou
     terminal(nil, [("zsh", "downloads")])
     return (registry, layout)
 }
+
+/// The git state of `--fixture`'s terminals: four folders of `<home>/terminals/` are repositories (a `HEAD` file, no `.git` to run anything in) and a runner answers
+/// their `git status` from text, so the rows show a branch with changes and commits to push, one with changes, a clean one and a long branch name that is cut.
+@MainActor public func fixtureTerminalGit(home: String) -> TerminalGitModel {
+    let repositories: [String: (branch: String, status: String)] = [
+        "carrier": ("feat/terminal-sidebar", "# branch.ab +2 -0\n1 .M N... 100644 100644 100644 a b macos/App.swift\n"),
+        "web": ("main", "1 .M N... 100644 100644 100644 a b package.json\n"),
+        "api": ("fix/session-token-refresh", ""),
+        "docs": ("feat/a-branch-name-so-long-that-the-row-has-to-cut-it-before-the-end", "# branch.ab +1 -0\n"),
+    ]
+    for (name, repository) in repositories {
+        let git = home + "/terminals/" + name + "/.git"
+        try? FileManager.default.createDirectory(atPath: git, withIntermediateDirectories: true)
+        try? Data("ref: refs/heads/\(repository.branch)\n".utf8).write(to: URL(fileURLWithPath: git + "/HEAD"))
+    }
+    return TerminalGitModel(sampler: GitSampler(runner: FixtureGitRunner(statuses: repositories.mapValues(\.status)), git: "git"))
+}
+
+/// Answers `git -C <repository> status` with the text kept for that repository's folder name; it starts nothing.
+private struct FixtureGitRunner: ProcessRunner {
+    let statuses: [String: String]
+
+    func run(_ command: ProcessCommand) async throws -> ProcessResult {
+        let name = command.arguments.dropFirst(2).first.map { URL(fileURLWithPath: $0).lastPathComponent }
+        return ProcessResult(output: name.flatMap { statuses[$0] } ?? "", status: 0)
+    }
+
+    func spawnDetached(_ command: ProcessCommand, log: String) throws -> any SpawnedProcess { throw CocoaError(.featureUnsupported) }
+    func detectShell() async -> Detection? { nil }
+}

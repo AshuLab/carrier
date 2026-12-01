@@ -102,6 +102,7 @@ struct TerminalsHomeView: View {
         TerminalHomeRow(
             summary: summary,
             size: size,
+            git: store.git,
             expanded: open,
             toggle: { if open { expanded.remove(summary.id) } else { expanded.insert(summary.id) } },
             highlighted: highlighted == summary.id && listFocused,
@@ -161,6 +162,7 @@ struct TerminalsHomeView: View {
 private struct TerminalHomeRow: View {
     let summary: StandaloneTerminalSummary
     let size: TerminalListSize
+    let git: TerminalGitModel
     let expanded: Bool
     let toggle: () -> Void
     let highlighted: Bool
@@ -172,7 +174,7 @@ private struct TerminalHomeRow: View {
 
     var body: some View {
         let active = hovered || highlighted
-        TerminalRowFace(summary: summary, size: size, expanded: expanded, toggle: toggle, highlighted: highlighted,
+        TerminalRowFace(summary: summary, size: size, git: git, expanded: expanded, toggle: toggle, highlighted: highlighted,
                          showsCounts: true, closeName: Copy.terminalCloseNamed(title: summary.title()), close: close)
             .background(RoundedRectangle(cornerRadius: Tokens.Radius.card).fill(active ? Color.primary.opacity(0.07) : .clear))
             .contentShape(Rectangle())

@@ -1,7 +1,8 @@
 import Foundation
 
-// The Add a reviewer draft of the Roles page (docs/specs/roles-and-identities-in-settings.md, "A role's screen"), kept as `LeadReviewerDraft` is: nothing is sent until the reviewer has
-// a name, a type, an identity, an account and a model, and then the whole entry goes in one request (`EngineConfigChange.addExtraReviewer`), so the file never holds half a reviewer.
+// The Add draft of the Roles page (docs/specs/roles-and-identities-in-settings.md, "A role's screen"), kept as `LeadReviewerDraft` is: nothing is sent until the person presses Add, which
+// needs a name, a type, an identity, an account and a model, and then the whole entry goes in one request (`EngineConfigChange.addExtraReviewer`), so the file never holds half a reviewer.
+// The Persona, Skills and failover steps the person filled in meanwhile are kept here and go in the requests that follow, once the engine has given the entry its key (`followUps`).
 // The engine does it and refuses a name another reviewer has (src/config/role-edit.ts, `addExtraReviewer`).
 
 /// What the person has chosen for the extra reviewer they are adding, while it is not in the file yet.
@@ -14,8 +15,40 @@ public struct NewExtraReviewer: Equatable, Sendable {
     public var provider: String?
     public var model = ""
     public var effort: String?
+    /// The Persona group, as typed: nothing until the person writes one of the two.
+    public var persona: RolePersona?
+    /// The skill typed for a stage, as `RoleSlot.skill` sends it; a stage with none takes what the file resolves to.
+    public var skills: [SkillStage: String] = [:]
+    /// The steps of When it runs out of tokens, its own list: none while it takes the Reviewer's.
+    public var first: FailoverStep?
+    public var second: FailoverStep?
 
     public init() {}
+
+    /// Keeps what a field of Persona, Skills or When it runs out of tokens would send for this reviewer, which has no key yet: the requests of `RoleSlot.draft`. False for any other change.
+    public mutating func record(_ change: EngineConfigChange) -> Bool {
+        switch change {
+        case .extraReviewerPersona(key: "", let name, let prompt):
+            persona = name == nil && prompt == nil ? nil : RolePersona(name: name, prompt: prompt)
+        case .extraReviewerSkills(key: "", let stages):
+            for (stage, typed) in stages { skills[stage] = typed }
+        case .extraReviewerFailover(key: "", let first, let second):
+            (self.first, self.second) = (first, second)
+        default:
+            return false
+        }
+        return true
+    }
+
+    /// What goes after `addExtraReviewer`, for the entry the engine has written under `slot`: the persona, the skills and the steps the person filled in, one request each.
+    public func followUps(for slot: RoleSlot) -> [EngineConfigChange] {
+        guard case .extra(let key) = slot else { return [] }
+        var changes: [EngineConfigChange] = []
+        if let persona { changes.append(slot.persona(name: persona.name, prompt: persona.prompt)) }
+        if skills.isEmpty == false { changes.append(.extraReviewerSkills(key: key, skills)) }
+        if first != nil { changes.append(slot.failover(first: first, second: second)) }
+        return changes
+    }
 
     public mutating func apply(_ change: RoleChange) {
         switch change {
@@ -78,7 +111,7 @@ public struct NewExtraReviewer: Equatable, Sendable {
         return Copy.rolesDraftHint(list: list, bundle: bundle, locale: locale)
     }
 
-    /// The reviewer as the page shows it while it is being filled in: its choices, the Reviewer's failover steps (it has none of its own) and no key, since the engine gives it one when it is written.
+    /// The reviewer as the page shows it while it is being filled in: its choices, its own steps or the Reviewer's while it has none, and no key, since the engine gives it one when it is written.
     public func row(in page: RolesPage, bundle: Bundle? = nil, locale: Locale = .current) -> RoleRow {
         var identity = RoleIdentity.unset
         var profile: String?
@@ -87,11 +120,19 @@ public struct NewExtraReviewer: Equatable, Sendable {
         case .gh?: (identity, profile) = (.gh, "gh")
         default: break
         }
-        return RoleRow(
+        let solve = AgentRole.reviewer.solveSkills
+        let stages = RoleSlot.draft.skillStages.enumerated().map { index, stage in
+            // a typed `none` is a publish skill that is `null`, as the file spells it
+            skills[stage].map { StageSkill(name: $0 == "none" ? nil : $0, origin: .role) } ?? StageSkill(name: solve[index], origin: .solve)
+        }
+        let own = [first, second].compactMap { $0 }
+        var row = RoleRow(
             slot: .draft, name: name.isEmpty ? nil : name, type: type, what: RoleSlot.draft.purpose(bundle: bundle, locale: locale),
-            fields: RoleFields(profile: profile, provider: provider, model: model.isEmpty ? nil : model, effort: effort), identity: identity,
-            providerMissing: false, steps: page.rows.first { $0.slot == .reviewer }?.steps ?? [], ownSteps: false, off: false, drafting: true
+            fields: RoleFields(profile: profile, provider: provider, model: model.isEmpty ? nil : model, effort: effort, persona: persona), identity: identity,
+            providerMissing: false, steps: own.isEmpty ? page.rows.first { $0.slot == .reviewer }?.steps ?? [] : own, ownSteps: own.isEmpty == false, off: false, drafting: true
         )
+        row.skills = stages
+        return row
     }
 }
 

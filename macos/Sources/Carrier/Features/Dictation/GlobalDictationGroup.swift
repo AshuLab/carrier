@@ -3,10 +3,12 @@ import CarrierCore
 import CarrierUI
 import SwiftUI
 
-/// The Global dictation group of the page: Dictate in any app (the switch of the shortcut that opens the widget in any app), Accessibility, the Shortcut
+/// The Global dictation group of the page: Dictate in any app (the switch of the shortcut that opens the widget in any app), a notice while Accessibility is off, the Shortcut
 /// and how it starts. With Dictation off the group is drawn at 40%. The widget's own settings are the next group (`WidgetGroup`).
 struct GlobalDictationGroup: View {
     var dictation = DictationController.shared
+    /// Opens the Permissions page, where Accessibility is allowed.
+    var openPermissions: () -> Void = {}
     // the preference is read and written by the switch; this makes the group redraw when Reset changes it
     @AppStorage(Preference.dictationGlobal) private var global
     @AppStorage(Preference.dictationAccessibilityExplained) private var explained
@@ -27,7 +29,12 @@ struct GlobalDictationGroup: View {
             }
             .live(.globalSwitch, enabled: dictation.enabled)
             Group {
-                accessibilityRow
+                // the permission itself is on the Permissions page; here only what its being off costs
+                if accessibility.trusted == false {
+                    SettingsTabRow(title: Copy.dictationItemAccessibility(), detail: "", problem: Copy.dictationNoteNoAccessibility()) {
+                        Button(action: openPermissions) { Label(Copy.permissionsOpen(), icon: .arrowRight) }.buttonStyle(SecondaryCapsuleButtonStyle()).controlSize(.small)
+                    }
+                }
                 ShortcutRecorderRow(
                     id: "shortcut", shortcutText: shortcutText, title: Copy.dictationShortcutTitle(), detail: Copy.dictationShortcutDetail(),
                     name: Copy.dictationShortcutName(),
@@ -52,23 +59,6 @@ struct GlobalDictationGroup: View {
             Button(Copy.dictationExplainNotNow(), role: .cancel) {}
         } message: {
             Text(Copy.dictationExplainMessage())
-        }
-    }
-
-    private var accessibilityRow: some View {
-        SettingsTabRow(
-            id: "accessibility", title: Copy.dictationItemAccessibility(),
-            detail: accessibility.trusted ? Copy.dictationAccessibilityDetailOn() : Copy.dictationAccessibilityDetailOff()
-        ) {
-            HStack(spacing: Tokens.Space.s8) {
-                StatusChip(text: accessibility.trusted ? Copy.dictationStateAllowed() : Copy.dictationStateNotAllowed(), tint: accessibility.trusted ? .green : .orange)
-                Button { FocusedField.openSettings() } label: { Label(Copy.dictationOpenSystemSettings(), icon: .settings) }
-                    .buttonStyle(SecondaryCapsuleButtonStyle()).controlSize(.small)
-                if accessibility.trusted == false {
-                    Button { FocusedField.resetPermission() } label: { Label(Copy.dictationReset(), icon: .refresh) }
-                        .buttonStyle(SecondaryCapsuleButtonStyle()).controlSize(.small).help(Copy.dictationResetHelp())
-                }
-            }
         }
     }
 

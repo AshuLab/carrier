@@ -195,7 +195,8 @@ private struct StatisticsChart: View {
                 .accessibilityLabel(day.day.formatted(.dateTime.weekday(.wide).month().day()))
                 .accessibilityValue(metric == .words ? Copy.dictationWordsCount(count: value(day)) : Copy.dictationCount(count: value(day)))
         }
-        .chartXAxis { AxisMarks(values: .automatic(desiredCount: 6)) { _ in AxisValueLabel(format: .dateTime.month(.abbreviated).day()) } }
+        // centered: a bar fills its whole day, so the label goes under the middle of it, not under the day's start
+        .chartXAxis { AxisMarks(values: .automatic(desiredCount: 6)) { _ in AxisValueLabel(format: .dateTime.month(.abbreviated).day(), centered: true) } }
         .frame(height: 150)
         .accessibilityLabel(Copy.dictationPerDay(metric: metric.title()))
     }

@@ -44,7 +44,7 @@ struct DictationTabView: View {
                 StorageGroup(dictation: dictation).live(.storage, enabled: enabled)
             case .global?:
                 offNotice
-                GlobalDictationGroup(dictation: dictation)
+                GlobalDictationGroup(dictation: dictation, openPermissions: { go(SettingsPlace(.permissions)) })
                 WidgetGroup(dictation: dictation)
             case .cleanup?:
                 offNotice

@@ -168,9 +168,9 @@ public struct RoleRow: Equatable, Identifiable {
     /// the skill each stage of the role runs, from the file, in the order of `slot.stages()`; empty for a row that did not read it (`resolvedStages`)
     public var skills: [StageSkill] = []
     public var id: String { slot.name }
-    /// The role's name, or the name the person gave an extra reviewer (its key while the entry has none, "New reviewer" for the one being added).
+    /// The role's name, or the name the person gave an extra reviewer (its key while the entry has none, "New parallel reviewer" for the one being added).
     public func title(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        name ?? slot.agentRole?.title(bundle: bundle, locale: locale) ?? (slot == .draft ? Copy.rolesNewReviewer(bundle: bundle, locale: locale) : slot.name)
+        name ?? slot.agentRole?.title(bundle: bundle, locale: locale) ?? (slot == .draft ? Copy.rolesNewParallelReviewer(bundle: bundle, locale: locale) : slot.name)
     }
     /// the Lead reviewer has the switch row on top
     public var hasSwitch: Bool { slot == .lead }

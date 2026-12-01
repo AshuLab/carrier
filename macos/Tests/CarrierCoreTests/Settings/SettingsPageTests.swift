@@ -26,9 +26,9 @@ import Testing
     #expect(SettingsPage.roles.detail(bundle: english.bundle, locale: english.locale) == "Who works on an epic and where it goes when its tokens run out")
 }
 
-@Test func theSystemGroupHoldsEngineHealthAndAboutAtTheFoot() {
+@Test func theSystemGroupHoldsEngineHealthPermissionsAndAboutAtTheFoot() {
     #expect(SettingsPage.Group.system.heading(bundle: english.bundle, locale: english.locale) == "System")
-    #expect(SettingsPage.pages(in: .system) == [.engine, .health, .about])
+    #expect(SettingsPage.pages(in: .system) == [.engine, .health, .permissions, .about])
     #expect(SettingsPage.engine.detail(bundle: english.bundle, locale: english.locale) == "How the app runs Carrier")
     #expect(SettingsPage.allCases.last == .about)
 }
@@ -37,7 +37,7 @@ import Testing
     #expect(SettingsPage.Group.allCases == [.app, .workspace, .carrier, .system])
     #expect(SettingsPage.Group.allCases.map { $0.heading(bundle: english.bundle, locale: english.locale) } == [nil, "Workspace", "Carrier", "System"])
     #expect(SettingsPage.allCases == SettingsPage.Group.allCases.flatMap { SettingsPage.pages(in: $0) })
-    #expect(SettingsPage.allCases.count == 19)
+    #expect(SettingsPage.allCases.count == 20)
     #expect(SettingsPage.allCases.allSatisfy { !$0.detail(bundle: english.bundle, locale: english.locale).isEmpty })
     // Projects sits between Sessions and Sidebar, with an icon the set already has
     let workspace = SettingsPage.pages(in: .workspace)
@@ -46,7 +46,7 @@ import Testing
 }
 
 @Test func thePagesOfSettingsThatAreSettingsFormsAreTheOnesMadeOfSimpleRows() {
-    #expect(SettingsPage.allCases.filter(\.usesForm) == [.general, .providers, .appearance, .notifications, .keybindings, .dictation, .keepAwake, .chat, .sessions, .sidebar, .terminal, .roles, .identities, .watching, .behavior, .engine, .about])
+    #expect(SettingsPage.allCases.filter(\.usesForm) == [.general, .providers, .appearance, .notifications, .keybindings, .dictation, .keepAwake, .chat, .sessions, .sidebar, .terminal, .roles, .identities, .watching, .behavior, .engine, .permissions, .about])
 }
 
 @Test func theLongPagesAreAColumnAndTheListsAndTablesTakeTheWidth() {

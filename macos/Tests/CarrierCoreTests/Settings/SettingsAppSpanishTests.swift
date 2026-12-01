@@ -13,7 +13,7 @@ private let l = spanish.locale
     #expect(SettingsPage.Group.allCases.map { $0.heading(bundle: b, locale: l) } == [nil, "Espacio de trabajo", "Carrier", "Sistema"])
     #expect(SettingsPage.allCases.map { $0.title(bundle: b, locale: l) } == [
         "General", "Proveedores", "Apariencia", "Notificaciones", "Atajos de teclado", "Dictado", "Mantener despierto", "Chat", "Sesiones", "Proyectos", "Barra lateral",
-        "Terminal", "Roles", "Identidades", "Vigilancia", "Comportamiento", "Motor", "Estado", "Acerca de",
+        "Terminal", "Roles", "Identidades", "Vigilancia", "Comportamiento", "Motor", "Estado", "Permisos", "Acerca de",
     ])
     #expect(SettingsPage.general.detail(bundle: b, locale: l) == "La barra de menús y cómo se leen las horas")
     #expect(SettingsPage.keybindings.detail(bundle: b, locale: l) == "Las teclas que ejecutan las acciones de la app")
@@ -48,7 +48,7 @@ private let l = spanish.locale
 
 @Test func theAppearancePageQuotesTheCurrentNumbersInSpanish() {
     let page = appearancePage(textSize: 110, iconWeight: 1.25, codeSize: 13, bundle: b, locale: l)
-    #expect([page.theme, page.look, page.color, page.code] == ["Tema", "Aspecto", "Color", "Código y salida"])
+    #expect([page.theme, page.interface, page.icons, page.accessibility, page.code] == ["Tema", "Interfaz", "Iconos", "Accesibilidad", "Código y salida"])
     #expect(page.textSize.detail == "El tamaño del texto de la interfaz, 110%; los mensajes tienen el suyo en Chat")
     #expect(page.textSizeValue == "110 por ciento")
     // the weight is written as the language writes numbers: a comma for Argentina
@@ -73,14 +73,14 @@ private let l = spanish.locale
 
 @Test func theNotificationsPageIsInSpanish() {
     let page = notificationsPage(bundle: b, locale: l)
-    #expect([page.groupCarrier, page.groupChat, page.groupDelivery, page.groupPermission] == ["Carrier", "Chat", "Entrega", "Permiso"])
+    #expect([page.groupCarrier, page.groupChat, page.groupDelivery] == ["Carrier", "Chat", "Entrega"])
     #expect(page.needsAttention == PageRowText(title: "Requiere atención", detail: "Un epic se detuvo y espera a una persona"))
     // the chat's switch has its own line and its own spoken label under the same title
     #expect(page.chatNeedsAttention == PageRowText(title: "Requiere atención", detail: "Una sesión espera una aprobación") && page.chatNeedsAttentionLabel == "El chat requiere atención")
     #expect(page.chatDone.title == "Terminado" && page.chatDoneLabel == "Chat terminado")
     #expect(page.remind.detail == "Mientras un epic o una sesión sigue necesitando atención. Listo para probar y Terminado nunca recuerdan")
     #expect(page.quiet.title == "Horas de silencio" && page.from.title == "Desde" && page.until.title == "Hasta")
-    #expect([page.permission, page.checking, page.openSystemSettings, page.allow, page.sendTest] == ["Permiso del sistema", "Comprobando…", "Abrir Ajustes del Sistema", "Permitir", "Enviar una prueba"])
+    #expect([page.checking, page.openSystemSettings, page.allow, page.sendTest] == ["Comprobando…", "Abrir Ajustes del Sistema", "Permitir", "Enviar una prueba"])
 }
 
 @Test func theNotificationsPageSaysTheSameEnglishAsBefore() {
@@ -94,12 +94,11 @@ private let l = spanish.locale
 
 @Test func thePermissionAndTheReminderAreSaidInSpanish() {
     let banners = NotificationDelivery(style: .banners, soundOn: true)
-    #expect(NotificationPermission.allowed(banners).text(bundle: b, locale: l) == "Permitido · banners · sonido activado")
-    #expect(NotificationPermission.allowed(.init(style: .alerts, soundOn: false)).text(bundle: b, locale: l) == "Permitido · alertas · sonido desactivado")
-    #expect(NotificationPermission.allowed(.init(style: .none, soundOn: true)).text(bundle: b, locale: l) == "Permitido · notificaciones en Ninguna")
-    #expect(NotificationPermission.denied.text(bundle: b, locale: l) == "Denegado en Ajustes del Sistema")
-    #expect(NotificationPermission.notAsked.text(bundle: b, locale: l) == "Aún no se pidió · la primera notificación lo pide")
-    #expect(NotificationPermission.noBundle.text(bundle: b, locale: l) == "Solo disponible desde Carrier.app")
+    #expect(NotificationPermission.allowed(banners).deliveryText(bundle: b, locale: l) == "Banners · sonido activado")
+    #expect(NotificationPermission.allowed(.init(style: .alerts, soundOn: false)).deliveryText(bundle: b, locale: l) == "Alertas · sonido desactivado")
+    #expect(NotificationPermission.allowed(.init(style: .none, soundOn: true)).deliveryText(bundle: b, locale: l) == "Las notificaciones están en Ninguna en Ajustes del Sistema, así que no se muestra nada")
+    #expect(NotificationPermission.notAsked.answer.text(bundle: b, locale: l) == "Aún no se pide")
+    #expect(NotificationPermission.noBundle.answer.text(bundle: b, locale: l) == "Solo disponible desde Carrier.app")
     #expect(NotificationPermission.denied.testAdvice(bundle: b, locale: l) == "Las notificaciones de Carrier están desactivadas en Ajustes del Sistema.")
     #expect(NotificationPermission.allowed(.init(style: .none, soundOn: false)).testAdvice(bundle: b, locale: l) == "Las notificaciones de Carrier están en Ninguna en Ajustes del Sistema.")
     #expect(NotificationPermission.allowed(banners).testAdvice(bundle: b, locale: l) == nil)
@@ -177,7 +176,7 @@ private let l = spanish.locale
     #expect(Copy.settingsResetMenu(bundle: e.bundle, locale: e.locale) == "Reset this page…" && Copy.settingsPageActions(bundle: e.bundle, locale: e.locale) == "Page actions")
     #expect(SettingsPage.allCases.map { $0.title(bundle: e.bundle, locale: e.locale) } == [
         "General", "Providers", "Appearance", "Notifications", "Keybindings", "Dictation", "Keep awake", "Chat", "Sessions", "Projects", "Sidebar", "Terminal", "Roles", "Identities", "Watching",
-        "Behavior", "Engine", "Health", "About",
+        "Behavior", "Engine", "Health", "Permissions", "About",
     ])
 }
 

@@ -10,6 +10,7 @@ struct SettingsSidebar: View {
     let navigator: SettingsNavigator
     @Binding var query: String
     @ObservedObject private var setup = SetupController.shared
+    @ObservedObject private var permissions = PermissionsStatus.shared
 
     var body: some View {
         if query.trimmingCharacters(in: .whitespaces).isEmpty { pages } else { results }
@@ -28,6 +29,9 @@ struct SettingsSidebar: View {
         .listStyle(.sidebar)
         // the theme's color, as the main window's sidebar has it, and not the system's material
         .scrollContentBackground(.hidden).themedSidebarBackground()
+        // the badge of Permissions is what macOS says now, which is read when the window opens and each time Carrier comes back to the front
+        .task { permissions.refresh() }
+        .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in permissions.refresh() }
     }
 
     /// The providers, accounts and servers of this Mac, which the static index cannot know: the Providers page's own answer, when it has one.
@@ -89,8 +93,8 @@ struct SettingsSidebar: View {
     private func rows(_ group: SettingsPage.Group) -> some View {
         ForEach(SettingsPage.pages(in: group), id: \.self) { page in
             Label { Text(page.title()) } icon: { SettingsTile(page: page) }.tag(page).help(page.detail())
-                // what Carrier is missing is fixed on these two pages: the sidebar says so, and the banner is on them alone
-                .badge(page == .engine || page == .health ? missing : 0)
+                // what Carrier is missing is fixed on these two pages: the sidebar says so, and the banner is on them alone; Permissions counts what macOS has not allowed
+                .badge(page == .engine || page == .health ? missing : page == .permissions ? permissions.attention.count : 0)
         }
     }
 
@@ -129,6 +133,7 @@ extension SettingsPage {
         case .identities: .indigo
         case .watching, .health: .green
         case .behavior: .brown
+        case .permissions: .orange
         }
     }
 }

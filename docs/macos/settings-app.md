@@ -72,13 +72,16 @@ VoiceOver reads the gallery as a group called Themes and the chosen cell as sele
 The page's own file holds only the list of themes; the piece takes the cells, the chosen one's id and an action, so the terminal can use it too.
 The gallery of pieces (the Pieces session of `--fixture`) draws it with the real themes, with forty, at the end of its scroll and with the terminal's leading cell.
 
+The color goes with the theme: under the gallery, in the same group, are Color scheme, Accent color, Tint the windows and Translucent windows, so what sets how the app is colored is in one place.
+The rest follows in three groups: Interface (Text size, Density), Icons (Icon set, Icon weight and the sample of icons) and Accessibility (Tell states apart by shape and the sample of states), and then Code and output.
+
 ## Notifications
 
 The Notifications tab (`CarrierCore/Settings/NotificationsTab.swift`, the logic in `CarrierCore/Settings/Notifications.swift`) has four groups (Carrier, Chat, Delivery and Permission).
 What to tell me: Needs you and Ready for test (user defaults `notify.needsYou` and `notify.readyForTest`, on by default) and A problem (`notify.problem`, off by default), which says once when the snapshot's `problem` text appears or changes, once when GitHub starts refusing a watched repo (until it recovers) and once when Carrier stops without the app having asked: Stop in the menu and the chat host's own start (`ChatHostStarter`) call `NotificationWatcher.expectStop()`, which lapses after 30 seconds.
 Delivery: Only when Carrier is not in front (`notify.onlyWhenAway`, on by default), which holds the banner back while the app is active (`shouldPresent`; the test notification always shows).
 Play a sound (`notify.sound`, on by default) sets whether a banner plays the notification sound; the style of the banner belongs to macOS, per app, in System Settings › Notifications › Carrier.
-Permission shows what macOS says (`UNNotificationSettings`: allowed with banners, alerts or None and the sound on or off, denied, not asked, or only from `Carrier.app`), Open System Settings (always, to change those), Allow (when it has not been asked) and Send a test, which says why instead when macOS would swallow it.
+What macOS says about the notifications (`UNNotificationSettings`: allowed with banners, alerts or None and the sound on or off, denied, not asked, or only from `Carrier.app`) is on the [Permissions page](settings.md#permissions-page), with Open System Settings and Allow; here, while they are denied, an orange row says what it costs and opens it. Send a test is the last row of Delivery and says why instead when macOS would swallow it.
 A click on a notification opens the window, on the epic when it is about one (the repo and issue travel in the notification's `userInfo`; the delegate is attached at launch so a click on an older notification works too).
 
 ## Terminal

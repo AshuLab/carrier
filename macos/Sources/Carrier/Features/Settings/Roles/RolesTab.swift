@@ -8,7 +8,7 @@ import SwiftUI
 /// Who, Persona, Skills and When it runs out of tokens groups. It reads `engine.json`, `providers.json` and the Agent Forge registry (`rolesPage`, tested
 /// in `RolesPageTests`); a role's screen sends one field of one role as it changes (`editRole` and the other requests of `EngineConfigChange`: the engine writes `engine.json`,
 /// and `carrier config` does when none answers, `src/config/role-edit.ts`). The page has no automated test; what its screens send is `RoleEdits.swift` (`RoleEditsTests`).
-/// An extra reviewer's screen is the same as the Reviewer's with its name and type, and Remove: editable when the engine announces `extraReviewers` (`canEditExtras`), else shown only (`ExtraReviewerScreen`).
+/// An extra reviewer's screen is the same as the Reviewer's with its name and type, and Remove (the draft of one being added has every group but Remove, and Add in the toolbar): editable when the engine announces `extraReviewers` (`canEditExtras`), else shown only (`ExtraReviewerScreen`).
 struct RolesTabView: View {
     /// Where the page is: nothing for the first screen, or the path of a role (`RoleSlot.name`).
     var place = SettingsPlace(.roles)
@@ -28,10 +28,14 @@ struct RolesTabView: View {
     /// counts the saves of a skill: each starts the fields of the Skills group over from the file, so a field shows what was resolved and not what was typed
     @State var skillFields: [String: Int] = [:]
     @State var leadDraft = LeadReviewerDraft()
-    /// Add a reviewer was chosen: what is chosen waits here, as the lead's does, until the reviewer has what the engine needs to write it whole. nil on any other screen.
+    /// Add was chosen: what is filled in waits here, as the lead's does, until the person presses Add in the toolbar (it needs what the engine wants to write the entry whole). nil on any other screen.
     @State var newReviewer: NewExtraReviewer?
-    /// the reviewer being added is on its way to the engine: a second request cannot go out (Return and then leaving the field would send one each)
+    /// the reviewer being added is on its way to the engine: a second request cannot go out (a double press of Add would send two)
     @State var addingReviewer = false
+    /// what the requests after Add (persona, skills, steps) were refused with, by group: the screen of the saved reviewer shows it, since changing screen clears what the last one said
+    @State var carriedProblems: [String: String] = [:]
+    @Environment(\.settingsSave) private var saver
+    @State private var owner = UUID()
     @State var confirmingRemove = false
     /// `load` has read the files once: until then the page has nothing to say, not even that the engine is not configured
     @State private var loaded = false
@@ -75,12 +79,17 @@ struct RolesTabView: View {
         .onChange(of: start.configExists) { load() }
         // what a screen said or was waiting for (a refusal, the lead reviewer being turned on) belongs to that screen
         .onChange(of: place) {
-            problems = [:]
+            problems = carriedProblems
+            carriedProblems = [:]
             turningOnLead = false
             leadDraft = LeadReviewerDraft()
             // leaving the reviewer being added drops it
             if place.path.first != RoleSlot.draftPlaceName { newReviewer = nil }
+            publish()
         }
+        .onChange(of: newReviewer) { publish() }
+        .onChange(of: addingReviewer) { publish() }
+        .onDisappear { saver?.clear(owner) }
         .alert(Copy.rolesRemoveAlert(name: shownRow?.title() ?? ""), isPresented: $confirmingRemove) {
             Button(Copy.rolesRemoveCancel(), role: .cancel) {}
             Button(Copy.rolesRemoveConfirm(), role: .destructive) { remove() }
@@ -110,6 +119,7 @@ struct RolesTabView: View {
         icons = accountIcons(providersJSON: providers)
         page = currentConfig().flatMap { rolesPage(config: $0, providers: providers, bots: forgeBots(registry: currentForgeRegistry())) }
         loaded = true
+        publish()
         // a role that is gone from the file (removed, or the file changed), or a draft that is gone, takes the window back to Roles instead of leaving a screen with no title
         if let page, let name = place.path.first, name == RoleSlot.draftPlaceName ? newReviewer == nil : page.rows.contains(where: { $0.slot.name == name }) == false {
             go(SettingsPlace(.roles))
@@ -128,6 +138,12 @@ struct RolesTabView: View {
 
     /// The Persona and failover groups, a name, a type and Remove send through here, then read the file back; true when it was saved.
     func saveDetails(_ change: EngineConfigChange, group: String) async -> Bool {
+        // the reviewer being added has no entry to write into: what the Persona, Skills and steps groups send waits in the draft until Add
+        if var draft = newReviewer, place.path.first == RoleSlot.draftPlaceName, draft.record(change) {
+            newReviewer = draft
+            problems = [:]
+            return true
+        }
         let result = await saveToEngine(change)
         load()
         problems = result.problem.map { [group: $0] } ?? [:]
@@ -147,31 +163,56 @@ struct RolesTabView: View {
         problems = result.problem.map { ["who": $0] } ?? [:]
     }
 
-    /// A choice for the reviewer being added: kept in the draft, and sent whole once it has everything. A change that arrives while the request is on its way is put back.
+    /// A choice for the reviewer being added: kept in the draft; it is sent when the person presses Add. A change that arrives while the request is on its way is put back.
     func fillNew(_ change: (inout NewExtraReviewer) -> Void) async -> Bool {
         if addingReviewer { return false }
         guard var next = newReviewer else { return true }
         change(&next)
         newReviewer = next
-        return await sendNew()
+        return true
     }
 
-    /// Sends the reviewer being added when it has a name, a type, an identity, an account and a model, and its name is not another reviewer's. Once the engine has written it the person is on its own
-    /// screen; when the engine refuses it the draft stays, with the engine's words.
-    func sendNew() async -> Bool {
-        guard addingReviewer == false, let page, let draft = newReviewer, let request = draft.request, draft.nameTaken(in: page) == false else { return true }
+    /// Add: sends the reviewer being added when it has a name, a type, an identity, an account and a model, and its name is not another reviewer's. Once the engine has written it
+    /// the persona, skills and steps that were filled in go one request each, and the person is on the screen of the saved reviewer; when the engine refuses the entry the draft stays,
+    /// with the engine's words, and when it refuses one of the rest the saved reviewer's screen says so under that group.
+    func sendNew() async {
+        guard addingReviewer == false, let page, let draft = newReviewer, let request = draft.request, draft.nameTaken(in: page) == false else { return }
         addingReviewer = true
         defer { addingReviewer = false }
         let result = await saveToEngine(.addExtraReviewer(request))
         load()
         problems = result.problem.map { ["who": $0] } ?? [:]
-        if result == .saved {
-            // the engine gave it its key; its name is unique among the reviewers
-            let added = self.page?.rows.first { $0.name == request.name.trimmingCharacters(in: .whitespacesAndNewlines) }
-            newReviewer = nil
-            go(added.map { SettingsPlace(.roles, path: [$0.slot.name]) } ?? SettingsPlace(.roles))
+        guard result == .saved else { return }
+        // the engine gave it its key; its name is unique among the reviewers
+        let added = self.page?.rows.first { $0.name == request.name.trimmingCharacters(in: .whitespacesAndNewlines) }
+        var refused: [String: String] = [:]
+        if let slot = added?.slot {
+            for change in draft.followUps(for: slot) {
+                let followUp = await saveToEngine(change)
+                if let problem = followUp.problem { refused[Self.group(of: change)] = problem }
+            }
+            load()
         }
-        return result == .saved
+        newReviewer = nil
+        carriedProblems = refused
+        go(added.map { SettingsPlace(.roles, path: [$0.slot.name]) } ?? SettingsPlace(.roles))
+    }
+
+    /// The group of a screen a change was made in, where a refusal of it is said.
+    private static func group(of change: EngineConfigChange) -> String {
+        switch change {
+        case .extraReviewerPersona: "persona"
+        case .extraReviewerSkills: "skills"
+        default: "tokens"
+        }
+    }
+
+    /// Add is the toolbar's: on while the draft has what the engine needs and nothing is on its way, and it sends what the fields hold now.
+    private func publish() {
+        guard place.path.first == RoleSlot.draftPlaceName, let draft = newReviewer, let page else { return saver?.clear(owner) ?? () }
+        saver?.set(owner, title: Copy.rolesParallelAdd(), icon: .plus, enabled: draft.isComplete && draft.nameTaken(in: page) == false && addingReviewer == false) {
+            Task { await sendNew() }
+        }
     }
 
     private func setLeadSwitch(on: Bool, row: RoleRow) {
@@ -205,12 +246,18 @@ struct RolesTabView: View {
         let readiness = rolesReadiness(page)
         let offer = ExtraReviewerOffer(canEdit: canEditExtras, page: page)
         SettingsGroup(title: "") { RolesStatusCard(readiness: readiness, open: open) }
-        SettingsGroup(id: EpicRail.groupID, title: EpicRail.group, footer: Copy.rolesRailFoot()) {
+        SettingsGroup(id: EpicRail.groupID, title: EpicRail.group) {
             EpicRail(page: page, readiness: readiness, icons: icons, open: open)
-            // an engine that does not announce `extraReviewers` cannot write one: the row says so instead of going missing
-            SettingsTabRow(title: Copy.rolesAddReviewer(), detail: offer.addDetail()) {
-                Button(action: add) { Label(Copy.rolesAddReviewer(), icon: .plus) }
-                    .buttonStyle(SecondaryCapsuleButtonStyle()).controlSize(.small).disabled(offer.canAdd == false)
+        }
+        // a group of its own under the rail, so adding a reviewer is not read as one more step of the epic; an engine that does not announce
+        // `extraReviewers` cannot write one: the row says so instead of going missing
+        SettingsGroup(title: Copy.rolesParallelGroup(), footer: Copy.rolesRailFoot()) {
+            SettingsTabRow(title: Copy.rolesParallelAdd(), detail: offer.addDetail(), first: true) {
+                HStack(spacing: Tokens.Space.s12) {
+                    ReviewerMeter(used: 1 + offer.count, max: 1 + RoleSlot.maxExtra)
+                    Button(action: add) { Label(Copy.rolesParallelAdd(), icon: .plus) }
+                        .buttonStyle(SecondaryCapsuleButtonStyle()).controlSize(.small).disabled(offer.canAdd == false)
+                }
             }
         }
     }
@@ -232,15 +279,11 @@ struct RolesTabView: View {
             }
             Group {
                 who(row, role: role, page: page)
-                // the reviewer being added has no persona, steps or skills until the engine has written it
-                if role != .draft {
-                    persona(row, role: role)
-                    skills(row, role: role)
-                    tokens(row, role: role, page: page)
-                    if row.slot.isExtra { removal(row) }
-                } else if let newReviewer {
-                    draftActions(newReviewer, page: page)
-                }
+                persona(row, role: role)
+                skills(row, role: role)
+                tokens(row, role: role, page: page)
+                // the reviewer being added has nothing to remove until it is saved
+                if row.slot.isExtra, role != .draft { removal(row) }
             }
             // while the lead reviewer is off the rest of its page is shown, dimmed and not usable
             .opacity(row.usable(turningOn: turningOnLead) ? 1 : 0.4).disabled(row.usable(turningOn: turningOnLead) == false)

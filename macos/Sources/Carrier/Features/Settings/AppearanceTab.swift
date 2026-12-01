@@ -2,8 +2,8 @@ import CarrierCore
 import CarrierUI
 import SwiftUI
 
-/// How the app looks: the color scheme of every window, the theme, the text size of the whole interface, how tight the rows are, and the
-/// font of code and output with a sample that follows each choice.
+/// How the app looks: the theme with its color scheme, accent and tint, the text size and density of the interface, the icons, the states
+/// told apart by shape, and the font of code and output, each with a sample that follows the choice.
 struct AppearanceTabView: View {
     @AppStorage(Preference.appearanceColorScheme) private var colorScheme
     @AppStorage(Preference.appearanceTheme) private var theme
@@ -81,40 +81,10 @@ struct AppearanceTabView: View {
                 ThemeGallery(
                     cells: Theme.allCases.map { ThemeCell(id: $0.rawValue, title: $0.title(), theme: $0) },
                     chosen: theme.rawValue, action: { theme = Theme(rawValue: $0) ?? theme })
-            }
-            SettingsGroup(id: "look", title: page.look) {
-                SettingsTabRow(id: "color-scheme", title: page.colorScheme.title, detail: page.colorScheme.detail, first: true) {
+                SettingsTabRow(id: "color-scheme", title: page.colorScheme.title, detail: page.colorScheme.detail) {
                     ChoicePopUp(label: page.colorScheme.title, options: ColorSchemeChoice.allCases.map { (value: $0, title: $0.title()) }, selection: $colorScheme)
                 }
-                SettingsTabRow(id: "text-size", title: page.textSize.title, detail: page.textSize.detail) {
-                    Slider(
-                        value: Binding(get: { Double(textSize) }, set: { textSize = Int($0) }),
-                        in: Double(TypeScale.range.lowerBound)...Double(TypeScale.range.upperBound), step: 5
-                    )
-                    .labelsHidden().frame(width: settingsSliderWidth).accessibilityLabel(page.textSize.title).accessibilityValue(page.textSizeValue)
-                }
-                SettingsTabRow(id: "icon-set", title: page.iconSet.title, detail: page.iconSet.detail) {
-                    ChoicePopUp(
-                        label: page.iconSet.title, options: IconSet.allCases.map { (value: $0, title: $0.title()) },
-                        selection: $iconSet
-                    )
-                }
-                SettingsTabRow(id: "icon-weight", title: page.iconWeight.title, detail: page.iconWeight.detail) {
-                    Slider(value: $iconWeight, in: IconWeight.range, step: IconWeight.step)
-                        .labelsHidden().frame(width: settingsSliderWidth)
-                        .accessibilityLabel(page.iconWeight.title).accessibilityValue(page.iconWeightValue)
-                }
-                iconsPreview
-                SettingsTabRow(id: "density", title: page.density.title, detail: page.density.detail) {
-                    ChoicePopUp(label: page.density.title, options: Density.allCases.map { (value: $0, title: $0.title()) }, selection: $density)
-                }
-                SettingsTabRow(id: "tell-states-apart-by-shape", title: page.byShape.title, detail: page.byShape.detail) {
-                    Toggle(page.byShape.title, isOn: $statesByShape).labelsHidden().toggleStyle(.switch)
-                }
-                statesPreview(page)
-            }
-            SettingsGroup(id: "color", title: page.color) {
-                SettingsTabRow(id: "accent-color", title: page.accent.title, detail: page.accent.detail, first: true) {
+                SettingsTabRow(id: "accent-color", title: page.accent.title, detail: page.accent.detail) {
                     AccentSwatches(theme: theme, scheme: scheme == .dark ? .dark : .light, accent: accent)
                 }
                 SettingsTabRow(id: "tint-the-windows", title: page.tint.title, detail: page.tint.detail) {
@@ -126,6 +96,38 @@ struct AppearanceTabView: View {
                     ))
                     .labelsHidden().toggleStyle(.switch)
                 }
+            }
+            SettingsGroup(id: "interface", title: page.interface) {
+                SettingsTabRow(id: "text-size", title: page.textSize.title, detail: page.textSize.detail, first: true) {
+                    Slider(
+                        value: Binding(get: { Double(textSize) }, set: { textSize = Int($0) }),
+                        in: Double(TypeScale.range.lowerBound)...Double(TypeScale.range.upperBound), step: 5
+                    )
+                    .labelsHidden().frame(width: settingsSliderWidth).accessibilityLabel(page.textSize.title).accessibilityValue(page.textSizeValue)
+                }
+                SettingsTabRow(id: "density", title: page.density.title, detail: page.density.detail) {
+                    ChoicePopUp(label: page.density.title, options: Density.allCases.map { (value: $0, title: $0.title()) }, selection: $density)
+                }
+            }
+            SettingsGroup(id: "icons", title: page.icons) {
+                SettingsTabRow(id: "icon-set", title: page.iconSet.title, detail: page.iconSet.detail, first: true) {
+                    ChoicePopUp(
+                        label: page.iconSet.title, options: IconSet.allCases.map { (value: $0, title: $0.title()) },
+                        selection: $iconSet
+                    )
+                }
+                SettingsTabRow(id: "icon-weight", title: page.iconWeight.title, detail: page.iconWeight.detail) {
+                    Slider(value: $iconWeight, in: IconWeight.range, step: IconWeight.step)
+                        .labelsHidden().frame(width: settingsSliderWidth)
+                        .accessibilityLabel(page.iconWeight.title).accessibilityValue(page.iconWeightValue)
+                }
+                iconsPreview
+            }
+            SettingsGroup(id: "accessibility", title: page.accessibility) {
+                SettingsTabRow(id: "tell-states-apart-by-shape", title: page.byShape.title, detail: page.byShape.detail, first: true) {
+                    Toggle(page.byShape.title, isOn: $statesByShape).labelsHidden().toggleStyle(.switch)
+                }
+                statesPreview(page)
             }
             SettingsGroup(id: "code-and-output", title: page.code) {
                 SettingsTabRow(id: "font", title: page.font.title, detail: page.font.detail, first: true) {

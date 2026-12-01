@@ -352,12 +352,23 @@ private let banners = NotificationDelivery(style: .banners, soundOn: true)
 }
 
 @Test func thePermissionSaysWhatMacOSReallyDoes() {
-    #expect(NotificationPermission.allowed(banners).text(bundle: english.bundle, locale: english.locale) == "Allowed · banners · sound on")
-    #expect(NotificationPermission.allowed(.init(style: .alerts, soundOn: false)).text(bundle: english.bundle, locale: english.locale) == "Allowed · alerts · sound off")
-    #expect(NotificationPermission.allowed(.init(style: .none, soundOn: true)).text(bundle: english.bundle, locale: english.locale) == "Allowed · notifications set to None")
-    #expect(NotificationPermission.denied.text(bundle: english.bundle, locale: english.locale) == "Denied in System Settings")
-    #expect(NotificationPermission.notAsked.text(bundle: english.bundle, locale: english.locale) == "Not asked yet · the first notification asks")
-    #expect(NotificationPermission.noBundle.text(bundle: english.bundle, locale: english.locale) == "Only available from Carrier.app")
+    let e = (bundle: english.bundle, locale: english.locale)
+    // how macOS shows the notifications is its own line; whether they are allowed is said as every other permission says it
+    #expect(NotificationPermission.allowed(banners).deliveryText(bundle: e.bundle, locale: e.locale) == "Banners · sound on")
+    #expect(NotificationPermission.allowed(.init(style: .alerts, soundOn: false)).deliveryText(bundle: e.bundle, locale: e.locale) == "Alerts · sound off")
+    #expect(NotificationPermission.allowed(.init(style: .none, soundOn: true)).deliveryText(bundle: e.bundle, locale: e.locale) == "Notifications are set to None in System Settings, so nothing shows")
+    #expect(NotificationPermission.allowed(.init(style: .none, soundOn: true)).showsNothing && NotificationPermission.allowed(banners).showsNothing == false)
+    #expect(NotificationPermission.denied.deliveryText() == nil && NotificationPermission.notAsked.deliveryText() == nil && NotificationPermission.noBundle.deliveryText() == nil)
+    #expect([NotificationPermission.allowed(banners), .denied, .notAsked, .noBundle].map(\.answer) == [.allowed, .notAllowed, .notAsked, .unavailable])
+}
+
+@Test func everyPermissionIsAnsweredInTheSameWordsWhateverMacOSCallsIt() {
+    let e = (bundle: english.bundle, locale: english.locale), s = (bundle: spanish.bundle, locale: spanish.locale)
+    #expect([PermissionAnswer.allowed, .notAllowed, .notAsked, .unavailable].map { $0.text(bundle: e.bundle, locale: e.locale) } == ["Allowed", "Not allowed", "Not asked yet", "Only available from Carrier.app"])
+    #expect([PermissionAnswer.allowed, .notAllowed, .notAsked].map { $0.text(bundle: s.bundle, locale: s.locale) } == ["Permitido", "No permitido", "Aún no se pide"])
+    // the microphone and Accessibility answer as the notifications do
+    #expect([MicrophonePermission.allowed, .denied, .notAsked].map(\.answer) == [.allowed, .notAllowed, .notAsked])
+    #expect(PermissionAnswer(accessibilityTrusted: true) == .allowed && PermissionAnswer(accessibilityTrusted: false) == .notAllowed)
 }
 
 @Test func aTestThatMacOSWouldSwallowSaysWhy() {

@@ -6,6 +6,8 @@ import SwiftUI
 struct NotificationsTabView: View {
     let centre: any NotificationCentre
     let reader: any NotificationPermissionReader
+    /// Opens the Permissions page, where macOS's answer is changed.
+    var openPermissions: () -> Void = {}
     @AppStorage(Preference.notifyNeedsYou) private var needsYou
     @AppStorage(Preference.notifyReadyForTest) private var readyForTest
     @AppStorage(Preference.notifyProblem) private var problem
@@ -24,6 +26,10 @@ struct NotificationsTabView: View {
     var body: some View {
         let page = notificationsPage()
         SettingsPageBody(reset: { AppPreferences().reset(.notifications) }) {
+            // the permission itself is on the Permissions page; here only what its being denied costs
+            if permission == .denied {
+                PermissionNotice(title: Copy.permissionsNotificationsDeniedTitle(), detail: Copy.permissionsNotificationsDeniedDetail(), open: openPermissions)
+            }
             SettingsGroup(id: "carrier", title: page.groupCarrier) {
                 SettingsTabRow(id: "needs-attention", title: page.needsAttention.title, detail: page.needsAttention.detail, first: true) {
                     Toggle(page.needsAttention.title, isOn: $needsYou).labelsHidden().toggleStyle(.switch)
@@ -71,18 +77,8 @@ struct NotificationsTabView: View {
                     timePicker(page.until.title, $quietEnd)
                 }
                 .disabled(quiet == false)
-            }
-            SettingsGroup(id: "permission", title: page.groupPermission) {
-                SettingsTabRow(id: "system-permission", title: page.permission, detail: permission?.text() ?? page.checking, first: true) {
-                    HStack {
-                        if permission != .noBundle {
-                            Button { NSWorkspace.shared.open(Self.systemSettingsURL) } label: { Label(page.openSystemSettings, icon: .settings) }
-                        }
-                        if permission == .notAsked {
-                            Button { send() } label: { Label(page.allow, icon: .check) }.buttonStyle(PrimaryCapsuleButtonStyle())
-                        }
-                        Button { send() } label: { Label(page.sendTest, icon: .send) }.disabled(permission == .noBundle)
-                    }
+                SettingsTabRow(id: "send-a-test", title: page.sendTest, detail: Copy.notificationsSendTestDetail()) {
+                    Button { send() } label: { Label(page.sendTest, icon: .send) }.disabled(permission == .noBundle)
                 }
             }
             if let testAdvice {
@@ -106,8 +102,6 @@ struct NotificationsTabView: View {
         }
         return ChoicePopUp(label: name, options: options.map { (value: $0, title: label($0)) }, selection: minutes)
     }
-
-    private static let systemSettingsURL = URL(string: "x-apple.systempreferences:com.apple.Notifications-Settings.extension")!
 
     /// A test that macOS would swallow says why instead; otherwise it is sent (the first one also asks for the permission).
     private func send() {

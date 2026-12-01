@@ -6,7 +6,6 @@ public struct NotificationsPage: Equatable, Sendable {
     public let groupCarrier: String
     public let groupChat: String
     public let groupDelivery: String
-    public let groupPermission: String
     public let needsAttention: PageRowText
     public let ready: PageRowText
     public let problem: PageRowText
@@ -21,7 +20,6 @@ public struct NotificationsPage: Equatable, Sendable {
     public let quiet: PageRowText
     public let from: PageRowText
     public let until: PageRowText
-    public let permission: String
     public let checking: String
     public let openSystemSettings: String
     public let allow: String
@@ -48,12 +46,12 @@ public func notificationsPage(bundle: Bundle? = nil, locale: Locale = .current) 
         row(Copy.notificationsUntil(bundle: bundle, locale: locale), Copy.notificationsUntilDetail(bundle: bundle, locale: locale)))
     return NotificationsPage(
         groupCarrier: Copy.notificationsGroupCarrier(bundle: bundle, locale: locale), groupChat: Copy.notificationsGroupChat(bundle: bundle, locale: locale),
-        groupDelivery: Copy.notificationsGroupDelivery(bundle: bundle, locale: locale), groupPermission: Copy.notificationsGroupPermission(bundle: bundle, locale: locale),
+        groupDelivery: Copy.notificationsGroupDelivery(bundle: bundle, locale: locale),
         needsAttention: carrier.0, ready: carrier.1, problem: carrier.2,
         chatNeedsAttention: chat.0, chatNeedsAttentionLabel: Copy.notificationsChatNeedsAttentionLabel(bundle: bundle, locale: locale),
         chatDone: chat.1, chatDoneLabel: Copy.notificationsChatDoneLabel(bundle: bundle, locale: locale),
         onlyAway: delivery.0, dock: delivery.1, sound: delivery.2, remind: delivery.3, quiet: delivery.4, from: delivery.5, until: delivery.6,
-        permission: Copy.notificationsPermission(bundle: bundle, locale: locale), checking: Copy.notificationsChecking(bundle: bundle, locale: locale),
+        checking: Copy.notificationsChecking(bundle: bundle, locale: locale),
         openSystemSettings: Copy.notificationsOpenSystemSettings(bundle: bundle, locale: locale), allow: Copy.notificationsAllow(bundle: bundle, locale: locale),
         sendTest: Copy.notificationsSendTest(bundle: bundle, locale: locale))
 }

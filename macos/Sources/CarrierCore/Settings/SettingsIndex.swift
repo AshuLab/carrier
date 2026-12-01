@@ -114,13 +114,16 @@ private struct IndexBuilder {
                     ("titles-of-earlier-sessions", "providersTitlesTitle", "providersTitlesDetail"),
                 ])
         case .appearance:
-            return page(.appearance, "theme", "appearanceTheme", [("theme", "appearanceTheme", "settingsIndexAppearanceThemeDetail")])
-                + page(.appearance, "look", "appearanceLook", [
-                    ("color-scheme", "appearanceColorScheme", "appearanceColorSchemeDetail"), ("text-size", "appearanceTextSize", "settingsIndexAppearanceTextSizeDetail"), ("icon-set", "appearanceIconSet", "settingsIndexAppearanceIconSetDetail"), ("icon-weight", "appearanceIconWeight", "settingsIndexAppearanceIconWeightDetail"),
-                    ("density", "appearanceDensity", "appearanceDensityDetail"), ("tell-states-apart-by-shape", "appearanceByShape", "appearanceByShapeDetail"),
-                ]) + page(.appearance, "color", "appearanceColor", [
-                    ("accent-color", "appearanceAccent", "appearanceAccentDetail"), ("tint-the-windows", "appearanceTint", "appearanceTintDetail"),
-                    ("translucent-windows", "appearanceTranslucent", "appearanceTranslucentDetail"),
+            return page(.appearance, "theme", "appearanceTheme", [
+                ("theme", "appearanceTheme", "settingsIndexAppearanceThemeDetail"), ("color-scheme", "appearanceColorScheme", "appearanceColorSchemeDetail"),
+                ("accent-color", "appearanceAccent", "appearanceAccentDetail"), ("tint-the-windows", "appearanceTint", "appearanceTintDetail"),
+                ("translucent-windows", "appearanceTranslucent", "appearanceTranslucentDetail"),
+            ]) + page(.appearance, "interface", "appearanceInterface", [
+                ("text-size", "appearanceTextSize", "settingsIndexAppearanceTextSizeDetail"), ("density", "appearanceDensity", "appearanceDensityDetail"),
+            ]) + page(.appearance, "icons", "appearanceIcons", [
+                ("icon-set", "appearanceIconSet", "settingsIndexAppearanceIconSetDetail"), ("icon-weight", "appearanceIconWeight", "settingsIndexAppearanceIconWeightDetail"),
+            ]) + page(.appearance, "accessibility", "appearanceAccessibility", [
+                ("tell-states-apart-by-shape", "appearanceByShape", "appearanceByShapeDetail"),
                 ]) + page(.appearance, "code-and-output", "appearanceCode", [
                     ("font", "appearanceFont", "appearanceFontDetail"), ("size", "appearanceSize", "appearanceSizeDetail"),
                     ("line-height", "appearanceLineHeight", "appearanceLineHeightDetail"), ("ligatures", "appearanceLigatures", "appearanceLigaturesDetail"),
@@ -136,7 +139,8 @@ private struct IndexBuilder {
                     ("dock-badge", "notificationsDock", "settingsIndexNotificationsDockBadgeDetail"), ("play-a-sound", "notificationsSound", "notificationsSoundDetail"),
                     ("remind-me-again", "notificationsRemind", "settingsIndexNotificationsRemindMeAgainDetail"), ("quiet-hours", "notificationsQuiet", "settingsIndexNotificationsQuietHoursDetail"),
                     ("from", "notificationsFrom", "notificationsFromDetail"), ("until", "notificationsUntil", "settingsIndexNotificationsUntilDetail"),
-                ]) + page(.notifications, "permission", "notificationsGroupPermission", [("system-permission", "notificationsPermission", "settingsIndexNotificationsSystemPermissionDetail")])
+                    ("send-a-test", "notificationsSendTest", "notificationsSendTestDetail"),
+                ])
         case .keybindings:
             // the titles of the shortcuts and of their groups are keys the enums read; the line under each is a key
             return ShortcutGroup.allCases.flatMap { group in
@@ -166,7 +170,7 @@ private struct IndexBuilder {
                 ])
                 + screen(.recognition, "storage", "dictationGroupStorage", [("downloaded-models", "dictationDownloadedModels", "settingsIndexDictationDownloadedModelsDetail")])
                 + screen(.global, "global-dictation", "dictationGroupGlobal", [
-                    ("dictate-in-any-app", "dictationAnyApp", "settingsIndexDictationDictateInAnyAppDetail"), ("accessibility", "dictationItemAccessibility", "settingsIndexDictationAccessibilityDetail"),
+                    ("dictate-in-any-app", "dictationAnyApp", "settingsIndexDictationDictateInAnyAppDetail"),
                     ("shortcut", "dictationShortcutTitle", "settingsIndexDictationShortcutDetail"), ("activation", "dictationActivationTitle", "settingsIndexDictationActivationDetail"),
                 ])
                 + screen(.global, "widget", "dictationGroupWidget", [
@@ -305,6 +309,11 @@ private struct IndexBuilder {
             return page(.health, "this-mac", "healthThisMac", [("this-mac", "healthThisMac", "settingsIndexHealthThisMacDetail")])
                 + page(.health, "carrier", "appName", [("chat-host", "healthChatHost", "settingsIndexHealthChatHostDetail"), ("engine", "healthEngine", "settingsIndexHealthEngineDetail")])
                 + page(.health, "engine-setup", "healthEngineSetup", [("engine-setup", "healthEngineSetup", "settingsIndexHealthEngineSetupDetail")])
+        case .permissions:
+            return page(.permissions, "macos-permissions", "permissionsGroup", [
+                ("microphone", "dictationItemMicrophone", "permissionsMicrophoneDetail"), ("accessibility", "dictationItemAccessibility", "permissionsAccessibilityDetail"),
+                ("notifications", "settingsPageNotifications", "permissionsNotificationsDetail"),
+            ])
         case .about:
             return page(.about, "about", "aboutGroupAbout", [("star-carrier-on-github", "aboutStarTitle", "aboutStarDetail")])
                 + page(.about, "updates", "aboutGroupUpdates", [

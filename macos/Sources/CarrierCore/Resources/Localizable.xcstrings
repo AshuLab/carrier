@@ -606,6 +606,23 @@
         }
       }
     },
+    "appearanceAccessibility": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Accessibility"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Accesibilidad"
+          }
+        }
+      }
+    },
     "appearanceByShape": {
       "extractionState": "manual",
       "localizations": {
@@ -731,23 +748,6 @@
                 }
               }
             }
-          }
-        }
-      }
-    },
-    "appearanceColor": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Color"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Color"
           }
         }
       }
@@ -956,6 +956,40 @@
         }
       }
     },
+    "appearanceIcons": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Icons"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Iconos"
+          }
+        }
+      }
+    },
+    "appearanceInterface": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Interface"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Interfaz"
+          }
+        }
+      }
+    },
     "appearanceLigatures": {
       "extractionState": "manual",
       "localizations": {
@@ -1054,23 +1088,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "En los bloques de código y en la salida de un comando"
-          }
-        }
-      }
-    },
-    "appearanceLook": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Look"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Aspecto"
           }
         }
       }
@@ -13177,40 +13194,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Detén la sesión para eliminarla"
-          }
-        }
-      }
-    },
-    "dictationAccessibilityDetailOff": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Without it the text goes on the clipboard instead of being pasted. Already allowed? macOS drops it when Carrier updates: reset it"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Sin ella el texto va al portapapeles en vez de pegarse. ¿Ya está permitida? macOS la quita cuando Carrier se actualiza: restablécela"
-          }
-        }
-      }
-    },
-    "dictationAccessibilityDetailOn": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Carrier can see which field has the cursor and paste into it"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Carrier puede ver qué campo tiene el cursor y pegar en él"
           }
         }
       }
@@ -36475,91 +36458,6 @@
         }
       }
     },
-    "notificationsAllowed.alertsOff": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Allowed · alerts · sound off"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Permitido · alertas · sonido desactivado"
-          }
-        }
-      }
-    },
-    "notificationsAllowed.alertsOn": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Allowed · alerts · sound on"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Permitido · alertas · sonido activado"
-          }
-        }
-      }
-    },
-    "notificationsAllowed.bannersOff": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Allowed · banners · sound off"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Permitido · banners · sonido desactivado"
-          }
-        }
-      }
-    },
-    "notificationsAllowed.bannersOn": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Allowed · banners · sound on"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Permitido · banners · sonido activado"
-          }
-        }
-      }
-    },
-    "notificationsAllowed.none": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Allowed · notifications set to None"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Permitido · notificaciones en Ninguna"
-          }
-        }
-      }
-    },
     "notificationsChatDone": {
       "extractionState": "manual",
       "localizations": {
@@ -36662,19 +36560,87 @@
         }
       }
     },
-    "notificationsDenied": {
+    "notificationsDelivery.alertsOff": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Denied in System Settings"
+            "value": "Alerts · sound off"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Denegado en Ajustes del Sistema"
+            "value": "Alertas · sonido desactivado"
+          }
+        }
+      }
+    },
+    "notificationsDelivery.alertsOn": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Alerts · sound on"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Alertas · sonido activado"
+          }
+        }
+      }
+    },
+    "notificationsDelivery.bannersOff": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Banners · sound off"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Banners · sonido desactivado"
+          }
+        }
+      }
+    },
+    "notificationsDelivery.bannersOn": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Banners · sound on"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Banners · sonido activado"
+          }
+        }
+      }
+    },
+    "notificationsDelivery.none": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Notifications are set to None in System Settings, so nothing shows"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Las notificaciones están en Ninguna en Ajustes del Sistema, así que no se muestra nada"
           }
         }
       }
@@ -36798,23 +36764,6 @@
         }
       }
     },
-    "notificationsGroupPermission": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Permission"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Permiso"
-          }
-        }
-      }
-    },
     "notificationsNeedsAttention": {
       "extractionState": "manual",
       "localizations": {
@@ -36866,23 +36815,6 @@
         }
       }
     },
-    "notificationsNotAsked": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Not asked yet · the first notification asks"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Aún no se pidió · la primera notificación lo pide"
-          }
-        }
-      }
-    },
     "notificationsOnlyAway": {
       "extractionState": "manual",
       "localizations": {
@@ -36930,23 +36862,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Abrir Ajustes del Sistema"
-          }
-        }
-      }
-    },
-    "notificationsPermission": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "System permission"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Permiso del sistema"
           }
         }
       }
@@ -37155,6 +37070,23 @@
         }
       }
     },
+    "notificationsSendTestDetail": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Checks that a notification reaches you"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Comprueba que te llega una notificación"
+          }
+        }
+      }
+    },
     "notificationsSound": {
       "extractionState": "manual",
       "localizations": {
@@ -37219,6 +37151,159 @@
           "stringUnit": {
             "state": "translated",
             "value": "Cuándo termina, al día siguiente si es antes del inicio"
+          }
+        }
+      }
+    },
+    "permissionsAccessibilityDetail": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lets Carrier paste dictated text into another app"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deja que Carrier pegue el texto dictado en otra app"
+          }
+        }
+      }
+    },
+    "permissionsFooter": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Already allowed? macOS can drop Accessibility when Carrier updates: Reset removes it and asks again."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "¿Ya está permitido? macOS puede quitar Accesibilidad cuando Carrier se actualiza: Restablecer la quita y la vuelve a pedir."
+          }
+        }
+      }
+    },
+    "permissionsGroup": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "macOS permissions"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Permisos de macOS"
+          }
+        }
+      }
+    },
+    "permissionsMicrophoneDetail": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lets Dictation listen"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deja que Dictation escuche"
+          }
+        }
+      }
+    },
+    "permissionsNotAsked": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Not asked yet"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aún no se pide"
+          }
+        }
+      }
+    },
+    "permissionsNotificationsDeniedDetail": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "macOS is not letting Carrier send them, so nothing reaches you when an epic needs you."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "macOS no deja que Carrier las envíe, así que no te llega nada cuando un epic te necesita."
+          }
+        }
+      }
+    },
+    "permissionsNotificationsDeniedTitle": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Notifications are not allowed"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Las notificaciones no están permitidas"
+          }
+        }
+      }
+    },
+    "permissionsNotificationsDetail": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lets Carrier send banners and sounds"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deja que Carrier envíe avisos y sonidos"
+          }
+        }
+      }
+    },
+    "permissionsOpen": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open Permissions"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Abrir Permisos"
           }
         }
       }
@@ -47962,57 +48047,6 @@
         }
       }
     },
-    "rolesDraftAddButton": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Add"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Añadir"
-          }
-        }
-      }
-    },
-    "rolesDraftAddDetail": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Writes it to engine.json once it has everything it needs"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Lo escribe en engine.json cuando tiene todo lo que necesita"
-          }
-        }
-      }
-    },
-    "rolesDraftAddTitle": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Add this reviewer"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Añadir este revisor"
-          }
-        }
-      }
-    },
     "rolesDraftHint %@": {
       "extractionState": "manual",
       "localizations": {
@@ -48730,6 +48764,23 @@
         }
       }
     },
+    "rolesNewParallelReviewer": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "New parallel reviewer"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nuevo revisor en paralelo"
+          }
+        }
+      }
+    },
     "rolesNewReviewer": {
       "extractionState": "manual",
       "localizations": {
@@ -48981,6 +49032,57 @@
           "stringUnit": {
             "state": "translated",
             "value": "Tu propia cuenta"
+          }
+        }
+      }
+    },
+    "rolesParallelAdd": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Add"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Añadir"
+          }
+        }
+      }
+    },
+    "rolesParallelCount %lld %lld": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$lld of %2$lld reviewers"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$lld de %2$lld revisores"
+          }
+        }
+      }
+    },
+    "rolesParallelGroup": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Parallel reviewers"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Revisores en paralelo"
           }
         }
       }
@@ -54583,23 +54685,6 @@
         }
       }
     },
-    "settingsIndexDictationAccessibilityDetail": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "What lets Carrier paste into another app"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Lo que permite a Carrier pegar en otra app"
-          }
-        }
-      }
-    },
     "settingsIndexDictationActivationDetail": {
       "extractionState": "manual",
       "localizations": {
@@ -55497,23 +55582,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Mientras algo siga requiriendo atención"
-          }
-        }
-      }
-    },
-    "settingsIndexNotificationsSystemPermissionDetail": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Whether macOS lets Carrier send notifications"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Si macOS deja que Carrier envíe notificaciones"
           }
         }
       }
@@ -56568,6 +56636,40 @@
           "stringUnit": {
             "state": "translated",
             "value": "Qué avisarte"
+          }
+        }
+      }
+    },
+    "settingsPagePermissions": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Permissions"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Permisos"
+          }
+        }
+      }
+    },
+    "settingsPagePermissionsDetail": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "What macOS lets Carrier do"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lo que macOS deja hacer a Carrier"
           }
         }
       }

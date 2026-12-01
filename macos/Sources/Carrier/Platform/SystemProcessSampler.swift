@@ -26,7 +26,7 @@ struct SystemProcessSampler: ProcessSampler {
                 processes.append(SampledProcess(
                     name: name(of: pid, comm: bsd.pbi_comm),
                     startedAt: Date(timeIntervalSince1970: TimeInterval(bsd.pbi_start_tvsec) + TimeInterval(bsd.pbi_start_tvusec) / 1_000_000),
-                    foreground: foreground, arguments: foreground ? arguments(of: pid) : []))
+                    foreground: foreground, arguments: foreground ? arguments(of: pid) : [], pid: pid))
                 ports.formUnion(listeningPorts(of: pid))
             }
             if processes.isEmpty == false { found[tty] = TTYProcesses(processes: processes, ports: ports.sorted()) }

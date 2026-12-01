@@ -56,7 +56,7 @@ struct TerminalProcessSamplingTests {
         let job = TTYProcesses(processes: [process("zsh", foreground: false), process("node"), process("node"), process("esbuild", foreground: false)], ports: [3000])
         #expect(job.running?.name == "node")
         #expect(job.commands == ["node", "esbuild"])
-        #expect(PaneProcess(job) == PaneProcess(runningSince: started, ports: [3000], sshHost: nil))
+        #expect(PaneProcess(job) == PaneProcess(runningSince: started, ports: [3000], sshHost: nil, program: "node"))
     }
 
     @Test func aForegroundSshShowsItsHostAndAnotherProgramShowsNone() {
@@ -131,6 +131,23 @@ struct TerminalProcessSamplingTests {
         let model = TerminalProcessModel(sampler: sampler, status: TerminalStatusModel()) { ttys[$0] }
         model.refresh(terminal.panes.map(\.id))
         #expect(model.ports(of: terminal) == [5173, 8080, 3000])
+    }
+
+    @MainActor @Test func aTerminalNamesTheProgramAndPidOfItsFirstPaneThatRunsOne() {
+        var registry = TerminalRegistry()
+        let tab = registry.openTab(owner: .terminal(UUID()), spec: TerminalLaunchSpec(workingDirectory: "/tmp", title: "a"))
+        let second = registry.splitPane(tab.activePaneId, edge: .trailing, spec: TerminalLaunchSpec(workingDirectory: "/tmp", title: "b"), activate: false)!
+        let terminal = registry.standaloneTerminals()[0]
+        let ttys = [tab.activePaneId: "ttys001", second.id: "ttys002"]
+        let sampler = FakeSampler(byTTY: [
+            "ttys001": TTYProcesses(processes: [process("zsh")]),
+            "ttys002": TTYProcesses(processes: [SampledProcess(name: "vite", startedAt: started, foreground: true, pid: 4821)]),
+        ])
+        let model = TerminalProcessModel(sampler: sampler, status: TerminalStatusModel()) { ttys[$0] }
+        #expect(model.running(of: terminal) == nil)
+        model.refresh(terminal.panes.map(\.id))
+        // the active pane is at its prompt, so the other one's program is the terminal's
+        #expect(model.running(of: terminal)?.program == "vite" && model.running(of: terminal)?.pid == 4821 && model.running(of: terminal)?.runningSince == started)
     }
 
     @MainActor @Test func watchingReadsAgainOnEveryTickUntilCancelled() async {

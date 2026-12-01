@@ -354,7 +354,7 @@ struct TerminalSidebarTests {
         let b = layout.createGroup(named: "B")
         let terminal = UUID()
         let loose = terminalMenu(terminal: terminal, layout: layout, bundle: english.bundle, locale: english.locale)
-        #expect(loose.map { $0.map(\.title) } == [["Open", "New Tab"], ["Rename", "Pin"], ["Change Icon…", "Move to Group"], ["Close"]])
+        #expect(loose.map { $0.map(\.title) } == [["Open", "New Tab", "Duplicate"], ["Rename", "Pin"], ["Change Icon…", "Move to Group"], ["Close"]])
         let move = try #require(loose[2].last)
         #expect(move.children.map(\.title) == ["A", "B", "New Group…"])
         #expect(move.children.map(\.action) == [.moveToGroup(a), .moveToGroup(b), .moveToNewGroup])

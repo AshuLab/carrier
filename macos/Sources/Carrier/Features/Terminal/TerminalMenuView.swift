@@ -55,6 +55,8 @@ struct TerminalMenuContent: View {
         case .newTab:
             _ = store.openTab(for: .terminal(summary.id), workingDirectory: summary.workingDirectory)
             select(summary.id)
+        case .duplicate:
+            if let copy = store.duplicateTerminal(summary.id) { select(copy) }
         case .close: closeTerminal(summary.id)
         case .renameTerminal: store.renamingTerminal = summary.id
         case .pin: store.setPinned(chosen, true)
@@ -80,7 +82,7 @@ struct TerminalMenuContent: View {
         case .ungroup: store.removeGroup(group.id)
         case .closeGroup: closeGroup(group.id)
         case .changeIcon: pickIcon(.group(group.id))
-        case .open, .newTab, .close, .markUnread, .renameTerminal, .moveToGroup, .moveToNewGroup, .removeFromGroup: break
+        case .open, .newTab, .duplicate, .close, .markUnread, .renameTerminal, .moveToGroup, .moveToNewGroup, .removeFromGroup: break
         }
     }
 }

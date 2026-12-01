@@ -167,6 +167,16 @@ public indirect enum SplitNode: Equatable, Codable, Sendable {
         return normalizedUnique(validPaneIds: validPaneIds, seen: &seen)
     }
 
+    /// The same layout with each leaf's id swapped for `ids[leaf]` (a leaf with no entry keeps its id); axes and ratios are kept.
+    public func remapped(_ ids: [UUID: UUID]) -> SplitNode {
+        switch self {
+        case .leaf(let id):
+            return .leaf(ids[id] ?? id)
+        case .split(let axis, let ratio, let first, let second):
+            return .split(axis: axis, ratio: ratio, first: first.remapped(ids), second: second.remapped(ids))
+        }
+    }
+
     public func swapping(_ firstId: UUID, _ secondId: UUID) -> SplitNode {
         guard firstId != secondId else { return self }
         switch self {

@@ -61244,6 +61244,40 @@
         }
       }
     },
+    "terminalDuplicate": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Duplicate"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Duplicar"
+          }
+        }
+      }
+    },
+    "terminalDuplicatePane": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Duplicate Pane"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Duplicar panel"
+          }
+        }
+      }
+    },
     "terminalEqualizeSplits": {
       "extractionState": "manual",
       "localizations": {
@@ -62068,6 +62102,23 @@
         }
       }
     },
+    "terminalHideTabs": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hide tabs"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ocultar pestañas"
+          }
+        }
+      }
+    },
     "terminalIconAuto": {
       "extractionState": "manual",
       "localizations": {
@@ -62612,6 +62663,23 @@
         }
       }
     },
+    "terminalPaneNameField": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pane name"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nombre del panel"
+          }
+        }
+      }
+    },
     "terminalPaneValue.active": {
       "extractionState": "manual",
       "localizations": {
@@ -62934,6 +63002,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Renombrar"
+          }
+        }
+      }
+    },
+    "terminalRenamePane": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rename Pane"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Renombrar panel"
           }
         }
       }
@@ -63937,6 +64022,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Mostrar paneles"
+          }
+        }
+      }
+    },
+    "terminalShowTabs": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Show tabs"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mostrar pestañas"
           }
         }
       }

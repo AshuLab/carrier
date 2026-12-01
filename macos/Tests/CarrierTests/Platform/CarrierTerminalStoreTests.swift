@@ -1157,6 +1157,90 @@ extension CarrierTerminalStoreTests {
         #expect(store.status.isUnread(other) == false)
     }
 
+    @Test func theRowOfATabOrASplitIsTheOpenOneAndFollowsAClickOnItsRow() throws {
+        let (prefs, cleanup) = makeIsolatedPreferences()
+        defer { cleanup() }
+        let store = makeStore(prefs)
+        defer { store.teardownAll() }
+
+        let id = store.createStandaloneTerminal(workingDirectory: "/tmp")
+        let owner = TerminalOwner.terminal(id)
+        let firstTab = try #require(store.tabs(for: owner).first)
+        let split = try #require(store.splitPane(firstTab.activePaneId, edge: .trailing, activate: false))
+        let secondTab = store.openTab(for: owner, workingDirectory: "/tmp")
+        let open = { try #require(store.standaloneTerminal(id: id)).activeTab }
+        // the newest tab is the open one, with its own active split
+        #expect(try open().id == secondTab.id && open().activePaneId == secondTab.activePaneId)
+
+        // a click on a tab's row opens that tab, and on a split's row that split in its tab
+        store.selectTab(firstTab.id, for: owner)
+        #expect(try open().id == firstTab.id && open().activePaneId == firstTab.activePaneId)
+        store.selectPane(split.id)
+        #expect(try open().id == firstTab.id && open().activePaneId == split.id)
+        // the active split of a tab that is not the open one is opened with its tab, which is what a click on its row does
+        store.selectTab(secondTab.id, for: owner)
+        #expect(try open().id == secondTab.id)
+        store.selectPane(split.id)
+        #expect(try open().id == firstTab.id && open().activePaneId == split.id)
+    }
+
+    @Test func renamingATabOrASplitFromItsRowChangesTheNameTheTabStripAndThePaneHeaderShow() throws {
+        let (prefs, cleanup) = makeIsolatedPreferences()
+        defer { cleanup() }
+        let store = makeStore(prefs)
+        defer { store.teardownAll() }
+
+        let id = store.createStandaloneTerminal(workingDirectory: "/tmp")
+        let tab = try #require(store.tabs(for: .terminal(id)).first)
+        let split = try #require(store.splitPane(tab.activePaneId, edge: .trailing, activate: false))
+        store.renameTab(tab.id, customTitle: TerminalSidebarLayout.cleaned("  server  "))
+        store.renamePane(split.id, customTitle: TerminalSidebarLayout.cleaned(String(repeating: "x", count: 200)))
+        #expect(store.tab(id: tab.id)?.title() == "server")
+        #expect(store.pane(id: split.id)?.displayTitle() == String(repeating: "x", count: TerminalSidebarLayout.nameLimit))
+        // empty goes back to the name it had
+        store.renameTab(tab.id, customTitle: TerminalSidebarLayout.cleaned("   "))
+        store.renamePane(split.id, customTitle: TerminalSidebarLayout.cleaned(""))
+        #expect(store.tab(id: tab.id)?.title() == "tmp" && store.pane(id: split.id)?.displayTitle() == "tmp")
+    }
+
+    @Test func duplicatingATerminalOpensTheCopyRightUnderItInItsGroupWithoutItsPinAndASplitBesideItself() async throws {
+        let (prefs, cleanup) = makeIsolatedPreferences()
+        defer { cleanup() }
+        let store = makeStore(prefs)
+        defer { store.teardownAll() }
+
+        let folder = makeTempFolder()
+        for path in ["a/logs", "b"] { try FileManager.default.createDirectory(at: folder.appendingPathComponent(path), withIntermediateDirectories: true) }
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let (a, logs, b) = (folder.appendingPathComponent("a").path, folder.appendingPathComponent("a/logs").path, folder.appendingPathComponent("b").path)
+        let first = store.createStandaloneTerminal(workingDirectory: a)
+        let second = store.createStandaloneTerminal(workingDirectory: b)
+        let group = store.createGroup()
+        store.move(terminals: [first, second], toGroup: group)
+        store.setPinned([first], true)
+        store.renameTerminal(first, to: "api")
+        let tab = try #require(store.tabs(for: .terminal(first)).first)
+        _ = store.splitPane(tab.activePaneId, edge: .trailing, workingDirectory: logs, command: "tail -f log", activate: false)
+
+        let copy = try #require(store.duplicateTerminal(first))
+        // in the group, right under the original, the pin stays with the original; the copy has the tabs and splits of it with their own ids
+        #expect(store.groupMembers(group) == [first, copy, second])
+        #expect(store.sidebar.isPinned(first) && store.sidebar.isPinned(copy) == false)
+        #expect(store.sidebar.name(of: copy) == "api")
+        let copied = try #require(store.standaloneTerminal(id: copy))
+        #expect(copied.panes.map(\.workingDirectory) == [a, logs] && copied.panes.map(\.command) == [nil, "tail -f log"])
+        #expect(Set(copied.panes.map(\.id)).isDisjoint(with: store.standaloneTerminal(id: first)?.panes.map(\.id) ?? []))
+        #expect(store.displayedTerminals().map(\.id) == [first, copy, second])
+
+        // a split duplicated sits right after the one it copies, in its tab, and is the open one
+        let original = try #require(store.tabs(for: .terminal(first)).first?.orderedPaneIds.first)
+        let made = try #require(store.duplicatePane(original))
+        let order = try #require(store.tabs(for: .terminal(first)).first?.orderedPaneIds)
+        #expect(order.count == 3 && order[0] == original && order[1] == made.id)
+        #expect(store.standaloneTerminal(id: first)?.activeTab.activePaneId == made.id)
+        #expect(store.duplicateTerminal(UUID()) == nil)
+    }
+
     @Test func aPaneWithACommandOfItsOwnOrOutsideTheTerminalListSaysNothingAboutAFinishedCommand() async throws {
         let (prefs, cleanup) = makeIsolatedPreferences()
         defer { cleanup() }

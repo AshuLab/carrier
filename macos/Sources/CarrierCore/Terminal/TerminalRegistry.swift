@@ -99,6 +99,21 @@ public struct TerminalRegistry: Equatable, Sendable {
         return tab
     }
 
+    /// Opens another standalone terminal like `id`, right after it in the order: every tab and pane is a copy with a new id (`TerminalTab.duplicated`), and the
+    /// active tab and pane are the copies of the active ones. Returns the new terminal's id, nil when `id` is not a terminal or `newId` is taken.
+    @discardableResult
+    public mutating func duplicateTerminal(_ id: UUID, as newId: UUID = UUID()) -> UUID? {
+        let source = tabs(for: .terminal(id))
+        let owner = TerminalOwner.terminal(newId)
+        guard let position = terminalOrder.firstIndex(of: id), source.isEmpty == false, orderByOwner[owner] == nil else { return nil }
+        let copies = source.map { $0.duplicated(for: owner) }
+        for copy in copies { insertTab(copy, at: nil, activate: false) }
+        terminalOrder.removeAll { $0 == newId }
+        terminalOrder.insert(newId, at: position + 1)
+        activeTabByOwner[owner] = source.firstIndex { $0.id == activeTabByOwner[.terminal(id)] }.map { copies[$0].id } ?? copies[0].id
+        return newId
+    }
+
     public mutating func selectTab(id: UUID, for owner: TerminalOwner? = nil) {
         guard let tab = tabsById[id] else { return }
         if let owner, tab.owner != owner { return }

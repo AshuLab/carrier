@@ -37,6 +37,14 @@ extension CarrierTerminalStore {
         }
     }
     func moveGroup(_ id: UUID, before other: UUID?) { change { $0.moveGroup(id, before: other) } }
+    /// Opens another terminal like `id` (its folders, commands, tabs and splits, with new ids), right under it and in its group, without its pin. Returns it, to be selected.
+    @discardableResult
+    func duplicateTerminal(_ id: UUID) -> UUID? {
+        guard let copy = persistMutation({ registry.duplicateTerminal(id) }) else { return nil }
+        change { $0.duplicate(id, as: copy) }
+        return copy
+    }
+
     func renameTerminal(_ id: UUID, to name: String) { change { $0.renameTerminal(id, to: name) } }
     func setPinned(_ ids: [UUID], _ pinned: Bool) { change { $0.setPinned(ids, pinned) } }
     func setGroupPinned(_ id: UUID, _ pinned: Bool) { change { $0.setGroupPinned(id, pinned) } }

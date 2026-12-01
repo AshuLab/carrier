@@ -253,8 +253,14 @@ private func ask(
     let terminal = UUID()
     withGroup.move(terminal, toGroup: group.id)
     let menu = terminalMenu(terminal: terminal, layout: withGroup, bundle: b, locale: l)
-    #expect(menu.map { $0.map(\.title) } == [["Abrir", "Nueva pestaña"], ["Renombrar", "Fijar"], ["Cambiar icono…", "Mover al grupo", "Quitar del grupo"], ["Cerrar"]])
+    #expect(menu.map { $0.map(\.title) } == [["Abrir", "Nueva pestaña", "Duplicar"], ["Renombrar", "Fijar"], ["Cambiar icono…", "Mover al grupo", "Quitar del grupo"], ["Cerrar"]])
     #expect(menu[2][1].children.map(\.title) == ["Nuevo grupo…"])
+
+    #expect(terminalTabMenu(bundle: b, locale: l).map { $0.map(\.title) } == [["Renombrar pestaña"], ["Cerrar pestaña"]])
+    #expect(terminalPaneMenu(bundle: b, locale: l).map { $0.map(\.title) } == [["Renombrar panel", "Duplicar panel"], ["Cerrar el panel"]])
+    #expect(Copy.terminalPaneNameField(bundle: b, locale: l) == "Nombre del panel")
+    #expect(Copy.terminalShowTabs(bundle: b, locale: l) == "Mostrar pestañas")
+    #expect(Copy.terminalHideTabs(bundle: b, locale: l) == "Ocultar pestañas")
 
     let one = terminalGroupCloseQuestion(name: "Servidores", count: 1, bundle: b, locale: l)
     let many = terminalGroupCloseQuestion(name: "Servidores", count: 5, bundle: b, locale: l)

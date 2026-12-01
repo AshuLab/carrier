@@ -16,8 +16,7 @@ public struct TerminalLastCommand: Equatable, Sendable {
     public var failed: Bool { (exitCode ?? 0) != 0 }
 }
 
-/// What the status line of a pane is made from. `needsYou` and `runningSince` are filled by the slices that know them (the Claude poll and the process
-/// sampler); here they only have their place in the order of weight.
+/// What the status line of a pane is made from. `needsYou` is filled by the Claude poll and `runningSince` by the process sampler.
 public struct TerminalPaneFacts: Equatable, Sendable {
     public var needsYou = false
     public var runningSince: Date?
@@ -141,6 +140,8 @@ public struct TerminalSeen: Equatable, Sendable {
 public final class TerminalStatusModel {
     /// By pane id.
     public private(set) var lastCommands: [UUID: TerminalLastCommand] = [:]
+    /// By pane id: since when a program runs in its foreground, as the process sampler last saw it.
+    public private(set) var runningSince: [UUID: Date] = [:]
     public private(set) var seen = TerminalSeen()
     /// The terminal open on screen, if any.
     public private(set) var viewing: UUID?
@@ -167,19 +168,28 @@ public final class TerminalStatusModel {
     /// Mark as Unread is for every terminal but the open one.
     public func canMarkUnread(_ terminal: UUID) -> Bool { terminal != viewing }
 
-    public func forget(pane: UUID) { lastCommands.removeValue(forKey: pane) }
+    public func forget(pane: UUID) {
+        lastCommands.removeValue(forKey: pane)
+        runningSince.removeValue(forKey: pane)
+    }
+
+    /// The process sampler's word on `pane`: a program runs in its foreground since a date, or none does.
+    public func setRunning(since date: Date?, pane: UUID) {
+        if runningSince[pane] != date { runningSince[pane] = date }
+    }
 
     /// Leaves what belongs to the terminals and panes that still exist.
     public func keep(terminals: Set<UUID>, panes: Set<UUID>) {
         seen.keep(terminals)
         lastCommands = lastCommands.filter { panes.contains($0.key) }
+        runningSince = runningSince.filter { panes.contains($0.key) }
     }
 
     /// The facts of each pane of a terminal, its active pane first.
     private func facts(of summary: StandaloneTerminalSummary) -> [TerminalPaneFacts] {
         let activeId = summary.activeTab.activePaneId
         let panes = summary.panes
-        return (panes.filter { $0.id == activeId } + panes.filter { $0.id != activeId }).map { TerminalPaneFacts(last: lastCommands[$0.id]) }
+        return (panes.filter { $0.id == activeId } + panes.filter { $0.id != activeId }).map { TerminalPaneFacts(runningSince: runningSince[$0.id], last: lastCommands[$0.id]) }
     }
 
     public func status(of summary: StandaloneTerminalSummary, now: Date, time: TimeFormat = .stored(), bundle: Bundle? = nil) -> TerminalStatus? {

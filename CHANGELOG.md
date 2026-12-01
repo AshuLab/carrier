@@ -6,6 +6,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [0.23.0] - 2026-11-30
+
+Name the skill of each stage of each role from `carrier init` and from Settings, a Roles screen that shows the skill each stage really runs, a Permissions page in Settings, and Parallel reviewers as a group of their own.
+
 ### Added
 
 - You can name the skill of each stage of each role (the author's `ship` and `fix`, the reviewer's and the extra reviewers' and the lead's `review` and `publish`) without opening `engine.json`: `carrier init` asks one question about skills and has `--author-ship-skill`, `--reviewer-review-skill` and the other skill flags, and the Author, Reviewer, Extra reviewer and Lead screens of Settings edit them, all through a new `editSkills` request of the engine that `carrier config` also runs.

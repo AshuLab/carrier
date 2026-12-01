@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, test } from 'vitest';
 import { ConfigRefused, editBehavior, saveEngineConfig, setWatchedRepos } from './engine-edit.ts';
 import { engineConfigPathOf } from './places.ts';
-import { validEngineFile } from './testing.ts';
+import { addProjectWithOrigin, validEngineFile } from './testing.ts';
 
 let folder: string;
 let file: string;
@@ -26,6 +26,11 @@ const refusal = (run: () => unknown) => {
 };
 
 describe('setWatchedRepos', () => {
+  beforeEach(() => {
+    addProjectWithOrigin(folder, 'https://github.com/new/one.git');
+    addProjectWithOrigin(folder, 'git@github.com:a/b.git');
+  });
+
   test('keeps a repo that stays with its own fields, adds a new one as { name } and keeps every other key', () => {
     const result = setWatchedRepos(['acme/web', 'new/one'], file, folder);
     const { repos, ...rest } = validEngineFile;
@@ -49,6 +54,29 @@ describe('setWatchedRepos', () => {
     const refused = refusal(() => setWatchedRepos(repos, file, folder));
     expect([refused.message, refused.code, refused.params]).toEqual([words, 'config.problem', { path, problem: kind }]);
     expect(readFileSync(file, 'utf8')).toBe(before);
+  });
+
+  test('a repo that is not a project is refused with the words that say to add it as a project, and the file stays as it was', () => {
+    const before = readFileSync(file, 'utf8');
+    const refused = refusal(() => setWatchedRepos(['acme/web', 'new/one', 'lonely/repo'], file, folder));
+    expect([refused.message, refused.code, refused.params]).toEqual(['lonely/repo is not a project: add it as a project first, then watch it', 'config.problem', { path: 'repos[2]', problem: 'noProject' }]);
+    expect(readFileSync(file, 'utf8')).toBe(before);
+  });
+
+  test('a project is matched by the origin of its folder in any form of the address and any case, and a project with another origin is not the repository', () => {
+    addProjectWithOrigin(folder, 'ssh://git@github.com/Mixed/Case/', 'mixed');
+    addProjectWithOrigin(folder, 'https://github.com/someone-else/lib.git', 'a-fork');
+    setWatchedRepos(['acme/web', 'mixed/case'], file, folder);
+    expect(refusal(() => setWatchedRepos(['acme/web', 'mixed/case', 'acme/lib'], file, folder)).params).toMatchObject({ path: 'repos[2]', problem: 'noProject' });
+  });
+
+  test('a repo that is already watched stays and is taken out with no project behind it: only a repo being added needs one', () => {
+    expect(setWatchedRepos(['AshuLab/carrier'], file, folder).saved.repos).toEqual([validEngineFile.repos[0]]);
+  });
+
+  test('no projects.json is no projects, so a repo being added is refused', () => {
+    rmSync(join(folder, 'projects.json'));
+    expect(refusal(() => setWatchedRepos(['acme/web', 'new/one'], file, folder)).params).toMatchObject({ problem: 'noProject' });
   });
 
   test.each([

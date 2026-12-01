@@ -47,7 +47,7 @@ app.request.rangeInvalid||=
 app.request.sessionIdInvalid||=
 app.session.folderGone||=
 config.invalid||=
-config.problem|problem|notJson=path:s|notAnObject=path:s|notARepo=path:s|providerNotDeclared=path:s|stepRepeated=path:s|stepOwnRole=path:s|other=path:s
+config.problem|problem|notJson=path:s|notAnObject=path:s|notARepo=path:s|noProject=path:s|providerNotDeclared=path:s|stepRepeated=path:s|stepOwnRole=path:s|other=path:s
 dismiss.notClosed||=
 doctor.agyLoginUnknown||=
 doctor.agyNotRunnable||=

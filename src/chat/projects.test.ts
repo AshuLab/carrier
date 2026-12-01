@@ -477,7 +477,7 @@ test('cloneProject answers at once, lists the clone with git\'s progress, and re
   const clock = new FakeClock();
   const host = fakeProjects(git, clock);
   const dest = join(projects(), 'acme', 'app');
-  expect(host.cloneProject({ repo: 'acme/app' })).toEqual({ repo: 'acme/app', folder: dest, state: 'cloning' });
+  expect(await host.cloneProject({ repo: 'acme/app' })).toEqual({ repo: 'acme/app', folder: dest, state: 'cloning' });
   await vi.waitFor(() => expect(clones()).toHaveLength(1));
   git.emitProgress('Receiving objects: 45% (45/100)');
   expect(host.projectClones()).toEqual({ clones: [{ repo: 'acme/app', folder: dest, state: 'cloning', progress: 'Receiving objects: 45%' }] });
@@ -490,8 +490,8 @@ test('cloneProject answers at once, lists the clone with git\'s progress, and re
 test('a second clone of the same repository while one runs is shared, even for another folder', async () => {
   const release = held();
   const host = fakeProjects(git);
-  const first = host.cloneProject({ repo: 'acme/app' });
-  const second = host.cloneProject({ repo: 'Acme/App', parent: join(root, 'elsewhere') });
+  const first = await host.cloneProject({ repo: 'acme/app' });
+  const second = await host.cloneProject({ repo: 'Acme/App', parent: join(root, 'elsewhere') });
   expect(second).toEqual(first);
   await vi.waitFor(() => expect(clones()).toHaveLength(1));
   release();
@@ -500,10 +500,26 @@ test('a second clone of the same repository while one runs is shared, even for a
   expect(registered()).toHaveLength(1);
 });
 
+test('two requests for one repository that overlap share one clone, also while each asks git for the origin of the projects it has', async () => {
+  const release = held();
+  const other = join(realpathSync(root), 'work', 'other');
+  mkdirSync(other, { recursive: true });
+  git.repos.set(other, { head: 'main', branches: ['main'], origin: 'https://github.com/acme/other.git' });
+  writeFileSync(join(root, 'projects.json'), JSON.stringify({ projects: [{ path: other, origin: 'added' }] }));
+  const host = fakeProjects(git);
+  const [first, second] = await Promise.all([host.cloneProject({ repo: 'acme/app' }), host.cloneProject({ repo: 'Acme/App', parent: join(root, 'elsewhere') })]);
+  expect(second).toEqual(first);
+  await vi.waitFor(() => expect(clones()).toHaveLength(1));
+  release();
+  await vi.waitFor(() => expect(host.projectClones().clones).toHaveLength(0));
+  expect(clones()).toHaveLength(1);
+  expect(registered().map((entry: { path: string }) => entry.path)).toEqual([other, first.folder]);
+});
+
 test('a clone for this once goes to <parent>/<owner>/<repo> and leaves chat.json as it was', async () => {
   const host = fakeProjects(git);
   const parent = join(root, 'work');
-  expect(host.cloneProject({ repo: 'acme/app', parent }).folder).toBe(join(parent, 'acme', 'app'));
+  expect((await host.cloneProject({ repo: 'acme/app', parent })).folder).toBe(join(parent, 'acme', 'app'));
   await vi.waitFor(() => expect(host.projectClones().clones).toHaveLength(0));
   expect(clones()[0]!.args.at(-1)).toBe(join(parent, 'acme', 'app'));
   expect(registered()).toEqual([{ path: join(parent, 'acme', 'app'), origin: 'cloned' }]);
@@ -515,11 +531,11 @@ test('a clone and an add never touch engine.json: the repositories Carrier watch
   const before = JSON.stringify({ repos: [{ repo: 'acme/watched' }] });
   writeFileSync(engine, before);
   const host = fakeProjects(git);
-  host.cloneProject({ repo: 'acme/app' });
+  await host.cloneProject({ repo: 'acme/app' });
   const there = join(projects(), 'acme', 'existing');
   mkdirSync(join(there, '.git'), { recursive: true });
   git.repos.set(there, { head: 'main', branches: ['main'], origin: 'https://github.com/acme/existing.git' });
-  host.cloneProject({ repo: 'acme/existing' });
+  await host.cloneProject({ repo: 'acme/existing' });
   await vi.waitFor(() => expect(registered()).toHaveLength(2));
   expect(readFileSync(engine, 'utf8')).toBe(before);
 });
@@ -528,20 +544,20 @@ test('a failed clone stays listed with its reason, never what git said, until it
   const dest = join(projects(), 'acme', 'app');
   git.failures.set(`clone -- https://github.com/acme/app.git ${dest}`, { ok: false, code: 128, stderr: 'fatal: something with https://x:ghp_secrettoken@github.com/acme/app.git/' });
   const host = fakeProjects(git);
-  host.cloneProject({ repo: 'acme/app' });
+  await host.cloneProject({ repo: 'acme/app' });
   await vi.waitFor(() => expect(host.projectClones().clones[0]?.state).toBe('failed'));
   expect(host.projectClones()).toEqual({ clones: [{ repo: 'acme/app', folder: dest, state: 'failed', error: 'git could not clone acme/app', code: 'project.gitFailed', params: { repo: 'acme/app', step: 'clone' } }] });
   expect(existsSync(join(root, 'projects.json'))).toBe(false);
   expect(host.dismissClone({ repo: 'acme/app' })).toEqual({ clones: [] });
   git.failures.clear();
-  host.cloneProject({ repo: 'acme/app' });
+  await host.cloneProject({ repo: 'acme/app' });
   await vi.waitFor(() => expect(registered()).toHaveLength(1));
 });
 
 test('dismissClone leaves a clone that is running', async () => {
   const release = held();
   const host = fakeProjects(git);
-  host.cloneProject({ repo: 'acme/app' });
+  await host.cloneProject({ repo: 'acme/app' });
   expect(host.dismissClone({ repo: 'acme/app' }).clones).toHaveLength(1);
   release();
   await vi.waitFor(() => expect(host.projectClones().clones).toHaveLength(0));
@@ -552,7 +568,7 @@ test('a repository already there is fetched and registered as added, not cloned'
   mkdirSync(join(dest, '.git'), { recursive: true });
   git.repos.set(dest, { head: 'main', branches: ['main'], origin: 'https://github.com/acme/app.git' });
   const host = fakeProjects(git);
-  host.cloneProject({ repo: 'acme/app' });
+  await host.cloneProject({ repo: 'acme/app' });
   await vi.waitFor(() => expect(registered()).toEqual([{ path: dest, origin: 'added' }]));
   expect(clones()).toHaveLength(0);
 });
@@ -561,11 +577,26 @@ test('a repository that is already a project is refused at once, and the entries
   const dest = join(projects(), 'acme', 'app');
   writeFileSync(join(root, 'projects.json'), JSON.stringify({ projects: [{ path: dest, origin: 'added', name: 'Mine' }] }));
   const host = fakeProjects(git);
-  expect(() => host.cloneProject({ repo: 'acme/app' })).toThrow('acme/app is already a project');
+  await expect(host.cloneProject({ repo: 'acme/app' })).rejects.toThrow('acme/app is already a project');
   expect(clones()).toHaveLength(0);
-  host.cloneProject({ repo: 'acme/other' });
+  await host.cloneProject({ repo: 'acme/other' });
   await vi.waitFor(() => expect(registered()).toHaveLength(2));
   expect(registered()[0]).toEqual({ path: dest, origin: 'added', name: 'Mine' });
+});
+
+test('a repository that is a project by its origin, wherever its folder is, answers with that folder and clones, makes and writes nothing', async () => {
+  const there = join(realpathSync(root), 'work', 'carrier-copy');
+  mkdirSync(there, { recursive: true });
+  git.repos.set(there, { head: 'main', branches: ['main'], origin: 'git@github.com:Acme/App.git' });
+  const before = JSON.stringify({ projects: [{ path: there, origin: 'added' }] });
+  writeFileSync(join(root, 'projects.json'), before);
+  const host = fakeProjects(git);
+  expect(await host.cloneProject({ repo: 'acme/app' })).toEqual({ repo: 'acme/app', folder: there, state: 'alreadyProject' });
+  expect(await host.cloneProject({ repo: 'ACME/app', parent: join(root, 'elsewhere') })).toMatchObject({ folder: there, state: 'alreadyProject' });
+  expect(clones()).toHaveLength(0);
+  expect(existsSync(join(projects(), 'acme'))).toBe(false);
+  expect(host.projectClones()).toEqual({ clones: [] });
+  expect(readFileSync(join(root, 'projects.json'), 'utf8')).toBe(before);
 });
 
 test('a repository whose folder is a project under another spelling (~/ or a symlink) is refused, and a projects.json that does not match refuses before anything is cloned', async () => {
@@ -575,36 +606,38 @@ test('a repository whose folder is a project under another spelling (~/ or a sym
   const link = join(root, 'link');
   symlinkSync(dest, link);
   writeFileSync(join(root, 'projects.json'), JSON.stringify({ projects: [{ path: link, origin: 'added' }] }));
-  expect(() => host.cloneProject({ repo: 'acme/app' })).toThrow('acme/app is already a project');
+  await expect(host.cloneProject({ repo: 'acme/app' })).rejects.toThrow('acme/app is already a project');
   vi.stubEnv('HOME', root);
   writeFileSync(join(root, 'projects.json'), JSON.stringify({ projects: [{ path: `~/${dest.slice(root.length + 1)}`, origin: 'added' }] }));
-  expect(() => host.cloneProject({ repo: 'acme/app' })).toThrow('acme/app is already a project');
+  await expect(host.cloneProject({ repo: 'acme/app' })).rejects.toThrow('acme/app is already a project');
   writeFileSync(join(root, 'projects.json'), '{"projects": 7}');
-  expect(() => host.cloneProject({ repo: 'acme/other' })).toThrow(/^projects\.json .*fix the file and try again$/);
+  await expect(host.cloneProject({ repo: 'acme/other' })).rejects.toThrow(/^projects\.json .*fix the file and try again$/);
   expect(clones()).toHaveLength(0);
   expect(host.projectClones().clones).toEqual([]);
 });
 
+// Two folders of one repository can no longer both be projects (the origin match answers first), so the worktree clash is tested with what still shares a directory:
+// a project with no GitHub origin, whose worktrees go to `local/<folder name>`, and a repository whose owner is `local`.
 test('a clone whose worktree directory is another project\'s is not registered, names that project, and an owner that differs is', async () => {
-  const other = join(realpathSync(root), 'elsewhere', 'app-copy'); // a real path: the host compares real paths
+  const other = join(realpathSync(root), 'elsewhere', 'app'); // a real path: the host compares real paths; with no origin its worktrees go to local/app
   mkdirSync(other, { recursive: true });
-  git.repos.set(other, { head: 'main', branches: ['main'], origin: 'https://github.com/acme/app.git' });
+  git.repos.set(other, { head: 'main', branches: ['main'] });
   const before = JSON.stringify({ projects: [{ path: other, origin: 'added', name: 'App copy' }] });
   writeFileSync(join(root, 'projects.json'), before);
   const host = fakeProjects(git);
-  host.cloneProject({ repo: 'acme/app' });
+  await host.cloneProject({ repo: 'local/app' });
   await vi.waitFor(() => expect(host.projectClones().clones[0]?.state).toBe('failed'));
-  expect(host.projectClones().clones[0]!.error).toContain('The worktrees of App copy already use the folder acme/app; two projects cannot share it');
+  expect(host.projectClones().clones[0]!.error).toContain('The worktrees of App copy already use the folder local/app; two projects cannot share it');
   expect(readFileSync(join(root, 'projects.json'), 'utf8')).toBe(before);
-  host.cloneProject({ repo: 'other/app' });
+  await host.cloneProject({ repo: 'other/app' });
   await vi.waitFor(() => expect(registered()).toHaveLength(2));
 });
 
-test('a parent inside Carrier\'s own folders and a name that is not owner/name never reach git', () => {
+test('a parent inside Carrier\'s own folders and a name that is not owner/name never reach git', async () => {
   const host = fakeProjects(git);
-  expect(() => host.cloneProject({ repo: 'acme/app', parent: join(root, 'chat', 'worktrees') })).toThrow("Carrier's own");
-  expect(() => host.cloneProject({ repo: 'acme/app', parent: 'relative' })).toThrow('absolute');
-  expect(() => host.cloneProject({ repo: '../x' })).toThrow('not a repository');
+  await expect(host.cloneProject({ repo: 'acme/app', parent: join(root, 'chat', 'worktrees') })).rejects.toThrow("Carrier's own");
+  await expect(host.cloneProject({ repo: 'acme/app', parent: 'relative' })).rejects.toThrow('absolute');
+  await expect(host.cloneProject({ repo: '../x' })).rejects.toThrow('not a repository');
   expect(git.calls).toHaveLength(0);
   expect(host.projectClones()).toEqual({ clones: [] });
 });
@@ -612,7 +645,7 @@ test('a parent inside Carrier\'s own folders and a name that is not owner/name n
 test('a projects.json that does not match is not written over: the clone is refused before git runs and the failure says to fix the file', async () => {
   writeFileSync(join(root, 'projects.json'), '{"projects":[{"path":"/x"}]}');
   const host = fakeProjects(git);
-  expect(() => host.cloneProject({ repo: 'acme/app' })).toThrow(/fix the file/);
+  await expect(host.cloneProject({ repo: 'acme/app' })).rejects.toThrow(/fix the file/);
   expect(clones()).toHaveLength(0);
   expect(existsSync(join(projects(), 'acme', 'app'))).toBe(false);
   expect(readFileSync(join(root, 'projects.json'), 'utf8')).toBe('{"projects":[{"path":"/x"}]}');
@@ -621,7 +654,7 @@ test('a projects.json that does not match is not written over: the clone is refu
 test('stop aborts the running clones and removes what they made', async () => {
   held();
   const host = fakeProjects(git);
-  host.cloneProject({ repo: 'acme/app' });
+  await host.cloneProject({ repo: 'acme/app' });
   await vi.waitFor(() => expect(existsSync(join(projects(), 'acme', 'app'))).toBe(true));
   expect(host.cloningCount()).toBe(1);
   await host.stop();

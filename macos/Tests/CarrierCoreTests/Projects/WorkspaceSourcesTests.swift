@@ -129,3 +129,19 @@ private struct WorktreeClashFixture: Decodable {
         #expect(worktreeClashRefusal(folder: entry.folder, repo: entry.repo, among: others)?.text == entry.refusal, Comment(rawValue: entry.name))
     }
 }
+
+private struct SameRepositoryFixture: Decodable {
+    let one: [String]
+    let different: [String]
+    let notAddresses: [String]
+}
+
+// The twin of the host's `sameRepository` test in src/chat/folder.test.ts: both run the one table, so a change to one fails until the other agrees.
+@Test func sameRepositoryMatchesTheSharedTableTheHostChecksToo() throws {
+    let url = testPaths().fixtures.appendingPathComponent("same-repository.json")
+    let table = try JSONDecoder().decode(SameRepositoryFixture.self, from: Data(contentsOf: url))
+    #expect(table.one.count >= 4)
+    for a in table.one { for b in table.one { #expect(sameRepository(a, b), Comment(rawValue: "\(a) \(b)")) } }
+    for other in table.different { for one in table.one { #expect(sameRepository(other, one) == false, Comment(rawValue: "\(other) \(one)")) } }
+    for value in table.notAddresses { for other in table.one + [value] { #expect(sameRepository(value, other) == false, Comment(rawValue: "\(value) \(other)")) } }
+}

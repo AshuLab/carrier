@@ -139,8 +139,13 @@ import Observation
     }
 
     /// Starts cloning `repo` into `parent` (nil: the projects folder) and puts the clone in the list at once; throws the host's words when it refuses.
+    /// A repository that is a project already (`alreadyProject`) is not a clone: nothing is listed, and `folder` of the answer is that project's.
     @discardableResult public func startClone(_ repo: String, into parent: String?) async throws -> ProjectClone {
         let started = try await host.cloneProject(repo, into: parent)
+        if started.state == .alreadyProject {
+            reload()
+            return started
+        }
         clones = clones.filter { $0.id != started.id } + [started]
         return started
     }

@@ -5503,6 +5503,10 @@ public enum Copy {
         String(localized: "projectsSheetClonesInto \(path)", bundle: bundle ?? carrierResources, locale: locale)
     }
 
+    public static func projectsSheetAlreadyAt(path: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "projectsSheetAlreadyAt \(path)", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
     public static func projectsSheetClonedInto(path: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "projectsSheetClonedInto \(path)", bundle: bundle ?? carrierResources, locale: locale)
     }

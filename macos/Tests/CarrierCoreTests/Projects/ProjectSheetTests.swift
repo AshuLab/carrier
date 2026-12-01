@@ -247,7 +247,7 @@ private let myRepos = [
 @Test func aRepositoryThatIsAlreadyAProjectShowsOpenInsteadOfClone() {
     let project = makeRow("/Users/ana/Carrier/projects/acme/web", name: "Web", repo: "acme/web")
     let typed = projectSheetState(mode: .settings, query: "ACME/web", recent: [], projects: [project], github: github(myRepos), home: "/Users/ana", bundle: english.bundle, locale: english.locale)
-    #expect(typed.firstResult?.kind == .existingProject(project) && typed.firstResult?.actionTitle == "Open" && typed.firstResult?.detail == "Already a project · Open")
+    #expect(typed.firstResult?.kind == .existingProject(project) && typed.firstResult?.actionTitle == "Open" && typed.firstResult?.detail == "Already a project · ~/Carrier/projects/acme/web")
     let listed = projectSheetState(mode: .settings, query: "acme", recent: [], projects: [project], github: github(myRepos), home: "/Users/ana", bundle: english.bundle, locale: english.locale)
     #expect(listed.items.map(\.actionTitle) == ["Open", "Clone"])
     // the repository that is pasted is not listed again below
@@ -406,4 +406,21 @@ private let myRepos = [
     #expect(ProjectSheetMode.settings.actsAtOnce && ProjectSheetMode.newSession.actsAtOnce == false)
     #expect(ProjectSheetMode.settings.includesExistingProjects == false && ProjectSheetMode.newSession.includesExistingProjects)
     #expect(ProjectSheetMode.newSession.title(bundle: english.bundle, locale: english.locale) == "Choose where to work" && ProjectSheetMode.settings.title(bundle: english.bundle, locale: english.locale) == "Add project")
+}
+
+@Test func aRepositoryPastedInAnyFormIsAlreadyAProjectWithItsFolderAndClonesNothing() {
+    let project = makeRow("/Users/ana/work/web", name: "Web", repo: "acme/web")
+    for form in ["https://github.com/acme/web", "https://github.com/ACME/Web.git/", "git@github.com:acme/web.git", "acme/web"] {
+        for mode in [ProjectSheetMode.settings, .newSession] {
+            let state = projectSheetState(mode: mode, query: form, recent: [], projects: [project], github: github(myRepos), home: "/Users/ana", bundle: english.bundle, locale: english.locale)
+            #expect(state.firstResult?.kind == .existingProject(project), Comment(rawValue: form))
+            #expect(state.firstResult?.detail == "Already a project · ~/work/web", Comment(rawValue: form))
+            #expect(state.items.filter { $0.kind == .existingProject(project) }.count == 1 && state.items.contains { $0.kind.isRepository } == false, Comment(rawValue: form))
+        }
+    }
+    // another owner, or another host, is not that project
+    for form in ["https://github.com/other/web", "https://gitlab.com/acme/web"] {
+        let state = projectSheetState(mode: .settings, query: form, recent: [], projects: [project], github: github(myRepos), home: "/Users/ana", bundle: english.bundle, locale: english.locale)
+        #expect(state.firstResult?.kind != .existingProject(project), Comment(rawValue: form))
+    }
 }

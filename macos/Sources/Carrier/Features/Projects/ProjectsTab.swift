@@ -203,6 +203,7 @@ struct ProjectsTabView: View {
                     switch clone.state {
                     case .cloning: StatusChip(text: Copy.projectsCloningChip(), tint: theme.accent)
                     case .failed: StatusChip(text: Copy.projectsFailedChip(), tint: .orange)
+                    case .alreadyProject: EmptyView() // only an answer of `cloneProject`, never listed
                     }
                 }
                 Text(row.line())

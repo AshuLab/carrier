@@ -1649,6 +1649,7 @@
   "projectsSheetCloneRepo": "Clonar {repo}",
   "projectsSheetPrivate": "Privado",
   "projectsSheetClonesInto": "Se clona en {path}",
+  "projectsSheetAlreadyAt": "Ya es un proyecto · {path}",
   "projectsSheetClonedInto": "Se clona en {path} cuando envíes el primer mensaje",
   "projectsSheetProjects": "Proyectos",
   "projectsSheetSuggested": "Carpetas sugeridas",

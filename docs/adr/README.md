@@ -93,6 +93,7 @@ A status that names a later record means that record changed part or all of this
 - [0028](app/0028-epic-continue-in-terminal-runs-in-embedded-ghostty-drawer.md) - Epic Continue in Terminal runs inside an ephemeral embedded Ghostty drawer (accepted)
 - [0058](app/0058-settings-splits-roles-from-identities-and-a-role-holds-everything-it-runs-with.md) - Settings splits roles from identities, and a role holds everything it runs with (proposed)
 - [0059](app/0059-subagents-live-in-the-window-header-and-a-conversation-keeps-only-the-run-line.md) - Subagents live in the window header, and a conversation keeps only the run line (accepted; replaces the subagent row of [the chat spec](../specs/subagents-in-the-chat.md))
+- [0061](app/0061-the-terminal-sidebar-keeps-its-own-state-in-a-file-beside-the-terminal-layout.md) - The terminal sidebar keeps its own state in a file beside the terminal layout (accepted)
 
 ## design
 

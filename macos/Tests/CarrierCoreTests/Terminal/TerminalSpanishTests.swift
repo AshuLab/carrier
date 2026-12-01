@@ -224,3 +224,14 @@ private func ask(
     #expect(Copy.terminalContinueHelp(agent: "Claude", command: "cd x", bundle: b, locale: l).hasPrefix("Abre el panel de la terminal de abajo en la carpeta donde empezó y reanuda Claude"))
     #expect(Copy.terminalCursorStyle(style: .other, bundle: b, locale: l) == "Subrayado")
 }
+
+@Test func theGitStateOfARowIsSaidInSpanishWithItsPlurals() {
+    #expect(GitState(head: .detached("3f2a1b7")).branchName(bundle: b, locale: l) == "Desacoplado en 3f2a1b7")
+    #expect(GitState(head: .branch("main")).label(bundle: b, locale: l) == "Git main")
+    #expect(GitState(head: .branch("main"), changed: true).label(bundle: b, locale: l) == "Git main, cambios sin confirmar")
+    #expect(GitState(head: .branch("main"), ahead: 1).label(bundle: b, locale: l) == "Git main, 1 commit por subir")
+    #expect(GitState(head: .branch("main"), changed: true, ahead: 3).label(bundle: b, locale: l) == "Git main, cambios sin confirmar, 3 commits por subir")
+    #expect(Copy.terminalGitAhead(count: 1, bundle: b, locale: l) == "1 commit por subir")
+    #expect(Copy.terminalGitAhead(count: 2, bundle: b, locale: l) == "2 commits por subir")
+    #expect(Copy.terminalGitChanges(bundle: b, locale: l) == "Cambios sin confirmar")
+}

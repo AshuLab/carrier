@@ -90,6 +90,15 @@ extension CarrierTerminalStore {
             }
             .store(in: &bag)
 
+        // a command that ends may have committed, switched branch or edited files: the folder's git state is read again
+        state.$lastCommandDurationNanos
+            .dropFirst()
+            .sink { [weak self] _ in
+                guard let self, let folder = self.registry.pane(id: paneId)?.workingDirectory else { return }
+                Task { await self.git.refresh(folder, force: true) }
+            }
+            .store(in: &bag)
+
         state.$isFocused
             .removeDuplicates()
             .filter { $0 }

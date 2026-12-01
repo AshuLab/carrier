@@ -39,6 +39,8 @@ final class CarrierTerminalStore {
     @ObservationIgnored let fileStore: TerminalWorkspaceFileStore
     @ObservationIgnored let preferences: AppPreferences
     @ObservationIgnored let processInspector: any TerminalProcessInspecting
+    /// The git branch and changes of the folders the rows show; `--fixture` swaps it for one that answers from the fixture's folders.
+    @ObservationIgnored var git = TerminalGitModel(sampler: GitSampler(runner: SystemProcessRunner()))
     @ObservationIgnored let zshShimDirectory: URL
     @ObservationIgnored let processEnvironment: [String: String]
     @ObservationIgnored let persistDebounceNanoseconds: UInt64

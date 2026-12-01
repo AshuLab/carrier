@@ -65,17 +65,19 @@ export const ghLogin = (timeoutMs: number): Promise<string> =>
     },
   );
 
-export type RepoBranches = { default: string; branches: string[]; hasMore: boolean };
+/** `private` and `description` are what the sheet's result card says of a repository that is not in the person's listing. */
+export type RepoBranches = { default: string; branches: string[]; hasMore: boolean; private?: boolean; description?: string };
 
 const BRANCHES_PER_PAGE = 100;
 
-/** The default branch and the first hundred branches of a repository (`owner/name`, already checked against `repoNamePattern`) the person's `gh` login can read. */
+/** The default branch, whether it is private, its description and the first hundred branches of a repository (`owner/name`, already checked against `repoNamePattern`) the person's `gh` login can read. */
 export async function ghBranches(repo: string, timeoutMs: number): Promise<RepoBranches> {
   const gh = (args: string[]) => promisify(execFile)('gh', ['api', ...args], { encoding: 'utf8', timeout: timeoutMs });
   try {
-    const [head, listed] = await Promise.all([gh([`repos/${repo}`, '--jq', '.default_branch']), gh([`repos/${repo}/branches?per_page=${BRANCHES_PER_PAGE}`, '--jq', '.[].name'])]);
+    const [head, listed] = await Promise.all([gh([`repos/${repo}`, '--jq', '{default: .default_branch, private: .private, description: .description}']), gh([`repos/${repo}/branches?per_page=${BRANCHES_PER_PAGE}`, '--jq', '.[].name'])]);
     const branches = listed.stdout.split('\n').filter((name) => name !== '');
-    return { default: head.stdout.trim(), branches, hasMore: branches.length === BRANCHES_PER_PAGE };
+    const found = JSON.parse(head.stdout) as { default: string; private: boolean; description: string | null };
+    return { default: found.default, branches, hasMore: branches.length === BRANCHES_PER_PAGE, private: found.private, ...(found.description && { description: found.description }) };
   } catch (error) {
     // gh says "HTTP 404" for a repository that does not exist and for one this login cannot see; the sheet says what to do about it
     const said = (error as { stderr?: unknown }).stderr;

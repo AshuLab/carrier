@@ -32,16 +32,17 @@ public enum ProjectSheetMode: Equatable, Sendable {
         actsAtOnce ? Copy.projectsSheetAdd(bundle: bundle, locale: locale) : Copy.projectsSheetUse(bundle: bundle, locale: locale)
     }
 
-    public func addFolderTitle(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        actsAtOnce ? Copy.projectsSheetAddFolder(bundle: bundle, locale: locale) : Copy.projectsSheetUseFolder(bundle: bundle, locale: locale)
+    /// The accent button of the card of a folder that is not a project.
+    public func addFolderActionTitle(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        actsAtOnce ? Copy.projectsSheetAddAsProject(bundle: bundle, locale: locale) : Copy.projectsSheetUseThisFolder(bundle: bundle, locale: locale)
     }
 
-    public func existingDetail(bundle: Bundle? = nil, locale: Locale = .current) -> String { Copy.projectsSheetExisting(bundle: bundle, locale: locale) }
-
-    public func existingActionTitle(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        actsAtOnce ? Copy.projectsSheetOpen(bundle: bundle, locale: locale) : Copy.projectsSheetUse(bundle: bundle, locale: locale)
+    /// The accent button of the card of a repository that is not a project.
+    public func cloneActionTitle(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        actsAtOnce ? Copy.projectsSheetCloneAndAdd(bundle: bundle, locale: locale) : Copy.projectsSheetCloneAndUse(bundle: bundle, locale: locale)
     }
 
+    /// The quiet action of a repository's row in the list.
     public func repoActionTitle(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         actsAtOnce ? Copy.projectsSheetClone(bundle: bundle, locale: locale) : Copy.projectsSheetUse(bundle: bundle, locale: locale)
     }
@@ -76,7 +77,7 @@ public struct ProjectSheetResult: Equatable, Identifiable, Sendable {
     public var detail: String
     public var actionTitle: String
     public let tile: ProjectTile
-    /// "Private", on a repository that is.
+    /// "Private" or "Public", on a repository whose visibility is known.
     public var chip: String?
     /// The quiet text at the trailing side: for a repository when it was last pushed ("pushed 3 d ago"), for a project what it takes on disk and when a session last
     /// worked in it ("1.2 GB · 3d"); empty when nothing is known.
@@ -144,6 +145,8 @@ public struct ProjectSheetGithub: Equatable, Sendable {
     public var chosenParents: [String: String] = [:]
     /// What was found out about the repositories that are not in `repos`, by lower-case `owner/name`.
     public var visibility: [String: RepoCheck] = [:]
+    /// What GitHub says of a pasted repository that is not in `repos` (private or public, its description), by lower-case `owner/name`, once it was looked up.
+    public var found: [String: AvailableRepo] = [:]
     /// The `repos` of the engine's config, for the watch choice; nil when the file cannot be read.
     public var watched: [String]?
     /// Whether the host can clone (its hello lists `projects`); when it cannot, a repository says the host is older and to restart it.
@@ -151,6 +154,9 @@ public struct ProjectSheetGithub: Equatable, Sendable {
     public var now: Date = Date()
 
     public init(defaultParent: String) { self.defaultParent = defaultParent }
+
+    /// Chooses the folder one clone goes in with Change…: the projects folder, `defaultParent`, stays as it is and so does every other clone.
+    public mutating func choose(parent: String, for repo: String) { chosenParents[repo.lowercased()] = parent }
 }
 
 /// A named section of the sheet's list (`title` is nil for the top path result).

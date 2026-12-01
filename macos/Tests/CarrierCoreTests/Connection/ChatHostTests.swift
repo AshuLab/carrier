@@ -409,8 +409,8 @@ private func hello(_ capabilities: String = "\"agents\",\"list\"", protocol vers
     defer { server.stop() }
     let host = SocketChatHost(socketPath: { server.chatSocketPath })
     #expect(try await host.capabilities().contains(.repoBranches))
-    #expect(try await host.repoBranches("AshuLab/web") == RepoBranches(defaultBranch: "main", branches: ["main", "feat/x"], hasMore: false))
-    #expect(try await host.repoBranches("AshuLab/api") == RepoBranches(defaultBranch: "trunk", branches: ["trunk"], hasMore: true))
+    #expect(try await host.repoBranches("AshuLab/web") == RepoBranches(defaultBranch: "main", branches: ["main", "feat/x"], hasMore: false, isPrivate: true, about: "The marketing site, with its blog and its docs"))
+    #expect(try await host.repoBranches("AshuLab/api") == RepoBranches(defaultBranch: "trunk", branches: ["trunk"], hasMore: true, isPrivate: false))
     await #expect(throws: ControlError.remote(Refusal(code: "github.repoNotFound", params: ["repo": "AshuLab/nope"], text: "AshuLab/nope was not found, or your GitHub login cannot see it"))) { try await host.repoBranches("AshuLab/nope") }
 }
 

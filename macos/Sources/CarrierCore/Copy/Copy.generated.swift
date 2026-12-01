@@ -5459,24 +5459,24 @@ public enum Copy {
         String(localized: "projectsSheetUse", bundle: bundle ?? carrierResources, locale: locale)
     }
 
-    public static func projectsSheetAddFolder(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "projectsSheetAddFolder", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
-    public static func projectsSheetUseFolder(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "projectsSheetUseFolder", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
-    public static func projectsSheetExisting(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "projectsSheetExisting", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
-    public static func projectsSheetOpen(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "projectsSheetOpen", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
     public static func projectsSheetClone(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "projectsSheetClone", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func projectsSheetCloneAndAdd(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "projectsSheetCloneAndAdd", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func projectsSheetCloneAndUse(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "projectsSheetCloneAndUse", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func projectsSheetAddAsProject(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "projectsSheetAddAsProject", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func projectsSheetUseThisFolder(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "projectsSheetUseThisFolder", bundle: bundle ?? carrierResources, locale: locale)
     }
 
     public static func projectsSheetPanelSettings(bundle: Bundle? = nil, locale: Locale = .current) -> String {
@@ -5507,12 +5507,12 @@ public enum Copy {
         String(localized: "projectsDropCannotAdd", bundle: bundle ?? carrierResources, locale: locale)
     }
 
-    public static func projectsSheetCloneRepo(repo: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "projectsSheetCloneRepo \(repo)", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
     public static func projectsSheetPrivate(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "projectsSheetPrivate", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func projectsSheetPublic(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "projectsSheetPublic", bundle: bundle ?? carrierResources, locale: locale)
     }
 
     public static func projectsSheetClonesInto(path: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {

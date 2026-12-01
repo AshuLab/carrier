@@ -29,13 +29,13 @@ public func projectSheetState(
 ) -> ProjectSheetState {
     let trimmed = query.trimmingCharacters(in: .whitespacesAndNewlines)
 
-    func existingResult(_ project: ProjectRow) -> ProjectSheetResult {
+    func existingResult(_ project: ProjectRow, detail: String) -> ProjectSheetResult {
         ProjectSheetResult(
             id: "existing:\(project.path)",
             kind: .existingProject(project),
             title: project.name,
-            detail: mode.actsAtOnce ? mode.existingDetail(bundle: bundle, locale: locale) : abbreviatedSheetPath(project.path, home: home),
-            actionTitle: mode.existingActionTitle(bundle: bundle, locale: locale),
+            detail: detail,
+            actionTitle: Copy.projectsSheetUse(bundle: bundle, locale: locale),
             tile: project.tile
         )
     }
@@ -43,10 +43,10 @@ public func projectSheetState(
     /// The row of a project in the list: where it is (`owner/repo` or "local", then its folder, so two projects with one name differ by it), and at the trailing side
     /// what it takes on disk and when a session last worked in it, as far as they are known.
     func listedResult(_ project: ProjectRow) -> ProjectSheetResult {
-        var result = existingResult(project)
-        result.detail = Copy.projectsSheetProjectDetail(
-            repo: project.repo ?? Copy.projectsSheetLocal(bundle: bundle, locale: locale), path: abbreviatedSheetPath(project.path, home: home), bundle: bundle, locale: locale)
-        result.actionTitle = Copy.projectsSheetUse(bundle: bundle, locale: locale)
+        var result = existingResult(
+            project,
+            detail: Copy.projectsSheetProjectDetail(
+                repo: project.repo ?? Copy.projectsSheetLocal(bundle: bundle, locale: locale), path: abbreviatedSheetPath(project.path, home: home), bundle: bundle, locale: locale))
         result.trailing = [project.diskBytes.map(formatDiskSize), project.lastActive.map { timeText($0, now: now, format: time, bundle: bundle) }].compactMap { $0 }.joined(separator: " · ")
         return result
     }
@@ -56,18 +56,18 @@ public func projectSheetState(
 
     /// The result for a repository that is a project: its title, "Already a project" with its folder, and the action that uses it.
     func alreadyResult(_ project: ProjectRow) -> ProjectSheetResult {
-        var result = existingResult(project)
-        result.detail = Copy.projectsSheetAlreadyAt(path: abbreviatedSheetPath(project.path, home: home), bundle: bundle, locale: locale)
-        return result
+        existingResult(project, detail: Copy.projectsSheetAlreadyAt(path: abbreviatedSheetPath(project.path, home: home), bundle: bundle, locale: locale))
     }
 
     /// The row of a repository to clone, or "Already a project" with its folder for one that is. `listed` is what the person's listing says of it, when it does.
-    func repoResult(_ repo: String, listed: AvailableRepo?) -> ProjectSheetResult? {
+    /// The card of a pasted repository (`card`) has the accent action and says Private or Public, as far as GitHub said, for a repository that is not listed too.
+    func repoResult(_ repo: String, listed: AvailableRepo?, card: Bool = false) -> ProjectSheetResult? {
         guard let github else { return nil }
         if let existing = projectOfRepo(repo) { return alreadyResult(existing) }
         let key = repo.lowercased()
         let chosen = github.chosenParents[key]
         let parent = chosen ?? github.defaultParent
+        let known = listed ?? github.found[key]
         var problem: String?
         if github.canClone == false {
             problem = Refusal.projectsNeedNewerHost.shown(bundle: bundle, locale: locale)
@@ -81,11 +81,11 @@ public func projectSheetState(
         return ProjectSheetResult(
             id: "repo:\(key)",
             kind: .cloneRepo(repo: repo, parent: chosen),
-            title: listed == nil ? Copy.projectsSheetCloneRepo(repo: repo, bundle: bundle, locale: locale) : repo,
-            detail: listed?.about ?? "",
-            actionTitle: mode.repoActionTitle(bundle: bundle, locale: locale),
+            title: repo,
+            detail: known?.about ?? "",
+            actionTitle: card ? mode.cloneActionTitle(bundle: bundle, locale: locale) : mode.repoActionTitle(bundle: bundle, locale: locale),
             tile: projectTile(name: repo.split(separator: "/").last.map(String.init) ?? repo, colorKey: repo),
-            chip: listed?.isPrivate == true ? Copy.projectsSheetPrivate(bundle: bundle, locale: locale) : nil,
+            chip: known.flatMap { $0.isPrivate ? Copy.projectsSheetPrivate(bundle: bundle, locale: locale) : card ? Copy.projectsSheetPublic(bundle: bundle, locale: locale) : nil },
             trailing: pushedLine(listed?.pushedAt, now: github.now, bundle: bundle, locale: locale),
             problem: problem,
             destination: ProjectSheetDestination(
@@ -113,16 +113,16 @@ public func projectSheetState(
     if let typedPath = expandedSheetPath(trimmed, home: home) {
         let pathResult: ProjectSheetResult
         if let existing = projects.first(where: { isSameSheetFolder($0.path, typedPath, home: home) }) {
-            pathResult = existingResult(existing)
+            pathResult = alreadyResult(existing)
         } else {
             let folderName = projectFolderName(typedPath)
             let displayName = folderName.isEmpty ? typedPath : folderName
             pathResult = ProjectSheetResult(
                 id: "path:\(typedPath)",
                 kind: .addPath(path: typedPath),
-                title: mode.addFolderTitle(bundle: bundle, locale: locale),
+                title: displayName,
                 detail: abbreviatedSheetPath(typedPath, home: home),
-                actionTitle: mode.folderActionTitle(bundle: bundle, locale: locale),
+                actionTitle: mode.addFolderActionTitle(bundle: bundle, locale: locale),
                 tile: projectTile(name: displayName, colorKey: projectColorKey(typedPath))
             )
         }
@@ -146,7 +146,7 @@ public func projectSheetState(
         if pasted == nil, let github, let repo = repoReference(trimmed) {
             let listed = github.repos.first { $0.name.lowercased() == repo.lowercased() }
             let name = listed?.name ?? repo
-            if let result = repoResult(name, listed: listed) {
+            if let result = repoResult(name, listed: listed, card: true) {
                 sections.append(ProjectSheetSection(id: "path", title: nil, items: [result]))
                 reference = name.lowercased()
             }

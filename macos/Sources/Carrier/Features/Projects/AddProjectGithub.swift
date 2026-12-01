@@ -46,8 +46,9 @@ extension AddProjectSheet {
             try? await Task.sleep(for: .milliseconds(400))
             guard Task.isCancelled == false else { return }
             do {
-                _ = try await SocketChatHost().repoBranches(repo)
+                let seen = try await SocketChatHost().repoBranches(repo)
                 github.visibility[key] = .visible
+                if let isPrivate = seen.isPrivate { github.found[key] = AvailableRepo(name: repo, isPrivate: isPrivate, about: seen.about) }
             } catch ControlError.remote(let refusal) {
                 github.visibility[key] = isRepoNotVisible(refusal) ? .notVisible : .problem(refusal.shown())
             } catch {
@@ -86,6 +87,6 @@ extension AddProjectSheet {
             return
         }
         problem = nil
-        github.chosenParents[repo.lowercased()] = url.path
+        github.choose(parent: url.path, for: repo)
     }
 }

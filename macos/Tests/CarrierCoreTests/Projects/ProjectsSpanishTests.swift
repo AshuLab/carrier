@@ -231,12 +231,11 @@ private func temporaryFolder() throws -> String {
     #expect(newSession.subtitle(bundle: b, locale: l).hasPrefix("Elige un proyecto, pega una dirección de GitHub o elige una carpeta."))
     #expect(settings.fieldPlaceholder(bundle: b, locale: l) == "Pega una dirección de GitHub, busca o escribe una ruta…")
     #expect([settings, newSession].map { $0.folderActionTitle(bundle: b, locale: l) } == ["Añadir", "Usar"])
-    #expect([settings, newSession].map { $0.addFolderTitle(bundle: b, locale: l) } == ["Añadir carpeta", "Usar carpeta"])
-    #expect([settings, newSession].map { $0.existingActionTitle(bundle: b, locale: l) } == ["Abrir", "Usar"])
+    #expect([settings, newSession].map { $0.addFolderActionTitle(bundle: b, locale: l) } == ["Añadir como proyecto", "Usar esta carpeta"])
+    #expect([settings, newSession].map { $0.cloneActionTitle(bundle: b, locale: l) } == ["Clonar y añadir", "Clonar y usar"])
     #expect([settings, newSession].map { $0.repoActionTitle(bundle: b, locale: l) } == ["Clonar…", "Usar"])
     #expect([settings, newSession].map { $0.openPanelPrompt(bundle: b, locale: l) } == ["Añadir", "Usar"])
     #expect([settings, newSession].map { $0.openPanelMessage(bundle: b, locale: l) } == ["Elige la carpeta de un proyecto", "Elige la carpeta donde trabajar"])
-    #expect(settings.existingDetail(bundle: b, locale: l) == "Ya es un proyecto · Abrir")
     #expect(repoNotVisibleLine(bundle: b, locale: l) == "Tu cuenta de GitHub no ve este repositorio. Revisa el nombre o inicia sesión con otra cuenta.")
     #expect(hostNotRunningWords(bundle: b, locale: l) == "El host de chat no se está ejecutando")
 }
@@ -244,10 +243,10 @@ private func temporaryFolder() throws -> String {
 @Test func theSheetsRowsAndSectionsAreSaidInSpanish() {
     let home = "/Users/ana"
     let typed = projectSheetState(mode: .settings, query: "~/code/new", projects: [], home: home, bundle: b, locale: l)
-    #expect(typed.firstResult?.title == "Añadir carpeta" && typed.firstResult?.actionTitle == "Añadir")
+    #expect(typed.firstResult?.title == "new" && typed.firstResult?.actionTitle == "Añadir como proyecto")
     let existing = ProjectRow(path: "/Users/ana/web", name: "Web", repo: "acme/web")
     let known = projectSheetState(mode: .settings, query: "/Users/ana/web", projects: [existing], home: home, bundle: b, locale: l)
-    #expect(known.firstResult?.detail == "Ya es un proyecto · Abrir" && known.firstResult?.actionTitle == "Abrir")
+    #expect(known.firstResult?.detail == "Ya es un proyecto · ~/web" && known.firstResult?.actionTitle == "Usar")
     let picking = projectSheetState(mode: .newSession, query: "", projects: [existing], home: home, bundle: b, locale: l)
     #expect(picking.sections.map(\.title) == ["Proyectos"] && picking.items.map(\.actionTitle) == ["Usar"])
     #expect(picking.items.first?.detail == "acme/web · ~/web")
@@ -260,7 +259,9 @@ private func temporaryFolder() throws -> String {
     #expect(repos.sections.map(\.title) == ["Tus repositorios"] && repos.items.first?.chip == "Privado" && repos.items.first?.actionTitle == "Clonar…")
     #expect(repos.items.first?.destination?.line == "Se clona en ~/Carrier/projects/acme/api")
     let pasted = projectSheetState(mode: .settings, query: "acme/new", projects: [], github: github, home: home, bundle: b, locale: l)
-    #expect(pasted.firstResult?.title == "Clonar acme/new")
+    #expect(pasted.firstResult?.title == "acme/new" && pasted.firstResult?.actionTitle == "Clonar y añadir")
+    github.found["acme/new"] = AvailableRepo(name: "acme/new", isPrivate: false)
+    #expect(projectSheetState(mode: .settings, query: "acme/new", projects: [], github: github, home: home, bundle: b, locale: l).firstResult?.chip == "Público")
     let planned = projectSheetState(mode: .newSession, query: "acme/new", projects: [], github: github, home: home, bundle: b, locale: l)
     #expect(planned.firstResult?.destination?.line == "Se clona en ~/Carrier/projects/acme/new cuando envíes el primer mensaje")
     github.visibility["acme/new"] = .notVisible

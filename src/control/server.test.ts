@@ -11,7 +11,7 @@ import { ReloadRefused } from '../orchestration/reload-refused.ts';
 import { ResumeRefused } from '../orchestration/resume-refused.ts';
 import { editBehavior, setWatchedRepos } from '../config/engine-edit.ts';
 import { engineConfigPathOf } from '../config/places.ts';
-import { addProjectWithOrigin, validEngineFile } from '../config/testing.ts';
+import { addProjects, validEngineFile, validEngineRepos } from '../config/testing.ts';
 import { withEngine, writeEngineConfig, type ConfigReply } from './config.ts';
 import { request, socketPathFits, startControlServer, type EngineFileRequest } from './server.ts';
 
@@ -22,6 +22,7 @@ beforeEach(() => {
   dir = mkdtempSync(join(tmpdir(), 'cs-')) // short: a socket path holds 103 bytes on macOS;
   sockets = [];
   closers = [];
+  addProjects(dir, [...validEngineRepos, 'new/one', 'a/b']);
 });
 afterEach(() => {
   for (const socket of sockets) socket.destroy();
@@ -745,9 +746,6 @@ test.each([
 async function openConfig(reload: () => void) {
   const file = engineConfigPathOf(dir);
   writeFileSync(file, JSON.stringify(validEngineFile, null, 2));
-  // a repo is added only if it is a project
-  addProjectWithOrigin(dir, 'https://github.com/new/one');
-  addProjectWithOrigin(dir, 'https://github.com/a/b');
   const controls = { ...fakeControls().controls, setWatchedRepos: (repos: string[]) => withEngine(setWatchedRepos(repos, file, dir), reload), editBehavior: (changes: Parameters<typeof editBehavior>[0]) => withEngine(editBehavior(changes, file, dir), reload), editEngineFile: (command: EngineFileRequest) => withEngine(writeEngineConfig(command, file, dir), reload) };
   await open(undefined, controls);
   return { file, c: await client() };

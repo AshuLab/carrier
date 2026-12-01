@@ -64019,19 +64019,19 @@
         }
       }
     },
-    "text.config.problem.noProject %@": {
+    "text.config.problem.notAProject %@": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "%1$@ is not a project: add it as a project first, then watch it"
+            "value": "%1$@ is not a project: add it as a project, then turn on its Carrier switch"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "%1$@ no es un proyecto: añádelo primero como proyecto y luego vigílalo"
+            "value": "%1$@ no es un proyecto: agrégalo como proyecto y activa su interruptor de Carrier"
           }
         }
       }
@@ -64219,6 +64219,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "%1$@ no existe o no se ejecuta"
+          }
+        }
+      }
+    },
+    "text.doctor.fix.addProject %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "add %1$@ as a project (Settings > Projects, or open its folder in a session), then turn on its Carrier switch"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "agrega %1$@ como proyecto (Ajustes > Proyectos, o abre su carpeta en una sesión) y activa su interruptor de Carrier"
           }
         }
       }
@@ -64845,6 +64862,23 @@
         }
       }
     },
+    "text.doctor.notAProject %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ is not a project: add it as a project, then turn on its Carrier switch"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ no es un proyecto: agrégalo como proyecto y activa su interruptor de Carrier"
+          }
+        }
+      }
+    },
     "text.doctor.notOnPath": {
       "extractionState": "manual",
       "localizations": {
@@ -64858,6 +64892,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "no se encuentra en el PATH"
+          }
+        }
+      }
+    },
+    "text.doctor.projectsUnreadable %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@"
           }
         }
       }

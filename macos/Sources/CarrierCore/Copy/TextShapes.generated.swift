@@ -47,11 +47,12 @@ app.request.rangeInvalid||=
 app.request.sessionIdInvalid||=
 app.session.folderGone||=
 config.invalid||=
-config.problem|problem|notJson=path:s|notAnObject=path:s|notARepo=path:s|noProject=path:s|providerNotDeclared=path:s|stepRepeated=path:s|stepOwnRole=path:s|other=path:s
+config.problem|problem|notJson=path:s|notAnObject=path:s|notARepo=path:s|notAProject=path:s|providerNotDeclared=path:s|stepRepeated=path:s|stepOwnRole=path:s|other=path:s
 dismiss.notClosed||=
 doctor.agyLoginUnknown||=
 doctor.agyNotRunnable||=
 doctor.commandNotRunnable||=command:s
+doctor.fix.addProject||=repo:s
 doctor.fix.agentNotFound||=
 doctor.fix.command||=provider:s
 doctor.fix.credentialsRejected||=
@@ -79,7 +80,9 @@ doctor.loginMissingAt||=configDir:s
 doctor.loginMissingInEnvironment||=
 doctor.mintFailed||=error:s
 doctor.modelNotDownloaded||=have:s
+doctor.notAProject||=repo:s
 doctor.notOnPath||=
+doctor.projectsUnreadable||=error:s
 doctor.readFailed||=error:s
 doctor.serverNotAnswering||=server:s url:s
 doctor.skillNotFound||=harness:s role:s

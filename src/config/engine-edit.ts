@@ -1,14 +1,12 @@
-import { execFileSync } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
 import { mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname } from 'node:path';
-import { repositoryKey } from '../chat/folder.ts';
 import type { TextParams } from '../orchestration/text-params.ts';
 import { defaults, loadConfig } from './load.ts';
 import { configProblem } from './problems.ts';
-import { expandHome } from './places.ts';
+import { projectFinder } from './project-origin.ts';
 import { providersProblem, readProvidersFile } from './providers.ts';
-import { readProjectsFile } from './projects.ts';
+import { projectsProblem, readProjectsFile } from './projects.ts';
 import { repoNamePattern, type Config } from './schema.ts';
 
 // The writes of `engine.json` the app and the CLI ask for (ADR 0053): the file's raw JSON is read again just now, changed, checked whole with the engine's own schema and
@@ -45,11 +43,16 @@ export function readObject(file: string): Record<string, unknown> {
   return current as Record<string, unknown>;
 }
 
-/** The config the engine would load from `next` (the defaults under it, the accounts of `providers.json`), or the refusal of its first problem. */
-export function checkedConfig(next: Record<string, unknown>, folder: string): Config {
+/**
+ * The config the engine would load from `next` (the defaults under it, the accounts of `providers.json`, the projects of `projects.json`), or the refusal of its first problem.
+ * `checkProjects: false` leaves out that a watched repo is a project, for the file `carrier init` makes: its doctor reports the repos that are not.
+ */
+export function checkedConfig(next: Record<string, unknown>, folder: string, checkProjects = true): Config {
   const accounts = readProvidersFile(folder);
   if (accounts.ok === false) throw refuse('(providers.json)', 'invalid', providersProblem(folder, accounts.errors));
-  const checked = loadConfig(defaults, next, accounts.providers);
+  const projects = checkProjects ? readProjectsFile(folder) : undefined;
+  if (projects?.ok === false) throw refuse('(projects.json)', 'invalid', projectsProblem(folder, projects.errors));
+  const checked = loadConfig(defaults, next, accounts.providers, projects && projectFinder(projects.projects));
   if (checked.ok === false) {
     const first = checked.errors[0]!;
     const problem = configProblem(first);
@@ -60,8 +63,8 @@ export function checkedConfig(next: Record<string, unknown>, folder: string): Co
 }
 
 /** Checks the whole result as the engine loads it, then writes it; nothing is written when it is refused. */
-export function write(file: string, next: Record<string, unknown>, folder: string) {
-  checkedConfig(next, folder);
+export function write(file: string, next: Record<string, unknown>, folder: string, checkProjects = true) {
+  checkedConfig(next, folder, checkProjects);
   const temporary = `${file}.${process.pid}.${randomUUID()}.tmp`;
   try {
     writeFileSync(temporary, `${JSON.stringify(next, null, 2)}\n`);
@@ -72,10 +75,10 @@ export function write(file: string, next: Record<string, unknown>, folder: strin
   }
 }
 
-/** `carrier init` makes the whole file: the folder it goes in is made when it is not there, then it is checked and written like every other write of `engine.json`. */
+/** `carrier init` makes the whole file: the folder it goes in is made when it is not there, then it is checked and written like every other write of `engine.json`, except that its repos need no project yet. */
 export function saveEngineConfig(config: Record<string, unknown>, file: string, folder: string) {
   mkdirSync(dirname(file), { recursive: true });
-  write(file, config, folder);
+  write(file, config, folder, false);
 }
 
 const folderOf = (name: string) => name.split('/').pop()!.toLowerCase();
@@ -92,38 +95,10 @@ function reposProblem(names: string[]) {
   });
 }
 
-/** The repositories, as `owner/name` in lower case, whose `origin` is that of a project of `projects.json` (ADR 0062); the file is only read, and a project whose folder git cannot read has none. */
-function projectRepos(folder: string): Set<string> {
-  const listed = readProjectsFile(folder);
-  const found = new Set<string>();
-  if (listed.ok === false) return found;
-  for (const project of listed.projects) {
-    try {
-      const url = execFileSync('git', ['-C', expandHome(project.path), 'remote', 'get-url', 'origin'], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'], timeout: 10_000 });
-      const key = repositoryKey(url);
-      if (key !== null) found.add(key);
-    } catch {
-      // not a repository, no origin or no such folder: it is a project of no repository
-    }
-  }
-  return found;
-}
-
-/** A repository is watched only if it is a project: one being added with no project whose origin it is is refused, saying to add it as a project. One already watched may stay. */
-function projectProblem(names: string[], watched: unknown[], folder: string) {
-  const added = names.filter((name) => watched.some((entry) => isObject(entry) && entry.name === name) === false);
-  if (added.length === 0) return;
-  const projects = projectRepos(folder);
-  const missing = added.find((name) => projects.has(name.toLowerCase()) === false);
-  if (missing === undefined) return;
-  throw new ConfigRefused('config.problem', `${missing} is not a project: add it as a project first, then watch it`, { path: `repos[${names.indexOf(missing)}]`, problem: 'noProject' });
-}
-
 /** The watched repos, as `engine.json` names them. */
 export function setWatchedRepos(repos: string[], file: string, folder: string): { saved: { repos: unknown[] } } {
   reposProblem(repos);
   const current = readObject(file);
-  projectProblem(repos, Array.isArray(current.repos) ? current.repos : [], folder);
   const kept = Array.isArray(current.repos) ? current.repos.filter(isObject) : [];
   // a repo that was there keeps its entry as it is; a new one is `{ "name": ... }`
   const next = { ...current, repos: repos.map((name) => kept.find((entry) => entry.name === name) ?? { name }) };

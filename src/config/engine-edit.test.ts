@@ -1,10 +1,12 @@
-import { mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { execFileSync } from 'node:child_process';
+import { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, test } from 'vitest';
+import { loadConfigFile } from '../terminal/cli/config-file.ts';
 import { ConfigRefused, editBehavior, saveEngineConfig, setWatchedRepos } from './engine-edit.ts';
-import { engineConfigPathOf } from './places.ts';
-import { addProjectWithOrigin, validEngineFile } from './testing.ts';
+import { engineConfigPathOf, projectsPathOf } from './places.ts';
+import { addProjects, validEngineFile, validEngineRepos } from './testing.ts';
 
 let folder: string;
 let file: string;
@@ -12,6 +14,7 @@ beforeEach(() => {
   folder = mkdtempSync(join(tmpdir(), 'ee-'));
   file = engineConfigPathOf(folder);
   writeFileSync(file, JSON.stringify(validEngineFile, null, 2));
+  addProjects(folder, [...validEngineRepos, 'new/one']);
 });
 afterEach(() => rmSync(folder, { recursive: true, force: true }));
 const written = () => JSON.parse(readFileSync(file, 'utf8'));
@@ -26,17 +29,13 @@ const refusal = (run: () => unknown) => {
 };
 
 describe('setWatchedRepos', () => {
-  beforeEach(() => {
-    addProjectWithOrigin(folder, 'https://github.com/new/one.git');
-    addProjectWithOrigin(folder, 'git@github.com:a/b.git');
-  });
-
   test('keeps a repo that stays with its own fields, adds a new one as { name } and keeps every other key', () => {
     const result = setWatchedRepos(['acme/web', 'new/one'], file, folder);
     const { repos, ...rest } = validEngineFile;
     expect(written()).toEqual({ ...rest, repos: [validEngineFile.repos[1], { name: 'new/one' }] });
     expect(result).toEqual({ saved: { repos: [validEngineFile.repos[1], { name: 'new/one' }] } });
     expect(Object.keys(written())).toEqual(Object.keys(validEngineFile)); // the person's order
+    expect(loadConfigFile(file, folder).repos.map((repo) => repo.name)).toEqual(['acme/web', 'new/one']); // and the engine loads it
   });
 
   test('an empty list is fine: nothing is watched', () => {
@@ -56,27 +55,25 @@ describe('setWatchedRepos', () => {
     expect(readFileSync(file, 'utf8')).toBe(before);
   });
 
-  test('a repo that is not a project is refused with the words that say to add it as a project, and the file stays as it was', () => {
+  test('a repo with no project is refused saying to add it as a project, and the file stays as it was', () => {
     const before = readFileSync(file, 'utf8');
-    const refused = refusal(() => setWatchedRepos(['acme/web', 'new/one', 'lonely/repo'], file, folder));
-    expect([refused.message, refused.code, refused.params]).toEqual(['lonely/repo is not a project: add it as a project first, then watch it', 'config.problem', { path: 'repos[2]', problem: 'noProject' }]);
+    const refused = refusal(() => setWatchedRepos(['acme/web', 'no/project'], file, folder));
+    expect([refused.message, refused.code, refused.params]).toEqual(['repos.1.name: no/project is not a project: add it as a project, then turn on its Carrier switch', 'config.problem', { path: 'repos[1]', problem: 'notAProject' }]);
     expect(readFileSync(file, 'utf8')).toBe(before);
   });
 
+  test('without a projects.json no repo is a project, and the engine does not create the file', () => {
+    rmSync(projectsPathOf(folder));
+    expect(refusal(() => setWatchedRepos(['acme/web'], file, folder)).params).toEqual({ path: 'repos[0]', problem: 'notAProject' });
+    expect(existsSync(projectsPathOf(folder))).toBe(false);
+  });
+
   test('a project is matched by the origin of its folder in any form of the address and any case, and a project with another origin is not the repository', () => {
-    addProjectWithOrigin(folder, 'ssh://git@github.com/Mixed/Case/', 'mixed');
-    addProjectWithOrigin(folder, 'https://github.com/someone-else/lib.git', 'a-fork');
+    addProjects(folder, [...validEngineRepos, 'mixed/case', 'someone-else/lib']);
+    execFileSync('git', ['-C', join(folder, 'projects', 'mixed/case'), 'config', 'remote.origin.url', 'ssh://git@github.com/Mixed/Case/']);
+    execFileSync('git', ['-C', join(folder, 'projects', 'someone-else/lib'), 'config', 'remote.origin.url', 'git@github.com:someone-else/lib.git']);
     setWatchedRepos(['acme/web', 'mixed/case'], file, folder);
-    expect(refusal(() => setWatchedRepos(['acme/web', 'mixed/case', 'acme/lib'], file, folder)).params).toMatchObject({ path: 'repos[2]', problem: 'noProject' });
-  });
-
-  test('a repo that is already watched stays and is taken out with no project behind it: only a repo being added needs one', () => {
-    expect(setWatchedRepos(['AshuLab/carrier'], file, folder).saved.repos).toEqual([validEngineFile.repos[0]]);
-  });
-
-  test('no projects.json is no projects, so a repo being added is refused', () => {
-    rmSync(join(folder, 'projects.json'));
-    expect(refusal(() => setWatchedRepos(['acme/web', 'new/one'], file, folder)).params).toMatchObject({ problem: 'noProject' });
+    expect(refusal(() => setWatchedRepos(['acme/web', 'mixed/case', 'acme/lib'], file, folder)).params).toEqual({ path: 'repos[2]', problem: 'notAProject' });
   });
 
   test.each([
@@ -144,6 +141,6 @@ describe('saveEngineConfig', () => {
     const refused = refusal(() => saveEngineConfig({ ...validEngineFile, limits: { maxReviews: 0 } }, file, folder));
     expect(refused.code).toBe('config.problem');
     expect(readFileSync(file, 'utf8')).toBe(before);
-    expect(readdirSync(folder)).toEqual(['engine.json']);
+    expect(readdirSync(folder).sort()).toEqual(['engine.json', 'projects', 'projects.json']); // no temporary file
   });
 });

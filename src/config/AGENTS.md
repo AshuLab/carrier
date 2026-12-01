@@ -31,6 +31,7 @@ An extra reviewer is an entry of `agents.extraReviewers`, a map from a key to it
 1. `src/config/projects.ts`: the `projectEntry` schema, `updateProjectsFile` for every write (it reads again, checks and renames), and the table in `projects.test.ts`.
 2. `UPDATE_FIXTURES=1 pnpm test` rewrites `macos/Tests/Fixtures/projects.json`, and `ContractTests.swift` fails until `ProjectsFile.swift` repeats the rule.
 3. The only writer is Node's: `src/chat/project-edits.ts` (the chat host's requests and `carrier config`), which keeps every entry and every key it does not touch and never writes over a file that does not match; the app reads the file and asks for each change.
+4. The engine reads it too, never writes it (ADR 0061): `project-origin.ts` answers whether a repository is a project, and `loadConfig` refuses a `repos` entry that is not (the doctor reports it instead, so `loadConfigFile` and `checkedConfig` can skip the check for it and for `carrier init`).
 
 `chat.json`:
 

@@ -12,8 +12,12 @@ struct TerminalRowFace: View {
     let toggle: () -> Void
     /// The row the keyboard is on, which shows its close button as the pointer does.
     var highlighted = false
+    /// The Terminal home also says how many tabs and panes the terminal has, and names the terminal on its close button.
+    var showsCounts = false
+    var closeName: String?
     let close: () -> Void
     @State private var hovered = false
+    @Environment(\.rowState) private var rowState
     @AppStorage(Preference.appearanceDensity) private var density
     private static let titleLine: CGFloat = 17, detailLine: CGFloat = 15
 
@@ -31,7 +35,7 @@ struct TerminalRowFace: View {
                         .lineLimit(1)
                         .truncationMode(.tail)
                         .frame(height: Self.titleLine, alignment: .leading)
-                    Text(abbreviatedTerminalPath(summary.workingDirectory))
+                    Text(showsCounts ? summary.subtitle() : abbreviatedTerminalPath(summary.workingDirectory))
                         .sidebarFont(.detail)
                         .foregroundStyle(.secondary)
                         .lineLimit(1)
@@ -101,8 +105,10 @@ struct TerminalRowFace: View {
                     .opacity(active ? 0 : 1)
                     .accessibilityLabel(Copy.terminalPanesCount(count: panes.count))
             }
-            if active {
-                IconButton(icon: .close, name: Copy.terminalCloseTerminalName(), action: close)
+            // on the selected row the button is there for the keyboard and VoiceOver, and is seen under the pointer
+            if active || rowState == .selected {
+                IconButton(icon: .close, name: closeName ?? Copy.terminalCloseTerminalName(), action: close)
+                    .opacity(active ? 1 : 0)
             }
         }
     }
@@ -171,15 +177,15 @@ extension TerminalSplitFace {
 }
 
 extension TerminalProcess {
-    /// The colour of the process's icon: a plain shell is neutral and each program has its own, from the system's palette.
+    /// The colour of the process's icon: a plain shell is neutral and each program has its own, from the design tokens (`toolCall.*`, `status.background`, `projectColor.red`).
     var tint: Color {
         switch self {
         case .shell: .secondary
-        case .pnpm: .green
-        case .claude, .git: .orange
-        case .swift: .red
-        case .tail: .cyan
-        case .ssh: .purple
+        case .pnpm: Color(Tokens.ToolCall.shell)
+        case .claude, .git: Color(Tokens.ToolCall.mcp)
+        case .swift: Color(Tokens.ProjectColor.red)
+        case .tail: .backgroundWork
+        case .ssh: Color(Tokens.ToolCall.subagents)
         }
     }
 }

@@ -148,7 +148,8 @@ private struct TerminalHomeRow: View {
 
     var body: some View {
         let active = hovered || highlighted
-        TerminalRowFace(summary: summary, size: size, expanded: expanded, toggle: toggle, highlighted: highlighted, close: close)
+        TerminalRowFace(summary: summary, size: size, expanded: expanded, toggle: toggle, highlighted: highlighted,
+                         showsCounts: true, closeName: Copy.terminalCloseNamed(title: summary.title()), close: close)
             .background(RoundedRectangle(cornerRadius: Tokens.Radius.card).fill(active ? Color.primary.opacity(0.07) : .clear))
             .contentShape(Rectangle())
             .onTapGesture(perform: open)

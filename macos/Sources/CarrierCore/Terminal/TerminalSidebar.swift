@@ -9,6 +9,8 @@ public struct TerminalGroup: Identifiable, Equatable, Codable, Sendable {
     public var collapsed: Bool
     /// A pinned group is listed under `Pinned` and not again among the rest.
     public var pinned = false
+    /// nil is Auto: the colour square.
+    public var icon: TerminalIconChoice?
 
     public var projectColor: ProjectColor { ProjectColor(rawValue: color) ?? .blue }
 }
@@ -21,8 +23,13 @@ public struct TerminalSidebarEntry: Identifiable, Equatable, Codable, Sendable {
     /// nil is the default name, the one the shell sets.
     public var name: String?
     public var pinned = false
+    /// A `ProjectColor` name of a loose terminal, checked on read; a terminal in a group wears its group's.
+    public var color: String?
+    /// nil is Auto: the process icon.
+    public var icon: TerminalIconChoice?
 
-    var isEmpty: Bool { groupId == nil && name == nil && pinned == false }
+    /// An entry that says nothing is not kept.
+    var isEmpty: Bool { groupId == nil && name == nil && pinned == false && color == nil && icon == nil }
 }
 
 // A file written before a key existed still reads: the missing keys are the defaults.
@@ -32,7 +39,8 @@ extension TerminalGroup {
         self.init(
             id: try values.decode(UUID.self, forKey: .id), name: try values.decode(String.self, forKey: .name),
             color: try values.decode(String.self, forKey: .color), collapsed: try values.decode(Bool.self, forKey: .collapsed),
-            pinned: try values.decodeIfPresent(Bool.self, forKey: .pinned) ?? false)
+            pinned: try values.decodeIfPresent(Bool.self, forKey: .pinned) ?? false,
+            icon: try values.decodeIfPresent(TerminalIconChoice.self, forKey: .icon))
     }
 }
 
@@ -41,7 +49,8 @@ extension TerminalSidebarEntry {
         let values = try decoder.container(keyedBy: CodingKeys.self)
         self.init(
             id: try values.decode(UUID.self, forKey: .id), groupId: try values.decodeIfPresent(UUID.self, forKey: .groupId),
-            name: try values.decodeIfPresent(String.self, forKey: .name), pinned: try values.decodeIfPresent(Bool.self, forKey: .pinned) ?? false)
+            name: try values.decodeIfPresent(String.self, forKey: .name), pinned: try values.decodeIfPresent(Bool.self, forKey: .pinned) ?? false,
+            color: try values.decodeIfPresent(String.self, forKey: .color), icon: try values.decodeIfPresent(TerminalIconChoice.self, forKey: .icon))
     }
 }
 
@@ -62,6 +71,20 @@ public struct TerminalSidebarLayout: Equatable, Codable, Sendable, VersionedStat
 
     public func groupId(of terminal: UUID) -> UUID? {
         terminals.first { $0.id == terminal }?.groupId.flatMap { id in groups.contains { $0.id == id } ? id : nil }
+    }
+
+    /// What the terminal's row wears: its group's colour when it is in a group, else its own, and its own icon.
+    public func look(of terminal: UUID) -> TerminalLook {
+        let entry = terminals.first { $0.id == terminal }
+        let color = groupId(of: terminal).flatMap { id in groups.first { $0.id == id }?.projectColor } ?? entry?.color.flatMap(ProjectColor.init(rawValue:))
+        return TerminalLook(color: color, icon: entry?.icon?.content)
+    }
+
+    /// The uploaded images the layout names, so the ones no longer named can be deleted.
+    public var imageNames: Set<String> {
+        Set((groups.compactMap(\.icon) + terminals.compactMap(\.icon)).compactMap { icon in
+            if case .image(let name) = icon.content { name } else { nil }
+        })
     }
 
     /// A name as it is kept: control characters out, trimmed and capped; nil when nothing is left.
@@ -116,7 +139,23 @@ public struct TerminalSidebarLayout: Equatable, Codable, Sendable, VersionedStat
         groups.insert(group, at: other.flatMap { target in groups.firstIndex { $0.id == target } } ?? groups.endIndex)
     }
 
-    /// Removes a group and keeps its terminals, now in no group.
+    /// Gives a terminal its own icon, or Auto with `nil`.
+    public mutating func setIcon(_ icon: TerminalIconChoice?, ofTerminal terminal: UUID) { edit(terminal) { $0.icon = icon?.sanitised } }
+
+    /// Gives a loose terminal its own colour, or none with `nil`.
+    public mutating func setColor(_ color: ProjectColor?, ofTerminal terminal: UUID) { edit(terminal) { $0.color = color?.rawValue } }
+
+    public mutating func setIcon(_ icon: TerminalIconChoice?, ofGroup id: UUID) {
+        guard let index = groups.firstIndex(where: { $0.id == id }) else { return }
+        groups[index].icon = icon?.sanitised
+    }
+
+    public mutating func setColor(_ color: ProjectColor, ofGroup id: UUID) {
+        guard let index = groups.firstIndex(where: { $0.id == id }) else { return }
+        groups[index].color = color.rawValue
+    }
+
+    /// Removes a group and keeps its terminals, now in no group, with their own colour and icon.
     public mutating func removeGroup(_ id: UUID) {
         groups.removeAll { $0.id == id }
         for index in terminals.indices where terminals[index].groupId == id { terminals[index].groupId = nil }
@@ -129,9 +168,7 @@ public struct TerminalSidebarLayout: Equatable, Codable, Sendable, VersionedStat
     public func isPinned(_ terminal: UUID) -> Bool { terminals.first { $0.id == terminal }?.pinned == true }
 
     /// Renames a terminal: trimmed and capped, and an empty name goes back to the default.
-    public mutating func renameTerminal(_ terminal: UUID, to name: String) {
-        edit(terminal) { $0.name = Self.cleaned(name) }
-    }
+    public mutating func renameTerminal(_ terminal: UUID, to name: String) { edit(terminal) { $0.name = Self.cleaned(name) } }
 
     public mutating func setPinned(_ ids: [UUID], _ pinned: Bool) {
         for id in ids { edit(id) { $0.pinned = pinned } }
@@ -158,7 +195,7 @@ public struct TerminalSidebarLayout: Equatable, Codable, Sendable, VersionedStat
         terminals.filter { $0.groupId == groupId && known.contains($0.id) }.map(\.id)
     }
 
-    /// What can be trusted: a group once, a name and a colour that are valid, an entry only for a terminal that exists and a group that exists.
+    /// What can be trusted: a group once, a name, a colour and an icon that are valid, an entry only for a terminal that exists, in a group that exists.
     /// A group left with no terminal stays, it is the person's.
     public func reconciled(known: Set<UUID>) -> TerminalSidebarLayout {
         var result = TerminalSidebarLayout()
@@ -166,12 +203,15 @@ public struct TerminalSidebarLayout: Equatable, Codable, Sendable, VersionedStat
         for var group in groups where groupIds.insert(group.id).inserted {
             group.name = Self.cleaned(group.name) ?? Copy.terminalGroupNewName()
             if ProjectColor(rawValue: group.color) == nil { group.color = Self.cycleColor(result.groups.count).rawValue }
+            group.icon = group.icon?.sanitised
             result.groups.append(group)
         }
         var seen: Set<UUID> = []
         for var entry in terminals where known.contains(entry.id) && seen.insert(entry.id).inserted {
             if let groupId = entry.groupId, groupIds.contains(groupId) == false { entry.groupId = nil }
             entry.name = entry.name.flatMap(Self.cleaned)
+            if let color = entry.color, ProjectColor(rawValue: color) == nil { entry.color = nil }
+            entry.icon = entry.icon?.sanitised
             if entry.isEmpty == false { result.terminals.append(entry) }
         }
         return result
@@ -269,10 +309,11 @@ public func terminalAfterClosing(_ closed: UUID, in order: [UUID], remaining: Se
 // MARK: menus
 
 public enum TerminalMenuAction: Equatable, Sendable {
-    case open, newTab, close
+    case open, newTab, close, markUnread
     case moveToGroup(UUID), moveToNewGroup, removeFromGroup
     case renameTerminal, pin, unpin
     case renameGroup, toggleFold, ungroup, closeGroup
+    case changeIcon
 }
 
 /// A line of a terminal's or a group's context menu, built the way `SessionMenuItem` is: the title, the icon, what it does and, where it cannot
@@ -291,11 +332,13 @@ public struct TerminalMenuItem: Equatable, Sendable {
     }
 }
 
-/// The context menu of a terminal as sections the view separates with a divider: Open and New Tab; Rename and Pin or Unpin; Move to Group (the other groups,
-/// then New Group…) and, in a group, Remove from Group; Close. For a selection of several terminals (`selection`, the terminal clicked among them) only
-/// the lines that can act on all of them stay: Pin or Unpin, Move to Group and Remove from Group.
+/// The context menu of a terminal as sections the view separates with a divider: Open and New Tab; Rename and Pin or Unpin; Change Icon…, Move to Group
+/// (the other groups, then New Group…) and, in a group, Remove from Group; Mark as Unread (`marksUnread`: every terminal but the open one); Close.
+/// For a selection of several terminals (`selection`, the terminal clicked among them) only the lines that can act on all of them stay: Pin or Unpin,
+/// Move to Group and Remove from Group.
 public func terminalMenu(
-    terminal: UUID, layout: TerminalSidebarLayout, selection: [UUID]? = nil, bundle: Bundle? = nil, locale: Locale = .current
+    terminal: UUID, layout: TerminalSidebarLayout, selection: [UUID]? = nil, marksUnread: Bool = false, bundle: Bundle? = nil,
+    locale: Locale = .current
 ) -> [[TerminalMenuItem]] {
     let chosen = selection ?? [terminal]
     let many = chosen.count > 1
@@ -310,18 +353,21 @@ public func terminalMenu(
         pinned ? Copy.terminalUnpin(bundle: bundle, locale: locale) : Copy.terminalPin(bundle: bundle, locale: locale), pinned ? .pinOff : .pin,
         pinned ? .unpin : .pin)
     if many { return [[pin], organise] }
-    return [
+    organise.insert(TerminalMenuItem(Copy.terminalChangeIcon(bundle: bundle, locale: locale), .photo, .changeIcon), at: 0)
+    var sections = [
         [
             TerminalMenuItem(Copy.terminalOpen(bundle: bundle, locale: locale), .terminal, .open),
             TerminalMenuItem(Copy.terminalNewTab(bundle: bundle, locale: locale), .copyPlus, .newTab),
         ],
         [TerminalMenuItem(Copy.terminalRename(bundle: bundle, locale: locale), .pencil, .renameTerminal), pin],
         organise,
-        [TerminalMenuItem(Copy.terminalClose(bundle: bundle, locale: locale), .close, .close, destructive: true)],
     ]
+    if marksUnread { sections.append([TerminalMenuItem(Copy.terminalMenuMarkUnread(bundle: bundle, locale: locale), .circleFilled, .markUnread)]) }
+    sections.append([TerminalMenuItem(Copy.terminalClose(bundle: bundle, locale: locale), .close, .close, destructive: true)])
+    return sections
 }
 
-/// The context menu of a group's header: Rename and Pin or Unpin and Collapse or Expand; Ungroup (off while the group is empty, with the reason); and Close Group
+/// The context menu of a group's header: Rename, Change Icon…, Pin or Unpin and Collapse or Expand; Ungroup (off while the group is empty, with the reason); and Close Group
 /// with the number of terminals it closes, or Delete Group when there are none.
 public func terminalGroupMenu(
     group: TerminalGroup, count: Int, bundle: Bundle? = nil, locale: Locale = .current
@@ -329,6 +375,7 @@ public func terminalGroupMenu(
     [
         [
             TerminalMenuItem(Copy.terminalGroupRename(bundle: bundle, locale: locale), .pencil, .renameGroup),
+            TerminalMenuItem(Copy.terminalChangeIcon(bundle: bundle, locale: locale), .photo, .changeIcon),
             TerminalMenuItem(
                 group.pinned ? Copy.terminalUnpin(bundle: bundle, locale: locale) : Copy.terminalPin(bundle: bundle, locale: locale),
                 group.pinned ? .pinOff : .pin, group.pinned ? .unpin : .pin),

@@ -14,6 +14,8 @@ struct TerminalsHomeView: View {
     @State private var query: String?
     /// The group whose name is open for typing.
     @State private var renaming: UUID?
+    /// The terminal or group whose Change Icon… picker is open.
+    @State private var picking: TerminalIconTarget?
     @FocusState private var searching: Bool
     @FocusState private var listFocused: Bool
     /// The row the keyboard is on: a pinned terminal has two, so it is the row and not the terminal.
@@ -51,7 +53,8 @@ struct TerminalsHomeView: View {
             // the keyboard walks the rows that are shown, so a folded group is skipped
             let ids = sections.filter { $0.group?.collapsed != true || queried }.flatMap(\.rows).map(\.id)
             let actions = TerminalListActions(
-                store: store, select: select, closeTerminal: closeTerminal, closeGroup: closeGroup, rename: { renaming = $0 }
+                store: store, select: select, closeTerminal: closeTerminal, closeGroup: closeGroup, rename: { renaming = $0 },
+                pickIcon: { picking = $0 }
             )
             ScrollViewReader { proxy in
                 ScrollView {
@@ -60,7 +63,7 @@ struct TerminalsHomeView: View {
                             if let label = section.label { TerminalSectionLabel(label: label) }
                             if let group = section.group {
                                 TerminalGroupHeader(
-                                    group: group, count: section.count, expanded: queried || group.collapsed == false, canFold: queried == false,
+                                    group: group, count: section.count, pills: store.status.pills(of: section.terminals), expanded: queried || group.collapsed == false, canFold: queried == false,
                                     editing: renaming == group.id,
                                     toggle: { store.setGroupCollapsed(group.id, group.collapsed == false) },
                                     beginRename: { renaming = group.id },
@@ -68,6 +71,7 @@ struct TerminalsHomeView: View {
                                     endRename: { renaming = nil },
                                     perform: { actions.perform($0, on: group) }
                                 )
+                                .terminalIconPopover(.group(group.id), picking: $picking, store: store)
                             }
                             if section.group == nil || queried || section.group?.collapsed == false {
                                 ForEach(section.rows) { terminalRows($0, actions) }
@@ -105,7 +109,9 @@ struct TerminalsHomeView: View {
         TerminalHomeRow(
             summary: summary,
             size: size,
+            look: store.look(of: summary.id),
             git: store.git,
+            status: store.status,
             expanded: open,
             toggle: { if open { expanded.remove(summary.id) } else { expanded.insert(summary.id) } },
             pinned: store.sidebar.isPinned(summary.id),
@@ -115,11 +121,12 @@ struct TerminalsHomeView: View {
             endRename: { store.renamingTerminal = nil },
             highlighted: highlighted == row.id && listFocused,
             open: { select(summary.id) },
-            menu: terminalMenu(terminal: summary.id, layout: store.sidebar),
+            menu: terminalMenu(terminal: summary.id, layout: store.sidebar, marksUnread: store.status.canMarkUnread(summary.id)),
             perform: { actions.perform($0, on: summary) },
             close: { closeTerminal(summary.id) }
         )
         .id(row.id)
+        .terminalIconPopover(.terminal(summary.id), picking: $picking, store: store)
         if open {
             ForEach(summary.panes) { pane in
                 TerminalSplitFace(pane: pane, size: size)
@@ -170,7 +177,9 @@ struct TerminalsHomeView: View {
 private struct TerminalHomeRow: View {
     let summary: StandaloneTerminalSummary
     let size: TerminalListSize
+    let look: TerminalLook
     let git: TerminalGitModel
+    let status: TerminalStatusModel
     let expanded: Bool
     let toggle: () -> Void
     let pinned: Bool
@@ -186,7 +195,7 @@ private struct TerminalHomeRow: View {
 
     var body: some View {
         let active = hovered || highlighted
-        TerminalRowFace(summary: summary, size: size, git: git, expanded: expanded, toggle: toggle, highlighted: highlighted,
+        TerminalRowFace(summary: summary, size: size, look: look, git: git, status: status, expanded: expanded, toggle: toggle, highlighted: highlighted,
                          showsCounts: true, closeName: Copy.terminalCloseNamed(title: summary.title()),
                          pinned: pinned, editing: editing, rename: rename, endRename: endRename, close: close)
             .background(RoundedRectangle(cornerRadius: Tokens.Radius.card).fill(active ? Color.primary.opacity(0.07) : .clear))

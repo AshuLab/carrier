@@ -22,6 +22,8 @@ struct TerminalRows: View {
     @State private var query: String?
     /// The group whose name is open for typing.
     @State private var renaming: UUID?
+    /// The terminal or group whose Change Icon… picker is open.
+    @State private var picking: TerminalIconTarget?
     /// The terminals opened on their splits.
     @State private var expanded: Set<UUID> = []
     /// Several terminals chosen with ⌘-click or Shift-click (empty while one is chosen); `anchor` is where a Shift-click extends from.
@@ -110,7 +112,7 @@ struct TerminalRows: View {
             let queried = (query ?? "").trimmingCharacters(in: .whitespacesAndNewlines).isEmpty == false
             let actions = TerminalListActions(
                 store: store, select: { selection = .terminal(id: $0) }, closeTerminal: closeTerminal, closeGroup: closeGroup,
-                rename: { renaming = $0 }
+                rename: { renaming = $0 }, pickIcon: { picking = $0 }
             )
             // the terminals that are shown, once each, which Shift-click and a drag of several walk
             let order = sections.shownTerminals(searching: queried)
@@ -141,7 +143,7 @@ struct TerminalRows: View {
                     if let group = section.group {
                         let target = drag.target
                         TerminalGroupHeader(
-                            group: group, count: section.count, expanded: queried || group.collapsed == false, canFold: queried == false,
+                            group: group, count: section.count, pills: store.status.pills(of: section.terminals), expanded: queried || group.collapsed == false, canFold: queried == false,
                             editing: renaming == group.id,
                             dropping: target == .group(group.id),
                             toggle: { store.setGroupCollapsed(group.id, group.collapsed == false) },
@@ -153,6 +155,7 @@ struct TerminalRows: View {
                         .terminalDropLine(target.flatMap { if case .groupEdge(group.id, let after) = $0 { after } else { nil } })
                         .terminalListDrag(.group(group.id), enabled: renaming != group.id, state: $drag)
                         .terminalListDrop(.header(group: group.id), state: $drag, drop: drop)
+                        .terminalIconPopover(.group(group.id), picking: $picking, store: store)
                     }
                     if section.group == nil || queried || section.group?.collapsed == false {
                         ForEach(section.rows) { row($0, in: section, actions, order: order) }
@@ -176,7 +179,7 @@ struct TerminalRows: View {
         let editing = store.renamingTerminal == summary.id && (row.id.place == .pinned) == store.sidebar.isPinned(summary.id)
         let line: Bool? = if case .row(summary.id, let after) = drag.target, row.id.place == .body { after } else { nil }
         TerminalRowFace(
-            summary: summary, size: size, git: store.git, expanded: open,
+            summary: summary, size: size, look: store.look(of: summary.id), git: store.git, status: store.status, expanded: open,
             toggle: { if open { expanded.remove(summary.id) } else { expanded.insert(summary.id) } },
             pinned: store.sidebar.isPinned(summary.id), editing: editing,
             rename: { store.renameTerminal(summary.id, to: $0) }, endRename: { store.renamingTerminal = nil },
@@ -192,11 +195,12 @@ struct TerminalRows: View {
         .terminalListDrop(
             row.id.place == .pinned ? .pinnedRow : .row(terminal: summary.id, grouped: section.group != nil), state: $drag, drop: drop
         )
+        .terminalIconPopover(.terminal(summary.id), picking: $picking, store: store)
         .onMiddleClick {
             closeTerminal(summary.id)
         }
         .contextMenu {
-            TerminalMenuContent(sections: terminalMenu(terminal: summary.id, layout: store.sidebar, selection: ids)) {
+            TerminalMenuContent(sections: terminalMenu(terminal: summary.id, layout: store.sidebar, selection: ids, marksUnread: store.status.canMarkUnread(summary.id))) {
                 actions.perform($0, on: summary, among: ids)
             }
         }

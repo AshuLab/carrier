@@ -4,9 +4,14 @@ import Foundation
 /// a long path, loose terminals and ones with several splits, and four groups: two open, one folded and one empty.
 /// The group `Servers` is pinned, and `engine logs` is a pinned terminal inside a group.
 /// Only the registry and the layout are made: no shell starts until a person opens one, and a pane's title stands for the program its shell would have set, so nothing a title names is ever run.
-public func fixtureTerminals(home: String) -> (registry: TerminalRegistry, layout: TerminalSidebarLayout) {
+/// Three terminals have a made-up status (`lastCommands` by pane id, `unread` by terminal id): one that ended well and is read, one that failed, one that ended unread.
+public func fixtureTerminals(
+    home: String
+) -> (registry: TerminalRegistry, layout: TerminalSidebarLayout, lastCommands: [UUID: TerminalLastCommand], unread: Set<UUID>) {
     var registry = TerminalRegistry()
     var layout = TerminalSidebarLayout()
+    var lastCommands: [UUID: TerminalLastCommand] = [:]
+    var unread: Set<UUID> = []
     let carrier = layout.createGroup(named: "Carrier")
     let servers = layout.createGroup(named: "Servers")
     let scratch = layout.createGroup(named: "Scratch")
@@ -18,36 +23,47 @@ public func fixtureTerminals(home: String) -> (registry: TerminalRegistry, layou
         try? FileManager.default.createDirectory(atPath: full, withIntermediateDirectories: true)
         return full
     }
+    // icons: a built-in mark on a group and a terminal, an uploaded image on a group and a terminal (stored in the fixture's own icons folder)
+    let uploaded = FixtureServer.fixtureProjectIconImage().flatMap { try? ProjectIconStore.terminalIcons(folder: home).save(cgImage: $0) }
+    layout.setIcon(TerminalIconChoice(mark: .bolt), ofGroup: servers)
+    if let uploaded { layout.setIcon(TerminalIconChoice(image: uploaded), ofGroup: carrier) }
     /// One terminal: its panes are (title, folder) pairs, the first being the terminal's own, and `name` is the person's rename of the terminal, if any.
+    /// `ended` is the last command of the first pane: its text, exit code and minutes ago; `isUnread` is whether it ended while nobody looked.
     @discardableResult
-    func terminal(_ name: String?, _ panes: [(title: String, folder: String)], group: UUID? = nil) -> UUID {
+    func terminal(_ name: String?, _ panes: [(title: String, folder: String)], group: UUID? = nil, icon: TerminalIconChoice? = nil, ended: (command: String, exit: Int, minutesAgo: Int)? = nil, isUnread: Bool = false) -> UUID {
         let id = UUID()
         let owner = TerminalOwner.terminal(id)
         let first = panes[0]
         let tab = registry.openTab(owner: owner, spec: TerminalLaunchSpec(workingDirectory: folder(first.folder), title: first.title), activate: false)
         registry.renameTab(id: tab.id, customTitle: name)
+        if let ended {
+            lastCommands[tab.activePaneId] = TerminalLastCommand(
+                command: ended.command, exitCode: ended.exit, durationNanos: 42_000_000_000, endedAt: Date().addingTimeInterval(-Double(ended.minutesAgo) * 60))
+        }
+        if isUnread { unread.insert(id) }
         if let group { layout.move(id, toGroup: group) }
+        if let icon { layout.setIcon(icon, ofTerminal: id) }
         for pane in panes.dropFirst() {
             registry.splitPane(tab.activePaneId, edge: .trailing, spec: TerminalLaunchSpec(workingDirectory: folder(pane.folder), title: pane.title), activate: false)
         }
         return id
     }
     terminal(nil, [("claude", "carrier"), ("zsh", "carrier")], group: carrier)
-    terminal("build macOS", [("swift build", "carrier/macos")], group: carrier)
+    terminal("build macOS", [("swift build", "carrier/macos")], group: carrier, ended: ("swift build", 0, 2))
     // a pinned terminal inside a group: two rows, under Pinned and in its group
-    let engineLogs = terminal("engine logs", [("tail -f engine.log", "carrier/engine")], group: carrier)
+    let engineLogs = terminal("engine logs", [("tail -f engine.log", "carrier/engine")], group: carrier, ended: ("pnpm test", 0, 1), isUnread: true)
     layout.setPinned([engineLogs], true)
     terminal("web", [("pnpm dev", "web"), ("tail -f web.log", "web/logs"), ("git status", "web")], group: servers)
-    terminal(nil, [("pnpm dev", "api")], group: servers)
+    terminal(nil, [("pnpm dev", "api")], group: servers, ended: ("pnpm dev", 1, 3))
     terminal(nil, [("zsh", "scratch")], group: scratch)
     terminal("ssh staging", [("ssh staging", "scratch")], group: servers)
     terminal("A very long terminal name that no sidebar is wide enough to show whole", [("zsh", "scratch")], group: scratch)
     terminal(nil, [("zsh", "clients/acme-corporation/projects/payments-platform/services/ledger-reconciliation/packages/core/src/main/kotlin")], group: scratch)
-    terminal("release notes", [("git log --oneline", "carrier")])
-    terminal("docs preview", [("pnpm dev", "docs"), ("zsh", "docs")])
-    terminal(nil, [("zsh", "downloads")])
+    terminal("release notes", [("git log --oneline", "carrier")], icon: TerminalIconChoice(mark: .star))
+    terminal("docs preview", [("pnpm dev", "docs"), ("zsh", "docs")], icon: TerminalIconChoice(mark: .brain))
+    terminal(nil, [("zsh", "downloads")], icon: uploaded.map { TerminalIconChoice(image: $0) })
     layout.setGroupPinned(servers, true)
-    return (registry, layout)
+    return (registry, layout, lastCommands, unread)
 }
 
 /// The git state of `--fixture`'s terminals: four folders of `<home>/terminals/` are repositories (a `HEAD` file, no `.git` to run anything in) and a runner answers

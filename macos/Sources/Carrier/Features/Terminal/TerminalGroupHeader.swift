@@ -7,6 +7,8 @@ import SwiftUI
 struct TerminalGroupHeader: View {
     let group: TerminalGroup
     let count: Int
+    /// How many of its terminals need the person, failed or ended unseen: shown folded too.
+    let pills: TerminalPills
     /// Whether its rows are shown; a search shows every group's.
     let expanded: Bool
     /// A search opens every group, so there is nothing to fold.
@@ -38,7 +40,7 @@ struct TerminalGroupHeader: View {
             TerminalMenuContent(sections: terminalGroupMenu(group: group, count: count), perform: perform)
         }
         .accessibilityElement(children: .combine)
-        .accessibilityLabel(Copy.terminalGroupLabel(name: group.name, count: count))
+        .accessibilityLabel(([Copy.terminalGroupLabel(name: group.name, count: count)] + pills.spoken()).joined(separator: ", "))
         .accessibilityAction(named: Copy.terminalGroupRename(), beginRename)
     }
 
@@ -48,7 +50,11 @@ struct TerminalGroupHeader: View {
                 .rotationEffect(.degrees(expanded ? 90 : 0))
                 .opacity(canFold ? 1 : 0)
                 .frame(width: 12)
-            RoundedRectangle(cornerRadius: Tokens.Radius.tiny).fill(group.projectColor.color).frame(width: 9, height: 9)
+            if let custom = ResolvedTerminalIcon(group.icon?.content) {
+                TerminalIconMark(icon: custom, size: 14, tint: group.projectColor.color).frame(width: 14, height: 14)
+            } else {
+                RoundedRectangle(cornerRadius: Tokens.Radius.tiny).fill(group.projectColor.color).frame(width: 9, height: 9)
+            }
             if editing {
                 InlineNameField(initial: group.name, label: Copy.terminalGroupNameField(), commit: rename, finish: endRename)
             } else {
@@ -56,6 +62,7 @@ struct TerminalGroupHeader: View {
                 if group.pinned { PinMark() }
             }
             Spacer(minLength: Tokens.Space.s4)
+            TerminalPillsView(pills: pills)
             Text("\(count)").sidebarFont(.detail, weight: .semibold).monospacedDigit().foregroundStyle(.tertiary)
         }
         .frame(height: 22).padding(.horizontal, SidebarMetrics.inset)
@@ -118,5 +125,32 @@ struct TerminalSectionLabel: View {
         .padding(.top, SidebarMetrics.groupTop)
         .accessibilityElement(children: .combine)
         .accessibilityAddTraits(.isHeader)
+    }
+}
+
+/// The pills of a group's header: how many of its terminals need the person (orange), failed (red) or ended unseen (green). Each carries a symbol and a
+/// count and its words are its help, so no state is told by colour alone.
+struct TerminalPillsView: View {
+    let pills: TerminalPills
+
+    var body: some View {
+        HStack(spacing: Tokens.Space.s4) {
+            pill("!", pills.needsYou, .needsYou, Copy.terminalGroupPillNeedsYou(count: pills.needsYou))
+            pill("✗", pills.failed, .failed, Copy.terminalGroupPillFailed(count: pills.failed))
+            pill("✓", pills.done, .done, Copy.terminalGroupPillDone(count: pills.done))
+        }
+    }
+
+    @ViewBuilder private func pill(_ symbol: String, _ count: Int, _ kind: TerminalStatus.Kind, _ words: String) -> some View {
+        if count > 0, let tint = kind.tint {
+            Text("\(symbol) \(count)")
+                .sidebarFont(.detail, weight: .semibold).monospacedDigit()
+                .foregroundStyle(tint)
+                .padding(.horizontal, Tokens.Space.s6)
+                .background(Capsule().fill(tint.opacity(0.16)))
+                .fixedSize()
+                .help(words)
+                .accessibilityHidden(true)
+        }
     }
 }

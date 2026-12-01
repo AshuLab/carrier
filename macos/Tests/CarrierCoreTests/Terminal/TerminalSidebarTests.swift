@@ -354,8 +354,8 @@ struct TerminalSidebarTests {
         let b = layout.createGroup(named: "B")
         let terminal = UUID()
         let loose = terminalMenu(terminal: terminal, layout: layout, bundle: english.bundle, locale: english.locale)
-        #expect(loose.map { $0.map(\.title) } == [["Open", "New Tab"], ["Rename", "Pin"], ["Move to Group"], ["Close"]])
-        let move = try #require(loose[2].first)
+        #expect(loose.map { $0.map(\.title) } == [["Open", "New Tab"], ["Rename", "Pin"], ["Change Icon…", "Move to Group"], ["Close"]])
+        let move = try #require(loose[2].last)
         #expect(move.children.map(\.title) == ["A", "B", "New Group…"])
         #expect(move.children.map(\.action) == [.moveToGroup(a), .moveToGroup(b), .moveToNewGroup])
         #expect(loose[3][0].destructive)
@@ -363,9 +363,9 @@ struct TerminalSidebarTests {
 
         layout.move(terminal, toGroup: a)
         let grouped = terminalMenu(terminal: terminal, layout: layout, bundle: english.bundle, locale: english.locale)
-        #expect(grouped[2].map(\.title) == ["Move to Group", "Remove from Group"])
-        #expect(grouped[2][0].children.map(\.title) == ["B", "New Group…"])
-        #expect(grouped[2][1].action == .removeFromGroup)
+        #expect(grouped[2].map(\.title) == ["Change Icon…", "Move to Group", "Remove from Group"])
+        #expect(grouped[2][1].children.map(\.title) == ["B", "New Group…"])
+        #expect(grouped[2][2].action == .removeFromGroup)
     }
 
     @Test func aMenuSaysUnpinForAPinnedTerminalAndOffersASelectionOnlyWhatActsOnAll() {
@@ -386,8 +386,8 @@ struct TerminalSidebarTests {
         // the menu of a group
         layout.setGroupPinned(group, true)
         let header = terminalGroupMenu(group: layout.groups[0], count: 1, bundle: english.bundle, locale: english.locale)
-        #expect(header[0].map(\.title) == ["Rename Group", "Unpin", "Collapse"])
-        #expect(header[0][1].action == .unpin)
+        #expect(header[0].map(\.title) == ["Rename Group", "Change Icon…", "Unpin", "Collapse"])
+        #expect(header[0][2].action == .unpin)
     }
 
     @Test func aGroupMenuSaysHowManyTerminalsItClosesAndWhyUngroupIsOffWhileItIsEmpty() {
@@ -395,12 +395,13 @@ struct TerminalSidebarTests {
         let id = layout.createGroup(named: "G")
         let group = layout.groups[0]
         let empty = terminalGroupMenu(group: group, count: 0, bundle: english.bundle, locale: english.locale)
-        #expect(empty.map { $0.map(\.title) } == [["Rename Group", "Pin", "Collapse"], ["Ungroup"], ["Delete Group"]])
+        #expect(empty.map { $0.map(\.title) } == [["Rename Group", "Change Icon…", "Pin", "Collapse"], ["Ungroup"], ["Delete Group"]])
         #expect(empty[1][0].disabledReason == "The group has no terminals to keep")
         #expect(empty[0][0].disabledReason == nil)
+        #expect(empty[0][1].action == .changeIcon)
         layout.setCollapsed(id, true)
         let three = terminalGroupMenu(group: layout.groups[0], count: 3, bundle: english.bundle, locale: english.locale)
-        #expect(three.map { $0.map(\.title) } == [["Rename Group", "Pin", "Expand"], ["Ungroup"], ["Close Group and 3 Terminals"]])
+        #expect(three.map { $0.map(\.title) } == [["Rename Group", "Change Icon…", "Pin", "Expand"], ["Ungroup"], ["Close Group and 3 Terminals"]])
         #expect(three[1][0].disabledReason == nil)
         #expect(three[2][0].action == .closeGroup && three[2][0].destructive)
         #expect(terminalGroupMenu(group: group, count: 1, bundle: english.bundle, locale: english.locale)[2][0].title == "Close Group and 1 Terminal")

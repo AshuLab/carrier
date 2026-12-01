@@ -6,6 +6,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [0.24.0] - 2026-12-01
+
+A new Terminal sidebar: two row sizes, rows that say what each terminal is doing, groups, pins, icons and templates, and a row for every tab and split.
+
 ### Added
 
 - A repository is one project on one clone, matched by its origin: pasting an address (`https`, `ssh` or `owner/name`, in any case) of a repository that already is a project answers "Already a project" with its folder and clones nothing, and every folder you use in Carrier, in Settings or in a new session, becomes a project.

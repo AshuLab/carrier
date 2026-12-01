@@ -46,7 +46,7 @@ const deps: DoctorDeps = {
     throw new Error('no agy here');
   },
   skills,
-  projects: () => ({ ok: true, has: (repo) => repo !== 'acme/api' }),
+  projects: () => ({ ok: true, has: (repo) => repo !== 'acme/api', clone: (repo) => `/projects/${repo}` }),
 };
 
 test('the doctor checks equal doctor.json, with a code and params beside each detail and each fix', async () => {

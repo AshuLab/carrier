@@ -16,7 +16,6 @@ test('every place of the engine is under <folder>/engine/, the socket and the da
     socket: '/h/engine/state/control.sock',
     db: '/h/engine/state/carrier.db',
     logs: '/h/engine/logs',
-    repos: '/h/engine/repos',
     reviews: '/h/engine/reviews',
     worktrees: '/h/engine/worktrees',
   });

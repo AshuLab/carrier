@@ -6,7 +6,7 @@ import { join } from 'node:path';
 import { socketPathFits } from '../control/server.ts';
 import { notAProject } from '../config/load.ts';
 import { enginePlacesOf } from '../config/places.ts';
-import { projectFinder } from '../config/project-origin.ts';
+import { cloneOf, projectClone, projectFinder } from '../config/project-origin.ts';
 import { readProjectsFile } from '../config/projects.ts';
 import { resolveRepoConfig, sameAccount } from '../config/resolve.ts';
 import type { Config } from '../config/schema.ts';
@@ -63,8 +63,8 @@ export interface DoctorDeps {
   startAgy: () => AgyProcess;
   /** Whether the harness of a role finds a skill, for its account and its repo folder. */
   skills: Skills;
-  /** Which repos are projects of the Carrier folder's `projects.json`, read only; `error` says why the file could not be read. */
-  projects: (folder: string) => { ok: true; has: (repo: string) => boolean } | { ok: false; error: string };
+  /** Which repos are projects of the Carrier folder's `projects.json` and the folder of each one's clone, read only; `error` says why the file could not be read. */
+  projects: (folder: string) => { ok: true; has: (repo: string) => boolean; clone: (repo: string) => string | undefined } | { ok: false; error: string };
 }
 
 const log = createScopedLogger('doctor');
@@ -159,14 +159,14 @@ const realDeps: DoctorDeps = {
   skills: createSkills(),
   projects: (folder) => {
     const read = readProjectsFile(folder);
-    return read.ok ? { ok: true, has: projectFinder(read.projects) } : { ok: false, error: `${read.errors[0]!.path}: ${read.errors[0]!.message}` };
+    return read.ok ? { ok: true, has: projectFinder(read.projects), clone: (repo) => cloneOf(read.projects, repo) } : { ok: false, error: `${read.errors[0]!.path}: ${read.errors[0]!.message}` };
   },
   which: (command) => spawnSync('which', [command]).status === 0,
   mint: (profile, repo) => profileToken(profile)(repo),
   listLabels: (config, repo, folder) =>
     new GhGitHub({
       profile: () => config.profiles[config.orchestratorProfile]!,
-      cwd: forgeCwd(enginePlacesOf(folder)),
+      cwd: forgeCwd(enginePlacesOf(folder), projectClone(folder)),
       timeoutMs: () => config.limits.githubCallTimeoutSeconds * 1000,
     }).listLabels(repo),
 };
@@ -323,10 +323,13 @@ export async function runDoctor(config: Config, folder: string, overrides: Parti
     report(missing.length === 0 ? { name: solveName, status: 'ok', repo: repo.name, profiles: [config.orchestratorProfile] } : { name: solveName, status: 'fail', ...said({ code: 'doctor.labelsMissing', text: `missing ${missing.join(', ')}`, params: { labels: missing.join(', '), count: missing.length } }), ...remedy(fix), repo: repo.name, profiles: [config.orchestratorProfile] });
   }
 
-  // The skills each role invokes, for the account it runs on, looked for from the repo's clone: the worktree of an epic does not exist yet.
+  // The skills each role invokes, for the account it runs on, looked for from the repo's clone, which is the project's folder: the worktree of an epic does not exist yet.
+  // A repo with no project has no clone to look from; it is reported above.
   // A skill the person named that is absent is a problem; a default that is absent, or any answer that cannot tell, is a warning.
+  const known = deps.projects(folder);
   for (const repo of repos) {
-    const clone = join(enginePlacesOf(folder).repos, repo.name);
+    const clone = known.ok ? known.clone(repo.name) : undefined;
+    if (clone === undefined) continue;
     const invoked = [
       { role: 'author', who: 'author', agent: repo.agents.author, skills: [repo.skills!.ship, repo.skills!.fix] },
       { role: 'reviewer', who: 'reviewer', agent: repo.agents.reviewer, skills: [repo.skills!.review.review, repo.skills!.review.publish] },

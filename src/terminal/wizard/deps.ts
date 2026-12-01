@@ -12,6 +12,7 @@ import { defaults } from '../../config/load.ts';
 import { realMachine, type Machine } from '../../doctor/detect.ts';
 import { cliLoggedIn, runDoctor } from '../../doctor/doctor.ts';
 import { listAvailableRepos } from '../../integrations/available-repos.ts';
+import { projectClone } from '../../config/project-origin.ts';
 import { forgeCwd } from '../../integrations/forge-cwd.ts';
 import { GhGitHub } from '../../integrations/github.ts';
 import { hasLabel } from '../../orchestration/github.ts';
@@ -130,7 +131,7 @@ export const realDeps: InitDeps = {
   readConfig: (path) => JSON.parse(readFileSync(path, 'utf8')),
   forgeAdd: () => spawnSync('agent-forge', ['add'], { stdio: 'inherit' }).status === 0,
   readyEpics: async (config, folder) => {
-    const github = new GhGitHub({ profile: () => config.profiles[config.orchestratorProfile]!, cwd: forgeCwd(enginePlacesOf(folder)), timeoutMs: () => config.limits.githubCallTimeoutSeconds * 1000 });
+    const github = new GhGitHub({ profile: () => config.profiles[config.orchestratorProfile]!, cwd: forgeCwd(enginePlacesOf(folder), projectClone(folder)), timeoutMs: () => config.limits.githubCallTimeoutSeconds * 1000 });
     return Object.fromEntries(await Promise.all(config.repos.map(async (repo) => [repo.name, await github.listOpenEpics(repo.name, config.labels.epic).then((epics) => epics.filter(({ labels }) => hasLabel(labels, config.labels.ready)).length, () => undefined)] as const)));
   },
 };

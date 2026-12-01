@@ -5,7 +5,7 @@ import { needsHumanKinds } from '../storage/schema.ts';
 import { reservedKeys, slugPattern } from './extra-reviewer-key.ts';
 import { accounts } from './providers.ts';
 
-/** `owner/name`, each part a plain folder name: the managed clone lives in `repos/<owner>/<name>`. */
+/** `owner/name`, each part a plain folder name. */
 export const repoNamePattern = /^(?!\.{1,2}\/)(?!.*\/\.{1,2}$)[\w.-]+\/[\w.-]+$/;
 
 /** Who the agent of a role says it is: a one-line name (it ends up in GitHub text) and a prompt. A repo's persona replaces the global one whole. */

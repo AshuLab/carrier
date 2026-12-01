@@ -12,12 +12,20 @@ public struct WorkingRing: NSViewRepresentable {
     var finished = false
     /// The arc is cyan while the agent waits for something it started.
     var background = false
+    /// The edge it goes round: a project icon's by default, a smaller one for the bare icon of a Small terminal row.
+    var size = ProjectIcon.size
+    var radius = ProjectIcon.radius
 
-    public init(finished: Bool = false, background: Bool = false) { self.finished = finished; self.background = background }
+    public init(finished: Bool = false, background: Bool = false, size: CGFloat = ProjectIcon.size, radius: CGFloat = ProjectIcon.radius) {
+        self.finished = finished
+        self.background = background
+        self.size = size
+        self.radius = radius
+    }
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     public func makeNSView(context: Context) -> WorkingRingHostView {
-        let view = WorkingRingHostView(size: ProjectIcon.size, radius: ProjectIcon.radius)
+        let view = WorkingRingHostView(size: size, radius: radius)
         view.reduceMotion = reduceMotion
         view.background = background
         view.finished = finished
@@ -31,7 +39,7 @@ public struct WorkingRing: NSViewRepresentable {
     }
 
     public func sizeThatFits(_ proposal: ProposedViewSize, nsView: WorkingRingHostView, context: Context) -> CGSize? {
-        CGSize(width: ProjectIcon.size, height: ProjectIcon.size)
+        CGSize(width: size, height: size)
     }
 }
 

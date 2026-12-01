@@ -132,7 +132,7 @@ struct TerminalRows: View {
                 ForEach(sections) { section in
                     if let group = section.group {
                         TerminalGroupHeader(
-                            group: group, count: section.count, expanded: queried || group.collapsed == false, canFold: queried == false,
+                            group: group, count: section.count, pills: store.status.pills(of: section.terminals), expanded: queried || group.collapsed == false, canFold: queried == false,
                             editing: renaming == group.id,
                             toggle: { store.setGroupCollapsed(group.id, group.collapsed == false) },
                             beginRename: { renaming = group.id },
@@ -156,7 +156,7 @@ struct TerminalRows: View {
         let open = expanded.contains(summary.id)
         let chosen = selection == .terminal(id: summary.id)
         TerminalRowFace(
-            summary: summary, size: size, git: store.git, expanded: open,
+            summary: summary, size: size, git: store.git, status: store.status, expanded: open,
             toggle: { if open { expanded.remove(summary.id) } else { expanded.insert(summary.id) } },
             close: { closeTerminal(summary.id) }
         )
@@ -168,7 +168,7 @@ struct TerminalRows: View {
             closeTerminal(summary.id)
         }
         .contextMenu {
-            TerminalMenuContent(sections: terminalMenu(terminal: summary.id, layout: store.sidebar)) { actions.perform($0, on: summary) }
+            TerminalMenuContent(sections: terminalMenu(terminal: summary.id, layout: store.sidebar, marksUnread: store.status.canMarkUnread(summary.id))) { actions.perform($0, on: summary) }
         }
         if open {
             ForEach(summary.panes) { pane in

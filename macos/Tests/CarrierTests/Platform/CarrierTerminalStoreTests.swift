@@ -779,21 +779,21 @@ struct CarrierTerminalStoreTests {
             processInspector: FakeProcessInspector()
         )
 
-        let firstGroup = store.createStandaloneTerminal(workingDirectory: "/tmp")
-        let secondGroup = store.createStandaloneTerminal(workingDirectory: "/tmp")
-        let addedTab = store.openTab(for: .terminal(secondGroup), workingDirectory: "/tmp")
+        let firstTerminal = store.createStandaloneTerminal(workingDirectory: "/tmp")
+        let secondTerminal = store.createStandaloneTerminal(workingDirectory: "/tmp")
+        let addedTab = store.openTab(for: .terminal(secondTerminal), workingDirectory: "/tmp")
         #expect(store.standaloneTerminals().count == 2)
-        #expect(store.tabs(for: .terminal(firstGroup)).count == 1)
-        #expect(store.tabs(for: .terminal(secondGroup)).count == 2)
-        #expect(store.activeTabId(for: .terminal(secondGroup)) == addedTab.id)
+        #expect(store.tabs(for: .terminal(firstTerminal)).count == 1)
+        #expect(store.tabs(for: .terminal(secondTerminal)).count == 2)
+        #expect(store.activeTabId(for: .terminal(secondTerminal)) == addedTab.id)
 
-        // Closing the only tab in the first group removes that group cleanly without affecting the second group.
-        if let firstTabId = store.tabs(for: .terminal(firstGroup)).first?.id {
+        // Closing the only tab of the first terminal removes that terminal cleanly without affecting the second.
+        if let firstTabId = store.tabs(for: .terminal(firstTerminal)).first?.id {
             let closedFirst = await store.closeTab(id: firstTabId)
             #expect(closedFirst == true)
         }
-        #expect(store.standaloneTerminals().map(\.id) == [secondGroup])
-        #expect(store.tabs(for: .terminal(secondGroup)).count == 2)
+        #expect(store.standaloneTerminals().map(\.id) == [secondTerminal])
+        #expect(store.tabs(for: .terminal(secondTerminal)).count == 2)
 
         store.teardownAll()
     }
@@ -1078,5 +1078,163 @@ struct CarrierTerminalStoreTests {
             store.appearanceProfile.theme == nextTheme
         }
         #expect(updated)
+    }
+}
+
+// The terminal list's groups, through the store, with no real shell.
+extension CarrierTerminalStoreTests {
+    private func makeStore(_ prefs: AppPreferences, folder: URL? = nil) -> CarrierTerminalStore {
+        CarrierTerminalStore(
+            fileStore: TerminalWorkspaceFileStore(fileURL: folder.map { terminalWorkspaceURL(carrierFolder: $0.path) }, log: { _ in }),
+            preferences: prefs,
+            scheme: .dark,
+            processInspector: FakeProcessInspector(),
+            fallbackDirectory: "/tmp"
+        )
+    }
+
+    private func makeTempFolder() -> URL {
+        FileManager.default.temporaryDirectory.appendingPathComponent("carrier-store-sidebar-\(UUID().uuidString)", isDirectory: true)
+    }
+
+    @Test func theTerminalHomeAndTheSelectionAfterAClosePutTheGroupsInTheListOrderNotTheRegistryOrder() async {
+        let (prefs, cleanup) = makeIsolatedPreferences()
+        defer { cleanup() }
+        let store = makeStore(prefs)
+        defer { store.teardownAll() }
+
+        let first = store.createStandaloneTerminal(workingDirectory: "/tmp")
+        let second = store.createStandaloneTerminal(workingDirectory: "/tmp")
+        let third = store.createStandaloneTerminal(workingDirectory: "/tmp")
+        let group = store.createGroup(containing: first)
+        // the registry keeps the order of creation; every list reads the sections
+        #expect(store.standaloneTerminals().map(\.id) == [first, second, third])
+        #expect(store.displayedTerminals().map(\.id) == [second, third, first])
+        #expect(store.sidebarSections().map { $0.group?.id } == [nil, group])
+        #expect(store.groupMembers(group) == [first])
+
+        // closing the one in the middle of the list selects the next one in that order, which is the grouped first terminal
+        let order = store.displayedTerminals().map(\.id)
+        _ = await store.closeAll(for: .terminal(third), force: true)
+        let remaining = Set(store.displayedTerminals().map(\.id))
+        #expect(terminalAfterClosing(third, in: order, remaining: remaining) == first)
+        // and the registry's first, which is what the old fallback took, is a different one from the first listed
+        #expect(store.standaloneTerminals().first?.id == first)
+        #expect(store.displayedTerminals().first?.id == second)
+    }
+
+    @Test func aSearchListsEachTerminalOnceAndOnlyTheGroupsThatHaveAMatch() {
+        let (prefs, cleanup) = makeIsolatedPreferences()
+        defer { cleanup() }
+        let store = makeStore(prefs)
+        defer { store.teardownAll() }
+
+        let root = makeTempFolder()
+        defer { try? FileManager.default.removeItem(at: root) }
+        for name in ["api", "web"] {
+            try? FileManager.default.createDirectory(at: root.appendingPathComponent(name), withIntermediateDirectories: true)
+        }
+        let api = store.createStandaloneTerminal(workingDirectory: root.path + "/api")
+        _ = store.createStandaloneTerminal(workingDirectory: root.path + "/web")
+        let group = store.createGroup(containing: api)
+        _ = store.createGroup()
+        #expect(store.sidebarSections().map { $0.group?.id }.count == 3)
+        let found = store.sidebarSections(query: "api")
+        #expect(found.map { $0.group?.id } == [group])
+        #expect(found.displayedTerminals.map(\.id) == [api])
+    }
+
+    @Test func groupsTheirMembersAndTheFoldSurviveARelaunchAndATerminalThatIsGoneLeavesNothing() async throws {
+        let (prefs, cleanup) = makeIsolatedPreferences()
+        defer { cleanup() }
+        let folder = makeTempFolder()
+        defer { try? FileManager.default.removeItem(at: folder) }
+
+        let store = makeStore(prefs, folder: folder)
+        let kept = store.createStandaloneTerminal(workingDirectory: "/tmp")
+        let leaving = store.createStandaloneTerminal(workingDirectory: "/tmp")
+        let group = store.createGroup(containing: kept)
+        store.renameGroup(group, to: "  Servers  ")
+        store.setGroupCollapsed(group, true)
+        store.move(terminal: leaving, toGroup: group)
+        let empty = store.createGroup()
+        store.teardownAll()
+
+        let sidebarURL = folder.appendingPathComponent("app/state/terminal-sidebar.json")
+        let permissions = try FileManager.default.attributesOfItem(atPath: sidebarURL.path)[.posixPermissions] as? NSNumber
+        #expect(permissions?.intValue == 0o600)
+
+        let relaunched = makeStore(prefs, folder: folder)
+        defer { relaunched.teardownAll() }
+        #expect(relaunched.sidebar.groups.map(\.name) == ["Servers", Copy.terminalGroupNewName()])
+        #expect(relaunched.sidebar.groups.map(\.collapsed) == [true, false])
+        #expect(relaunched.sidebar.groups[1].id == empty)
+        #expect(relaunched.groupMembers(group) == [kept, leaving])
+
+        _ = await relaunched.closeAll(for: .terminal(leaving), force: true)
+        #expect(relaunched.groupMembers(group) == [kept])
+        #expect(try String(contentsOf: sidebarURL, encoding: .utf8).contains(leaving.uuidString) == false)
+        // a group left with no terminal stays
+        _ = await relaunched.closeAll(for: .terminal(kept), force: true)
+        #expect(relaunched.sidebar.groups.count == 2)
+        #expect(relaunched.sidebar.terminals.isEmpty)
+    }
+
+    @Test func nothingIsWrittenToTheSidebarFileWhileTerminalsJsonIsBlockedOrTheFileIsNewer() async throws {
+        let (prefs, cleanup) = makeIsolatedPreferences()
+        defer { cleanup() }
+        let folder = makeTempFolder()
+        defer { try? FileManager.default.removeItem(at: folder) }
+
+        // a run that saved a group with a terminal in it
+        let first = makeStore(prefs, folder: folder)
+        let terminal = first.createStandaloneTerminal(workingDirectory: "/tmp")
+        _ = first.createGroup(containing: terminal)
+        first.teardownAll()
+        let sidebarURL = folder.appendingPathComponent("app/state/terminal-sidebar.json")
+        let saved = try Data(contentsOf: sidebarURL)
+
+        // terminals.json of a newer schema: the registry starts empty on purpose, so the pruned layout must not be written back
+        let workspaceURL = terminalWorkspaceURL(carrierFolder: folder.path)
+        let savedWorkspace = try Data(contentsOf: workspaceURL)
+        try Data(#"{"schemaVersion":999,"workspaces":[]}"#.utf8).write(to: workspaceURL)
+        let blocked = makeStore(prefs, folder: folder)
+        #expect(blocked.persistenceWriteBlocked)
+        _ = blocked.createGroup()
+        blocked.saveSidebarNow()
+        blocked.teardownAll()
+        #expect(try Data(contentsOf: sidebarURL) == saved)
+
+        // a sidebar file of a newer schema is left as it is and every terminal shows, ungrouped
+        try savedWorkspace.write(to: workspaceURL)
+        let newer = Data(#"{"schemaVersion":2,"groups":[],"terminals":[],"future":true}"#.utf8)
+        try newer.write(to: sidebarURL)
+        let downgraded = makeStore(prefs, folder: folder)
+        #expect(downgraded.sidebarSections().map { $0.group?.id } == [nil])
+        #expect(downgraded.displayedTerminals().map(\.id) == [terminal])
+        let id = downgraded.createStandaloneTerminal(workingDirectory: "/tmp")
+        _ = downgraded.createGroup(containing: id)
+        downgraded.teardownAll()
+        #expect(try Data(contentsOf: sidebarURL) == newer)
+    }
+
+    @Test func aCorruptSidebarFileIsMovedAsideAndEveryTerminalShowsUngrouped() throws {
+        let (prefs, cleanup) = makeIsolatedPreferences()
+        defer { cleanup() }
+        let folder = makeTempFolder()
+        defer { try? FileManager.default.removeItem(at: folder) }
+
+        let first = makeStore(prefs, folder: folder)
+        let terminal = first.createStandaloneTerminal(workingDirectory: "/tmp")
+        first.teardownAll()
+        let sidebarURL = folder.appendingPathComponent("app/state/terminal-sidebar.json")
+        try FileManager.default.createDirectory(at: sidebarURL.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try Data("{not json".utf8).write(to: sidebarURL)
+
+        let second = makeStore(prefs, folder: folder)
+        defer { second.teardownAll() }
+        #expect(FileManager.default.fileExists(atPath: sidebarURL.path) == false)
+        #expect(second.sidebarSections().map { $0.group?.id } == [nil])
+        #expect(second.displayedTerminals().map(\.id) == [terminal])
     }
 }

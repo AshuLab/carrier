@@ -178,5 +178,6 @@ extension CarrierTerminalStore {
         persistTask = nil
         guard persistenceWriteBlocked == false else { return }
         _ = fileStore.save(registry.exportPersistedWorkspace())
+        saveSidebarNow()
     }
 }

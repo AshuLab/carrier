@@ -60,6 +60,8 @@ public struct CarrierPlaces: Sendable, Equatable {
     /// Project icon images chosen by the person: `<random>.png`.
     public var projectIcons: String { app + "/project-icons" }
     public var terminals: String { appState + "/terminals.json" }
+    /// The terminal list's groups and which terminal is in which, beside `terminals.json`.
+    public var terminalSidebar: String { appState + "/" + TerminalSidebarLayout.fileName }
     public var dictations: String { appState + "/dictations.jsonl" }
     public var dictationStatistics: String { appState + "/dictation-statistics.json" }
     public var dictationAudio: String { appState + "/audio" }

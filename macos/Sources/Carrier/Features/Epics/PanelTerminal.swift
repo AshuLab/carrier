@@ -10,16 +10,28 @@ extension PanelView {
     }
 
     func closeStandaloneTerminal(_ id: UUID) {
+        let order = terminalStore.displayedTerminals().map(\.id)
         Task {
             guard await terminalStore.closeAll(for: .terminal(id)) else { return }
-            reconcileSelectedTerminal()
+            reconcileSelectedTerminal(listedAs: order)
         }
     }
 
-    func reconcileSelectedTerminal() {
+    /// Asks once, naming how many terminals it closes (none when the group is empty, which is just removed), then closes them all and the group.
+    func closeTerminalGroup(_ groupId: UUID) {
+        guard let group = terminalStore.sidebar.groups.first(where: { $0.id == groupId }) else { return }
+        let members = terminalStore.groupMembers(groupId)
+        if members.isEmpty == false, ask(terminalGroupCloseQuestion(name: group.name, count: members.count)) == false { return }
+        for member in members { terminalStore.forceCloseAll(for: .terminal(member)) }
+        terminalStore.removeGroup(groupId)
+    }
+
+    /// Leaves a terminal that is gone for the one after it in the order the list showed (`listedAs`, from before it closed), else the first one listed.
+    func reconcileSelectedTerminal(listedAs order: [UUID] = []) {
         guard case .terminal(let currentId) = model.shell.selection else { return }
         guard terminalStore.standaloneTerminal(id: currentId) == nil else { return }
-        if let nextId = terminalStore.standaloneTerminals().first?.id {
+        let remaining = terminalStore.displayedTerminals().map(\.id)
+        if let nextId = terminalAfterClosing(currentId, in: order, remaining: Set(remaining)) ?? remaining.first {
             model.shell.selection = .terminal(id: nextId)
         } else {
             model.shell.selection = .terminals

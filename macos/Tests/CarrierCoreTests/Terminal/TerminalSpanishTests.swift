@@ -241,20 +241,20 @@ private func ask(
     layout.createGroup(named: "Servidores")
     let group = layout.groups[0]
     let titles = { (count: Int) in terminalGroupMenu(group: group, count: count, bundle: b, locale: l).map { $0.map(\.title) } }
-    #expect(titles(0) == [["Renombrar grupo", "Contraer"], ["Desagrupar"], ["Eliminar grupo"]])
+    #expect(titles(0) == [["Renombrar grupo", "Cambiar icono…", "Contraer"], ["Desagrupar"], ["Eliminar grupo"]])
     #expect(titles(1)[2] == ["Cerrar grupo y 1 terminal"])
     #expect(titles(3)[2] == ["Cerrar grupo y 3 terminales"])
     #expect(terminalGroupMenu(group: group, count: 0, bundle: b, locale: l)[1][0].disabledReason == "El grupo no tiene terminales que conservar")
     var collapsed = group
     collapsed.collapsed = true
-    #expect(terminalGroupMenu(group: collapsed, count: 2, bundle: b, locale: l)[0].map(\.title) == ["Renombrar grupo", "Expandir"])
+    #expect(terminalGroupMenu(group: collapsed, count: 2, bundle: b, locale: l)[0].map(\.title) == ["Renombrar grupo", "Cambiar icono…", "Expandir"])
 
     var withGroup = layout
     let terminal = UUID()
     withGroup.move(terminal, toGroup: group.id)
     let menu = terminalMenu(terminal: terminal, layout: withGroup, bundle: b, locale: l)
-    #expect(menu.map { $0.map(\.title) } == [["Abrir", "Nueva pestaña"], ["Mover al grupo", "Quitar del grupo"], ["Cerrar"]])
-    #expect(menu[1][0].children.map(\.title) == ["Nuevo grupo…"])
+    #expect(menu.map { $0.map(\.title) } == [["Abrir", "Nueva pestaña"], ["Cambiar icono…", "Mover al grupo", "Quitar del grupo"], ["Cerrar"]])
+    #expect(menu[1][1].children.map(\.title) == ["Nuevo grupo…"])
 
     let one = terminalGroupCloseQuestion(name: "Servidores", count: 1, bundle: b, locale: l)
     let many = terminalGroupCloseQuestion(name: "Servidores", count: 5, bundle: b, locale: l)
@@ -267,4 +267,14 @@ private func ask(
     #expect(Copy.terminalGroupNew(bundle: b, locale: l) == "Nuevo grupo")
     #expect(Copy.terminalGroupNameField(bundle: b, locale: l) == "Nombre del grupo")
     #expect(Copy.terminalAddHelp(bundle: b, locale: l) == "Nueva terminal o grupo")
+}
+
+@Test func theIconPickerAndItsRefusalsAreSaidInSpanish() {
+    #expect(Copy.terminalChangeIcon(bundle: b, locale: l) == "Cambiar icono…")
+    #expect(Copy.terminalIconAuto(bundle: b, locale: l) == "Automático")
+    #expect(Copy.terminalIconImage(bundle: b, locale: l) == "Tu imagen")
+    #expect(Copy.terminalIconUpload(bundle: b, locale: l) == "Subir imagen…")
+    #expect(Copy.terminalIconUploadNote(bundle: b, locale: l) == "PNG, SVG, JPEG o WebP · hasta 1 MB · a 64 px")
+    #expect(ProjectIconStoreError.unsupportedType.words(bundle: b, locale: l) == "Usa una imagen PNG, SVG, JPEG o WebP.")
+    #expect(ProjectIconStoreError.tooLarge.words(bundle: b, locale: l) == "La imagen pesa más de 1 MB.")
 }

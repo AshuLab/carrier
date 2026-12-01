@@ -45,7 +45,11 @@ struct TerminalGroupHeader: View {
                 .rotationEffect(.degrees(expanded ? 90 : 0))
                 .opacity(canFold ? 1 : 0)
                 .frame(width: 12)
-            RoundedRectangle(cornerRadius: Tokens.Radius.tiny).fill(group.projectColor.color).frame(width: 9, height: 9)
+            if let custom = ResolvedTerminalIcon(group.icon?.content) {
+                TerminalIconMark(icon: custom, size: 14, tint: group.projectColor.color).frame(width: 14, height: 14)
+            } else {
+                RoundedRectangle(cornerRadius: Tokens.Radius.tiny).fill(group.projectColor.color).frame(width: 9, height: 9)
+            }
             if editing {
                 InlineNameField(initial: group.name, label: Copy.terminalGroupNameField(), commit: rename, finish: endRename)
             } else {

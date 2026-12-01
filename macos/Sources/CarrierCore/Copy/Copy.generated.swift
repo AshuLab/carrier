@@ -6791,6 +6791,42 @@ public enum Copy {
         String(localized: "terminalGroupCloseConfirm", bundle: bundle ?? carrierResources, locale: locale)
     }
 
+    public static func terminalChangeIcon(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "terminalChangeIcon", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func terminalIconAuto(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "terminalIconAuto", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func terminalIconImage(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "terminalIconImage", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func terminalIconUpload(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "terminalIconUpload", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func terminalIconUploadNote(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "terminalIconUploadNote", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func terminalIconNotAllowed(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "terminalIconNotAllowed", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func terminalIconTooLarge(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "terminalIconTooLarge", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func terminalIconPickerLabel(name: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "terminalIconPickerLabel \(name)", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func terminalIconChooseMessage(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "terminalIconChooseMessage", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
     public static func terminalRowHelp(title: String, folder: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "terminalRowHelp \(title) \(folder)", bundle: bundle ?? carrierResources, locale: locale)
     }

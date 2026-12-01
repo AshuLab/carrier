@@ -187,17 +187,17 @@ struct TerminalSidebarTests {
         let b = layout.createGroup(named: "B")
         let terminal = UUID()
         let loose = terminalMenu(terminal: terminal, layout: layout, bundle: english.bundle, locale: english.locale)
-        #expect(loose.map { $0.map(\.title) } == [["Open", "New Tab"], ["Move to Group"], ["Close"]])
-        let move = try #require(loose[1].first)
+        #expect(loose.map { $0.map(\.title) } == [["Open", "New Tab"], ["Change Icon…", "Move to Group"], ["Close"]])
+        let move = try #require(loose[1].last)
         #expect(move.children.map(\.title) == ["A", "B", "New Group…"])
         #expect(move.children.map(\.action) == [.moveToGroup(a), .moveToGroup(b), .moveToNewGroup])
         #expect(loose[2][0].destructive)
 
         layout.move(terminal, toGroup: a)
         let grouped = terminalMenu(terminal: terminal, layout: layout, bundle: english.bundle, locale: english.locale)
-        #expect(grouped[1].map(\.title) == ["Move to Group", "Remove from Group"])
-        #expect(grouped[1][0].children.map(\.title) == ["B", "New Group…"])
-        #expect(grouped[1][1].action == .removeFromGroup)
+        #expect(grouped[1].map(\.title) == ["Change Icon…", "Move to Group", "Remove from Group"])
+        #expect(grouped[1][1].children.map(\.title) == ["B", "New Group…"])
+        #expect(grouped[1][2].action == .removeFromGroup)
     }
 
     @Test func aGroupMenuSaysHowManyTerminalsItClosesAndWhyUngroupIsOffWhileItIsEmpty() {
@@ -205,12 +205,13 @@ struct TerminalSidebarTests {
         let id = layout.createGroup(named: "G")
         let group = layout.groups[0]
         let empty = terminalGroupMenu(group: group, count: 0, bundle: english.bundle, locale: english.locale)
-        #expect(empty.map { $0.map(\.title) } == [["Rename Group", "Collapse"], ["Ungroup"], ["Delete Group"]])
+        #expect(empty.map { $0.map(\.title) } == [["Rename Group", "Change Icon…", "Collapse"], ["Ungroup"], ["Delete Group"]])
         #expect(empty[1][0].disabledReason == "The group has no terminals to keep")
         #expect(empty[0][0].disabledReason == nil)
+        #expect(empty[0][1].action == .changeIcon)
         layout.setCollapsed(id, true)
         let three = terminalGroupMenu(group: layout.groups[0], count: 3, bundle: english.bundle, locale: english.locale)
-        #expect(three.map { $0.map(\.title) } == [["Rename Group", "Expand"], ["Ungroup"], ["Close Group and 3 Terminals"]])
+        #expect(three.map { $0.map(\.title) } == [["Rename Group", "Change Icon…", "Expand"], ["Ungroup"], ["Close Group and 3 Terminals"]])
         #expect(three[1][0].disabledReason == nil)
         #expect(three[2][0].action == .closeGroup && three[2][0].destructive)
         #expect(terminalGroupMenu(group: group, count: 1, bundle: english.bundle, locale: english.locale)[2][0].title == "Close Group and 1 Terminal")

@@ -14,6 +14,8 @@ struct TerminalsHomeView: View {
     @State private var query: String?
     /// The group whose name is open for typing.
     @State private var renaming: UUID?
+    /// The terminal or group whose Change Icon… picker is open.
+    @State private var picking: TerminalIconTarget?
     @FocusState private var searching: Bool
     @FocusState private var listFocused: Bool
     @State private var highlighted: UUID?
@@ -50,7 +52,8 @@ struct TerminalsHomeView: View {
             // the keyboard walks the rows that are shown, so a folded group is skipped
             let ids = sections.filter { $0.group == nil || queried || $0.group?.collapsed == false }.flatMap(\.terminals).map(\.id)
             let actions = TerminalListActions(
-                store: store, select: select, closeTerminal: closeTerminal, closeGroup: closeGroup, rename: { renaming = $0 }
+                store: store, select: select, closeTerminal: closeTerminal, closeGroup: closeGroup, rename: { renaming = $0 },
+                pickIcon: { picking = $0 }
             )
             ScrollViewReader { proxy in
                 ScrollView {
@@ -66,6 +69,7 @@ struct TerminalsHomeView: View {
                                     endRename: { renaming = nil },
                                     perform: { actions.perform($0, on: group) }
                                 )
+                                .terminalIconPopover(.group(group.id), picking: $picking, store: store)
                             }
                             if section.group == nil || queried || section.group?.collapsed == false {
                                 ForEach(section.terminals) { summary in terminalRows(summary, actions) }
@@ -102,6 +106,7 @@ struct TerminalsHomeView: View {
         TerminalHomeRow(
             summary: summary,
             size: size,
+            look: store.look(of: summary.id),
             git: store.git,
             expanded: open,
             toggle: { if open { expanded.remove(summary.id) } else { expanded.insert(summary.id) } },
@@ -112,6 +117,7 @@ struct TerminalsHomeView: View {
             close: { closeTerminal(summary.id) }
         )
         .id(summary.id)
+        .terminalIconPopover(.terminal(summary.id), picking: $picking, store: store)
         if open {
             ForEach(summary.panes) { pane in
                 TerminalSplitFace(pane: pane, size: size)
@@ -162,6 +168,7 @@ struct TerminalsHomeView: View {
 private struct TerminalHomeRow: View {
     let summary: StandaloneTerminalSummary
     let size: TerminalListSize
+    let look: TerminalLook
     let git: TerminalGitModel
     let expanded: Bool
     let toggle: () -> Void
@@ -174,7 +181,7 @@ private struct TerminalHomeRow: View {
 
     var body: some View {
         let active = hovered || highlighted
-        TerminalRowFace(summary: summary, size: size, git: git, expanded: expanded, toggle: toggle, highlighted: highlighted,
+        TerminalRowFace(summary: summary, size: size, look: look, git: git, expanded: expanded, toggle: toggle, highlighted: highlighted,
                          showsCounts: true, closeName: Copy.terminalCloseNamed(title: summary.title()), close: close)
             .background(RoundedRectangle(cornerRadius: Tokens.Radius.card).fill(active ? Color.primary.opacity(0.07) : .clear))
             .contentShape(Rectangle())

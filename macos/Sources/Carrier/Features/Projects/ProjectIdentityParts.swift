@@ -66,7 +66,16 @@ struct ProjectTagChip: View {
     }
 }
 
+/// The Auto cell of an icon picker (the terminal list's): what Auto looks like for this row, and the choice that puts it back.
+struct IconPickerAuto {
+    let name: String
+    let glyph: AnyView
+    let choose: () -> Void
+}
+
 /// The Change… popover for a project's icon: eight colours, eight marks and Choose image…, matching `AccountEditor`'s 30 pt grid.
+/// The terminal list's Change Icon… is the same popover with an Auto cell, its own image shown as a cell, its own words for the upload,
+/// no colours for a terminal that wears its group's, and the reason an upload was refused.
 struct ProjectIconPopover: View {
     let selectedColor: ProjectColor?
     let selectedMark: AppIcon?
@@ -75,6 +84,13 @@ struct ProjectIconPopover: View {
     let setMark: (AppIcon?) -> Void
     let chooseImage: () -> Void
     let reset: () -> Void
+    var showsColor = true
+    var auto: IconPickerAuto?
+    /// The uploaded image, drawn as the chosen cell after Auto.
+    var image: NSImage?
+    var chooseImageTitle = Copy.projectsChooseImage()
+    var note: String?
+    var problem: String?
 
     private static let tile: CGFloat = 30, gap: CGFloat = 8, columns = 8
     private static let gridWidth = CGFloat(columns) * tile + CGFloat(columns - 1) * gap
@@ -82,54 +98,73 @@ struct ProjectIconPopover: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: Tokens.Space.s12) {
-            VStack(alignment: .leading, spacing: Tokens.Space.s6) {
-                HStack {
-                    Text(Copy.projectsColor()).sectionLabel()
-                    Spacer(minLength: 8)
-                    if selectedColor != nil || selectedMark != nil || hasImage {
-                        Button(Copy.projectsReset(), action: reset).buttonStyle(HoverTextButtonStyle(tint: nil)).scaledFont(11)
-                    }
-                }
-                LazyVGrid(columns: grid, alignment: .leading, spacing: Self.gap) {
-                    ForEach(ProjectColor.allCases, id: \.self) { choice in
-                        let on = hasImage == false && selectedColor == choice
-                        let name = choice.title()
-                        Button { setColor(on ? nil : choice) } label: {
-                            Circle().fill(choice.color)
-                                .frame(width: 20, height: 20).padding(Tokens.Space.s5)
-                                .overlay(Circle().strokeBorder(Color.primary, lineWidth: 2).opacity(on ? 1 : 0))
-                                .frame(width: Self.tile, height: Self.tile)
-                                .contentShape(Rectangle())
-                        }
-                        .buttonStyle(.plain).help(name).accessibilityLabel(name).accessibilityAddTraits(on ? .isSelected : [])
-                    }
-                }
-            }
+            if showsColor { colors }
             VStack(alignment: .leading, spacing: Tokens.Space.s6) {
                 Text(Copy.projectsMark()).sectionLabel()
                 let tint = (hasImage ? nil : selectedColor)?.color ?? Color.primary
                 LazyVGrid(columns: grid, alignment: .leading, spacing: Self.gap) {
+                    if let auto {
+                        let on = hasImage == false && selectedMark == nil
+                        cell(on: on, name: auto.name, action: auto.choose) { auto.glyph }
+                    }
+                    if let image {
+                        cell(on: true, name: Copy.terminalIconImage(), action: {}) {
+                            Image(nsImage: image).resizable().scaledToFit().frame(width: 18, height: 18)
+                                .clipShape(RoundedRectangle(cornerRadius: Tokens.Radius.tiny))
+                        }
+                    }
                     ForEach(projectIconMarks, id: \.self) { choice in
                         let on = hasImage == false && selectedMark == choice
-                        let name = projectMarkTitle(choice)
-                        Button { setMark(on ? nil : choice) } label: {
-                            Glyph(choice, size: 15).foregroundStyle(tint)
-                                .frame(width: Self.tile, height: Self.tile)
-                                .background(RoundedRectangle(cornerRadius: Tokens.Radius.control).fill(Color.secondary.opacity(0.12)))
-                                .overlay(RoundedRectangle(cornerRadius: Tokens.Radius.control).strokeBorder(.tint, lineWidth: on ? 2 : 0))
-                                .contentShape(Rectangle())
-                        }
-                        .buttonStyle(.plain).help(name).accessibilityLabel(name).accessibilityAddTraits(on ? .isSelected : [])
+                        cell(on: on, name: projectMarkTitle(choice), action: { setMark(on ? nil : choice) }) { Glyph(choice, size: 15).foregroundStyle(tint) }
                     }
                 }
             }
             SettingsDivider()
             Button(action: chooseImage) {
-                Label(Copy.projectsChooseImage(), icon: .photo).labelStyle(.titleAndIcon)
+                Label(chooseImageTitle, icon: .photo).labelStyle(.titleAndIcon)
             }
             .buttonStyle(SecondaryCapsuleButtonStyle())
             .controlSize(.small)
+            if let note { Text(note).scaledFont(11).foregroundStyle(.tertiary).fixedSize(horizontal: false, vertical: true) }
+            if let problem { ProblemLine(text: problem, size: 11) }
         }
         .frame(width: Self.gridWidth, alignment: .leading)
+    }
+
+    private var colors: some View {
+        VStack(alignment: .leading, spacing: Tokens.Space.s6) {
+            HStack {
+                Text(Copy.projectsColor()).sectionLabel()
+                Spacer(minLength: 8)
+                if auto == nil, selectedColor != nil || selectedMark != nil || hasImage {
+                    Button(Copy.projectsReset(), action: reset).buttonStyle(HoverTextButtonStyle(tint: nil)).scaledFont(11)
+                }
+            }
+            LazyVGrid(columns: grid, alignment: .leading, spacing: Self.gap) {
+                ForEach(ProjectColor.allCases, id: \.self) { choice in
+                    let on = (auto != nil || hasImage == false) && selectedColor == choice
+                    let name = choice.title()
+                    Button { setColor(on ? nil : choice) } label: {
+                        Circle().fill(choice.color)
+                            .frame(width: 20, height: 20).padding(Tokens.Space.s5)
+                            .overlay(Circle().strokeBorder(Color.primary, lineWidth: 2).opacity(on ? 1 : 0))
+                            .frame(width: Self.tile, height: Self.tile)
+                            .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain).help(name).accessibilityLabel(name).accessibilityAddTraits(on ? .isSelected : [])
+                }
+            }
+        }
+    }
+
+    private func cell<Content: View>(on: Bool, name: String, action: @escaping () -> Void, @ViewBuilder content: () -> Content) -> some View {
+        Button(action: action) {
+            content()
+                .frame(width: Self.tile, height: Self.tile)
+                .background(RoundedRectangle(cornerRadius: Tokens.Radius.control).fill(Color.secondary.opacity(0.12)))
+                .overlay(RoundedRectangle(cornerRadius: Tokens.Radius.control).strokeBorder(.tint, lineWidth: on ? 2 : 0))
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain).help(name).accessibilityLabel(name).accessibilityAddTraits(on ? .isSelected : [])
     }
 }

@@ -8,6 +8,8 @@ import SwiftUI
 struct TerminalRowFace: View {
     let summary: StandaloneTerminalSummary
     let size: TerminalListSize
+    /// The colour of the tile (the group's, or the terminal's own) and the person's own icon, which replaces the process icon.
+    var look = TerminalLook()
     /// The git branch and changes of the terminal's folder, read while the row is on screen.
     let git: TerminalGitModel
     let expanded: Bool
@@ -24,6 +26,8 @@ struct TerminalRowFace: View {
     private static let titleLine: CGFloat = 17, detailLine: CGFloat = 15
 
     private var panes: [TerminalPane] { summary.panes }
+    private var custom: ResolvedTerminalIcon? { ResolvedTerminalIcon(look.icon) }
+    private var tint: Color? { look.color?.color }
     private var split: Bool { panes.count > 1 }
     private var gitState: GitState? { git.state(for: summary.workingDirectory) }
     /// What reads the folder again: a new folder, and the row being chosen (the first read is when the row is shown).
@@ -86,24 +90,37 @@ struct TerminalRowFace: View {
         case .large:
             ZStack {
                 RoundedRectangle(cornerRadius: Tokens.Radius.tile)
-                    .fill(Color.secondary.opacity(0.14))
+                    .fill(tint?.opacity(0.2) ?? Color.secondary.opacity(0.14))
                     .frame(width: 32, height: 32)
                 if split {
-                    // up to four icons, so the number of splits is seen from the tile
+                    // up to four icons, so the number of splits is seen from the tile; the person's own icon is a small mark on its corner
                     LazyVGrid(columns: Array(repeating: GridItem(.fixed(12), spacing: Tokens.Space.s2), count: 2), spacing: Tokens.Space.s2) {
                         ForEach(panes.prefix(4)) { pane in
                             Glyph(pane.process.icon, size: 10).foregroundStyle(pane.process.tint)
                         }
                     }
                     .frame(width: 26)
+                    if let custom {
+                        TerminalIconMark(icon: custom, size: 10, tint: tint ?? .primary)
+                            .padding(Tokens.Space.s2)
+                            .background(RoundedRectangle(cornerRadius: Tokens.Radius.tiny).fill(.background))
+                            .offset(x: 4, y: 4)
+                            .frame(width: 32, height: 32, alignment: .bottomTrailing)
+                    }
+                } else if let custom {
+                    TerminalIconMark(icon: custom, size: 16, tint: tint ?? .secondary)
                 } else {
                     Glyph(summary.activeTab.activePane?.process.icon ?? .terminal, size: 14)
                         .foregroundStyle(summary.activeTab.activePane?.process.tint ?? .secondary)
                 }
             }
         case .small:
-            let process = summary.activeTab.activePane?.process ?? .shell
-            Glyph(process.icon, size: 14).foregroundStyle(process.tint).frame(width: 18)
+            if let custom {
+                TerminalIconMark(icon: custom, size: 14, tint: tint ?? .secondary).frame(width: 18)
+            } else {
+                let process = summary.activeTab.activePane?.process ?? .shell
+                Glyph(process.icon, size: 14).foregroundStyle(process.tint).frame(width: 18)
+            }
         }
     }
 

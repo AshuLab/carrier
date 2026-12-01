@@ -21,6 +21,8 @@ struct TerminalRows: View {
     @State private var query: String?
     /// The group whose name is open for typing.
     @State private var renaming: UUID?
+    /// The terminal or group whose Change Icon… picker is open.
+    @State private var picking: TerminalIconTarget?
     /// The terminals opened on their splits.
     @State private var expanded: Set<UUID> = []
     @FocusState private var searching: Bool
@@ -105,7 +107,7 @@ struct TerminalRows: View {
             let queried = (query ?? "").trimmingCharacters(in: .whitespacesAndNewlines).isEmpty == false
             let actions = TerminalListActions(
                 store: store, select: { selection = .terminal(id: $0) }, closeTerminal: closeTerminal, closeGroup: closeGroup,
-                rename: { renaming = $0 }
+                rename: { renaming = $0 }, pickIcon: { picking = $0 }
             )
             LazyVStack(alignment: .leading, spacing: SidebarMetrics.rowGap) {
                 if query != nil {
@@ -140,6 +142,7 @@ struct TerminalRows: View {
                             endRename: { renaming = nil },
                             perform: { actions.perform($0, on: group) }
                         )
+                        .terminalIconPopover(.group(group.id), picking: $picking, store: store)
                     }
                     if section.group == nil || queried || section.group?.collapsed == false {
                         ForEach(section.terminals) { summary in row(summary, actions) }
@@ -156,7 +159,7 @@ struct TerminalRows: View {
         let open = expanded.contains(summary.id)
         let chosen = selection == .terminal(id: summary.id)
         TerminalRowFace(
-            summary: summary, size: size, git: store.git, expanded: open,
+            summary: summary, size: size, look: store.look(of: summary.id), git: store.git, expanded: open,
             toggle: { if open { expanded.remove(summary.id) } else { expanded.insert(summary.id) } },
             close: { closeTerminal(summary.id) }
         )
@@ -164,6 +167,7 @@ struct TerminalRows: View {
         .selectableSidebarRow(selected: chosen && open == false) {
             selection = .terminal(id: summary.id)
         }
+        .terminalIconPopover(.terminal(summary.id), picking: $picking, store: store)
         .onMiddleClick {
             closeTerminal(summary.id)
         }

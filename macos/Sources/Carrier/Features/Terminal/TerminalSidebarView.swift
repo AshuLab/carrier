@@ -251,7 +251,7 @@ struct TerminalRows: View {
             rename: { store.renameTerminal(summary.id, to: $0) }, endRename: { store.renamingTerminal = nil },
             dragging: drag.dragging != nil,
             close: { closeTerminal(summary.id) },
-            menu: terminalMenu(terminal: summary.id, layout: store.sidebar, selection: ids),
+            menu: { terminalMenu(terminal: summary.id, layout: store.sidebar, selection: ids) },
             perform: { actions.perform($0, on: summary, among: ids) }
         )
         // an open terminal marks its active split, so it is the split's row that is selected

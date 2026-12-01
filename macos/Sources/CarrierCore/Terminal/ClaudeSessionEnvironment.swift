@@ -1,7 +1,7 @@
 import Foundation
 
-/// The variables a Claude Code puts in the environment of what it starts. A Claude started with them is never registered nor listed, so a shell the app spawns
-/// must not carry them when the app itself was started from a Claude session.
+/// The variables a Claude Code puts in the environment of what it starts. A shell the app spawns must not carry them when the app itself was started from a
+/// Claude session: they describe that session, not the shell.
 public enum ClaudeSessionEnvironment {
     /// Those of `environment` that belong to another Claude session: none unless `CLAUDECODE` or a session id is there, since otherwise a `CLAUDE_*` is the person's own
     /// setting. `CLAUDE_CONFIG_DIR` is a setting and stays.

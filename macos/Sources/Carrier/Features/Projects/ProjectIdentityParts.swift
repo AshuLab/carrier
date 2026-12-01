@@ -73,7 +73,7 @@ struct IconPickerAuto {
     let choose: () -> Void
 }
 
-/// The Change… popover for a project's icon: eight colours, eight marks and Choose image…, matching `AccountEditor`'s 30 pt grid.
+/// The Change… popover for a project's icon: eight colours, 24 marks and Choose image…, matching `AccountEditor`'s 30 pt grid.
 /// The terminal list's Change Icon… is the same popover with an Auto cell, its own image shown as a cell, its own words for the upload,
 /// no colours for a terminal that wears its group's, and the reason an upload was refused.
 struct ProjectIconPopover: View {

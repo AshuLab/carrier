@@ -8,8 +8,8 @@ public enum TerminalProcessMark: Equatable, Sendable {
     case file(String)
 }
 
-/// What a pane is running, for the icon of its row. Read from the program on its tty when one is in the foreground (`TerminalProcessModel.kind`), else from
-/// the command it was started with or the title its shell sets (docs/specs/terminal-sidebar-groups-and-status.md).
+/// What a pane is running, for the icon of its row. Read from the program on its tty (`TerminalProcessModel.kind`), and until the tty has been read from the
+/// command the pane was started with.
 public enum TerminalProcess: CaseIterable, Sendable {
     case shell
     // AI agents: the three with a mark of their own, Ollama, and the rest of the command-line agents with one robot
@@ -74,7 +74,8 @@ public enum TerminalProcess: CaseIterable, Sendable {
 }
 
 extension TerminalPane {
-    public var process: TerminalProcess { TerminalProcess(running: command ?? title) }
+    /// What the command the pane was started with runs; a shell's title says nothing of it (it is often the folder).
+    public var process: TerminalProcess { TerminalProcess(running: command) }
 }
 
 extension StandaloneTerminalSummary {

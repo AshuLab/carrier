@@ -22,7 +22,7 @@ import Testing
     #expect(projectColorIndex("/x", count: 0) == 0)
 }
 
-@Test func theTileOffersEightColoursAndEightExistingAppIcons() {
+@Test func theTileOffersEightColoursAnd24ExistingAppIcons() {
     #expect(ProjectColor.allCases.count == 8)
     #expect(projectIconMarks.count == 24)
     #expect(Set(projectIconMarks).count == 24)

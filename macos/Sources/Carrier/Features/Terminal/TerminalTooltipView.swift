@@ -61,10 +61,11 @@ extension View {
         hoverCard(enabled: enabled) {
             let now = Date()
             let known = facts(now)
-            let names = known.splits.compactMap { $0.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? nil : $0 }
-            TerminalTooltipView(
-                title: title, process: process, lines: terminalTooltipLines(known, now: now),
-                splits: names.count > 1 ? names.enumerated().map { ($0.element, known.splitProcesses.indices.contains($0.offset) ? known.splitProcesses[$0.offset] : process) } : [])
+            // the icon of each split is told by its place before the blank names are left out
+            let panes: [(name: String, process: TerminalProcess)] = known.splits.enumerated().compactMap { index, name in
+                name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? nil : (name, known.splitProcesses.indices.contains(index) ? known.splitProcesses[index] : process)
+            }
+            TerminalTooltipView(title: title, process: process, lines: terminalTooltipLines(known, now: now), splits: panes.count > 1 ? panes : [])
         }
     }
 }

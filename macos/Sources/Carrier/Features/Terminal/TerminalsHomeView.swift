@@ -165,7 +165,7 @@ struct TerminalsHomeView: View {
             endRename: { renamingTerminal = nil },
             highlighted: highlighted == .terminal(row.id) && listFocused,
             open: { select(summary.id) },
-            menu: terminalMenu(terminal: summary.id, layout: store.sidebar),
+            menu: { terminalMenu(terminal: summary.id, layout: store.sidebar) },
             perform: { actions.perform($0, on: summary) },
             close: { closeTerminal(summary.id) }
         )
@@ -239,7 +239,7 @@ private struct TerminalHomeRow: View {
     let endRename: () -> Void
     let highlighted: Bool
     let open: () -> Void
-    let menu: [[TerminalMenuItem]]
+    let menu: () -> [[TerminalMenuItem]]
     let perform: (TerminalMenuAction) -> Void
     let close: () -> Void
     @State private var hovered = false
@@ -255,7 +255,7 @@ private struct TerminalHomeRow: View {
             .simultaneousGesture(TapGesture(count: 2).onEnded { perform(.renameTerminal) })
             .onMiddleClick(perform: close)
             .onHover { hovered = $0 }
-            .contextMenu { TerminalMenuContent(sections: menu, perform: perform) }
+            .contextMenu { TerminalMenuContent(sections: menu(), perform: perform) }
             .accessibilityAddTraits(.isButton)
             .accessibilityAction(named: Copy.terminalOpen(), open)
             .accessibilityAction(named: Copy.terminalNewTab()) { perform(.newTab) }

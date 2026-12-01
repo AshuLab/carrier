@@ -40,9 +40,11 @@ struct TerminalGroupHeader: View {
             // while the name is typed the field is its own element
             .accessibilityElement(children: editing ? .contain : .combine)
             .accessibilityLabel(Copy.terminalGroupLabel(name: group.name, count: count))
-            .accessibilityAddTraits(editing ? [] : .isButton)
-            .accessibilityHint(expanded ? Copy.terminalGroupCollapse() : Copy.terminalGroupExpand())
+            .accessibilityAddTraits(editing ? .isHeader : [.isHeader, .isButton])
+            .accessibilityValue(expanded ? Copy.terminalGroupStateOpen() : Copy.terminalGroupStateFolded())
+            .accessibilityHint(canFold ? (expanded ? Copy.terminalGroupCollapse() : Copy.terminalGroupExpand()) : "")
             .accessibilityAction(.default) { if editing == false, canFold { toggle() } }
+            .accessibilityAction(named: group.pinned ? Copy.terminalUnpin() : Copy.terminalPin()) { perform(group.pinned ? .unpin : .pin) }
             .accessibilityAction(named: Copy.terminalGroupRename(), beginRename)
             .accessibilityAction(named: Copy.terminalGroupAddHelp(name: group.name), add)
     }
@@ -53,7 +55,7 @@ struct TerminalGroupHeader: View {
             // the + takes its room while hidden, so the row does not move when the pointer comes in
             let shown = (hovered || dropping) && editing == false
             HStack(spacing: Tokens.Space.none) {
-                TerminalRowButtons(pinned: group.pinned, sections: terminalGroupMenu(group: group, count: count), perform: perform)
+                TerminalRowButtons(pinned: group.pinned, sections: { terminalGroupMenu(group: group, count: count) }, perform: perform)
                 IconButton(icon: .plus, name: Copy.terminalGroupAddHelp(name: group.name), action: add)
             }
             .opacity(shown ? 1 : 0).allowsHitTesting(shown)
@@ -130,14 +132,15 @@ struct TerminalGroupHeader: View {
 /// What a terminal's or a group's row shows under the pointer, so the context menu is not a secret: Pin or Unpin, and the ⋯ that opens that menu.
 struct TerminalRowButtons: View {
     let pinned: Bool
-    let sections: [[TerminalMenuItem]]
+    /// The menu's items, made when it opens.
+    let sections: () -> [[TerminalMenuItem]]
     let perform: (TerminalMenuAction) -> Void
 
     var body: some View {
         HStack(spacing: Tokens.Space.none) {
             IconButton(icon: pinned ? .pinOff : .pin, name: pinned ? Copy.terminalUnpin() : Copy.terminalPin()) { perform(pinned ? .unpin : .pin) }
             Menu {
-                TerminalMenuContent(sections: sections, perform: perform)
+                TerminalMenuContent(sections: sections(), perform: perform)
             } label: {
                 Glyph(.dots, size: 14).frame(width: 24, height: 24).contentShape(Rectangle())
             }
@@ -258,7 +261,8 @@ struct TerminalRowsFold<Content: View>: View {
     }
 
     var body: some View {
-        Group {
+        // a stack and not a `Group`: with the rows taken out a `Group` is nothing at all, and what hangs on nothing (the task below) never runs again
+        VStack(alignment: .leading, spacing: Tokens.Space.none) {
             if mounted {
                 content
                     .modifier(Reveal(progress: shown ? 1 : 0))
@@ -267,19 +271,20 @@ struct TerminalRowsFold<Content: View>: View {
                     .animation(reduceMotion ? nil : .smooth(duration: 0.35), value: shown)
             }
         }
-        .onChange(of: open) { _, now in
-            if now {
+        // a change of `open` cancels the task of the one before, so a fold and an unfold in quick succession (the two clicks of a double-click) never
+        // leave the last one's work to a stale answer
+        .task(id: open) {
+            if open {
+                guard shown == false else { return }
                 mounted = true
-                Task { @MainActor in
-                    try? await Task.sleep(for: .milliseconds(16))
-                    if open { shown = true }
-                }
+                // a frame with the rows closed, so they open from there and do not appear open
+                try? await Task.sleep(for: .milliseconds(16))
+                if Task.isCancelled == false { shown = true }
             } else {
+                guard mounted else { return }
                 shown = false
-                Task { @MainActor in
-                    try? await Task.sleep(for: .milliseconds(450))
-                    if open == false { mounted = false }
-                }
+                try? await Task.sleep(for: .milliseconds(450))
+                if Task.isCancelled == false { mounted = false }
             }
         }
     }

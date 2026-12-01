@@ -7338,6 +7338,18 @@ public enum Copy {
         String(localized: "terminalSettingsGroupStyleDetail", bundle: bundle ?? carrierResources, locale: locale)
     }
 
+    public static func terminalPinnedState(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "terminalPinnedState", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func terminalGroupStateOpen(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "terminalGroupStateOpen", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func terminalGroupStateFolded(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "terminalGroupStateFolded", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
     public static func terminalMoreActions(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "terminalMoreActions", bundle: bundle ?? carrierResources, locale: locale)
     }

@@ -83,10 +83,11 @@ public final class TerminalProcessModel {
         self.ttyName = ttyName
     }
 
-    /// What a pane runs, for its icon: the program in its foreground when it is one the app knows, else what its command or title says.
+    /// What a pane runs, for its icon: what its tty says once it has been read (the program in the foreground, or a shell at its prompt, whatever the title the
+    /// shell set: a folder called `go` is not Go), and until then the command the pane was started with.
     public func kind(of pane: TerminalPane) -> TerminalProcess {
-        let sampled = panes[pane.id]?.program.map { TerminalProcess(running: $0) }
-        return sampled.flatMap { $0 == .shell ? nil : $0 } ?? pane.process
+        guard let sampled = panes[pane.id] else { return pane.process }
+        return sampled.program.map { TerminalProcess(running: $0) } ?? .shell
     }
 
     /// What a terminal runs: its active pane's, unless another pane of it runs a program and the active one is at a prompt.

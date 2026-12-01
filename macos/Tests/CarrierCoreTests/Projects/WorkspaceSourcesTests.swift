@@ -22,12 +22,12 @@ import Testing
 @Test func theProjectsFolderIsChatJsonsOrUnderTheCarrierFolder() {
     let home = "/Users/x"
     func folder(_ json: String?) -> String { projectsFolder(chatJSON: json.map { Data($0.utf8) }, carrierFolder: "/Users/x/.carrier", home: home) }
-    #expect(folder(nil) == "/Users/x/.carrier/chat/projects")
-    #expect(folder("nope") == "/Users/x/.carrier/chat/projects")
-    #expect(folder("{\"agents\":{}}") == "/Users/x/.carrier/chat/projects")
+    #expect(folder(nil) == "/Users/x/.carrier/projects")
+    #expect(folder("nope") == "/Users/x/.carrier/projects")
+    #expect(folder("{\"agents\":{}}") == "/Users/x/.carrier/projects")
     #expect(folder("{\"projectsFolder\":\"~/Projects/carrier\"}") == "/Users/x/Projects/carrier")
     #expect(folder("{\"projectsFolder\":\"/srv/p\"}") == "/srv/p")
-    #expect(folder("{\"projectsFolder\":\"\"}") == "/Users/x/.carrier/chat/projects")
+    #expect(folder("{\"projectsFolder\":\"\"}") == "/Users/x/.carrier/projects")
 }
 
 @Test func aProjectNameIsOnePlainFolderNameOfAtMostAHundredCharacters() {
@@ -41,7 +41,7 @@ import Testing
         #expect(problem("/data/carrier/\(name)")?.contains("Carrier's own \(name) folder") == true)
         #expect(problem("/data/carrier/\(name)/a/b") != nil)
     }
-    for ok in ["/data/carrier", "/data/carrier/chat", "/data/carrier/chat/projects", "/data/carrier/engines", "/data/other/engine", "/Users/x/Projects"] { #expect(problem(ok) == nil, "\(ok)") }
+    for ok in ["/data/carrier", "/data/carrier/chat", "/data/carrier/projects", "/data/carrier/engines", "/data/other/engine", "/Users/x/Projects"] { #expect(problem(ok) == nil, "\(ok)") }
     #expect(problem("projects") == "The projects folder must be an absolute path")
     // a symlink into the engine's folder is refused too
     let base = NSTemporaryDirectory() + "link-\(UUID().uuidString)"

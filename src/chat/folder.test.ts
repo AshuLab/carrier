@@ -51,7 +51,7 @@ test('a folder that only starts with the name of the engine folder is fine', () 
 });
 
 test("a projects folder may not exist yet, but not be relative nor lie in the engine's folder or the chat's own state, logs and worktrees, even through a symlink", () => {
-  expect(checkProjectsFolder(join(home, 'chat', 'projects'), home)).toBe(join(home, 'chat', 'projects'));
+  expect(checkProjectsFolder(join(home, 'projects'), home)).toBe(join(home, 'projects'));
   expect(checkProjectsFolder(home, home)).toBe(home); // the Carrier folder itself is checked again below, per project
   expect(checkProjectsFolder(join(work, 'a', 'b'), home)).toBe(join(work, 'a', 'b'));
   expect(() => checkProjectsFolder('projects', home)).toThrow('absolute');

@@ -438,12 +438,12 @@ private func temporaryFolder() throws -> String {
         readChatConfig: { try? Data(contentsOf: chatFile) },
         home: "/Users/ana"
     )
-    #expect(model.projectsPath == carrier + "/chat/projects")
+    #expect(model.projectsPath == carrier + "/projects")
 
     // Refuses Carrier's own folder and leaves the current path unchanged.
     await model.changeProjectsFolder(to: carrier + "/engine")
     #expect(model.projectsFolderProblem?.contains("Carrier's own engine folder") == true)
-    #expect(model.projectsPath == carrier + "/chat/projects")
+    #expect(model.projectsPath == carrier + "/projects")
 
     // Valid folder writes projectsFolder while preserving other keys.
     await model.changeProjectsFolder(to: target)

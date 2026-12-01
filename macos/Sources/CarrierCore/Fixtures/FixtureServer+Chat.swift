@@ -32,7 +32,7 @@ extension FixtureServer {
         return Self.answer(id, ["folder": folder])
     }
 
-    private var currentProjectsFolderOfFixture: String { CarrierPlaces(folder: home).chatProjects }
+    private var currentProjectsFolderOfFixture: String { CarrierPlaces(folder: home).projectsFolder }
 
     func chatReply(to line: Data) -> Data {
         let request = (try? JSONSerialization.jsonObject(with: line)) as? [String: Any]

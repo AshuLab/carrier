@@ -2740,7 +2740,7 @@ describe('where a new worktree of a plan starts', () => {
   test('a GitHub project keeps its own step: it fetches as before and a failure of it fails the session', async () => {
     const git = new FakeGit();
     const s = setup(undefined, { git });
-    const repoFolder = join(dir, 'home', 'chat', 'projects', 'acme', 'app');
+    const repoFolder = join(dir, 'home', 'projects', 'acme', 'app');
     mkdirSync(join(repoFolder, '.git'), { recursive: true });
     git.repos.set(repoFolder, { head: 'main', branches: ['main'], remoteBranches: ['main'], origin: 'https://github.com/acme/app.git' });
     git.failures.set('fetch origin --prune', { ok: false, code: 128, stderr: 'no' });
@@ -2982,7 +2982,7 @@ test('a failed preparation is still failed, with its failed step and plan, after
 
 // A plan for a new project: the `project` step makes the folder with git init.
 const projectPlan = (name = 'my-app', extra: object = {}) => planFor({ workspace: { kind: 'project' as const, name }, ...extra });
-const projectsDir = () => join(dir, 'home', 'chat', 'projects', 'local');
+const projectsDir = () => join(dir, 'home', 'projects', 'local');
 
 test('a project plan makes the folder with git init as its first step, and the agent works in it', async () => {
   const s = setup(undefined, { git: new FakeGit() });
@@ -3040,7 +3040,7 @@ test('a retry after the project was made does not make it twice', async () => {
 
 // A plan for a repository: the `clone` step (or `fetch`) comes first, then the rest as for a folder.
 const repoPlan = (extra: object = {}, repo = 'acme/app') => planFor({ workspace: { kind: 'repo' as const, repo }, ...extra });
-const cloneOf = (repo = 'acme/app') => join(dir, 'home', 'chat', 'projects', ...repo.split('/'));
+const cloneOf = (repo = 'acme/app') => join(dir, 'home', 'projects', ...repo.split('/'));
 const clonesOf = (s: { git: FakeGit }) => s.git.calls.filter((call) => call.args[0] === 'clone');
 const repoSession = (cloned: Partial<FakeRepo> = {}) => {
   const git = new FakeGit();

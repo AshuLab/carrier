@@ -40,7 +40,7 @@ async function start() {
   const started = await startChatHost({ installLogging: () => {}, clock: new FakeClock(), exit: vi.fn(), signals: false, runners: { claude: new FakeChatRunner() }, git, token: () => token(), binaryFound: () => true });
   stops.push(started.stop);
 }
-const projects = () => join(root, 'chat', 'projects');
+const projects = () => join(root, 'projects');
 const clones = () => git.calls.filter((call) => call.args[0] === 'clone');
 
 test('the host lists cloneRepo, and a repository that is not there is cloned to <projects>/<owner>/<repo>', async () => {

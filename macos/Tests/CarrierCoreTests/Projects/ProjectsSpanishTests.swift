@@ -189,10 +189,10 @@ private func temporaryFolder() throws -> String {
     defer { try? FileManager.default.removeItem(atPath: root) }
     let carrier = root + "/carrier", home = root + "/home"
     let fm = FileManager.default
-    for folder in [carrier + "/chat/projects/acme/app/.git", carrier + "/chat/worktrees/acme/app/k", home + "/plain", carrier + "/engine"] {
+    for folder in [carrier + "/projects/acme/app/.git", carrier + "/chat/worktrees/acme/app/k", home + "/plain", carrier + "/engine"] {
         try fm.createDirectory(atPath: folder, withIntermediateDirectories: true)
     }
-    let project = carrier + "/chat/projects/acme/app"
+    let project = carrier + "/projects/acme/app"
     func refusal(_ path: String, _ worktrees: [String] = []) -> String? {
         projectTrashRefusal(path: path, worktrees: worktrees, carrierFolder: carrier, home: home, bundle: b, locale: l)
     }

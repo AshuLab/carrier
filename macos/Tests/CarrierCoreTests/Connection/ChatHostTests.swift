@@ -578,7 +578,7 @@ private func eventsReply(_ id: Int, rev: String, lists: String) -> String {
     ])
     // a repository the person's listing has starts cloning in the projects folder, or in the parent chosen for it
     let started = try await host.cloneProject("vemec/encaja", into: nil)
-    #expect(started.state == .cloning && started.folder.hasSuffix("/chat/projects/vemec/encaja"))
+    #expect(started.state == .cloning && started.folder.hasSuffix("/projects/vemec/encaja"))
     // asking again, even for another folder, is the clone that runs
     #expect(try await host.cloneProject("Vemec/Encaja", into: "/tmp/elsewhere") == started)
     #expect(try await host.projectClones().count == 3)
@@ -631,7 +631,7 @@ private func eventsReply(_ id: Int, rev: String, lists: String) -> String {
     defer { server.stop() }
     let host = SocketChatHost(socketPath: { server.chatSocketPath })
     let made = try await host.newProject("my-app", into: nil)
-    #expect(made == server.home + "/chat/projects/local/my-app")
+    #expect(made == server.home + "/projects/local/my-app")
     var isFolder: ObjCBool = false
     #expect(FileManager.default.fileExists(atPath: made, isDirectory: &isFolder) && isFolder.boolValue)
     let entry = try ProjectsFile(folder: server.home).read().first { $0.path == made }
@@ -660,7 +660,7 @@ private func eventsReply(_ id: Int, rev: String, lists: String) -> String {
     defer { server.stop() }
     let host = SocketChatHost(socketPath: { server.path })
     let folder = try await host.newProject("my-app", into: "/w \"x\"")
-    #expect(folder == "/Users/dev/.carrier/chat/projects/local/my-app")
+    #expect(folder == "/Users/dev/.carrier/projects/local/my-app")
     let sent = try #require(try JSONSerialization.jsonObject(with: Data(wire.all[0].utf8)) as? [String: Any])
     #expect(sent["cmd"] as? String == "newProject" && sent["name"] as? String == "my-app" && sent["parent"] as? String == "/w \"x\"" && sent.keys.sorted() == ["cmd", "id", "name", "parent"])
 

@@ -24,6 +24,8 @@ public struct CarrierPlaces: Sendable, Equatable {
     public var providers: String { folder + "/providers.json" }
     /// The person's projects, read by the app and the chat host and written by both (docs/adr/0041).
     public var projects: String { folder + "/projects.json" }
+    /// The default projects folder, at the top and owned by neither process (docs/adr/0061); `projectsFolder` in `chat.json` changes it.
+    public var projectsFolder: String { folder + "/projects" }
 
     // The engine's: its clones, review checkouts, state and logs.
     public var engine: String { folder + "/engine" }
@@ -42,8 +44,6 @@ public struct CarrierPlaces: Sendable, Equatable {
     public var chatStartLog: String { chatLogs + "/app-start.log" }
     public var chatSocket: String { chatState + "/chat.sock" }
     public var chatWorktrees: String { chat + "/worktrees" }
-    /// The default projects folder; `projectsFolder` in `chat.json` changes it.
-    public var chatProjects: String { chat + "/projects" }
     /// The app's copies of the files a person attaches, until the message goes: `<id>/<name>`. The host then moves each one into
     /// `chat/sessions/<session>/attachments/` and sweeps what was never sent after a day.
     public var chatPending: String { chat + "/pending" }

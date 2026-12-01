@@ -42,6 +42,14 @@ The fixture gives a group and a terminal each a built-in icon, a group and a ter
 Ungroup removes the group and keeps its terminals, off with its reason while the group is empty; Close Group asks once ("Close “Servers” and its 3 terminals?", worded for terminals and not for sessions) and then closes every terminal in the group and the group, or says Delete Group and removes an empty one with no question.
 A group left with no terminal stays, since it is the person's.
 The menus are built by the pure functions `terminalMenu` and `terminalGroupMenu` (`TerminalSidebar.swift`), which return the items with a disabled reason where one applies, in the way `sessionMenu` does.
+A terminal, or several chosen with ⌘-click and Shift-click, is dragged onto a group header or one of its rows to move into it (at the row dropped on), and onto a loose row or the empty space to leave its group; a group is dragged onto another group's header to reorder (`TerminalListDrag.swift`).
+The drop target is drawn while the pointer hovers (a tinted header, a line between rows) and nothing is written until the drop, so a drag that is cancelled leaves the file as it was (`.onDrag` has no end callback, so the state is cleared by `scheduleTerminalDragCleanup`).
+A terminal is renamed in place by double-click, F2 (Terminal menu, one standalone terminal shown) or Rename in its menu, and a group by double-click or Rename Group, with the same `InlineNameField`: the name is trimmed, an empty one goes back to the default name, one over 80 characters is capped and Escape cancels (`TerminalSidebarLayout.renameTerminal`).
+Pin and Unpin are in the menu of a terminal (acting on the whole selection) and of a group.
+While anything is pinned the list opens with a `Pinned` label over the pinned terminals and then the pinned groups, and a `Terminals` label over the rest; with nothing pinned neither label shows (`TerminalSidebarSection.label`).
+A pinned terminal that is in a group is two rows, one under `Pinned` and one in its group, both with a small pin mark; their ids are `TerminalRowID` (the terminal and where it is drawn), and selecting either selects the same terminal.
+A pinned group is listed only under `Pinned`.
+The fixture has a pinned terminal in a group (`engine logs`) and a pinned group (`Servers`).
 Closing the selected terminal selects the next one in the order the list showed (`terminalAfterClosing`), else the one before it, else the Terminal home.
 Under `--fixture` they are in four groups: two open, one folded and one empty.
 Closing a standalone terminal from its hover `×`, middle-click (`onMiddleClick`) or context menu asks first when running foreground processes are detected and `confirmCloseRunningProcess` is on (`CarrierTerminalStore.closeAll`), then selects the next terminal in the list or falls back to the overview.

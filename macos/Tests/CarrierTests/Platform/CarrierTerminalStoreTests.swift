@@ -1106,7 +1106,8 @@ extension CarrierTerminalStoreTests {
         let first = store.createStandaloneTerminal(workingDirectory: "/tmp")
         let second = store.createStandaloneTerminal(workingDirectory: "/tmp")
         let third = store.createStandaloneTerminal(workingDirectory: "/tmp")
-        let group = store.createGroup(containing: first)
+        let group = store.createGroup()
+        store.move(terminals: [first], toGroup: group)
         // the registry keeps the order of creation; every list reads the sections
         #expect(store.standaloneTerminals().map(\.id) == [first, second, third])
         #expect(store.displayedTerminals().map(\.id) == [second, third, first])
@@ -1189,7 +1190,8 @@ extension CarrierTerminalStoreTests {
         }
         let api = store.createStandaloneTerminal(workingDirectory: root.path + "/api")
         _ = store.createStandaloneTerminal(workingDirectory: root.path + "/web")
-        let group = store.createGroup(containing: api)
+        let group = store.createGroup()
+        store.move(terminals: [api], toGroup: group)
         _ = store.createGroup()
         #expect(store.sidebarSections().map { $0.group?.id }.count == 3)
         let found = store.sidebarSections(query: "api")
@@ -1206,10 +1208,11 @@ extension CarrierTerminalStoreTests {
         let store = makeStore(prefs, folder: folder)
         let kept = store.createStandaloneTerminal(workingDirectory: "/tmp")
         let leaving = store.createStandaloneTerminal(workingDirectory: "/tmp")
-        let group = store.createGroup(containing: kept)
+        let group = store.createGroup()
+        store.move(terminals: [kept], toGroup: group)
         store.renameGroup(group, to: "  Servers  ")
         store.setGroupCollapsed(group, true)
-        store.move(terminal: leaving, toGroup: group)
+        store.move(terminals: [leaving], toGroup: group)
         let empty = store.createGroup()
         store.teardownAll()
 
@@ -1242,7 +1245,7 @@ extension CarrierTerminalStoreTests {
         // a run that saved a group with a terminal in it
         let first = makeStore(prefs, folder: folder)
         let terminal = first.createStandaloneTerminal(workingDirectory: "/tmp")
-        _ = first.createGroup(containing: terminal)
+        first.move(terminals: [terminal], toGroup: first.createGroup())
         first.teardownAll()
         let sidebarURL = folder.appendingPathComponent("app/state/terminal-sidebar.json")
         let saved = try Data(contentsOf: sidebarURL)
@@ -1266,7 +1269,7 @@ extension CarrierTerminalStoreTests {
         #expect(downgraded.sidebarSections().map { $0.group?.id } == [nil])
         #expect(downgraded.displayedTerminals().map(\.id) == [terminal])
         let id = downgraded.createStandaloneTerminal(workingDirectory: "/tmp")
-        _ = downgraded.createGroup(containing: id)
+        downgraded.move(terminals: [id], toGroup: downgraded.createGroup())
         downgraded.teardownAll()
         #expect(try Data(contentsOf: sidebarURL) == newer)
     }

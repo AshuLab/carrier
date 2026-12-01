@@ -47,17 +47,25 @@ struct TerminalMenuContent: View {
     /// Opens the Change Icon… picker of a terminal or a group.
     let pickIcon: (TerminalIconTarget) -> Void
 
-    func perform(_ action: TerminalMenuAction, on summary: StandaloneTerminalSummary) {
+    /// `among` is the selection the menu was opened on (several terminals), which Move, Remove from Group and Pin act on together.
+    func perform(_ action: TerminalMenuAction, on summary: StandaloneTerminalSummary, among selection: [UUID]? = nil) {
+        let chosen = selection ?? [summary.id]
         switch action {
         case .open: select(summary.id)
         case .newTab:
             _ = store.openTab(for: .terminal(summary.id), workingDirectory: summary.workingDirectory)
             select(summary.id)
         case .close: closeTerminal(summary.id)
+        case .renameTerminal: store.renamingTerminal = summary.id
+        case .pin: store.setPinned(chosen, true)
+        case .unpin: store.setPinned(chosen, false)
         case .markUnread: store.status.markUnread(summary.id)
-        case .moveToGroup(let groupId): store.move(terminal: summary.id, toGroup: groupId)
-        case .moveToNewGroup: rename(store.createGroup(containing: summary.id))
-        case .removeFromGroup: store.move(terminal: summary.id, toGroup: nil)
+        case .moveToGroup(let groupId): store.move(terminals: chosen, toGroup: groupId)
+        case .moveToNewGroup:
+            let group = store.createGroup()
+            store.move(terminals: chosen, toGroup: group)
+            rename(group)
+        case .removeFromGroup: store.move(terminals: chosen, toGroup: nil)
         case .changeIcon: pickIcon(.terminal(summary.id))
         case .renameGroup, .toggleFold, .ungroup, .closeGroup: break
         }
@@ -66,11 +74,13 @@ struct TerminalMenuContent: View {
     func perform(_ action: TerminalMenuAction, on group: TerminalGroup) {
         switch action {
         case .renameGroup: rename(group.id)
+        case .pin: store.setGroupPinned(group.id, true)
+        case .unpin: store.setGroupPinned(group.id, false)
         case .toggleFold: store.setGroupCollapsed(group.id, group.collapsed == false)
         case .ungroup: store.removeGroup(group.id)
         case .closeGroup: closeGroup(group.id)
         case .changeIcon: pickIcon(.group(group.id))
-        case .open, .newTab, .close, .markUnread, .moveToGroup, .moveToNewGroup, .removeFromGroup: break
+        case .open, .newTab, .close, .markUnread, .renameTerminal, .moveToGroup, .moveToNewGroup, .removeFromGroup: break
         }
     }
 }

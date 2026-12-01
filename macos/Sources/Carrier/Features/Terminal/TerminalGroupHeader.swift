@@ -14,11 +14,14 @@ struct TerminalGroupHeader: View {
     /// A search opens every group, so there is nothing to fold.
     let canFold: Bool
     let editing: Bool
+    /// Terminals are being dragged over the header, which would take them in.
+    var dropping = false
     let toggle: () -> Void
     let beginRename: () -> Void
     let rename: (String) -> Void
     let endRename: () -> Void
     let perform: (TerminalMenuAction) -> Void
+    @Environment(\.pieceTheme) private var theme
 
     var body: some View {
         Group {
@@ -56,12 +59,14 @@ struct TerminalGroupHeader: View {
                 InlineNameField(initial: group.name, label: Copy.terminalGroupNameField(), commit: rename, finish: endRename)
             } else {
                 Text(group.name).sidebarFont(.group).foregroundStyle(.primary).lineLimit(1).truncationMode(.tail)
+                if group.pinned { PinMark() }
             }
             Spacer(minLength: Tokens.Space.s4)
             TerminalPillsView(pills: pills)
             Text("\(count)").sidebarFont(.detail, weight: .semibold).monospacedDigit().foregroundStyle(.tertiary)
         }
         .frame(height: 22).padding(.horizontal, SidebarMetrics.inset)
+        .background(RoundedRectangle(cornerRadius: Tokens.Radius.control).fill(theme.accent.opacity(dropping ? 0.2 : 0)))
         .contentShape(Rectangle())
     }
 }
@@ -71,6 +76,8 @@ struct TerminalGroupHeader: View {
 struct InlineNameField: View {
     let initial: String
     let label: String
+    /// The text's size in the list: a group's name is `.group`, a terminal's is `.item`.
+    var font: SidebarMetrics.Level = .group
     let commit: (String) -> Void
     /// Called once the field is done, however it ended.
     let finish: () -> Void
@@ -81,7 +88,7 @@ struct InlineNameField: View {
     var body: some View {
         TextField(label, text: $text)
             .textFieldStyle(.plain)
-            .sidebarFont(.group)
+            .sidebarFont(font)
             .focused($focused)
             .onAppear { text = initial }
             // after the menu that opened it has closed and given the keyboard back
@@ -100,6 +107,24 @@ struct InlineNameField: View {
         done = true
         if keep { commit(text) }
         finish()
+    }
+}
+
+/// `Pinned` over the pinned terminals and groups and `Terminals` over the rest, drawn only while something is pinned (`TerminalSidebarSection.label`).
+struct TerminalSectionLabel: View {
+    let label: TerminalSidebarSection.Label
+
+    var body: some View {
+        HStack(spacing: Tokens.Space.s4) {
+            if label == .pinned { Glyph(.pin, size: 9) }
+            Text(label == .pinned ? Copy.terminalSectionPinned() : Copy.terminalSectionRest()).textCase(.uppercase)
+        }
+        .sidebarFont(.detail, weight: .semibold)
+        .foregroundStyle(.tertiary)
+        .padding(.horizontal, SidebarMetrics.inset)
+        .padding(.top, SidebarMetrics.groupTop)
+        .accessibilityElement(children: .combine)
+        .accessibilityAddTraits(.isHeader)
     }
 }
 

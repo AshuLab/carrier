@@ -144,7 +144,7 @@ struct TerminalStatusTests {
         let without = terminalMenu(terminal: UUID(), layout: layout, bundle: english.bundle, locale: english.locale)
         #expect(without.flatMap { $0 }.contains { $0.action == .markUnread } == false)
         let with = terminalMenu(terminal: UUID(), layout: layout, marksUnread: true, bundle: english.bundle, locale: english.locale)
-        #expect(with.map { $0.map(\.title) } == [["Open", "New Tab"], ["Change Icon…", "Move to Group"], ["Mark as Unread"], ["Close"]])
+        #expect(with.map { $0.map(\.title) } == [["Open", "New Tab"], ["Rename", "Pin"], ["Change Icon…", "Move to Group"], ["Mark as Unread"], ["Close"]])
     }
 
     // MARK: Spanish
@@ -158,7 +158,7 @@ struct TerminalStatusTests {
         #expect(status(TerminalPaneFacts(last: ended(nil)), time: es)?.text == "✓ Comando · 2 min")
         #expect(status(TerminalPaneFacts(last: ended(exit: 1)), time: es)?.spoken.hasPrefix("Falló con código 1") == true)
         let menu = terminalMenu(terminal: UUID(), layout: TerminalSidebarLayout(), marksUnread: true, bundle: spanish.bundle, locale: spanish.locale)
-        #expect(menu[2][0].title == "Marcar como no leída")
+        #expect(menu[3][0].title == "Marcar como no leída")
         let b = spanish.bundle, l = spanish.locale
         #expect(Copy.terminalGroupPillNeedsYou(count: 1, bundle: b, locale: l) == "1 te necesita")
         #expect(Copy.terminalGroupPillNeedsYou(count: 3, bundle: b, locale: l) == "3 te necesitan")

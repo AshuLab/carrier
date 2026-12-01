@@ -21,6 +21,12 @@ struct TerminalRowFace: View {
     /// The Terminal home also says how many tabs and panes the terminal has, and names the terminal on its close button.
     var showsCounts = false
     var closeName: String?
+    /// Pinned: a small pin mark after the name, on both of the rows a pinned terminal has.
+    var pinned = false
+    /// The name is open for typing (`InlineNameField`): `rename` gets the text as typed and `endRename` is called once it is done.
+    var editing = false
+    var rename: (String) -> Void = { _ in }
+    var endRename: () -> Void = {}
     let close: () -> Void
     @State private var hovered = false
     /// The green lap of a command that just ended unseen, kept for as long as it takes.
@@ -48,11 +54,7 @@ struct TerminalRowFace: View {
             switch size {
             case .large:
                 VStack(alignment: .leading, spacing: SidebarMetrics.lineGap) {
-                    Text(summary.title())
-                        .sidebarFont(.item)
-                        .lineLimit(1)
-                        .truncationMode(.tail)
-                        .frame(height: Self.titleLine, alignment: .leading)
+                    name.frame(height: Self.titleLine, alignment: .leading)
                     HStack(spacing: Tokens.Space.s6) {
                         // what the terminal did, and with nothing to tell the folder; the branch sits beside either
                         if current != nil {
@@ -69,11 +71,7 @@ struct TerminalRowFace: View {
                     .frame(height: Self.detailLine, alignment: .leading)
                 }
             case .small:
-                Text(summary.title())
-                    .sidebarFont(.item)
-                    .lineLimit(1)
-                    .truncationMode(.tail)
-                    .layoutPriority(1)
+                name.layoutPriority(1)
                 // only what needs the person is told, ahead of the branch; otherwise the line is the branch when there is one and the folder when there is not
                 if let current, current.matters {
                     TerminalStatusText(summary: summary, status: status).sidebarFont(.detail)
@@ -105,6 +103,18 @@ struct TerminalRowFace: View {
         .accessibilityElement(children: .combine)
         .accessibilityLabel(Copy.terminalRowLabel(title: summary.title(), subtitle: [summary.subtitle(), current?.spoken, gitState?.label()].compactMap { $0 }.joined(separator: " · ")))
         .accessibilityAction(named: Copy.terminalClose(), close)
+    }
+
+    /// The terminal's name with the pin mark after it, or the field it is typed in.
+    @ViewBuilder private var name: some View {
+        if editing {
+            InlineNameField(initial: summary.title(), label: Copy.terminalNameField(), font: .item, commit: rename, finish: endRename)
+        } else {
+            HStack(spacing: Tokens.Space.s4) {
+                Text(summary.title()).sidebarFont(.item).lineLimit(1).truncationMode(.tail)
+                if pinned { PinMark() }
+            }
+        }
     }
 
     @ViewBuilder private var icon: some View {
@@ -191,6 +201,13 @@ struct TerminalRowFace: View {
         .buttonStyle(.plain)
         .help(expanded ? Copy.terminalHidePanes() : Copy.terminalShowPanes())
         .accessibilityLabel(expanded ? Copy.terminalHidePanes() : Copy.terminalShowPanes())
+    }
+}
+
+/// The small pin that marks a pinned terminal or group; VoiceOver reads it as "Pinned".
+struct PinMark: View {
+    var body: some View {
+        Glyph(.pin, size: 9).foregroundStyle(.tertiary).accessibilityLabel(Copy.terminalPinnedMark())
     }
 }
 

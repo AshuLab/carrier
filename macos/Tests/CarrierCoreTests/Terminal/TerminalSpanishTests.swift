@@ -224,3 +224,36 @@ private func ask(
     #expect(Copy.terminalContinueHelp(agent: "Claude", command: "cd x", bundle: b, locale: l).hasPrefix("Abre el panel de la terminal de abajo en la carpeta donde empezó y reanuda Claude"))
     #expect(Copy.terminalCursorStyle(style: .other, bundle: b, locale: l) == "Subrayado")
 }
+
+@Test func theGroupMenusAndTheCloseGroupQuestionAreSaidInSpanishWithTheirPlurals() {
+    var layout = TerminalSidebarLayout()
+    layout.createGroup(named: "Servidores")
+    let group = layout.groups[0]
+    let titles = { (count: Int) in terminalGroupMenu(group: group, count: count, bundle: b, locale: l).map { $0.map(\.title) } }
+    #expect(titles(0) == [["Renombrar grupo", "Contraer"], ["Desagrupar"], ["Eliminar grupo"]])
+    #expect(titles(1)[2] == ["Cerrar grupo y 1 terminal"])
+    #expect(titles(3)[2] == ["Cerrar grupo y 3 terminales"])
+    #expect(terminalGroupMenu(group: group, count: 0, bundle: b, locale: l)[1][0].disabledReason == "El grupo no tiene terminales que conservar")
+    var collapsed = group
+    collapsed.collapsed = true
+    #expect(terminalGroupMenu(group: collapsed, count: 2, bundle: b, locale: l)[0].map(\.title) == ["Renombrar grupo", "Expandir"])
+
+    var withGroup = layout
+    let terminal = UUID()
+    withGroup.move(terminal, toGroup: group.id)
+    let menu = terminalMenu(terminal: terminal, layout: withGroup, bundle: b, locale: l)
+    #expect(menu.map { $0.map(\.title) } == [["Abrir", "Nueva pestaña"], ["Mover al grupo", "Quitar del grupo"], ["Cerrar"]])
+    #expect(menu[1][0].children.map(\.title) == ["Nuevo grupo…"])
+
+    let one = terminalGroupCloseQuestion(name: "Servidores", count: 1, bundle: b, locale: l)
+    let many = terminalGroupCloseQuestion(name: "Servidores", count: 5, bundle: b, locale: l)
+    #expect(one.title == "¿Cerrar «Servidores» y su 1 terminal?")
+    #expect(many.title == "¿Cerrar «Servidores» y sus 5 terminales?")
+    #expect(many.confirm == "Cerrar grupo")
+    #expect(Copy.terminalGroupLabel(name: "Servidores", count: 1, bundle: b, locale: l) == "Servidores, 1 terminal")
+    #expect(Copy.terminalGroupLabel(name: "Servidores", count: 4, bundle: b, locale: l) == "Servidores, 4 terminales")
+    #expect(Copy.terminalGroupNewName(bundle: b, locale: l) == "Grupo nuevo")
+    #expect(Copy.terminalGroupNew(bundle: b, locale: l) == "Nuevo grupo")
+    #expect(Copy.terminalGroupNameField(bundle: b, locale: l) == "Nombre del grupo")
+    #expect(Copy.terminalAddHelp(bundle: b, locale: l) == "Nueva terminal o grupo")
+}

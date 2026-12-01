@@ -13,8 +13,17 @@ Both lists draw a terminal in the size chosen on **Settings › Terminal › Sid
 A Large row is a tinted icon tile with the icon of what the terminal runs, its name and, under it, its folder; a Small row is one line with a bare icon, the name and the folder in a lighter tone.
 What a terminal runs is read from the command it started with or the title its shell sets (`TerminalProcess`: pnpm, Claude, git, swift, tail and ssh have an icon, anything else is the plain prompt).
 A terminal with several splits shows their icons together on the tile (Large) or the count of splits (Small), and a chevron that opens one sub-row per split (`TerminalSplitFace`); clicking a sub-row opens that split.
-Under `--fixture` the list shows a dozen terminals made in the fixture's own folder (`fixtureTerminalRegistry`), with long names, a long path and terminals with splits; no shell starts until one is opened.
-Closing a standalone terminal from its hover `×`, middle-click (`onMiddleClick`) or context menu asks first when running foreground processes are detected and `confirmCloseRunningProcess` is on (`CarrierTerminalStore.closeAll`), then selects the next open standalone terminal or falls back to the overview.
+Under `--fixture` the list shows a dozen terminals made in the fixture's own folder (`fixtureTerminals`), with long names, a long path and terminals with splits; no shell starts until one is opened.
+Terminals are organised in groups: a group is a header with a colour square, its name, the count of its terminals and a chevron (`TerminalGroupHeader`), and its rows are flush left like the loose ones.
+The list shows the terminals in no group first and then each group in its order, and the sidebar, `TerminalsHomeView` and the menu-bar group all read that one order (`CarrierTerminalStore.sidebarSections`); the registry's own order is only the order of creation.
+`+` in the section header opens a menu with New Terminal and New Group, and a terminal's menu has Move to Group (the other groups, then New Group…) and, in a group, Remove from Group; a new group opens with its name in an inline field (`InlineNameField`: Return or a click elsewhere keeps it, Escape drops it, the name is trimmed and capped at 80 characters, and an empty one leaves the name as it was).
+A group is renamed later by double-clicking its header or from its menu (Rename Group), and folds and unfolds with a click or Collapse and Expand; while a search is typed every group with a match is open.
+Ungroup removes the group and keeps its terminals, off with its reason while the group is empty; Close Group asks once ("Close “Servers” and its 3 terminals?", worded for terminals and not for sessions) and then closes every terminal in the group and the group, or says Delete Group and removes an empty one with no question.
+A group left with no terminal stays, since it is the person's.
+The menus are built by the pure functions `terminalMenu` and `terminalGroupMenu` (`TerminalSidebar.swift`), which return the items with a disabled reason where one applies, in the way `sessionMenu` does.
+Closing the selected terminal selects the next one in the order the list showed (`terminalAfterClosing`), else the one before it, else the Terminal home.
+Under `--fixture` they are in four groups: two open, one folded and one empty.
+Closing a standalone terminal from its hover `×`, middle-click (`onMiddleClick`) or context menu asks first when running foreground processes are detected and `confirmCloseRunningProcess` is on (`CarrierTerminalStore.closeAll`), then selects the next terminal in the list or falls back to the overview.
 
 ## Workspace, tabs and splits
 
@@ -73,13 +82,17 @@ Pressing `⌘K` while a terminal pane has focus runs `CarrierTerminalStore.clear
 ## Persistence
 
 Workspace layout, tab order and split trees are persisted in `<Carrier folder>/app/state/terminals.json` (`0600`) without environment variables (`TerminalWorkspaceFileStore`).
+The groups, the fold state of each and which terminal is in which are kept in `<Carrier folder>/app/state/terminal-sidebar.json` (`0600`, its own schema version, [ADR 0061](../adr/app/0061-the-terminal-sidebar-keeps-its-own-state-in-a-file-beside-the-terminal-layout.md)), written atomically like `terminals.json` through the same `StateFile`; `terminals.json` stays at schema 1 and learns nothing about groups.
+The file is reconciled against the terminals that exist every time it is read and before every write: a terminal that is gone leaves no membership, a group left empty stays, and a duplicate group, an unknown colour or a name that is empty or over 80 characters is put right.
+A corrupt file is moved aside to `terminal-sidebar.json.bak.<time>` and every terminal shows in no group; a file of a newer schema is left as it is, and so is the file while `terminals.json` is blocked from writing (the registry is then empty on purpose and the pruned layout would lose every membership).
 Ephemeral `TerminalOwner.epic` tabs are excluded from both persistence export and restore so resumed CLI processes and their scoped environment variables never respawn across app launches.
 
 ## Where it lives in the code
 
 What the person sees: [terminal](terminal.md).
-Pure rules (`Terminal{Core,SplitTree,Persistence,Process,Settings,ZshBottomPromptShim}.swift`) are in `CarrierCore` (`TerminalCoreTests`, `TerminalZshBottomPromptShimTests`); Continue in Terminal's launch is `ContinueInTerminal.swift` (`embeddedResumeLaunch`), and the sentences of the close confirmations are `TerminalConfirmationCopy.swift` (`terminalConfirmationQuestion`), in `CarrierCore` too.
+Pure rules (`Terminal{Core,SplitTree,Persistence,Process,Settings,ZshBottomPromptShim}.swift`) are in `CarrierCore` (`TerminalCoreTests`, `TerminalZshBottomPromptShimTests`); the groups are `TerminalSidebar.swift` (the layout and its operations, `reconciled(known:)`, the sections, the menus and the Close Group question; `TerminalSidebarTests`) and the file store both state files use is `TerminalStateFile.swift` (`StateFile`); Continue in Terminal's launch is `ContinueInTerminal.swift` (`embeddedResumeLaunch`), and the sentences of the close confirmations are `TerminalConfirmationCopy.swift` (`terminalConfirmationQuestion`), in `CarrierCore` too.
 The AppKit runtime (`Carrier/Platform/Terminal{Host,Store*,Appearance,ProcessInspector}.swift`, `CarrierTerminalView.swift`) owns the `paneId`-keyed `GhosttyKit` surface cache, live settings reload, `ZDOTDIR` bottom-prompt preparation, `⌘K` scrollback clear and close confirmation; the views are the `Terminal…View` files of `Carrier/Features/Terminal`, `MainMenu.swift`, `PanelView.swift` and friends.
+The store holds the layout (`CarrierTerminalStore.sidebar`, `TerminalStoreSidebar.swift`) and the views read `sidebarSections`; `CarrierTerminalStoreTests` drives it with no real shell (the list order, a search, a relaunch, the blocked and newer-schema files).
 Window selection and drawer state: `CarrierCore/Shell/WindowShell.swift` (`WindowShellTests`).
 `libghostty-spm` (`GhosttyTerminal`) is linked by `Carrier` only; `build-app.sh` and `scripts/check-app.sh` bundle and verify `GhosttyKit_GhosttyTerminal.bundle` and `THIRD-PARTY-NOTICES.md`.
 

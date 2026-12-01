@@ -6723,6 +6723,74 @@ public enum Copy {
         String(localized: "terminalHidePanes", bundle: bundle ?? carrierResources, locale: locale)
     }
 
+    public static func terminalAddHelp(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "terminalAddHelp", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func terminalGroupNewName(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "terminalGroupNewName", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func terminalGroupNew(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "terminalGroupNew", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func terminalGroupNewMenu(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "terminalGroupNewMenu", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func terminalGroupNameField(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "terminalGroupNameField", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func terminalGroupLabel(name: String, count: Int, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "terminalGroupLabel \(name) \(count)", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func terminalMoveToGroup(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "terminalMoveToGroup", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func terminalRemoveFromGroup(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "terminalRemoveFromGroup", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func terminalGroupRename(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "terminalGroupRename", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func terminalGroupExpand(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "terminalGroupExpand", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func terminalGroupCollapse(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "terminalGroupCollapse", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func terminalGroupUngroup(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "terminalGroupUngroup", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func terminalGroupUngroupEmpty(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "terminalGroupUngroupEmpty", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func terminalGroupClose(count: Int, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "terminalGroupClose \(count)", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func terminalGroupCloseTitle(count: Int, name: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "terminalGroupCloseTitle \(count) \(name)", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func terminalGroupCloseMessage(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "terminalGroupCloseMessage", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func terminalGroupCloseConfirm(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "terminalGroupCloseConfirm", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
     public static func terminalRowHelp(title: String, folder: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "terminalRowHelp \(title) \(folder)", bundle: bundle ?? carrierResources, locale: locale)
     }

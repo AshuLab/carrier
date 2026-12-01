@@ -54,7 +54,7 @@ public func terminalsSubtitle(count: Int, bundle: Bundle? = nil, locale: Locale 
     Copy.terminalsSubtitle(count: count, bundle: bundle, locale: locale)
 }
 
-/// One standalone terminal group listed in the sidebar/home, owning one or more tabs.
+/// One standalone terminal listed in the sidebar/home, owning one or more tabs.
 public struct StandaloneTerminalSummary: Identifiable, Equatable, Sendable {
     public let id: UUID
     public let tabs: [TerminalTab]
@@ -93,7 +93,7 @@ public struct StandaloneTerminalSummary: Identifiable, Equatable, Sendable {
     }
 }
 
-/// Filters standalone terminal groups by active title, folder, or any contained tab/pane title or folder, the titles said in the language of `bundle` and `locale`.
+/// Filters standalone terminals by active title, folder, or any contained tab/pane title or folder, the titles said in the language of `bundle` and `locale`.
 public func filteredStandaloneTerminals(
     _ terminals: [StandaloneTerminalSummary], query: String, bundle: Bundle? = nil, locale: Locale = .current
 ) -> [StandaloneTerminalSummary] {

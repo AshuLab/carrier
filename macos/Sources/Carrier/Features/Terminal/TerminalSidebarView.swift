@@ -3,7 +3,7 @@ import CarrierUI
 import SwiftUI
 
 /// The Terminal section in the sidebar and, while `open`, the standalone terminal instances under it (or its empty block).
-/// Mirrors `SessionsRows` in `SessionsSidebarView.swift`.
+/// Mirrors `SessionsRows` in `SessionsSidebarView.swift`. The terminals are listed in `store.sidebarSections`: the ones in no group, then each group.
 struct TerminalRows: View {
     let store: CarrierTerminalStore
     @Binding var selection: Selection
@@ -17,17 +17,20 @@ struct TerminalRows: View {
     let searchRequest: SearchRequest?
     let newTerminal: () -> Void
     let closeTerminal: (UUID) -> Void
+    let closeGroup: (UUID) -> Void
     @State private var query: String?
+    /// The group whose name is open for typing.
+    @State private var renaming: UUID?
     /// The terminals opened on their splits.
     @State private var expanded: Set<UUID> = []
     @FocusState private var searching: Bool
     @AppStorage(Preference.terminalListSize) private var size
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
-    private var terminals: [StandaloneTerminalSummary] { store.standaloneTerminals() }
+    private var terminalCount: Int { store.standaloneTerminals().count }
 
     private func openSearch() {
-        guard terminals.isEmpty == false else { return }
+        guard terminalCount > 0 else { return }
         open = true
         if query == nil { query = "" }
         searching = true
@@ -51,28 +54,28 @@ struct TerminalRows: View {
             keepActions: query != nil,
             action: select,
             actions: {
-                if terminals.isEmpty == false {
-                    Text("\(terminals.count)")
+                if terminalCount > 0 {
+                    Text("\(terminalCount)")
                         .sidebarFont(.detail, weight: .semibold).monospacedDigit()
                         .foregroundStyle(.secondary)
                         .padding(.horizontal, Tokens.Space.s6)
                         .padding(.vertical, Tokens.Space.s1)
                         .background(Capsule().fill(Color.secondary.opacity(0.15)))
-                        .accessibilityLabel(Copy.terminalCount(count: terminals.count))
+                        .accessibilityLabel(Copy.terminalCount(count: terminalCount))
                 }
             },
             hoverActions: {
                 IconButton(
                     icon: .search,
                     name: Copy.terminalSearch(),
-                    enabled: terminals.isEmpty == false,
+                    enabled: terminalCount > 0,
                     why: Copy.terminalSearchNone(),
                     shortcut: "⌘F",
                     pressed: query != nil
                 ) {
                     if query == nil { openSearch() } else { query = nil }
                 }
-                IconButton(icon: .plus, name: Copy.terminalNewHelp(), action: newTerminal)
+                addMenu
             }
         )
         .help(Copy.terminalSection())
@@ -80,9 +83,30 @@ struct TerminalRows: View {
         .onChange(of: searchRequest) { if searchRequest?.section == .terminal { openSearch() } }
     }
 
+    /// The `+`: a new terminal or a new group, which opens with its name for typing.
+    private var addMenu: some View {
+        Menu {
+            Button(action: newTerminal) { Label(Copy.terminalNewButton(), systemIcon: .terminal).labelStyle(.titleAndIcon) }
+            Button { renaming = store.createGroup(); open = true } label: { Label(Copy.terminalGroupNew(), systemIcon: .folderPlus).labelStyle(.titleAndIcon) }
+        } label: {
+            Glyph(.plus, size: 14).frame(width: 24, height: 24).contentShape(Rectangle())
+        }
+        .menuStyle(.button)
+        .buttonStyle(HoverFillButtonStyle())
+        .menuIndicator(.hidden)
+        .fixedSize()
+        .help(Copy.terminalAddHelp())
+        .accessibilityLabel(Copy.terminalAddHelp())
+    }
+
     @ViewBuilder private var list: some View {
         if open {
-            let shownTerminals = filteredStandaloneTerminals(terminals, query: query ?? "")
+            let sections = store.sidebarSections(query: query ?? "")
+            let queried = (query ?? "").trimmingCharacters(in: .whitespacesAndNewlines).isEmpty == false
+            let actions = TerminalListActions(
+                store: store, select: { selection = .terminal(id: $0) }, closeTerminal: closeTerminal, closeGroup: closeGroup,
+                rename: { renaming = $0 }
+            )
             LazyVStack(alignment: .leading, spacing: SidebarMetrics.rowGap) {
                 if query != nil {
                     SidebarSearchField(
@@ -92,7 +116,7 @@ struct TerminalRows: View {
                         close: { query = nil }
                     )
                 }
-                switch SidebarListState(shown: shownTerminals.count, of: terminals.count, query: query ?? "") {
+                switch SidebarListState(shown: sections.displayedTerminals.count, of: terminalCount, query: query ?? "") {
                 case .empty:
                     let empty = EmptyState.noTerminals
                     SidebarEmptyBlock(icon: empty.icon, title: empty.title(), line: empty.line()) {
@@ -105,54 +129,56 @@ struct TerminalRows: View {
                 case .rows:
                     EmptyView()
                 }
-                ForEach(shownTerminals) { summary in
-                    let open = expanded.contains(summary.id)
-                    let chosen = selection == .terminal(id: summary.id)
-                    TerminalRowFace(
-                        summary: summary, size: size, expanded: open,
-                        toggle: { if open { expanded.remove(summary.id) } else { expanded.insert(summary.id) } },
-                        close: { closeTerminal(summary.id) }
-                    )
-                    // an open terminal marks its active split, so it is the split's row that is selected
-                    .selectableSidebarRow(selected: chosen && open == false) {
-                        selection = .terminal(id: summary.id)
+                ForEach(sections) { section in
+                    if let group = section.group {
+                        TerminalGroupHeader(
+                            group: group, count: section.count, expanded: queried || group.collapsed == false, canFold: queried == false,
+                            editing: renaming == group.id,
+                            toggle: { store.setGroupCollapsed(group.id, group.collapsed == false) },
+                            beginRename: { renaming = group.id },
+                            rename: { store.renameGroup(group.id, to: $0) },
+                            endRename: { renaming = nil },
+                            perform: { actions.perform($0, on: group) }
+                        )
                     }
-                    .onMiddleClick {
-                        closeTerminal(summary.id)
-                    }
-                    .contextMenu {
-                        Button {
-                            selection = .terminal(id: summary.id)
-                        } label: {
-                            Label(Copy.terminalOpen(), systemIcon: .terminal).labelStyle(.titleAndIcon)
-                        }
-                        Button {
-                            _ = store.openTab(for: .terminal(summary.id), workingDirectory: summary.workingDirectory)
-                            selection = .terminal(id: summary.id)
-                        } label: {
-                            Label(Copy.terminalNewTab(), systemIcon: .copyPlus).labelStyle(.titleAndIcon)
-                        }
-                        Divider()
-                        Button(role: .destructive) {
-                            closeTerminal(summary.id)
-                        } label: {
-                            Label(Copy.terminalClose(), systemIcon: .close).labelStyle(.titleAndIcon)
-                        }
-                    }
-                    if open {
-                        ForEach(summary.panes) { pane in
-                            TerminalSplitFace(pane: pane, size: size)
-                                .selectableSidebarRow(selected: chosen && pane.id == summary.activeTab.activePaneId) {
-                                    store.selectPane(pane.id)
-                                    selection = .terminal(id: summary.id)
-                                }
-                                .padding(.leading, TerminalSplitFace.indent(size))
-                        }
+                    if section.group == nil || queried || section.group?.collapsed == false {
+                        ForEach(section.terminals) { summary in row(summary, actions) }
                     }
                 }
             }
-            .animation(reduceMotion ? nil : .smooth(duration: 0.35), value: shownTerminals.map(\.id))
+            .animation(reduceMotion ? nil : .smooth(duration: 0.35), value: sections.displayedTerminals.map(\.id))
+            .animation(reduceMotion ? nil : .smooth(duration: 0.25), value: store.sidebar.groups.map(\.collapsed))
             .transition(reduceMotion ? .opacity : .reveal)
+        }
+    }
+
+    @ViewBuilder private func row(_ summary: StandaloneTerminalSummary, _ actions: TerminalListActions) -> some View {
+        let open = expanded.contains(summary.id)
+        let chosen = selection == .terminal(id: summary.id)
+        TerminalRowFace(
+            summary: summary, size: size, expanded: open,
+            toggle: { if open { expanded.remove(summary.id) } else { expanded.insert(summary.id) } },
+            close: { closeTerminal(summary.id) }
+        )
+        // an open terminal marks its active split, so it is the split's row that is selected
+        .selectableSidebarRow(selected: chosen && open == false) {
+            selection = .terminal(id: summary.id)
+        }
+        .onMiddleClick {
+            closeTerminal(summary.id)
+        }
+        .contextMenu {
+            TerminalMenuContent(sections: terminalMenu(terminal: summary.id, layout: store.sidebar)) { actions.perform($0, on: summary) }
+        }
+        if open {
+            ForEach(summary.panes) { pane in
+                TerminalSplitFace(pane: pane, size: size)
+                    .selectableSidebarRow(selected: chosen && pane.id == summary.activeTab.activePaneId) {
+                        store.selectPane(pane.id)
+                        selection = .terminal(id: summary.id)
+                    }
+                    .padding(.leading, TerminalSplitFace.indent(size))
+            }
         }
     }
 }

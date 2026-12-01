@@ -1,6 +1,6 @@
 import Foundation
 
-/// Owns a group of terminal tabs inside Carrier: a chat session drawer, an epic Continue-in-Terminal drawer, or a standalone Terminal sidebar group.
+/// Owns a set of terminal tabs inside Carrier: a chat session drawer, an epic Continue-in-Terminal drawer, or a standalone terminal of the sidebar.
 public enum TerminalOwner: Hashable, Codable, Sendable {
     case session(String)
     case epic(repo: String, issue: Int)

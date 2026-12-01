@@ -6,14 +6,14 @@ import { repoNamePattern } from '../config/schema.ts';
 
 /**
  * Where to run `gh` / Forge for a repo. Forge picks the App installation from the `origin` of the cwd, so it must
- * be a repo under the right owner: the managed clone (`<repos>/<owner>/<name>`) once it exists, and before the
- * first clone (the first poll comes first) a stub repo whose only content is that `origin`.
+ * be a repo under the right owner: the project's clone (`clonePath`, ADR 0062) when the repo has one, and when it has none (the
+ * first poll comes first, and a repo with no project is only reported) a stub repo whose only content is that `origin`.
  */
-export function forgeCwd(places: Pick<EnginePlaces, 'repos' | 'state'>, remoteUrl: (repo: string) => string = (repo) => `https://github.com/${repo}.git`): (repo: string) => string {
+export function forgeCwd(places: Pick<EnginePlaces, 'state'>, clonePath: (repo: string) => string | undefined, remoteUrl: (repo: string) => string = (repo) => `https://github.com/${repo}.git`): (repo: string) => string {
   return (repo) => {
     if (!repoNamePattern.test(repo)) throw new Error(`invalid repo "${repo}", expected owner/name`);
-    const clone = join(places.repos, repo);
-    if (existsSync(join(clone, '.git'))) return clone;
+    const clone = clonePath(repo);
+    if (clone !== undefined && existsSync(join(clone, '.git'))) return clone;
     const stub = join(places.state, 'forge-cwd', repo);
     if (!existsSync(join(stub, '.git'))) {
       mkdirSync(stub, { recursive: true });

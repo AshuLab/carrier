@@ -4,7 +4,7 @@ import { createConnection } from 'node:net';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
-import { loadWithProviders } from '../../config/testing.ts';
+import { addProjects, loadWithProviders } from '../../config/testing.ts';
 import type { Config } from '../../config/schema.ts';
 import { FakeAgentRunner, FakeWorkspaces } from '../../execution/fake.ts';
 import type { GitWorkspacesOptions } from '../../execution/git-workspaces.ts';
@@ -125,22 +125,23 @@ test('GitHub acts as the orchestrator\'s profile from inside a clone-shaped fold
   closers.push(async () => (await app.engine.shutdown(), app.close()));
 
   expect({ profile: seen.github!.profile(), timeoutMs: seen.github!.timeoutMs() }).toMatchObject({ profile: { kind: 'gh' }, timeoutMs: 7000 });
-  // Before the clone exists: a stub whose origin is the repo (what Forge reads). Once cloned: the clone.
+  // With no project: a stub whose origin is the repo (what Forge reads). Once it is a project, read from projects.json at that moment: the project's folder.
   const stub = seen.github!.cwd('AshuLab/a');
   expect(stub).toBe(join(root, 'engine', 'state', 'forge-cwd', 'AshuLab', 'a'));
   expect(execFileSync('git', ['remote', 'get-url', 'origin'], { cwd: stub, encoding: 'utf8' }).trim()).toBe('https://github.com/AshuLab/a.git');
-  const clone = join(root, 'engine', 'repos', 'AshuLab', 'a');
-  mkdirSync(clone, { recursive: true });
-  execFileSync('git', ['init', '-q'], { cwd: clone });
-  expect(seen.github!.cwd('AshuLab/a')).toBe(clone);
+  addProjects(root, ['AshuLab/a']);
+  expect(seen.github!.cwd('AshuLab/a')).toBe(join(root, 'projects', 'AshuLab', 'a'));
 });
 
-test('workspaces use the engine\'s repos and reviews folders and mint the repo\'s author profile; the runner mints the execution\'s own profile', async () => {
+test('workspaces take the clone from the project, use the engine\'s reviews folder and mint the repo\'s author profile; the runner mints the execution\'s own profile', async () => {
   const { seen, deps } = fakes();
   const app = await startCarrier(config({ repos: [{ name: 'AshuLab/a', agents: { author: { profile: 'reviewer-bot' }, reviewer: { profile: 'author-bot' } } }, { name: 'AshuLab/b' }] }), root, sameConfig, deps);
   closers.push(async () => (await app.engine.shutdown(), app.close()));
 
-  expect(seen.workspaces!.places).toMatchObject({ repos: join(root, 'engine', 'repos'), reviews: join(root, 'engine', 'reviews') });
+  addProjects(root, ['AshuLab/a']);
+  expect(seen.workspaces!.places).toMatchObject({ reviews: join(root, 'engine', 'reviews') });
+  expect(seen.workspaces!.clonePath('AshuLab/a')).toBe(join(root, 'projects', 'AshuLab', 'a'));
+  expect(seen.workspaces!.clonePath('AshuLab/b')).toBeUndefined();
   expect(await seen.workspaces!.token!('AshuLab/a')).toBe('ghs_fake');
   expect(await seen.workspaces!.token!('AshuLab/b')).toBe('ghs_fake');
   expect(seen.minted).toEqual(['tassadar-agent@AshuLab/a', 'artanis-agent@AshuLab/b']);

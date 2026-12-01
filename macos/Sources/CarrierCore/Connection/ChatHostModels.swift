@@ -43,7 +43,8 @@ public struct GithubReposPage: Decodable, Equatable {
 /// A clone the person started from Settings, as the host lists it: running with git's latest progress line, or failed with its reason until it is dismissed.
 /// One that finished is a project in `projects.json` and is no longer listed.
 public struct ProjectClone: Decodable, Equatable, Identifiable, Sendable {
-    public enum State: String, Decodable, Sendable { case cloning, failed }
+    /// `alreadyProject` is only the answer of `cloneProject` for a repository that is a project: `folder` is that project's and nothing was started.
+    public enum State: String, Decodable, Sendable { case cloning, failed, alreadyProject }
 
     /// `owner/name`.
     public let repo: String
@@ -84,17 +85,21 @@ struct NewProjectReply: Decodable { let folder: String }
 public let projectsNeedNewerHost = "The chat host that is running is older than this app and cannot manage projects. Restart the chat host (when no session is working) to use it."
 
 /// The reply of `repoBranches`: the default branch of a repository that need not be on disk and its branches (the first hundred, as GitHub lists
-/// them), and whether there are more.
+/// them), and whether there are more, with whether the repository is private and its description when the host says (the sheet's result card).
 public struct RepoBranches: Decodable, Equatable {
     public let defaultBranch: String
     public let branches: [String]
     public let hasMore: Bool
+    public let isPrivate: Bool?
+    public let about: String?
 
-    public init(defaultBranch: String, branches: [String], hasMore: Bool = false) {
+    public init(defaultBranch: String, branches: [String], hasMore: Bool = false, isPrivate: Bool? = nil, about: String? = nil) {
         self.defaultBranch = defaultBranch
         self.branches = branches
         self.hasMore = hasMore
+        self.isPrivate = isPrivate
+        self.about = about
     }
 
-    private enum CodingKeys: String, CodingKey { case defaultBranch = "default", branches, hasMore }
+    private enum CodingKeys: String, CodingKey { case defaultBranch = "default", branches, hasMore, isPrivate = "private", about = "description" }
 }

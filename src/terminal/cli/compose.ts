@@ -15,6 +15,7 @@ import { cardsMemo, fileDiff, filesOf } from '../../control/files.ts';
 import { inheritedConfigDirs, sessionsOf } from '../../control/sessions.ts';
 import { startControlServer, version, type Controls } from '../../control/server.ts';
 import { listAvailableRepos } from '../../integrations/available-repos.ts';
+import { projectClone } from '../../config/project-origin.ts';
 import { forgeCwd } from '../../integrations/forge-cwd.ts';
 import { GhGitHub, type GhGitHubOptions } from '../../integrations/github.ts';
 import { installFileLogging } from '../../logging/logger.ts';
@@ -114,6 +115,7 @@ export async function startCarrier(started: Config, folder: string, loadConfig: 
   let config = started; // replaced by a reload; everything that follows the settings reads it where it is used
   const deps = { ...realDeps(), ...overrides };
   const places = enginePlacesOf(folder);
+  const clonePath = projectClone(folder); // the project's folder, read from projects.json each time (ADR 0062)
   const configPath = deps.configPath ?? engineConfigPathOf(folder);
   // First side effect of startup: one instance per Carrier folder.
   const lock = acquireLock(places.state);
@@ -137,13 +139,13 @@ export async function startCarrier(started: Config, folder: string, loadConfig: 
     return declared(found.agents.author.profile);
   };
   const timeoutMs = () => config.limits.githubCallTimeoutSeconds * 1000;
-  const github = deps.makeGitHub({ profile: () => declared(config.orchestratorProfile), cwd: forgeCwd(places), timeoutMs });
+  const github = deps.makeGitHub({ profile: () => declared(config.orchestratorProfile), cwd: forgeCwd(places, clonePath), timeoutMs });
   const engine = createEngine({
     db,
     clock: deps.clock,
     github,
     // async: a profile or repo that is gone throws inside authorProfile, and the caller must get a rejection, not a synchronous throw
-    workspaces: deps.makeWorkspaces({ places, token: async (repo) => deps.mint(authorProfile(repo), repo) }),
+    workspaces: deps.makeWorkspaces({ places, clonePath, token: async (repo) => deps.mint(authorProfile(repo), repo) }),
     quota: deps.makeQuota(),
     skills: deps.skills,
     runner: deps.makeRunner({ credentials: profileCredentials({ profiles: () => config.profiles, mint: deps.mint, botId: deps.botId }) }),
@@ -223,8 +225,8 @@ export async function startCarrier(started: Config, folder: string, loadConfig: 
     sessions: (repo: string, issue: number) => sessionsOf(db, repo, issue, inheritedConfigDirs()),
     events: (executionId: string, after: number, limit: number) => eventsOf(db, executionId, after, limit),
     epic: (repo: string, issue: number) => epicOf(db, repo, issue),
-    files: (repo: string, issue: number, executionId?: string) => filesOf(db, places.repos, repo, issue, executionId, cards),
-    fileDiff: (repo: string, issue: number, section: string, path: string) => fileDiff(db, places.repos, repo, issue, section, path, cards),
+    files: (repo: string, issue: number, executionId?: string) => filesOf(db, clonePath, repo, issue, executionId, cards),
+    fileDiff: (repo: string, issue: number, section: string, path: string) => fileDiff(db, clonePath, repo, issue, section, path, cards),
     availableRepos: (page: number) => deps.listRepos(page, timeoutMs()),
     resumeEpic: (repo: string, issue: number, chosen: Parameters<Controls['resumeEpic']>[2]) => engine.resumeEpic(repo, issue, chosen),
     recoverEpic: (repo: string, issue: number) => engine.recoverEpic(repo, issue),

@@ -89,7 +89,7 @@ struct NewSessionView: View {
                     )
                 }
                 .buttonStyle(SelectButtonStyle()).accessibilityLabel(Copy.newSessionWorkspace())
-                .sheet(isPresented: $foldersOpen) { AddProjectSheet(mode: .newSession, model: ProjectsModel.shared, recent: model.recent, newSession: model, openHealth: openHealth).themed() }
+                .sheet(isPresented: $foldersOpen) { AddProjectSheet(mode: .newSession, model: ProjectsModel.shared, newSession: model, openHealth: openHealth).themed() }
                 // GitHub's branches are being read, or the fetch that choosing a project starts is bringing its own up to date
                 if model.loadingBranches || model.fetching { ProgressView().controlSize(.small).accessibilityLabel(model.fetching ? Copy.newSessionFetchingBranches() : Copy.newSessionReadingBranches()) }
                 if model.folder != nil {
@@ -108,15 +108,6 @@ struct NewSessionView: View {
             .accessibilityElement(children: .contain)
             if model.branchesPartial { Text(Copy.newSessionBranchesPartial()).font(.subheadline).foregroundStyle(.secondary) }
             if let note = model.projectNote { Label(note, icon: .folderPlus).font(.subheadline).foregroundStyle(.secondary).textSelection(.enabled) }
-            if model.offersAddAsProject {
-                // a folder chosen with Open a folder stays a plain workspace until the person adds it
-                HStack(spacing: Tokens.Space.s8) {
-                    Button { Task { await model.addAsProject() } } label: { Label(Copy.newSessionAddAsProject(), icon: .folderPlus).labelStyle(.titleAndIcon) }
-                        .buttonStyle(SecondaryCapsuleButtonStyle()).controlSize(.small)
-                        .help(Copy.newSessionAddAsProjectHelp())
-                    if let problem = model.addProjectProblem { ProblemLine(text: problem, size: 12) }
-                }
-            }
             if case .problem(let reason) = model.nameState, model.worktree {
                 ProblemNotice(title: Copy.newSessionNameCannotBeUsed(), detail: reason)
             }

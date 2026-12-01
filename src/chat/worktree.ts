@@ -2,6 +2,7 @@ import { existsSync, readFileSync, readdirSync, rmSync } from 'node:fs';
 import { lstat, readdir } from 'node:fs/promises';
 import { isAbsolute, join, resolve, sep } from 'node:path';
 import { createScopedLogger } from '@ashulab/universal-logger';
+import { LOCK_WORDS } from '../execution/git-lock.ts';
 import type { Git, GitResult } from './git.ts';
 import { realOfNearest } from './folder.ts';
 import { BRANCH_PREFIX, invalidReason, repository, worktreePath, worktreesDir } from './names.ts';
@@ -82,7 +83,8 @@ export async function removeWorktree(git: Git, { path, branch, base }: MadeWorkt
   if (mine.folder) {
     await git.run(base, ['worktree', 'remove', '--force', path]);
     if (existsSync(path)) removeFolder(path);
-    await git.run(base, ['worktree', 'prune']);
+    const pruned = await git.run(base, ['worktree', 'prune']);
+    if (pruned.ok === false && pruned.locked === true) log.warn('git worktree prune met a lock that stayed');
   }
   if (mine.branch === false) return;
   const exists = await git.run(base, ['rev-parse', '--verify', '--quiet', `refs/heads/${branch}`]);
@@ -307,7 +309,8 @@ export async function deleteWorktree(git: Git, made: MadeWorktree): Promise<void
     return;
   }
   const cannot = (what: string, result: Extract<GitResult, { ok: false }>) => {
-    log.error(`git ${what} failed while deleting a worktree`, { code: result.code, timedOut: result.timedOut === true });
+    log.error(`git ${what} failed while deleting a worktree`, { code: result.code, timedOut: result.timedOut === true, locked: result.locked === true });
+    if (result.locked === true) return new ChatRefused('worktree.removeLocked', `${LOCK_WORDS}, so the worktree was not removed and the session was kept`);
     return what === 'branch' ? new ChatRefused('worktree.deleteBranchFailed', 'Git could not delete the branch of the worktree, so the session was kept') : new ChatRefused('worktree.removeFailed', 'Git could not remove the worktree, so the session was kept');
   };
   // a folder that is already gone only leaves its entry for git to forget

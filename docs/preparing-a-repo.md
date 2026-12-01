@@ -22,13 +22,21 @@ Codex installs it as in the [skills README](https://github.com/AshuLab/skills#in
 ## The epic is ready
 
 - Solve marks an epic `solve:epic:ready` when its preparation is finished. You can also add the label by hand.
-- The spec, ADRs and glossary of the epic must be **on the remote** before that, because Carrier works in its own clone, maybe on another machine, and a file that only exists in your working copy never reaches it. The right place is the **epic branch** (`feat/<feature>/epic`, where `<feature>` is the slug of the epic issue's title), as its first commit: `ship` reuses that branch if it exists. Until Solve has a step that does it ([AshuLab/skills#34](https://github.com/AshuLab/skills/issues/34)), do it by hand, or merge the docs into the base branch with a small PR.
+- The spec, ADRs and glossary of the epic must be **on the remote** before that, because Carrier cuts the epic's worktree from the remote branch, after a fetch in the project's folder, and a file that only exists in your working copy never reaches it. The right place is the **epic branch** (`feat/<feature>/epic`, where `<feature>` is the slug of the epic issue's title), as its first commit: `ship` reuses that branch if it exists. Until Solve has a step that does it ([AshuLab/skills#34](https://github.com/AshuLab/skills/issues/34)), do it by hand, or merge the docs into the base branch with a small PR.
 - If the author cannot find what the epic refers to, it stops the epic with `needs-human` and says what is missing. It does not search your disk.
 - Slices are real sub-issues of the epic with their dependencies (`--parent`, `--blocked-by`), as Solve creates them.
 
+## The repo is a project
+
+Carrier watches a repo only if it is a project of the app (an entry of `projects.json` whose `origin` is that repo): turn on the Carrier switch on its project's page, and a repo that is not a project is added as one first.
+A repo of `engine.json` with no project is refused, and the message says to add it as a project.
+
 ## Where an epic's worktree lives
 
-By default Carrier keeps an epic's worktree in `~/.carrier/engine/worktrees/<repo>/<feature>/` (under `CARRIER_HOME` when you set it). Any other place works too: Carrier does not derive the path, it finds an epic's worktree with `git worktree list` of its own clone, so the Worktrees line of the repo's `docs/agents/solve.md` can name any folder.
+Carrier cuts each epic its own worktree from the project's folder, in `~/.carrier/engine/worktrees/epic-<n>/<repo>/` (under `CARRIER_HOME` when you set it), detached at the fetched default branch, and `ship` works in it.
+Your own folder keeps its branch, its files and its index while an epic runs, and the engine removes the worktree when the epic ends, keeping what has work nowhere else.
+If your folder has the epic's branch checked out, the epic stops with the reason in words: switch the folder to another branch and resume it.
+The lane worktrees of a parallel batch go where the Worktrees line of the repo's `docs/agents/solve.md` says, and Carrier finds them with `git worktree list` of the project's folder.
 
 ## Identities
 

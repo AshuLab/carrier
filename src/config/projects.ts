@@ -93,3 +93,6 @@ export function updateProjectsFile(change: (current: ProjectEntry[]) => ProjectE
   }
   return next;
 }
+
+/** What a `projects.json` that cannot be read is told with, for the config checks that need it. */
+export const projectsProblem = (folder: string, errors: ProjectsError[]) => `Invalid projects file ${projectsPathOf(folder)}:\n${errors.map((e) => `  ${e.path}: ${e.message}`).join('\n')}`;

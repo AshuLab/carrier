@@ -16,6 +16,28 @@
     }
   },
   {
+    "name": "acme/web is a project",
+    "status": "ok"
+  },
+  {
+    "name": "acme/api is a project",
+    "status": "fail",
+    "detail": "acme/api is not a project: add it as a project, then turn on its Carrier switch",
+    "detailCode": "doctor.notAProject",
+    "detailParams": {
+      "repo": "acme/api"
+    },
+    "fix": "add acme/api as a project (Settings > Projects, or open its folder in a session), then turn on its Carrier switch",
+    "fixCode": "doctor.fix.addProject",
+    "fixParams": {
+      "repo": "acme/api"
+    }
+  },
+  {
+    "name": "acme/a-really-long-repository-name-for-the-sidebar is a project",
+    "status": "ok"
+  },
+  {
     "name": "git installed",
     "status": "ok"
   },

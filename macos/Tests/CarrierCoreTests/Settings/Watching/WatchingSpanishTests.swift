@@ -83,11 +83,10 @@ private func roles() -> [RepoRoleRow] { repoRoles(json: config, repo: "o/r")?.ro
 
 private func project(_ name: String, repo: String?) -> ProjectRow { ProjectRow(path: "/p/\(name)", name: name, repo: repo, clone: nil) }
 
-@Test func theProjectsThatCannotBeWatchedSayWhyInSpanish() {
+@Test func theProjectThatCannotBeWatchedSaysWhyInSpanish() {
     let choices = watchChoices(projects: [project("notes", repo: nil), project("web-old", repo: "other/web"), project("lib", repo: "acme/lib")], watched: ["acme/web"], bundle: b, locale: l)
-    #expect(choices.map(\.project.name) == ["lib", "notes", "web-old"])
-    #expect(choices[1].reason == "Sin origin de GitHub: Carrier vigila repositorios de GitHub")
-    #expect(choices[2].reason == "other/web tiene el mismo nombre de carpeta que acme/web; las rutas de worktree de Solve no llevan propietario")
+    #expect(choices.map(\.project.name) == ["lib", "web-old"])
+    #expect(choices[1].reason == "other/web tiene el mismo nombre de carpeta que acme/web; las rutas de worktree de Solve no llevan propietario")
 }
 
 // MARK: a refused config

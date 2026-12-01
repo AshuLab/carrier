@@ -5,6 +5,7 @@ import { createServer } from 'node:net';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { afterAll, expect, test, vi } from 'vitest';
+import { addProjects } from '../../config/testing.ts';
 import { acquireLock } from '../../storage/lock.ts';
 import { connectControl } from './control-client.ts';
 import { pidAt } from './detached.ts';
@@ -29,6 +30,7 @@ const valid = {
 function withAccounts(folder: string) {
   mkdirSync(folder, { recursive: true });
   writeFileSync(join(folder, 'providers.json'), JSON.stringify({ providers: { claude: { harness: 'claude' }, codex: { harness: 'codex' } } }));
+  addProjects(folder, ['AshuLab/carrier']);
   return folder;
 }
 
@@ -65,11 +67,11 @@ test('a valid config starts the engine over Forge, shows the panel as plain line
   child.stderr.on('data', (chunk) => (stderr += chunk));
   const closed = once(child, 'close');
   try {
-    // The engine reached GitHub as the orchestrator's profile, from a repo-shaped folder under the Carrier folder's engine/state.
+    // The engine reached GitHub as the orchestrator's profile, from the project's folder, which the repo's project points at.
     await vi.waitFor(() => expect(readFileSync(calls, 'utf8')).toContain('/issues?'), { timeout: 15_000 });
     const [first] = readFileSync(calls, 'utf8').trim().split('\n').map((line) => JSON.parse(line));
     expect(first.args.slice(0, 4)).toEqual(['gh', 'artanis-agent', 'api', '-i']);
-    expect(realpathSync(first.cwd)).toBe(realpathSync(join(home, 'engine', 'state', 'forge-cwd', 'AshuLab', 'carrier')));
+    expect(realpathSync(first.cwd)).toBe(realpathSync(join(home, 'projects', 'AshuLab', 'carrier')));
     expect(stdout).toContain('slots 0/3');
     expect(stdout).not.toContain('\x1b['); // not a terminal: plain lines
     expect(processName(child.pid!)).toBe('carrier-engine'); // not `node`: it can be told from other node processes
@@ -141,7 +143,7 @@ test('--config chooses the file and not the engine\'s folder', async () => {
     child.kill('SIGINT');
   }
   await closed;
-  expect(readdirSync(home).sort()).toEqual(['engine', 'providers.json']); // the config sits outside the Carrier folder, the accounts do not, and nothing else appeared in it
+  expect(readdirSync(home).sort()).toEqual(['engine', 'projects', 'projects.json', 'providers.json']); // the config sits outside the Carrier folder, the accounts and projects do not, and nothing else appeared in it
 });
 
 test('missing file exits non-zero', () => {
@@ -186,6 +188,8 @@ const args = process.argv.slice(2).join(' ');
 if (name === 'claude' && args.startsWith('auth status')) process.stdout.write('{"loggedIn":true}');
 else if (name === 'claude' && args.startsWith('plugin list')) process.stdout.write('[{}]');
 else if (name === 'gh' && args.startsWith('api user')) process.stdout.write('someone\\n');
+else if (name === 'git' && args.startsWith('remote get-url')) process.stdout.write('https://github.com/AshuLab/carrier.git\\n');
+else if (name === 'git' && args.startsWith('rev-parse --show-prefix')) process.stdout.write('\\n'); // the project's folder is the top of its repository
 else process.stdout.write('1.0.0\\n');
 `,
   { mode: 0o755 },
@@ -200,6 +204,7 @@ const runInitWithStubs = (folder: string, ...args: string[]) =>
 
 test('init --yes puts no JSON log line on the screen: the checks log to the Carrier folder instead', () => {
   const folder = join(dir, 'init-logs');
+  addProjects(folder, ['AshuLab/carrier']); // the doctor looks for skills from the project's clone
   const result = runInitWithStubs(folder, '--yes', '--out', join(dir, 'init-logs.json'));
   const lines = `${result.stdout}\n${result.stderr}`.split('\n');
   expect(lines.filter((line) => line.trimStart().startsWith('{'))).toEqual([]);
@@ -230,6 +235,7 @@ test('init with no terminal and no --yes on a file that is already there exits 1
 
 test.skipIf(!hasInitTools)('init with --lead-reviewer flags forwards them and configures the lead reviewer', () => {
   const out = join(dir, 'init-lead.json');
+  addProjects(home, ['AshuLab/carrier']); // init ends in the doctor, which fails on a repo that is not a project
   const result = run(
     'init',
     '--repo', 'AshuLab/carrier',
@@ -260,6 +266,19 @@ test('doctor refuses an invalid config like the run command does', () => {
   expect(result.status).toBe(1);
   expect(result.stderr).toContain('orchestratorProfile');
   expect(run('doctor').stderr).toContain('Usage: carrier doctor --config');
+});
+
+test('a repo with no project is refused by start with the reason, and the doctor still loads the config to report it', () => {
+  home = withAccounts(join(dir, 'no-project'));
+  rmSync(join(home, 'projects.json'));
+  const config = write('no-project.json', valid);
+  const started = run('start', '--config', config);
+  expect([started.status, started.stderr]).toEqual([1, expect.stringContaining('AshuLab/carrier is not a project: add it as a project, then turn on its Carrier switch')]);
+  const empty = join(dir, 'no-project-path');
+  mkdirSync(empty);
+  const doctor = spawnSync(process.execPath, [main, 'doctor', '--config', config, '--json'], { cwd: dir, encoding: 'utf8', env: { ...process.env, CARRIER_HOME: home, PATH: empty } });
+  expect(JSON.parse(doctor.stdout)).toContainEqual(expect.objectContaining({ name: 'AshuLab/carrier is a project', status: 'fail', detailCode: 'doctor.notAProject' }));
+  expect(existsSync(join(home, 'projects.json'))).toBe(false); // the engine only reads it
 });
 
 test('doctor --json prints only the checks as a JSON array on stdout and exits like the report: 1 when a check failed', () => {

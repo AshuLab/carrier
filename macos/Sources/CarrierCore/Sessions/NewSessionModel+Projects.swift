@@ -12,7 +12,6 @@ extension NewSessionModel {
     public func choose(_ result: ProjectSheetResult) async {
         switch result.kind {
         case .addPath(let path): await choose(folder: path)
-        case .suggestedFolder(let folder): await choose(folder: folder.path)
         case .existingProject(let project): await choose(folder: project.path)
         case .cloneRepo(let repo, _): await choose(repo: repo)
         }
@@ -58,19 +57,6 @@ extension NewSessionModel {
         reset(folder: path)
         newProject = name
         workspace = WorkspaceInfo(folder: path)
-    }
-
-    /// Whether the draft offers Add as project: the workspace is a folder the host read (not a repository, nor a new project, which the host registers
-    /// itself) that is not one of the person's projects. It goes once the folder is.
-    public var offersAddAsProject: Bool {
-        guard let projects, let folder, workspace != nil, repo == nil, newProject == nil else { return false }
-        return projects.rows.contains { isSameFolder($0.path, folder) } == false
-    }
-
-    /// Adds the folder as a project of origin `added`, with the request the Projects page sends; `addProjectProblem` says why when it could not.
-    public func addAsProject() async {
-        guard offersAddAsProject, let folder, let projects else { return }
-        addProjectProblem = await projects.add(folder: folder) == nil ? projects.failure ?? projects.problems.first?.text(bundle: bundle, locale: locale) ?? Copy.projectsDropCannotAdd(bundle: bundle, locale: locale) : nil
     }
 
     /// The line that says beforehand what sending will make, nil unless the workspace is a new project.

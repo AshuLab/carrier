@@ -18,6 +18,28 @@ public func repoReference(_ text: String) -> String? {
     return rest.description
 }
 
+private let repositoryPattern = try! NSRegularExpression(
+    pattern: #"^(?:https://(?:[^@/\s]+@)?github\.com/|(?:ssh://)?git@github\.com[:/]|github\.com/)?([A-Za-z0-9_-]+)/([A-Za-z0-9_.-]+?)(?:\.git)?/?$"#,
+    options: [.caseInsensitive])
+
+/// `owner/name`, lower case, of a GitHub repository written as `https`, `ssh` or `owner/name` (with or without `.git` and a trailing slash); nil for any
+/// other host and for what is not an address. The twin of `repositoryKey` in src/chat/folder.ts; `same-repository.json` is the table both tests read.
+public func repositoryKey(_ address: String) -> String? {
+    let text = address.trimmingCharacters(in: .whitespacesAndNewlines)
+    let whole = NSRange(text.startIndex..., in: text)
+    guard let found = repositoryPattern.firstMatch(in: text, range: whole),
+          let owner = Range(found.range(at: 1), in: text), let name = Range(found.range(at: 2), in: text),
+          text[name] != ".", text[name] != ".."
+    else { return nil }
+    return "\(text[owner])/\(text[name])".lowercased()
+}
+
+/// Whether two addresses are one repository (ADR 0063): the forms of one address are one, and a value that is not an address matches nothing.
+public func sameRepository(_ a: String, _ b: String) -> Bool {
+    guard let key = repositoryKey(a) else { return false }
+    return key == repositoryKey(b)
+}
+
 /// Why `name` is not a name the host takes for a new project, in words; nil when it is one plain folder name: letters, digits, `_`, `.`
 /// and `-`, at most a hundred, not starting with a dot or a dash (the host's own pattern, so a name it would refuse never goes out).
 public func projectNameProblem(_ name: String) -> Refusal? {
@@ -29,11 +51,11 @@ public func projectNameProblem(_ name: String) -> Refusal? {
     return nil
 }
 
-/// The chat host's projects folder: `projectsFolder` of `chat.json` (`~/` expanded), else `<folder>/chat/projects`; `carrierFolder` is the
+/// The chat host's projects folder: `projectsFolder` of `chat.json` (`~/` expanded), else `<folder>/projects`; `carrierFolder` is the
 /// Carrier folder. The file is the host's own level of configuration (ADR 0034), never the engine's config.
 public func projectsFolder(chatJSON: Data?, carrierFolder: String, home: String) -> String {
     let object = chatJSON.flatMap { try? JSONSerialization.jsonObject(with: $0) } as? [String: Any]
-    guard let chosen = (object?["projectsFolder"] as? String).flatMap({ $0.isEmpty ? nil : $0 }) else { return CarrierPlaces(folder: carrierFolder).chatProjects }
+    guard let chosen = (object?["projectsFolder"] as? String).flatMap({ $0.isEmpty ? nil : $0 }) else { return CarrierPlaces(folder: carrierFolder).projectsFolder }
     if chosen == "~" { return home }
     return chosen.hasPrefix("~/") ? home + chosen.dropFirst() : chosen
 }

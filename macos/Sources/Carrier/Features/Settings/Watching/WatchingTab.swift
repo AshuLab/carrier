@@ -5,7 +5,8 @@ import SwiftUI
 
 /// The Watching page: the repos Carrier takes epics from (the `repos` of `engine.json`, `CarrierCore/RepoList.swift`; their order and summary are
 /// `CarrierCore/WatchingList.swift`), each with how its last check went. A row opens the repo's own screen, a place of the window's history: its status,
-/// whether Carrier can work in it, who works there and Stop watching. Watch a project picks one of the Projects. Saved like the Behavior tab: every change
+/// whether Carrier can work in it, who works there and Stop watching. Watch a project picks one of the Projects that have a GitHub origin;
+/// Add project… there opens the sheet that chooses where to work. Saved like the Behavior tab: every change
 /// is sent to the engine as it is made (`setWatchedRepos`, which writes `engine.json` and makes the engine run on it), and nothing restarts Carrier.
 struct WatchingTabView: View {
     private let timeChanges = TimeFormatChanges()
@@ -37,6 +38,8 @@ struct WatchingTabView: View {
     @State private var removing: String?
     /// Watch a project's popover
     @State private var picking = false
+    /// the sheet that chooses where to work, opened by the popover's Add project…
+    @State private var adding = false
     /// the registry of Agent Forge, for the pictures of the roles
     @State private var bots: ForgeBots?
     @Environment(\.settingsHeaderButtons) private var headerButtons
@@ -44,8 +47,6 @@ struct WatchingTabView: View {
     private let doctor = AppHealth.doctor
 
     private var path: String { configFilePath() }
-
-    private var engine: String { engineFolder() }
 
     private var snapshot: PanelSnapshot? {
         if case .running(let snapshot) = state { return snapshot }
@@ -86,6 +87,12 @@ struct WatchingTabView: View {
             // the popover of Watch a project hangs from the top right of the page, under the toolbar's button
             Color.clear.frame(width: 1, height: 1).popover(isPresented: $picking, arrowEdge: .top) { picker }
         }
+        .sheet(isPresented: $adding, onDismiss: { projects.clearFailure() }) {
+            // a project made here with a GitHub origin is in `projects.rows` at once, so the picker offers it without the page being opened again
+            AddProjectSheet(mode: .settings, model: projects).themed()
+        }
+        // a clone started in the sheet ends while the page is open: the picker follows `projects.json`
+        .task { await projects.follow() }
         .preference(key: SettingsTitleKey.self, value: title(chosen, roleRow))
         .onAppear {
             load()
@@ -179,7 +186,7 @@ struct WatchingTabView: View {
             draft.append(repo)
         } addProject: {
             picking = false
-            go(SettingsPlace(.projects))
+            adding = true
         }
     }
 
@@ -216,8 +223,10 @@ struct WatchingTabView: View {
 
     /// The chosen repo's screen. Open on GitHub and Check again are the toolbar's.
     private func repoScreen(_ row: RepoRow, page: RolesPage?) -> some View {
-        let status = repoStatus(row, engine: engine, cloneExists: FileManager.default.fileExists(atPath: row.clonePath(engine: engine)), notLoaded: settingsNote(state: state, canReload: canReload, outcome: reloaded.outcome))
         let owner = project(of: row)
+        // `projects.json` may hold `~/…`: the folder is looked at and revealed as the absolute one
+        let folder = owner.map { ($0.path as NSString).expandingTildeInPath }
+        let status = repoStatus(row, projectFolder: folder, cloneExists: folder.map { FileManager.default.fileExists(atPath: $0) } ?? false, notLoaded: settingsNote(state: state, canReload: canReload, outcome: reloaded.outcome))
         let roles = configData.flatMap { repoRoles(json: $0, repo: row.name) }
         return RepoScreen(
             row: row, status: status, project: owner?.name,

@@ -1,4 +1,4 @@
 {
-  "AshuLab/web": { "default": "main", "branches": ["main", "feat/x"], "hasMore": false },
-  "AshuLab/api": { "default": "trunk", "branches": ["trunk"], "hasMore": true }
+  "AshuLab/web": { "default": "main", "branches": ["main", "feat/x"], "hasMore": false, "private": true, "description": "The marketing site, with its blog and its docs" },
+  "AshuLab/api": { "default": "trunk", "branches": ["trunk"], "hasMore": true, "private": false }
 }

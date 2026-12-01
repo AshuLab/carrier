@@ -16,6 +16,7 @@ import type { RecoverRefused, RecoverRefusal } from './recover-refused.ts';
 import type { ResumeRefused, ResumeRefusal } from './resume-refused.ts';
 import { reserve } from './reserve.ts';
 import { FakeAgentRunner, FakeWorkspaces, type Behavior } from '../execution/fake.ts';
+import { BranchInProjectFolder } from '../execution/workspaces.ts';
 import type { AgentFailure, AgentTask } from '../execution/agent-runner.ts';
 import { epicOf } from '../control/epic.ts';
 import { eventsOf as eventsReplyOf, lastEventOf } from '../control/events.ts';
@@ -2659,6 +2660,43 @@ test('the final PR\'s branch is kept when ship is validated, and a restart from 
   await clock.advance(5 * MIN);
   await engine.idle();
   expect(rows(engine.db)[0]).toMatchObject({ status: 'running', needsHumanKind: null });
+});
+
+test('the engine hands the author the directory the workspaces made for the epic, and asks for it again when the stage runs again', async () => {
+  github.ready = { 'AshuLab/a': ready(1) };
+  pull(50, { headRef: 'feat/demo/epic' });
+  let ships = 0;
+  runner.behavior = (task) => (++ships === 1 ? { exit: 'failed' } : { write: completed(task, { number: 50, headSha: SHA }) });
+  const engine = await start(1);
+  await clock.advance(5 * MIN);
+  await engine.idle();
+
+  expect(workspaces.authors.map((a) => [a.repo, a.epic])).toEqual([['AshuLab/a', 1], ['AshuLab/a', 1]]);
+  expect(new Set(workspaces.authors.map((a) => a.path)).size).toBe(1);
+  expect(runner.tasks.filter((t) => t.stage === 'ship').map((t) => t.workspace)).toEqual([workspaces.authors[0]!.path, workspaces.authors[0]!.path]);
+});
+
+test('a ship whose epic branch is checked out in the project\'s folder stops the epic with the reason in words, at once', async () => {
+  github.ready = { 'AshuLab/a': ready(1) };
+  pull(50, { headRef: 'feat/demo/epic' });
+  runner.behavior = (task) => ({ write: completed(task, { number: 50, headSha: SHA }) });
+  let asked = 0;
+  workspaces.findWorktree = async (_repo, branch) => {
+    asked++;
+    throw new BranchInProjectFolder(branch, '/me/projects/AshuLab/a');
+  };
+  const engine = await start(1);
+  await clock.advance(5 * MIN);
+  await engine.idle();
+
+  expect(rows(engine.db)[0]).toMatchObject({
+    status: 'needs_human',
+    needsHumanKind: 'workspace',
+    needsHumanCode: 'epic.stop.branchInProjectFolder',
+    needsHumanParams: { branch: 'feat/demo/epic', folder: '/me/projects/AshuLab/a' },
+    needsHumanReason: "the branch feat/demo/epic is checked out in the project's folder /me/projects/AshuLab/a, where an epic cannot work: switch that folder to another branch and resume the epic",
+  });
+  expect(asked).toBe(1);
 });
 
 test('a ship result whose epic worktree is not among the worktrees of git sends the epic to needs_human with the branch, at once', async () => {

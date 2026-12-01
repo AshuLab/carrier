@@ -89,8 +89,12 @@ export class FakeAgentRunner implements AgentRunner {
 }
 
 export class FakeWorkspaces implements Workspaces {
+  /** The directory handed to every author, in order; the same one when an epic is asked again, as the real one does. */
+  readonly authors: { repo: string; epic: number; path: string }[] = [];
   async prepareAuthor(repo: string, epic: number) {
-    return `/work/${repo}/${epic}/author`;
+    const path = `/work/${repo}/${epic}/author`;
+    this.authors.push({ repo, epic, path });
+    return path;
   }
 
   /** The commit a reviewer checkout reports when it is not given one. */

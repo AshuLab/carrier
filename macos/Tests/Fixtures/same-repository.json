@@ -1,0 +1,15 @@
+{
+  "one": [
+    "https://github.com/AshuLab/carrier",
+    "https://github.com/ashulab/Carrier.git/",
+    "git@github.com:AshuLab/carrier.git",
+    "AshuLab/carrier"
+  ],
+  "different": [
+    "https://github.com/OtherOwner/carrier",
+    "https://github.com/AshuLab/other-name",
+    "https://gitlab.com/AshuLab/carrier",
+    "git@gitlab.com:AshuLab/carrier.git"
+  ],
+  "notAddresses": ["", "   ", "not an address"]
+}

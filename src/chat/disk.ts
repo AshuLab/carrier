@@ -1,6 +1,5 @@
 import { execFile } from 'node:child_process';
-import { existsSync, realpathSync } from 'node:fs';
-import { sep } from 'node:path';
+import { existsSync } from 'node:fs';
 import { createScopedLogger } from '@ashulab/universal-logger';
 import { eq } from 'drizzle-orm';
 import { carrierHome } from '../config/places.ts';
@@ -8,7 +7,6 @@ import type { Clock } from '../orchestration/clock.ts';
 import type { ChatDb } from './db.ts';
 import { checkFolder } from './folder.ts';
 import type { Git } from './git.ts';
-import { worktreesDir } from './names.ts';
 import { projectSizes } from './schema.ts';
 import { listWorktrees } from './worktree.ts';
 
@@ -35,7 +33,7 @@ export type ProjectDisk = { projects: ProjectFigure[]; measuring: string[] };
 export type DiskDeps = { db: ChatDb; clock: Clock; git: Git; measure: Measure };
 
 /**
- * What projects take on disk. A figure is a project's main clone and its worktrees (those git lists under `worktrees/` that are still there), measured one folder at a time
+ * What projects take on disk. A figure is a project's main clone and its worktrees (those git lists that are still there), measured one folder at a time
  * in the background, one project at a time, and kept with when it was taken in `project_sizes`. `projectDisk` answers what is known at once: `stale` queues the projects never
  * measured or measured a day ago or more, `now` queues all it is asked about, and `measuring` says which of them are queued or running.
  */
@@ -44,13 +42,11 @@ export function createDisk({ db, clock, git, measure }: DiskDeps) {
   let running: string | undefined;
   const stopping = new AbortController();
 
-  /** The folders of a project: its own, then each worktree under the worktrees folder that is on disk. A folder that is not a repository is only its own. */
+  /** The folders of a project: its own, then each worktree git lists for it that is on disk, wherever it lives. A folder that is not a repository is only its own. */
   async function foldersOf(folder: string): Promise<string[]> {
     const base = checkFolder(folder, carrierHome());
     const listed = await listWorktrees(git, base).catch(() => []);
-    const real = (path: string) => (existsSync(path) ? realpathSync(path) : path);
-    const root = real(worktreesDir()) + sep;
-    return [base, ...listed.slice(1).map(({ path }) => path).filter((path) => existsSync(path) && real(path).startsWith(root))];
+    return [base, ...listed.slice(1).map(({ path }) => path).filter((path) => existsSync(path))];
   }
 
   async function measureProject(folder: string) {

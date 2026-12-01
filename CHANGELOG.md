@@ -6,8 +6,19 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Added
+
+- A repository is one project on one clone, matched by its origin: pasting an address (`https`, `ssh` or `owner/name`, in any case) of a repository that already is a project answers "Already a project" with its folder and clones nothing, and every folder you use in Carrier, in Settings or in a new session, becomes a project.
+- The sheet that chooses where to work lists Projects and Your repositories one line each, with a small eye for what Carrier watches and an orange chip only for a folder that is gone or work not pushed; a pasted address or path answers with a result card that shows where the clone will be saved, with one accent button and Change… for that clone only.
+- The project's page lists every worktree of its clone, each with its kind and size; the worktrees an epic and its reviewer use say that the engine removes them when the epic ends.
+
 ### Changed
 
+- The engine takes the clone of a watched repository from its project, never from `engine/repos`, and cuts each epic's own worktree from that clone, `engine/worktrees/epic-<n>/<repo>`, and removes it when the epic ends; your project's folder is only fetched, so its branch, index and files are never touched (an epic whose branch is checked out there stops and says so).
+- Watching a repository needs a project: `carrier start`, a reload and `carrier config` refuse a repository in `repos` that no project has as its origin, the doctor reports it, and the Repos page offers only projects, with Add project… to make one; its Status card shows and reveals the project's folder as the clone.
+- New clones and new projects go to `~/.carrier/projects` by default; `projectsFolder` in `chat.json` still wins.
+- A fetch or a worktree prune of a project's clone that meets a `.lock` held by another git process (the chat, the engine or you) is tried once more after a second, and says why in words when it fails again; a folder inside a repository, with no repository of its own, no longer takes that repository's origin.
+- The sheet that chooses where to work shows a repository's destination line (`Change…`, the watch switch) when the pointer is over its row, reads the chip and the size aloud with the row, and shows a small spinner while your repositories load and while GitHub is checked for a pasted one.
 - The Terminal list is simpler: a row says its name and its folder, and what runs in it is its icon. The status line, the dot and the green lap on the icon, the git branch and changes, the port pill, the ssh host pill and the pin mark are gone, and so are the pills of a group; the hover card on a row lists the folder, the program, the last command, the host and the panes.
 - The icon of a terminal is what runs in it: Claude, Codex, Antigravity and Ollama show their own mark, Node, Python, Swift, Go, Rust, Docker and the databases the icon of their language, and package managers, other command-line agents, make, git, editors, ssh and logs a symbol.
 - A group of terminals is as tall as a terminal's row, tinted in its colour with a lighter name and tile, and its chevron is in its icon while the pointer is on it, as a terminal's with splits is. Settings › Terminal › Group color tints the header only or the whole group.

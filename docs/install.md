@@ -36,7 +36,7 @@ brew uninstall --cask carrier   # the app first: it depends on the command
 brew uninstall carrier          # the command
 ```
 
-This leaves `~/.carrier` (or your `CARRIER_HOME`), with your config, sessions and clones. Add `--zap` to the cask (`brew uninstall --zap --cask carrier`) to remove also the app's own preferences (`~/Library/Preferences/dev.ashulab.carrier.plist`) and its cache, where the updater keeps what it downloads (`~/Library/Caches/dev.ashulab.carrier`), and nothing else.
+This leaves `~/.carrier` (or your `CARRIER_HOME`), with your config, sessions and `projects/`, the clones and new projects Carrier made, which are your own working copies. Add `--zap` to the cask (`brew uninstall --zap --cask carrier`) to remove also the app's own preferences (`~/Library/Preferences/dev.ashulab.carrier.plist`) and its cache, where the updater keeps what it downloads (`~/Library/Caches/dev.ashulab.carrier`), and nothing else.
 
 To remove the Carrier folder as well, stop Carrier first (`carrier stop` and `carrier chat --stop`), then delete it by hand:
 
@@ -44,18 +44,19 @@ To remove the Carrier folder as well, stop Carrier first (`carrier stop` and `ca
 rm -rf ~/.carrier
 ```
 
-That deletes everything in it, for good: `engine.json`; `chat.json`; `providers.json`; `engine/` (its `state/` with `carrier.db`, the control socket and the lock, its `logs/`, the managed clones in `repos/`, the reviewer's checkouts in `reviews/` and the epics' `worktrees/`); and `chat/` (its `state/` with `chat.db`, the chat socket and the lock, its `logs/`, the repositories it cloned in `projects/`, the session `worktrees/`, the attached files waiting in `pending/` and each session's own files in `sessions/`); and `app/` (the app's terminals and dictation history in `state/`, its `logs/`, and the speech models and terminal shim in `cache/`). Commit and push any work you want to keep from those worktrees first. See [Where it keeps things](#where-it-keeps-things).
+That deletes everything in it, for good: `engine.json`; `chat.json`; `providers.json`; `engine/` (its `state/` with `carrier.db`, the control socket and the lock, its `logs/`, the reviewer's checkouts in `reviews/` and the epics' `worktrees/`); and `chat/` (its `state/` with `chat.db`, the chat socket and the lock, its `logs/`, the session `worktrees/`, the attached files waiting in `pending/` and each session's own files in `sessions/`); and `app/` (the app's terminals and dictation history in `state/`, its `logs/`, and the speech models and terminal shim in `cache/`). `projects/` goes too: it holds the repositories Carrier cloned and the projects it made, which are your own working copies, with any work in them that is not pushed. Move out of it, or commit and push, whatever you want to keep before you delete the folder, and the same for the work in the worktrees. See [Where it keeps things](#where-it-keeps-things).
 
 ## Where it keeps things
 
 Carrier's folder is `~/.carrier/` (override it with `CARRIER_HOME`). The engine's config is `~/.carrier/engine.json`. The accounts, one per login of an agent CLI, are in `~/.carrier/providers.json` ([ADR 0020](adr/agents/0020-accounts-live-in-a-file-both-processes-read.md)): the one file besides `engine.json` that both the engine and the chat host read (the engine when it starts and on each reload, the chat host at each request), and the app writes it. The engine's schema is `src/config/schema.ts`, the accounts' is `src/config/providers.ts` and the chat's is `src/chat/config.ts`. The chat keeps everything else it owns in `~/.carrier/chat/`:
 
-- `chat/state/` — the chat host's `chat.db` (with its `-wal` and `-shm` files while it is open; it also keeps what the Usage page read of each Claude and Codex log, which is its session ids, folders, models and token counts and never the text of a line), `chat.sock` and lock; `chat/logs/` — its logs; `chat/projects/` — the repositories it clones; `chat/worktrees/` — the worktrees of the sessions that ask for one; `chat.json`, at the top of the folder — its optional settings ([configuration](configuration.md#chat-configuration)).
+- `chat/state/` — the chat host's `chat.db` (with its `-wal` and `-shm` files while it is open; it also keeps what the Usage page read of each Claude and Codex log, which is its session ids, folders, models and token counts and never the text of a line), `chat.sock` and lock; `chat/logs/` — its logs; `chat/worktrees/` — the worktrees of the sessions that ask for one; `chat.json`, at the top of the folder — its optional settings ([configuration](configuration.md#chat-configuration)).
 
 The engine keeps its files in `~/.carrier/engine/`, in the same Carrier folder; only Carrier writes there, and `--config` changes which config file is read, never this folder:
 
 - `engine/state/` — `carrier.db` (SQLite; `carrier.db-wal` and `carrier.db-shm` are part of it, so keep them with it), `control.sock` and `carrier.lock`.
 - `engine/logs/` — `orchestrator.log`, `executions/<id>/` with each agent's full output, and `start.log`. Logs and sessions of a merged or cancelled epic are deleted 30 days after the merge or the close.
   An epic still waiting in ready-for-test keeps them; SQLite and worktrees are never touched.
-- `engine/repos/<org>/<repo>/` — managed clones; `engine/reviews/<repo>/<epic>/` — the reviewer's separate checkout.
-- `engine/worktrees/<repo>/<feature>/` — where Carrier keeps an epic's worktree by default; any other place works, since Carrier finds a worktree with git.
+- `projects/<owner>/<repo>/` and `projects/local/<name>/` at the top of the folder — the clones and new projects Carrier makes by default (`projectsFolder` in `chat.json` changes where). They are yours: the chat host clones and creates there, the engine fetches there, and neither process owns them.
+- `engine/reviews/<repo>/<epic>/` — the reviewer's separate checkout.
+- `engine/worktrees/epic-<n>/<repo>/` — the worktree Carrier cuts for each epic from the project's folder, removed when the epic ends; the lanes of a parallel batch go where the repo's `docs/agents/solve.md` says, and Carrier finds them with git.

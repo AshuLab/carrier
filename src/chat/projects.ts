@@ -10,13 +10,14 @@ import { listAvailableRepos, type AvailableRepo } from '../integrations/availabl
 import type { Clock } from '../orchestration/clock.ts';
 import type { TextParams } from '../orchestration/text-params.ts';
 import { repoNamePattern } from '../config/schema.ts';
+import { LOCK_WORDS } from '../execution/git-lock.ts';
 import { tokenEnv } from '../execution/git-workspaces.ts';
 import { readChatConfig } from './config.ts';
 import { checkProjectsFolder } from './folder.ts';
 import type { Git, GitResult } from './git.ts';
 import { checkWorktreeClash, samePath } from './names.ts';
 import { ChatRefused } from './runner.ts';
-import { parseOrigin } from './workspace.ts';
+import { parseOrigin, projectOfRepository } from './workspace.ts';
 
 const log = createScopedLogger('chat');
 
@@ -65,17 +66,19 @@ export const ghLogin = (timeoutMs: number): Promise<string> =>
     },
   );
 
-export type RepoBranches = { default: string; branches: string[]; hasMore: boolean };
+/** `private` and `description` are what the sheet's result card says of a repository that is not in the person's listing. */
+export type RepoBranches = { default: string; branches: string[]; hasMore: boolean; private?: boolean; description?: string };
 
 const BRANCHES_PER_PAGE = 100;
 
-/** The default branch and the first hundred branches of a repository (`owner/name`, already checked against `repoNamePattern`) the person's `gh` login can read. */
+/** The default branch, whether it is private, its description and the first hundred branches of a repository (`owner/name`, already checked against `repoNamePattern`) the person's `gh` login can read. */
 export async function ghBranches(repo: string, timeoutMs: number): Promise<RepoBranches> {
   const gh = (args: string[]) => promisify(execFile)('gh', ['api', ...args], { encoding: 'utf8', timeout: timeoutMs });
   try {
-    const [head, listed] = await Promise.all([gh([`repos/${repo}`, '--jq', '.default_branch']), gh([`repos/${repo}/branches?per_page=${BRANCHES_PER_PAGE}`, '--jq', '.[].name'])]);
+    const [head, listed] = await Promise.all([gh([`repos/${repo}`, '--jq', '{default: .default_branch, private: .private, description: .description}']), gh([`repos/${repo}/branches?per_page=${BRANCHES_PER_PAGE}`, '--jq', '.[].name'])]);
     const branches = listed.stdout.split('\n').filter((name) => name !== '');
-    return { default: head.stdout.trim(), branches, hasMore: branches.length === BRANCHES_PER_PAGE };
+    const found = JSON.parse(head.stdout) as { default: string; private: boolean; description: string | null };
+    return { default: found.default, branches, hasMore: branches.length === BRANCHES_PER_PAGE, private: found.private, ...(found.description && { description: found.description }) };
   } catch (error) {
     // gh says "HTTP 404" for a repository that does not exist and for one this login cannot see; the sheet says what to do about it
     const said = (error as { stderr?: unknown }).stderr;
@@ -99,7 +102,8 @@ function refusal(result: Extract<GitResult, { ok: false }>, did: 'clone' | 'fetc
     log.info(`git ${did} stopped`, { repo }); // the person left: not a failure of git
     return new ChatRefused('project.cancelled', `The ${did} was cancelled`, { step: did });
   }
-  log.error(`git ${did} failed`, { repo, code: result.code, timedOut: result.timedOut === true });
+  log.error(`git ${did} failed`, { repo, code: result.code, timedOut: result.timedOut === true, locked: result.locked === true });
+  if (result.locked === true) return new ChatRefused('project.gitLocked', `git could not ${did} ${repo}: ${LOCK_WORDS}`, { repo });
   if (result.timedOut === true) return new ChatRefused('project.timedOut', `The ${did} took more than ten minutes and was stopped`, { step: did });
   if (notVisible.test(result.stderr)) return new ChatRefused('github.repoNotFound', notFoundSentence(repo), { repo });
   if (offline.test(result.stderr)) return new ChatRefused('github.unreachable', 'GitHub could not be reached; check the network connection');
@@ -144,8 +148,8 @@ export type GithubRepos = { repos: (page: number) => Promise<{ repos: AvailableR
 
 type CloneReply = { folder: string; repo: string; fetched: boolean };
 
-/** A clone the person started from Settings, as `projectClones` lists it: running with git's latest progress line, or failed with its reason until dismissed. One that finished is a project and is not listed. */
-export type ProjectClone = { repo: string; folder: string; state: 'cloning' | 'failed'; progress?: string; error?: string; /** The code and parameters of `error`. */ code?: string; params?: TextParams };
+/** A clone the person started from Settings, as `projectClones` lists it: running with git's latest progress line, or failed with its reason until dismissed. One that finished is a project and is not listed. `alreadyProject` is only ever the answer of `cloneProject` for a repository that is a project: `folder` is that project's and nothing was started. */
+export type ProjectClone = { repo: string; folder: string; state: 'cloning' | 'failed' | 'alreadyProject'; progress?: string; error?: string; /** The code and parameters of `error`. */ code?: string; params?: TextParams };
 type Job = { done: Promise<CloneReply>; mode: 'clone' | 'fetch'; waiters: number; abort: AbortController; listeners: Set<(line: string) => void>; latest?: string };
 
 // The only stderr lines of git that leave this file: its progress, as "Receiving objects: 45%". Anything else can hold a URL.
@@ -333,15 +337,24 @@ export function createProjects({ git, token, github, clock, onCloneChange }: { g
     /**
      * Starts bringing `repo` into `parent/<owner>/<name>` (the projects folder when `parent` is absent) and answers at once: the clone runs in the
      * background, and the folder is registered as a project in `projects.json` when it ends. A clone of the same repository that is running is shared,
-     * not started twice. Refused for a folder that is already a project.
+     * not started twice. A repository that is a project already (by its `origin`, ADR 0063) answers `alreadyProject` with that project's folder and
+     * makes and writes nothing. Refused for a folder that is already a project.
      */
-    cloneProject({ repo, parent }: { repo: string; parent?: string }): ProjectClone {
+    async cloneProject({ repo, parent }: { repo: string; parent?: string }): Promise<ProjectClone> {
+      const running = clones.get(repo.toLowerCase());
+      if (running?.state === 'cloning') return { ...running };
+      const folder = repoFolder(repo, parent);
+      const readOrRefuse = () => {
+        const listed = readProjectsFile();
+        if (listed.ok === false) throw new ChatRefused('project.fileInvalid', `projects.json ${listed.errors[0]!.path} ${listed.errors[0]!.message}; fix the file and try again`, { path: listed.errors[0]!.path, problem: listed.errors[0]!.message });
+        return listed.projects;
+      };
+      const existing = await projectOfRepository(git, repo, readOrRefuse());
+      if (existing !== undefined) return { repo, folder: existing, state: 'alreadyProject' };
+      // another request may have started this clone, or added this folder, while git was asked: the file is read again, and nothing awaits between this and `clones.set`
       const known = clones.get(repo.toLowerCase());
       if (known?.state === 'cloning') return { ...known };
-      const folder = repoFolder(repo, parent);
-      const listed = readProjectsFile();
-      if (listed.ok === false) throw new ChatRefused('project.fileInvalid', `projects.json ${listed.errors[0]!.path} ${listed.errors[0]!.message}; fix the file and try again`, { path: listed.errors[0]!.path, problem: listed.errors[0]!.message });
-      if (listed.projects.some((entry) => samePath(entry.path, folder))) throw new ChatRefused('project.repoTaken', `${repo} is already a project`, { repo });
+      if (readOrRefuse().some((entry) => samePath(entry.path, folder))) throw new ChatRefused('project.repoTaken', `${repo} is already a project`, { repo });
       const clone: ProjectClone = { repo, folder, state: 'cloning' };
       clones.set(repo.toLowerCase(), clone);
       const abort = new AbortController();

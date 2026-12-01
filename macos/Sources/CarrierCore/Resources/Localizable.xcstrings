@@ -33163,40 +33163,6 @@
         }
       }
     },
-    "newSessionAddAsProject": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Add as project"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Añadir como proyecto"
-          }
-        }
-      }
-    },
-    "newSessionAddAsProjectHelp": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Keep this folder in your projects"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Guardar esta carpeta en tus proyectos"
-          }
-        }
-      }
-    },
     "newSessionAgentIs %@ %@": {
       "extractionState": "manual",
       "localizations": {
@@ -43380,19 +43346,53 @@
         }
       }
     },
-    "projectsSheetAddFolder": {
+    "projectsSheetAddAsProject": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Add folder"
+            "value": "Add as project"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Añadir carpeta"
+            "value": "Añadir como proyecto"
+          }
+        }
+      }
+    },
+    "projectsSheetAlreadyAt %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Already a project · %1$@"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ya es un proyecto · %1$@"
+          }
+        }
+      }
+    },
+    "projectsSheetCheckingRepo": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Checking on GitHub…"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Comprobando en GitHub…"
           }
         }
       }
@@ -43403,30 +43403,47 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Clone"
+            "value": "Clone…"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Clonar"
+            "value": "Clonar…"
           }
         }
       }
     },
-    "projectsSheetCloneRepo %@": {
+    "projectsSheetCloneAndAdd": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Clone %1$@"
+            "value": "Clone and add"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Clonar %1$@"
+            "value": "Clonar y añadir"
+          }
+        }
+      }
+    },
+    "projectsSheetCloneAndUse": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Clone and use"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Clonar y usar"
           }
         }
       }
@@ -43482,19 +43499,36 @@
         }
       }
     },
-    "projectsSheetExisting": {
+    "projectsSheetLoadingRepos": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Already a project · Open"
+            "value": "Loading your repositories…"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ya es un proyecto · Abrir"
+            "value": "Cargando tus repositorios…"
+          }
+        }
+      }
+    },
+    "projectsSheetLocal": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "local"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "local"
           }
         }
       }
@@ -43505,47 +43539,64 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Nothing in your recent folders or repositories matches. Paste a GitHub address, or type a path starting with ~ or / to add any folder."
+            "value": "Nothing in your projects or repositories matches. Paste a GitHub address, or type a path starting with ~ or / to add any folder."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Nada de tus carpetas recientes ni de tus repositorios coincide. Pega una dirección de GitHub o escribe una ruta que empiece por ~ o / para añadir cualquier carpeta."
+            "value": "Nada de tus proyectos ni de tus repositorios coincide. Pega una dirección de GitHub o escribe una ruta que empiece por ~ o / para añadir cualquier carpeta."
           }
         }
       }
     },
-    "projectsSheetNoRecent": {
+    "projectsSheetNoProjects": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "No recent folders"
+            "value": "No projects yet"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "No hay carpetas recientes"
+            "value": "Aún no hay proyectos"
           }
         }
       }
     },
-    "projectsSheetOpen": {
+    "projectsSheetNotFound": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Open"
+            "value": "Not found"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Abrir"
+            "value": "No se encuentra"
+          }
+        }
+      }
+    },
+    "projectsSheetNotPushed": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Work not pushed"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Trabajo sin subir"
           }
         }
       }
@@ -43618,6 +43669,23 @@
         }
       }
     },
+    "projectsSheetProjectDetail %@ %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ · %2$@"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ · %2$@"
+          }
+        }
+      }
+    },
     "projectsSheetProjects": {
       "extractionState": "manual",
       "localizations": {
@@ -43631,6 +43699,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Proyectos"
+          }
+        }
+      }
+    },
+    "projectsSheetPublic": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Public"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Público"
           }
         }
       }
@@ -43665,23 +43750,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Pega una dirección de GitHub, busca en tus repositorios o elige una carpeta de este Mac."
-          }
-        }
-      }
-    },
-    "projectsSheetSuggested": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Suggested folders"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Carpetas sugeridas"
           }
         }
       }
@@ -43737,19 +43805,36 @@
         }
       }
     },
-    "projectsSheetUseFolder": {
+    "projectsSheetUseThisFolder": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Use folder"
+            "value": "Use this folder"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Usar carpeta"
+            "value": "Usar esta carpeta"
+          }
+        }
+      }
+    },
+    "projectsSheetWatching": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Carrier watches this project"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Carrier vigila este proyecto"
           }
         }
       }
@@ -44468,6 +44553,74 @@
         }
       }
     },
+    "projectsWorktreeEngineRemoves": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The engine removes it when the epic ends"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El motor lo elimina cuando termina el epic"
+          }
+        }
+      }
+    },
+    "projectsWorktreeKindEpic": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Epic worktree"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Worktree de un epic"
+          }
+        }
+      }
+    },
+    "projectsWorktreeKindOwn": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your worktree"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tu worktree"
+          }
+        }
+      }
+    },
+    "projectsWorktreeKindReviewer": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Review worktree"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Worktree de revisión"
+          }
+        }
+      }
+    },
     "projectsWorktreeMainClone": {
       "extractionState": "manual",
       "localizations": {
@@ -44695,13 +44848,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "The worktrees Carrier made for sessions of this project, and what each folder takes on disk."
+            "value": "Every worktree of this project's repository (the sessions', the epics' and the ones you made) and what each folder takes on disk."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Los worktrees que Carrier creó para sesiones de este proyecto, y lo que ocupa cada carpeta en el disco."
+            "value": "Todos los worktrees del repositorio de este proyecto (los de las sesiones, los de los epics y los que hiciste tú) y lo que ocupa cada carpeta en el disco."
           }
         }
       }
@@ -65679,6 +65832,23 @@
         }
       }
     },
+    "text.config.problem.notAProject %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ is not a project: add it as a project, then turn on its Carrier switch"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ no es un proyecto: agrégalo como proyecto y activa su interruptor de Carrier"
+          }
+        }
+      }
+    },
     "text.config.problem.notARepo %@": {
       "extractionState": "manual",
       "localizations": {
@@ -65862,6 +66032,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "%1$@ no existe o no se ejecuta"
+          }
+        }
+      }
+    },
+    "text.doctor.fix.addProject %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "add %1$@ as a project (Settings > Projects, or open its folder in a session), then turn on its Carrier switch"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "agrega %1$@ como proyecto (Ajustes > Proyectos, o abre su carpeta en una sesión) y activa su interruptor de Carrier"
           }
         }
       }
@@ -66488,6 +66675,23 @@
         }
       }
     },
+    "text.doctor.notAProject %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ is not a project: add it as a project, then turn on its Carrier switch"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ no es un proyecto: agrégalo como proyecto y activa su interruptor de Carrier"
+          }
+        }
+      }
+    },
     "text.doctor.notOnPath": {
       "extractionState": "manual",
       "localizations": {
@@ -66501,6 +66705,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "no se encuentra en el PATH"
+          }
+        }
+      }
+    },
+    "text.doctor.projectsUnreadable %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@"
           }
         }
       }
@@ -66654,6 +66875,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "el perfil %1$@ se quitó de la configuración: vuelve a ponerlo y reinicia el epic"
+          }
+        }
+      }
+    },
+    "text.epic.stop.branchInProjectFolder %@ %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "the branch %1$@ is checked out in the project's folder %2$@, where an epic cannot work: switch that folder to another branch and resume the epic"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "la rama %1$@ está activa en la carpeta del proyecto %2$@, donde un epic no puede trabajar: cambia esa carpeta a otra rama y reanuda el epic"
           }
         }
       }
@@ -67790,6 +68028,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "git falló en %1$@"
+          }
+        }
+      }
+    },
+    "text.project.gitLocked %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "git could not %1$@: another git process holds a lock on it (a .lock file) and still did after a second try"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "git no pudo seguir en %1$@: otro proceso de git tiene un bloqueo (un archivo .lock) y lo seguía teniendo tras un segundo intento"
           }
         }
       }
@@ -71298,6 +71553,23 @@
         }
       }
     },
+    "text.workspace.fetchLocked": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The fetch of origin failed: another git process holds a lock on this repository and still did after a second try"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Falló la descarga de origin: otro proceso de git tiene un bloqueo en este repositorio y lo seguía teniendo tras un segundo intento"
+          }
+        }
+      }
+    },
     "text.workspace.fetchStopped": {
       "extractionState": "manual",
       "localizations": {
@@ -71906,6 +72178,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Git no pudo quitar el worktree, así que se conservó la sesión"
+          }
+        }
+      }
+    },
+    "text.worktree.removeLocked": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Another git process holds a lock on this repository and still did after a second try, so the worktree was not removed and the session was kept"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Otro proceso de git tiene un bloqueo en este repositorio y lo seguía teniendo tras un segundo intento, así que no se quitó el worktree y se conservó la sesión"
           }
         }
       }
@@ -76593,23 +76882,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Ningún proyecto coincide."
-          }
-        }
-      }
-    },
-    "watchingNoOrigin": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "No GitHub origin: Carrier watches GitHub repositories"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Sin origin de GitHub: Carrier vigila repositorios de GitHub"
           }
         }
       }

@@ -9,7 +9,7 @@
       "home/chat/worktrees/acme/wt",
       "home/chat/pending",
       "home/chat/sessions",
-      "home/chat/projects/acme/app",
+      "home/projects/acme/app",
       "home/engine-old",
       "work/ordinary",
       "work/repo/.git/worktrees/wt",
@@ -60,8 +60,8 @@
       "refusal": null
     },
     {
-      "name": "project inside chat/projects",
-      "path": "home/chat/projects/acme/app",
+      "name": "project inside the projects folder",
+      "path": "home/projects/acme/app",
       "refusal": null
     },
     {

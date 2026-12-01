@@ -76,7 +76,6 @@ extension AddProjectSheet {
             .padding(.horizontal, Tokens.Space.s20)
             .padding(.vertical, Tokens.Space.s12)
         }
-        .frame(width: 580, height: 460)
         .onAppear { nameFocused = true }
     }
 

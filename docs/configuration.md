@@ -78,11 +78,10 @@ What each part of `engine/` holds:
 
 | Folder | Holds |
 |--------|-------|
-| `state/` | `carrier.db` (SQLite, the authority, in WAL mode: `carrier.db-wal` and `carrier.db-shm` appear beside it while it is open and are part of it, so do not delete them or copy `carrier.db` alone while Carrier runs; `.backup` of `sqlite3` takes a consistent copy), `control.sock` (the control socket the CLI and the app use), `carrier.lock` (one engine per folder), the results of each execution (deleted with its logs), and `forge-cwd/<owner>/<name>` (the stub folder Forge runs in before a repo's first clone). |
+| `state/` | `carrier.db` (SQLite, the authority, in WAL mode: `carrier.db-wal` and `carrier.db-shm` appear beside it while it is open and are part of it, so do not delete them or copy `carrier.db` alone while Carrier runs; `.backup` of `sqlite3` takes a consistent copy), `control.sock` (the control socket the CLI and the app use), `carrier.lock` (one engine per folder), the results of each execution (deleted with its logs), and `forge-cwd/<owner>/<name>` (the stub folder Forge runs in for a repo that has no project folder yet). |
 | `logs/` | `orchestrator.log`, `executions/<id>/` (each agent run's full output), and `start.log` (what a detached Carrier prints; the macOS app's start writes `app-start.log`). |
-| `repos/` | Carrier's clones, `<owner>/<repo>`. |
 | `reviews/` | The reviewers' separate checkouts: `<repo>/<epic>/` for the mandatory reviewer, and `<repo>/<epic>--<slot>/` beside it for each other slot (an extra reviewer's key, such as `seguridad-api`, or `lead`). |
-| `worktrees/` | `<repo>/<feature>/`, Carrier's own place for an epic's worktree by default. Any other place works: Carrier finds an epic's worktree with `git worktree list`. |
+| `worktrees/` | `epic-<n>/<repo>/`, the worktree Carrier cuts for each epic from the project's folder ([ADR 0062](adr/projects/0062-the-engine-cuts-each-epics-worktree-from-the-projects-own-clone-and-the-projects-folder-is-at-the-top-of-the-carrier-folder.md)). The engine has no clone of its own: it fetches in the project's folder and never works in it. The lanes of a parallel batch go where the repo's `docs/agents/solve.md` says, and Carrier finds them with `git worktree list`. |
 
 When an epic is merged or cancelled the engine removes, always, the checkouts of its reviewers, the author's worktree and Solve's `<worktree>--lane-N` worktrees beside it, wherever they are, and the epic's local branches whose tip is already on the remote.
 An author or lane worktree with uncommitted files or commits on no branch is kept, and so is a branch that is not on the remote; the log says so.
@@ -113,7 +112,7 @@ The accounts the roles name (`claude` and `codex` here) are declared in `provide
 
 | Field | Required | Default | Meaning |
 |-------|----------|---------|---------|
-| `repos` | yes, may be `[]` | | Repos to watch. Each is `{ "name": "owner/name", "agents"?: ... }`. With none, Carrier runs and watches nothing until one is added (in the file, or in the app's Settings, Repos). |
+| `repos` | yes, may be `[]` | | Repos to watch. Each is `{ "name": "owner/name", "agents"?: ... }`. With none, Carrier runs and watches nothing until one is added (in the file, or in the app's Settings, Repos). Each must be a project of `projects.json` (one whose `origin` is that repository): a repo with no project is refused when the config loads, and the doctor reports it, saying to add it as a project; the engine only reads `projects.json`, and no `projects.json` is no projects. |
 | `profiles` | yes | | The GitHub identities you can use, by name (below). |
 | `orchestratorProfile` | no | the author's profile | Profile used to read issues and PRs and to change labels. Left out, it is `agents.author.profile`; set it only when the author's profile cannot read a repo, for instance a repo of another owner where the author's bot is not installed. `carrier init` asks for it, before the author and the reviewer. You can also choose it in the Mac app, under GitHub identity in Settings > Engine (the default takes the key out of the file). When a repo's read check fails with a 404, the doctor's fix names this key as the second way out, besides installing the App. |
 | `agents.author` / `agents.reviewer` | yes | | `{ profile, provider, model, persona? }` for each role: the GitHub identity it acts as, the AI provider it connects through, and the model it uses. |
@@ -558,7 +557,7 @@ The chat host and `carrier chat` start from the Carrier folder alone (`~/.carrie
 | Key | Default | Meaning |
 |-----|---------|---------|
 | `agents` | `claude` and `codex` | The agents a chat can start with, by name, in the order written, and only those (`{}` means none). `carrier chat` without `--agent` uses the first. See [Chat agents](#chat-agents). Read when the host starts (the accounts they name are read from `providers.json` at each request). |
-| `projectsFolder` | `<folder>/chat/projects` | Where the host puts the repositories it clones (`<owner>/<repo>` inside it). An absolute path, or one starting with `~/`. It may not lie inside `<folder>/engine/` or the chat's own `state/`, `logs/` or `worktrees/`. Read at each request, so a change applies to the next clone with no restart. See [Projects folder](#projects-folder). |
+| `projectsFolder` | `<folder>/projects` | Where the host puts the repositories it clones (`<owner>/<repo>` inside it). An absolute path, or one starting with `~/`. It may not lie inside `<folder>/engine/` or the chat's own `state/`, `logs/` or `worktrees/`. Read at each request, so a change applies to the next clone with no restart. See [Projects folder](#projects-folder). |
 | `githubCallTimeoutSeconds` | `30` | A positive whole number: how long a call to GitHub (the repository list, the login) may take. Read when the host starts. |
 | `logLevel` | `info` | `debug`, `info`, `warn` or `error`. Read when the host starts. |
 | `archiveAfterDays` | `15` | Days of no activity after which a session is archived: a positive whole number, or `"never"`. A wrong value (`0`, a negative, a fraction, a text such as `"15"`, `null`) stops the host naming the key. See [The session clock](#the-session-clock). |
@@ -641,6 +640,8 @@ What can be worked out is never stored: the remote, the branch, the worktrees an
 
 ## Projects folder
 
+The projects folder is `<folder>/projects` by default (`~/.carrier/projects`), at the top of the Carrier folder and owned by neither process ([ADR 0062](adr/projects/0062-the-engine-cuts-each-epics-worktree-from-the-projects-own-clone-and-the-projects-folder-is-at-the-top-of-the-carrier-folder.md)); `projectsFolder` in `chat.json` replaces it.
+The Projects page of the app ends with a line that says where new clones go, with a `Change…` that writes `projectsFolder` and keeps every other key of `chat.json`.
 The chat host clones a GitHub repository for a session when the first message is sent (the `clone` step of a plan, or the older `cloneRepo` request).
 It goes to `<projects folder>/<owner>/<repo>`; one already there (a `.git` whose `origin` is that repository) is fetched instead, and anything else at that path stops the request and is left untouched.
 The clone and the fetch use the token of your active `gh` login, handed to git in its environment, so `gh` must be installed and signed in.

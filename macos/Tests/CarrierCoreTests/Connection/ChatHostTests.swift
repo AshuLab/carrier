@@ -409,8 +409,8 @@ private func hello(_ capabilities: String = "\"agents\",\"list\"", protocol vers
     defer { server.stop() }
     let host = SocketChatHost(socketPath: { server.chatSocketPath })
     #expect(try await host.capabilities().contains(.repoBranches))
-    #expect(try await host.repoBranches("AshuLab/web") == RepoBranches(defaultBranch: "main", branches: ["main", "feat/x"], hasMore: false))
-    #expect(try await host.repoBranches("AshuLab/api") == RepoBranches(defaultBranch: "trunk", branches: ["trunk"], hasMore: true))
+    #expect(try await host.repoBranches("AshuLab/web") == RepoBranches(defaultBranch: "main", branches: ["main", "feat/x"], hasMore: false, isPrivate: true, about: "The marketing site, with its blog and its docs"))
+    #expect(try await host.repoBranches("AshuLab/api") == RepoBranches(defaultBranch: "trunk", branches: ["trunk"], hasMore: true, isPrivate: false))
     await #expect(throws: ControlError.remote(Refusal(code: "github.repoNotFound", params: ["repo": "AshuLab/nope"], text: "AshuLab/nope was not found, or your GitHub login cannot see it"))) { try await host.repoBranches("AshuLab/nope") }
 }
 
@@ -578,7 +578,7 @@ private func eventsReply(_ id: Int, rev: String, lists: String) -> String {
     ])
     // a repository the person's listing has starts cloning in the projects folder, or in the parent chosen for it
     let started = try await host.cloneProject("vemec/encaja", into: nil)
-    #expect(started.state == .cloning && started.folder.hasSuffix("/chat/projects/vemec/encaja"))
+    #expect(started.state == .cloning && started.folder.hasSuffix("/projects/vemec/encaja"))
     // asking again, even for another folder, is the clone that runs
     #expect(try await host.cloneProject("Vemec/Encaja", into: "/tmp/elsewhere") == started)
     #expect(try await host.projectClones().count == 3)
@@ -631,7 +631,7 @@ private func eventsReply(_ id: Int, rev: String, lists: String) -> String {
     defer { server.stop() }
     let host = SocketChatHost(socketPath: { server.chatSocketPath })
     let made = try await host.newProject("my-app", into: nil)
-    #expect(made == server.home + "/chat/projects/local/my-app")
+    #expect(made == server.home + "/projects/local/my-app")
     var isFolder: ObjCBool = false
     #expect(FileManager.default.fileExists(atPath: made, isDirectory: &isFolder) && isFolder.boolValue)
     let entry = try ProjectsFile(folder: server.home).read().first { $0.path == made }
@@ -660,7 +660,7 @@ private func eventsReply(_ id: Int, rev: String, lists: String) -> String {
     defer { server.stop() }
     let host = SocketChatHost(socketPath: { server.path })
     let folder = try await host.newProject("my-app", into: "/w \"x\"")
-    #expect(folder == "/Users/dev/.carrier/chat/projects/local/my-app")
+    #expect(folder == "/Users/dev/.carrier/projects/local/my-app")
     let sent = try #require(try JSONSerialization.jsonObject(with: Data(wire.all[0].utf8)) as? [String: Any])
     #expect(sent["cmd"] as? String == "newProject" && sent["name"] as? String == "my-app" && sent["parent"] as? String == "/w \"x\"" && sent.keys.sorted() == ["cmd", "id", "name", "parent"])
 
@@ -724,8 +724,9 @@ private func eventsReply(_ id: Int, rev: String, lists: String) -> String {
     let host = SocketChatHost(socketPath: { server.path })
     let listed = try await host.projectWorktrees("/w \"x\"")
     #expect(listed.main == .init(path: "/Users/dev/projects/carrier", branch: "main", state: .notPushed))
-    #expect(listed.worktrees.map(\.activity) == [.sessionOpen, nil, .uncommitted, nil, nil, nil])
-    #expect(listed.worktrees.map(\.integration) == [.prOpen, .merged, .prClosed, .notPushed, .pushed, .inMain])
+    #expect(listed.worktrees.map(\.kind) == Array(repeating: .session, count: 6) + [.epic, .reviewer, .own])
+    #expect(listed.worktrees.map(\.activity) == [.sessionOpen, nil, .uncommitted, nil, nil, nil, nil, nil, .uncommitted])
+    #expect(listed.worktrees.map(\.integration) == [.prOpen, .merged, .prClosed, .notPushed, .pushed, .inMain, .inMain, .pushed, .notPushed])
     #expect(listed.worktrees[0].pullRequest == .init(number: 1496, url: "https://github.com/AshuLab/carrier/pull/1496") && listed.worktrees[3].pullRequest == nil)
     #expect(listed.worktrees[3].session == .init(id: "s-ahead") && listed.worktrees[5].session == nil)
     let sent = try #require(try JSONSerialization.jsonObject(with: Data(wire.all[0].utf8)) as? [String: Any])

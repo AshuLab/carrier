@@ -130,6 +130,11 @@
       "command": "example"
     }
   },
+  "doctor.fix.addProject": {
+    "params": {
+      "repo": "example"
+    }
+  },
   "doctor.fix.agentNotFound": {
     "params": {}
   },
@@ -253,8 +258,18 @@
       "have": "example"
     }
   },
+  "doctor.notAProject": {
+    "params": {
+      "repo": "example"
+    }
+  },
   "doctor.notOnPath": {
     "params": {}
+  },
+  "doctor.projectsUnreadable": {
+    "params": {
+      "error": "example"
+    }
   },
   "doctor.readFailed": {
     "params": {
@@ -305,6 +320,12 @@
   "epic.stop.authProfileRemoved": {
     "params": {
       "profile": "example"
+    }
+  },
+  "epic.stop.branchInProjectFolder": {
+    "params": {
+      "branch": "example",
+      "folder": "example"
     }
   },
   "epic.stop.engineError": {
@@ -538,6 +559,11 @@
     "params": {
       "repo": "example",
       "step": "clone"
+    }
+  },
+  "project.gitLocked": {
+    "params": {
+      "repo": "example"
     }
   },
   "project.initFailed": {
@@ -1071,6 +1097,9 @@
   "workspace.fetchFailed": {
     "params": {}
   },
+  "workspace.fetchLocked": {
+    "params": {}
+  },
   "workspace.fetchStopped": {
     "params": {}
   },
@@ -1190,6 +1219,9 @@
     "params": {}
   },
   "worktree.removeFailed": {
+    "params": {}
+  },
+  "worktree.removeLocked": {
     "params": {}
   },
   "worktree.restoreFailed": {

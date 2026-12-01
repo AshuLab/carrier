@@ -21,6 +21,9 @@ export const providersPathOf = (folder = carrierHome()) => join(folder, 'provide
 /** The person's projects, `<folder>/projects.json`, read by the app and the chat host and written by both (ADR 0041). */
 export const projectsPathOf = (folder = carrierHome()) => join(folder, 'projects.json');
 
+/** The default projects folder, `<folder>/projects`: where a clone or a new project goes unless `projectsFolder` of `chat.json` says otherwise. Owned by neither process (ADR 0062). */
+export const projectsFolderOf = (folder = carrierHome()) => join(folder, 'projects');
+
 /** Where the engine keeps what it owns. Only the engine writes in `dir`. */
 export type EnginePlaces = {
   /** `<folder>/engine`. */
@@ -33,11 +36,9 @@ export type EnginePlaces = {
   db: string;
   /** `orchestrator.log`, `executions/<executionId>/` and the start logs. */
   logs: string;
-  /** The engine's clones: `<owner>/<repo>`. */
-  repos: string;
   /** The review checkouts. */
   reviews: string;
-  /** Carrier's own place for an epic's worktree; the engine does not create it. */
+  /** An epic's worktree, which the engine cuts from the project's clone: `epic-<n>/<repo>` (ADR 0062). */
   worktrees: string;
 };
 
@@ -47,7 +48,7 @@ export const controlSocketIn = (state: string) => join(state, 'control.sock');
 export function enginePlacesOf(folder: string): EnginePlaces {
   const dir = join(folder, 'engine');
   const state = join(dir, 'state');
-  return { dir, state, socket: controlSocketIn(state), db: join(state, 'carrier.db'), logs: join(dir, 'logs'), repos: join(dir, 'repos'), reviews: join(dir, 'reviews'), worktrees: join(dir, 'worktrees') };
+  return { dir, state, socket: controlSocketIn(state), db: join(state, 'carrier.db'), logs: join(dir, 'logs'), reviews: join(dir, 'reviews'), worktrees: join(dir, 'worktrees') };
 }
 
 /** The chat socket in a chat state folder; the host opens it from the folder it is given. */
@@ -64,8 +65,6 @@ export type ChatPlaces = {
   logs: string;
   /** Session worktrees: `<owner>/<repo>/<name>`. */
   worktrees: string;
-  /** The default projects folder (`projectsFolder` in `chat.json` changes it). */
-  projects: string;
   /** The app's copies of dropped files not sent yet: `<id>/<name>`, swept after a day. */
   pending: string;
   /** What belongs to one session and goes with it: `<session>/attachments/<id>/<name>`. */
@@ -75,5 +74,5 @@ export type ChatPlaces = {
 export function chatPlacesOf(folder = carrierHome()): ChatPlaces {
   const dir = join(folder, 'chat');
   const state = join(dir, 'state');
-  return { dir, state, socket: chatSocketIn(state), logs: join(dir, 'logs'), worktrees: join(dir, 'worktrees'), projects: join(dir, 'projects'), pending: join(dir, 'pending'), sessions: join(dir, 'sessions') };
+  return { dir, state, socket: chatSocketIn(state), logs: join(dir, 'logs'), worktrees: join(dir, 'worktrees'), pending: join(dir, 'pending'), sessions: join(dir, 'sessions') };
 }

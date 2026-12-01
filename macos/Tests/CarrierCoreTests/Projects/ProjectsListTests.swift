@@ -64,6 +64,24 @@ private func temporaryFolder() throws -> String {
     #expect(try Data(contentsOf: ProjectsFile(folder: folder).url) == written)
 }
 
+@MainActor @Test func aProjectAddedWhileThePickerOfRepositoriesIsOpenIsOfferedWithoutReopeningThePage() async throws {
+    let carrier = try temporaryFolder()
+    let work = try temporaryFolder()
+    defer {
+        try? FileManager.default.removeItem(atPath: carrier)
+        try? FileManager.default.removeItem(atPath: work)
+    }
+    for name in ["web", "notes"] { try FileManager.default.createDirectory(atPath: work + "/" + name, withIntermediateDirectories: true) }
+    let model = ProjectsModel(host: CloneHost(writing: carrier), file: ProjectsFile(folder: carrier), bundle: english.bundle, locale: english.locale) { $0.hasSuffix("/web") ? "acme/web" : nil }
+    model.reload()
+    #expect(watchChoices(projects: model.rows, watched: [], bundle: english.bundle, locale: english.locale).isEmpty)
+    // the sheet's Use of a folder: the project with a GitHub origin is offered, the one with none is not
+    #expect(await model.add(folder: work + "/notes") == .added(work + "/notes"))
+    #expect(await model.add(folder: work + "/web") == .added(work + "/web"))
+    #expect(watchChoices(projects: model.rows, watched: [], bundle: english.bundle, locale: english.locale).map(\.project.name) == ["web"])
+    #expect(watchChoices(projects: model.rows, watched: ["acme/web"], bundle: english.bundle, locale: english.locale).isEmpty)
+}
+
 @MainActor @Test func addRefusesAFolderWhoseWorktreeDirectoryIsAnotherProjectsAndNamesIt() async throws {
     let carrier = try temporaryFolder()
     let work = try temporaryFolder()
@@ -71,18 +89,73 @@ private func temporaryFolder() throws -> String {
         try? FileManager.default.removeItem(atPath: carrier)
         try? FileManager.default.removeItem(atPath: work)
     }
-    for name in ["first", "second", "third"] { try FileManager.default.createDirectory(atPath: work + "/" + name, withIntermediateDirectories: true) }
-    let repos = [work + "/first": "acme/app", work + "/second": "acme/app", work + "/third": "other/app"]
+    // two folders with no GitHub origin and the same name share `local/app`; a repository is never a clash, it is the same project
+    for name in ["x/app", "y/app", "third"] { try FileManager.default.createDirectory(atPath: work + "/" + name, withIntermediateDirectories: true) }
+    let repos = [work + "/third": "other/app"]
     let model = ProjectsModel(host: CloneHost(writing: carrier), file: ProjectsFile(folder: carrier), bundle: english.bundle, locale: english.locale) { repos[$0] }
     model.reload()
-    #expect(await model.add(folder: work + "/first") == .added(work + "/first"))
-    #expect(await model.add(folder: work + "/second") == nil)
-    #expect(model.failure == "The worktrees of first already use the folder acme/app; two projects cannot share it")
-    #expect(model.rows.map(\.name) == ["first"])
+    #expect(await model.add(folder: work + "/x/app") == .added(work + "/x/app"))
+    #expect(await model.add(folder: work + "/y/app") == nil)
+    #expect(model.failure == "The worktrees of app already use the folder local/app; two projects cannot share it")
+    #expect(model.rows.map(\.path) == [work + "/x/app"])
     #expect(await model.add(folder: work + "/third") == .added(work + "/third"))
     // Locate…: the project being moved does not clash with itself
-    #expect(model.addRefusal(folder: work + "/second", replacing: work + "/first") == nil)
-    #expect(model.addRefusal(folder: work + "/second", replacing: nil) != nil)
+    #expect(model.addRefusal(folder: work + "/y/app", replacing: work + "/x/app") == nil)
+    #expect(model.addRefusal(folder: work + "/y/app", replacing: nil) != nil)
+}
+
+@MainActor @Test func addChoosesTheProjectOfTheRepositoryForAFolderThatIsAnotherCloneOfItAndWritesNothing() async throws {
+    let carrier = try temporaryFolder()
+    let work = try temporaryFolder()
+    defer {
+        try? FileManager.default.removeItem(atPath: carrier)
+        try? FileManager.default.removeItem(atPath: work)
+    }
+    for name in ["first", "second", "fork"] { try FileManager.default.createDirectory(atPath: work + "/" + name, withIntermediateDirectories: true) }
+    let repos = [work + "/first": "acme/app", work + "/second": "Acme/App", work + "/fork": "diego/app"]
+    let file = ProjectsFile(folder: carrier)
+    let model = ProjectsModel(host: CloneHost(writing: carrier), file: file, bundle: english.bundle, locale: english.locale) { repos[$0] }
+    model.reload()
+    #expect(await model.add(folder: work + "/first") == .added(work + "/first"))
+    let written = try Data(contentsOf: file.url)
+    // another clone of it, whatever the case of its address, is that project and nothing is written or refused
+    #expect(await model.add(folder: work + "/second") == .existing(work + "/first"))
+    #expect(model.failure == nil && model.rows.map(\.path) == [work + "/first"])
+    #expect(try Data(contentsOf: file.url) == written)
+    // a fork whose origin is the person's own copy is another repository
+    #expect(await model.add(folder: work + "/fork") == .added(work + "/fork"))
+}
+
+@MainActor @Test func aFolderThatWasNotARepositoryAndBecomesOneShowsTheRepositoryPageAndIsMatchedByItsOrigin() async throws {
+    let carrier = try temporaryFolder()
+    let work = try temporaryFolder()
+    defer {
+        try? FileManager.default.removeItem(atPath: carrier)
+        try? FileManager.default.removeItem(atPath: work)
+    }
+    for name in ["notes", "clone"] { try FileManager.default.createDirectory(atPath: work + "/" + name, withIntermediateDirectories: true) }
+    try FileManager.default.createDirectory(atPath: work + "/clone/.git", withIntermediateDirectories: true)
+    try Data("[remote \"origin\"]\n\turl = git@github.com:acme/notes.git\n".utf8).write(to: URL(fileURLWithPath: work + "/clone/.git/config"))
+    // the default remote reads the folder's own `.git/config`, as it does in the app
+    let model = ProjectsModel(host: CloneHost(writing: carrier), file: ProjectsFile(folder: carrier), bundle: english.bundle, locale: english.locale)
+    model.reload()
+    #expect(await model.add(folder: work + "/notes") == .added(work + "/notes"))
+    var row = try #require(model.rows.first)
+    #expect(row.isGit == false && row.repo == nil)
+    let plain = ProjectPage(for: row, bundle: english.bundle, locale: english.locale)
+    #expect(plain.worktrees == false && plain.carrier == false && plain.notice != nil)
+    // another clone of a repository the folder is not yet one of is a project of its own...
+    #expect(model.projectOfClone(at: work + "/clone") == nil)
+    // ...and once the folder becomes a repository with that origin, the next time the list is read its page is the repository's, and it is matched like any other
+    try FileManager.default.createDirectory(atPath: work + "/notes/.git", withIntermediateDirectories: true)
+    try Data("[remote \"origin\"]\n\turl = https://github.com/Acme/Notes\n".utf8).write(to: URL(fileURLWithPath: work + "/notes/.git/config"))
+    model.reload()
+    row = try #require(model.rows.first)
+    #expect(row.isGit && row.repo == "Acme/Notes")
+    let page = ProjectPage(for: row, bundle: english.bundle, locale: english.locale)
+    #expect(page.worktrees && page.baseBranch && page.carrier && page.remote && page.notice == nil)
+    #expect(model.projectOfClone(at: work + "/clone")?.path == work + "/notes")
+    #expect(await model.add(folder: work + "/clone") == .existing(work + "/notes"))
 }
 
 @MainActor @Test func locateRefusesAFolderWhoseWorktreeDirectoryIsAnotherProjectsAndNamesIt() async throws {
@@ -438,12 +511,12 @@ private func temporaryFolder() throws -> String {
         readChatConfig: { try? Data(contentsOf: chatFile) },
         home: "/Users/ana"
     )
-    #expect(model.projectsPath == carrier + "/chat/projects")
+    #expect(model.projectsPath == carrier + "/projects")
 
     // Refuses Carrier's own folder and leaves the current path unchanged.
     await model.changeProjectsFolder(to: carrier + "/engine")
     #expect(model.projectsFolderProblem?.contains("Carrier's own engine folder") == true)
-    #expect(model.projectsPath == carrier + "/chat/projects")
+    #expect(model.projectsPath == carrier + "/projects")
 
     // Valid folder writes projectsFolder while preserving other keys.
     await model.changeProjectsFolder(to: target)

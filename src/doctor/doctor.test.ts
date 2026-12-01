@@ -51,6 +51,7 @@ const deps = (overrides: Partial<DoctorDeps> = {}): DoctorDeps => ({
   commandRuns: async () => true,
   startAgy: () => fakeAgy({ stdout: '{"status":"SUCCESS"}', end: true }),
   skills: new FakeSkills(),
+  projects: () => ({ ok: true, has: () => true, clone: (repo) => `/projects/${repo}` }),
   ...overrides,
 });
 
@@ -60,6 +61,7 @@ test('everything in place: all checks pass and no token reaches the report', asy
   const checks = await doctor(config(), deps());
   expect(failed(checks)).toEqual([]);
   expect(checks.map((c) => c.name)).toEqual([
+    'AshuLab/carrier is a project',
     'git installed',
     'gh installed',
     'claude installed',
@@ -77,6 +79,28 @@ test('everything in place: all checks pass and no token reaches the report', asy
     'AshuLab/carrier reviewer can use the skill code-post',
   ]);
   expect(JSON.stringify(checks)).not.toContain('secret-token');
+});
+
+test('a repo with no project fails with the reason that says to add it as a project, and a repo with one passes', async () => {
+  const checks = await doctor(config({ repos: [{ name: 'AshuLab/one' }, { name: 'AshuLab/two' }] }), deps({ projects: () => ({ ok: true, has: (repo) => repo === 'AshuLab/one', clone: (repo) => (repo === 'AshuLab/one' ? '/projects/AshuLab/one' : undefined) }) }));
+  expect(checks.filter((c) => c.name.endsWith(' is a project'))).toEqual([
+    { name: 'AshuLab/one is a project', status: 'ok' },
+    {
+      name: 'AshuLab/two is a project',
+      status: 'fail',
+      detail: 'AshuLab/two is not a project: add it as a project, then turn on its Carrier switch',
+      detailCode: 'doctor.notAProject',
+      detailParams: { repo: 'AshuLab/two' },
+      fix: 'add AshuLab/two as a project (Settings > Projects, or open its folder in a session), then turn on its Carrier switch',
+      fixCode: 'doctor.fix.addProject',
+      fixParams: { repo: 'AshuLab/two' },
+    },
+  ]);
+});
+
+test('a projects.json that cannot be read fails once, with its reason', async () => {
+  const checks = await doctor(config(), deps({ projects: () => ({ ok: false, error: '(file): is not valid JSON' }) }));
+  expect(failed(checks)).toMatchObject([{ name: 'projects.json is readable', detail: '(file): is not valid JSON', detailCode: 'doctor.projectsUnreadable' }]);
 });
 
 test('a Carrier folder whose socket path does not fit is a warning with a shorter folder as the remedy', async () => {
@@ -524,11 +548,18 @@ test('each skill a role invokes is asked of its harness, for its account and the
   const checks = await runDoctor(cfg, folder, deps({ skills }));
   expect(skillChecks(checks).map((check) => [check.status, check.repo, check.profiles])).toEqual(Array(4).fill(['ok', 'AshuLab/carrier', expect.any(Array)]));
   expect(skills.asked).toEqual([
-    { harness: 'claude', configDir: '/tmp/acct', folder: `${folder}/engine/repos/AshuLab/carrier`, name: 'ship' },
-    { harness: 'claude', configDir: '/tmp/acct', folder: `${folder}/engine/repos/AshuLab/carrier`, name: 'code-resolve' },
-    { harness: 'codex', configDir: undefined, folder: `${folder}/engine/repos/AshuLab/carrier`, name: 'code-review' },
-    { harness: 'codex', configDir: undefined, folder: `${folder}/engine/repos/AshuLab/carrier`, name: 'code-post' },
+    { harness: 'claude', configDir: '/tmp/acct', folder: '/projects/AshuLab/carrier', name: 'ship' },
+    { harness: 'claude', configDir: '/tmp/acct', folder: '/projects/AshuLab/carrier', name: 'code-resolve' },
+    { harness: 'codex', configDir: undefined, folder: '/projects/AshuLab/carrier', name: 'code-review' },
+    { harness: 'codex', configDir: undefined, folder: '/projects/AshuLab/carrier', name: 'code-post' },
   ]);
+});
+
+test('skills are looked for from the project\'s folder, and a repo with no project has no clone to look from, so none is asked', async () => {
+  const skills = new FakeSkills();
+  const cfg = config({ repos: [{ name: 'AshuLab/one' }, { name: 'AshuLab/two' }] });
+  await runDoctor(cfg, folder, deps({ skills, projects: () => ({ ok: true, has: (repo) => repo === 'AshuLab/one', clone: (repo) => (repo === 'AshuLab/one' ? '/elsewhere/one' : undefined) }) }));
+  expect(new Set(skills.asked.map((asked) => asked.folder))).toEqual(new Set(['/elsewhere/one']));
 });
 
 test('a skill the person named that is absent is a failure with a remedy', async () => {

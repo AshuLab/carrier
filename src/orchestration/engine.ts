@@ -13,7 +13,7 @@ import type { AgentExit, AgentFailure, AgentRun, AgentRunner, AgentTask } from '
 import { failureDetail } from '../execution/failure.ts';
 import { parseCallerResult, type CallerResult } from '../execution/caller-result.ts';
 import { importResult } from '../execution/import-result.ts';
-import type { Workspaces } from '../execution/workspaces.ts';
+import { BranchInProjectFolder, type Workspaces } from '../execution/workspaces.ts';
 import { epicReviewThreads } from '../storage/epic-review-threads.ts';
 import { epicSlices } from '../storage/epic-slices.ts';
 import { callerResults, supersededOutcome } from '../storage/caller-results.ts';
@@ -1208,7 +1208,10 @@ export function createEngine({ db, github, clock, repos, settings, runner, works
           listError = e;
           log.error('could not list the worktrees', e, context);
         }
-        if (listError !== undefined) {
+        if (listError instanceof BranchInProjectFolder) {
+          const { folder } = listError;
+          problem = { kind: 'workspace', reason: { code: 'epic.stop.branchInProjectFolder', text: listError.message, params: { branch, folder } } };
+        } else if (listError !== undefined) {
           // An error of git is not a missing worktree: the execution stays `finished` without a result and the next poll settles it again, up to three times.
           const failures = (worktreeListFailures.get(execution.executionId) ?? 0) + 1;
           if (failures <= maxWorktreeListRetries) {

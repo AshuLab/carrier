@@ -2,7 +2,7 @@ import Foundation
 import Testing
 @testable import CarrierCore
 
-// The draft of a new session, driven by a fake chat host: the recent folders, the agent chip's availability, open then send,
+// The draft of a new session, driven by a fake chat host: the agent chip's availability, open then send,
 // a refused open, a failed send and the sentence's text.
 
 private let opened = "5d1f7c3a-0b6e-4a52-9a1d-3c7e8b2f4a01"
@@ -159,29 +159,6 @@ private func cleanRepo(_ folder: String) -> WorkspaceInfo {
     let model = NewSessionModel(host: host, offers: offers, ensureHost: { hostStarts }, log: log, sleep: { _ in }, bundle: english.bundle, locale: english.locale)
     await model.load()
     return model
-}
-
-@Test func recentFoldersAreTheDistinctBasesMostRecentFirstAtMostEight() {
-    let sessions = [
-        session("a", folder: "/w/api", at: 10),
-        session("b", folder: "/w/web", at: 30),
-        session("c", folder: "/w/carrier-wt/x", base: "/w/carrier", at: 20),
-        session("d", folder: "/w/api", at: 40, archived: true),
-        session("e", folder: "/w/carrier", at: 5),
-    ]
-    #expect(recentFolders(sessions) == [
-        RecentFolder(name: "api", path: "/w/api"), RecentFolder(name: "web", path: "/w/web"), RecentFolder(name: "carrier", path: "/w/carrier"),
-    ])
-    let many = (0..<12).map { session("s\($0)", folder: "/w/p\($0)", at: $0) }
-    #expect(recentFolders(many).count == 8 && recentFolders(many).first?.path == "/w/p11" && recentFolders(many).last?.path == "/w/p4")
-}
-
-@MainActor @Test func theDraftOffersTheRecentFoldersOfActiveAndArchivedSessions() async {
-    let host = FakeChat()
-    host.active = [session("a", folder: "/w/api", at: 10)]
-    host.archived = [session("b", folder: "/w/web", at: 20, archived: true)]
-    let model = await draft(host)
-    #expect(model.recent.map(\.path) == ["/w/web", "/w/api"])
 }
 
 @MainActor @Test func anAgentWithNoBinaryIsListedDisabledAndNotInstalledAndTheFirstFoundOneIsChosen() async {
@@ -754,12 +731,11 @@ private final class FakeConfig {
     var github = ProjectSheetGithub(defaultParent: model.projectsPath)
     github.repos = repos.map { AvailableRepo(name: $0, isPrivate: false) }
     github.watched = model.watched
-    return projectSheetState(mode: .newSession, query: query, recent: model.recent, projects: projects, github: github, home: "/Users/nobody")
+    return projectSheetState(mode: .newSession, query: query, projects: projects, github: github, home: "/Users/nobody")
 }
 
-@MainActor @Test func theSheetListsTheProjectsThatAreNotHiddenFirstThenSuggestedFoldersThenTheRepositories() async {
+@MainActor @Test func theSheetListsTheProjectsThatAreNotHiddenFirstThenTheRepositoriesThatAreNotProjects() async {
     let host = FakeChat()
-    host.active = [session("a", folder: "/w/api", at: 3), session("b", folder: "/w/web", at: 2), session("c", folder: "/w/old", at: 1)]
     let model = await chosenDraft(host)
     model.openPicker()
     let projects = [
@@ -767,13 +743,13 @@ private final class FakeConfig {
         ProjectRow(path: "/w/old", name: "Old", repo: nil, hidden: true),
     ]
     let state = sheet(model, projects: projects, repos: ["acme/web", "vemec/encaja"])
-    #expect(state.sections.map(\.title) == ["Projects", "Suggested folders", "Your repositories"])
-    // the project shows with its tile, name and folder; the hidden one and its folder are not offered; a project's folder is not suggested again
-    #expect(state.sections[0].items.map(\.title) == ["API"] && state.sections[0].items.map(\.detail) == ["/w/api"])
+    #expect(state.sections.map(\.title) == ["Projects", "Your repositories"])
+    // the project shows with its tile, its repository and folder; the hidden one is not offered, and no folder used lately is suggested
+    #expect(state.sections[0].items.map(\.title) == ["API"] && state.sections[0].items.map(\.detail) == ["acme/api · /w/api"])
     #expect(state.sections[0].items[0].tile == projects[0].tile)
-    #expect(state.sections[1].items.map(\.title) == ["web"])
-    #expect(state.sections[2].items.map(\.title) == ["acme/web", "vemec/encaja"])
-    #expect(state.items.map(\.actionTitle) == ["Use", "Use", "Use", "Use"])
+    // the repository that is a project is among the projects only
+    #expect(state.sections[1].items.map(\.title) == ["acme/web", "vemec/encaja"])
+    #expect(state.items.map(\.actionTitle) == ["Use", "Use", "Use"])
 }
 
 @MainActor @Test func choosingFromTheSheetOnlyFillsThePlanAndNothingIsClonedMadeOrWrittenBeforeTheFirstMessage() async throws {
@@ -786,7 +762,7 @@ private final class FakeConfig {
     model.openPicker()
     let project = ProjectRow(path: "/w/api", name: "API", repo: "acme/api")
 
-    // a project and a suggested folder fill the plan with a folder
+    // a project and a typed folder fill the plan with a folder
     await model.choose(try #require(sheet(model, projects: [project]).sections.first?.items.first))
     #expect(model.folder == "/w/api" && model.repo == nil && model.newProject == nil)
     await model.choose(try #require(sheet(model, "/Users/nobody/elsewhere").firstResult))
@@ -813,29 +789,7 @@ private final class FakeConfig {
     #expect(host.plans == [SessionPlan(agent: "claude", workspace: .newProject("my-idea"), text: "hello")])
 }
 
-@MainActor @Test func aFolderThatIsNotAProjectOffersAddAsProjectWhichWritesAnAddedEntryAndThenGoes() async throws {
-    let carrier = NSTemporaryDirectory() + "carrier-" + UUID().uuidString
-    let folder = NSTemporaryDirectory() + "plain-" + UUID().uuidString
-    try FileManager.default.createDirectory(atPath: folder, withIntermediateDirectories: true)
-    defer {
-        try? FileManager.default.removeItem(atPath: carrier)
-        try? FileManager.default.removeItem(atPath: folder)
-    }
-    let file = ProjectsFile(folder: carrier)
-    let model = NewSessionModel(host: FakeChat(), ensureHost: { true }, log: { _ in }, sleep: { _ in }, projects: ProjectsModel(host: CloneHost(writing: carrier), file: file, bundle: english.bundle, locale: english.locale) { _ in nil }, bundle: english.bundle, locale: english.locale)
-    #expect(model.offersAddAsProject == false) // nothing chosen
-    await model.choose(folder: folder)
-    #expect(model.offersAddAsProject)
-    await model.addAsProject()
-    #expect(model.offersAddAsProject == false && model.addProjectProblem == nil)
-    let entries = try file.read()
-    #expect(entries.map(\.path) == [folder] && entries[0].origin == "added")
-    // a project chosen again, or one that was added elsewhere, offers nothing
-    await model.choose(folder: folder)
-    #expect(model.offersAddAsProject == false)
-}
-
-@MainActor @Test func aRepositoryOrANewProjectOffersNoAddAsProjectAndAFileThatCannotBeWrittenSaysWhy() async throws {
+@MainActor @Test func aFolderThatIsNotAProjectOnlyFillsThePlanAndWritesNothingUntilTheFirstMessage() async throws {
     let carrier = NSTemporaryDirectory() + "carrier-" + UUID().uuidString
     let folder = NSTemporaryDirectory() + "plain-" + UUID().uuidString
     try FileManager.default.createDirectory(atPath: carrier, withIntermediateDirectories: true)
@@ -845,17 +799,52 @@ private final class FakeConfig {
         try? FileManager.default.removeItem(atPath: folder)
     }
     let file = ProjectsFile(folder: carrier)
-    let model = NewSessionModel(host: FakeChat(), ensureHost: { true }, log: { _ in }, sleep: { _ in }, projectsFolder: { "/nowhere" }, projects: ProjectsModel(host: CloneHost(writing: carrier), file: file, bundle: english.bundle, locale: english.locale) { _ in nil }, bundle: english.bundle, locale: english.locale)
-    model.choose(newProject: "my-idea")
-    #expect(model.offersAddAsProject == false) // the host registers a new project itself
-    await model.choose(repo: "acme/web")
-    #expect(model.offersAddAsProject == false)
-    try Data("{ nope".utf8).write(to: file.url)
+    let host = FakeChat()
+    let model = NewSessionModel(host: host, ensureHost: { true }, log: { _ in }, sleep: { _ in }, projects: ProjectsModel(host: CloneHost(writing: carrier), file: file, bundle: english.bundle, locale: english.locale) { _ in nil }, bundle: english.bundle, locale: english.locale)
     await model.choose(folder: folder)
-    #expect(model.offersAddAsProject)
-    await model.addAsProject()
-    #expect(model.addProjectProblem != nil && model.offersAddAsProject)
-    #expect(try String(contentsOf: file.url, encoding: .utf8) == "{ nope")
+    // the folder is the plan's: no entry yet (the host writes it when the first message is prepared), and nothing to press to add it
+    #expect(model.folder == folder && model.workspaceProblem == nil)
+    #expect(try file.read().isEmpty)
+}
+
+@MainActor @Test func aFolderThatIsACloneOfAProjectsRepositoryChoosesThatProjectAndWritesNothing() async throws {
+    let carrier = NSTemporaryDirectory() + "carrier-" + UUID().uuidString
+    let work = NSTemporaryDirectory() + "work-" + UUID().uuidString
+    try FileManager.default.createDirectory(atPath: carrier, withIntermediateDirectories: true)
+    for name in ["mine", "copy"] { try FileManager.default.createDirectory(atPath: work + "/" + name, withIntermediateDirectories: true) }
+    defer {
+        try? FileManager.default.removeItem(atPath: carrier)
+        try? FileManager.default.removeItem(atPath: work)
+    }
+    let file = ProjectsFile(folder: carrier)
+    try Data(#"{"projects":[{"path":"\#(work)/mine","origin":"added"}]}"#.utf8).write(to: file.url)
+    let remote: (String) -> String? = { $0.hasSuffix("/mine") || $0.hasSuffix("/copy") ? "acme/web" : nil }
+    let before = try Data(contentsOf: file.url)
+    let model = NewSessionModel(host: FakeChat(), ensureHost: { true }, log: { _ in }, sleep: { _ in }, projects: ProjectsModel(host: CloneHost(writing: carrier), file: file, bundle: english.bundle, locale: english.locale, remote: remote), bundle: english.bundle, locale: english.locale)
+    await model.choose(folder: work + "/copy")
+    #expect(model.folder == work + "/mine" && model.workspaceProblem == nil)
+    #expect(try Data(contentsOf: file.url) == before)
+}
+
+@MainActor @Test func aFolderWhoseWorktreeFolderIsAnotherProjectsIsRefusedWithTheReasonAndNothingIsChosen() async throws {
+    let carrier = NSTemporaryDirectory() + "carrier-" + UUID().uuidString
+    let work = NSTemporaryDirectory() + "work-" + UUID().uuidString
+    try FileManager.default.createDirectory(atPath: carrier, withIntermediateDirectories: true)
+    for name in ["a/app", "b/app", "c/other"] { try FileManager.default.createDirectory(atPath: work + "/" + name, withIntermediateDirectories: true) }
+    defer {
+        try? FileManager.default.removeItem(atPath: carrier)
+        try? FileManager.default.removeItem(atPath: work)
+    }
+    let file = ProjectsFile(folder: carrier)
+    try Data(#"{"projects":[{"path":"\#(work)/a/app","origin":"added"}]}"#.utf8).write(to: file.url)
+    let model = NewSessionModel(host: FakeChat(), ensureHost: { true }, log: { _ in }, sleep: { _ in }, projects: ProjectsModel(host: CloneHost(writing: carrier), file: file, bundle: english.bundle, locale: english.locale) { _ in nil }, bundle: english.bundle, locale: english.locale)
+    await model.choose(folder: work + "/b/app")
+    #expect(model.workspaceProblem == "The worktrees of app already use the folder local/app; two projects cannot share it" && model.workspace == nil)
+    // a folder that is a project already is used as it is, and another with a free name is chosen
+    await model.choose(folder: work + "/a/app")
+    #expect(model.workspaceProblem == nil && model.folder == work + "/a/app")
+    await model.choose(folder: work + "/c/other")
+    #expect(model.workspaceProblem == nil && model.folder == work + "/c/other")
 }
 
 @MainActor @Test func aRepositoryToCloneOffersToWatchItOnByDefaultAndSaysWhyItCannotBe() async throws {
@@ -871,7 +860,7 @@ private final class FakeConfig {
     #expect(try #require(sheet(model, "other/web").firstResult).watch?.problem?.contains("same folder name as acme/web") == true)
     // a folder and a project have no such choice, and Settings' sheet does not offer it
     #expect(try #require(sheet(model, "/Users/nobody/x").firstResult).watch == nil)
-    let settings = projectSheetState(mode: .settings, query: "AshuLab/carrier", recent: [], projects: [], github: ProjectSheetGithub(defaultParent: "/p"))
+    let settings = projectSheetState(mode: .settings, query: "AshuLab/carrier", projects: [], github: ProjectSheetGithub(defaultParent: "/p"))
     #expect(settings.firstResult?.watch == nil && settings.firstResult?.destination?.canChoose == true)
 }
 
@@ -937,6 +926,20 @@ private final class FakeConfig {
     _ = await model.send()
     #expect(host.plans.last == SessionPlan(agent: "claude", workspace: .repo("AshuLab/carrier"), worktree: WorktreeRequest(from: "feat/x", name: name), text: "again"))
     #expect(host.plans.last?.wire.contains("\"name\":\"\(name)\"") == true && host.plans.last?.wire.contains("\"kind\":\"repo\",\"repo\":\"AshuLab\\/carrier\"") == true)
+}
+
+@MainActor @Test func choosingARepositoryThatIsAProjectPastedInAnyFormUsesItsFolderAndClonesNothing() async throws {
+    let project = ProjectRow(path: "/w/api", name: "api", repo: "acme/api")
+    for form in ["git@github.com:acme/api.git", "https://github.com/ACME/api.git/", "acme/api"] {
+        let host = FakeChat()
+        let model = await draft(host)
+        let sheet = projectSheetState(mode: .newSession, query: form, projects: [project], github: ProjectSheetGithub(defaultParent: "/nowhere"), home: "/Users/ana", bundle: english.bundle, locale: english.locale)
+        let result = try #require(sheet.firstResult)
+        #expect(result.kind == .existingProject(project), Comment(rawValue: form))
+        await model.choose(result)
+        #expect(model.folder == "/w/api" && model.repo == nil && model.toClone == false, Comment(rawValue: form))
+        #expect(host.branchCalls.isEmpty, Comment(rawValue: form))
+    }
 }
 
 @MainActor @Test func aRepositoryAlreadyInTheProjectsFolderIsReadLocallyAndFetchedWhenTheMessageIsSent() async throws {

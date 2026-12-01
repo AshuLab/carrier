@@ -3,7 +3,7 @@ import { mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node
 import { dirname, isAbsolute } from 'node:path';
 import { LogLevel } from '@ashulab/universal-logger';
 import { z } from 'zod';
-import { carrierHome, chatConfigPathOf, chatPlacesOf, expandHome } from '../config/places.ts';
+import { carrierHome, chatConfigPathOf, expandHome, projectsFolderOf } from '../config/places.ts';
 import { ChatRefused } from './runner.ts';
 
 const movedToAccount = (key: string) => z.never({ error: `${key} is declared by the account in providers.json now; name it with "account"` }).optional();
@@ -56,7 +56,7 @@ export type ChatConfigResult = { ok: true; settings: ChatSettings } | { ok: fals
 export function loadChatConfig(user: unknown, folder = carrierHome()): ChatConfigResult {
   const parsed = chatConfigSchema.safeParse(user);
   if (parsed.success === false) return { ok: false, errors: parsed.error.issues.map((issue) => ({ path: issue.path.join('.') || '(root)', message: issue.message })) };
-  const { agents, projectsFolder = chatPlacesOf(folder).projects, githubCallTimeoutSeconds = 30, logLevel = LogLevel.INFO, archiveAfterDays, deleteAfterDays, worktreeStart, idleCloseMinutes, worktreeCleanup } = parsed.data;
+  const { agents, projectsFolder = projectsFolderOf(folder), githubCallTimeoutSeconds = 30, logLevel = LogLevel.INFO, archiveAfterDays, deleteAfterDays, worktreeStart, idleCloseMinutes, worktreeCleanup } = parsed.data;
   return { ok: true, settings: { agents: agents && Object.entries(agents).map(([name, agent]) => ({ name, ...agent })), projectsFolder, githubCallTimeoutSeconds, logLevel, archiveAfterDays, deleteAfterDays, worktreeStart, idleCloseMinutes, worktreeCleanup } };
 }
 

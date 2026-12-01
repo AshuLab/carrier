@@ -10,6 +10,8 @@ extension AddProjectSheet {
 
     /// The person's repositories, page by page, and what the host can do; the host's own words when it cannot list them.
     func loadRepositories(_ host: SocketChatHost) async {
+        loadingRepos = true
+        defer { loadingRepos = false }
         let found = (try? await host.capabilities()) ?? []
         capabilities = found
         // a host that did not answer is not one that is older: the clone itself says so
@@ -46,8 +48,9 @@ extension AddProjectSheet {
             try? await Task.sleep(for: .milliseconds(400))
             guard Task.isCancelled == false else { return }
             do {
-                _ = try await SocketChatHost().repoBranches(repo)
+                let seen = try await SocketChatHost().repoBranches(repo)
                 github.visibility[key] = .visible
+                if let isPrivate = seen.isPrivate { github.found[key] = AvailableRepo(name: repo, isPrivate: isPrivate, about: seen.about) }
             } catch ControlError.remote(let refusal) {
                 github.visibility[key] = isRepoNotVisible(refusal) ? .notVisible : .problem(refusal.shown())
             } catch {
@@ -86,6 +89,6 @@ extension AddProjectSheet {
             return
         }
         problem = nil
-        github.chosenParents[repo.lowercased()] = url.path
+        github.choose(parent: url.path, for: repo)
     }
 }

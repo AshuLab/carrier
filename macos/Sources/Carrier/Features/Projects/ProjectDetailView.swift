@@ -238,15 +238,9 @@ struct ProjectDetailView: View {
 
     /// The system's folder panel for the project's new place; the folder goes through the check for folders that cannot be projects before the path is replaced.
     private func locate() {
-        let panel = NSOpenPanel()
-        panel.canChooseDirectories = true
-        panel.canChooseFiles = false
-        panel.allowsMultipleSelection = false
-        panel.prompt = Copy.projectsLocatePrompt()
-        panel.message = Copy.projectsLocateMessage(name: row.name)
-        guard panel.runModal() == .OK, let url = panel.url else { return }
+        guard let folder = chooseLocatedFolder(of: row.name) else { return }
         let path = row.path
-        Task { if await model.locate(path: path, to: url.path) { moved(url.path) } }
+        Task { if await model.locate(path: path, to: folder) { moved(folder) } }
     }
 
     private func publishPin() {
@@ -306,4 +300,15 @@ struct ProjectDetailView: View {
         var rect = NSRect(origin: .zero, size: target)
         return image.cgImage(forProposedRect: &rect, context: nil, hints: nil)
     }
+}
+
+/// The system's folder panel for the new place of the project `name`, whose folder is gone; nil when the person cancels.
+@MainActor func chooseLocatedFolder(of name: String) -> String? {
+    let panel = NSOpenPanel()
+    panel.canChooseDirectories = true
+    panel.canChooseFiles = false
+    panel.allowsMultipleSelection = false
+    panel.prompt = Copy.projectsLocatePrompt()
+    panel.message = Copy.projectsLocateMessage(name: name)
+    return panel.runModal() == .OK ? panel.url?.path : nil
 }

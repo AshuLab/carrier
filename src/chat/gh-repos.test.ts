@@ -19,8 +19,11 @@ test('the chat lists every repository the login can read: collaborator included 
 
 test('the branches of a repository are the default one and the first hundred, with hasMore when that page was full', async () => {
   const names = Array.from({ length: 100 }, (_, i) => `b${i}`);
-  execFile.mockImplementation((_cmd: string, args: string[], _opts: object, done: (error: null, out: { stdout: string }) => void) => done(null, { stdout: args.some((arg) => arg.includes('/branches')) ? `${names.join('\n')}\n` : 'trunk\n' }));
-  expect(await ghBranches('acme/app', 1000)).toEqual({ default: 'trunk', branches: names, hasMore: true });
+  execFile.mockImplementation((_cmd: string, args: string[], _opts: object, done: (error: null, out: { stdout: string }) => void) => done(null, { stdout: args.some((arg) => arg.includes('/branches')) ? `${names.join('\n')}\n` : '{"default":"trunk","private":true,"description":"The app"}\n' }));
+  expect(await ghBranches('acme/app', 1000)).toEqual({ default: 'trunk', branches: names, hasMore: true, private: true, description: 'The app' });
+  // GitHub's null description is no description
+  execFile.mockImplementation((_cmd: string, args: string[], _opts: object, done: (error: null, out: { stdout: string }) => void) => done(null, { stdout: args.some((arg) => arg.includes('/branches')) ? 'main\n' : '{"default":"main","private":false,"description":null}\n' }));
+  expect(await ghBranches('acme/app', 1000)).toEqual({ default: 'main', branches: ['main'], hasMore: false, private: false });
   const asked = execFile.mock.calls.map((call) => (call[1] as string[]).join(' '));
   expect(asked).toEqual(expect.arrayContaining([expect.stringContaining('api repos/acme/app --jq'), expect.stringContaining('api repos/acme/app/branches?per_page=100 --jq')]));
 });

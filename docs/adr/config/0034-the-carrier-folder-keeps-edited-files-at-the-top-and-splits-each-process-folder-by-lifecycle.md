@@ -1,6 +1,6 @@
 # 0034 - The Carrier folder keeps the edited files at the top and splits each process's folder by lifecycle
 
-- Status: accepted; supersedes the folder layout of [0016](0016-carrier-keeps-everything-in-one-folder-with-a-subfolder-per-process.md)
+- Status: accepted; its layout gains `projects/` at the top and loses the engine's `repos/` by [0062](../projects/0062-the-engine-cuts-each-epics-worktree-from-the-projects-own-clone-and-the-projects-folder-is-at-the-top-of-the-carrier-folder.md); supersedes the folder layout of [0016](0016-carrier-keeps-everything-in-one-folder-with-a-subfolder-per-process.md)
 - Date: 2026-11-17
 
 ## Context

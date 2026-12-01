@@ -69,7 +69,6 @@ struct ProjectsTabView: View {
             AddProjectSheet(
                 mode: .settings,
                 model: model,
-                recent: recentFolders(from: sessions),
                 openProject: open
             )
             .themed()
@@ -83,7 +82,7 @@ struct ProjectsTabView: View {
     }
 
     private func loadWatched() {
-        watchedRepos = (try? Data(contentsOf: URL(fileURLWithPath: configFilePath()))).flatMap { configRepoNames(json: $0) }
+        watchedRepos = watchedRepoNames()
     }
 
     // MARK: the list
@@ -203,6 +202,7 @@ struct ProjectsTabView: View {
                     switch clone.state {
                     case .cloning: StatusChip(text: Copy.projectsCloningChip(), tint: theme.accent)
                     case .failed: StatusChip(text: Copy.projectsFailedChip(), tint: .orange)
+                    case .alreadyProject: EmptyView() // only an answer of `cloneProject`, never listed
                     }
                 }
                 Text(row.line())

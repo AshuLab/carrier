@@ -37,3 +37,9 @@ test.each([
 ])('%s is not a known kind', (_what, user) => {
   expect(problemsOf(user).every((problem) => problem === null)).toBe(true);
 });
+
+test('a repo that is not a project is told by its key path and the kind notAProject', () => {
+  const result = loadWithProviders({ ...valid, repos: [{ name: 'AshuLab/carrier' }, { name: 'acme/web' }] }, (repo) => repo === 'AshuLab/carrier');
+  if (result.ok) throw new Error('expected invalid config');
+  expect(result.errors.map(configProblem)).toEqual([known('repos[1]', 'notAProject')]);
+});

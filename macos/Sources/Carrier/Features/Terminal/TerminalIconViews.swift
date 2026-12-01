@@ -65,6 +65,16 @@ private struct TerminalIconPicker: View {
             problem: problem
         )
         .padding(Tokens.Space.s14)
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel(Copy.terminalIconPickerLabel(name: name))
+    }
+
+    /// What the row is called: the group's name or the terminal's title.
+    private var name: String {
+        switch target {
+        case .terminal(let id): store.standaloneTerminals().first { $0.id == id }?.title() ?? ""
+        case .group(let id): store.sidebar.groups.first { $0.id == id }?.name ?? ""
+        }
     }
 
     /// A terminal in a group wears its group's colour, so only a loose terminal and a group choose one.

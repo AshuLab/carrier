@@ -90,11 +90,10 @@ struct TerminalRows: View {
         .onChange(of: searchRequest) { if searchRequest?.section == .terminal { openSearch() } }
     }
 
-    /// The `+`: a new terminal or a new group, which opens with its name for typing.
+    /// The `+`: a new terminal, a new group (which opens with its name for typing), a group from a template, or a template deleted.
     private var addMenu: some View {
         Menu {
-            Button(action: newTerminal) { Label(Copy.terminalNewButton(), systemIcon: .terminal).labelStyle(.titleAndIcon) }
-            Button { renaming = store.createGroup(); open = true } label: { Label(Copy.terminalGroupNew(), systemIcon: .folderPlus).labelStyle(.titleAndIcon) }
+            TerminalMenuContent(sections: terminalAddMenu(templates: store.sidebar.templates), perform: add)
         } label: {
             Glyph(.plus, size: 14).frame(width: 24, height: 24).contentShape(Rectangle())
         }
@@ -104,6 +103,28 @@ struct TerminalRows: View {
         .fixedSize()
         .help(Copy.terminalAddHelp())
         .accessibilityLabel(Copy.terminalAddHelp())
+    }
+
+    private func add(_ action: TerminalMenuAction) {
+        switch action {
+        case .newTerminal: newTerminal()
+        case .newGroup:
+            renaming = store.createGroup()
+            open = true
+        case .startTemplate(let id): start(id)
+        case .deleteTemplate(let id): store.deleteTemplate(id)
+        default: break
+        }
+    }
+
+    /// Asks once, saying how many terminals open and that their commands run, then starts the template and shows its first terminal; on no nothing is made.
+    private func start(_ id: UUID) {
+        guard let template = store.sidebar.templates.first(where: { $0.id == id }),
+              ask(terminalTemplateStartQuestion(template), destructive: false),
+              let first = store.startTemplate(id)
+        else { return }
+        open = true
+        selection = .terminal(id: first)
     }
 
     @ViewBuilder private var list: some View {

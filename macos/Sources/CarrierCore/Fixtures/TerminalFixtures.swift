@@ -2,7 +2,7 @@ import Foundation
 
 /// The standalone terminals of `--fixture`: a dozen in the fixture's own folder (`<home>/terminals/`, removed with the home), so the list shows long names,
 /// a long path, loose terminals and ones with several splits, and four groups: two open, one folded and one empty.
-/// The group `Servers` is pinned, and `engine logs` is a pinned terminal inside a group.
+/// The group `Servers` is pinned, and `engine logs` is a pinned terminal inside a group. Two templates, `Web stack` (two terminals, one with a split) and `Docs`, start from `+`.
 /// Only the registry and the layout are made: no shell starts until a person opens one, and a pane's title stands for the program its shell would have set, so nothing a title names is ever run.
 /// Three terminals have a made-up status (`lastCommands` by pane id, `unread` by terminal id): one that ended well and is read, one that failed, one that ended unread.
 /// Three have made-up processes (`processes` by pane id, read through `fixtureTerminalProcess`): a program that runs, one that serves two ports and an ssh to a host.
@@ -71,6 +71,24 @@ public func fixtureTerminals(
     terminal("docs preview", [("pnpm dev", "docs"), ("zsh", "docs")], icon: TerminalIconChoice(mark: .brain))
     terminal(nil, [("zsh", "downloads")], icon: uploaded.map { TerminalIconChoice(image: $0) })
     layout.setGroupPinned(servers, true)
+    // two templates, whose commands are harmless echoes so starting one in the fixture runs nothing that matters
+    let (apiLogs, apiShell, webShell, docsShell) = (UUID(), UUID(), UUID(), UUID())
+    layout.templates = [
+        TerminalGroupTemplate(
+            name: "Web stack", color: ProjectColor.blue.rawValue, icon: TerminalIconChoice(mark: .bolt),
+            terminals: [
+                TemplateTerminal(
+                    name: "api", root: .split(axis: .horizontal, ratio: 0.5, first: .leaf(apiShell), second: .leaf(apiLogs)),
+                    panes: [
+                        TemplatePane(id: apiShell, workingDirectory: folder("api"), command: "echo api started"),
+                        TemplatePane(id: apiLogs, name: "logs", workingDirectory: folder("api/logs")),
+                    ]),
+                TemplateTerminal(name: "web", root: .leaf(webShell), panes: [TemplatePane(id: webShell, workingDirectory: folder("web"), command: "echo web started")]),
+            ]),
+        TerminalGroupTemplate(
+            name: "Docs", color: ProjectColor.green.rawValue,
+            terminals: [TemplateTerminal(root: .leaf(docsShell), panes: [TemplatePane(id: docsShell, workingDirectory: folder("docs"))])]),
+    ]
     return (registry, layout, lastCommands, unread, processes)
 }
 

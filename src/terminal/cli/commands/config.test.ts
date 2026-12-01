@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import { Readable } from 'node:stream';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { chatConfigPathOf, chatPlacesOf, engineConfigPathOf, enginePlacesOf, projectsPathOf, providersPathOf } from '../../../config/places.ts';
-import { validEngineFile } from '../../../config/testing.ts';
+import { addProjectWithOrigin, validEngineFile } from '../../../config/testing.ts';
 import { startControlServer, type Controls } from '../../../control/server.ts';
 import { fakeEngine } from '../../../chat/fake-engine.ts';
 import { startChatServer, type ChatControls } from '../../../chat/server.ts';
@@ -91,6 +91,7 @@ const engineOwner = async (controls: Partial<Controls>) => {
 
 test('with no engine, setWatchedRepos writes engine.json with the same code, prints one line with engine notRunning and exits 0', async () => {
   writeFileSync(engineFile(), JSON.stringify(validEngineFile));
+  addProjectWithOrigin(folder, 'https://github.com/new/one');
   expect(await run(engineRequest('setWatchedRepos', { repos: ['acme/web', 'new/one'] }))).toBe(0);
   expect(printed()).toEqual({ ok: true, data: { saved: { repos: [validEngineFile.repos[1], { name: 'new/one' }] }, engine: 'notRunning' } });
   expect(JSON.parse(readFileSync(engineFile(), 'utf8'))).toEqual({ ...validEngineFile, repos: [validEngineFile.repos[1], { name: 'new/one' }] });
@@ -170,6 +171,15 @@ test('with the engine answering, a role request is forwarded and nothing is writ
   expect(seen).toEqual(['setOrchestratorProfile']);
   expect(printed()).toEqual({ ok: true, data: { saved: {}, engine: 'applied' } });
   expect(() => readFileSync(engineFile())).toThrow();
+});
+
+test('setWatchedRepos for a repository that is not a project is refused with the reason that says to add it as a project, exit 1, and nothing is written', async () => {
+  const text = JSON.stringify(validEngineFile);
+  writeFileSync(engineFile(), text);
+  addProjectWithOrigin(folder, 'https://github.com/other/project');
+  expect(await run(engineRequest('setWatchedRepos', { repos: ['acme/web', 'new/one'] }))).toBe(1);
+  expect(printed()).toEqual({ ok: false, error: 'new/one is not a project: add it as a project first, then watch it', code: 'config.problem', params: { path: 'repos[1]', problem: 'noProject' } });
+  expect(readFileSync(engineFile(), 'utf8')).toBe(text);
 });
 
 test('a refused engine.json change prints the refusal with its code and params, leaves the file as it was and exits 1', async () => {

@@ -9,8 +9,8 @@ private func row(_ name: String, _ health: RepoRow.Health = .ok, epics: RepoEpic
     RepoRow(name: name, health: health, line: "", epics: epics, isNew: false)
 }
 
-private func project(_ name: String, repo: String?, clone: ProjectClone? = nil) -> ProjectRow {
-    ProjectRow(path: "/p/\(name)", name: name, repo: repo, clone: clone)
+private func project(_ name: String, repo: String?, clone: ProjectClone? = nil, hidden: Bool = false) -> ProjectRow {
+    ProjectRow(path: "/p/\(name)", name: name, repo: repo, hidden: hidden, clone: clone)
 }
 
 @Test func theRepoGitHubRefusedIsFirstAndTheRestAreByName() {
@@ -19,19 +19,26 @@ private func project(_ name: String, repo: String?, clone: ProjectClone? = nil) 
     #expect(watchingOrder([]).isEmpty)
 }
 
-@Test func theProjectsToWatchAreThoseCarrierCanTakeFirstAndTheOthersSayWhyTheyAreOff() {
+@Test func thePickerOffersTheProjectsWithAGitHubOriginThatAreNotWatchedAndNoOthers() {
     let projects = [
-        project("web", repo: "acme/web"), project("notes", repo: nil), project("Docs", repo: "acme/docs"), project("web-old", repo: "other/web"),
+        project("web", repo: "acme/web"), project("notes", repo: nil), project("Docs", repo: "acme/docs"), project("secret", repo: "acme/secret", hidden: true),
         project("cloning", repo: "acme/new", clone: ProjectClone(repo: "acme/new", folder: "/p/cloning", state: .cloning)), project("lib", repo: "acme/lib"),
     ]
     let choices = watchChoices(projects: projects, watched: ["acme/web"], bundle: english.bundle, locale: english.locale)
-    // the watched one and the running clone are not offered; the clash and the folder with no origin are, off
-    #expect(choices.map(\.project.name) == ["Docs", "lib", "notes", "web-old"])
-    #expect(choices.map(\.canWatch) == [true, true, false, false])
-    #expect(choices[2].reason == "No GitHub origin: Carrier watches GitHub repositories")
-    #expect(choices[3].reason == "other/web has the same folder name as acme/web; Solve's worktree paths have no owner")
+    // the watched one, the folder with no GitHub origin and the running clone are not offered; hiding a project hides it from New session only
+    #expect(choices.map(\.project.name) == ["Docs", "lib", "secret"])
+    #expect(choices.allSatisfy { $0.canWatch })
     // a repository is watched whatever the case its origin has
     #expect(watchChoices(projects: [project("web", repo: "Acme/Web")], watched: ["acme/web"], bundle: english.bundle, locale: english.locale).isEmpty)
+    // with nothing to offer the picker says so
+    #expect(watchChoices(projects: [project("notes", repo: nil)], watched: [], bundle: english.bundle, locale: english.locale).isEmpty)
+}
+
+@Test func aProjectWhoseRepositoryWouldClashWithAWatchedOneIsOfferedOffWithTheReason() {
+    let choices = watchChoices(projects: [project("web-old", repo: "other/web"), project("lib", repo: "acme/lib")], watched: ["acme/web"], bundle: english.bundle, locale: english.locale)
+    #expect(choices.map(\.project.name) == ["lib", "web-old"])
+    #expect(choices.map(\.canWatch) == [true, false])
+    #expect(choices[1].reason == "other/web has the same folder name as acme/web; Solve's worktree paths have no owner")
 }
 
 /// The banner reads the refusal's code and its `path` and `problem`; the words are only what "What Carrier said" shows, so they differ here from the engine's.

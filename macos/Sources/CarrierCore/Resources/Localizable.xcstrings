@@ -64019,6 +64019,23 @@
         }
       }
     },
+    "text.config.problem.noProject %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ is not a project: add it as a project first, then watch it"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ no es un proyecto: añádelo primero como proyecto y luego vigílalo"
+          }
+        }
+      }
+    },
     "text.config.problem.notARepo %@": {
       "extractionState": "manual",
       "localizations": {
@@ -74933,23 +74950,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Ningún proyecto coincide."
-          }
-        }
-      }
-    },
-    "watchingNoOrigin": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "No GitHub origin: Carrier watches GitHub repositories"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Sin origin de GitHub: Carrier vigila repositorios de GitHub"
           }
         }
       }

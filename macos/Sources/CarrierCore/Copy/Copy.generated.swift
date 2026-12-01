@@ -10251,10 +10251,6 @@ public enum Copy {
         String(localized: "watchingCheckSolve", bundle: bundle ?? carrierResources, locale: locale)
     }
 
-    public static func watchingNoOrigin(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "watchingNoOrigin", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
     public static func watchingRefusalTitle(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "watchingRefusalTitle", bundle: bundle ?? carrierResources, locale: locale)
     }

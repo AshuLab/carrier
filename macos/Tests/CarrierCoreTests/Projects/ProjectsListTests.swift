@@ -64,6 +64,24 @@ private func temporaryFolder() throws -> String {
     #expect(try Data(contentsOf: ProjectsFile(folder: folder).url) == written)
 }
 
+@MainActor @Test func aProjectAddedWhileThePickerOfRepositoriesIsOpenIsOfferedWithoutReopeningThePage() async throws {
+    let carrier = try temporaryFolder()
+    let work = try temporaryFolder()
+    defer {
+        try? FileManager.default.removeItem(atPath: carrier)
+        try? FileManager.default.removeItem(atPath: work)
+    }
+    for name in ["web", "notes"] { try FileManager.default.createDirectory(atPath: work + "/" + name, withIntermediateDirectories: true) }
+    let model = ProjectsModel(host: CloneHost(writing: carrier), file: ProjectsFile(folder: carrier), bundle: english.bundle, locale: english.locale) { $0.hasSuffix("/web") ? "acme/web" : nil }
+    model.reload()
+    #expect(watchChoices(projects: model.rows, watched: [], bundle: english.bundle, locale: english.locale).isEmpty)
+    // the sheet's Use of a folder: the project with a GitHub origin is offered, the one with none is not
+    #expect(await model.add(folder: work + "/notes") == .added(work + "/notes"))
+    #expect(await model.add(folder: work + "/web") == .added(work + "/web"))
+    #expect(watchChoices(projects: model.rows, watched: [], bundle: english.bundle, locale: english.locale).map(\.project.name) == ["web"])
+    #expect(watchChoices(projects: model.rows, watched: ["acme/web"], bundle: english.bundle, locale: english.locale).isEmpty)
+}
+
 @MainActor @Test func addRefusesAFolderWhoseWorktreeDirectoryIsAnotherProjectsAndNamesIt() async throws {
     let carrier = try temporaryFolder()
     let work = try temporaryFolder()

@@ -241,10 +241,10 @@ private func ask(
     layout.createGroup(named: "Servidores")
     let group = layout.groups[0]
     let titles = { (count: Int) in terminalGroupMenu(group: group, count: count, bundle: b, locale: l).map { $0.map(\.title) } }
-    #expect(titles(0) == [["Renombrar grupo", "Cambiar icono…", "Fijar", "Contraer"], ["Desagrupar"], ["Eliminar grupo"]])
+    #expect(titles(0) == [["Renombrar grupo", "Cambiar icono…", "Fijar", "Contraer"], ["Guardar como plantilla…", "Desagrupar"], ["Eliminar grupo"]])
     #expect(titles(1)[2] == ["Cerrar grupo y 1 terminal"])
     #expect(titles(3)[2] == ["Cerrar grupo y 3 terminales"])
-    #expect(terminalGroupMenu(group: group, count: 0, bundle: b, locale: l)[1][0].disabledReason == "El grupo no tiene terminales que conservar")
+    #expect(terminalGroupMenu(group: group, count: 0, bundle: b, locale: l)[1][1].disabledReason == "El grupo no tiene terminales que conservar")
     var collapsed = group
     collapsed.collapsed = true
     #expect(terminalGroupMenu(group: collapsed, count: 2, bundle: b, locale: l)[0].map(\.title) == ["Renombrar grupo", "Cambiar icono…", "Fijar", "Expandir"])

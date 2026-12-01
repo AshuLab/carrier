@@ -43,6 +43,32 @@ extension CarrierTerminalStore {
     /// Removes the group and keeps its terminals.
     func removeGroup(_ id: UUID) { change { $0.removeGroup(id) } }
 
+    // MARK: templates
+
+    /// Saves the group as a template, in its name (the same name replaces); false when it has no terminals to save.
+    @discardableResult
+    func saveTemplate(ofGroup id: UUID) -> Bool {
+        guard let template = sidebar.template(ofGroup: id, terminals: standaloneTerminals()) else { return false }
+        change { $0.saveTemplate(template) }
+        return true
+    }
+
+    func deleteTemplate(_ id: UUID) { change { $0.deleteTemplate(id) } }
+
+    /// Starts the template: its group and its terminals, in their folders, with the commands to run; returns the first terminal to show.
+    /// A shell starts when its pane is first shown, as any terminal's does, so the first one runs its command now and the others when they are opened.
+    @discardableResult
+    func startTemplate(_ id: UUID) -> UUID? {
+        // the terminals are in the registry before the layout is written, which forgets those that are not
+        guard let started = sidebar.start(id) else { return nil }
+        persistMutation {
+            for tab in started.tabs { registry.insertTab(tab) }
+        }
+        saveSidebarNow()
+        guard case .terminal(let first)? = started.tabs.first?.owner else { return nil }
+        return first
+    }
+
     // MARK: icons and colours
 
     /// The uploaded icons, in the Carrier folder the app runs on (the fixture's own under `--fixture`).

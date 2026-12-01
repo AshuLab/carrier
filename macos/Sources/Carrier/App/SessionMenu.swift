@@ -164,13 +164,16 @@ private struct RightClickMenu: NSViewRepresentable {
 }
 
 /// Asks the question in an alert whose first button, the default, does nothing; true when the person chose the destructive one.
-@MainActor func ask(_ question: Question) -> Bool {
+@MainActor func ask(_ question: Question) -> Bool { ask(question, destructive: true) }
+
+/// The same, with the second button drawn as destructive only when `destructive` is true: a question that starts something does not warn.
+@MainActor func ask(_ question: Question, destructive: Bool) -> Bool {
     let text = questionAlert(question)
     let alert = NSAlert()
     alert.messageText = text.title
     alert.informativeText = text.message ?? ""
     alert.addButton(withTitle: text.buttons[0])
-    alert.addButton(withTitle: text.buttons[1]).hasDestructiveAction = true
+    alert.addButton(withTitle: text.buttons[1]).hasDestructiveAction = destructive
     NSApp.activate()
     return alert.runModal() == .alertSecondButtonReturn
 }

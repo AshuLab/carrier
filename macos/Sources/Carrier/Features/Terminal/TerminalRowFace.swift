@@ -123,19 +123,22 @@ struct TerminalRowFace: View {
                         .foregroundStyle(summary.activeTab.activePane?.process.tint ?? .secondary)
                 }
             }
+            .overlay(alignment: .topTrailing) { statusDot }
             .overlay { if lap { WorkingRing(finished: true, size: 32, radius: Tokens.Radius.tile).transition(.opacity) } }
             .animation(.easeOut(duration: 0.3), value: lap)
         case .small:
             let process = summary.activeTab.activePane?.process ?? .shell
             Glyph(process.icon, size: 14).foregroundStyle(process.tint).frame(width: 18)
-                // the dot says what needs the person, and the line beside it says it in words
-                .overlay(alignment: .topTrailing) {
-                    if let tint = current?.kind.tint, current?.matters == true {
-                        Circle().fill(tint).frame(width: 7, height: 7).offset(x: 3, y: -2).accessibilityHidden(true)
-                    }
-                }
+                .overlay(alignment: .topTrailing) { statusDot }
                 .overlay { if lap { WorkingRing(finished: true, size: 22, radius: Tokens.Radius.small).transition(.opacity) } }
                 .animation(.easeOut(duration: 0.3), value: lap)
+        }
+    }
+
+    /// The dot on the icon's corner says what needs the person (green for Done, the unread mark), and the line beside it says it in words.
+    @ViewBuilder private var statusDot: some View {
+        if let tint = current?.kind.tint, current?.matters == true {
+            Circle().fill(tint).frame(width: 7, height: 7).offset(x: 3, y: -2).accessibilityHidden(true)
         }
     }
 

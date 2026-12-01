@@ -78,7 +78,7 @@ public struct ProjectSheetResult: Equatable, Identifiable, Sendable {
     public let id: String
     public let kind: Kind
     public let title: String
-    public let detail: String
+    public var detail: String
     public let actionTitle: String
     public let tile: ProjectTile
     /// "Private", on a repository that is.

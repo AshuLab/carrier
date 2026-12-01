@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { afterEach, beforeEach, expect, test } from 'vitest';
-import { checkFolder, checkProjectFolder, checkProjectsFolder } from './folder.ts';
+import { checkFolder, checkProjectFolder, checkProjectsFolder, sameRepository } from './folder.ts';
 
 let base: string;
 let home: string;
@@ -108,4 +108,20 @@ test.each(projectFolderFixture.cases)('checkProjectFolder: $name', (entry) => {
     for (const dir of projectFolderFixture.layout.unreadable) chmodSync(join(root, dir), 0o755);
     rmSync(root, { recursive: true, force: true });
   }
+});
+
+// The origin function: one table, `same-repository.json`, which the app's `sameRepository` runs too.
+const sameRepositoryTable = JSON.parse(readFileSync(fileURLToPath(new URL('../../macos/Tests/Fixtures/same-repository.json', import.meta.url)), 'utf8')) as { one: string[]; different: string[]; notAddresses: string[] };
+
+test('every form of one repository is the same repository as every other', () => {
+  expect(sameRepositoryTable.one.length).toBeGreaterThanOrEqual(4);
+  for (const a of sameRepositoryTable.one) for (const b of sameRepositoryTable.one) expect(sameRepository(a, b), `${a} ${b}`).toBe(true);
+});
+
+test('another owner, another name and a host that is not GitHub are other repositories', () => {
+  for (const other of sameRepositoryTable.different) for (const one of sameRepositoryTable.one) expect(sameRepository(other, one), `${other} ${one}`).toBe(false);
+});
+
+test('an empty string and what is not an address match nothing, not even themselves', () => {
+  for (const value of sameRepositoryTable.notAddresses) for (const other of [...sameRepositoryTable.one, value]) expect(sameRepository(value, other), `${value} ${other}`).toBe(false);
 });

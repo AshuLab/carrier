@@ -100,3 +100,18 @@ export function checkProjectsFolder(folder: string, home: string): string {
   if (inside !== undefined) throw new ChatRefused('folder.insideCarrier', `That folder is inside Carrier's own ${inside} folder; a chat never works there`, { folder: inside });
   return folder;
 }
+
+const repositoryPattern = /^(?:https:\/\/(?:[^@/\s]+@)?github\.com\/|(?:ssh:\/\/)?git@github\.com[:/]|github\.com\/)?([\w-]+)\/([\w.-]+?)(?:\.git)?\/?$/i;
+
+/** `owner/name`, lower case, of a GitHub repository written as `https`, `ssh` or `owner/name` (with or without `.git` and a trailing slash); null for any other host and for what is not an address. */
+export function repositoryKey(address: string): string | null {
+  const found = repositoryPattern.exec(address.trim());
+  if (found === null || found[2] === '.' || found[2] === '..') return null;
+  return `${found[1]}/${found[2]}`.toLowerCase();
+}
+
+/** Whether two addresses are one repository (ADR 0062). Shared table with the app's `sameRepository`: `macos/Tests/Fixtures/same-repository.json`. */
+export function sameRepository(a: string, b: string): boolean {
+  const key = repositoryKey(a);
+  return key !== null && key === repositoryKey(b);
+}

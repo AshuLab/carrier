@@ -16,7 +16,7 @@ import { checkProjectsFolder } from './folder.ts';
 import type { Git, GitResult } from './git.ts';
 import { checkWorktreeClash, samePath } from './names.ts';
 import { ChatRefused } from './runner.ts';
-import { parseOrigin } from './workspace.ts';
+import { parseOrigin, projectOfRepository } from './workspace.ts';
 
 const log = createScopedLogger('chat');
 
@@ -144,8 +144,8 @@ export type GithubRepos = { repos: (page: number) => Promise<{ repos: AvailableR
 
 type CloneReply = { folder: string; repo: string; fetched: boolean };
 
-/** A clone the person started from Settings, as `projectClones` lists it: running with git's latest progress line, or failed with its reason until dismissed. One that finished is a project and is not listed. */
-export type ProjectClone = { repo: string; folder: string; state: 'cloning' | 'failed'; progress?: string; error?: string; /** The code and parameters of `error`. */ code?: string; params?: TextParams };
+/** A clone the person started from Settings, as `projectClones` lists it: running with git's latest progress line, or failed with its reason until dismissed. One that finished is a project and is not listed. `alreadyProject` is only ever the answer of `cloneProject` for a repository that is a project: `folder` is that project's and nothing was started. */
+export type ProjectClone = { repo: string; folder: string; state: 'cloning' | 'failed' | 'alreadyProject'; progress?: string; error?: string; /** The code and parameters of `error`. */ code?: string; params?: TextParams };
 type Job = { done: Promise<CloneReply>; mode: 'clone' | 'fetch'; waiters: number; abort: AbortController; listeners: Set<(line: string) => void>; latest?: string };
 
 // The only stderr lines of git that leave this file: its progress, as "Receiving objects: 45%". Anything else can hold a URL.
@@ -333,14 +333,17 @@ export function createProjects({ git, token, github, clock, onCloneChange }: { g
     /**
      * Starts bringing `repo` into `parent/<owner>/<name>` (the projects folder when `parent` is absent) and answers at once: the clone runs in the
      * background, and the folder is registered as a project in `projects.json` when it ends. A clone of the same repository that is running is shared,
-     * not started twice. Refused for a folder that is already a project.
+     * not started twice. A repository that is a project already (by its `origin`, ADR 0062) answers `alreadyProject` with that project's folder and
+     * makes and writes nothing. Refused for a folder that is already a project.
      */
-    cloneProject({ repo, parent }: { repo: string; parent?: string }): ProjectClone {
-      const known = clones.get(repo.toLowerCase());
-      if (known?.state === 'cloning') return { ...known };
+    async cloneProject({ repo, parent }: { repo: string; parent?: string }): Promise<ProjectClone> {
       const folder = repoFolder(repo, parent);
       const listed = readProjectsFile();
       if (listed.ok === false) throw new ChatRefused('project.fileInvalid', `projects.json ${listed.errors[0]!.path} ${listed.errors[0]!.message}; fix the file and try again`, { path: listed.errors[0]!.path, problem: listed.errors[0]!.message });
+      const existing = await projectOfRepository(git, repo, listed.projects);
+      if (existing !== undefined) return { repo, folder: existing, state: 'alreadyProject' };
+      const known = clones.get(repo.toLowerCase());
+      if (known?.state === 'cloning') return { ...known };
       if (listed.projects.some((entry) => samePath(entry.path, folder))) throw new ChatRefused('project.repoTaken', `${repo} is already a project`, { repo });
       const clone: ProjectClone = { repo, folder, state: 'cloning' };
       clones.set(repo.toLowerCase(), clone);

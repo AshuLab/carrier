@@ -61,12 +61,20 @@ public func projectSheetState(
         )
     }
 
-    func projectOfRepo(_ repo: String) -> ProjectRow? { projects.first { $0.repo?.lowercased() == repo.lowercased() } }
+    /// The project whose `origin` is the repository `address` names, in any of its forms (`sameRepository`).
+    func projectOfRepo(_ address: String) -> ProjectRow? { projects.first { $0.repo.map { sameRepository($0, address) } ?? false } }
 
-    /// The row of a repository to clone, or "Already a project · Open" for one that is. `listed` is what the person's listing says of it, when it does.
+    /// The result for a repository that is a project: its title, "Already a project" with its folder, and the action that uses it.
+    func alreadyResult(_ project: ProjectRow) -> ProjectSheetResult {
+        var result = existingResult(project)
+        result.detail = Copy.projectsSheetAlreadyAt(path: abbreviatedSheetPath(project.path, home: home), bundle: bundle, locale: locale)
+        return result
+    }
+
+    /// The row of a repository to clone, or "Already a project" with its folder for one that is. `listed` is what the person's listing says of it, when it does.
     func repoResult(_ repo: String, listed: AvailableRepo?) -> ProjectSheetResult? {
         guard let github else { return nil }
-        if let existing = projectOfRepo(repo) { return existingResult(existing) }
+        if let existing = projectOfRepo(repo) { return alreadyResult(existing) }
         let key = repo.lowercased()
         let chosen = github.chosenParents[key]
         let parent = chosen ?? github.defaultParent
@@ -139,8 +147,11 @@ public func projectSheetState(
             sections.append(ProjectSheetSection(id: "suggested", title: Copy.projectsSheetSuggested(bundle: bundle, locale: locale), items: matchingSuggested.map(suggestedResult)))
         }
     } else {
+        // a pasted address of a repository that is a project: that project first, with its folder, and it is not listed again below
+        let pasted = projectOfRepo(trimmed)
+        if let pasted { sections.append(ProjectSheetSection(id: "path", title: nil, items: [alreadyResult(pasted)])) }
         if mode.includesExistingProjects {
-            let shown = projects.filter { $0.hidden == false }
+            let shown = projects.filter { $0.hidden == false && $0.path != pasted?.path }
             let matchingProjects = trimmed.isEmpty ? shown : shown.filter {
                 $0.name.localizedCaseInsensitiveContains(trimmed)
                     || $0.path.localizedCaseInsensitiveContains(trimmed)
@@ -152,8 +163,8 @@ public func projectSheetState(
         }
 
         // a pasted GitHub address, or `owner/name`: the repository itself first
-        var reference: String?
-        if let github, let repo = repoReference(trimmed) {
+        var reference = pasted?.repo?.lowercased()
+        if pasted == nil, let github, let repo = repoReference(trimmed) {
             let listed = github.repos.first { $0.name.lowercased() == repo.lowercased() }
             let name = listed?.name ?? repo
             if let result = repoResult(name, listed: listed) {

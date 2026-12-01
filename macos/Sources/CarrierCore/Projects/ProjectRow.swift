@@ -99,7 +99,7 @@ public struct ProjectRow: Equatable, Identifiable, Sendable {
         switch clone?.state {
         case .cloning: clone?.progress ?? Copy.projectsCloning(bundle: bundle, locale: locale)
         case .failed: clone?.shownError(bundle: bundle, locale: locale) ?? Copy.projectsCloneFailed(bundle: bundle, locale: locale)
-        case nil: repo ?? path
+        case .alreadyProject, nil: repo ?? path
         }
     }
     /// What the list's Carrier column says.

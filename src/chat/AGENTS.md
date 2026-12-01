@@ -31,7 +31,7 @@ Adding a `chat.json` field: [`src/config/AGENTS.md`](../config/AGENTS.md#adding-
 - `shell.ts`: the port through which a project's actions run (`realShell`: its own process group, SIGKILL after 3 s); `FakeShell` in `fake.ts`, and no test runs a real command.
 - `runner.ts`: the chat runner port, with `fake.ts` its test double; `claude.ts` and `codex.ts` are the Claude and Codex adapters.
   Codex's `usageLimitExceeded` (not retried) is an `error` with `reason: 'usage_limit'` before `turn_end`; `resetsAt` comes from `account/rateLimits/read`, else `resetText`.
-- `folder.ts`: the check of a session's folder (never inside `<folder>/engine/`), `checkProjectsFolder` and `checkProjectFolder` (shared table: `macos/Tests/Fixtures/project-folder.json`).
+- `folder.ts`: the check of a session's folder (never inside `<folder>/engine/`), `checkProjectsFolder` and `checkProjectFolder` (shared table: `macos/Tests/Fixtures/project-folder.json`), and `sameRepository`, the origin function that says whether two addresses are one repository (shared table: `macos/Tests/Fixtures/same-repository.json`).
 - `projects.ts`: what the chat brings onto the Mac with the person's own `gh` login, under the projects folder (ADR 0015).
   `cloneRepo` (waiters share one clone, which stops when nobody waits; git's progress lines pass on, one a second), `createProject`, `githubRepos` and `repoBranches`.
   A preparation that cloned or made its workspace registers the folder in `projects.json` once it succeeded (`register` in `sessions.ts`; origin `created`, `cloned` or `added`); a failed or cancelled one, or a folder the person chose, writes nothing.
@@ -50,7 +50,7 @@ Adding a `chat.json` field: [`src/config/AGENTS.md`](../config/AGENTS.md#adding-
 - `levels.ts`: the permission scale of four levels as pure data (`levelOf`, `childOptions`; ADR 0036).
 - `health.ts`: the `health` request (`git`, `gh` and each agent's CLI, only the verdicts; [spec](../../docs/specs/chat-host.md)).
 - `git.ts`: the port to the machine's git (`realGit` in production, `FakeGit` in `fake.ts`).
-- `workspace.ts`: what a folder is as a repository, and its fetch.
+- `workspace.ts`: what a folder is as a repository, and its fetch, and `projectOfRepository`, the project whose `origin` is a repository (only `origin`: a fork is another repository than the upstream; `cloneProject` answers `alreadyProject` with its folder).
 - `names.ts` and `words.ts`: the worktree name, where a worktree lives (`worktreeDirectory`, `worktreePath`) and `checkWorktreeClash` (shared table: `macos/Tests/Fixtures/worktree-clash.json`).
 - `worktree.ts`: the creation, the delete preview and the removal of a session's worktree under `<folder>/chat/worktrees` ([ADR 0014](../../docs/adr/projects/0014-a-session-worktree-lives-in-carriers-home-and-dies-with-its-session.md)).
 - `transcript.ts`: the redact-then-cut limits.

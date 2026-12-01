@@ -1,9 +1,11 @@
-import { mkdtempSync, utimesSync, writeFileSync } from 'node:fs';
+import { execFileSync } from 'node:child_process';
+import { mkdtempSync, realpathSync, utimesSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, test } from 'vitest';
 import { FakeGit } from './fake.ts';
-import { countPorcelain, FETCH_FRESH_MS, fetchFolder, inspectFolder, parseBranches, parseDefaultBranch, parseOrigin, resolveOrigin } from './workspace.ts';
+import { realGit } from './git.ts';
+import { countPorcelain, FETCH_FRESH_MS, fetchFolder, inspectFolder, parseBranches, parseDefaultBranch, parseOrigin, projectOfRepository, resolveOrigin } from './workspace.ts';
 
 describe('parseOrigin', () => {
   test.each([
@@ -185,5 +187,30 @@ describe('fetchFolder with the fake git', () => {
     await fetchFolder(git, folder, { now: fetchedAt });
     expect(fetches(git)).toBe(1);
     await expect(fetchFolder(new FakeGit(), folder, { now: fetchedAt })).rejects.toThrow('not a git repository');
+  });
+});
+
+describe('projectOfRepository', () => {
+  const upstream = 'https://github.com/AshuLab/carrier';
+  const fork = 'git@github.com:diego/carrier.git';
+  const repoWith = (remotes: Record<string, string>) => {
+    const folder = realpathSync(mkdtempSync(join(tmpdir(), 'po-')));
+    execFileSync('git', ['init', '-q', '-b', 'main'], { cwd: folder });
+    for (const [name, url] of Object.entries(remotes)) execFileSync('git', ['remote', 'add', name, url], { cwd: folder });
+    return folder;
+  };
+
+  test('only origin is looked at: a fork whose other remote is the upstream is another repository than the upstream', async () => {
+    const mine = repoWith({ origin: fork, upstream });
+    const projects = [{ path: mine }];
+    expect(await projectOfRepository(realGit, 'AshuLab/carrier', projects)).toBeUndefined();
+    expect(await projectOfRepository(realGit, 'Diego/Carrier', projects)).toBe(mine);
+  });
+
+  test('the upstream cloned as origin is the project of its repository in any of its forms, and a folder git cannot read is skipped', async () => {
+    const clone = repoWith({ origin: upstream, fork });
+    const projects = [{ path: join(tmpdir(), 'po-missing') }, { path: clone }];
+    for (const repo of ['AshuLab/carrier', 'ashulab/CARRIER']) expect(await projectOfRepository(realGit, repo, projects)).toBe(clone);
+    expect(await projectOfRepository(realGit, 'diego/carrier', projects)).toBeUndefined();
   });
 });

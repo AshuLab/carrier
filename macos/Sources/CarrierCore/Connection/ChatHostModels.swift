@@ -43,7 +43,8 @@ public struct GithubReposPage: Decodable, Equatable {
 /// A clone the person started from Settings, as the host lists it: running with git's latest progress line, or failed with its reason until it is dismissed.
 /// One that finished is a project in `projects.json` and is no longer listed.
 public struct ProjectClone: Decodable, Equatable, Identifiable, Sendable {
-    public enum State: String, Decodable, Sendable { case cloning, failed }
+    /// `alreadyProject` is only the answer of `cloneProject` for a repository that is a project: `folder` is that project's and nothing was started.
+    public enum State: String, Decodable, Sendable { case cloning, failed, alreadyProject }
 
     /// `owner/name`.
     public let repo: String

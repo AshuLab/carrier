@@ -43125,6 +43125,23 @@
         }
       }
     },
+    "projectsSheetAlreadyAt %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Already a project · %1$@"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ya es un proyecto · %1$@"
+          }
+        }
+      }
+    },
     "projectsSheetClone": {
       "extractionState": "manual",
       "localizations": {

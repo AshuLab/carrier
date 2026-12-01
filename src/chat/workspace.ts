@@ -1,6 +1,8 @@
 import { statSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { createScopedLogger } from '@ashulab/universal-logger';
+import { expandHome } from '../config/places.ts';
+import { sameRepository } from './folder.ts';
 import type { Git, GitResult } from './git.ts';
 import { ChatRefused } from './runner.ts';
 
@@ -40,6 +42,21 @@ export async function resolveOrigin(git: Git, url: string): Promise<{ owner: str
   const aliased = ALIASED.exec(url.trim());
   if (aliased === null || GITHUB_SSH_HOSTS.includes((await git.sshHost(aliased[1]!)).toLowerCase()) === false) return null;
   return parseOrigin(`git@github.com:${aliased[2]}`); // the same checks of the owner and the name as any other GitHub remote
+}
+
+/**
+ * The folder of the project whose `origin` is `repo` (`owner/name`), or undefined. Only `origin` is looked at: a project whose origin is a fork is another repository
+ * than the upstream, whatever its other remotes are. A project whose folder git cannot read is skipped (ADR 0062).
+ */
+export async function projectOfRepository(git: Git, repo: string, projects: { path: string }[]): Promise<string | undefined> {
+  for (const project of projects) {
+    const folder = expandHome(project.path);
+    const url = await git.run(folder, ['remote', 'get-url', 'origin']);
+    if (url.ok === false) continue;
+    const found = await resolveOrigin(git, url.out);
+    if (found !== null && sameRepository(`${found.owner}/${found.name}`, repo)) return folder;
+  }
+  return undefined;
 }
 
 /** The number of lines `git status --porcelain` printed. */

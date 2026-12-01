@@ -38,7 +38,7 @@ export type EnginePlaces = {
   logs: string;
   /** The review checkouts. */
   reviews: string;
-  /** Carrier's own place for an epic's worktree; the engine does not create it. */
+  /** An epic's worktree, which the engine cuts from the project's clone: `epic-<n>/<repo>` (ADR 0061). */
   worktrees: string;
 };
 

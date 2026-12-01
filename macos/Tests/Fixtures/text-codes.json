@@ -322,6 +322,12 @@
       "profile": "example"
     }
   },
+  "epic.stop.branchInProjectFolder": {
+    "params": {
+      "branch": "example",
+      "folder": "example"
+    }
+  },
   "epic.stop.engineError": {
     "params": {
       "detail": "example"

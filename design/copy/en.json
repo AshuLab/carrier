@@ -306,6 +306,7 @@
   "text.epic.stop.agentNeedsHuman": "{reason}",
   "text.epic.stop.auth": "authentication error for profile {profile}: {detail}",
   "text.epic.stop.authProfileRemoved": "profile {profile} was removed from the configuration: put it back, then restart the epic",
+  "text.epic.stop.branchInProjectFolder": "the branch {branch} is checked out in the project's folder {folder}, where an epic cannot work: switch that folder to another branch and resume the epic",
   "text.epic.stop.engineError": "{detail}",
   "text.epic.stop.headChangedRepeatedly": "the head of PR #{pr} changed during the review {times, number} times in a row",
   "text.epic.stop.leadCannotConclude": "the lead reviewer cannot conclude: {reason}",

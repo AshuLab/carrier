@@ -65032,6 +65032,23 @@
         }
       }
     },
+    "text.epic.stop.branchInProjectFolder %@ %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "the branch %1$@ is checked out in the project's folder %2$@, where an epic cannot work: switch that folder to another branch and resume the epic"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "la rama %1$@ está activa en la carpeta del proyecto %2$@, donde un epic no puede trabajar: cambia esa carpeta a otra rama y reanuda el epic"
+          }
+        }
+      }
+    },
     "text.epic.stop.engineError %@": {
       "extractionState": "manual",
       "localizations": {

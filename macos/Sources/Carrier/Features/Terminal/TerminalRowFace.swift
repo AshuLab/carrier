@@ -109,8 +109,9 @@ struct TerminalRowFace: View {
 
     private var chevron: some View {
         Button(action: toggle) {
-            CardChevron(open: expanded, width: 20)
-                .frame(height: 20)
+            Glyph(.chevronRight, size: 9).foregroundStyle(.secondary)
+                .rotationEffect(.degrees(expanded ? 90 : 0))
+                .frame(width: 20, height: 20)
                 .contentShape(Rectangle())
         }
         .buttonStyle(.plain)

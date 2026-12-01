@@ -17,7 +17,7 @@ import CarrierCore
     var bundle: Bundle?
     var locale = Locale.current
     /// What the groups are fed from, the app's own state; a test puts its own.
-    var terminals: () -> [StandaloneTerminalSummary] = { CarrierTerminalStore.shared.standaloneTerminals() }
+    var terminals: () -> [StandaloneTerminalSummary] = { CarrierTerminalStore.shared.displayedTerminals() }
     var seen: () -> SessionSeen = { SessionSeen.stored() }
     var entries: () -> [DictationEntry] = { DictationController.shared.records.entries }
     var preferences: () -> AppPreferences = { AppPreferences() }

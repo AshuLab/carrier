@@ -63,7 +63,7 @@ _Avoid_: tab (a page is a row of the sidebar, not a tab), section (that is a par
 **Legacy group** - The Settings group that held the pages that existed before the groups. It is gone: its last page, Health, is in the Carrier group.
 _Avoid_: old settings, misc, other.
 
-**Terminal owner** - The Carrier context that owns a group of embedded terminal tabs (`session` for a chat session, or `quick` for standalone quick terminals), defining their lifecycle boundary and default working folder.
+**Terminal owner** - The Carrier context that owns a set of embedded terminal tabs (`session` for a chat session, `epic` for an epic's Continue in Terminal, or `terminal` for a standalone terminal of the sidebar), defining their lifecycle boundary and default working folder.
 _Avoid_: project workspace (in Carrier UI and docs, workspace means the project folder), thread, terminal parent.
 
 **Terminal tab** - One named workspace item inside a terminal owner's strip that holds a binary split tree of one or more terminal panes, tracks its active and zoomed pane, and can be reordered, restored on launch, or closed as a unit.
@@ -77,3 +77,9 @@ It is asked for by hand (a length, or no end) or, with its switch on, by the age
 It pauses on a low battery as the person set it, and it does not stop the lid or Sleep in the Apple menu.
 See [keep-awake](../macos/keep-awake.md).
 _Avoid_: caffeinate (the command it replaces), prevent sleep, wake lock.
+
+**Terminal group** - A named, coloured and collapsible header in the sidebar's Terminal section that collects standalone terminals, with a count and pills for those that need you, failed or are done. It is only how the list is organised: it owns no terminal and no folder, and it is flat (no group holds another). Pinned terminals and groups are listed first under `Pinned`; a pinned terminal also stays in its group.
+_Avoid_: workspace (the project folder), sidebar group (the Carrier section's states), folder, tab group.
+
+**Terminal template** - A saved, named list of terminals (each with its splits, folders and commands) with a colour and an icon, that starts a terminal group in one step; a group becomes one with Save as Template.
+_Avoid_: preset, layout, workspace.

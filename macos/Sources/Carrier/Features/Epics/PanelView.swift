@@ -116,7 +116,7 @@ struct PanelView: View {
             SidebarView(snapshot: snapshot, state: model.state, sessions: model.sessions, terminalStore: terminalStore, selection: $shell.selection, open: $shell.open, groupBy: $groupBy, sessionSort: $sessionSort, collapse: collapse, searchRequest: shell.searchRequest, chooseArchived: shell.chooseArchived, chooseSnoozed: shell.chooseSnoozed, openSettings: { WindowController.shared.showSettings() }, newSessionIn: { path in
                 model.newSession.start(in: path)
                 shell.selection = .newSession
-            }, newTerminal: createNewTerminal, closeTerminal: closeStandaloneTerminal)
+            }, newTerminal: createNewTerminal, closeTerminal: closeStandaloneTerminal, closeGroup: closeTerminalGroup)
                 .environment(model.flights)
                 .onChange(of: shell.open) { SidebarStore().open = shell.open }
                 // leaving a session takes what it did as seen; opening one is seen at once, not at the next poll
@@ -125,9 +125,13 @@ struct PanelView: View {
                 }
                 // the menu or the + while the draft is open: it starts over, but what was written stays
                 .onChange(of: shell.newSessionOpened) { model.newSession.reopen() }
-                .onChange(of: terminalStore.standaloneTerminals().map(\.id)) { old, new in
+                // the terminal on screen is the one a command may end in unseen: opening one marks it read
+                .onChange(of: shell.selection, initial: true) {
+                    if case .terminal(let id) = shell.selection { terminalStore.status.view(id) } else { terminalStore.status.view(nil) }
+                }
+                .onChange(of: terminalStore.displayedTerminals().map(\.id)) { old, new in
                     // the selection leaves a closed terminal first, so the history can forget it
-                    reconcileSelectedTerminal()
+                    reconcileSelectedTerminal(listedAs: old)
                     for gone in Set(old).subtracting(new) { model.shell.terminalRemoved(gone) }
                 }
                 // the logo (the mark, centred) is drawn over the title bar at an exact place, clear of the window's buttons and of the update, which stays at the right edge
@@ -163,7 +167,8 @@ struct PanelView: View {
                                 store: terminalStore,
                                 newTerminal: createNewTerminal,
                                 select: { shell.selection = .terminal(id: $0) },
-                                closeTerminal: closeStandaloneTerminal
+                                closeTerminal: closeStandaloneTerminal,
+                                closeGroup: closeTerminalGroup
                             )
                         } else if case .terminal(let id) = shell.selection {
                             TerminalDetailView(
@@ -276,6 +281,8 @@ struct PanelView: View {
         // reachable whatever Carrier is doing: it is where a stopped Carrier is made ready
         // what the engine answered to a save belongs to the engine that answered: another one, or none, starts clean
         .onChange(of: engineRunning) { ReloadStatus.shared.reset() }
+        // an F2 made while the sidebar was hidden is not kept to pop up when it shows again; this view outlives the sidebar's lists, whose mounts must not clear it
+        .onChange(of: shell.sidebarShown) { terminalStore.renamingTerminal = nil }
         .frame(minWidth: 1100, minHeight: 600)
         .themed()
         .environment(model.actions)

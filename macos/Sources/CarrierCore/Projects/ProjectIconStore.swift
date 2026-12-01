@@ -7,6 +7,10 @@ import UniformTypeIdentifiers
 public enum ProjectIconStoreError: Error, LocalizedError, Equatable, Sendable {
     case unreadableImage
     case encodingFailed
+    /// An upload whose bytes are not a PNG, JPEG, SVG or WebP, whatever its name says.
+    case unsupportedType
+    /// An upload over the store's size limit.
+    case tooLarge
 
     public var errorDescription: String? { words() }
 
@@ -15,31 +19,68 @@ public enum ProjectIconStoreError: Error, LocalizedError, Equatable, Sendable {
         switch self {
         case .unreadableImage: Copy.projectsImageUnreadable(bundle: bundle, locale: locale)
         case .encodingFailed: Copy.projectsImageNotPng(bundle: bundle, locale: locale)
+        case .unsupportedType: Copy.terminalIconNotAllowed(bundle: bundle, locale: locale)
+        case .tooLarge: Copy.terminalIconTooLarge(bundle: bundle, locale: locale)
         }
     }
 }
 
-/// Manages the copied, reduced PNGs for project icons inside `<carrierFolder>/app/project-icons/` (docs/specs/projects.md, ADR 0041).
+/// Manages the copied, reduced PNGs for project icons inside `<carrierFolder>/app/project-icons/` (docs/specs/projects.md, ADR 0041), and with
+/// another folder, size and `Upload` rule the ones of the terminal list (`app/terminal-icons/`, ADR 0061).
 public struct ProjectIconStore: Sendable, Equatable {
     public static let maxPixelSize: Int = 256
 
-    public let folder: String
+    /// What an upload must be to be kept: at most `maxBytes` long and, by its bytes and not its name, one of `types`.
+    public struct Upload: Sendable, Equatable {
+        public let maxBytes: Int
+        public let types: [UTType]
+    }
+
     public let directory: URL
+    /// The longest side a stored image keeps.
+    public let pixelSize: Int
+    /// nil takes any image ImageIO reads, as project icons do.
+    public let upload: Upload?
+    /// What draws an SVG upload, which only the machine can; without it an SVG is unreadable.
+    public let svg: (any SVGRasteriser)?
+
+    public init(directory: URL, pixelSize: Int = maxPixelSize, upload: Upload? = nil, svg: (any SVGRasteriser)? = nil) {
+        self.directory = directory
+        self.pixelSize = pixelSize
+        self.upload = upload
+        self.svg = svg
+    }
+
+    /// The same folder, size and rule: what draws an SVG is not part of what a store is.
+    public static func == (lhs: ProjectIconStore, rhs: ProjectIconStore) -> Bool {
+        lhs.directory == rhs.directory && lhs.pixelSize == rhs.pixelSize && lhs.upload == rhs.upload
+    }
 
     public init(folder: String) {
-        self.folder = folder
-        self.directory = URL(fileURLWithPath: CarrierPlaces(folder: folder).projectIcons, isDirectory: true)
+        self.init(directory: URL(fileURLWithPath: CarrierPlaces(folder: folder).projectIcons, isDirectory: true))
     }
 
     public static func current() -> ProjectIconStore {
         ProjectIconStore(folder: currentCarrierFolder())
     }
 
-    /// URL inside `project-icons` for `fileName`, or nil when `fileName` is empty or tries to leave the folder.
+    /// The terminal list's icons: PNG, JPEG, SVG or WebP up to 1 MB, scaled to 64 px.
+    public static func terminalIcons(folder: String, svg: (any SVGRasteriser)? = nil) -> ProjectIconStore {
+        ProjectIconStore(
+            directory: URL(fileURLWithPath: CarrierPlaces(folder: folder).terminalIcons, isDirectory: true), pixelSize: 64,
+            upload: Upload(maxBytes: 1_048_576, types: [.png, .jpeg, .svg, .webP]), svg: svg)
+    }
+
+    /// Whether `fileName` is a plain name in a folder: not empty, no separator, not `.` or `..`.
+    public static func isPlainFileName(_ fileName: String?) -> Bool {
+        guard let fileName, fileName.isEmpty == false else { return false }
+        guard fileName != ".", fileName != "..", fileName.contains("/") == false, fileName.contains("\\") == false else { return false }
+        return (fileName as NSString).lastPathComponent == fileName
+    }
+
+    /// URL inside the store's folder for `fileName`, or nil when `fileName` is empty or tries to leave the folder.
     public func fileURL(for fileName: String?) -> URL? {
-        guard let fileName, fileName.isEmpty == false else { return nil }
-        guard fileName != ".", fileName != "..", fileName.contains("/") == false, fileName.contains("\\") == false else { return nil }
-        guard (fileName as NSString).lastPathComponent == fileName else { return nil }
+        guard let fileName, Self.isPlainFileName(fileName) else { return nil }
         let candidate = directory.appendingPathComponent(fileName, isDirectory: false)
         guard candidate.deletingLastPathComponent().standardizedFileURL == directory.standardizedFileURL else { return nil }
         return candidate
@@ -57,15 +98,21 @@ public struct ProjectIconStore: Sendable, Equatable {
     /// deletes `previous` if given, and returns the new file name.
     @discardableResult
     public func save(from sourceURL: URL, replacing previous: String? = nil, fileManager: FileManager = .default) throws -> String {
-        let data = try Self.pngData(from: sourceURL)
-        return try writePNG(data, replacing: previous, fileManager: fileManager)
+        guard let upload else {
+            return try writePNG(try Self.pngData(from: sourceURL, maxPixelSize: pixelSize), replacing: previous, fileManager: fileManager)
+        }
+        // one read, one byte past the limit, so a file that is too long is refused without being loaded and nothing is read from the path again
+        let bytes = try Self.read(sourceURL, limit: upload.maxBytes)
+        guard let type = Self.sniffedType(bytes), upload.types.contains(type) else { throw ProjectIconStoreError.unsupportedType }
+        let image = type == .svg ? try rasterised(svg: bytes) : try Self.thumbnail(of: bytes, maxPixelSize: pixelSize)
+        return try writePNG(try Self.pngData(from: image, maxPixelSize: pixelSize), replacing: previous, fileManager: fileManager)
     }
 
     /// Scales `image` down to at most `maxPixelSize` on its longest side, writes a PNG with a random name into `project-icons`, deletes
     /// `previous` if given, and returns the new file name.
     @discardableResult
     public func save(cgImage image: CGImage, replacing previous: String? = nil, fileManager: FileManager = .default) throws -> String {
-        let data = try Self.pngData(from: image)
+        let data = try Self.pngData(from: image, maxPixelSize: pixelSize)
         return try writePNG(data, replacing: previous, fileManager: fileManager)
     }
 
@@ -83,18 +130,50 @@ public struct ProjectIconStore: Sendable, Equatable {
 
     /// Encodes the image at `sourceURL` as PNG bytes with its longest side at most `maxPixelSize` pixels.
     public static func pngData(from sourceURL: URL, maxPixelSize: Int = maxPixelSize) throws -> Data {
-        guard let source = CGImageSourceCreateWithURL(sourceURL as CFURL, nil), CGImageSourceGetCount(source) > 0 else {
-            throw ProjectIconStoreError.unreadableImage
-        }
+        guard let source = CGImageSourceCreateWithURL(sourceURL as CFURL, nil) else { throw ProjectIconStoreError.unreadableImage }
+        return try pngData(from: thumbnail(of: source, maxPixelSize: maxPixelSize), maxPixelSize: maxPixelSize)
+    }
+
+    private static func thumbnail(of bytes: Data, maxPixelSize: Int) throws -> CGImage {
+        guard let source = CGImageSourceCreateWithData(bytes as CFData, nil) else { throw ProjectIconStoreError.unreadableImage }
+        return try thumbnail(of: source, maxPixelSize: maxPixelSize)
+    }
+
+    private static func thumbnail(of source: CGImageSource, maxPixelSize: Int) throws -> CGImage {
+        guard CGImageSourceGetCount(source) > 0 else { throw ProjectIconStoreError.unreadableImage }
         let options: [CFString: Any] = [
             kCGImageSourceCreateThumbnailFromImageAlways: true,
             kCGImageSourceCreateThumbnailWithTransform: true,
             kCGImageSourceThumbnailMaxPixelSize: maxPixelSize,
         ]
-        guard let image = CGImageSourceCreateThumbnailAtIndex(source, 0, options as CFDictionary) else {
+        guard let image = CGImageSourceCreateThumbnailAtIndex(source, 0, options as CFDictionary) else { throw ProjectIconStoreError.unreadableImage }
+        return image
+    }
+
+    /// The file's first `limit` bytes, or `tooLarge` when it has more: it is read once and the path is not used again.
+    private static func read(_ url: URL, limit: Int) throws -> Data {
+        guard let handle = try? FileHandle(forReadingFrom: url), let bytes = try? handle.read(upToCount: limit + 1), bytes.isEmpty == false else {
             throw ProjectIconStoreError.unreadableImage
         }
-        return try pngData(from: image, maxPixelSize: maxPixelSize)
+        try? handle.close()
+        guard bytes.count <= limit else { throw ProjectIconStoreError.tooLarge }
+        return bytes
+    }
+
+    /// What the bytes are, by their signature and not by any name: PNG, JPEG, WebP or an SVG (text with an `<svg` in its first 4 KB).
+    private static func sniffedType(_ bytes: Data) -> UTType? {
+        let head = [UInt8](bytes.prefix(12))
+        if head.starts(with: [0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A]) { return .png }
+        if head.starts(with: [0xFF, 0xD8, 0xFF]) { return .jpeg }
+        if head.count == 12, head.starts(with: Array("RIFF".utf8)), Array(head[8...]) == Array("WEBP".utf8) { return .webP }
+        if String(decoding: bytes.prefix(4096), as: UTF8.self).contains("<svg") { return .svg }
+        return nil
+    }
+
+    /// SVG does not decode through ImageIO, so the store's rasteriser draws it; with none, an SVG is unreadable.
+    private func rasterised(svg bytes: Data) throws -> CGImage {
+        guard let svg else { throw ProjectIconStoreError.unreadableImage }
+        return try svg.rasterise(svg: bytes, pixelSize: pixelSize)
     }
 
     /// Encodes `image` as PNG bytes with its longest side at most `maxPixelSize` pixels.

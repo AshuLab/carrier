@@ -42,6 +42,16 @@ extension TerminalRegistry {
         return pane
     }
 
+    /// Splits `paneId` to the right with a new pane like it (folder, command, environment and name, no shell title), which row-wise sits right under it, and activates it.
+    @discardableResult
+    public mutating func duplicatePane(_ paneId: UUID, as newPaneId: UUID = UUID()) -> TerminalPane? {
+        guard let source = pane(id: paneId) else { return nil }
+        let spec = TerminalLaunchSpec(
+            workingDirectory: source.workingDirectory, envVars: source.envVars, command: source.command,
+            waitAfterCommand: source.waitAfterCommand, customTitle: source.customTitle)
+        return splitPane(paneId, edge: .trailing, spec: spec, newPaneId: newPaneId)
+    }
+
     public mutating func selectPane(id paneId: UUID) {
         guard let loc = location(ofPaneId: paneId), var tab = tabsById[loc.tabId] else { return }
         tab.activePaneId = paneId

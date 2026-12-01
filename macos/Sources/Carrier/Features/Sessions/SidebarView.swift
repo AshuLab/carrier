@@ -29,6 +29,7 @@ struct SidebarView: View {
     let newSessionIn: (String) -> Void
     let newTerminal: () -> Void
     let closeTerminal: (UUID) -> Void
+    let closeGroup: (UUID) -> Void
     /// Carrier's search: not remembered between launches.
     @State private var searching = false
     @State private var query = ""
@@ -91,7 +92,8 @@ struct SidebarView: View {
                 open: Binding(get: { open == .terminal }, set: { open = $0 ? .terminal : nil }), pinHeader: pinned,
                 searchRequest: searchRequest,
                 newTerminal: newTerminal,
-                closeTerminal: closeTerminal
+                closeTerminal: closeTerminal,
+                closeGroup: closeGroup
             )
         case .carrier:
             if pinned {

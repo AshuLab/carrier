@@ -489,87 +489,46 @@ struct CarrierTerminalStoreTests {
         return nil
     }
 
-    @Test func parsesBatchedPSOutputAndLogsInspectorErrors() async throws {
-        let paneA = UUID()
-        let paneB = UUID()
-        let output = """
-          ttys001 -zsh
-          ttys001 /bin/dash
-          ttys001 /usr/local/bin/ksh
-          ttys001 pwsh
-          ttys001 <defunct>
-          ttys001 vite
-          ttys001 node
-          ttys002 -tcsh
-          ttys002 python3
-          ttys002 csh
-        """
-        let parsed = GhosttyTerminalProcessInspector.parsePSOutput(
-            output,
-            paneIdsByShortTTY: ["ttys001": [paneA], "ttys002": [paneB]]
-        )
-        #expect(parsed[paneA] == ["vite", "node"])
-        #expect(parsed[paneB] == ["python3"])
-
-        final class LockedLogs: @unchecked Sendable {
-            private let lock = NSLock()
-            private var items: [String] = []
-            func append(_ message: String) {
-                lock.lock()
-                items.append(message)
-                lock.unlock()
-            }
-            var count: Int {
-                lock.lock()
-                defer { lock.unlock() }
-                return items.count
+    @Test func theInspectorAsksTheSamplerForTheProgramsOnEachPanesTTYAndLogsAFailure() async {
+        struct Sampler: ProcessSampler {
+            var fails = false
+            func sample(ttys: [String]) throws -> [String: TTYProcesses] {
+                if fails { throw CocoaError(.fileReadUnknown) }
+                let now = Date()
+                return [
+                    "ttys001": TTYProcesses(processes: [
+                        SampledProcess(name: "zsh", startedAt: now, foreground: false), SampledProcess(name: "vite", startedAt: now, foreground: true),
+                        SampledProcess(name: "node", startedAt: now, foreground: true), SampledProcess(name: "node", startedAt: now, foreground: true),
+                    ]),
+                    "ttys002": TTYProcesses(processes: [SampledProcess(name: "zsh", startedAt: now, foreground: true)]),
+                ].filter { ttys.contains($0.key) }
             }
         }
+        final class Logs: @unchecked Sendable {
+            private let lock = NSLock()
+            private var items: [String] = []
+            func append(_ message: String) { lock.lock(); items.append(message); lock.unlock() }
+            var count: Int { lock.lock(); defer { lock.unlock() }; return items.count }
+        }
+        let (idle, busy, bare) = (UUID(), UUID(), UUID())
+        let controller = TerminalController(configSource: .none)
+        func input(_ id: UUID) -> TerminalPaneInspectionInput {
+            TerminalPaneInspectionInput(paneId: id, state: TerminalViewState(controller: controller), platformView: nil)
+        }
+        let ttys = [busy: "ttys001", idle: "ttys002"]
+        #expect(shortTTYName("/dev/ttys001") == "ttys001" && shortTTYName(" ttys001\n") == "ttys001" && shortTTYName("") == nil)
+        #expect(shortTTYName(of: input(bare)) == nil)
 
-        let logged = LockedLogs()
-        let failingResult = await GhosttyTerminalProcessInspector.runBatchedPS(
-            executablePath: "/nonexistent/ps-binary",
-            shortTTYs: ["ttys001"],
-            paneIdsByShortTTY: ["ttys001": [paneA]],
-            timeoutSeconds: 0.5,
-            log: { logged.append($0) }
-        )
-        #expect(failingResult.inspectionError != nil)
-        #expect(logged.count == 1)
-
-        let tempDir = FileManager.default.temporaryDirectory
-            .appendingPathComponent("carrier-ps-timeout-\(UUID().uuidString)", isDirectory: true)
-        try FileManager.default.createDirectory(at: tempDir, withIntermediateDirectories: true)
-        defer { try? FileManager.default.removeItem(at: tempDir) }
-        let sleepScriptURL = tempDir.appendingPathComponent("slow-ps.sh")
-        try "#!/bin/sh\nsleep 2\n".write(to: sleepScriptURL, atomically: true, encoding: .utf8)
-        try FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: sleepScriptURL.path)
-
-        let timedOutLogs = LockedLogs()
-        let timeoutResult = await GhosttyTerminalProcessInspector.runBatchedPS(
-            executablePath: sleepScriptURL.path,
-            shortTTYs: ["ttys001"],
-            paneIdsByShortTTY: ["ttys001": [paneA]],
-            timeoutSeconds: 0.1,
-            log: { timedOutLogs.append($0) }
-        )
-        #expect(timeoutResult.inspectionError?.contains("timed out") == true)
-        #expect(timedOutLogs.count == 1)
-
-        let missingTTYInspector = GhosttyTerminalProcessInspector(
-            psExecutablePath: "/nonexistent/ps-binary",
-            timeoutSeconds: 0.5,
-            ttyExists: { _ in false },
-            log: { logged.append($0) }
-        )
-        let dummyState = TerminalViewState(controller: TerminalController(configSource: .none))
-        let view = TerminalView()
-        let result = await missingTTYInspector.inspectActiveCommands(in: [
-            TerminalPaneInspectionInput(paneId: paneA, state: dummyState, platformView: view)
-        ])
-        // Without a ttyName, no ps invocation occurs; empty input is a clean no-op.
-        #expect(result.inspectionError == nil)
-        #expect(logged.count == 1)
+        let logs = Logs()
+        let inspector = SamplerProcessInspector(sampler: Sampler(), tty: { ttys[$0.paneId] }, log: { logs.append($0) })
+        // the programs that are not a shell, each once; an idle prompt and a pane with no shell say nothing and are no error
+        let result = await inspector.inspectActiveCommands(in: [input(busy), input(idle), input(bare)])
+        #expect(result == TerminalProcessInspectionResult(commandsByPane: [busy: ["vite", "node"]]))
+        #expect(logs.count == 0)
+        // a machine that cannot list processes is an error, which the confirmation takes for "could not verify", and it is logged
+        let failing = SamplerProcessInspector(sampler: Sampler(fails: true), tty: { ttys[$0.paneId] }, log: { logs.append($0) })
+        #expect(await failing.inspectActiveCommands(in: [input(busy)]).inspectionError != nil)
+        #expect(logs.count == 1)
     }
 
     @Test func handlesSurfaceCloseCallbackAndPrunesOrPreservesUnknownSchema() async throws {

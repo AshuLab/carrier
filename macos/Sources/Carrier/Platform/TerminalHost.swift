@@ -52,6 +52,9 @@ final class CarrierTerminalStore {
     @ObservationIgnored var git = TerminalGitModel(sampler: GitSampler(runner: SystemProcessRunner()))
     /// What each pane's last finished command did and which terminals are unread; `--fixture` seeds it with made-up ones.
     @ObservationIgnored let status = TerminalStatusModel()
+    @ObservationIgnored let processSampler: any ProcessSampler
+    /// What runs on each pane's tty, sampled while the rows are on screen; `--fixture` swaps it for one that answers from made-up data.
+    @ObservationIgnored lazy var process = TerminalProcessModel(sampler: processSampler, status: status) { [weak self] in self?.ttyName(of: $0) }
     @ObservationIgnored let zshShimDirectory: URL
     @ObservationIgnored let processEnvironment: [String: String]
     @ObservationIgnored let persistDebounceNanoseconds: UInt64
@@ -86,6 +89,7 @@ final class CarrierTerminalStore {
         sidebarFileStore: StateFile<TerminalSidebarLayout>? = nil,
         preferences: AppPreferences = AppPreferences(),
         scheme: ThemeScheme? = nil,
+        processSampler: any ProcessSampler = SystemProcessSampler(),
         processInspector: (any TerminalProcessInspecting)? = nil,
         zshShimDirectory: URL? = nil,
         processEnvironment: [String: String] = ProcessInfo.processInfo.environment,
@@ -106,7 +110,8 @@ final class CarrierTerminalStore {
         )
         self.sidebarFileStore = resolvedSidebarStore
         self.preferences = preferences
-        self.processInspector = processInspector ?? GhosttyTerminalProcessInspector()
+        self.processSampler = processSampler
+        self.processInspector = processInspector ?? SamplerProcessInspector(sampler: processSampler)
         self.processEnvironment = processEnvironment
         let derivedCarrierFolder: URL = {
             guard isEphemeralRun == false, let dir = resolvedStore.fileURL?.deletingLastPathComponent() else {
@@ -191,6 +196,10 @@ final class CarrierTerminalStore {
     func activePane(for owner: TerminalOwner) -> TerminalPane? { registry.activePane(for: owner) }
     func tab(id tabId: UUID) -> TerminalTab? { registry.tab(id: tabId) }
     func pane(id paneId: UUID) -> TerminalPane? { registry.pane(id: paneId) }
+    /// The tty of a pane's shell as the sampler names it, nil while the pane has no surface.
+    func ttyName(of paneId: UUID) -> String? {
+        (platformViews[paneId]?.ttyName ?? viewStates[paneId]?.attachedPlatformView?.ttyName).flatMap(shortTTYName)
+    }
     func standaloneTerminals() -> [StandaloneTerminalSummary] { registry.standaloneTerminals() }
     func standaloneTerminal(id: UUID) -> StandaloneTerminalSummary? { registry.standaloneTerminal(id: id) }
 }

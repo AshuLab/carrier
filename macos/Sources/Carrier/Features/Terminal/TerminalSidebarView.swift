@@ -179,7 +179,7 @@ struct TerminalRows: View {
         let editing = store.renamingTerminal == summary.id && (row.id.place == .pinned) == store.sidebar.isPinned(summary.id)
         let line: Bool? = if case .row(summary.id, let after) = drag.target, row.id.place == .body { after } else { nil }
         TerminalRowFace(
-            summary: summary, size: size, look: store.look(of: summary.id), git: store.git, status: store.status, expanded: open,
+            summary: summary, size: size, look: store.look(of: summary.id), git: store.git, status: store.status, process: store.process, expanded: open,
             toggle: { if open { expanded.remove(summary.id) } else { expanded.insert(summary.id) } },
             pinned: store.sidebar.isPinned(summary.id), editing: editing,
             rename: { store.renameTerminal(summary.id, to: $0) }, endRename: { store.renamingTerminal = nil },

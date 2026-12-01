@@ -111,6 +111,7 @@ struct TerminalsHomeView: View {
             size: size,
             look: store.look(of: summary.id),
             git: store.git,
+            process: store.process,
             status: store.status,
             expanded: open,
             toggle: { if open { expanded.remove(summary.id) } else { expanded.insert(summary.id) } },
@@ -179,6 +180,7 @@ private struct TerminalHomeRow: View {
     let size: TerminalListSize
     let look: TerminalLook
     let git: TerminalGitModel
+    let process: TerminalProcessModel
     let status: TerminalStatusModel
     let expanded: Bool
     let toggle: () -> Void
@@ -195,7 +197,7 @@ private struct TerminalHomeRow: View {
 
     var body: some View {
         let active = hovered || highlighted
-        TerminalRowFace(summary: summary, size: size, look: look, git: git, status: status, expanded: expanded, toggle: toggle, highlighted: highlighted,
+        TerminalRowFace(summary: summary, size: size, look: look, git: git, status: status, process: process, expanded: expanded, toggle: toggle, highlighted: highlighted,
                          showsCounts: true, closeName: Copy.terminalCloseNamed(title: summary.title()),
                          pinned: pinned, editing: editing, rename: rename, endRename: endRename, close: close)
             .background(RoundedRectangle(cornerRadius: Tokens.Radius.card).fill(active ? Color.primary.opacity(0.07) : .clear))

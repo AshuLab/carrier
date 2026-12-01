@@ -40,6 +40,8 @@ struct AddProjectSheet: View {
     @State private var loadedOnce = false
     @FocusState private var fieldFocused: Bool
     @FocusState var nameFocused: Bool
+    /// The listed row Tab has reached: it becomes the chosen one, so its destination line opens and stays while Tab goes on to Change… and the switch.
+    @FocusState var focusedRowId: String?
 
     private var state: ProjectSheetState {
         var known = github
@@ -116,6 +118,9 @@ struct AddProjectSheet: View {
             .onAppear {
                 fieldFocused = true
                 highlightedId = current.firstResult?.id
+            }
+            .onChange(of: focusedRowId) { _, id in
+                if let id { highlightedId = id }
             }
             .onChange(of: query) {
                 problem = nil

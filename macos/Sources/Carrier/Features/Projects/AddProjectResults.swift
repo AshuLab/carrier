@@ -126,6 +126,7 @@ extension AddProjectSheet {
             .padding(.horizontal, Tokens.Space.s10)
             .padding(.vertical, Tokens.Space.s8)
         }
+        .focused($focusedRowId, equals: item.id)
         .disabled(item.isEnabled == false)
         .accessibilityLabel(item.accessibilityLabel())
         .accessibilityHint(item.isEnabled ? item.actionTitle : "")

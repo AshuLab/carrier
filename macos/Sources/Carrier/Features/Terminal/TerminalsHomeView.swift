@@ -14,6 +14,9 @@ struct TerminalsHomeView: View {
     @FocusState private var searching: Bool
     @FocusState private var listFocused: Bool
     @State private var highlighted: UUID?
+    /// The terminals opened on their splits.
+    @State private var expanded: Set<UUID> = []
+    @AppStorage(Preference.terminalListSize) private var size
 
     private var terminals: [StandaloneTerminalSummary] { store.standaloneTerminals() }
 
@@ -45,8 +48,12 @@ struct TerminalsHomeView: View {
                 ScrollView {
                     LazyVStack(alignment: .leading, spacing: Tokens.Space.s2) {
                         ForEach(shown) { summary in
+                            let open = expanded.contains(summary.id)
                             TerminalHomeRow(
                                 summary: summary,
+                                size: size,
+                                expanded: open,
+                                toggle: { if open { expanded.remove(summary.id) } else { expanded.insert(summary.id) } },
                                 highlighted: highlighted == summary.id && listFocused,
                                 open: { select(summary.id) },
                                 newTab: {
@@ -56,6 +63,17 @@ struct TerminalsHomeView: View {
                                 close: { closeTerminal(summary.id) }
                             )
                             .id(summary.id)
+                            if open {
+                                ForEach(summary.panes) { pane in
+                                    TerminalSplitFace(pane: pane, size: size)
+                                        .padding(.leading, TerminalSplitFace.indent(size))
+                                        .contentShape(Rectangle())
+                                        .onTapGesture {
+                                            store.selectPane(pane.id)
+                                            select(summary.id)
+                                        }
+                                }
+                            }
                         }
                     }
                     .padding(.horizontal, Tokens.Space.s12)
@@ -119,6 +137,9 @@ struct TerminalsHomeView: View {
 
 private struct TerminalHomeRow: View {
     let summary: StandaloneTerminalSummary
+    let size: TerminalListSize
+    let expanded: Bool
+    let toggle: () -> Void
     let highlighted: Bool
     let open: () -> Void
     let newTab: () -> Void
@@ -127,62 +148,26 @@ private struct TerminalHomeRow: View {
 
     var body: some View {
         let active = hovered || highlighted
-        HStack(alignment: .center, spacing: Tokens.Space.s12) {
-            ZStack {
-                RoundedRectangle(cornerRadius: Tokens.Radius.tile)
-                    .fill(Color.secondary.opacity(0.14))
-                    .frame(width: 36, height: 36)
-                Glyph(.terminal, size: 16)
-                    .foregroundStyle(.secondary)
-            }
-            VStack(alignment: .leading, spacing: Tokens.Space.s3) {
-                Text(summary.title())
-                    .scaledFont(13, weight: .medium)
-                    .lineLimit(1)
-                    .truncationMode(.tail)
-                HStack(spacing: Tokens.Space.s6) {
-                    Label(abbreviatedTerminalPath(summary.workingDirectory), icon: .folder)
-                        .labelStyle(.titleAndIcon)
-                        .lineLimit(1)
-                        .truncationMode(.middle)
-                    if let counts = summary.countsSummary() {
-                        Text("·")
-                        Text(counts)
-                    }
+        TerminalRowFace(summary: summary, size: size, expanded: expanded, toggle: toggle, highlighted: highlighted, close: close)
+            .background(RoundedRectangle(cornerRadius: Tokens.Radius.card).fill(active ? Color.primary.opacity(0.07) : .clear))
+            .contentShape(Rectangle())
+            .onTapGesture(perform: open)
+            .onMiddleClick(perform: close)
+            .onHover { hovered = $0 }
+            .contextMenu {
+                Button(action: open) {
+                    Label(Copy.terminalOpen(), systemIcon: .terminal).labelStyle(.titleAndIcon)
                 }
-                .font(.caption)
-                .foregroundStyle(.secondary)
-                .lineLimit(1)
+                Button(action: newTab) {
+                    Label(Copy.terminalNewTab(), systemIcon: .copyPlus).labelStyle(.titleAndIcon)
+                }
+                Divider()
+                Button(role: .destructive, action: close) {
+                    Label(Copy.terminalClose(), systemIcon: .close).labelStyle(.titleAndIcon)
+                }
             }
-            Spacer(minLength: 8)
-            if active {
-                IconButton(icon: .close, name: Copy.terminalCloseNamed(title: summary.title()), action: close)
-            }
-        }
-        .padding(.horizontal, Tokens.Space.s10)
-        .padding(.vertical, Tokens.Space.s8)
-        .background(RoundedRectangle(cornerRadius: Tokens.Radius.card).fill(active ? Color.primary.opacity(0.07) : .clear))
-        .contentShape(Rectangle())
-        .onTapGesture(perform: open)
-        .onMiddleClick(perform: close)
-        .onHover { hovered = $0 }
-        .contextMenu {
-            Button(action: open) {
-                Label(Copy.terminalOpen(), systemIcon: .terminal).labelStyle(.titleAndIcon)
-            }
-            Button(action: newTab) {
-                Label(Copy.terminalNewTab(), systemIcon: .copyPlus).labelStyle(.titleAndIcon)
-            }
-            Divider()
-            Button(role: .destructive, action: close) {
-                Label(Copy.terminalClose(), systemIcon: .close).labelStyle(.titleAndIcon)
-            }
-        }
-        .help(Copy.terminalRowHelp(title: summary.title(), folder: summary.workingDirectory))
-        .accessibilityElement(children: .combine)
-        .accessibilityAddTraits(.isButton)
-        .accessibilityAction(named: Copy.terminalOpen(), open)
-        .accessibilityAction(named: Copy.terminalNewTab(), newTab)
-        .accessibilityAction(named: Copy.terminalClose(), close)
+            .accessibilityAddTraits(.isButton)
+            .accessibilityAction(named: Copy.terminalOpen(), open)
+            .accessibilityAction(named: Copy.terminalNewTab(), newTab)
     }
 }

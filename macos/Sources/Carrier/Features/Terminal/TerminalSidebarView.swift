@@ -18,7 +18,10 @@ struct TerminalRows: View {
     let newTerminal: () -> Void
     let closeTerminal: (UUID) -> Void
     @State private var query: String?
+    /// The terminals opened on their splits.
+    @State private var expanded: Set<UUID> = []
     @FocusState private var searching: Bool
+    @AppStorage(Preference.terminalListSize) private var size
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     private var terminals: [StandaloneTerminalSummary] { store.standaloneTerminals() }
@@ -103,10 +106,15 @@ struct TerminalRows: View {
                     EmptyView()
                 }
                 ForEach(shownTerminals) { summary in
-                    TerminalSidebarRowView(summary: summary) {
-                        closeTerminal(summary.id)
-                    }
-                    .selectableSidebarRow(selected: selection == .terminal(id: summary.id)) {
+                    let open = expanded.contains(summary.id)
+                    let chosen = selection == .terminal(id: summary.id)
+                    TerminalRowFace(
+                        summary: summary, size: size, expanded: open,
+                        toggle: { if open { expanded.remove(summary.id) } else { expanded.insert(summary.id) } },
+                        close: { closeTerminal(summary.id) }
+                    )
+                    // an open terminal marks its active split, so it is the split's row that is selected
+                    .selectableSidebarRow(selected: chosen && open == false) {
                         selection = .terminal(id: summary.id)
                     }
                     .onMiddleClick {
@@ -131,56 +139,20 @@ struct TerminalRows: View {
                             Label(Copy.terminalClose(), systemIcon: .close).labelStyle(.titleAndIcon)
                         }
                     }
+                    if open {
+                        ForEach(summary.panes) { pane in
+                            TerminalSplitFace(pane: pane, size: size)
+                                .selectableSidebarRow(selected: chosen && pane.id == summary.activeTab.activePaneId) {
+                                    store.selectPane(pane.id)
+                                    selection = .terminal(id: summary.id)
+                                }
+                                .padding(.leading, TerminalSplitFace.indent(size))
+                        }
+                    }
                 }
             }
             .animation(reduceMotion ? nil : .smooth(duration: 0.35), value: shownTerminals.map(\.id))
             .transition(reduceMotion ? .opacity : .reveal)
         }
-    }
-}
-
-private struct TerminalSidebarRowView: View {
-    let summary: StandaloneTerminalSummary
-    let close: () -> Void
-    @State private var hovered = false
-    @AppStorage(Preference.appearanceDensity) private var density
-    @Environment(\.rowActive) private var rowActive
-    private static let titleLine: CGFloat = 17, detailLine: CGFloat = 15
-
-    var body: some View {
-        HStack(spacing: SidebarMetrics.inset) {
-            ZStack {
-                RoundedRectangle(cornerRadius: Tokens.Radius.tile)
-                    .fill(Color.secondary.opacity(0.14))
-                    .frame(width: 32, height: 32)
-                Glyph(.terminal, size: 14)
-                    .foregroundStyle(.secondary)
-            }
-            VStack(alignment: .leading, spacing: SidebarMetrics.lineGap) {
-                Text(summary.title())
-                    .sidebarFont(.item)
-                    .lineLimit(1)
-                    .truncationMode(.tail)
-                    .frame(height: Self.titleLine, alignment: .leading)
-                Text(summary.subtitle())
-                    .sidebarFont(.detail)
-                    .foregroundStyle(.secondary)
-                    .lineLimit(1)
-                    .truncationMode(.middle)
-                    .frame(height: Self.detailLine, alignment: .leading)
-            }
-            Spacer(minLength: 4)
-            if hovered || rowActive {
-                IconButton(icon: .close, name: Copy.terminalCloseTerminalName(), action: close)
-                    .opacity(hovered ? 1 : 0)
-            }
-        }
-        .padding(.horizontal, density.rowPadding)
-        .padding(.vertical, density.rowPadding)
-        .onHover { hovered = $0 }
-        .help(Copy.terminalRowHelp(title: summary.title(), folder: summary.workingDirectory))
-        .accessibilityElement(children: .combine)
-        .accessibilityLabel(Copy.terminalRowLabel(title: summary.title(), subtitle: summary.subtitle()))
-        .accessibilityAction(named: Copy.terminalClose(), close)
     }
 }

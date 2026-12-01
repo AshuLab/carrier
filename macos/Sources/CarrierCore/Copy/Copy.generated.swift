@@ -6715,6 +6715,14 @@ public enum Copy {
         String(localized: "terminalPanesCount \(count)", bundle: bundle ?? carrierResources, locale: locale)
     }
 
+    public static func terminalShowPanes(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "terminalShowPanes", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func terminalHidePanes(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "terminalHidePanes", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
     public static func terminalRowHelp(title: String, folder: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "terminalRowHelp \(title) \(folder)", bundle: bundle ?? carrierResources, locale: locale)
     }
@@ -7064,6 +7072,26 @@ public enum Copy {
 
     public static func terminalSettingsBlinkDetail(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "terminalSettingsBlinkDetail", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public enum TerminalListSize: Sendable { case large; case other }
+    public static func terminalListSize(size: TerminalListSize, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        switch size {
+        case .large: return String(localized: "terminalListSize.large", bundle: bundle ?? carrierResources, locale: locale)
+        case .other: return String(localized: "terminalListSize.other", bundle: bundle ?? carrierResources, locale: locale)
+        }
+    }
+
+    public static func terminalSettingsList(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "terminalSettingsList", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func terminalSettingsListSize(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "terminalSettingsListSize", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func terminalSettingsListSizeDetail(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "terminalSettingsListSizeDetail", bundle: bundle ?? carrierResources, locale: locale)
     }
 
     public static func terminalSettingsPanes(bundle: Bundle? = nil, locale: Locale = .current) -> String {

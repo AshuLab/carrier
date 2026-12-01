@@ -418,6 +418,19 @@ struct TerminalCoreTests {
         }
     }
 
+    @Test func theTerminalListIsLargeUntilChosenOtherwiseAndResetPutsItBack() {
+        let suiteName = "carrier.terminal.tests.\(UUID().uuidString)"
+        let defaults = UserDefaults(suiteName: suiteName)!
+        defer { defaults.removePersistentDomain(forName: suiteName) }
+        let prefs = AppPreferences(defaults: defaults)
+        #expect(prefs.value(Preference.terminalListSize) == .large)
+        prefs.store(.small, for: Preference.terminalListSize)
+        #expect(prefs.value(Preference.terminalListSize) == .small)
+        prefs.resetTerminal()
+        #expect(prefs.value(Preference.terminalListSize) == .large)
+        #expect(TerminalListSize.allCases.map { $0.title(bundle: english.bundle, locale: english.locale) } == ["Large", "Small"])
+    }
+
     @Test func terminalSettingsInheritMonospaceAndRoundTripInAppPreferences() {
         let suiteName = "carrier.terminal.tests.\(UUID().uuidString)"
         let defaults = UserDefaults(suiteName: suiteName)!

@@ -6,10 +6,15 @@ import { readProjectsFile, type ProjectEntry } from './projects.ts';
 
 const log = createScopedLogger('project-origin');
 
-/** `origin` of a project's folder as git resolves it; undefined when the folder is gone, is not a repository or has no origin, which is a project that matches nothing (ADR 0062). */
+/**
+ * `origin` of a project's folder as git resolves it; undefined when the folder is gone, is not a repository, is only a subfolder of one (git would answer for the repository
+ * around it, which is not this folder's own) or has no origin, which is a project that matches nothing (ADR 0062).
+ */
 function originOf(project: ProjectEntry): string | undefined {
+  const git = (args: string[]) => execFileSync('git', args, { cwd: expandHome(project.path), encoding: 'utf8', timeout: 5_000, stdio: ['ignore', 'pipe', 'ignore'] });
   try {
-    return execFileSync('git', ['remote', 'get-url', 'origin'], { cwd: expandHome(project.path), encoding: 'utf8', timeout: 5_000, stdio: ['ignore', 'pipe', 'ignore'] });
+    if (git(['rev-parse', '--show-prefix']).trim() !== '') return undefined; // empty at the top of a repository
+    return git(['remote', 'get-url', 'origin']);
   } catch {
     return undefined;
   }

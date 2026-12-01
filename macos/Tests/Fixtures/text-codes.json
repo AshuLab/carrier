@@ -561,6 +561,11 @@
       "step": "clone"
     }
   },
+  "project.gitLocked": {
+    "params": {
+      "repo": "example"
+    }
+  },
   "project.initFailed": {
     "params": {
       "name": "example"
@@ -1092,6 +1097,9 @@
   "workspace.fetchFailed": {
     "params": {}
   },
+  "workspace.fetchLocked": {
+    "params": {}
+  },
   "workspace.fetchStopped": {
     "params": {}
   },
@@ -1211,6 +1219,9 @@
     "params": {}
   },
   "worktree.removeFailed": {
+    "params": {}
+  },
+  "worktree.removeLocked": {
     "params": {}
   },
   "worktree.restoreFailed": {

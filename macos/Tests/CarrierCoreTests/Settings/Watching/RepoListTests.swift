@@ -38,6 +38,18 @@ func anythingElseIsNot(name: String) { #expect(isRepoName(name) == false) }
     #expect(configRepoNames(json: Data("[]".utf8)) == nil)
 }
 
+@Test func theWatchedReposAreReadFromTheConfigFileAndNilWhenItCannotBe() throws {
+    let folder = FileManager.default.temporaryDirectory.appendingPathComponent("repo-list-\(UUID().uuidString)")
+    try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+    defer { try? FileManager.default.removeItem(at: folder) }
+    let config = folder.appendingPathComponent("engine.json")
+    #expect(watchedRepoNames(configFile: config.path) == nil)
+    try file.write(to: config)
+    #expect(watchedRepoNames(configFile: config.path) == ["AshuLab/carrier", "acme/web", "vemec/encaja"])
+    try Data("[]".utf8).write(to: config)
+    #expect(watchedRepoNames(configFile: config.path) == nil)
+}
+
 @Test func theEpicsOfARepoAreCountedFromTheSnapshot() throws {
     let snapshot = try running()
     #expect(repoEpics("acme/web", snapshot: nil) == nil)

@@ -93,8 +93,17 @@ public struct ProjectSheetResult: Equatable, Identifiable, Sendable {
     public var destination: ProjectSheetDestination?
     /// "Let Carrier watch this repo", on a repository to clone in New session only (a choice of the plan, acted on once the first message was prepared).
     public var watch: ProjectSheetWatch?
+    /// Whether GitHub is still being asked whether the login can see this pasted repository; the card then shows a small spinner.
+    public var checking = false
 
     public var isEnabled: Bool { problem == nil }
+
+    /// What a row says aloud: the title, its chip, what is wrong or else the detail, what asks for the person, whether Carrier watches it and the quiet text at the end
+    /// (the row's action word is its hint, `actionTitle`).
+    public func accessibilityLabel(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        let said: [String?] = problem.map { [title, chip, $0] } ?? [title, chip, detail, attention, watching ? Copy.projectsSheetWatching(bundle: bundle, locale: locale) : nil, trailing]
+        return said.compactMap { $0 }.filter { $0.isEmpty == false }.joined(separator: ", ")
+    }
 
     /// Whether the result is a project whose folder is gone: its tile is grey and its action is Locate…, which points it at another folder.
     public var isMissing: Bool {

@@ -82,7 +82,7 @@ struct ProjectsTabView: View {
     }
 
     private func loadWatched() {
-        watchedRepos = (try? Data(contentsOf: URL(fileURLWithPath: configFilePath()))).flatMap { configRepoNames(json: $0) }
+        watchedRepos = watchedRepoNames()
     }
 
     // MARK: the list

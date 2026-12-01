@@ -3272,6 +3272,65 @@ test('a folder the person chose is not registered when the preparation fails or 
   expect(registered()).toEqual([]);
 });
 
+test('a folder that cannot be a project (a worktree linked to another project, Carrier\'s own chat folders) still runs the session, is never registered, and a notice says why', async () => {
+  const main = join(dir, 'main');
+  const linked = join(dir, 'linked');
+  mkdirSync(join(main, '.git', 'worktrees', 'w'), { recursive: true });
+  writeFileSync(join(main, '.git', 'worktrees', 'w', 'commondir'), '../..\n');
+  mkdirSync(linked);
+  writeFileSync(join(linked, '.git'), `gitdir: ${join(main, '.git', 'worktrees', 'w')}\n`);
+  const own = ['state', 'logs', 'worktrees', 'pending', 'sessions'].map((name) => join(dir, 'home', 'chat', name, 'x'));
+  for (const folder of own) mkdirSync(folder, { recursive: true });
+  const notices = (s: ReturnType<typeof setup>, id: string) => (s.sessions.events({ sessionId: id, limit: 200 }).events as any[]).filter((e) => e.kind === 'notice' && e.code === 'session.notice.projectNotAdded');
+  const s = setup();
+  for (const folder of [linked, ...own]) {
+    const { session } = await s.sessions.openPlan({ plan: planFor({ workspace: { kind: 'folder', folder } }) });
+    await vi.waitFor(() => expect(stepsOf(s, session.id)).toContain('message:running'));
+    await vi.waitFor(() => expect(notices(s, session.id)).toHaveLength(1), { timeout: 2000 });
+    expect(s.claude.opened.at(-1)).toMatchObject({ folder: realpathSync(folder) }); // the session ran there all the same
+  }
+  expect(notices(s, rows('sessions')[0].id)[0].text).toContain('linked to another project');
+  expect(registered()).toEqual([]);
+});
+
+test('a repository that became a project at another folder before the first message is fetched there, not cloned a second time, and the session works in that project', async () => {
+  const mine = join(dir, 'mine', 'carrier-copy');
+  mkdirSync(join(mine, '.git'), { recursive: true });
+  const git = new FakeGit();
+  git.repos.set(mine, { head: 'main', branches: ['main'], origin: 'git@github.com:Acme/App.git' });
+  mkdirSync(join(dir, 'home'), { recursive: true });
+  const entries = [{ path: mine, origin: 'added', name: 'mine' }];
+  writeFileSync(join(dir, projectsFile), JSON.stringify({ projects: entries }));
+  const s = setup(undefined, { git });
+  const { session } = await s.sessions.openPlan({ plan: repoPlan() }); // the plan was made when the repository was no project: its folder is the projects folder's
+  await vi.waitFor(() => expect(stepsOf(s, session.id)).toEqual(['fetch:running', 'fetch:done', 'agent:running', 'agent:done', 'message:running']));
+  expect(clonesOf({ git })).toHaveLength(0);
+  expect(existsSync(cloneOf())).toBe(false);
+  expect(git.calls.some((call) => call.args[0] === 'fetch' && call.folder === mine)).toBe(true);
+  expect(s.claude.opened[0]).toMatchObject({ folder: mine });
+  expect(rows('sessions')[0]).toMatchObject({ folder: mine, workspaceKind: 'folder' });
+  expect(registered()).toEqual(entries);
+});
+
+test('a retry of a repository plan whose repository is a project elsewhere goes on in that project and does not fetch or clone again', async () => {
+  const mine = join(dir, 'mine', 'carrier-copy');
+  mkdirSync(join(mine, '.git'), { recursive: true });
+  const git = new FakeGit();
+  git.repos.set(mine, { head: 'main', branches: ['main'], origin: 'https://github.com/acme/app' });
+  mkdirSync(join(dir, 'home'), { recursive: true });
+  writeFileSync(join(dir, projectsFile), JSON.stringify({ projects: [{ path: mine, origin: 'added' }] }));
+  const s = setup(undefined, { git });
+  s.claude.refuseWith = 'claude is not logged in';
+  const { session } = await s.sessions.openPlan({ plan: repoPlan() });
+  await vi.waitFor(() => expect(s.sessions.list({}).sessions[0]).toMatchObject({ preparation: 'failed' }));
+  s.claude.refuseWith = undefined;
+  git.calls.length = 0;
+  await s.sessions.retryPreparation({ sessionId: session.id });
+  await vi.waitFor(() => expect(stepsOf(s, session.id).at(-1)).toBe('message:running'));
+  expect(git.calls.filter((call) => ['clone', 'fetch'].includes(call.args[0]!))).toEqual([]);
+  expect(s.claude.opened.at(-1)).toMatchObject({ folder: mine });
+});
+
 test('a folder the person chose whose worktree folder is another project\'s is not registered and the notice says why', async () => {
   const git = new FakeGit();
   git.repos.set(realpathSync(work), { head: 'main', branches: ['main'], origin: 'git@github.com:acme/app.git' });

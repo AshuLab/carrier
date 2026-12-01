@@ -12,7 +12,7 @@ import type { ChatAgent, ChatSettings, WorktreeCleanup } from './config.ts';
 import { resolveBinary } from '../harnesses/common.ts';
 import type { Clock } from '../orchestration/clock.ts';
 import type { ChatDb } from './db.ts';
-import { checkFolder } from './folder.ts';
+import { checkFolder, checkProjectFolder } from './folder.ts';
 import { buildHandoff } from './handoff.ts';
 import { realMachine, type Machine } from '../doctor/detect.ts';
 import { createHealth, realProbes, type HealthProbes } from './health.ts';
@@ -37,7 +37,7 @@ import { createSessionData } from './session-data.ts';
 import { githubWorkOf } from './shell-effects.ts';
 import { clearWorktree, createWorktree, deleteWorktree, detachedUnpushed, folderBytes, headDetached, hiddenWork, isAncestor, isWorktreeFolder, listWorktrees, previewMain, previewWorktree, REMOVE_TIMEOUT_MS, removeWorktree, restoreWorktree } from './worktree.ts';
 import { worktreesDir } from './names.ts';
-import { checkout, FETCH_FRESH_MS, fetchFolder, inspectFolder } from './workspace.ts';
+import { checkout, FETCH_FRESH_MS, fetchFolder, inspectFolder, projectOfRepository } from './workspace.ts';
 
 const log = createScopedLogger('chat');
 
@@ -956,19 +956,26 @@ export function createSessions({ db, agents, clock, runners, env, git, shell = r
     }
   }
 
-  /** The `clone` step of a plan for a repository, or `fetch` when it is already in the projects folder. False once the step failed and was recorded. A clone or a fetch already done by an earlier try is reused. */
-  async function bring(sessionId: string, repo: string, signal: AbortSignal): Promise<boolean> {
-    if (lastStatus(sessionId, 'clone') === 'done' || lastStatus(sessionId, 'fetch') === 'done') return true;
-    const step = projects.stepOf(repo);
+  /**
+   * The `clone` step of a plan for a repository, or `fetch` when it is already in the projects folder; answers the folder, or undefined once the step failed and was recorded.
+   * A repository that is a project already, at whatever folder (added after the plan was made, or sent by an older client), is fetched there and not cloned a second time (ADR 0062).
+   * A clone or a fetch already done by an earlier try is reused.
+   */
+  async function bring(sessionId: string, repo: string, signal: AbortSignal): Promise<string | undefined> {
+    const file = readProjectsFile();
+    const existing = file.ok ? await projectOfRepository(git, repo, file.projects) : undefined;
+    const folder = existing ?? projects.repoFolder(repo);
+    if (lastStatus(sessionId, 'clone') === 'done' || lastStatus(sessionId, 'fetch') === 'done') return folder;
+    const step = existing === undefined ? projects.stepOf(repo) : 'fetch';
     stepEvent(sessionId, step, 'running');
     try {
-      await projects.cloneRepo({ repo }, signal, (line) => void progress.set(sessionId, line));
+      await projects.cloneRepo({ repo, folder }, signal, (line) => void progress.set(sessionId, line));
       stepEvent(sessionId, step, 'done');
-      return true;
+      return folder;
     } catch (error) {
       if (error instanceof ChatRefused === false) log.error(`preparing a session failed at ${step}`, error);
       failStep(sessionId, step, refusalOr(error, { code: 'session.step.couldNotBeDone', words: `The ${step} could not be done`, params: { step } }));
-      return false;
+      return undefined;
     } finally {
       progress.delete(sessionId);
     }
@@ -977,11 +984,13 @@ export function createSessions({ db, agents, clock, runners, env, git, shell = r
   /**
    * Once a preparation has succeeded, the folder is a project in `projects.json` (ADR 0062, 0018): `created` for a new project, `cloned` when the clone step ran in this
    * preparation (a retry counts the one an earlier try did) and `added` for a folder that was only fetched or that the person chose. A folder that is a project already is left
-   * as it is. A folder that cannot be written is told in a notice, since the session itself went well.
+   * as it is. A folder that cannot be written, or that cannot be a project (a worktree linked to another project, Carrier's own state, logs and worktrees folders: `checkProjectFolder`),
+   * is told in a notice, since the session itself went well and ran there all the same.
    */
   async function register(sessionId: string, plan: Plan, folder: string) {
     const origin = plan.workspace.kind === newProjectKind ? 'created' : lastStatus(sessionId, 'clone') === 'done' ? 'cloned' : 'added';
     try {
+      checkProjectFolder(folder, carrierHome());
       const listed = readProjectsFile();
       if (listed.ok) await checkWorktreeClash(git, folder, listed.projects);
       const written = updateProjectsFile((current) => (current.some((entry) => samePath(entry.path, folder)) ? current : [...current, { path: folder, origin }]));
@@ -1037,10 +1046,15 @@ export function createSessions({ db, agents, clock, runners, env, git, shell = r
   }
 
   /** The steps of a plan, in the background: it never throws, a failure is recorded as a step that failed. */
-  async function prepare(sessionId: string, launch: Launch, base: string, plan: Plan, signal: AbortSignal) {
+  async function prepare(sessionId: string, launch: Launch, target: string, plan: Plan, signal: AbortSignal) {
     try {
+      let base = target;
       if (plan.workspace.kind === newProjectKind && (await makeNewProject(sessionId, plan.workspace.name)) === false) return;
-      if (plan.workspace.kind === 'repo' && (await bring(sessionId, plan.workspace.repo, signal)) === false) return;
+      if (plan.workspace.kind === 'repo') {
+        const brought = await bring(sessionId, plan.workspace.repo, signal);
+        if (brought === undefined) return;
+        if (brought !== base) db.update(sessions).set({ folder: (base = brought) }).where(eq(sessions.id, sessionId)).run(); // the repository was a project already, elsewhere
+      }
       const file = readProjectsFile(); // at each preparation, so a change is for the next one
       if (lastStatus(sessionId, 'clone') === 'done' && (await runActions(sessionId, file, base, 'afterClone', base, signal)) === false) return;
       const folder = await arrange(sessionId, plan.workspace.kind === newProjectKind ? row(sessionId).folder : base, plan, signal);

@@ -1,8 +1,9 @@
 import { execFile } from 'node:child_process';
 import { withGit } from '../execution/git-binary.ts';
+import { LOCK_WORDS, realSleep, retriesOnLock, retryOnLock, type Sleep } from '../execution/git-lock.ts';
 
-/** What running one git command comes to. `code` is git's exit status, null when git could not run, ran out of time (`timedOut`) or was stopped by its `signal` (`aborted`). `stderr` is git's own words and can hold a URL: it is never logged or sent to a client as it is. */
-export type GitResult = { ok: true; out: string } | { ok: false; code: number | null; timedOut?: true; aborted?: true; stderr: string };
+/** What running one git command comes to. `code` is git's exit status, null when git could not run, ran out of time (`timedOut`) or was stopped by its `signal` (`aborted`). `stderr` is git's own words and can hold a URL: it is never logged or sent to a client as it is. `locked` is set by `retryingOnLock` when a fetch or a worktree prune still met another process's `.lock` after its second try, and `stderr` is then `LOCK_WORDS`. */
+export type GitResult = { ok: true; out: string } | { ok: false; code: number | null; timedOut?: true; aborted?: true; locked?: true; stderr: string };
 
 /** The port through which the chat host runs the `git` of the machine (docs/specs/session-worktrees.md, Decisions). */
 export interface Git {
@@ -56,3 +57,15 @@ export const realGit: Git = {
         }),
     ).catch((error: Error) => ({ ok: false, code: null, stderr: error.message })),
 };
+
+/** `inner` with one more try of a fetch or a worktree prune that fails because another git process (the engine, the person) holds a `.lock` of the same clone: after a short wait, and a result that is `locked` when it fails again (ADR 0061). Every other command passes through. */
+export function retryingOnLock(inner: Git, sleep: Sleep = realSleep): Git {
+  return {
+    sshHost: (host) => inner.sshHost(host),
+    async run(folder, args, options) {
+      if (retriesOnLock(args) === false) return inner.run(folder, args, options);
+      const { result, locked } = await retryOnLock(() => inner.run(folder, args, options), (tried) => (tried.ok ? undefined : tried.stderr), sleep);
+      return locked && result.ok === false ? { ...result, locked: true, stderr: LOCK_WORDS } : result;
+    },
+  };
+}

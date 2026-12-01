@@ -103,7 +103,8 @@ public func projectSheetState(
                     : Copy.projectsSheetClonedInto(path: abbreviatedSheetPath(parent + "/" + repo, home: home), bundle: bundle, locale: locale),
                 parent: parent, isChosen: chosen != nil, canChoose: mode.actsAtOnce
             ),
-            watch: mode.actsAtOnce ? nil : ProjectSheetWatch(problem: github.watched.flatMap { repoProblem(repo, joining: $0) })
+            watch: mode.actsAtOnce ? nil : ProjectSheetWatch(problem: github.watched.flatMap { repoProblem(repo, joining: $0) }),
+            checking: listed == nil && github.visibility[key] == .checking
         )
     }
 

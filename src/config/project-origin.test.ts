@@ -1,4 +1,5 @@
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { execFileSync } from 'node:child_process';
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, expect, test } from 'vitest';
@@ -44,4 +45,17 @@ test('a repository is a project exactly when it has a clone', () => {
   if (!read.ok) throw new Error('projects.json should be readable');
   expect(cloneOf(read.projects, 'acme/web')).toBeDefined();
   expect([projectFinder(read.projects)('acme/web'), projectFinder(read.projects)('acme/api')]).toEqual([true, false]);
+});
+
+test('a project that is only a subfolder of a repository does not take its origin: it is no clone of that repository', () => {
+  addProjects(folder, ['acme/web']);
+  const nested = join(folder, 'projects', 'acme/web', 'packages', 'docs');
+  mkdirSync(nested, { recursive: true });
+  const projects = [{ path: nested, origin: 'added' as const }];
+  expect(cloneOf(projects, 'acme/web')).toBeUndefined();
+  expect(projectFinder(projects)('acme/web')).toBe(false);
+  expect(cloneOf([...projects, { path: join(folder, 'projects', 'acme/web'), origin: 'added' as const }], 'acme/web')).toBe(join(folder, 'projects', 'acme/web'));
+  execFileSync('git', ['init', '--quiet', nested]);
+  execFileSync('git', ['-C', nested, 'config', 'remote.origin.url', 'https://github.com/acme/docs.git']);
+  expect(cloneOf(projects, 'acme/docs')).toBe(nested); // a repository of its own is a project of its own
 });

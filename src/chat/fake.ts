@@ -150,6 +150,8 @@ export type FakeRepo = {
   /** The lines of `git reflog show --format=%H%x09%gs HEAD` and of `... --format=%H <the branch>`: none when absent. */
   reflog?: string[];
   branchReflog?: string[];
+  /** The way from the top of the repository down to this folder (`sub/`) when it is a subfolder of one: git then answers for the repository around it. */
+  prefix?: string;
   /** Where git says FETCH_HEAD is, when a test wants a fetch time. */
   fetchHead?: string;
   /** The folders of the linked worktrees git made here, with their branches: `worktree add` fills it and `worktree remove` empties it. */
@@ -260,6 +262,7 @@ export class FakeGit implements Git {
       repo.branches = repo.branches.filter((name) => name !== rest[1]);
       return out();
     }
+    if (verb === 'rev-parse' && rest[0] === '--show-prefix') return out(repo.prefix ?? '');
     if (verb === 'rev-parse') return out(String(repo.bare === true), repo.linked ? '/elsewhere/.git/worktrees/w' : '.git', repo.linked ? '/elsewhere/.git' : '.git', repo.fetchHead ?? '.git/FETCH_HEAD');
     if (verb === 'remote' && rest[0] === 'get-url') return repo.origin === undefined ? { ok: false as const, code: 2, stderr: '' } : out(repo.origin);
     if (verb === 'config') return repo.origin === undefined ? no : out(repo.origin);

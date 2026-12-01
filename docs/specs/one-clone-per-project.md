@@ -31,7 +31,7 @@ A project that Carrier watches has a small teal eye by its name.
 An orange chip appears only when something asks for the person: a worktree with work that is not pushed, or a folder that is not found, which also offers `Locate…`; orange, never red, as [the guide](../ui.md) has it.
 The branch, the worktrees and the disk stay on the project's page and are not in the row.
 Pasting an address or a path answers with a result card: the tile, the name, public or private, the description when there is one, the folder it will be saved in with `Change…` for that clone only, and one accent button (`Clone and add`, `Use`, `Add as project`), which is the only accent button of the sheet.
-The footer has `Open a folder…` and `New project…` as quiet buttons and `Cancel`, and the line that says where new clones go, with `Change…`.
+The footer has `Open a folder…` and `New project…` as quiet buttons and `Cancel`.
 
 **The projects folder.**
 New clones and new projects go to `~/.carrier/projects`, at the top of the Carrier folder and owned by neither process, and no longer to `chat/projects`; `projectsFolder` in `chat.json` stays as its default.

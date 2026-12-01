@@ -37,9 +37,13 @@ extension AddProjectSheet {
                                         VStack(alignment: .leading, spacing: Tokens.Space.s2) {
                                             if index > 0 { SettingsDivider() }
                                             resultRow(item, highlighted: highlightedId == item.id)
-                                            if item.destination != nil, highlightedId == item.id { destinationLine(item) }
+                                            if item.destination != nil, highlightedId == item.id || hoveredId == item.id { destinationLine(item) }
                                         }
                                         .id(item.id)
+                                        // the row and its line are one hover region, so the pointer can go down to Change… and the switch; Return stays with the chosen row
+                                        .onHover { inside in
+                                            if inside { hoveredId = item.id } else if hoveredId == item.id { hoveredId = nil }
+                                        }
                                     }
                                 }
                                 .padding(Tokens.Space.s4)
@@ -75,6 +79,7 @@ extension AddProjectSheet {
                     }
                 }
                 Spacer(minLength: 8)
+                if item.checking { ProgressView().controlSize(.small).accessibilityLabel(Copy.projectsSheetCheckingRepo()) }
                 Button(item.actionTitle) { activate(item) }
                     .buttonStyle(PrimaryCapsuleButtonStyle())
                     .disabled(item.isEnabled == false)
@@ -122,9 +127,8 @@ extension AddProjectSheet {
             .padding(.vertical, Tokens.Space.s8)
         }
         .disabled(item.isEnabled == false)
-        .accessibilityLabel(
-            item.problem.map { "\(item.title), \($0)" }
-                ?? [item.title, item.detail, item.attention, item.watching ? Copy.projectsSheetWatching() : nil].compactMap { $0 }.joined(separator: ", "))
+        .accessibilityLabel(item.accessibilityLabel())
+        .accessibilityHint(item.isEnabled ? item.actionTitle : "")
         .accessibilityAddTraits(highlighted ? .isSelected : [])
     }
 

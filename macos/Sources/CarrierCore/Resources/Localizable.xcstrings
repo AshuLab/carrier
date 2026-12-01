@@ -43108,6 +43108,23 @@
         }
       }
     },
+    "projectsSheetCheckingRepo": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Checking on GitHub…"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Comprobando en GitHub…"
+          }
+        }
+      }
+    },
     "projectsSheetClone": {
       "extractionState": "manual",
       "localizations": {
@@ -43206,6 +43223,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Pega una dirección de GitHub, escribe una ruta que empiece por ~ o /, suelta carpetas aquí o elige Abrir una carpeta… abajo."
+          }
+        }
+      }
+    },
+    "projectsSheetLoadingRepos": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Loading your repositories…"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cargando tus repositorios…"
           }
         }
       }
@@ -66253,6 +66287,23 @@
         }
       }
     },
+    "text.project.gitLocked %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "git could not %1$@: another git process holds a lock on it (a .lock file) and still did after a second try"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "git no pudo seguir en %1$@: otro proceso de git tiene un bloqueo (un archivo .lock) y lo seguía teniendo tras un segundo intento"
+          }
+        }
+      }
+    },
     "text.project.initFailed %@": {
       "extractionState": "manual",
       "localizations": {
@@ -69757,6 +69808,23 @@
         }
       }
     },
+    "text.workspace.fetchLocked": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The fetch of origin failed: another git process holds a lock on this repository and still did after a second try"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Falló la descarga de origin: otro proceso de git tiene un bloqueo en este repositorio y lo seguía teniendo tras un segundo intento"
+          }
+        }
+      }
+    },
     "text.workspace.fetchStopped": {
       "extractionState": "manual",
       "localizations": {
@@ -70365,6 +70433,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Git no pudo quitar el worktree, así que se conservó la sesión"
+          }
+        }
+      }
+    },
+    "text.worktree.removeLocked": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Another git process holds a lock on this repository and still did after a second try, so the worktree was not removed and the session was kept"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Otro proceso de git tiene un bloqueo en este repositorio y lo seguía teniendo tras un segundo intento, así que no se quitó el worktree y se conservó la sesión"
           }
         }
       }

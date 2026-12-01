@@ -9,6 +9,7 @@ import { notAProject } from '../config/load.ts';
 import { repoNamePattern } from '../config/schema.ts';
 import type { GitHubProfile } from '../integrations/github.ts';
 import { slugPattern } from '../config/extra-reviewer-key.ts';
+import { LOCK_WORDS, realSleep, retryOnLock, type Sleep } from './git-lock.ts';
 import { BranchInProjectFolder, type Workspaces } from './workspaces.ts';
 
 const execFileAsync = promisify(execFile);
@@ -31,6 +32,8 @@ export interface GitWorkspacesOptions {
   reviewRef?: (pr: number) => string;
   /** Per git command; the process is killed when it passes. */
   timeoutMs?: number;
+  /** The wait before a fetch or a worktree prune is tried again after a lock held by another git process; tests give their own. */
+  sleep?: Sleep;
 }
 
 const defaultRemoteUrl = (repo: string) => `https://github.com/${repo}.git`;
@@ -79,6 +82,7 @@ export class GitWorkspaces implements Workspaces {
   private readonly clonePath: GitWorkspacesOptions['clonePath'];
   private readonly reviewRef: (pr: number) => string;
   private readonly timeoutMs: number;
+  private readonly sleep: Sleep;
   private readonly queues = new Map<string, Promise<unknown>>();
 
   constructor(options: GitWorkspacesOptions) {
@@ -87,6 +91,15 @@ export class GitWorkspaces implements Workspaces {
     this.clonePath = options.clonePath;
     this.reviewRef = options.reviewRef ?? ((pr) => `refs/pull/${pr}/head`);
     this.timeoutMs = options.timeoutMs ?? 10 * 60_000;
+    this.sleep = options.sleep ?? realSleep;
+  }
+
+  /** `git` for a fetch or a worktree prune: another process (the chat host, the person) may hold a `.lock` of the same clone, so one that fails for it is tried once more after a short wait, and says why if it fails again. */
+  private async retried(args: string[], opts: { cwd?: string; env?: NodeJS.ProcessEnv; timeoutMs?: number } = {}) {
+    const attempt = () => git(args, opts).then((out) => ({ out }), (error: Error) => ({ error }));
+    const { result, locked } = await retryOnLock(attempt, (tried) => ('error' in tried ? tried.error.message : undefined), this.sleep);
+    if ('error' in result) throw locked ? new Error(`git ${args[0]} failed: ${LOCK_WORDS}`) : result.error;
+    return result.out;
   }
 
   /** One git operation at a time per repo: concurrent fetches and worktree adds on one clone collide on its locks. */
@@ -99,7 +112,8 @@ export class GitWorkspaces implements Workspaces {
   /** Git over the network with the profile's token in the environment (not in argv, not in any config file). */
   private async remote(repo: string, args: string[], cwd?: string) {
     const env = this.token ? tokenEnv(await this.token(repo)) : {};
-    return git(args, { cwd, env, timeoutMs: this.timeoutMs });
+    const opts = { cwd, env, timeoutMs: this.timeoutMs };
+    return args[0] === 'fetch' ? this.retried(args, opts) : git(args, opts);
   }
 
   /** Fetches in the project's clone, which is only fetched: its branch, index and files stay as the person left them. Refuses a repo with no project. Callers hold the repo's queue. */
@@ -134,7 +148,7 @@ export class GitWorkspaces implements Workspaces {
       const head = /^ref: refs\/heads\/(\S+)\tHEAD$/m.exec(await this.remote(repo, ['ls-remote', '--symref', 'origin', 'HEAD'], clone))?.[1];
       if (head === undefined) throw new Error(`could not tell the default branch of ${repo}`);
       await mkdir(dirname(path), { recursive: true });
-      await git(['worktree', 'prune'], { cwd: clone });
+      await this.retried(['worktree', 'prune'], { cwd: clone });
       await git(['worktree', 'add', '--detach', path, `origin/${head}`], { cwd: clone });
       return path;
     });
@@ -181,12 +195,14 @@ export class GitWorkspaces implements Workspaces {
       const linked = await this.linkedWorktrees(clone);
       const author = branch ? linked.find((w) => w.branch === branch)?.path : undefined;
       // Every checkout of the epic's reviewers: the mandatory one's path, and the paths beside it that are named with a slot (an extra reviewer's key, or the lead).
-      const reviewBase = this.reviewPath(repo, epic, 'reviewer');
+      // git reports real paths, and the engine's folder may be reached through a link.
+      const reviewPath = this.reviewPath(repo, epic, 'reviewer');
+      const reviewBase = existsSync(dirname(reviewPath)) ? join(await realpath(dirname(reviewPath)), basename(reviewPath)) : reviewPath;
       const isReview = (path: string) => path === reviewBase || (path.startsWith(`${reviewBase}--`) && this.isSlot(path.slice(reviewBase.length + 2)));
       const own = this.authorPath(repo, epic);
       const ownReal = existsSync(own) ? await realpath(own) : own;
       // `<prefix>/<feature>/epic` has its lanes in `<feature>--lane-<N>`, wherever they are.
-      const feature = branch?.endsWith('/epic') ? branch.split('/').at(-2) : undefined;
+      const feature = branch?.endsWith('/epic') ? branch.split('/').at(-2) || undefined : undefined; // `/epic` and `a//epic` name no feature
       const isLane = (path: string) => feature !== undefined && basename(path).startsWith(`${feature}--lane-`) && /^\d+$/.test(basename(path).slice(feature.length + '--lane-'.length));
       const doomed = linked.filter((w) => isReview(w.path) || w.path === ownReal || w.path === author || isLane(w.path));
       // Fetched first, so a commit is judged against the remote as it is now.
@@ -206,7 +222,7 @@ export class GitWorkspaces implements Workspaces {
         }
         await git(['worktree', 'remove', '--force', path], { cwd: clone });
       }
-      await git(['worktree', 'prune'], { cwd: clone });
+      await this.retried(['worktree', 'prune'], { cwd: clone });
       // The epic's folder goes with its worktree; one that kept a worktree is not empty and stays. Only cosmetic: a failure leaves an empty folder.
       await rmdir(dirname(own)).catch(() => {});
       if (!branch) return { kept };
@@ -254,7 +270,7 @@ export class GitWorkspaces implements Workspaces {
         await git(['clean', '-fd'], { cwd: path });
       } else {
         await mkdir(dirname(path), { recursive: true });
-        await git(['worktree', 'prune'], { cwd: clone });
+        await this.retried(['worktree', 'prune'], { cwd: clone });
         await git(['worktree', 'add', '--detach', path, sha], { cwd: clone });
       }
       return { path, commit: sha };

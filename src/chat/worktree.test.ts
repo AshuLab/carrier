@@ -2,7 +2,9 @@ import { mkdirSync, mkdtempSync, realpathSync, rmSync, symlinkSync } from 'node:
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
+import { LOCK_WORDS } from '../execution/git-lock.ts';
 import { FakeGit } from './fake.ts';
+import { retryingOnLock } from './git.ts';
 import { ChatRefused } from './runner.ts';
 import { countPorcelain } from './workspace.ts';
 import { clearWorktree, createWorktree, deleteWorktree, parseCount, parseWorktreeList, REMOVE_TIMEOUT_MS, restoreWorktree } from './worktree.ts';
@@ -129,6 +131,21 @@ test('clearing a worktree folder takes the time it is given, git\'s default when
     await restoreWorktree(git, made);
     await deleteWorktree(git, made);
     expect(removeCall()?.timeoutMs).toBe(REMOVE_TIMEOUT_MS);
+  } finally {
+    rmSync(folder, { recursive: true, force: true });
+  }
+});
+
+test('a delete whose worktree prune meets a lock that stays is refused with the reason in words, after one more try', async () => {
+  const { folder, git } = startRepo();
+  try {
+    const made = await createWorktree(git, folder, { from: 'main', name: 'my-fix' });
+    rmSync(made.path, { recursive: true, force: true }); // only its entry is left for git to forget
+    git.failures.set('worktree prune', { ok: false, code: 128, stderr: "fatal: Unable to create '/x/.git/worktrees.lock': File exists." });
+    const waits: number[] = [];
+    await expect(deleteWorktree(retryingOnLock(git, async (ms) => void waits.push(ms)), made)).rejects.toThrow(`${LOCK_WORDS}, so the worktree was not removed and the session was kept`);
+    expect(git.calls.filter((call) => call.args[1] === 'prune')).toHaveLength(2);
+    expect(waits).toHaveLength(1);
   } finally {
     rmSync(folder, { recursive: true, force: true });
   }

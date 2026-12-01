@@ -5555,6 +5555,14 @@ public enum Copy {
         String(localized: "projectsSheetYourRepositories", bundle: bundle ?? carrierResources, locale: locale)
     }
 
+    public static func projectsSheetLoadingRepos(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "projectsSheetLoadingRepos", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func projectsSheetCheckingRepo(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "projectsSheetCheckingRepo", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
     public static func newSessionAgentMissing(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "newSessionAgentMissing", bundle: bundle ?? carrierResources, locale: locale)
     }

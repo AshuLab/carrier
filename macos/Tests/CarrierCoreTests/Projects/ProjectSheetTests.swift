@@ -536,3 +536,34 @@ private let myRepos = [
     #expect(row.detail == "acme/web · ~/work/web")
     #expect(row.trailing.contains("worktree") == false && row.detail.contains("worktree") == false)
 }
+
+@Test func aRowIsReadAloudWithItsChipItsTrailingTextAndWhatAsksForThePerson() {
+    let now = Date(timeIntervalSince1970: 1_800_000_000)
+    var web = makeRow("/Users/ana/web", name: "Web", repo: "acme/web")
+    web.diskBytes = 1_200_000_000
+    web.watched = true
+    web.unpushed = true
+    let time = TimeFormat(style: .relative, locale: english.locale)
+    var known = github(myRepos)
+    known.now = now
+    let state = projectSheetState(mode: .settings, query: "", projects: [web], github: known, home: "/Users/ana", now: now, time: time, bundle: english.bundle, locale: english.locale)
+    #expect(state.items[0].accessibilityLabel(bundle: english.bundle, locale: english.locale) == "Web, acme/web · ~/web, Work not pushed, Carrier watches this project, 1.2 GB")
+    // a repository: its chip, its description and when it was pushed, and what is wrong in place of the description
+    let repo = state.items.first { $0.title == "ana/encaja" }!
+    #expect(repo.accessibilityLabel(bundle: english.bundle, locale: english.locale) == "ana/encaja, A tiny habit tracker, pushed yesterday")
+    let private_ = projectSheetState(mode: .settings, query: "acme/web", projects: [], github: known, home: "/Users/ana", bundle: english.bundle, locale: english.locale).firstResult!
+    #expect(private_.accessibilityLabel(bundle: english.bundle, locale: english.locale).hasPrefix("acme/web, Private, The marketing site"))
+    let missing = projectSheetState(mode: .settings, query: "acme/secret", projects: [], github: github(visibility: ["acme/secret": .notVisible]), home: "/Users/ana", bundle: english.bundle, locale: english.locale).firstResult!
+    #expect(missing.accessibilityLabel(bundle: english.bundle, locale: english.locale) == "acme/secret, Your GitHub login can't see this repository. Check the name, or sign in with another account.")
+}
+
+@Test func aPastedRepositoryIsMarkedCheckingOnlyWhileGitHubIsBeingAsked() {
+    func card(_ check: RepoCheck?, repos: [AvailableRepo] = []) -> ProjectSheetResult {
+        let visibility = check.map { ["acme/secret": $0] } ?? [:]
+        return projectSheetState(mode: .settings, query: "acme/secret", projects: [], github: github(repos, visibility: visibility), home: "/Users/ana", bundle: english.bundle, locale: english.locale).firstResult!
+    }
+    #expect(card(.checking).checking)
+    #expect(card(.visible).checking == false && card(.notVisible).checking == false && card(nil).checking == false)
+    // a repository the person's own listing has is never checked, whatever an old answer said
+    #expect(card(.checking, repos: [AvailableRepo(name: "acme/secret", isPrivate: true, pushedAt: nil)]).checking == false)
+}

@@ -4,7 +4,9 @@ import { join } from 'node:path';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { FakeClock } from '../orchestration/fake.ts';
 import { connectControl } from '../terminal/cli/control-client.ts';
+import { LOCK_WORDS } from '../execution/git-lock.ts';
 import { FakeChatRunner, FakeGit, fakeProjects } from './fake.ts';
+import { retryingOnLock } from './git.ts';
 import { startChatHost } from './host.ts';
 import { ChatRefused } from './runner.ts';
 
@@ -597,6 +599,40 @@ test('a repository that is a project by its origin, wherever its folder is, answ
   expect(existsSync(join(projects(), 'acme'))).toBe(false);
   expect(host.projectClones()).toEqual({ clones: [] });
   expect(readFileSync(join(root, 'projects.json'), 'utf8')).toBe(before);
+});
+
+test('a fetch of a clone that is there meets a lock that stays: it is tried once more, and the clone fails with the reason in words', async () => {
+  const dest = join(projects(), 'acme', 'app');
+  mkdirSync(join(dest, '.git'), { recursive: true });
+  git.repos.set(dest, { head: 'main', branches: ['main'], origin: 'https://github.com/acme/app.git' });
+  git.failures.set('fetch origin --prune', { ok: false, code: 128, stderr: "error: cannot lock ref 'refs/remotes/origin/main': Unable to create '/x/refs/remotes/origin/main.lock': File exists." });
+  const waits: number[] = [];
+  const host = fakeProjects(retryingOnLock(git, async (ms) => void waits.push(ms)));
+  await expect(host.cloneRepo({ repo: 'acme/app' }, new AbortController().signal)).rejects.toMatchObject({ code: 'project.gitLocked', message: `git could not fetch acme/app: ${LOCK_WORDS}` });
+  expect(git.calls.filter((call) => call.args[0] === 'fetch')).toHaveLength(2);
+  expect(waits).toHaveLength(1);
+});
+
+test('a folder that becomes a project while git is asked about the others is found again, and the clone is refused and not started', async () => {
+  const dest = join(projects(), 'acme', 'app');
+  const other = join(realpathSync(root), 'work', 'other');
+  mkdirSync(other, { recursive: true });
+  git.repos.set(other, { head: 'main', branches: ['main'], origin: 'https://github.com/acme/other.git' });
+  writeFileSync(join(root, 'projects.json'), JSON.stringify({ projects: [{ path: other, origin: 'added' }] }));
+  const run = git.run.bind(git);
+  let added = false;
+  git.run = async (folder, args, options) => {
+    if (added === false && args[0] === 'remote') {
+      added = true; // another request adds the folder while this one waits for git
+      writeFileSync(join(root, 'projects.json'), JSON.stringify({ projects: [{ path: other, origin: 'added' }, { path: dest, origin: 'added' }] }));
+    }
+    return run(folder, args, options);
+  };
+  const host = fakeProjects(git);
+  await expect(host.cloneProject({ repo: 'acme/app' })).rejects.toThrow('acme/app is already a project');
+  expect(added).toBe(true);
+  expect(clones()).toHaveLength(0);
+  expect(host.projectClones()).toEqual({ clones: [] });
 });
 
 test('a repository whose folder is a project under another spelling (~/ or a symlink) is refused, and a projects.json that does not match refuses before anything is cloned', async () => {

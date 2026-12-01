@@ -21,6 +21,8 @@ struct AddProjectSheet: View {
     @Environment(\.dismiss) var dismiss
     @State var query = ""
     @State var highlightedId: String?
+    /// The row under the pointer: it shows its destination line like the chosen one, but is not chosen, so Return does not follow it.
+    @State var hoveredId: String?
     @State var problem: String?
     @State private var dropping = false
     /// The sessions the host lists, active and archived, for when a session last worked in each project.
@@ -30,6 +32,8 @@ struct AddProjectSheet: View {
     @State private var watchedRepos: [String]?
     @State var checkTask: Task<Void, Never>?
     @State var capabilities: Set<ControlClient.Capability> = []
+    /// True while the person's repositories are being read from GitHub.
+    @State var loadingRepos = false
     @State var creating = false
     @State var form = NewProjectForm(defaultParent: "")
     @State var making = false
@@ -74,6 +78,13 @@ struct AddProjectSheet: View {
                             dismiss()
                             return .handled
                         }
+                    if loadingRepos {
+                        HStack(spacing: Tokens.Space.s6) {
+                            ProgressView().controlSize(.small)
+                            Text(Copy.projectsSheetLoadingRepos()).scaledFont(12).foregroundStyle(.secondary)
+                        }
+                        .accessibilityElement(children: .combine)
+                    }
                     if let problem {
                         ProblemLine(text: problem)
                     } else if let notice = current.notice {
@@ -126,7 +137,7 @@ struct AddProjectSheet: View {
                 guard loadedOnce == false else { return }
                 loadedOnce = true
                 let host = SocketChatHost()
-                watchedRepos = (try? Data(contentsOf: URL(fileURLWithPath: configFilePath()))).flatMap { configRepoNames(json: $0) }
+                watchedRepos = watchedRepoNames()
                 newSession?.openPicker()
                 // the worktrees are read apart, one project after another, and a row says what asks for the person when its project's are
                 async let unpushed: Void = model.refreshUnpushed()

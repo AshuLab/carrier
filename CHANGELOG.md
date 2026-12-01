@@ -17,6 +17,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - The engine takes the clone of a watched repository from its project, never from `engine/repos`, and cuts each epic's own worktree from that clone, `engine/worktrees/epic-<n>/<repo>`, and removes it when the epic ends; your project's folder is only fetched, so its branch, index and files are never touched (an epic whose branch is checked out there stops and says so).
 - Watching a repository needs a project: `carrier start`, a reload and `carrier config` refuse a repository in `repos` that no project has as its origin, the doctor reports it, and the Repos page offers only projects, with Add project… to make one; its Status card shows and reveals the project's folder as the clone.
 - New clones and new projects go to `~/.carrier/projects` by default; `projectsFolder` in `chat.json` still wins.
+- A fetch or a worktree prune of a project's clone that meets a `.lock` held by another git process (the chat, the engine or you) is tried once more after a second, and says why in words when it fails again; a folder inside a repository, with no repository of its own, no longer takes that repository's origin.
+- The sheet that chooses where to work shows a repository's destination line (`Change…`, the watch switch) when the pointer is over its row, reads the chip and the size aloud with the row, and shows a small spinner while your repositories load and while GitHub is checked for a pasted one.
 
 ## [0.23.0] - 2026-11-30
 

@@ -189,6 +189,7 @@ if (name === 'claude' && args.startsWith('auth status')) process.stdout.write('{
 else if (name === 'claude' && args.startsWith('plugin list')) process.stdout.write('[{}]');
 else if (name === 'gh' && args.startsWith('api user')) process.stdout.write('someone\\n');
 else if (name === 'git' && args.startsWith('remote get-url')) process.stdout.write('https://github.com/AshuLab/carrier.git\\n');
+else if (name === 'git' && args.startsWith('rev-parse --show-prefix')) process.stdout.write('\\n'); // the project's folder is the top of its repository
 else process.stdout.write('1.0.0\\n');
 `,
   { mode: 0o755 },

@@ -224,7 +224,9 @@ struct WatchingTabView: View {
     /// The chosen repo's screen. Open on GitHub and Check again are the toolbar's.
     private func repoScreen(_ row: RepoRow, page: RolesPage?) -> some View {
         let owner = project(of: row)
-        let status = repoStatus(row, projectFolder: owner?.path, cloneExists: owner.map { FileManager.default.fileExists(atPath: $0.path) } ?? false, notLoaded: settingsNote(state: state, canReload: canReload, outcome: reloaded.outcome))
+        // `projects.json` may hold `~/…`: the folder is looked at and revealed as the absolute one
+        let folder = owner.map { ($0.path as NSString).expandingTildeInPath }
+        let status = repoStatus(row, projectFolder: folder, cloneExists: folder.map { FileManager.default.fileExists(atPath: $0) } ?? false, notLoaded: settingsNote(state: state, canReload: canReload, outcome: reloaded.outcome))
         let roles = configData.flatMap { repoRoles(json: $0, repo: row.name) }
         return RepoScreen(
             row: row, status: status, project: owner?.name,

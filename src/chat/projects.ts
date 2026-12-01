@@ -10,6 +10,7 @@ import { listAvailableRepos, type AvailableRepo } from '../integrations/availabl
 import type { Clock } from '../orchestration/clock.ts';
 import type { TextParams } from '../orchestration/text-params.ts';
 import { repoNamePattern } from '../config/schema.ts';
+import { LOCK_WORDS } from '../execution/git-lock.ts';
 import { tokenEnv } from '../execution/git-workspaces.ts';
 import { readChatConfig } from './config.ts';
 import { checkProjectsFolder } from './folder.ts';
@@ -101,7 +102,8 @@ function refusal(result: Extract<GitResult, { ok: false }>, did: 'clone' | 'fetc
     log.info(`git ${did} stopped`, { repo }); // the person left: not a failure of git
     return new ChatRefused('project.cancelled', `The ${did} was cancelled`, { step: did });
   }
-  log.error(`git ${did} failed`, { repo, code: result.code, timedOut: result.timedOut === true });
+  log.error(`git ${did} failed`, { repo, code: result.code, timedOut: result.timedOut === true, locked: result.locked === true });
+  if (result.locked === true) return new ChatRefused('project.gitLocked', `git could not ${did} ${repo}: ${LOCK_WORDS}`, { repo });
   if (result.timedOut === true) return new ChatRefused('project.timedOut', `The ${did} took more than ten minutes and was stopped`, { step: did });
   if (notVisible.test(result.stderr)) return new ChatRefused('github.repoNotFound', notFoundSentence(repo), { repo });
   if (offline.test(result.stderr)) return new ChatRefused('github.unreachable', 'GitHub could not be reached; check the network connection');
@@ -342,14 +344,17 @@ export function createProjects({ git, token, github, clock, onCloneChange }: { g
       const running = clones.get(repo.toLowerCase());
       if (running?.state === 'cloning') return { ...running };
       const folder = repoFolder(repo, parent);
-      const listed = readProjectsFile();
-      if (listed.ok === false) throw new ChatRefused('project.fileInvalid', `projects.json ${listed.errors[0]!.path} ${listed.errors[0]!.message}; fix the file and try again`, { path: listed.errors[0]!.path, problem: listed.errors[0]!.message });
-      const existing = await projectOfRepository(git, repo, listed.projects);
+      const readOrRefuse = () => {
+        const listed = readProjectsFile();
+        if (listed.ok === false) throw new ChatRefused('project.fileInvalid', `projects.json ${listed.errors[0]!.path} ${listed.errors[0]!.message}; fix the file and try again`, { path: listed.errors[0]!.path, problem: listed.errors[0]!.message });
+        return listed.projects;
+      };
+      const existing = await projectOfRepository(git, repo, readOrRefuse());
       if (existing !== undefined) return { repo, folder: existing, state: 'alreadyProject' };
-      // another request may have started this clone while git was asked: nothing awaits between this check and `clones.set`
+      // another request may have started this clone, or added this folder, while git was asked: the file is read again, and nothing awaits between this and `clones.set`
       const known = clones.get(repo.toLowerCase());
       if (known?.state === 'cloning') return { ...known };
-      if (listed.projects.some((entry) => samePath(entry.path, folder))) throw new ChatRefused('project.repoTaken', `${repo} is already a project`, { repo });
+      if (readOrRefuse().some((entry) => samePath(entry.path, folder))) throw new ChatRefused('project.repoTaken', `${repo} is already a project`, { repo });
       const clone: ProjectClone = { repo, folder, state: 'cloning' };
       clones.set(repo.toLowerCase(), clone);
       const abort = new AbortController();

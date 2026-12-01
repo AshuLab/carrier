@@ -1,10 +1,11 @@
 import { execFileSync } from 'node:child_process';
-import { mkdtempSync, realpathSync, rmSync, utimesSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, realpathSync, rmSync, utimesSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, describe, expect, test } from 'vitest';
 import { FakeGit } from './fake.ts';
-import { realGit } from './git.ts';
+import { LOCK_WORDS } from '../execution/git-lock.ts';
+import { realGit, retryingOnLock } from './git.ts';
 import { listWorktrees } from './worktree.ts';
 import { countPorcelain, FETCH_FRESH_MS, fetchFolder, inspectFolder, parseBranches, parseDefaultBranch, parseOrigin, projectOfRepository, resolveOrigin } from './workspace.ts';
 
@@ -189,6 +190,13 @@ describe('fetchFolder with the fake git', () => {
     expect(fetches(git)).toBe(1);
     await expect(fetchFolder(new FakeGit(), folder, { now: fetchedAt })).rejects.toThrow('not a git repository');
   });
+  test('a fetch that meets a lock another process holds is tried again, and refuses with the reason in words when it fails again', async () => {
+    const git = setup();
+    git.failures.set('fetch origin --prune', { ok: false, code: 128, stderr: "error: cannot lock ref 'refs/remotes/origin/main': Unable to create '/work/app/.git/refs/remotes/origin/main.lock': File exists." });
+    const waits: number[] = [];
+    await expect(fetchFolder(retryingOnLock(git, async (ms) => void waits.push(ms)), folder)).rejects.toMatchObject({ code: 'workspace.fetchLocked', message: `The fetch of origin failed: ${LOCK_WORDS}` });
+    expect([fetches(git), waits.length]).toEqual([2, 1]);
+  });
 });
 
 describe('projectOfRepository', () => {
@@ -218,6 +226,18 @@ describe('projectOfRepository', () => {
     const projects = [{ path: join(tmpdir(), 'po-missing') }, { path: clone }];
     for (const repo of ['AshuLab/carrier', 'ashulab/CARRIER']) expect(await projectOfRepository(realGit, repo, projects)).toBe(clone);
     expect(await projectOfRepository(realGit, 'diego/carrier', projects)).toBeUndefined();
+  });
+
+  test('a project that is a subfolder of a repository, with no repository of its own, is not that repository\'s project', async () => {
+    const parent = repoWith({ origin: upstream });
+    const sub = join(parent, 'packages', 'app');
+    mkdirSync(sub, { recursive: true });
+    const projects = [{ path: sub }];
+    expect(await projectOfRepository(realGit, 'AshuLab/carrier', projects)).toBeUndefined();
+    expect(await projectOfRepository(realGit, 'AshuLab/carrier', [...projects, { path: parent }])).toBe(parent);
+    execFileSync('git', ['init', '-q', '-b', 'main'], { cwd: sub });
+    execFileSync('git', ['remote', 'add', 'origin', fork], { cwd: sub });
+    expect(await projectOfRepository(realGit, 'diego/carrier', projects)).toBe(sub); // its own repository now
   });
 
   test('a folder that was not a repository and becomes one is read as a repository the next time, and is matched by its origin like any other', async () => {

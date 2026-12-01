@@ -106,6 +106,10 @@ public struct ProjectWorktrees: Decodable, Equatable, Sendable {
 }
 
 extension Array where Element == ProjectWorktree {
+    /// Whether one of the person's worktrees (a session's, or one they made) holds work that is not pushed, which is what a project's row in the sheet says in orange;
+    /// an epic's or a reviewer's is the engine's, which removes it when the epic ends, and never asks the person for anything.
+    public var hasUnpushedWork: Bool { contains { ($0.kind == .session || $0.kind == .own) && $0.integration == .notPushed } }
+
     /// Whether one has a session and is Merged or In main, the only ones Clean up can take, so the only case where the page asks the host what it takes (that walks the folders).
     public var hasFinished: Bool { contains { $0.kind == .session && $0.session != nil && ($0.integration == .merged || $0.integration == .inMain) } }
 }

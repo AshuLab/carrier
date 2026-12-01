@@ -78,6 +78,11 @@ public struct ProjectSheetResult: Equatable, Identifiable, Sendable {
     public let tile: ProjectTile
     /// "Private", on a repository that is.
     public var chip: String?
+    /// What asks for the person, in the words of the orange chip: "Not found" on a project whose folder is gone, "Work not pushed" on one with a worktree whose work is not
+    /// pushed; nil when nothing does, which is most rows.
+    public var attention: String?
+    /// Whether Carrier watches the project, which its row says with a small teal eye.
+    public var watching = false
     /// The quiet text at the trailing side: for a repository when it was last pushed ("pushed 3 d ago"), for a project what it takes on disk and when a session last
     /// worked in it ("1.2 GB · 3d"); empty when nothing is known.
     public var trailing: String = ""
@@ -89,6 +94,12 @@ public struct ProjectSheetResult: Equatable, Identifiable, Sendable {
     public var watch: ProjectSheetWatch?
 
     public var isEnabled: Bool { problem == nil }
+
+    /// Whether the result is a project whose folder is gone: its tile is grey and its action is Locate…, which points it at another folder.
+    public var isMissing: Bool {
+        if case .existingProject(let row) = kind { return row.status == .notFound }
+        return false
+    }
 
     public var path: String {
         switch kind {

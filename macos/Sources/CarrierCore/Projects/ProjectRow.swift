@@ -40,6 +40,8 @@ public struct ProjectRow: Equatable, Identifiable, Sendable {
     public var lastActive: Date?
     /// Whether Carrier watches its repository: its `owner/name` is in the engine config's `repos`, from `projectsWithWatched`; never stored in `projects.json`.
     public var watched: Bool
+    /// Whether one of its worktrees holds work that is not pushed (`hasUnpushedWork`), from `projectsWithUnpushed`; never stored.
+    public var unpushed = false
     /// What the project takes on disk as the host last measured it, from `projectsWithDisk`; never stored. nil when it has not been measured.
     public var diskBytes: Int?
 

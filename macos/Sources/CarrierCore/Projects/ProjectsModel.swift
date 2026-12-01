@@ -18,6 +18,8 @@ import Observation
     public private(set) var clones: [ProjectClone] = []
     /// What the host last said each project folder takes on disk, by the folder with `~` expanded; a project never measured is not here.
     public internal(set) var disk: [String: ProjectDiskFigure] = [:]
+    /// The project folders (with `~` expanded) whose worktrees the host last said hold work that is not pushed (`refreshUnpushed`).
+    public private(set) var unpushed: Set<String> = []
     /// The project folders the host has queued or is measuring, as it last said.
     public private(set) var measuring: Set<String> = []
     @ObservationIgnored private let host: ChatHost
@@ -91,6 +93,16 @@ import Observation
         for figure in reply.projects where figure.bytes != nil && disk[figure.folder] != figure { disk[figure.folder] = figure }
         let queued = measuring.subtracting(folders).union(reply.measuring)
         if queued != measuring { measuring = queued }
+    }
+
+    /// Asks the host, one project after another, for the worktrees of those whose folder is there and is a repository, and keeps which hold work that is not pushed. A project the
+    /// host cannot answer for (an older host, a folder it refuses) keeps what was known: the row says nothing it does not know.
+    public func refreshUnpushed() async {
+        for row in rows where row.status == .ready && row.isGit {
+            guard let reply = try? await worktrees(of: row.path) else { continue }
+            let folder = (row.path as NSString).expandingTildeInPath
+            if reply.worktrees.hasUnpushedWork { unpushed.insert(folder) } else { unpushed.remove(folder) }
+        }
     }
 
     /// The worktrees of a project, as the host lists them (`projectWorktrees`); the host is asked about the folder as written, `~` expanded.

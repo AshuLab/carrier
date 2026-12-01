@@ -64298,6 +64298,40 @@
         }
       }
     },
+    "terminalStatusNeedsAttention": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Needs attention"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pide atención"
+          }
+        }
+      }
+    },
+    "terminalStatusNeedsYouReason %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Needs you · %1$@"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Te necesita · %1$@"
+          }
+        }
+      }
+    },
     "terminalStatusRunning %@": {
       "extractionState": "manual",
       "localizations": {

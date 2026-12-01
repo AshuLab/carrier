@@ -466,6 +466,46 @@ struct CarrierTerminalStoreTests {
         #expect(exited)
     }
 
+    /// With "pin prompt to bottom" on, our `ZDOTDIR` is the shell's and Ghostty's own is not: the shim has to chain the integration, or Ghostty never hears a command end.
+    @Test(.enabled(if: ProcessInfo.processInfo.environment["CARRIER_IT_TERMINAL"] != nil))
+    func liveShellWithThePinOnStillTellsTheRowWhenACommandEnded() async throws {
+        let (prefs, cleanup) = makeIsolatedPreferences()
+        let shim = FileManager.default.temporaryDirectory.appendingPathComponent("carrier-live-shim-\(UUID().uuidString)", isDirectory: true)
+        defer {
+            cleanup()
+            try? FileManager.default.removeItem(at: shim)
+        }
+        var terminal = prefs.terminal
+        terminal.pinPromptToBottom = true
+        prefs.terminal = terminal
+
+        let store = CarrierTerminalStore(fileStore: TerminalWorkspaceFileStore(fileURL: nil), preferences: prefs, scheme: .dark, zshShimDirectory: shim)
+        let owner = TerminalOwner.terminal(UUID())
+        let tab = store.openTab(for: owner, workingDirectory: "/tmp")
+        let paneId = tab.activePaneId
+        let state = store.state(for: paneId)!
+        let window = NSWindow(contentRect: NSRect(x: -4000, y: -4000, width: 640, height: 360), styleMask: [.titled], backing: .buffered, defer: false)
+        window.contentView = NSHostingView(rootView: CarrierTerminalView(store: store, paneId: paneId, autoFocus: true))
+        window.orderBack(nil)
+        defer {
+            _ = store.forceCloseAll(for: owner)
+            window.orderOut(nil)
+        }
+        #expect(await waitUntil(timeoutSeconds: 3.0) { state.surface != nil && state.attachedPlatformView?.ttyName != nil })
+        // the first prompt is when the shell has read the shim and, through it, Ghostty's integration
+        var reachedIdle = false
+        for _ in 0..<40 where reachedIdle == false {
+            reachedIdle = await store.pendingConfirmation(for: .pane(paneId)) == nil
+            try? await Task.sleep(nanoseconds: 100_000_000)
+        }
+        #expect(reachedIdle)
+
+        #expect(store.paste("false", paneId: paneId))
+        #expect(state.sendKey(.enter))
+        let told = await waitUntil(timeoutSeconds: 5.0) { store.status.lastCommands[paneId]?.exitCode == 1 }
+        #expect(told, "no command-finished mark reached the row: the shim did not chain Ghostty's integration")
+    }
+
     private static func findChildPID(named command: String, tty: String) -> pid_t? {
         let shortTTY = tty.hasPrefix("/dev/") ? String(tty.dropFirst(5)) : tty
         let process = Process()

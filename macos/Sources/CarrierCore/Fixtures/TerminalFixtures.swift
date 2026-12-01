@@ -6,6 +6,7 @@ import Foundation
 /// Only the registry and the layout are made: no shell starts until a person opens one, and a pane's title stands for the program its shell would have set, so nothing a title names is ever run.
 /// Three terminals have a made-up status (`lastCommands` by pane id, `unread` by terminal id): one that ended well and is read, one that failed, one that ended unread.
 /// Three have made-up processes (`processes` by pane id, read through `fixtureTerminalProcess`): a program that runs, one that serves two ports and an ssh to a host.
+/// The first terminal's program is a Claude Code that the made-up `claude agents --json` of `fixtureTerminalProcess` says waits at a permission prompt: it needs you.
 public func fixtureTerminals(
     home: String
 ) -> (registry: TerminalRegistry, layout: TerminalSidebarLayout, lastCommands: [UUID: TerminalLastCommand], unread: Set<UUID>, processes: [UUID: TTYProcesses]) {
@@ -47,7 +48,8 @@ public func fixtureTerminals(
         if let running {
             let started = Date().addingTimeInterval(-Double(running.minutesAgo) * 60)
             processes[tab.activePaneId] = TTYProcesses(
-                processes: [SampledProcess(name: running.program, startedAt: started, foreground: true, arguments: running.arguments)], ports: running.ports)
+                processes: [SampledProcess(name: running.program, startedAt: started, foreground: true, arguments: running.arguments, pid: running.program == "claude" ? fixtureClaudePid : 0)],
+                ports: running.ports)
         }
         if isUnread { unread.insert(id) }
         if let group { layout.move(id, toGroup: group) }
@@ -114,10 +116,30 @@ public func fixtureTerminals(
     return TerminalGitModel(sampler: GitSampler(runner: FixtureGitRunner(statuses: repositories.mapValues(\.status)), git: "git"))
 }
 
+/// The pid of the fixture's Claude Code, which its made-up `claude agents --json` lists as waiting at a permission prompt.
+private let fixtureClaudePid: Int32 = 4242
+
 /// The process model of `--fixture`: each pane's tty is its own id and the sampler answers from `processes`, so no tty is read and the rows show a running
-/// program, ports and a remote shell from made-up data.
+/// program, ports, a remote shell and a Claude Code that waits for you from made-up data; the Claude poll answers from text and starts nothing.
 @MainActor public func fixtureTerminalProcess(_ processes: [UUID: TTYProcesses], status: TerminalStatusModel) -> TerminalProcessModel {
-    TerminalProcessModel(sampler: FixtureProcessSampler(byTTY: Dictionary(uniqueKeysWithValues: processes.map { ($0.key.uuidString, $0.value) })), status: status) { $0.uuidString }
+    let agents = TerminalAgentModel(runner: FixtureClaudeRunner(), claude: "claude", status: status)
+    return TerminalProcessModel(
+        sampler: FixtureProcessSampler(byTTY: Dictionary(uniqueKeysWithValues: processes.map { ($0.key.uuidString, $0.value) })), status: status, agents: agents
+    ) { $0.uuidString }
+}
+
+/// Answers `claude agents --json` with a session that waits at a permission prompt and one that works, as recorded; it starts nothing.
+private struct FixtureClaudeRunner: ProcessRunner {
+    func run(_ command: ProcessCommand) async throws -> ProcessResult {
+        ProcessResult(
+            output: """
+                [{"pid":\(fixtureClaudePid),"kind":"interactive","status":"waiting","waitingFor":"permission prompt","name":"fixture"},\
+                {"pid":4243,"kind":"interactive","status":"busy","name":"another"}]
+                """, status: 0)
+    }
+
+    func spawnDetached(_ command: ProcessCommand, log: String) throws -> any SpawnedProcess { throw CocoaError(.featureUnsupported) }
+    func detectShell() async -> Detection? { nil }
 }
 
 private struct FixtureProcessSampler: ProcessSampler {

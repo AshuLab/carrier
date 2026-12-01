@@ -20,7 +20,9 @@ private func status(_ facts: TerminalPaneFacts, unread: Bool = false, time: Time
 
 struct TerminalStatusTests {
     @Test func eachStateSaysItsWordsWithItsSymbolAndTime() {
-        #expect(status(TerminalPaneFacts(needsYou: true))?.text == "Needs you")
+        #expect(status(TerminalPaneFacts(need: .claude(reason: nil)))?.text == "Needs you")
+        #expect(status(TerminalPaneFacts(need: .claude(reason: "permission prompt")))?.text == "Needs you · permission prompt")
+        #expect(status(TerminalPaneFacts(need: .attention))?.text == "Needs attention")
         #expect(status(TerminalPaneFacts(last: ended(exit: 1, minutesAgo: 3)))?.text == "✗ exit 1 · 3m")
         #expect(status(TerminalPaneFacts(last: ended(minutesAgo: 2)), unread: true)?.text == "Done · 2m")
         #expect(status(TerminalPaneFacts(runningSince: now.addingTimeInterval(-12 * 60)))?.text == "Running · 12m")
@@ -32,9 +34,9 @@ struct TerminalStatusTests {
     @Test func theOrderOfWeightIsNeedsYouFailedDoneRunningLastCommand() {
         let failed = ended(exit: 2)
         let since = now.addingTimeInterval(-60)
-        var facts = TerminalPaneFacts(needsYou: true, runningSince: since, last: failed)
+        var facts = TerminalPaneFacts(need: .attention, runningSince: since, last: failed)
         #expect(status(facts, unread: true)?.kind == .needsYou)
-        facts.needsYou = false
+        facts.need = nil
         #expect(status(facts, unread: true)?.kind == .failed)
         facts.last = ended()
         #expect(status(facts, unread: true)?.kind == .done)
@@ -51,7 +53,7 @@ struct TerminalStatusTests {
     }
 
     @Test func smallShowsTheStatusOnlyForNeedsYouFailedAndDone() {
-        #expect(status(TerminalPaneFacts(needsYou: true))?.matters == true)
+        #expect(status(TerminalPaneFacts(need: .attention))?.matters == true)
         #expect(status(TerminalPaneFacts(last: ended(exit: 1)))?.matters == true)
         #expect(status(TerminalPaneFacts(last: ended()), unread: true)?.matters == true)
         #expect(status(TerminalPaneFacts(runningSince: now))?.matters == false)
@@ -108,6 +110,47 @@ struct TerminalStatusTests {
         seen.commandFinished(in: b, viewing: nil)
         seen.keep([b])
         #expect(seen.unread == [b])
+    }
+
+    // MARK: what makes a pane need the person
+
+    @MainActor @Test func aClaudeThatWaitsSaysWhatForAndGoesBackWhenAnswered() {
+        var registry = TerminalRegistry()
+        _ = registry.openTab(owner: .terminal(UUID()), spec: TerminalLaunchSpec(workingDirectory: "/tmp", title: "claude"))
+        let terminal = registry.standaloneTerminals()[0]
+        let pane = terminal.activeTab.activePaneId
+        let model = TerminalStatusModel()
+        model.setRunning(since: now.addingTimeInterval(-600), pane: pane)
+        #expect(model.status(of: terminal, now: now, time: en, bundle: english.bundle)?.text == "Running · 10m")
+        model.setClaudeWait(ClaudeWait(reason: "permission prompt"), pane: pane)
+        let waiting = model.status(of: terminal, now: now, time: en, bundle: english.bundle)
+        #expect(waiting?.text == "Needs you · permission prompt" && waiting?.kind == .needsYou)
+        #expect(model.pills(of: [terminal], now: now) == TerminalPills(needsYou: 1, failed: 0, done: 0))
+        // answered: it is what it was before
+        model.setClaudeWait(nil, pane: pane)
+        #expect(model.status(of: terminal, now: now, time: en, bundle: english.bundle)?.text == "Running · 10m")
+    }
+
+    @MainActor @Test func aBellOnAPaneNobodyLooksAtIsPlainAttentionAndAClaudeKeepsItsReason() {
+        var registry = TerminalRegistry()
+        _ = registry.openTab(owner: .terminal(UUID()), spec: TerminalLaunchSpec(workingDirectory: "/tmp", title: "codex"))
+        let terminal = registry.standaloneTerminals()[0]
+        let pane = terminal.activeTab.activePaneId
+        let model = TerminalStatusModel()
+        #expect(model.status(of: terminal, now: now, time: en, bundle: english.bundle) == nil)
+        model.setAttention(true, pane: pane)
+        #expect(model.status(of: terminal, now: now, time: en, bundle: english.bundle)?.text == "Needs attention")
+        #expect(model.status(ofPane: pane, in: terminal, now: now, time: en, bundle: english.bundle)?.kind == .needsYou)
+        model.setClaudeWait(ClaudeWait(reason: nil), pane: pane)
+        #expect(model.status(of: terminal, now: now, time: en, bundle: english.bundle)?.text == "Needs you")
+        model.setClaudeWait(nil, pane: pane)
+        // focusing the pane takes it back, and a pane that is gone leaves nothing behind
+        model.setAttention(false, pane: pane)
+        #expect(model.status(of: terminal, now: now, time: en, bundle: english.bundle) == nil)
+        model.setAttention(true, pane: pane)
+        model.setClaudeWait(ClaudeWait(reason: "question"), pane: pane)
+        model.keep(terminals: [], panes: [])
+        #expect(model.attention.isEmpty && model.claudeWaits.isEmpty)
     }
 
     // MARK: the model the rows read
@@ -183,7 +226,9 @@ struct TerminalStatusTests {
     // MARK: Spanish
 
     @Test func theWordsAreSaidInSpanish() {
-        #expect(status(TerminalPaneFacts(needsYou: true), time: es)?.text == "Te necesita")
+        #expect(status(TerminalPaneFacts(need: .claude(reason: nil)), time: es)?.text == "Te necesita")
+        #expect(status(TerminalPaneFacts(need: .claude(reason: "permission prompt")), time: es)?.text == "Te necesita · permission prompt")
+        #expect(status(TerminalPaneFacts(need: .attention), time: es)?.text == "Pide atención")
         #expect(status(TerminalPaneFacts(last: ended(exit: 1, minutesAgo: 3)), time: es)?.text == "✗ código 1 · 3 min")
         #expect(status(TerminalPaneFacts(last: ended()), unread: true, time: es)?.text == "Lista · 2 min")
         #expect(status(TerminalPaneFacts(runningSince: now.addingTimeInterval(-12 * 60)), time: es)?.text == "En marcha · 12 min")

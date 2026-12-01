@@ -11,9 +11,11 @@ public struct SampledProcess: Equatable, Sendable {
     /// Whether it is in the tty's foreground process group: the job the person typed, or the shell itself at a prompt.
     public var foreground: Bool
     public var arguments: [String]
+    /// The process id, which `claude agents --json` names its sessions by; 0 when it is not known.
+    public var pid: Int32
 
-    public init(name: String, startedAt: Date, foreground: Bool, arguments: [String] = []) {
-        (self.name, self.startedAt, self.foreground, self.arguments) = (name, startedAt, foreground, arguments)
+    public init(name: String, startedAt: Date, foreground: Bool, arguments: [String] = [], pid: Int32 = 0) {
+        (self.name, self.startedAt, self.foreground, self.arguments, self.pid) = (name, startedAt, foreground, arguments, pid)
     }
 }
 

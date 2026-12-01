@@ -2017,6 +2017,8 @@
   "terminalStatusDone": "Done · {time}",
   "terminalStatusRunning": "Running · {time}",
   "terminalStatusRunningWord": "Running",
+  "terminalStatusNeedsYouReason": "Needs you · {reason}",
+  "terminalStatusNeedsAttention": "Needs attention",
   "terminalStatusLast": "✓ {command} · {time}",
   "terminalStatusLastUnnamed": "Command",
   "terminalStatusLastSpoken": "{command} finished",

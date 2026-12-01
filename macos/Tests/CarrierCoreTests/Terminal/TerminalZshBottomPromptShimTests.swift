@@ -203,6 +203,95 @@ struct TerminalZshBottomPromptShimTests {
         #expect(text.contains("AFTER_CTRLL"))
     }
 
+    @Test func theShimChainsGhosttysIntegrationAfterTheUsersRcFromTheFirstPrompt() throws {
+        let rc = try #require(TerminalZshBottomPromptShim.files[".zshrc"])
+        let userRc = try #require(rc.range(of: #"builtin source -- "${ZDOTDIR:-$HOME}/.zshrc""#))
+        let chain = try #require(rc.range(of: #"$GHOSTTY_RESOURCES_DIR/shell-integration/zsh/ghostty-integration"#))
+        #expect(userRc.lowerBound < chain.lowerBound)
+        // from the first precmd, once, and not when the user's .zshrc already sourced it
+        #expect(rc.contains("precmd_functions+=(_carrier_ghostty_deferred_init)"))
+        #expect(rc.contains("(( ${+_ghostty_integration_loaded} )) && return 0"))
+        #expect(rc.contains("_ghostty_precmd"))
+    }
+
+    @Test func realZshPtyWithThePinOnRunsGhosttysIntegrationOnceAndKeepsTheUsersOwnHooks() throws {
+        let root = FileManager.default.temporaryDirectory
+            .appendingPathComponent("carrier-zsh-chain-\(UUID().uuidString)", isDirectory: true)
+        defer { try? FileManager.default.removeItem(atPath: root.path) }
+        let shimDir = root.appendingPathComponent("shim", isDirectory: true)
+        let userDir = root.appendingPathComponent("user", isDirectory: true)
+        let integrationDir = root.appendingPathComponent("ghostty/shell-integration/zsh", isDirectory: true)
+        try FileManager.default.createDirectory(at: userDir, withIntermediateDirectories: true)
+        try FileManager.default.createDirectory(at: integrationDir, withIntermediateDirectories: true)
+        // the integration is Ghostty's file: this one prints a mark where the real one prints OSC 133 (the live test with a real Ghostty is `CarrierTerminalStoreTests`)
+        try """
+        [[ -o interactive ]] || return 0
+        typeset -g _ghostty_integration_loaded=1
+        _ghostty_precmd() { builtin print -r -- "GHOSTTY_PRECMD:${precmd_functions[(I)_ghostty_precmd]}" }
+        precmd_functions+=(_ghostty_precmd)
+        """.write(to: integrationDir.appendingPathComponent("ghostty-integration"), atomically: true, encoding: .utf8)
+        try "PROMPT=$'> '\nprecmd() { builtin print -r -- USER_PRECMD }\n".write(to: userDir.appendingPathComponent(".zshrc"), atomically: true, encoding: .utf8)
+        try TerminalZshBottomPromptShim.prepareDirectory(shimDir)
+
+        let env = TerminalZshBottomPromptShim.mergedEnvironment(
+            baseEnvVars: [
+                "HOME": userDir.path, "PATH": ProcessInfo.processInfo.environment["PATH"] ?? "/usr/bin:/bin", "TERM": "xterm-256color",
+                "GHOSTTY_RESOURCES_DIR": root.appendingPathComponent("ghostty").path,
+            ],
+            processEnvironment: ["SHELL": "/bin/zsh", "ZDOTDIR": userDir.path], shimDirectory: shimDir, pinPromptToBottom: true, command: nil)
+        let text = try runInteractiveZsh(env: env, lines: ["echo ONE\n", "echo TWO\n"])
+        // the first prompt runs it by hand, and every prompt after runs it once through the hook list: three prompts, three runs
+        #expect(text.components(separatedBy: "GHOSTTY_PRECMD:").count - 1 == 3)
+        #expect(text.contains("USER_PRECMD"))
+        #expect(text.contains("parse error") == false)
+    }
+
+    @Test func realZshPtyWithoutGhosttysFolderStartsAsBeforeWithNoIntegration() throws {
+        let root = FileManager.default.temporaryDirectory
+            .appendingPathComponent("carrier-zsh-nochain-\(UUID().uuidString)", isDirectory: true)
+        defer { try? FileManager.default.removeItem(atPath: root.path) }
+        let shimDir = root.appendingPathComponent("shim", isDirectory: true)
+        let userDir = root.appendingPathComponent("user", isDirectory: true)
+        try FileManager.default.createDirectory(at: userDir, withIntermediateDirectories: true)
+        try TerminalZshBottomPromptShim.prepareDirectory(shimDir)
+        let env = TerminalZshBottomPromptShim.mergedEnvironment(
+            baseEnvVars: ["HOME": userDir.path, "PATH": ProcessInfo.processInfo.environment["PATH"] ?? "/usr/bin:/bin", "TERM": "xterm-256color"],
+            processEnvironment: ["SHELL": "/bin/zsh"], shimDirectory: shimDir, pinPromptToBottom: true, command: nil)
+        let text = try runInteractiveZsh(env: env, lines: ["echo \"LOADED:${+_ghostty_integration_loaded}\"\n"])
+        #expect(text.contains("LOADED:0") && text.contains("parse error") == false)
+    }
+
+    /// Runs an interactive login zsh on a pty with `env`, types `lines` and returns what it printed.
+    private func runInteractiveZsh(env: [String: String], lines: [String]) throws -> String {
+        let stdinPipe = Pipe()
+        let stdoutPipe = Pipe()
+        let process = Process()
+        process.executableURL = URL(fileURLWithPath: "/usr/bin/script")
+        process.arguments = ["-q", "/dev/null", "/bin/zsh", "-il"]
+        process.environment = env
+        process.standardInput = stdinPipe
+        process.standardOutput = stdoutPipe
+        process.standardError = stdoutPipe
+        let collector = OutputCollector()
+        stdoutPipe.fileHandleForReading.readabilityHandler = { handle in
+            let data = handle.availableData
+            if data.isEmpty == false { collector.append(data) }
+        }
+        defer {
+            stdoutPipe.fileHandleForReading.readabilityHandler = nil
+            if process.isRunning { process.terminate() }
+        }
+        try process.run()
+        Thread.sleep(forTimeInterval: 0.6)
+        for line in lines + ["exit\n"] {
+            stdinPipe.fileHandleForWriting.write(Data(line.utf8))
+            Thread.sleep(forTimeInterval: 0.3)
+        }
+        try? stdinPipe.fileHandleForWriting.close()
+        process.waitUntilExit()
+        return String(decoding: collector.snapshot(), as: UTF8.self)
+    }
+
     @Test func ptyRedirectsDefaultHistfileToHomeAndPreservesCustomClearScreenWhenZdotdirUnset() throws {
         let tempRoot = FileManager.default.temporaryDirectory
             .appendingPathComponent("carrier-zsh-shim-hist-\(UUID().uuidString)", isDirectory: true)

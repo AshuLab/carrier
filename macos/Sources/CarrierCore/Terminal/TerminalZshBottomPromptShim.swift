@@ -2,7 +2,7 @@ import Foundation
 
 /// Writes and configures a local Zsh `ZDOTDIR` shim directory inside Carrier's app folder
 /// so interactive Carrier shells anchor their prompt to the bottom of the viewport without altering
-/// any user dotfiles (`~/.zshrc`, `~/.zshenv`, etc.).
+/// any user dotfiles (`~/.zshrc`, `~/.zshenv`, etc.), and chains Ghostty's shell integration, which the shim's `ZDOTDIR` would otherwise switch off.
 public enum TerminalZshBottomPromptShim {
     public static let userZdotdirEnvKey = "CARRIER_USER_ZDOTDIR"
 
@@ -74,7 +74,7 @@ public enum TerminalZshBottomPromptShim {
 
     private static let zshenvScript = #"""
 # Carrier Zsh bottom-prompt shim (.zshenv).
-# Preserves Ghostty shell integration and the user's real ZDOTDIR & dotfiles.
+# Preserves the user's real ZDOTDIR & dotfiles; the .zshrc chains Ghostty's shell integration, which our ZDOTDIR replaced.
 typeset -g _CARRIER_SHIM_ZDOTDIR="${${(%):-%x}:A:h}"
 
 if [[ -n "${CARRIER_USER_ZDOTDIR+set}" ]]; then
@@ -197,6 +197,23 @@ fi
 
 typeset -ga precmd_functions
 precmd_functions=(_carrier_pin_bottom_precmd ${precmd_functions:#_carrier_pin_bottom_precmd})
+
+# Our ZDOTDIR replaced the one Ghostty injects, so its bootstrap never ran: chain its integration here, the way that bootstrap does, from the first
+# precmd so its hooks land after the user's. It is what sends the prompt marks, the working directory and the title (the exit code of a command,
+# Done in the terminal's row). GHOSTTY_RESOURCES_DIR is the folder of the integration, which Ghostty exports to the shell.
+if [[ -o interactive && -r "${GHOSTTY_RESOURCES_DIR:-}/shell-integration/zsh/ghostty-integration" ]]; then
+  typeset -g _CARRIER_GHOSTTY_INTEGRATION="$GHOSTTY_RESOURCES_DIR/shell-integration/zsh/ghostty-integration"
+  _carrier_ghostty_deferred_init() {
+    builtin unfunction _carrier_ghostty_deferred_init
+    precmd_functions=(${precmd_functions:#_carrier_ghostty_deferred_init})
+    # already sourced by the user's .zshrc: its hooks are in this cycle's snapshot
+    (( ${+_ghostty_integration_loaded} )) && return 0
+    builtin source -- "$_CARRIER_GHOSTTY_INTEGRATION"
+    # this cycle runs a snapshot of the hooks, so run its precmd once by hand for the first prompt
+    _ghostty_precmd
+  }
+  precmd_functions+=(_carrier_ghostty_deferred_init)
+fi
 
 if [[ -o login && -n "${_CARRIER_SHIM_ZDOTDIR:-}" ]]; then
   export ZDOTDIR="$_CARRIER_SHIM_ZDOTDIR"

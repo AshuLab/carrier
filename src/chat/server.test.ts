@@ -74,8 +74,9 @@ const controls = (): ChatControls => ({
     seen.push(gone);
     return { repo };
   },
-  cloneProject: ({ repo, parent }) => {
+  cloneProject: async ({ repo, parent }) => {
     if (repo === 'acme/missing') throw new ChatRefused('project.exists', 'acme/missing is already a project', { repo: 'acme/missing' });
+    if (repo === 'acme/known') return { repo, folder: '/work/known', state: 'alreadyProject' };
     return { repo, folder: `${parent ?? '/projects'}/${repo}`, state: 'cloning' };
   },
   projectClones: () => ({ clones: [{ repo: 'acme/app', folder: '/projects/acme/app', state: 'cloning', progress: 'Receiving objects: 45%' }] }),
@@ -402,6 +403,7 @@ test('the projects requests: a clone starts and answers at once, the clones in f
   const c = await client();
   expect(await c.ask('{"id":1,"cmd":"cloneProject","repo":"acme/app"}')).toEqual({ id: 1, ok: true, data: { repo: 'acme/app', folder: '/projects/acme/app', state: 'cloning' } });
   expect(await c.ask('{"id":2,"cmd":"cloneProject","repo":"acme/app","parent":"/work"}')).toMatchObject({ ok: true, data: { folder: '/work/acme/app' } });
+  expect(await c.ask('{"id":4,"cmd":"cloneProject","repo":"acme/known"}')).toEqual({ id: 4, ok: true, data: { repo: 'acme/known', folder: '/work/known', state: 'alreadyProject' } });
   expect(await c.ask('{"id":3,"cmd":"cloneProject","repo":"acme/missing"}')).toEqual({ id: 3, ok: false, error: 'acme/missing is already a project', code: 'project.exists', params: { repo: 'acme/missing' } });
   expect(await c.ask('{"id":4,"cmd":"projectClones"}')).toEqual({ id: 4, ok: true, data: { clones: [{ repo: 'acme/app', folder: '/projects/acme/app', state: 'cloning', progress: 'Receiving objects: 45%' }] } });
   expect(await c.ask('{"id":5,"cmd":"dismissClone","repo":"acme/app"}')).toEqual({ id: 5, ok: true, data: { clones: [] } });

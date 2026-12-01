@@ -500,6 +500,22 @@ test('a second clone of the same repository while one runs is shared, even for a
   expect(registered()).toHaveLength(1);
 });
 
+test('two requests for one repository that overlap share one clone, also while each asks git for the origin of the projects it has', async () => {
+  const release = held();
+  const other = join(realpathSync(root), 'work', 'other');
+  mkdirSync(other, { recursive: true });
+  git.repos.set(other, { head: 'main', branches: ['main'], origin: 'https://github.com/acme/other.git' });
+  writeFileSync(join(root, 'projects.json'), JSON.stringify({ projects: [{ path: other, origin: 'added' }] }));
+  const host = fakeProjects(git);
+  const [first, second] = await Promise.all([host.cloneProject({ repo: 'acme/app' }), host.cloneProject({ repo: 'Acme/App', parent: join(root, 'elsewhere') })]);
+  expect(second).toEqual(first);
+  await vi.waitFor(() => expect(clones()).toHaveLength(1));
+  release();
+  await vi.waitFor(() => expect(host.projectClones().clones).toHaveLength(0));
+  expect(clones()).toHaveLength(1);
+  expect(registered().map((entry: { path: string }) => entry.path)).toEqual([other, first.folder]);
+});
+
 test('a clone for this once goes to <parent>/<owner>/<repo> and leaves chat.json as it was', async () => {
   const host = fakeProjects(git);
   const parent = join(root, 'work');
@@ -600,6 +616,8 @@ test('a repository whose folder is a project under another spelling (~/ or a sym
   expect(host.projectClones().clones).toEqual([]);
 });
 
+// Two folders of one repository can no longer both be projects (the origin match answers first), so the worktree clash is tested with what still shares a directory:
+// a project with no GitHub origin, whose worktrees go to `local/<folder name>`, and a repository whose owner is `local`.
 test('a clone whose worktree directory is another project\'s is not registered, names that project, and an owner that differs is', async () => {
   const other = join(realpathSync(root), 'elsewhere', 'app'); // a real path: the host compares real paths; with no origin its worktrees go to local/app
   mkdirSync(other, { recursive: true });

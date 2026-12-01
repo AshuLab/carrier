@@ -939,6 +939,20 @@ private final class FakeConfig {
     #expect(host.plans.last?.wire.contains("\"name\":\"\(name)\"") == true && host.plans.last?.wire.contains("\"kind\":\"repo\",\"repo\":\"AshuLab\\/carrier\"") == true)
 }
 
+@MainActor @Test func choosingARepositoryThatIsAProjectPastedInAnyFormUsesItsFolderAndClonesNothing() async throws {
+    let project = ProjectRow(path: "/w/api", name: "api", repo: "acme/api")
+    for form in ["git@github.com:acme/api.git", "https://github.com/ACME/api.git/", "acme/api"] {
+        let host = FakeChat()
+        let model = await draft(host)
+        let sheet = projectSheetState(mode: .newSession, query: form, recent: [], projects: [project], github: ProjectSheetGithub(defaultParent: "/nowhere"), home: "/Users/ana", bundle: english.bundle, locale: english.locale)
+        let result = try #require(sheet.firstResult)
+        #expect(result.kind == .existingProject(project), Comment(rawValue: form))
+        await model.choose(result)
+        #expect(model.folder == "/w/api" && model.repo == nil && model.toClone == false, Comment(rawValue: form))
+        #expect(host.branchCalls.isEmpty, Comment(rawValue: form))
+    }
+}
+
 @MainActor @Test func aRepositoryAlreadyInTheProjectsFolderIsReadLocallyAndFetchedWhenTheMessageIsSent() async throws {
     let root = try projectsRoot(["AshuLab/carrier"])
     defer { try? FileManager.default.removeItem(atPath: root) }

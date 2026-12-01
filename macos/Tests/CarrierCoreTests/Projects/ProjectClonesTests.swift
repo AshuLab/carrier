@@ -10,6 +10,8 @@ final class CloneHost: ChatHost, @unchecked Sendable {
     private var clones: [ProjectClone]
     var failure: Error?
     private(set) var started: [(repo: String, parent: String?)] = []
+    /// The repositories that are projects already, by `owner/name` with their folder: the host answers `alreadyProject` for them and starts nothing, as the real one does.
+    var projectFolders: [String: String] = [:]
     private(set) var asked = 0
     /// What `newProject` was asked, and the entry the real host would write (the file of `registerIn`), so the model finds the project after.
     private(set) var made: [(name: String, parent: String?)] = []
@@ -38,6 +40,7 @@ final class CloneHost: ChatHost, @unchecked Sendable {
 
     func cloneProject(_ repo: String, into parent: String?) async throws -> ProjectClone {
         if let failure { throw failure }
+        if let folder = projectFolders[repo] { return ProjectClone(repo: repo, folder: folder, state: .alreadyProject) }
         let clone = ProjectClone(repo: repo, folder: (parent ?? "/projects") + "/" + repo, state: .cloning)
         lock.withLock { started.append((repo, parent)); clones.append(clone) }
         return clone
@@ -224,4 +227,18 @@ private func temporaryFolder() throws -> String {
     #expect(model.isTaken(folder + "/gone"), "a project whose folder is gone still holds its path")
     #expect(model.isTaken(folder), "a folder that is there")
     #expect(model.isTaken(folder + "/free") == false)
+}
+
+@MainActor @Test func aRepositoryThatIsAlreadyAProjectIsNotAClone() async throws {
+    let folder = try temporaryFolder()
+    defer { try? FileManager.default.removeItem(atPath: folder) }
+    let host = CloneHost()
+    host.projectFolders["acme/web"] = "/work/web"
+    let model = ProjectsModel(host: host, file: ProjectsFile(folder: folder), bundle: english.bundle, locale: english.locale) { _ in nil }
+    model.reload()
+    let answer = try await model.startClone("acme/web", into: nil)
+    // the answer is that project's folder, and nothing is listed as cloning, started or written
+    #expect(answer.state == .alreadyProject && answer.folder == "/work/web")
+    #expect(model.cloneRows.isEmpty && model.clones.isEmpty && host.started.isEmpty)
+    #expect(FileManager.default.fileExists(atPath: ProjectsFile(folder: folder).url.path) == false)
 }

@@ -337,11 +337,14 @@ export function createProjects({ git, token, github, clock, onCloneChange }: { g
      * makes and writes nothing. Refused for a folder that is already a project.
      */
     async cloneProject({ repo, parent }: { repo: string; parent?: string }): Promise<ProjectClone> {
+      const running = clones.get(repo.toLowerCase());
+      if (running?.state === 'cloning') return { ...running };
       const folder = repoFolder(repo, parent);
       const listed = readProjectsFile();
       if (listed.ok === false) throw new ChatRefused('project.fileInvalid', `projects.json ${listed.errors[0]!.path} ${listed.errors[0]!.message}; fix the file and try again`, { path: listed.errors[0]!.path, problem: listed.errors[0]!.message });
       const existing = await projectOfRepository(git, repo, listed.projects);
       if (existing !== undefined) return { repo, folder: existing, state: 'alreadyProject' };
+      // another request may have started this clone while git was asked: nothing awaits between this check and `clones.set`
       const known = clones.get(repo.toLowerCase());
       if (known?.state === 'cloning') return { ...known };
       if (listed.projects.some((entry) => samePath(entry.path, folder))) throw new ChatRefused('project.repoTaken', `${repo} is already a project`, { repo });

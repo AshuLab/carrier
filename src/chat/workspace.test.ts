@@ -1,8 +1,8 @@
 import { execFileSync } from 'node:child_process';
-import { mkdtempSync, realpathSync, utimesSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, realpathSync, rmSync, utimesSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { describe, expect, test } from 'vitest';
+import { afterEach, describe, expect, test } from 'vitest';
 import { FakeGit } from './fake.ts';
 import { realGit } from './git.ts';
 import { countPorcelain, FETCH_FRESH_MS, fetchFolder, inspectFolder, parseBranches, parseDefaultBranch, parseOrigin, projectOfRepository, resolveOrigin } from './workspace.ts';
@@ -193,8 +193,13 @@ describe('fetchFolder with the fake git', () => {
 describe('projectOfRepository', () => {
   const upstream = 'https://github.com/AshuLab/carrier';
   const fork = 'git@github.com:diego/carrier.git';
+  const made: string[] = [];
+  afterEach(() => {
+    for (const folder of made.splice(0)) rmSync(folder, { recursive: true, force: true });
+  });
   const repoWith = (remotes: Record<string, string>) => {
     const folder = realpathSync(mkdtempSync(join(tmpdir(), 'po-')));
+    made.push(folder);
     execFileSync('git', ['init', '-q', '-b', 'main'], { cwd: folder });
     for (const [name, url] of Object.entries(remotes)) execFileSync('git', ['remote', 'add', name, url], { cwd: folder });
     return folder;

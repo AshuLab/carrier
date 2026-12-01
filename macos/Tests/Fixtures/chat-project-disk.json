@@ -1,6 +1,6 @@
 {
   "carrier": {
-    "bytes": 6420000000,
+    "bytes": 8130000000,
     "measuredAt": 1792000000000,
     "parts": {
       "main": 1830000000,
@@ -8,7 +8,10 @@
       "/Users/dev/.carrier/chat/worktrees/AshuLab/carrier/raynor": 1210000000,
       "/Users/dev/.carrier/chat/worktrees/AshuLab/carrier/zeratul": 940000000,
       "/Users/dev/.carrier/chat/worktrees/AshuLab/carrier/artanis": 460000000,
-      "/Users/dev/.carrier/chat/worktrees/AshuLab/carrier/tassadar": 190000000
+      "/Users/dev/.carrier/chat/worktrees/AshuLab/carrier/tassadar": 190000000,
+      "/Users/dev/.carrier/engine/worktrees/epic-1655/carrier": 780000000,
+      "/Users/dev/.carrier/engine/reviews/carrier/1700": 410000000,
+      "/Users/dev/work/carrier-spike": 520000000
     }
   },
   "notes": {

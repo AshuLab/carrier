@@ -111,7 +111,9 @@ import Observation
     /// Asks the host again, just now, what a project holds and which sessions it has, and what that says of deleting it from disk (`projectDeletionCheck`);
     /// `worktrees` are the folders the Trash move takes with the project's. Throws the host's words when it cannot answer: nothing is deleted on a guess.
     public func deletionCheck(of path: String) async throws -> (check: ProjectDeletionCheck, worktrees: [String]) {
-        let reply = try await worktrees(of: path)
+        var reply = try await worktrees(of: path)
+        // only the sessions' worktrees go to the Trash with the project; an epic's is the engine's and one the person made is theirs
+        reply = ProjectWorktrees(main: reply.main, worktrees: reply.worktrees.filter { $0.kind == .session })
         let sessions = try await host.list(archived: false)
         return (projectDeletionCheck(path: path, reply: reply, sessions: sessions, bundle: bundle, locale: locale), reply.worktrees.map(\.path))
     }

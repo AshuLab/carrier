@@ -92,6 +92,7 @@ extension CarrierTerminalStore {
     /// Writes the layout, cleared of terminals and groups that are gone. Nothing is written while `terminals.json` is blocked from writing, because the
     /// registry is then empty on purpose and the pruned layout would lose every membership, or while the file is one this app does not understand.
     func saveSidebarNow() {
+        status.keep(terminals: Set(registry.terminalOrder), panes: Set(registry.allPaneIds))
         guard persistenceWriteBlocked == false, sidebarWriteBlocked == false else { return }
         let pruned = sidebar.reconciled(known: Set(registry.terminalOrder))
         if pruned != sidebar {

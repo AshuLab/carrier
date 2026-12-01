@@ -48,6 +48,8 @@ final class CarrierTerminalStore {
     @ObservationIgnored let processInspector: any TerminalProcessInspecting
     /// The git branch and changes of the folders the rows show; `--fixture` swaps it for one that answers from the fixture's folders.
     @ObservationIgnored var git = TerminalGitModel(sampler: GitSampler(runner: SystemProcessRunner()))
+    /// What each pane's last finished command did and which terminals are unread; `--fixture` seeds it with made-up ones.
+    @ObservationIgnored let status = TerminalStatusModel()
     @ObservationIgnored let zshShimDirectory: URL
     @ObservationIgnored let processEnvironment: [String: String]
     @ObservationIgnored let persistDebounceNanoseconds: UInt64

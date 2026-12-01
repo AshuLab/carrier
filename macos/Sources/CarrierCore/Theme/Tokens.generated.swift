@@ -104,6 +104,7 @@ public enum Tokens {
         public static let background = SchemePair<UInt32>(light: 0x007ab3, dark: 0x59c7fa)
         public static let attention = SchemePair<UInt32>(light: 0xb35c00, dark: 0xff9f0a)
         public static let done = SchemePair<UInt32>(light: 0x1f8c3d, dark: 0x30b34f)
+        public static let failed = SchemePair<UInt32>(light: 0xb3261f, dark: 0xff6b63)
         public static let thought = SchemePair<UInt32>(light: 0xc9a1ff, dark: 0xc9a1ff)
         public static let slowCall = SchemePair<UInt32>(light: 0xb35c00, dark: 0xff9f0a)
     }

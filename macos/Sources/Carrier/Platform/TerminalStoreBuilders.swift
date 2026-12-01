@@ -90,11 +90,14 @@ extension CarrierTerminalStore {
             }
             .store(in: &bag)
 
-        // a command that ends may have committed, switched branch or edited files: the folder's git state is read again
+        // a command that ends is told to the row (its exit code and time), and it may have committed, switched branch or edited files: the folder's git state is read again
+        // (Ghostty sets the exit code before the duration, so this reads both at the second)
         state.$lastCommandDurationNanos
             .dropFirst()
-            .sink { [weak self] _ in
-                guard let self, let folder = self.registry.pane(id: paneId)?.workingDirectory else { return }
+            .compactMap { $0 }
+            .sink { [weak self, weak state] duration in
+                guard let self, let state, let folder = self.registry.pane(id: paneId)?.workingDirectory else { return }
+                self.commandFinished(paneId: paneId, exitCode: state.lastCommandExitCode, durationNanos: duration, title: state.title)
                 Task { await self.git.refresh(folder, force: true) }
             }
             .store(in: &bag)
@@ -117,7 +120,21 @@ extension CarrierTerminalStore {
         return state
     }
 
+    /// What Ghostty said of a command that ended in a pane, told to `status` for a standalone terminal's pane that runs a shell. A pane with a command of its
+    /// own has no shell integration and Ghostty says nothing about it, so one that would is ignored all the same. `title` is what the shell had set, the command
+    /// itself, unless it is already the folder again.
+    func commandFinished(paneId: UUID, exitCode: Int?, durationNanos: UInt64, title: String) {
+        guard let pane = registry.pane(id: paneId), pane.command == nil,
+              case .terminal(let terminal)? = registry.location(ofPaneId: paneId)?.owner
+        else { return }
+        let command = title.trimmingCharacters(in: .whitespacesAndNewlines)
+        let isFolder = command == abbreviatedTerminalPath(pane.workingDirectory) || command == pane.workingDirectory
+        status.commandFinished(
+            pane: paneId, terminal: terminal, exitCode: exitCode, durationNanos: durationNanos, command: command.isEmpty || isFolder ? nil : command)
+    }
+
     func tearDown(paneId: UUID) {
+        status.forget(pane: paneId)
         cancellables.removeValue(forKey: paneId)
         visibleMountsByPane.removeValue(forKey: paneId)
         if let state = viewStates.removeValue(forKey: paneId) {

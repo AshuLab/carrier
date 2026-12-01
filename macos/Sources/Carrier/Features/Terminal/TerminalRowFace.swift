@@ -12,6 +12,8 @@ struct TerminalRowFace: View {
     var look = TerminalLook()
     /// The git branch and changes of the terminal's folder, read while the row is on screen.
     let git: TerminalGitModel
+    /// What its shells said of the last command, and whether it ended unseen.
+    let status: TerminalStatusModel
     let expanded: Bool
     let toggle: () -> Void
     /// The row the keyboard is on, which shows its close button as the pointer does.
@@ -21,7 +23,10 @@ struct TerminalRowFace: View {
     var closeName: String?
     let close: () -> Void
     @State private var hovered = false
+    /// The green lap of a command that just ended unseen, kept for as long as it takes.
+    @State private var lap = false
     @Environment(\.rowState) private var rowState
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @AppStorage(Preference.appearanceDensity) private var density
     private static let titleLine: CGFloat = 17, detailLine: CGFloat = 15
 
@@ -30,6 +35,10 @@ struct TerminalRowFace: View {
     private var tint: Color? { look.color?.color }
     private var split: Bool { panes.count > 1 }
     private var gitState: GitState? { git.state(for: summary.workingDirectory) }
+    /// What the terminal did, as of now: the layout only needs to know whether there is something and whether it matters, so it does not tick.
+    private var current: TerminalStatus? { status.status(of: summary, now: Date()) }
+    /// The command that ended last in any of the panes, which is what starts the lap.
+    private var lastEnded: TerminalLastCommand? { panes.compactMap { status.lastCommands[$0.id] }.max { $0.endedAt < $1.endedAt } }
     /// What reads the folder again: a new folder, and the row being chosen (the first read is when the row is shown).
     private struct GitWatch: Hashable { var folder: String, chosen: Bool }
 
@@ -45,11 +54,16 @@ struct TerminalRowFace: View {
                         .truncationMode(.tail)
                         .frame(height: Self.titleLine, alignment: .leading)
                     HStack(spacing: Tokens.Space.s6) {
-                        Text(showsCounts ? summary.subtitle() : abbreviatedTerminalPath(summary.workingDirectory))
-                            .sidebarFont(.detail)
-                            .foregroundStyle(.secondary)
-                            .lineLimit(1)
-                            .truncationMode(.middle)
+                        // what the terminal did, and with nothing to tell the folder; the branch sits beside either
+                        if current != nil {
+                            TerminalStatusText(summary: summary, status: status).sidebarFont(.detail)
+                        } else {
+                            Text(showsCounts ? summary.subtitle() : abbreviatedTerminalPath(summary.workingDirectory))
+                                .sidebarFont(.detail)
+                                .foregroundStyle(.secondary)
+                                .lineLimit(1)
+                                .truncationMode(.middle)
+                        }
                         if let gitState { TerminalGitLine(state: gitState).layoutPriority(1) }
                     }
                     .frame(height: Self.detailLine, alignment: .leading)
@@ -60,8 +74,10 @@ struct TerminalRowFace: View {
                     .lineLimit(1)
                     .truncationMode(.tail)
                     .layoutPriority(1)
-                // no status that matters yet, so the line is the branch when there is one and the folder when there is not
-                if let gitState {
+                // only what needs the person is told, ahead of the branch; otherwise the line is the branch when there is one and the folder when there is not
+                if let current, current.matters {
+                    TerminalStatusText(summary: summary, status: status).sidebarFont(.detail)
+                } else if let gitState {
                     TerminalGitLine(state: gitState)
                 } else {
                     Text(abbreviatedTerminalPath(summary.workingDirectory))
@@ -78,10 +94,16 @@ struct TerminalRowFace: View {
         .padding(.horizontal, density.rowPadding)
         .padding(.vertical, size == .large ? density.rowPadding : density.rowPadding / 2)
         .onHover { hovered = $0 }
+        .onChange(of: lastEnded?.endedAt) {
+            // a command that ended well in a terminal nobody looks at goes once round in green, as a session whose turn ended; with Reduce Motion the word is enough
+            guard let last = lastEnded, last.failed == false, status.isUnread(summary.id), reduceMotion == false else { return }
+            lap = true
+            Task { try? await Task.sleep(for: .seconds(1.2)); lap = false }
+        }
         .task(id: GitWatch(folder: summary.workingDirectory, chosen: rowState == .selected)) { await git.watch(summary.workingDirectory) }
         .help(Copy.terminalRowHelp(title: summary.title(), folder: summary.workingDirectory))
         .accessibilityElement(children: .combine)
-        .accessibilityLabel(Copy.terminalRowLabel(title: summary.title(), subtitle: [summary.subtitle(), gitState?.label()].compactMap { $0 }.joined(separator: " · ")))
+        .accessibilityLabel(Copy.terminalRowLabel(title: summary.title(), subtitle: [summary.subtitle(), current?.spoken, gitState?.label()].compactMap { $0 }.joined(separator: " · ")))
         .accessibilityAction(named: Copy.terminalClose(), close)
     }
 
@@ -114,13 +136,28 @@ struct TerminalRowFace: View {
                         .foregroundStyle(summary.activeTab.activePane?.process.tint ?? .secondary)
                 }
             }
+            .overlay(alignment: .topTrailing) { statusDot }
+            .overlay { if lap { WorkingRing(finished: true, size: 32, radius: Tokens.Radius.tile).transition(.opacity) } }
+            .animation(.easeOut(duration: 0.3), value: lap)
         case .small:
-            if let custom {
-                TerminalIconMark(icon: custom, size: 14, tint: tint ?? .secondary).frame(width: 18)
-            } else {
-                let process = summary.activeTab.activePane?.process ?? .shell
-                Glyph(process.icon, size: 14).foregroundStyle(process.tint).frame(width: 18)
+            Group {
+                if let custom {
+                    TerminalIconMark(icon: custom, size: 14, tint: tint ?? .secondary).frame(width: 18)
+                } else {
+                    let process = summary.activeTab.activePane?.process ?? .shell
+                    Glyph(process.icon, size: 14).foregroundStyle(process.tint).frame(width: 18)
+                }
             }
+            .overlay(alignment: .topTrailing) { statusDot }
+            .overlay { if lap { WorkingRing(finished: true, size: 22, radius: Tokens.Radius.small).transition(.opacity) } }
+            .animation(.easeOut(duration: 0.3), value: lap)
+        }
+    }
+
+    /// The dot on the icon's corner says what needs the person (green for Done, the unread mark), and the line beside it says it in words.
+    @ViewBuilder private var statusDot: some View {
+        if let tint = current?.kind.tint, current?.matters == true {
+            Circle().fill(tint).frame(width: 7, height: 7).offset(x: 3, y: -2).accessibilityHidden(true)
         }
     }
 
@@ -154,6 +191,37 @@ struct TerminalRowFace: View {
         .buttonStyle(.plain)
         .help(expanded ? Copy.terminalHidePanes() : Copy.terminalShowPanes())
         .accessibilityLabel(expanded ? Copy.terminalHidePanes() : Copy.terminalShowPanes())
+    }
+}
+
+/// The line a row says about what its terminal did, coloured by weight (Needs you orange, failed red, Done green, the rest quiet): the words and symbols carry
+/// the state, the colour only helps. The time in it moves on, so it is read again every 30 seconds while the window is seen.
+struct TerminalStatusText: View {
+    let summary: StandaloneTerminalSummary
+    let status: TerminalStatusModel
+
+    var body: some View {
+        TickingTimeline(every: 30) { context in
+            if let line = status.status(of: summary, now: context.date) {
+                Text(line.text)
+                    .fontWeight(line.matters && line.kind != .failed ? .medium : .regular)
+                    .foregroundStyle(line.kind.tint ?? .secondary)
+                    .lineLimit(1)
+                    .truncationMode(.tail)
+            }
+        }
+    }
+}
+
+extension TerminalStatus.Kind {
+    /// The design token of the state; nil for the ones that are only said quietly.
+    var tint: Color? {
+        switch self {
+        case .needsYou: Color(Tokens.Status.attention)
+        case .failed: Color(Tokens.Status.failed)
+        case .done: Color(Tokens.Status.done)
+        case .running, .lastCommand: nil
+        }
     }
 }
 

@@ -27,19 +27,24 @@ extension AddProjectSheet {
                                     .sectionLabel()
                                     .padding(.horizontal, Tokens.Space.s10)
                             }
-                            // a group is a card with a line between its rows, as in Settings
-                            VStack(alignment: .leading, spacing: Tokens.Space.none) {
-                                ForEach(Array(section.items.enumerated()), id: \.element.id) { index, item in
-                                    VStack(alignment: .leading, spacing: Tokens.Space.s2) {
-                                        if index > 0 { SettingsDivider() }
-                                        resultRow(item, highlighted: highlightedId == item.id)
-                                        if item.destination != nil, highlightedId == item.id || section.id == "path" { destinationLine(item) }
+                            if section.id == "path" {
+                                // what a pasted address or path answers: one card with the accent button
+                                ForEach(section.items) { item in resultCard(item).id(item.id) }
+                            } else {
+                                // a group is a card with a line between its rows, as in Settings
+                                VStack(alignment: .leading, spacing: Tokens.Space.none) {
+                                    ForEach(Array(section.items.enumerated()), id: \.element.id) { index, item in
+                                        VStack(alignment: .leading, spacing: Tokens.Space.s2) {
+                                            if index > 0 { SettingsDivider() }
+                                            resultRow(item, highlighted: highlightedId == item.id)
+                                            if item.destination != nil, highlightedId == item.id { destinationLine(item) }
+                                        }
+                                        .id(item.id)
                                     }
-                                    .id(item.id)
                                 }
+                                .padding(Tokens.Space.s4)
+                                .settingsCard()
                             }
-                            .padding(Tokens.Space.s4)
-                            .settingsCard()
                         }
                     }
                 }
@@ -48,6 +53,38 @@ extension AddProjectSheet {
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
+    }
+
+    /// The answer to a pasted address or path, before anything is made: the tile, the name, public or private, the description or the folder, where a clone will be
+    /// saved with Change… for this clone only, and the sheet's one accent button.
+    private func resultCard(_ item: ProjectSheetResult) -> some View {
+        VStack(alignment: .leading, spacing: Tokens.Space.s10) {
+            HStack(spacing: Tokens.Space.s12) {
+                ProjectIcon(tile: item.tile)
+                VStack(alignment: .leading, spacing: Tokens.Space.s2) {
+                    HStack(spacing: Tokens.Space.s6) {
+                        Text(item.title).scaledFont(14, weight: .semibold).lineLimit(1).truncationMode(.tail)
+                        if let chip = item.chip { StatusChip(text: chip, tint: .secondary) }
+                    }
+                    if item.detail.isEmpty == false {
+                        Text(item.detail)
+                            .scaledFont(12, design: item.kind.isRepository ? .default : .monospaced)
+                            .foregroundStyle(.secondary)
+                            .lineLimit(2)
+                            .truncationMode(item.kind.isRepository ? .tail : .middle)
+                    }
+                }
+                Spacer(minLength: 8)
+                Button(item.actionTitle) { activate(item) }
+                    .buttonStyle(PrimaryCapsuleButtonStyle())
+                    .disabled(item.isEnabled == false)
+            }
+            destinationLine(item, inset: 0)
+        }
+        .padding(Tokens.Space.s14)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .settingsCard()
+        .accessibilityElement(children: .contain)
     }
 
     private func resultRow(_ item: ProjectSheetResult, highlighted: Bool) -> some View {
@@ -91,10 +128,10 @@ extension AddProjectSheet {
         .accessibilityAddTraits(highlighted ? .isSelected : [])
     }
 
-    /// Where a clone goes, with Choose… to change it for this clone only; a repository the login cannot see says so in orange instead.
-    @ViewBuilder private func destinationLine(_ item: ProjectSheetResult) -> some View {
+    /// Where a clone goes, with Change… to change it for this clone only; a repository the login cannot see says so in orange instead.
+    @ViewBuilder private func destinationLine(_ item: ProjectSheetResult, inset: Double = Tokens.Space.s10) -> some View {
         if let problem = item.problem {
-            ProblemLine(text: problem).padding(.horizontal, Tokens.Space.s10).padding(.bottom, Tokens.Space.s4)
+            ProblemLine(text: problem).padding(.horizontal, inset).padding(.bottom, Tokens.Space.s4)
         } else if let destination = item.destination, case .cloneRepo(let repo, _) = item.kind {
             VStack(alignment: .leading, spacing: Tokens.Space.s6) {
                 HStack(spacing: Tokens.Space.s8) {
@@ -105,7 +142,7 @@ extension AddProjectSheet {
                         .truncationMode(.middle)
                         .help(destination.parent + "/" + repo)
                     if destination.canChoose {
-                        Button(Copy.projectsChooseEllipsis()) { chooseParent(for: repo, current: destination.parent) }
+                        Button(Copy.projectsChange()) { chooseParent(for: repo, current: destination.parent) }
                             .buttonStyle(SecondaryCapsuleButtonStyle()).controlSize(.small)
                             .accessibilityLabel(Copy.projectsCloneChooseWhere(repo: repo))
                     }
@@ -113,7 +150,7 @@ extension AddProjectSheet {
                 }
                 if let watch = item.watch, let newSession { watchChoice(watch, newSession) }
             }
-            .padding(.horizontal, Tokens.Space.s10).padding(.bottom, Tokens.Space.s4)
+            .padding(.horizontal, inset).padding(.bottom, Tokens.Space.s4)
         }
     }
 

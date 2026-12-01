@@ -23,7 +23,7 @@ The workspace, a chip in the sentence, opens the shared sheet of [Settings' Proj
 It lists, first, the projects that are not hidden (`ProjectRow.hidden`: each with its tile, name and a line with its `owner/repo` or "local" and its folder), then the person's repositories that are not projects (the host's `githubRepos`; a repository that is a project is shown once, among the projects), and no folder used lately; the field takes typing, a pasted GitHub address or a path as it does in Settings.
 Its footer has Open a folder… (the system's folder panel), New project… (only when the host's hello has `createProject`) and Cancel; a folder can be dropped on it too, and the first one fills the plan.
 The old chooser (a popover with the projects folder's contents, From a GitHub URL…, My GitHub repositories… and a Projects folder footer with Change…) is gone; the projects folder is changed on the Projects page of Settings.
-Choosing only fills the plan, and nothing is cloned, made or written until the first message is sent: a project or a folder fills it with a folder, a repository to clone with a repository (its row says "Cloned into <projects folder>/<owner>/<name> when you send the first message", with no Choose…, since the host clones into the projects folder), New project with a new project.
+Choosing only fills the plan, and nothing is cloned, made or written until the first message is sent: a project or a folder fills it with a folder, a repository to clone with a repository (its card says "Cloned into <projects folder>/<owner>/<name> when you send the first message", with no Change…, since the host clones into the projects folder), New project with a new project.
 
 ## A GitHub repository
 

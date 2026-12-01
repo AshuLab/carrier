@@ -43074,19 +43074,19 @@
         }
       }
     },
-    "projectsSheetAddFolder": {
+    "projectsSheetAddAsProject": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Add folder"
+            "value": "Add as project"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Añadir carpeta"
+            "value": "Añadir como proyecto"
           }
         }
       }
@@ -43125,19 +43125,36 @@
         }
       }
     },
-    "projectsSheetCloneRepo %@": {
+    "projectsSheetCloneAndAdd": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Clone %1$@"
+            "value": "Clone and add"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Clonar %1$@"
+            "value": "Clonar y añadir"
+          }
+        }
+      }
+    },
+    "projectsSheetCloneAndUse": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Clone and use"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Clonar y usar"
           }
         }
       }
@@ -43189,23 +43206,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Pega una dirección de GitHub, escribe una ruta que empiece por ~ o /, suelta carpetas aquí o elige Abrir una carpeta… abajo."
-          }
-        }
-      }
-    },
-    "projectsSheetExisting": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Already a project · Open"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ya es un proyecto · Abrir"
           }
         }
       }
@@ -43291,23 +43291,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Trabajo sin subir"
-          }
-        }
-      }
-    },
-    "projectsSheetOpen": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Open"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Abrir"
           }
         }
       }
@@ -43414,6 +43397,23 @@
         }
       }
     },
+    "projectsSheetPublic": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Public"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Público"
+          }
+        }
+      }
+    },
     "projectsSheetSubtitleNewSession": {
       "extractionState": "manual",
       "localizations": {
@@ -43499,19 +43499,19 @@
         }
       }
     },
-    "projectsSheetUseFolder": {
+    "projectsSheetUseThisFolder": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Use folder"
+            "value": "Use this folder"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Usar carpeta"
+            "value": "Usar esta carpeta"
           }
         }
       }

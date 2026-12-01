@@ -4,7 +4,7 @@ import Testing
 @testable import CarrierCore
 
 // The process sampler as the rows and the close confirmation use it, through its protocol with a fake: the ssh host from an argv (options with a value, `-J`,
-// `-o`), a tty with no process, no port or no answer, and what the rows make of it (the running line, the ports, the host). The libproc reading itself
+// `-o`), a tty with no process or no answer, and what the rows make of it (the program, the host). The libproc reading itself
 // is `SystemProcessSamplerTests`, on a real pty.
 
 private let started = Date(timeIntervalSince1970: 1_000_000)
@@ -53,10 +53,10 @@ struct TerminalProcessSamplingTests {
         let prompt = TTYProcesses(processes: [process("zsh"), process("login", foreground: false)])
         #expect(prompt.running == nil && prompt.commands.isEmpty)
         #expect(PaneProcess(prompt) == PaneProcess())
-        let job = TTYProcesses(processes: [process("zsh", foreground: false), process("node"), process("node"), process("esbuild", foreground: false)], ports: [3000])
+        let job = TTYProcesses(processes: [process("zsh", foreground: false), process("node"), process("node"), process("esbuild", foreground: false)])
         #expect(job.running?.name == "node")
         #expect(job.commands == ["node", "esbuild"])
-        #expect(PaneProcess(job) == PaneProcess(runningSince: started, ports: [3000], sshHost: nil, program: "node"))
+        #expect(PaneProcess(job) == PaneProcess(runningSince: started, sshHost: nil, program: "node"))
     }
 
     @Test func aForegroundSshShowsItsHostAndAnotherProgramShowsNone() {
@@ -77,55 +77,40 @@ struct TerminalProcessSamplingTests {
         return (terminals[0], terminals[1])
     }
 
-    @MainActor @Test func theRowsSayWhatRunsWhichPortsAreServedAndWhichHostIsRemote() {
+    @MainActor @Test func theRowsSayWhatRunsAndWhichHostIsRemote() {
         let (web, remote) = twoTerminals()
         let ttys = [web.activeTab.activePaneId: "ttys001", remote.activeTab.activePaneId: "ttys002"]
         let sampler = FakeSampler(byTTY: [
-            "ttys001": TTYProcesses(processes: [process("node", ["node", "dev"])], ports: [3000, 3001]),
+            "ttys001": TTYProcesses(processes: [process("node", ["node", "dev"])]),
             "ttys002": TTYProcesses(processes: [process("ssh", ["ssh", "deploy@staging.example.com"])]),
         ])
         let model = TerminalProcessModel(sampler: sampler) { ttys[$0] }
         model.refresh([web.activeTab.activePaneId, remote.activeTab.activePaneId])
-        #expect(model.ports(of: web) == [3000, 3001] && model.sshHost(of: web) == nil)
-        #expect(model.ports(of: remote).isEmpty && model.sshHost(of: remote) == "staging.example.com")
+        #expect(model.sshHost(of: web) == nil)
+        #expect(model.sshHost(of: remote) == "staging.example.com")
         #expect(model.running(of: web)?.program == "node" && model.running(of: web)?.runningSince == started)
     }
 
-    @MainActor @Test func aTtyThatGivesNothingLeavesNoPortsNoHostAndNoError() {
+    @MainActor @Test func aTtyThatGivesNothingLeavesNoHostAndNoError() {
         let (web, other) = twoTerminals()
         let pane = web.activeTab.activePaneId
         var ttys: [UUID: String] = [pane: "ttys001"]
-        let sampler = FakeSampler(byTTY: ["ttys001": TTYProcesses(processes: [process("node")], ports: [3000])])
+        let sampler = FakeSampler(byTTY: ["ttys001": TTYProcesses(processes: [process("node")])])
         let model = TerminalProcessModel(sampler: sampler) { ttys[$0] }
         model.refresh([pane])
-        #expect(model.ports(of: web) == [3000] && model.panes[pane]?.runningSince == started)
-        // the program ends: nothing runs and the port is gone
+        #expect(model.panes[pane]?.runningSince == started)
+        // the program ends: nothing runs
         ttys[pane] = "ttys009"
         model.refresh([pane])
-        #expect(model.ports(of: web).isEmpty && model.panes[pane]?.runningSince == nil)
+        #expect(model.panes[pane]?.runningSince == nil)
         // no shell yet, a terminal never refreshed and a machine that cannot be listed say the same
         ttys[pane] = nil
         model.refresh([pane, other.activeTab.activePaneId])
-        #expect(model.panes[pane] == PaneProcess() && model.sshHost(of: web) == nil && model.ports(of: other).isEmpty)
+        #expect(model.panes[pane] == PaneProcess() && model.sshHost(of: web) == nil && model.running(of: other) == nil)
         ttys[pane] = "ttys001"
         let broken = TerminalProcessModel(sampler: FakeSampler(fails: true)) { ttys[$0] }
         broken.refresh([pane])
         #expect(broken.panes[pane] == PaneProcess())
-    }
-
-    @MainActor @Test func theActivePanesPortsComeFirstEachOnce() {
-        var registry = TerminalRegistry()
-        let tab = registry.openTab(owner: .terminal(UUID()), spec: TerminalLaunchSpec(workingDirectory: "/tmp", title: "a"))
-        let second = registry.splitPane(tab.activePaneId, edge: .trailing, spec: TerminalLaunchSpec(workingDirectory: "/tmp", title: "b"), activate: false)!
-        let terminal = registry.standaloneTerminals()[0]
-        let ttys = [tab.activePaneId: "ttys001", second.id: "ttys002"]
-        let sampler = FakeSampler(byTTY: [
-            "ttys001": TTYProcesses(processes: [process("node")], ports: [5173, 8080]),
-            "ttys002": TTYProcesses(processes: [process("node")], ports: [3000, 8080]),
-        ])
-        let model = TerminalProcessModel(sampler: sampler) { ttys[$0] }
-        model.refresh(terminal.panes.map(\.id))
-        #expect(model.ports(of: terminal) == [5173, 8080, 3000])
     }
 
     @MainActor @Test func aTerminalNamesTheProgramAndPidOfItsFirstPaneThatRunsOne() {
@@ -164,7 +149,6 @@ struct TerminalProcessSamplingTests {
         let terminals = fixture.registry.standaloneTerminals()
         model.refresh(terminals.flatMap { $0.panes.map(\.id) })
         #expect(terminals.contains { model.running(of: $0) != nil })
-        #expect(terminals.contains { model.ports(of: $0).count > 1 })
         #expect(terminals.compactMap { model.sshHost(of: $0) } == ["staging.example.com"])
     }
 }

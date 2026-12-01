@@ -39,7 +39,7 @@ struct TerminalTooltipTests {
 
     @Test func noLineHasAnEmptyLabelOrValue() {
         let odd = TerminalTooltipFacts(
-            folder: "  ", process: PaneProcess(ports: [3000]), host: " ", splits: ["", "  "])
+            folder: "  ", process: PaneProcess(), host: " ", splits: ["", "  "])
         let shown = lines(odd)
         #expect(shown.isEmpty)
         for line in lines(everything) + shown { #expect(line.label.isEmpty == false && line.value.isEmpty == false && line.detail != "") }

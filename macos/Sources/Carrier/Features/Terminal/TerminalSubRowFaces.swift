@@ -52,7 +52,7 @@ struct TerminalSplitFace: View {
         .padding(.horizontal, density.rowPadding)
         .padding(.vertical, size == .large ? Tokens.Space.s4 : density.rowPadding / 2)
         .onHover { hovered = $0 }
-        .terminalTooltip(title: pane.displayTitle(), enabled: tooltip != nil && editing == false && dragging == false) { _ in
+        .terminalTooltip(title: pane.displayTitle(), process: processes?.kind(of: pane) ?? pane.process, enabled: tooltip != nil && editing == false && dragging == false) { _ in
             tooltip?() ?? TerminalTooltipFacts(folder: pane.workingDirectory)
         }
         .accessibilityElement(children: editing ? .contain : .combine)

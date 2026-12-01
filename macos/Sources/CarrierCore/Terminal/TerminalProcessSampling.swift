@@ -15,23 +15,21 @@ extension TTYProcesses {
     var running: SampledProcess? { processes.first { $0.foreground && shellNames.contains($0.name) == false } }
 }
 
-/// What a row says of one pane from its tty: the program in the foreground (its name, its pid and since when it runs), the ports the pane serves and the host when
-/// that program is ssh.
+/// What a row says of one pane from its tty: the program in the foreground (its name, its pid and since when it runs) and the host when that program is ssh.
 public struct PaneProcess: Equatable, Sendable {
     public var runningSince: Date?
-    public var ports: [Int]
     public var sshHost: String?
     public var program: String?
     public var pid: Int32?
 
-    public init(runningSince: Date? = nil, ports: [Int] = [], sshHost: String? = nil, program: String? = nil, pid: Int32? = nil) {
-        (self.runningSince, self.ports, self.sshHost, self.program, self.pid) = (runningSince, ports, sshHost, program, pid)
+    public init(runningSince: Date? = nil, sshHost: String? = nil, program: String? = nil, pid: Int32? = nil) {
+        (self.runningSince, self.sshHost, self.program, self.pid) = (runningSince, sshHost, program, pid)
     }
 
     public init(_ tty: TTYProcesses) {
         let running = tty.running
         self.init(
-            runningSince: running?.startedAt, ports: tty.ports,
+            runningSince: running?.startedAt,
             sshHost: running.flatMap { $0.name == "ssh" ? typedSSHHost(arguments: $0.arguments) : nil },
             program: running?.name, pid: running.flatMap { $0.pid > 0 ? $0.pid : nil })
     }
@@ -83,12 +81,6 @@ public final class TerminalProcessModel {
         self.sampler = sampler
         self.tick = tick
         self.ttyName = ttyName
-    }
-
-    /// The ports of a terminal's panes, its active one first, each once.
-    public func ports(of summary: StandaloneTerminalSummary) -> [Int] {
-        var seen: Set<Int> = []
-        return ordered(summary).flatMap { panes[$0.id]?.ports ?? [] }.filter { seen.insert($0).inserted }
     }
 
     /// What a pane runs, for its icon: the program in its foreground when it is one the app knows, else what its command or title says.

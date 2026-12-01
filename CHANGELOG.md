@@ -12,12 +12,13 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - The icon of a terminal is what runs in it: Claude, Codex, Antigravity and Ollama show their own mark, Node, Python, Swift, Go, Rust, Docker and the databases the icon of their language, and package managers, other command-line agents, make, git, editors, ssh and logs a symbol.
 - A group of terminals is as tall as a terminal's row, tinted in its colour with a lighter name and tile, and its chevron is in its icon while the pointer is on it, as a terminal's with splits is. Settings › Terminal › Group colour tints the header only or the whole group.
 - Hovering a terminal or a group shows Pin or Unpin and a ⋯ that opens its menu, and a group also shows a `+` that adds a terminal to it.
+- The card that opens on a terminal's row starts with the icon of what runs in it, cuts a long title in the middle and lists the panes with their icons.
 - The icon picker of a terminal, a group and a project is brighter, its cells take the chosen colour and it offers 24 marks instead of 8.
-- Folding and unfolding a group, and the terminals, tabs and splits that come and go in the Terminal list, move in one animation: the rows close over their own height and what is under them follows, with no gap, no overlap and no seams in the group's colour.
+- Folding and unfolding a group, and the terminals, tabs and splits that come and go in the Terminal list and on the Terminal home, move in one animation: the rows close over their own height and what is under them follows, with no gap, no overlap and no seams in the group's colour.
 
 ### Removed
 
-- The "Needs you" of a Claude Code waiting at a prompt, the Mark as Unread item, and the git and port readings of the Terminal list.
+- The "Needs you" of a Claude Code waiting at a prompt, the Mark as Unread item, and the git and listening-port readings of the Terminal list.
 
 ## [0.24.0] - 2026-12-01
 

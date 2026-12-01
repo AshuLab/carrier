@@ -26,6 +26,7 @@ struct TerminalsHomeView: View {
     @State private var expanded: Set<UUID> = []
     @AppStorage(Preference.terminalListSize) private var size
     @AppStorage(Preference.terminalGroupStyle) private var groupStyle
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     /// A row the keyboard can be on: a terminal's, or one of the splits opened under it (named by the row it is under, since a pinned terminal shows twice).
     private enum HomeRowID: Hashable {
@@ -59,40 +60,50 @@ struct TerminalsHomeView: View {
             )
             .inPageScroll()
         } else {
-            // the keyboard walks the rows that are shown, so a folded group is skipped
-            let ids: [HomeRowID] = sections.filter { $0.group?.collapsed != true || queried }.flatMap(\.rows).flatMap { row in
-                [HomeRowID.terminal(row.id)] + (expanded.contains(row.summary.id) ? row.summary.panes.map { .split(under: row.id, pane: $0.id) } : [])
-            }
             let actions = TerminalListActions(
                 store: store, select: select, closeTerminal: closeTerminal, closeGroup: closeGroup, rename: { renaming = $0 }, renameTerminal: { renamingTerminal = $0 },
                 pickIcon: { picking = $0 }
             )
+            // the splits of a terminal are listed under it whatever its tabs, so every tab is open to the list's blocks
+            let blocks = terminalListBlocks(
+                sections, searching: queried, expanded: expanded, expandedTabs: Set(terminals.flatMap { $0.tabs.map(\.id) }))
+            // the keyboard walks the rows that are shown, so a folded group is skipped
+            let ids: [HomeRowID] = blocks.filter(\.open).flatMap(\.lines).compactMap { line in
+                switch line.content {
+                case .row(let row, _): .terminal(row.id)
+                case .split(let pane, _, _, _, let under): .split(under: under, pane: pane.id)
+                case .tab: nil
+                }
+            }
             ScrollViewReader { proxy in
                 ScrollView {
-                    LazyVStack(alignment: .leading, spacing: Tokens.Space.s2) {
-                        ForEach(sections) { section in
-                            if let label = section.label { TerminalSectionLabel(label: label) }
-                            TerminalGroupBox(group: section.group, style: groupStyle, open: queried || section.group?.collapsed == false) {
-                                if let group = section.group {
-                                    TerminalGroupHeader(
-                                        group: group, count: section.count, expanded: queried || group.collapsed == false, canFold: queried == false,
-                                        editing: renaming == group.id, size: size, style: groupStyle,
-                                        toggle: { store.setGroupCollapsed(group.id, group.collapsed == false) },
-                                        beginRename: { renaming = group.id },
-                                        rename: { store.renameGroup(group.id, to: $0) },
-                                        endRename: { renaming = nil },
-                                        add: { actions.newTerminal(in: group) },
-                                        perform: { actions.perform($0, on: group) }
-                                    )
-                                    .terminalIconPopover(.group(group.id), picking: $picking, store: store)
-                                }
+                    // the same blocks and movement as the sidebar's list: a group is one box and folding closes its rows over their own height
+                    VStack(alignment: .leading, spacing: Tokens.Space.none) {
+                        ForEach(blocks) { block in
+                            TerminalBlockBox(block: block, style: groupStyle, reduceMotion: reduceMotion) { group in
+                                TerminalGroupHeader(
+                                    group: group, count: block.count, expanded: queried || group.collapsed == false, canFold: queried == false,
+                                    editing: renaming == group.id, size: size, style: groupStyle,
+                                    toggle: { store.setGroupCollapsed(group.id, group.collapsed == false) },
+                                    beginRename: { renaming = group.id },
+                                    rename: { store.renameGroup(group.id, to: $0) },
+                                    endRename: { renaming = nil },
+                                    add: { actions.newTerminal(in: group) },
+                                    perform: { actions.perform($0, on: group) }
+                                )
+                                .terminalIconPopover(.group(group.id), picking: $picking, store: store)
                             } rows: {
-                                if section.group == nil || queried || section.group?.collapsed == false {
-                                    ForEach(section.rows) { terminalRows($0, actions) }
+                                VStack(alignment: .leading, spacing: SidebarMetrics.rowGap) {
+                                    ForEach(block.lines) { line in
+                                        lineView(line, actions: actions).transition(Self.lineTransition(reduceMotion))
+                                    }
                                 }
+                                .animation(reduceMotion ? nil : .smooth(duration: 0.35), value: block.lines.map(\.id))
                             }
+                            .transition(Self.lineTransition(reduceMotion))
                         }
                     }
+                    .animation(reduceMotion ? nil : .smooth(duration: 0.35), value: blocks.map(\.id))
                     .padding(.horizontal, Tokens.Space.s12)
                     .padding(.vertical, Tokens.Space.s8)
                 }
@@ -123,10 +134,23 @@ struct TerminalsHomeView: View {
         }
     }
 
-    @ViewBuilder private func terminalRows(_ row: TerminalSidebarRow, _ actions: TerminalListActions) -> some View {
+    /// How a terminal, a split or a block comes in and goes out: the Sessions list's.
+    private static func lineTransition(_ reduceMotion: Bool) -> AnyTransition {
+        reduceMotion ? .opacity : .asymmetric(insertion: .reveal, removal: .collapse.combined(with: .opacity.animation(.easeOut(duration: 0.08))))
+    }
+
+    @ViewBuilder private func lineView(_ line: TerminalListLine, actions: TerminalListActions) -> some View {
+        switch line.content {
+        case .row(let row, _): terminalRow(row, actions)
+        case .split(let pane, _, let summary, _, let under): splitRow(pane, of: summary, under: under)
+        case .tab: EmptyView()
+        }
+    }
+
+    private func terminalRow(_ row: TerminalSidebarRow, _ actions: TerminalListActions) -> some View {
         let summary = row.summary
         let open = expanded.contains(summary.id)
-        TerminalHomeRow(
+        return TerminalHomeRow(
             summary: summary,
             size: size,
             look: store.look(of: summary.id),
@@ -147,25 +171,24 @@ struct TerminalsHomeView: View {
         )
         .id(HomeRowID.terminal(row.id))
         .terminalIconPopover(.terminal(summary.id), picking: $picking, store: store)
-        if open {
-            ForEach(summary.panes) { pane in
-                let id = HomeRowID.split(under: row.id, pane: pane.id)
-                let active = highlighted == id && listFocused
-                Button {
-                    store.selectPane(pane.id)
-                    select(summary.id)
-                } label: {
-                    TerminalSplitFace(
-                        pane: pane, size: size, processes: store.process,
-                        tooltip: { TerminalTooltipFacts(pane: pane, status: store.status, process: store.process) })
-                        .padding(.leading, TerminalSplitFace.indent(size))
-                        .background(RoundedRectangle(cornerRadius: Tokens.Radius.card).fill(active ? Color.primary.opacity(0.07) : .clear))
-                        .contentShape(Rectangle())
-                }
-                .buttonStyle(.plain)
-                .id(id)
-            }
+    }
+
+    private func splitRow(_ pane: TerminalPane, of summary: StandaloneTerminalSummary, under row: TerminalRowID) -> some View {
+        let id = HomeRowID.split(under: row, pane: pane.id)
+        let active = highlighted == id && listFocused
+        return Button {
+            store.selectPane(pane.id)
+            select(summary.id)
+        } label: {
+            TerminalSplitFace(
+                pane: pane, size: size, processes: store.process,
+                tooltip: { TerminalTooltipFacts(pane: pane, status: store.status, process: store.process) })
+                .padding(.leading, TerminalSplitFace.indent(size))
+                .background(RoundedRectangle(cornerRadius: Tokens.Radius.card).fill(active ? Color.primary.opacity(0.07) : .clear))
+                .contentShape(Rectangle())
         }
+        .buttonStyle(.plain)
+        .id(id)
     }
 
     private func move(_ step: Int, in ids: [HomeRowID], _ proxy: ScrollViewProxy) -> KeyPress.Result {

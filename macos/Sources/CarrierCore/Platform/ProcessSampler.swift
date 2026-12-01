@@ -19,13 +19,12 @@ public struct SampledProcess: Equatable, Sendable {
     }
 }
 
-/// Everything found on one tty: its processes and the TCP ports any of them listens on, ascending.
+/// Everything found on one tty: its processes.
 public struct TTYProcesses: Equatable, Sendable {
     public var processes: [SampledProcess]
-    public var ports: [Int]
 
-    public init(processes: [SampledProcess] = [], ports: [Int] = []) {
-        (self.processes, self.ports) = (processes, ports)
+    public init(processes: [SampledProcess] = []) {
+        self.processes = processes
     }
 }
 

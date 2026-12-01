@@ -73,7 +73,7 @@ struct TerminalRowFace: View {
         .padding(.vertical, size == .large ? density.rowPadding : density.rowPadding / 2)
         .onHover { hovered = $0 }
         .task(id: panes.map(\.id)) { await process.watch(panes.map(\.id)) }
-        .terminalTooltip(title: summary.title(), enabled: editing == false && dragging == false) { _ in
+        .terminalTooltip(title: summary.title(), process: process.kind(of: summary), enabled: editing == false && dragging == false) { _ in
             TerminalTooltipFacts(summary: summary, status: status, process: process)
         }
         // while the name is typed the field is its own element; the chevron and the port pill are controls of their own, so VoiceOver gets them as actions

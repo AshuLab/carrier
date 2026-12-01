@@ -190,24 +190,11 @@ struct TerminalRows: View {
     }
 
     @ViewBuilder private func blockView(_ block: TerminalListBlock, actions: TerminalListActions, queried: Bool, order: [UUID]) -> some View {
-        VStack(alignment: .leading, spacing: Tokens.Space.none) {
-            if let label = block.label { TerminalSectionLabel(label: label) }
-            if let group = block.group {
-                VStack(alignment: .leading, spacing: Tokens.Space.none) {
-                    groupHeader(group, count: block.count, actions: actions, queried: queried)
-                    TerminalRowsFold(open: block.open, reduceMotion: reduceMotion) {
-                        rows(of: block, actions: actions, order: order)
-                            .padding(.bottom, groupStyle == .box ? Tokens.Space.s4 : Tokens.Space.none)
-                    }
-                }
-                .background(RoundedRectangle(cornerRadius: Tokens.Radius.card).fill(group.projectColor.color.opacity(groupStyle == .box ? 0.16 : 0)))
-                // the gap above a group is outside its box
-                .padding(.top, SidebarMetrics.groupTop)
-            } else {
-                rows(of: block, actions: actions, order: order)
-            }
+        TerminalBlockBox(block: block, style: groupStyle, reduceMotion: reduceMotion) { group in
+            groupHeader(group, count: block.count, actions: actions, queried: queried)
+        } rows: {
+            rows(of: block, actions: actions, order: order)
         }
-        .padding(.bottom, SidebarMetrics.rowGap)
     }
 
     private func rows(of block: TerminalListBlock, actions: TerminalListActions, order: [UUID]) -> some View {
@@ -242,9 +229,9 @@ struct TerminalRows: View {
         switch line.content {
         case .row(let row, let grouped):
             self.row(row, grouped: grouped, actions, order: order)
-        case .tab(let tab, let summary):
+        case .tab(let tab, let summary, _):
             tabRow(tab, of: summary)
-        case .split(let pane, let tab, let summary, let depth):
+        case .split(let pane, let tab, let summary, let depth, _):
             splitRow(pane, of: summary, in: tab, chosen: selection == .terminal(id: summary.id), depth: CGFloat(depth))
         }
     }

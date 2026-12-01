@@ -5,7 +5,7 @@ import Foundation
 /// The group `Servers` is pinned, and `engine logs` is a pinned terminal inside a group. Two templates, `Web stack` (two terminals, one with a split) and `Docs`, start from `+`.
 /// Only the registry and the layout are made: no shell starts until a person opens one, and a pane's title stands for the program its shell would have set, so nothing a title names is ever run.
 /// Three terminals have a made-up last command (`lastCommands` by pane id): two that ended well and one that failed.
-/// Three have made-up processes (`processes` by pane id, read through `fixtureTerminalProcess`): a program that runs, one that serves two ports and an ssh to a host, each with a pid.
+/// Three have made-up processes (`processes` by pane id, read through `fixtureTerminalProcess`): a program that runs, a second one and an ssh to a host, each with a pid.
 /// The first terminal's program is a Claude Code, which gets its icon.
 /// Each line of the hover tooltip shows in some row: `web` (program with its pid and panes), `build macOS` and `api` (last command, ending well and failed) and `ssh staging` (host).
 public func fixtureTerminals(
@@ -31,11 +31,11 @@ public func fixtureTerminals(
     layout.setIcon(TerminalIconChoice(mark: .bolt), ofGroup: servers)
     if let uploaded { layout.setIcon(TerminalIconChoice(image: uploaded), ofGroup: carrier) }
     /// One terminal: its panes are (title, folder) pairs, the first being the terminal's own, and `name` is the person's rename of the terminal, if any.
-    /// `running` is the program in the foreground of the first pane: its name, argv, minutes since it started and the ports it listens on.
+    /// `running` is the program in the foreground of the first pane: its name, argv, and minutes since it started.
     /// `secondTab` is a second tab of one split, after the first tab's splits.
     /// `ended` is the last command of the first pane: its text, exit code and minutes ago.
     @discardableResult
-    func terminal(_ name: String?, _ panes: [(title: String, folder: String)], group: UUID? = nil, icon: TerminalIconChoice? = nil, ended: (command: String, exit: Int, minutesAgo: Int)? = nil, running: (program: String, arguments: [String], minutesAgo: Int, ports: [Int])? = nil, secondTab: (title: String, folder: String)? = nil) -> UUID {
+    func terminal(_ name: String?, _ panes: [(title: String, folder: String)], group: UUID? = nil, icon: TerminalIconChoice? = nil, ended: (command: String, exit: Int, minutesAgo: Int)? = nil, running: (program: String, arguments: [String], minutesAgo: Int)? = nil, secondTab: (title: String, folder: String)? = nil) -> UUID {
         let id = UUID()
         let owner = TerminalOwner.terminal(id)
         let first = panes[0]
@@ -48,8 +48,7 @@ public func fixtureTerminals(
         if let running {
             let started = Date().addingTimeInterval(-Double(running.minutesAgo) * 60)
             processes[tab.activePaneId] = TTYProcesses(
-                processes: [SampledProcess(name: running.program, startedAt: started, foreground: true, arguments: running.arguments, pid: 4_800 + Int32(processes.count) * 17)],
-                ports: running.ports)
+                processes: [SampledProcess(name: running.program, startedAt: started, foreground: true, arguments: running.arguments, pid: 4_800 + Int32(processes.count) * 17)])
         }
         if let group { layout.move(id, toGroup: group) }
         if let icon { layout.setIcon(icon, ofTerminal: id) }
@@ -61,16 +60,16 @@ public func fixtureTerminals(
         }
         return id
     }
-    terminal(nil, [("claude", "carrier"), ("zsh", "carrier")], group: carrier, running: ("claude", ["claude"], 41, []))
+    terminal(nil, [("claude", "carrier"), ("zsh", "carrier")], group: carrier, running: ("claude", ["claude"], 41))
     terminal("build macOS", [("swift build", "carrier/macos")], group: carrier, ended: ("swift build", 0, 2))
     // a pinned terminal inside a group: two rows, under Pinned and in its group
     let engineLogs = terminal("engine logs", [("tail -f engine.log", "carrier/engine")], group: carrier, ended: ("pnpm test", 0, 1))
     layout.setPinned([engineLogs], true)
     // two tabs, the first with three splits: the list shows a tab row for each and opens each on its own splits
-    terminal("web", [("pnpm dev", "web"), ("tail -f web.log", "web/logs"), ("git status", "web")], group: servers, running: ("node", ["node", "dev"], 12, [3000, 3001]), secondTab: ("pnpm test", "web"))
+    terminal("web", [("pnpm dev", "web"), ("tail -f web.log", "web/logs"), ("git status", "web")], group: servers, running: ("node", ["node", "dev"], 12), secondTab: ("pnpm test", "web"))
     terminal(nil, [("pnpm dev", "api")], group: servers, ended: ("pnpm dev", 1, 3))
     terminal(nil, [("zsh", "scratch")], group: scratch)
-    terminal("ssh staging", [("ssh staging", "scratch")], group: servers, running: ("ssh", ["ssh", "-J", "jump.example.com", "deploy@staging.example.com"], 134, []))
+    terminal("ssh staging", [("ssh staging", "scratch")], group: servers, running: ("ssh", ["ssh", "-J", "jump.example.com", "deploy@staging.example.com"], 134))
     terminal("A very long terminal name that no sidebar is wide enough to show whole", [("zsh", "scratch")], group: scratch)
     terminal(nil, [("zsh", "clients/acme-corporation/projects/payments-platform/services/ledger-reconciliation/packages/core/src/main/kotlin")], group: scratch)
     terminal("release notes", [("git log --oneline", "carrier")], icon: TerminalIconChoice(mark: .star))
@@ -99,7 +98,7 @@ public func fixtureTerminals(
 }
 
 /// The process model of `--fixture`: each pane's tty is its own id and the sampler answers from `processes`, so no tty is read and the rows show a running
-/// program, ports, a remote shell and a Claude Code from made-up data.
+/// program, a remote shell and a Claude Code from made-up data.
 @MainActor public func fixtureTerminalProcess(_ processes: [UUID: TTYProcesses]) -> TerminalProcessModel {
     return TerminalProcessModel(
         sampler: FixtureProcessSampler(byTTY: Dictionary(uniqueKeysWithValues: processes.map { ($0.key.uuidString, $0.value) }))

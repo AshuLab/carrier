@@ -151,27 +151,34 @@ struct TerminalRowButtons: View {
     }
 }
 
-/// A group's header and the rows under it, with the gap above the group. Under `TerminalGroupStyle.box` the group's tint is one rounded box behind the
-/// header and every row, and the gap is outside it, so the box begins where the header does. The rows keep their own padding, so a terminal's icon is in
-/// the same column whether it is in a group or not.
-struct TerminalGroupBox<Header: View, Rows: View>: View {
-    let group: TerminalGroup?
+/// A block of the Terminal list, as the sidebar and the Terminal home draw it: its label, and for a group its header and its rows in one box. Under
+/// `TerminalGroupStyle.box` the group's tint is one rounded box behind the header and every row, and the gap above the group is outside it. The rows keep their
+/// own padding, so a terminal's icon is in the same column whether it is in a group or not. Folding is `TerminalRowsFold`, so everything under the block follows
+/// it in one movement.
+struct TerminalBlockBox<Header: View, Rows: View>: View {
+    let block: TerminalListBlock
     let style: TerminalGroupStyle
-    /// Whether the rows under the header are shown: a folded group is its header alone, with no room under it.
-    let open: Bool
-    @ViewBuilder let header: Header
+    let reduceMotion: Bool
+    @ViewBuilder let header: (TerminalGroup) -> Header
     @ViewBuilder let rows: Rows
 
     var body: some View {
-        if style == .box, let group {
-            VStack(alignment: .leading, spacing: SidebarMetrics.rowGap) { header; rows }
-                .padding(.bottom, open ? Tokens.Space.s4 : Tokens.Space.none)
-                .background(RoundedRectangle(cornerRadius: Tokens.Radius.card).fill(group.projectColor.color.opacity(0.16)))
+        VStack(alignment: .leading, spacing: Tokens.Space.none) {
+            if let label = block.label { TerminalSectionLabel(label: label) }
+            if let group = block.group {
+                VStack(alignment: .leading, spacing: Tokens.Space.none) {
+                    header(group)
+                    TerminalRowsFold(open: block.open, reduceMotion: reduceMotion) {
+                        rows.padding(.bottom, style == .box ? Tokens.Space.s4 : Tokens.Space.none)
+                    }
+                }
+                .background(RoundedRectangle(cornerRadius: Tokens.Radius.card).fill(group.projectColor.color.opacity(style == .box ? 0.16 : 0)))
                 .padding(.top, SidebarMetrics.groupTop)
-        } else {
-            header.padding(.top, group == nil ? Tokens.Space.none : SidebarMetrics.groupTop)
-            rows
+            } else {
+                rows
+            }
         }
+        .padding(.bottom, SidebarMetrics.rowGap)
     }
 }
 

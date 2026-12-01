@@ -5,8 +5,7 @@ import Testing
 
 @testable import Carrier
 
-/// The libproc reading itself, once, on a real pty: a shell that is the session leader of a pty, a listening child of it, and the sampler finding the port,
-/// the child and the shell by the tty alone. Everything it starts is of this test and is ended by the pid captured here.
+/// The libproc reading itself, once, on a real pty: a shell that is the session leader of a pty, a child of it, and the sampler finding the child and the shell by the tty alone. Everything it starts is of this test and is ended by the pid captured here.
 struct SystemProcessSamplerTests {
     private func freePort() throws -> Int {
         let descriptor = socket(AF_INET, SOCK_STREAM, 0)
@@ -22,14 +21,14 @@ struct SystemProcessSamplerTests {
         return Int(UInt16(bigEndian: address.sin_port))
     }
 
-    @Test func findsTheListeningPortAndTheProgramsOfAPtyByItsTTY() async throws {
+    @Test func findsTheProgramsOfAPtyByItsTTY() async throws {
         let port = try freePort()
         let master = posix_openpt(O_RDWR | O_NOCTTY)
         try #require(master >= 0 && grantpt(master) == 0 && unlockpt(master) == 0)
         defer { close(master) }
         let slave = try #require(ptsname(master).map { String(cString: $0) })
 
-        // a shell that is the leader of a session of its own, with the pty as its controlling terminal, that starts a listener and waits for it
+        // a shell that is the leader of a session of its own, with the pty as its controlling terminal, that starts a program and waits for it
         var actions: posix_spawn_file_actions_t?
         posix_spawn_file_actions_init(&actions)
         defer { posix_spawn_file_actions_destroy(&actions) }
@@ -48,12 +47,11 @@ struct SystemProcessSamplerTests {
 
         let tty = slave.replacingOccurrences(of: "/dev/", with: "")
         var found: TTYProcesses?
-        for _ in 0..<100 where found?.ports.contains(port) != true {
+        for _ in 0..<100 where found?.commands.contains("nc") != true {
             try await Task.sleep(for: .milliseconds(50))
             found = try SystemProcessSampler().sample(ttys: [tty])[tty]
         }
         let sampled = try #require(found)
-        #expect(sampled.ports == [port])
         #expect(sampled.commands.contains("nc"))
         // the shell is `sh` as it was started and bash or sh by its executable, and the job it started is in the foreground with it
         let shell = try #require(sampled.processes.first { $0.arguments.first == "sh" })

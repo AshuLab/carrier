@@ -5,9 +5,9 @@ public struct TerminalListLine: Identifiable {
     public enum Content {
         case row(TerminalSidebarRow, grouped: Bool)
         /// A tab of a terminal that has several, under its row.
-        case tab(TerminalTab, of: StandaloneTerminalSummary)
+        case tab(TerminalTab, of: StandaloneTerminalSummary, under: TerminalRowID)
         /// A split, under its terminal's row (`depth` 1) or under its tab's (`depth` 2); `tab` is the one it is in.
-        case split(TerminalPane, tab: TerminalTab, of: StandaloneTerminalSummary, depth: Int)
+        case split(TerminalPane, tab: TerminalTab, of: StandaloneTerminalSummary, depth: Int, under: TerminalRowID)
     }
 
     public let id: String
@@ -40,15 +40,15 @@ public func terminalListBlocks(
             let summary = row.summary
             if summary.tabs.count > 1 {
                 for tab in summary.tabs {
-                    lines.append(TerminalListLine(id: "tab-\(tab.id)-\(place)", content: .tab(tab, of: summary)))
+                    lines.append(TerminalListLine(id: "tab-\(tab.id)-\(place)", content: .tab(tab, of: summary, under: row.id)))
                     guard expandedTabs.contains(tab.id), tab.paneCount > 1 else { continue }
                     for pane in tab.orderedPanes {
-                        lines.append(TerminalListLine(id: "pane-\(pane.id)-\(place)", content: .split(pane, tab: tab, of: summary, depth: 2)))
+                        lines.append(TerminalListLine(id: "pane-\(pane.id)-\(place)", content: .split(pane, tab: tab, of: summary, depth: 2, under: row.id)))
                     }
                 }
             } else {
                 for pane in summary.panes {
-                    lines.append(TerminalListLine(id: "pane-\(pane.id)-\(place)", content: .split(pane, tab: summary.activeTab, of: summary, depth: 1)))
+                    lines.append(TerminalListLine(id: "pane-\(pane.id)-\(place)", content: .split(pane, tab: summary.activeTab, of: summary, depth: 1, under: row.id)))
                 }
             }
         }

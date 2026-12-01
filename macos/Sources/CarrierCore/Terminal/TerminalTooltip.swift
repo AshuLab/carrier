@@ -9,11 +9,14 @@ public struct TerminalTooltipFacts: Equatable, Sendable {
     public var host: String?
     /// The names of the splits of a terminal that has more than one; empty for a terminal with one and for a split's own row.
     public var splits: [String]
+    /// What each of the splits runs, in the same order, for the icon before its name; fewer than the names draws the rest with the terminal's own.
+    public var splitProcesses: [TerminalProcess]
 
     public init(
-        folder: String, process: PaneProcess? = nil, last: TerminalLastCommand? = nil, host: String? = nil, splits: [String] = []
+        folder: String, process: PaneProcess? = nil, last: TerminalLastCommand? = nil, host: String? = nil, splits: [String] = [],
+        splitProcesses: [TerminalProcess] = []
     ) {
-        (self.folder, self.process, self.last, self.host, self.splits) = (folder, process, last, host, splits)
+        (self.folder, self.process, self.last, self.host, self.splits, self.splitProcesses) = (folder, process, last, host, splits, splitProcesses)
     }
 }
 
@@ -76,7 +79,8 @@ extension TerminalTooltipFacts {
         self.init(
             folder: summary.workingDirectory, process: process.running(of: summary),
             last: panes.compactMap { status.lastCommands[$0.id] }.max { $0.endedAt < $1.endedAt }, host: process.sshHost(of: summary),
-            splits: panes.count > 1 ? panes.map { $0.displayTitle(bundle: bundle) } : [])
+            splits: panes.count > 1 ? panes.map { $0.displayTitle(bundle: bundle) } : [],
+            splitProcesses: panes.count > 1 ? panes.map { process.kind(of: $0) } : [])
     }
 
     /// A split's own: its folder, program, last command and host.

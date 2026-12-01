@@ -20,16 +20,19 @@ public struct PaneProcess: Equatable, Sendable {
     public var runningSince: Date?
     public var ports: [Int]
     public var sshHost: String?
+    /// The pid of the Claude Code in the foreground, which `claude agents --json` names its session by.
+    public var claudePid: Int32?
 
-    public init(runningSince: Date? = nil, ports: [Int] = [], sshHost: String? = nil) {
-        (self.runningSince, self.ports, self.sshHost) = (runningSince, ports, sshHost)
+    public init(runningSince: Date? = nil, ports: [Int] = [], sshHost: String? = nil, claudePid: Int32? = nil) {
+        (self.runningSince, self.ports, self.sshHost, self.claudePid) = (runningSince, ports, sshHost, claudePid)
     }
 
     public init(_ tty: TTYProcesses) {
         let running = tty.running
         self.init(
             runningSince: running?.startedAt, ports: tty.ports,
-            sshHost: running.flatMap { $0.name == "ssh" ? typedSSHHost(arguments: $0.arguments) : nil })
+            sshHost: running.flatMap { $0.name == "ssh" ? typedSSHHost(arguments: $0.arguments) : nil },
+            claudePid: running.flatMap { $0.isClaude && $0.pid > 0 ? $0.pid : nil })
     }
 }
 
@@ -71,11 +74,17 @@ public final class TerminalProcessModel {
     @ObservationIgnored private let ttyName: @MainActor (UUID) -> String?
     @ObservationIgnored private let status: TerminalStatusModel
     @ObservationIgnored private let tick: Duration
+    @ObservationIgnored private let agents: TerminalAgentModel?
 
     /// `ttyName` is the tty of a pane, nil while it has no shell; `status` is told which panes run something, since the line of a row weighs it with the rest.
-    public init(sampler: any ProcessSampler, status: TerminalStatusModel, tick: Duration = .seconds(2), ttyName: @escaping @MainActor (UUID) -> String?) {
+    /// `agents` is told which panes have a Claude in the foreground, and polls `claude agents --json` while any does.
+    public init(
+        sampler: any ProcessSampler, status: TerminalStatusModel, agents: TerminalAgentModel? = nil, tick: Duration = .seconds(2),
+        ttyName: @escaping @MainActor (UUID) -> String?
+    ) {
         self.sampler = sampler
         self.status = status
+        self.agents = agents
         self.tick = tick
         self.ttyName = ttyName
     }
@@ -105,7 +114,9 @@ public final class TerminalProcessModel {
             let pane = tty.flatMap { found[$0] }.map(PaneProcess.init) ?? PaneProcess()
             if panes[id] != pane { panes[id] = pane }
             status.setRunning(since: pane.runningSince, pane: id)
+            agents?.sawClaude(pid: pane.claudePid, pane: id)
         }
+        agents?.pollIfDue()
     }
 
     /// Reads them now and then on every tick until cancelled, which is when the row goes off screen or its panes change.

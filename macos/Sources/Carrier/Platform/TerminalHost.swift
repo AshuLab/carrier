@@ -22,6 +22,8 @@ final class CarrierTerminalStore {
         let signpost = Signposts.launch.beginInterval("terminal store")
         defer { Signposts.launch.endInterval("terminal store", signpost) }
         let isSelfTest = CommandLine.arguments.contains("--selftest")
+        // a shell that carries the variables of another Claude session starts a Claude that is never listed: the app started from one hands none on
+        scrubClaudeSessionVariables()
         let store = CarrierTerminalStore(
             observesSystemAppearance: true,
             knownSessionIds: lastKnownSessionIds
@@ -54,7 +56,9 @@ final class CarrierTerminalStore {
     @ObservationIgnored let status = TerminalStatusModel()
     @ObservationIgnored let processSampler: any ProcessSampler
     /// What runs on each pane's tty, sampled while the rows are on screen; `--fixture` swaps it for one that answers from made-up data.
-    @ObservationIgnored lazy var process = TerminalProcessModel(sampler: processSampler, status: status) { [weak self] in self?.ttyName(of: $0) }
+    @ObservationIgnored lazy var process = TerminalProcessModel(sampler: processSampler, status: status, agents: agents) { [weak self] in self?.ttyName(of: $0) }
+    /// Polls `claude agents --json` while a pane has a Claude Code in its foreground, to say which one waits for the person.
+    @ObservationIgnored lazy var agents = TerminalAgentModel(runner: SystemProcessRunner(), status: status)
     @ObservationIgnored let zshShimDirectory: URL
     @ObservationIgnored let processEnvironment: [String: String]
     @ObservationIgnored let persistDebounceNanoseconds: UInt64

@@ -147,11 +147,8 @@ public struct WatchNote: Equatable {
     /// The projects folder, where the host clones a repository and makes a new project when the first message is sent.
     public internal(set) var projectsPath: String
 
-    /// Why Add as project could not write the entry, in words; nil when it worked or was not tried.
-    public internal(set) var addProjectProblem: String?
-
     @ObservationIgnored let host: ChatHost
-    /// The projects the app keeps, which Add as project writes to; nil in a draft that cannot add one.
+    /// The projects the app keeps, which a chosen folder is matched against; nil in a draft with none.
     @ObservationIgnored let projects: ProjectsModel?
     @ObservationIgnored let health: HealthStore?
     @ObservationIgnored let projectsFolder: () -> String

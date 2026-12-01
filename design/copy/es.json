@@ -1924,8 +1924,6 @@
   "newSessionReadingBranches": "Leyendo ramas",
   "newSessionOn": "en",
   "newSessionBranchesPartial": "Solo se ofrecen las primeras ramas que lista GitHub; las demás se pueden activar cuando el repositorio esté en este Mac.",
-  "newSessionAddAsProject": "Añadir como proyecto",
-  "newSessionAddAsProjectHelp": "Guardar esta carpeta en tus proyectos",
   "newSessionFolderFailed": "No se pudo usar esta carpeta",
   "newSessionBranchOfFolder": "Rama de la carpeta",
   "newSessionNamePlaceholder": "nombre",

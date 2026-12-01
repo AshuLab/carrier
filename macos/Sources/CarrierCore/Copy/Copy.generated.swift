@@ -6591,14 +6591,6 @@ public enum Copy {
         String(localized: "newSessionBranchesPartial", bundle: bundle ?? carrierResources, locale: locale)
     }
 
-    public static func newSessionAddAsProject(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "newSessionAddAsProject", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
-    public static func newSessionAddAsProjectHelp(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "newSessionAddAsProjectHelp", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
     public static func newSessionFolderFailed(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "newSessionFolderFailed", bundle: bundle ?? carrierResources, locale: locale)
     }

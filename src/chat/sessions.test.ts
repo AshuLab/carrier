@@ -3231,16 +3231,57 @@ test('a failed or cancelled preparation writes no entry, and a retry that finish
   expect(registered()).toEqual([{ path: cloneOf(), origin: 'cloned' }]);
 });
 
-test('a path that is a project already is not repeated or changed, and a folder the person chose is not made one', async () => {
+test('a path that is a project already is not repeated or changed', async () => {
   mkdirSync(join(dir, 'home'), { recursive: true });
-  writeFileSync(join(dir, projectsFile), JSON.stringify({ projects: [{ path: cloneOf(), origin: 'added', name: 'mine' }] }));
+  const entries = [{ path: cloneOf(), origin: 'added', name: 'mine' }, { path: realpathSync(work), origin: 'cloned', name: 'work' }];
+  writeFileSync(join(dir, projectsFile), JSON.stringify({ projects: entries }));
   const s = repoSession();
   await s.sessions.openPlan({ plan: repoPlan() });
   await vi.waitFor(() => expect(s.claude.opened).toHaveLength(1));
-  const plain = setup();
-  await plain.sessions.openPlan({ plan: planFor() });
-  await vi.waitFor(() => expect(plain.claude.opened).toHaveLength(1));
-  expect(registered()).toEqual([{ path: cloneOf(), origin: 'added', name: 'mine' }]);
+  const chosen = setup();
+  await chosen.sessions.openPlan({ plan: planFor() });
+  await vi.waitFor(() => expect(chosen.claude.opened).toHaveLength(1));
+  expect(registered()).toEqual(entries);
+});
+
+test('a folder the person chose becomes a project with the first message, once the preparation succeeded; one that is not a repository is registered like any other', async () => {
+  const s = setup(); // the fake git knows `work` as no repository: no origin, no worktrees
+  const { session } = await s.sessions.openPlan({ plan: planFor() });
+  expect(registered()).toEqual([]); // choosing it wrote nothing: the plan was only sent
+  await vi.waitFor(() => expect(stepsOf(s, session.id)).toContain('message:running'));
+  await vi.waitFor(() => expect(registered()).toEqual([{ path: realpathSync(work), origin: 'added' }]));
+  await s.sessions.openPlan({ plan: planFor() }); // a project already: not repeated
+  await vi.waitFor(() => expect(s.claude.opened).toHaveLength(2));
+  expect(registered()).toHaveLength(1);
+});
+
+test('a folder the person chose is not registered when the preparation fails or is cancelled', async () => {
+  const failing = setup();
+  failing.claude.refuseWith = 'claude is not logged in';
+  await failing.sessions.openPlan({ plan: planFor() });
+  await vi.waitFor(() => expect(failing.sessions.list({}).sessions[0]).toMatchObject({ preparation: 'failed' }));
+  expect(registered()).toEqual([]);
+
+  const git = new FakeGit();
+  git.repos.set(realpathSync(work), { head: 'main', branches: ['main'] });
+  const cancelled = setup(undefined, { git });
+  git.worktreePending = new Promise<void>(() => {});
+  const { session } = await cancelled.sessions.openPlan({ plan: planFor({ branch: 'main', worktree: { name: 'my-fix' } }) });
+  await vi.waitFor(() => expect(git.calls.some((call) => call.args[0] === 'worktree' && call.args[1] === 'add')).toBe(true));
+  await cancelled.sessions.cancelPreparation({ sessionId: session.id });
+  expect(registered()).toEqual([]);
+});
+
+test('a folder the person chose whose worktree folder is another project\'s is not registered and the notice says why', async () => {
+  const git = new FakeGit();
+  git.repos.set(realpathSync(work), { head: 'main', branches: ['main'], origin: 'git@github.com:acme/app.git' });
+  git.repos.set('/other/app', { head: 'main', branches: ['main'], origin: 'https://github.com/acme/app' });
+  mkdirSync(join(dir, 'home'), { recursive: true });
+  writeFileSync(join(dir, projectsFile), JSON.stringify({ projects: [{ path: '/other/app', origin: 'added', name: 'app' }] }));
+  const s = setup(undefined, { git });
+  const { session } = await s.sessions.openPlan({ plan: planFor() });
+  await vi.waitFor(() => expect((s.sessions.events({ sessionId: session.id, limit: 200 }).events as any[]).some((e) => e.kind === 'notice' && e.text.includes('two projects cannot share it'))).toBe(true));
+  expect(registered().map((entry) => entry.path)).toEqual(['/other/app']);
 });
 
 test('a project stored with ~/ is the same one as its absolute path: a preparation that clones it does not repeat it', async () => {
@@ -4656,7 +4697,8 @@ test('a projects.json that does not match its schema adds a notice that actions 
   writeFileSync(join(dir, projectsFile), JSON.stringify({ projects: [{ path: realpathSync(work), origin: 'added', actions: [{ name: 'Install', command: ' ', when: 'newWorktree' }] }] }));
   const { session } = await s.sessions.openPlan({ plan: planFor({ branch: 'feat', worktree: { name: 'my-fix' } }) });
   await vi.waitFor(() => expect(actionStepsOf(s, session.id).at(-1)).toBe('message:running'));
-  expect(noticesOf(s, session.id)).toEqual(["This project's actions did not run: projects.json projects.0.actions.0.command must not be blank."]);
+  // the folder is not added to the projects either, which the session tells apart (it is a notice of its own)
+  expect(noticesOf(s, session.id).filter((text) => text.startsWith("This project's actions"))).toEqual(["This project's actions did not run: projects.json projects.0.actions.0.command must not be blank."]);
   expect(s.shell.calls).toEqual([]);
   expect(actionStepsOf(s, session.id)).not.toContain('action:Install:running');
 });
@@ -4918,5 +4960,5 @@ test('a projects.json that does not match tells in a notice with its code, the k
   writeFileSync(join(dir, projectsFile), JSON.stringify({ projects: [{ path: realpathSync(work), origin: 'added', actions: [{ name: 'Install', command: ' ', when: 'newWorktree' }] }] }));
   const { session } = await s.sessions.openPlan({ plan: planFor({ branch: 'feat', worktree: { name: 'my-fix' } }) });
   await vi.waitFor(() => expect(actionStepsOf(s, session.id).at(-1)).toBe('message:running'));
-  expect(noticeCodes(s, session.id)).toEqual([{ code: 'session.notice.actionsNotRun', params: { path: 'projects.0.actions.0.command', problem: 'must not be blank' } }]);
+  expect(noticeCodes(s, session.id).filter(({ code }) => code === 'session.notice.actionsNotRun')).toEqual([{ code: 'session.notice.actionsNotRun', params: { path: 'projects.0.actions.0.command', problem: 'must not be blank' } }]);
 });

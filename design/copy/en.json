@@ -1924,8 +1924,6 @@
   "newSessionReadingBranches": "Reading branches",
   "newSessionOn": "on",
   "newSessionBranchesPartial": "Only the first branches GitHub lists are offered; the others can be checked out once the repository is on this Mac.",
-  "newSessionAddAsProject": "Add as project",
-  "newSessionAddAsProjectHelp": "Keep this folder in your projects",
   "newSessionFolderFailed": "Couldn't use this folder",
   "newSessionBranchOfFolder": "Branch of the folder",
   "newSessionNamePlaceholder": "name",

@@ -306,6 +306,7 @@
   "text.epic.stop.agentNeedsHuman": "{reason}",
   "text.epic.stop.auth": "error de autenticación del perfil {profile}: {detail}",
   "text.epic.stop.authProfileRemoved": "el perfil {profile} se quitó de la configuración: vuelve a ponerlo y reinicia el epic",
+  "text.epic.stop.branchInProjectFolder": "la rama {branch} está activa en la carpeta del proyecto {folder}, donde un epic no puede trabajar: cambia esa carpeta a otra rama y reanuda el epic",
   "text.epic.stop.engineError": "{detail}",
   "text.epic.stop.headChangedRepeatedly": "el head del PR #{pr} cambió durante la revisión {times, plural, one {# vez seguida} other {# veces seguidas}}",
   "text.epic.stop.leadCannotConclude": "el revisor líder no puede concluir: {reason}",

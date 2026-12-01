@@ -28,7 +28,10 @@ Codex installs it as in the [skills README](https://github.com/AshuLab/skills#in
 
 ## Where an epic's worktree lives
 
-By default Carrier keeps an epic's worktree in `~/.carrier/engine/worktrees/<repo>/<feature>/` (under `CARRIER_HOME` when you set it). Any other place works too: Carrier does not derive the path, it finds an epic's worktree with `git worktree list` of its own clone, so the Worktrees line of the repo's `docs/agents/solve.md` can name any folder.
+Carrier cuts each epic its own worktree from the project's folder, in `~/.carrier/engine/worktrees/epic-<n>/<repo>/` (under `CARRIER_HOME` when you set it), detached at the fetched default branch, and `ship` works in it.
+Your own folder keeps its branch, its files and its index while an epic runs, and the engine removes the worktree when the epic ends, keeping what has work nowhere else.
+If your folder has the epic's branch checked out, the epic stops with the reason in words: switch the folder to another branch and resume it.
+The lane worktrees of a parallel batch go where the Worktrees line of the repo's `docs/agents/solve.md` says, and Carrier finds them with `git worktree list` of the project's folder.
 
 ## Identities
 

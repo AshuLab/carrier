@@ -4,6 +4,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, test } from 'vitest';
 import { GitWorkspaces, profileToken, tokenEnv } from './git-workspaces.ts';
+import { BranchInProjectFolder } from './workspaces.ts';
 import { enginePlacesOf } from '../config/places.ts';
 
 const git = (cwd: string, ...args: string[]) =>
@@ -47,20 +48,45 @@ const clonePath = (name: string) => (name === repo ? project : undefined);
 const workspaces = (token?: () => Promise<string>) => new GitWorkspaces({ places: enginePlacesOf(root), clonePath, token });
 
 describe('GitWorkspaces against a local bare remote', () => {
-  test('prepareAuthor fetches in the project\'s folder, makes nothing under the engine\'s own repos folder, and is idempotent', async () => {
+  test('prepareAuthor cuts a worktree detached at the fetched default branch in the epic\'s own folder, makes nothing under the engine\'s repos folder, and reuses it', async () => {
     const ws = workspaces();
     const path = await ws.prepareAuthor(repo, 3);
-    expect(path).toBe(project);
+    expect(path).toBe(join(root, 'engine', 'worktrees', 'epic-3', 'demo'));
     expect(existsSync(join(root, 'engine', 'repos'))).toBe(false);
-    expect(git(path, 'rev-parse', 'origin/main')).toBe(git(work, 'rev-parse', 'HEAD'));
+    expect(git(path, 'rev-parse', 'HEAD')).toBe(git(work, 'rev-parse', 'HEAD'));
+    expect(git(path, 'branch', '--show-current')).toBe(''); // detached
+    expect(git(project, 'worktree', 'list')).toContain(path);
 
+    // The default branch moves: the project's folder is only fetched, and a new epic starts at the new head.
     const next = commit('two');
     git(work, 'push', '-q', 'origin', 'HEAD:main');
+    const second = await ws.prepareAuthor(repo, 4);
+    expect(second).toBe(join(root, 'engine', 'worktrees', 'epic-4', 'demo'));
+    expect(git(second, 'rev-parse', 'HEAD')).toBe(next);
+    expect(git(project, 'rev-parse', 'origin/main')).toBe(next);
+    expect(existsSync(join(project, 'two'))).toBe(false);
+  });
+
+  test('an epic resumed after the engine restarts reuses its worktree with the work in it and makes no second one', async () => {
+    const path = await workspaces().prepareAuthor(repo, 3);
+    // What `ship` does there: the epic branch, and work on it.
+    git(path, 'switch', '-q', '-c', 'feat/demo/epic');
+    writeFileSync(join(path, 'work'), 'in progress');
+    commit('moved'); // the default branch moves meanwhile
+    git(work, 'push', '-q', 'origin', 'HEAD:main');
+
+    expect(await workspaces().prepareAuthor(repo, 3)).toBe(path); // a new engine
+    expect(git(path, 'branch', '--show-current')).toBe('feat/demo/epic');
+    expect(readFileSync(join(path, 'work'), 'utf8')).toBe('in progress');
+    expect(git(project, 'worktree', 'list').split('\n').filter((l) => l.includes('epic-3'))).toHaveLength(1);
+  });
+
+  test('an epic worktree deleted by hand is cut again', async () => {
+    const ws = workspaces();
+    const path = await ws.prepareAuthor(repo, 3);
+    rmSync(path, { recursive: true });
     expect(await ws.prepareAuthor(repo, 3)).toBe(path);
-    expect(git(path, 'rev-parse', 'origin/main')).toBe(next);
-    // The checked-out branch is not touched: only refs are updated.
-    expect(existsSync(join(path, 'two'))).toBe(false);
-    expect(existsSync(join(root, 'engine', 'repos'))).toBe(false);
+    expect(existsSync(join(path, 'one'))).toBe(true);
   });
 
   test('the project\'s folder keeps its branch, its index and every file through prepareAuthor, a reviewer and the end of an epic, with uncommitted changes in it', async () => {
@@ -84,11 +110,25 @@ describe('GitWorkspaces against a local bare remote', () => {
     const next = commit('two');
     git(work, 'push', '-q', 'origin', 'HEAD:main');
     openPr(7, next);
-    await ws.prepareAuthor(repo, 3);
-    await ws.prepareReviewer(repo, 3, 7);
-    await ws.cleanUp(repo, 3, null);
+    const epic = await ws.prepareAuthor(repo, 3);
+    // What `ship` does in the epic's worktree: its branch, a lane, work, a push.
+    git(epic, 'switch', '-q', '-c', 'feat/demo/epic');
+    writeFileSync(join(epic, 'slice'), 'work of the epic');
+    git(epic, 'add', '.');
+    git(epic, 'commit', '-qm', 'slice');
+    git(epic, 'push', '-q', 'origin', 'feat/demo/epic');
+    git(project, 'worktree', 'add', '-q', '--detach', join(root, 'worktrees', 'demo', 'demo--lane-1'), 'origin/main');
+    expect(await ws.findWorktree(repo, 'feat/demo/epic')).toBe(epic);
+    const { path: review } = await ws.prepareReviewer(repo, 3, 7);
+    expect(git(review, 'rev-parse', 'HEAD')).toBe(next); // the reviewer's worktree is cut from the same clone
+    expect(git(project, 'worktree', 'list')).toContain(review);
+    expect(await ws.cleanUp(repo, 3, 'feat/demo/epic')).toEqual({ kept: [] });
+    expect(existsSync(join(root, 'worktrees', 'demo', 'demo--lane-1'))).toBe(false); // the lane, found by git, goes with the epic
+    expect(existsSync(review)).toBe(false);
 
     expect(git(project, 'rev-parse', 'origin/main')).toBe(next); // it did fetch
+    expect(existsSync(epic)).toBe(false); // the epic's worktree is gone, and so is the folder of the epic
+    expect(existsSync(join(root, 'engine', 'worktrees', 'epic-3'))).toBe(false);
     expect(snapshot()).toEqual(before);
   });
 
@@ -128,8 +168,8 @@ describe('GitWorkspaces against a local bare remote', () => {
     expect(git(path, 'rev-parse', 'HEAD')).toBe(second);
     expect(existsSync(join(path, 'fix'))).toBe(true);
 
-    // Lives outside the author's clone and outside worktrees/, but the clone knows it.
-    const clone = await ws.prepareAuthor(repo, 3);
+    // Lives outside the project's folder and outside worktrees/, but the clone knows it.
+    const clone = project;
     expect(path.startsWith(clone)).toBe(false);
     expect(git(clone, 'worktree', 'list')).toContain(path);
     expect(git(clone, 'status', '--porcelain')).toBe('');
@@ -165,7 +205,7 @@ describe('GitWorkspaces against a local bare remote', () => {
     expect(existsSync(join(path, 'one'))).toBe(true);
   });
 
-  test('two epics of the same repo in parallel share one clone and get separate reviewer checkouts', async () => {
+  test('two epics of the same repo in parallel get a worktree each and separate reviewer checkouts, all from one clone', async () => {
     const ws = workspaces();
     const sha = git(work, 'rev-parse', 'HEAD');
     openPr(7, sha);
@@ -176,17 +216,18 @@ describe('GitWorkspaces against a local bare remote', () => {
       ws.prepareReviewer(repo, 1, 7).then((r) => r.path),
       ws.prepareReviewer(repo, 2, 8).then((r) => r.path),
     ]);
-    expect(a).toBe(b);
-    expect(new Set([r1, r2, a]).size).toBe(3);
-    expect(git(r1, 'rev-parse', 'HEAD')).toBe(sha);
-    expect(git(r2, 'rev-parse', 'HEAD')).toBe(sha);
+    expect(new Set([r1, r2, a, b]).size).toBe(4);
+    for (const path of [a, b, r1, r2]) {
+      expect(git(path, 'rev-parse', 'HEAD')).toBe(sha);
+      expect(git(project, 'worktree', 'list')).toContain(path);
+    }
   });
 
   test('each slot of an epic gets its own checkout at the commit it is given, reused and moved to a new one', async () => {
     const ws = workspaces();
     const first = commit('feature');
     openPr(7, first);
-    const clone = await ws.prepareAuthor(repo, 3);
+    const clone = project;
 
     const mandatory = await ws.prepareReviewer(repo, 3, 7);
     const second = await ws.prepareReviewer(repo, 3, 7, { slot: 'seguridad-api', commit: first });
@@ -228,7 +269,7 @@ describe('GitWorkspaces against a local bare remote', () => {
     expect(await ws.cleanUp(repo, 3, null)).toEqual({ kept: [] });
     for (const { path } of mine) expect(existsSync(path)).toBe(false);
     expect(existsSync(other.path)).toBe(true);
-    expect(git(await ws.prepareAuthor(repo, 3), 'worktree', 'list')).toContain(other.path);
+    expect(git(project, 'worktree', 'list')).toContain(other.path);
   });
 
   test('a slot that is not a reviewer slot, or a commit that is not a sha, is refused before the disk', async () => {
@@ -242,7 +283,7 @@ describe('GitWorkspaces against a local bare remote', () => {
 
   test('findWorktree reads where a branch is really checked out, from `git worktree list`', async () => {
     const ws = workspaces();
-    const clone = await ws.prepareAuthor(repo, 3);
+    const clone = project;
     // What Solve's ship does: the epic branch and a lane get their own worktrees outside the engine folder.
     const epicPath = join(root, 'worktrees', 'demo', 'feature');
     git(clone, 'worktree', 'add', '-q', '-b', 'feat/feature/epic', epicPath, 'origin/main');
@@ -252,14 +293,16 @@ describe('GitWorkspaces against a local bare remote', () => {
     expect(await ws.findWorktree(repo, 'feat/feature/001-x')).toBe(join(root, 'worktrees', 'demo', 'feature--lane-1'));
     expect(await ws.findWorktree(repo, 'feat/feature')).toBeNull(); // a prefix is not the branch
     expect(await ws.findWorktree(repo, 'feat/other/epic')).toBeNull();
+    // The person's own folder has the epic's branch: an epic cannot work there, and the engine says so.
     git(clone, 'checkout', '-q', '-b', 'feat/inplace/epic');
-    expect(await ws.findWorktree(repo, 'feat/inplace/epic')).toBeNull(); // not isolated: the clone is shared, it is nobody's workspace
+    await expect(ws.findWorktree(repo, 'feat/inplace/epic')).rejects.toThrow(`the branch feat/inplace/epic is checked out in the project's folder ${project}`);
+    await expect(ws.findWorktree(repo, 'feat/inplace/epic')).rejects.toBeInstanceOf(BranchInProjectFolder);
   });
 
   test('cleanUp removes the epic worktree, its lanes and its reviewer checkout, and deletes only the local branches on the remote', async () => {
     const ws = workspaces();
     openPr(7, git(work, 'rev-parse', 'HEAD'));
-    const clone = await ws.prepareAuthor(repo, 3);
+    const clone = project;
     const { path: review } = await ws.prepareReviewer(repo, 3, 7);
     const epicPath = join(root, 'worktrees', 'demo', 'feature');
     git(clone, 'worktree', 'add', '-q', '-b', 'feat/feature/epic', epicPath, 'origin/main');
@@ -270,11 +313,14 @@ describe('GitWorkspaces against a local bare remote', () => {
     git(`${epicPath}--lane-2`, 'commit', '-qm', 'local only'); // never pushed: its branch must stay
     const other = join(root, 'worktrees', 'demo', 'other');
     git(clone, 'worktree', 'add', '-q', '-b', 'feat/other/epic', other, 'origin/main');
+    const otherLane = join(root, 'worktrees', 'demo', 'other--lane-1'); // another epic's lane stays
+    git(clone, 'worktree', 'add', '-q', '--detach', otherLane, 'origin/main');
     git(clone, 'branch', 'feat/featurex/epic', 'origin/main'); // a sibling prefix, not this epic's
 
     expect(await ws.cleanUp(repo, 3, 'feat/feature/epic')).toEqual({ kept: ['feat/feature/001-x'] });
     for (const gone of [review, epicPath, `${epicPath}--lane-1`, `${epicPath}--lane-2`]) expect(existsSync(gone)).toBe(false);
     expect(existsSync(other)).toBe(true);
+    expect(existsSync(otherLane)).toBe(true);
     const branches = git(clone, 'for-each-ref', '--format=%(refname:short)', 'refs/heads/');
     expect(branches).not.toContain('feat/feature/epic');
     expect(branches).toContain('feat/feature/001-x');
@@ -287,9 +333,25 @@ describe('GitWorkspaces against a local bare remote', () => {
     expect(await ws.cleanUp(repo, 4, null)).toEqual({ kept: [] });
   });
 
+  test('cleanUp of an epic that never got a branch removes the worktree the engine cut for it', async () => {
+    const ws = workspaces();
+    const path = await ws.prepareAuthor(repo, 4);
+    expect(await ws.cleanUp(repo, 4, null)).toEqual({ kept: [] });
+    expect(existsSync(path)).toBe(false);
+    expect(git(project, 'worktree', 'list')).not.toContain(path);
+  });
+
+  test('cleanUp keeps the epic\'s worktree when it holds work nowhere else, and its folder with it', async () => {
+    const ws = workspaces();
+    const path = await ws.prepareAuthor(repo, 4);
+    writeFileSync(join(path, 'notes.md'), 'not committed');
+    expect(await ws.cleanUp(repo, 4, null)).toEqual({ kept: [path] });
+    expect(existsSync(join(path, 'notes.md'))).toBe(true);
+  });
+
   test('cleanUp keeps a worktree with uncommitted files or with commits on no branch, and the branch it has checked out', async () => {
     const ws = workspaces();
-    const clone = await ws.prepareAuthor(repo, 3);
+    const clone = project;
     const epicPath = join(root, 'worktrees', 'demo', 'unsaved');
     git(clone, 'worktree', 'add', '-q', '-b', 'feat/unsaved/epic', epicPath, 'origin/main');
     writeFileSync(join(epicPath, 'notes.md'), 'not committed');
@@ -306,7 +368,8 @@ describe('GitWorkspaces against a local bare remote', () => {
   test('the token never reaches a git config, and a failing minting is reported without leaking', async () => {
     const ws = workspaces(async () => 'SECRET-TOKEN-123');
     openPr(7, git(work, 'rev-parse', 'HEAD'));
-    const clone = await ws.prepareAuthor(repo, 3);
+    await ws.prepareAuthor(repo, 3);
+    const clone = project;
     const { path: review } = await ws.prepareReviewer(repo, 3, 7);
     const configs = [join(clone, '.git', 'config'), ...readdirSync(join(clone, '.git', 'worktrees')).map((d) => join(clone, '.git', 'worktrees', d, 'config.worktree'))];
     for (const file of configs.filter(existsSync)) expect(readFileSync(file, 'utf8')).not.toContain('SECRET');
@@ -350,14 +413,15 @@ describe.skipIf(!enabled)('GitWorkspaces against GitHub through Forge', () => {
           reviewRef: () => sha,
           timeoutMs: 120_000,
         });
-        const clone = await ws.prepareAuthor(realRepo!, 1);
-        sha = git(clone, 'rev-parse', 'origin/HEAD');
-        expect(await ws.prepareAuthor(realRepo!, 1)).toBe(clone);
+        const epicTree = await ws.prepareAuthor(realRepo!, 1);
+        sha = git(project, 'rev-parse', 'origin/HEAD');
+        expect(await ws.prepareAuthor(realRepo!, 1)).toBe(epicTree);
+        expect(git(epicTree, 'rev-parse', 'HEAD')).toBe(sha);
 
         const { path: review } = await ws.prepareReviewer(realRepo!, 1, 1);
         expect(git(review, 'rev-parse', 'HEAD')).toBe(sha);
-        expect(git(clone, 'remote', 'get-url', 'origin')).toBe(`https://github.com/${realRepo}.git`);
-        expect(readFileSync(join(clone, '.git', 'config'), 'utf8')).not.toMatch(/extraheader|x-access-token|ghs_/i);
+        expect(git(project, 'remote', 'get-url', 'origin')).toBe(`https://github.com/${realRepo}.git`);
+        expect(readFileSync(join(project, '.git', 'config'), 'utf8')).not.toMatch(/extraheader|x-access-token|ghs_/i);
       } finally {
         rmSync(real, { recursive: true, force: true });
       }

@@ -25,7 +25,7 @@ test('ship prompt', () => {
     "You are the author of the final integration PR of epic #3 in AshuLab/carrier. Execution exec-1, stage ship.
     Nobody answers questions during this run: decide, and use needs_human when you cannot.
     Apply the repo's own rules (its docs, agent instructions and conventions) to choose and evaluate tests, CI and blockers. Do not assume commands from other repos.
-    Invoke /ship for epic #3 and tell it to worktree this epic, whatever mode the repo's solve.md has: the epic must live in its own git worktree. Leave the final integration PR open.
+    Invoke /ship for epic #3. Leave the final integration PR open.
     Never merge the final PR: a person tests it and decides the merge.
     Do not end your turn while a subagent or a background task of yours is still running: wait for it in the foreground. The run ends with your turn, and anything still running is stopped with it.
     The epic's design artifacts (spec, ADRs, glossary) must already be on the remote, on the epic branch or the base branch. Do not look for uncommitted files in other directories of this machine. If the epic refers to a spec or ADR that is not there, return needs_human naming what is missing.
@@ -319,7 +319,7 @@ const named = resolveSkills(solveSkills, { ship: 'build', review: { review: 'my-
 test('a configured ship skill is invoked and only the contract sentences are said', () => {
   expect(stageLines(withSkills(task('ship'), named))).toMatchInlineSnapshot(`
     [
-      "Invoke /build for epic #3. The epic must live in its own git worktree, and the body of the final integration PR must close the epic (Closes #3). Leave the final integration PR open.",
+      "Invoke /build for epic #3. The body of the final integration PR must close the epic (Closes #3). Leave the final integration PR open.",
       "Never merge the final PR: a person tests it and decides the merge.",
       "Do not end your turn while a subagent or a background task of yours is still running: wait for it in the foreground. The run ends with your turn, and anything still running is stopped with it.",
     ]
@@ -359,11 +359,11 @@ test('a configured fix skill is invoked in both fix prompts', () => {
 test('the Solve-only sentences of ship are said only with the default ship skill, the contract ones for every skill', () => {
   const solve = buildPrompt(task('ship'));
   const other = buildPrompt(withSkills(task('ship'), named));
-  for (const sentence of ['solve.md', 'design artifacts']) {
+  for (const sentence of ['design artifacts']) {
     expect(solve).toContain(sentence);
     expect(other).not.toContain(sentence);
   }
-  for (const sentence of ['own git worktree', 'Leave the final integration PR open', 'Never merge the final PR', 'Before finishing, write exactly one JSON object']) {
+  for (const sentence of ['Leave the final integration PR open', 'Never merge the final PR', 'Before finishing, write exactly one JSON object']) {
     expect(solve).toContain(sentence);
     expect(other).toContain(sentence);
   }

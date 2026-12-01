@@ -92,6 +92,7 @@ doctor.socketPathTooLong||=path:s bytes:n max:n
 epic.stop.agentNeedsHuman||=reason:s
 epic.stop.auth||=profile:s detail:s
 epic.stop.authProfileRemoved||=profile:s
+epic.stop.branchInProjectFolder||=branch:s folder:s
 epic.stop.engineError||=detail:s
 epic.stop.headChangedRepeatedly||=pr:s times:n
 epic.stop.leadCannotConclude||=reason:s

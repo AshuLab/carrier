@@ -59,4 +59,4 @@ The engine keeps its files in `~/.carrier/engine/`, in the same Carrier folder; 
   An epic still waiting in ready-for-test keeps them; SQLite and worktrees are never touched.
 - `projects/<owner>/<repo>/` and `projects/local/<name>/` at the top of the folder — the clones and new projects Carrier makes by default (`projectsFolder` in `chat.json` changes where). They are yours: the chat host clones and creates there, the engine fetches there, and neither process owns them.
 - `engine/repos/<org>/<repo>/` — managed clones; `engine/reviews/<repo>/<epic>/` — the reviewer's separate checkout.
-- `engine/worktrees/<repo>/<feature>/` — where Carrier keeps an epic's worktree by default; any other place works, since Carrier finds a worktree with git.
+- `engine/worktrees/epic-<n>/<repo>/` — the worktree Carrier cuts for each epic from the project's folder, removed when the epic ends; the lanes of a parallel batch go where the repo's `docs/agents/solve.md` says, and Carrier finds them with git.

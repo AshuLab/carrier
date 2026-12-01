@@ -1,15 +1,15 @@
 import { execFile } from 'node:child_process';
 import { existsSync } from 'node:fs';
-import { mkdir, mkdtemp, rm } from 'node:fs/promises';
+import { mkdir, mkdtemp, realpath, rm, rmdir } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
-import { dirname, join } from 'node:path';
+import { basename, dirname, join } from 'node:path';
 import { promisify } from 'node:util';
 import type { EnginePlaces } from '../config/places.ts';
 import { notAProject } from '../config/load.ts';
 import { repoNamePattern } from '../config/schema.ts';
 import type { GitHubProfile } from '../integrations/github.ts';
 import { slugPattern } from '../config/extra-reviewer-key.ts';
-import type { Workspaces } from './workspaces.ts';
+import { BranchInProjectFolder, type Workspaces } from './workspaces.ts';
 
 const execFileAsync = promisify(execFile);
 
@@ -21,8 +21,8 @@ export const tokenEnv = (token: string): NodeJS.ProcessEnv => ({
 });
 
 export interface GitWorkspacesOptions {
-  /** The engine's places: reviewer checkouts go to `<reviews>/<name>/<epic>`. */
-  places: Pick<EnginePlaces, 'reviews'>;
+  /** The engine's places: reviewer checkouts go to `<reviews>/<name>/<epic>`, an epic's worktree to `<worktrees>/epic-<epic>/<name>`. */
+  places: Pick<EnginePlaces, 'reviews' | 'worktrees'>;
   /** The folder of the clone of a repository, which is the project's (`projectClone`); undefined when the repository has no project. The engine never clones on its own. */
   clonePath: (repo: string) => string | undefined;
   /** Token for git over HTTPS as the author's profile, minted per command and never stored. Absent: no credentials (local remotes). */
@@ -112,17 +112,39 @@ export class GitWorkspaces implements Workspaces {
     return path;
   }
 
-  /** The project's clone, fetched. `ship` runs here and puts the epic's worktree where the repo's solve.md says. */
+  /** The folder of an epic's worktree: named after the repository inside one named after the epic, so two epics never share a directory. */
+  private authorPath(repo: string, epic: number) {
+    return join(this.places.worktrees, `epic-${epic}`, repo.split('/')[1]!);
+  }
+
+  /**
+   * The epic's own worktree, cut from the project's clone detached at the fetched default branch: the tree `ship` is given and drains in, so the project's
+   * folder keeps its branch, index and files. One that exists (the engine restarted, or the stage is run again) is reused as it is, with the work in it.
+   */
   async prepareAuthor(repo: string, epic: number) {
     assertCount(epic, 'epic');
-    return this.serial(repo, () => this.ensureClone(repo));
+    return this.serial(repo, async () => {
+      const clone = await this.ensureClone(repo);
+      const path = this.authorPath(repo, epic);
+      // git reports real paths; the engine's folder may be reached through a link.
+      if (existsSync(join(path, '.git'))) {
+        const real = await realpath(path);
+        if ((await this.linkedWorktrees(clone)).some((w) => w.path === real)) return path;
+      }
+      const head = /^ref: refs\/heads\/(\S+)\tHEAD$/m.exec(await this.remote(repo, ['ls-remote', '--symref', 'origin', 'HEAD'], clone))?.[1];
+      if (head === undefined) throw new Error(`could not tell the default branch of ${repo}`);
+      await mkdir(dirname(path), { recursive: true });
+      await git(['worktree', 'prune'], { cwd: clone });
+      await git(['worktree', 'add', '--detach', path, `origin/${head}`], { cwd: clone });
+      return path;
+    });
   }
 
   /** The linked worktrees of the clone, as `git worktree list` says; `branch` is null for a detached one. */
   private async linkedWorktrees(clone: string) {
     const list = await git(['worktree', 'list', '--porcelain'], { cwd: clone });
     // One block per worktree: `worktree <path>`, then `branch refs/heads/<name>` unless it is detached.
-    // The first is the clone itself: other epics of the repo share it, so an epic that was not isolated has no workspace.
+    // The first is the clone itself, the person's folder: it is not a worktree an epic works in.
     return list.split('\n\n').slice(1).map((block) => {
       const lines = block.split('\n');
       const branch = lines.find((l) => l.startsWith('branch refs/heads/'));
@@ -134,16 +156,20 @@ export class GitWorkspaces implements Workspaces {
     return existsSync(path);
   }
 
+  /** Where `branch` is checked out in a worktree of the clone; refuses, in words, a branch that the project's own folder has checked out, where an epic cannot work. */
   async findWorktree(repo: string, branch: string) {
     return this.serial(repo, async () => {
       const clone = this.clonePath(repo);
-      return clone === undefined ? null : ((await this.linkedWorktrees(clone)).find((w) => w.branch === branch)?.path ?? null);
+      if (clone === undefined) return null;
+      const found = (await this.linkedWorktrees(clone)).find((w) => w.branch === branch)?.path;
+      if (found === undefined && (await git(['branch', '--show-current'], { cwd: clone })) === branch) throw new BranchInProjectFolder(branch, clone);
+      return found ?? null;
     });
   }
 
   /**
-   * What a merged or cancelled epic leaves on the disk goes: the checkouts of its reviewers, the author's worktree of `branch` and Solve's
-   * `<that path>--lane-N` worktrees beside it, then the epic's local branches whose tip is already on the remote. A worktree with
+   * What a merged or cancelled epic leaves on the disk goes: the checkouts of its reviewers, the epic's worktree (the one the engine cut, or the one that has `branch`)
+   * and its lanes, which Solve puts where the repo's solve.md says: the folders `<feature>--lane-<N>` of the epic's feature that git reports, then the epic's local branches whose tip is already on the remote. A worktree with
    * work nowhere else and a branch not on the remote are kept, and returned so the caller can say why. Only paths `git worktree list`
    * reports for this clone are removed.
    */
@@ -157,7 +183,12 @@ export class GitWorkspaces implements Workspaces {
       // Every checkout of the epic's reviewers: the mandatory one's path, and the paths beside it that are named with a slot (an extra reviewer's key, or the lead).
       const reviewBase = this.reviewPath(repo, epic, 'reviewer');
       const isReview = (path: string) => path === reviewBase || (path.startsWith(`${reviewBase}--`) && this.isSlot(path.slice(reviewBase.length + 2)));
-      const doomed = linked.filter((w) => isReview(w.path) || (author && (w.path === author || w.path.startsWith(`${author}--lane-`))));
+      const own = this.authorPath(repo, epic);
+      const ownReal = existsSync(own) ? await realpath(own) : own;
+      // `<prefix>/<feature>/epic` has its lanes in `<feature>--lane-<N>`, wherever they are.
+      const feature = branch?.endsWith('/epic') ? branch.split('/').at(-2) : undefined;
+      const isLane = (path: string) => feature !== undefined && basename(path).startsWith(`${feature}--lane-`) && /^\d+$/.test(basename(path).slice(feature.length + '--lane-'.length));
+      const doomed = linked.filter((w) => isReview(w.path) || w.path === ownReal || w.path === author || isLane(w.path));
       // Fetched first, so a commit is judged against the remote as it is now.
       if (branch) await this.remote(repo, ['fetch', '--prune', 'origin'], clone);
       const kept: string[] = [];
@@ -176,6 +207,8 @@ export class GitWorkspaces implements Workspaces {
         await git(['worktree', 'remove', '--force', path], { cwd: clone });
       }
       await git(['worktree', 'prune'], { cwd: clone });
+      // The epic's folder goes with its worktree; one that kept a worktree is not empty and stays. Only cosmetic: a failure leaves an empty folder.
+      await rmdir(dirname(own)).catch(() => {});
       if (!branch) return { kept };
       // The epic branch and, for Solve's `<prefix>/epic`, its slices under `<prefix>/`; never a wider prefix.
       const refs = branch.endsWith('/epic') ? `refs/heads/${branch.slice(0, -'epic'.length)}` : `refs/heads/${branch}`;

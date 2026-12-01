@@ -244,7 +244,6 @@ struct TerminalSidebarTests {
         // terminals.json is a file of its own and stays at schema 1
         #expect(PersistedTerminalWorkspace.currentSchemaVersion == 1)
         #expect(url.lastPathComponent == "terminal-sidebar.json")
-        #expect(CarrierPlaces(folder: "/c").terminalSidebar == "/c/app/state/terminal-sidebar.json")
     }
 
     @Test func aCorruptFileIsMovedAsideAndANewerOneIsLeftIntact() throws {

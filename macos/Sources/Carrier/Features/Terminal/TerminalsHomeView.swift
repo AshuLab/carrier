@@ -130,7 +130,9 @@ struct TerminalsHomeView: View {
         .terminalIconPopover(.terminal(summary.id), picking: $picking, store: store)
         if open {
             ForEach(summary.panes) { pane in
-                TerminalSplitFace(pane: pane, size: size)
+                TerminalSplitFace(
+                    pane: pane, size: size,
+                    tooltip: { TerminalTooltipFacts(pane: pane, in: summary, git: store.git, status: store.status, process: store.process, now: $0) })
                     .padding(.leading, TerminalSplitFace.indent(size))
                     .contentShape(Rectangle())
                     .onTapGesture {

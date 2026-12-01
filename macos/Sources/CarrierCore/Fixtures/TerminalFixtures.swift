@@ -5,8 +5,9 @@ import Foundation
 /// The group `Servers` is pinned, and `engine logs` is a pinned terminal inside a group. Two templates, `Web stack` (two terminals, one with a split) and `Docs`, start from `+`.
 /// Only the registry and the layout are made: no shell starts until a person opens one, and a pane's title stands for the program its shell would have set, so nothing a title names is ever run.
 /// Three terminals have a made-up status (`lastCommands` by pane id, `unread` by terminal id): one that ended well and is read, one that failed, one that ended unread.
-/// Three have made-up processes (`processes` by pane id, read through `fixtureTerminalProcess`): a program that runs, one that serves two ports and an ssh to a host.
+/// Three have made-up processes (`processes` by pane id, read through `fixtureTerminalProcess`): a program that runs, one that serves two ports and an ssh to a host, each with a pid.
 /// The first terminal's program is a Claude Code that the made-up `claude agents --json` of `fixtureTerminalProcess` says waits at a permission prompt: it needs you.
+/// Each line of the hover tooltip shows in some row: `web` (program with its pid, ports, panes, git changes and commits to push), `build macOS` and `api` (last command, ending well and failed) and `ssh staging` (host).
 public func fixtureTerminals(
     home: String
 ) -> (registry: TerminalRegistry, layout: TerminalSidebarLayout, lastCommands: [UUID: TerminalLastCommand], unread: Set<UUID>, processes: [UUID: TTYProcesses]) {
@@ -48,7 +49,7 @@ public func fixtureTerminals(
         if let running {
             let started = Date().addingTimeInterval(-Double(running.minutesAgo) * 60)
             processes[tab.activePaneId] = TTYProcesses(
-                processes: [SampledProcess(name: running.program, startedAt: started, foreground: true, arguments: running.arguments, pid: running.program == "claude" ? fixtureClaudePid : 0)],
+                processes: [SampledProcess(name: running.program, startedAt: started, foreground: true, arguments: running.arguments, pid: running.program == "claude" ? fixtureClaudePid : 4_800 + Int32(processes.count) * 17)],
                 ports: running.ports)
         }
         if isUnread { unread.insert(id) }

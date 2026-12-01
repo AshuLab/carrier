@@ -207,6 +207,7 @@ struct TerminalRows: View {
             toggle: { if open { expanded.remove(summary.id) } else { expanded.insert(summary.id) } },
             pinned: store.sidebar.isPinned(summary.id), editing: editing,
             rename: { store.renameTerminal(summary.id, to: $0) }, endRename: { store.renamingTerminal = nil },
+            dragging: drag.dragging != nil,
             close: { closeTerminal(summary.id) }
         )
         // an open terminal marks its active split, so it is the split's row that is selected
@@ -271,7 +272,8 @@ struct TerminalRows: View {
     private func splitRow(_ pane: TerminalPane, of summary: StandaloneTerminalSummary, in tab: TerminalTab, chosen: Bool, depth: CGFloat) -> some View {
         TerminalSplitFace(
             pane: pane, size: size, status: { store.status.status(ofPane: pane.id, in: summary, now: $0) },
-            editing: renamingSub == pane.id,
+            tooltip: { TerminalTooltipFacts(pane: pane, in: summary, git: store.git, status: store.status, process: store.process, now: $0) },
+            dragging: drag.dragging != nil, editing: renamingSub == pane.id,
             rename: { store.renamePane(pane.id, customTitle: TerminalSidebarLayout.cleaned($0)) }, endRename: { renamingSub = nil },
             close: { closePane(pane.id) }
         )

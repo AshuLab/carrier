@@ -11,26 +11,36 @@ extension View {
     /// the system's own: the pointer can enter it and what is in it takes clicks. It takes none from the window under it: the first click on
     /// a row, or on a button of the row, is the row's whether its card is open or not (a popover the system closes for a click outside it
     /// swallows that click and the person has to click again).
-    public func hoverCard<Card: View>(@ViewBuilder _ card: @escaping () -> Card) -> some View {
-        modifier(HoverCard(card: card))
+    /// It does not open while a menu is open, and `enabled` false (a row being dragged or renamed) closes it and keeps it from opening.
+    public func hoverCard<Card: View>(enabled: Bool = true, @ViewBuilder _ card: @escaping () -> Card) -> some View {
+        modifier(HoverCard(enabled: enabled, card: card))
     }
 }
 
 private struct HoverCard<Card: View>: ViewModifier {
+    let enabled: Bool
     let card: () -> Card
     @State private var shown = false
     @State private var onRow = false
     @State private var onCard = false
+    @State private var menuOpen = false
     @State private var pending: Task<Void, Never>?
 
     func body(content: Content) -> some View {
         content
             .onHover { onRow = $0; moved() }
+            .onChange(of: enabled) { if enabled == false { dismiss() } }
+            .onReceive(NotificationCenter.default.publisher(for: NSMenu.didBeginTrackingNotification)) { _ in
+                menuOpen = true
+                dismiss()
+            }
+            .onReceive(NotificationCenter.default.publisher(for: NSMenu.didEndTrackingNotification)) { _ in menuOpen = false }
             .background(HoverCardPopover(shown: shown, card: card, onCard: { onCard = $0; moved() }, dismissed: dismiss))
     }
 
     private func moved() {
         pending?.cancel()
+        guard enabled, menuOpen == false else { return }
         switch hoverCardStep(onRow: onRow, onCard: onCard, shown: shown, closedAt: lastCardClosedAt, now: Date()) {
         case .open(let after):
             pending = Task {

@@ -15,16 +15,19 @@ extension TTYProcesses {
     var running: SampledProcess? { processes.first { $0.foreground && shellNames.contains($0.name) == false } }
 }
 
-/// What a row says of one pane from its tty: since when a program runs in the foreground, the ports it serves and the host when that program is ssh.
+/// What a row says of one pane from its tty: the program in the foreground (its name, its pid and since when it runs), the ports the pane serves and the host when
+/// that program is ssh.
 public struct PaneProcess: Equatable, Sendable {
     public var runningSince: Date?
     public var ports: [Int]
     public var sshHost: String?
+    public var program: String?
+    public var pid: Int32?
     /// The pid of the Claude Code in the foreground, which `claude agents --json` names its session by.
     public var claudePid: Int32?
 
-    public init(runningSince: Date? = nil, ports: [Int] = [], sshHost: String? = nil, claudePid: Int32? = nil) {
-        (self.runningSince, self.ports, self.sshHost, self.claudePid) = (runningSince, ports, sshHost, claudePid)
+    public init(runningSince: Date? = nil, ports: [Int] = [], sshHost: String? = nil, program: String? = nil, pid: Int32? = nil, claudePid: Int32? = nil) {
+        (self.runningSince, self.ports, self.sshHost, self.program, self.pid, self.claudePid) = (runningSince, ports, sshHost, program, pid, claudePid)
     }
 
     public init(_ tty: TTYProcesses) {
@@ -32,6 +35,7 @@ public struct PaneProcess: Equatable, Sendable {
         self.init(
             runningSince: running?.startedAt, ports: tty.ports,
             sshHost: running.flatMap { $0.name == "ssh" ? typedSSHHost(arguments: $0.arguments) : nil },
+            program: running?.name, pid: running.flatMap { $0.pid > 0 ? $0.pid : nil },
             claudePid: running.flatMap { $0.isClaude && $0.pid > 0 ? $0.pid : nil })
     }
 }
@@ -98,6 +102,11 @@ public final class TerminalProcessModel {
     /// The host of the first pane, the active one first, whose foreground program is ssh.
     public func sshHost(of summary: StandaloneTerminalSummary) -> String? {
         ordered(summary).lazy.compactMap { self.panes[$0.id]?.sshHost }.first
+    }
+
+    /// What the first pane, the active one first, that has a program in its foreground runs: its name, pid and start.
+    public func running(of summary: StandaloneTerminalSummary) -> PaneProcess? {
+        ordered(summary).lazy.compactMap { self.panes[$0.id] }.first { $0.program != nil }
     }
 
     private func ordered(_ summary: StandaloneTerminalSummary) -> [TerminalPane] {

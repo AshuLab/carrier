@@ -265,7 +265,7 @@ Use for: a fenced block of an agent's message, coloured by what each piece of co
 
 ### HoverCard
 Kind: Cards · File: `macos/Sources/CarrierUI/Cards/HoverCard.swift` · Web: `<HoverCard>` around a row
-Takes: `.hoverCard { card }` on a view: the card to open.
+Takes: `.hoverCard(enabled:) { card }` on a view: the card to open, and whether it may (false for a row that is dragged or renamed: it closes and does not open; it also stays shut while any menu is open).
 States: normal (point at the row and rest; the card opens beside it).
 Use for: a card that opens beside a row when the pointer rests on it. Not for: a menu (that is the system's).
 

@@ -8,6 +8,10 @@ struct TerminalSplitFace: View {
     let size: TerminalListSize
     /// What the split did, as of a time; nil where the row says nothing of it (the Terminal home).
     var status: ((Date) -> TerminalStatus?)?
+    /// What the tooltip says of the split, as of a time; nil where the row has none.
+    var tooltip: ((Date) -> TerminalTooltipFacts)?
+    /// The row is being dragged, which keeps its tooltip closed.
+    var dragging = false
     /// The name is open for typing (`InlineNameField`): `rename` gets the text as typed and `endRename` is called once it is done.
     var editing = false
     var rename: (String) -> Void = { _ in }
@@ -50,7 +54,9 @@ struct TerminalSplitFace: View {
         .padding(.horizontal, density.rowPadding)
         .padding(.vertical, size == .large ? Tokens.Space.s4 : density.rowPadding / 2)
         .onHover { hovered = $0 }
-        .help(Copy.terminalRowHelp(title: pane.displayTitle(), folder: pane.workingDirectory))
+        .terminalTooltip(title: pane.displayTitle(), enabled: tooltip != nil && editing == false && dragging == false) {
+            tooltip?($0) ?? TerminalTooltipFacts(folder: pane.workingDirectory)
+        }
         .accessibilityElement(children: .combine)
         .accessibilityLabel(Copy.terminalRowLabel(title: pane.displayTitle(), subtitle: [abbreviatedTerminalPath(pane.workingDirectory), current?.spoken].compactMap { $0 }.joined(separator: " · ")))
         .accessibilityActions { if let close { Button(Copy.terminalClosePaneName(), action: close) } }

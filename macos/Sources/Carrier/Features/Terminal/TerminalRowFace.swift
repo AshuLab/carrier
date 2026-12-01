@@ -29,6 +29,8 @@ struct TerminalRowFace: View {
     var editing = false
     var rename: (String) -> Void = { _ in }
     var endRename: () -> Void = {}
+    /// The row is being dragged, which keeps its tooltip closed.
+    var dragging = false
     let close: () -> Void
     @State private var hovered = false
     /// The green lap of a command that just ended unseen, kept for as long as it takes.
@@ -108,7 +110,9 @@ struct TerminalRowFace: View {
         }
         .task(id: panes.map(\.id)) { await process.watch(panes.map(\.id)) }
         .task(id: GitWatch(folder: summary.workingDirectory, chosen: rowState == .selected)) { await git.watch(summary.workingDirectory) }
-        .help(Copy.terminalRowHelp(title: summary.title(), folder: summary.workingDirectory))
+        .terminalTooltip(title: summary.title(), enabled: editing == false && dragging == false) {
+            TerminalTooltipFacts(summary: summary, git: git, status: status, process: process, now: $0)
+        }
         .accessibilityElement(children: .combine)
         .accessibilityLabel(Copy.terminalRowLabel(title: summary.title(), subtitle: [summary.subtitle(), current?.spoken, host.map { Copy.terminalRemoteShell(host: $0) }, gitState?.label()].compactMap { $0 }.joined(separator: " · ")))
         .accessibilityAction(named: Copy.terminalClose(), close)

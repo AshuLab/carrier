@@ -6995,6 +6995,50 @@ public enum Copy {
         String(localized: "terminalStatusLastSpoken \(command)", bundle: bundle ?? carrierResources, locale: locale)
     }
 
+    public static func terminalTooltipFolder(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "terminalTooltipFolder", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func terminalTooltipProcess(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "terminalTooltipProcess", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func terminalTooltipStatus(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "terminalTooltipStatus", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func terminalTooltipGit(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "terminalTooltipGit", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func terminalTooltipLast(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "terminalTooltipLast", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func terminalTooltipPorts(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "terminalTooltipPorts", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func terminalTooltipHost(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "terminalTooltipHost", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func terminalTooltipPanes(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "terminalTooltipPanes", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func terminalTooltipPid(pid: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "terminalTooltipPid \(pid)", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func terminalTooltipRunningFor(duration: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "terminalTooltipRunningFor \(duration)", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func terminalTooltipExit(code: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "terminalTooltipExit \(code)", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
     public static func terminalMenuMarkUnread(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "terminalMenuMarkUnread", bundle: bundle ?? carrierResources, locale: locale)
     }

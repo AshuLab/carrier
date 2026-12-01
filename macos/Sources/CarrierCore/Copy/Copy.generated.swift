@@ -6919,6 +6919,18 @@ public enum Copy {
         String(localized: "terminalGitAhead \(count)", bundle: bundle ?? carrierResources, locale: locale)
     }
 
+    public static func terminalPortOpen(port: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "terminalPortOpen \(port)", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func terminalPortsListening(ports: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "terminalPortsListening \(ports)", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func terminalRemoteShell(host: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "terminalRemoteShell \(host)", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
     public static func terminalStatusFailed(code: String, time: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "terminalStatusFailed \(code) \(time)", bundle: bundle ?? carrierResources, locale: locale)
     }

@@ -62870,6 +62870,40 @@
         }
       }
     },
+    "terminalPortOpen %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open http://localhost:%1$@"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Abrir http://localhost:%1$@"
+          }
+        }
+      }
+    },
+    "terminalPortsListening %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Listening on %1$@"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Escuchando en %1$@"
+          }
+        }
+      }
+    },
     "terminalPreviewAnsi": {
       "extractionState": "manual",
       "localizations": {
@@ -62934,6 +62968,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "pruebas"
+          }
+        }
+      }
+    },
+    "terminalRemoteShell %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Shell on %1$@"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Shell en %1$@"
           }
         }
       }

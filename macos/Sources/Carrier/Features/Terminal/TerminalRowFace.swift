@@ -14,6 +14,8 @@ struct TerminalRowFace: View {
     let git: TerminalGitModel
     /// What its shells said of the last command, and whether it ended unseen.
     let status: TerminalStatusModel
+    /// What runs in its panes, read while the row is on screen: the ports it serves and the host of an ssh.
+    let process: TerminalProcessModel
     let expanded: Bool
     let toggle: () -> Void
     /// The row the keyboard is on, which shows its close button as the pointer does.
@@ -45,6 +47,9 @@ struct TerminalRowFace: View {
     private var current: TerminalStatus? { status.status(of: summary, now: Date()) }
     /// The command that ended last in any of the panes, which is what starts the lap.
     private var lastEnded: TerminalLastCommand? { panes.compactMap { status.lastCommands[$0.id] }.max { $0.endedAt < $1.endedAt } }
+    private var ports: [Int] { process.ports(of: summary) }
+    /// The host when a pane's foreground program is ssh: its row says so, in place of the branch of a folder that is not where the shell is.
+    private var host: String? { process.sshHost(of: summary) }
     /// What reads the folder again: a new folder, and the row being chosen (the first read is when the row is shown).
     private struct GitWatch: Hashable { var folder: String, chosen: Bool }
 
@@ -66,7 +71,7 @@ struct TerminalRowFace: View {
                                 .lineLimit(1)
                                 .truncationMode(.middle)
                         }
-                        if let gitState { TerminalGitLine(state: gitState).layoutPriority(1) }
+                        if let host { TerminalRemotePill(host: host) } else if let gitState { TerminalGitLine(state: gitState).layoutPriority(1) }
                     }
                     .frame(height: Self.detailLine, alignment: .leading)
                 }
@@ -75,6 +80,8 @@ struct TerminalRowFace: View {
                 // only what needs the person is told, ahead of the branch; otherwise the line is the branch when there is one and the folder when there is not
                 if let current, current.matters {
                     TerminalStatusText(summary: summary, status: status).sidebarFont(.detail)
+                } else if let host {
+                    TerminalRemotePill(host: host)
                 } else if let gitState {
                     TerminalGitLine(state: gitState)
                 } else {
@@ -86,6 +93,7 @@ struct TerminalRowFace: View {
                 }
             }
             Spacer(minLength: Tokens.Space.s4)
+            TerminalPortPill(ports: ports)
             trailing
             if split { chevron }
         }
@@ -98,10 +106,11 @@ struct TerminalRowFace: View {
             lap = true
             Task { try? await Task.sleep(for: .seconds(1.2)); lap = false }
         }
+        .task(id: panes.map(\.id)) { await process.watch(panes.map(\.id)) }
         .task(id: GitWatch(folder: summary.workingDirectory, chosen: rowState == .selected)) { await git.watch(summary.workingDirectory) }
         .help(Copy.terminalRowHelp(title: summary.title(), folder: summary.workingDirectory))
         .accessibilityElement(children: .combine)
-        .accessibilityLabel(Copy.terminalRowLabel(title: summary.title(), subtitle: [summary.subtitle(), current?.spoken, gitState?.label()].compactMap { $0 }.joined(separator: " · ")))
+        .accessibilityLabel(Copy.terminalRowLabel(title: summary.title(), subtitle: [summary.subtitle(), current?.spoken, host.map { Copy.terminalRemoteShell(host: $0) }, gitState?.label()].compactMap { $0 }.joined(separator: " · ")))
         .accessibilityAction(named: Copy.terminalClose(), close)
     }
 
@@ -146,6 +155,7 @@ struct TerminalRowFace: View {
                         .foregroundStyle(summary.activeTab.activePane?.process.tint ?? .secondary)
                 }
             }
+            .overlay { remoteOutline(Tokens.Radius.tile, inset: 0) }
             .overlay(alignment: .topTrailing) { statusDot }
             .overlay { if lap { WorkingRing(finished: true, size: 32, radius: Tokens.Radius.tile).transition(.opacity) } }
             .animation(.easeOut(duration: 0.3), value: lap)
@@ -158,9 +168,17 @@ struct TerminalRowFace: View {
                     Glyph(process.icon, size: 14).foregroundStyle(process.tint).frame(width: 18)
                 }
             }
+            .overlay { remoteOutline(Tokens.Radius.small, inset: -3) }
             .overlay(alignment: .topTrailing) { statusDot }
             .overlay { if lap { WorkingRing(finished: true, size: 22, radius: Tokens.Radius.small).transition(.opacity) } }
             .animation(.easeOut(duration: 0.3), value: lap)
+        }
+    }
+
+    /// The purple outline around the icon of a shell on another host.
+    @ViewBuilder private func remoteOutline(_ radius: CGFloat, inset: CGFloat) -> some View {
+        if host != nil {
+            RoundedRectangle(cornerRadius: radius).inset(by: inset).strokeBorder(Color(Tokens.ToolCall.subagents), lineWidth: 1.5).accessibilityHidden(true)
         }
     }
 

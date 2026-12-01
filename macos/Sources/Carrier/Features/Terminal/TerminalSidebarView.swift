@@ -91,10 +91,8 @@ struct TerminalRows: View {
         .help(Copy.terminalSection())
         .onChange(of: open) { if open == false { query = nil } }
         .onChange(of: searchRequest) { if searchRequest?.section == .terminal { openSearch() } }
-        // F2 asks for a name to type: the section opens so the field is there, and an ask made while this list was not on screen is dropped
-        // instead of popping up when it comes back
+        // F2 asks for a name to type: the section opens so the field is there (the list is rebuilt in the open slot, so the ask must survive a mount)
         .onChange(of: store.renamingTerminal) { if store.renamingTerminal != nil { open = true } }
-        .onAppear { store.renamingTerminal = nil }
     }
 
     /// The `+`: a new terminal, a new group (which opens with its name for typing), a group from a template, or a template deleted.

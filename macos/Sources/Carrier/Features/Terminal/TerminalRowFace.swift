@@ -74,7 +74,7 @@ struct TerminalRowFace: View {
                                 .lineLimit(1)
                                 .truncationMode(.middle)
                         }
-                        if let host { TerminalRemotePill(host: host) } else if let gitState { TerminalGitLine(state: gitState).layoutPriority(1) }
+                        if let host { TerminalRemotePill(host: host) } else if let gitState { TerminalGitLine(state: gitState) }
                     }
                     .frame(height: Self.detailLine, alignment: .leading)
                 }

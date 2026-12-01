@@ -281,6 +281,8 @@ struct PanelView: View {
         // reachable whatever Carrier is doing: it is where a stopped Carrier is made ready
         // what the engine answered to a save belongs to the engine that answered: another one, or none, starts clean
         .onChange(of: engineRunning) { ReloadStatus.shared.reset() }
+        // an F2 made while the sidebar was hidden is not kept to pop up when it shows again; this view outlives the sidebar's lists, whose mounts must not clear it
+        .onChange(of: shell.sidebarShown) { terminalStore.renamingTerminal = nil }
         .frame(minWidth: 1100, minHeight: 600)
         .themed()
         .environment(model.actions)

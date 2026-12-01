@@ -59,8 +59,10 @@ public struct StandaloneTerminalSummary: Identifiable, Equatable, Sendable {
     public let id: UUID
     public let tabs: [TerminalTab]
     public let activeTab: TerminalTab
+    /// The name the person gave the terminal in the list (`TerminalSidebarLayout`); nil keeps the one the shell sets.
+    public var customName: String?
 
-    public func title(bundle: Bundle? = nil, locale: Locale = .current) -> String { activeTab.title(bundle: bundle, locale: locale) }
+    public func title(bundle: Bundle? = nil, locale: Locale = .current) -> String { customName ?? activeTab.title(bundle: bundle, locale: locale) }
     public var workingDirectory: String { activeTab.workingDirectory }
     public var tabCount: Int { tabs.count }
     public var totalPaneCount: Int { tabs.reduce(0) { $0 + $1.paneCount } }
@@ -86,10 +88,11 @@ public struct StandaloneTerminalSummary: Identifiable, Equatable, Sendable {
         return path
     }
 
-    public init(id: UUID, tabs: [TerminalTab], activeTab: TerminalTab) {
+    public init(id: UUID, tabs: [TerminalTab], activeTab: TerminalTab, customName: String? = nil) {
         self.id = id
         self.tabs = tabs
         self.activeTab = activeTab
+        self.customName = customName
     }
 }
 
@@ -100,7 +103,7 @@ public func filteredStandaloneTerminals(
     let trimmed = query.trimmingCharacters(in: .whitespacesAndNewlines)
     guard trimmed.isEmpty == false else { return terminals }
     return terminals.filter { summary in
-        summary.tabs.contains { tab in
+        summary.customName?.localizedCaseInsensitiveContains(trimmed) == true || summary.tabs.contains { tab in
             tab.title(bundle: bundle, locale: locale).localizedCaseInsensitiveContains(trimmed)
                 || tab.workingDirectory.localizedCaseInsensitiveContains(trimmed)
                 || tab.orderedPanes.contains { $0.displayTitle(bundle: bundle, locale: locale).localizedCaseInsensitiveContains(trimmed) }

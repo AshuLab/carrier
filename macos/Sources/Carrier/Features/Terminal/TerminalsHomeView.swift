@@ -16,7 +16,8 @@ struct TerminalsHomeView: View {
     @State private var renaming: UUID?
     @FocusState private var searching: Bool
     @FocusState private var listFocused: Bool
-    @State private var highlighted: UUID?
+    /// The row the keyboard is on: a pinned terminal has two, so it is the row and not the terminal.
+    @State private var highlighted: TerminalRowID?
     /// The terminals opened on their splits.
     @State private var expanded: Set<UUID> = []
     @AppStorage(Preference.terminalListSize) private var size
@@ -48,7 +49,7 @@ struct TerminalsHomeView: View {
             .inPageScroll()
         } else {
             // the keyboard walks the rows that are shown, so a folded group is skipped
-            let ids = sections.filter { $0.group == nil || queried || $0.group?.collapsed == false }.flatMap(\.terminals).map(\.id)
+            let ids = sections.filter { $0.group?.collapsed != true || queried }.flatMap(\.rows).map(\.id)
             let actions = TerminalListActions(
                 store: store, select: select, closeTerminal: closeTerminal, closeGroup: closeGroup, rename: { renaming = $0 }
             )
@@ -56,6 +57,7 @@ struct TerminalsHomeView: View {
                 ScrollView {
                     LazyVStack(alignment: .leading, spacing: Tokens.Space.s2) {
                         ForEach(sections) { section in
+                            if let label = section.label { TerminalSectionLabel(label: label) }
                             if let group = section.group {
                                 TerminalGroupHeader(
                                     group: group, count: section.count, expanded: queried || group.collapsed == false, canFold: queried == false,
@@ -68,7 +70,7 @@ struct TerminalsHomeView: View {
                                 )
                             }
                             if section.group == nil || queried || section.group?.collapsed == false {
-                                ForEach(section.terminals) { summary in terminalRows(summary, actions) }
+                                ForEach(section.rows) { terminalRows($0, actions) }
                             }
                         }
                     }
@@ -83,21 +85,22 @@ struct TerminalsHomeView: View {
                 .onAppear { listFocused = true }
                 .onKeyPress(.return) {
                     guard let highlighted, ids.contains(highlighted) else { return .ignored }
-                    select(highlighted)
+                    select(highlighted.terminal)
                     return .handled
                 }
                 .onKeyPress(keys: [.delete]) { press in
                     guard press.modifiers.contains(.command),
                           let highlighted, ids.contains(highlighted)
                     else { return .ignored }
-                    closeTerminal(highlighted)
+                    closeTerminal(highlighted.terminal)
                     return .handled
                 }
             }
         }
     }
 
-    @ViewBuilder private func terminalRows(_ summary: StandaloneTerminalSummary, _ actions: TerminalListActions) -> some View {
+    @ViewBuilder private func terminalRows(_ row: TerminalSidebarRow, _ actions: TerminalListActions) -> some View {
+        let summary = row.summary
         let open = expanded.contains(summary.id)
         TerminalHomeRow(
             summary: summary,
@@ -105,13 +108,18 @@ struct TerminalsHomeView: View {
             git: store.git,
             expanded: open,
             toggle: { if open { expanded.remove(summary.id) } else { expanded.insert(summary.id) } },
-            highlighted: highlighted == summary.id && listFocused,
+            pinned: store.sidebar.isPinned(summary.id),
+            // a pinned terminal is typed in its row under Pinned, so its other row never shows a second field
+            editing: store.renamingTerminal == summary.id && (row.id.place == .pinned) == store.sidebar.isPinned(summary.id),
+            rename: { store.renameTerminal(summary.id, to: $0) },
+            endRename: { store.renamingTerminal = nil },
+            highlighted: highlighted == row.id && listFocused,
             open: { select(summary.id) },
             menu: terminalMenu(terminal: summary.id, layout: store.sidebar),
             perform: { actions.perform($0, on: summary) },
             close: { closeTerminal(summary.id) }
         )
-        .id(summary.id)
+        .id(row.id)
         if open {
             ForEach(summary.panes) { pane in
                 TerminalSplitFace(pane: pane, size: size)
@@ -125,7 +133,7 @@ struct TerminalsHomeView: View {
         }
     }
 
-    private func move(_ step: Int, in ids: [UUID], _ proxy: ScrollViewProxy) -> KeyPress.Result {
+    private func move(_ step: Int, in ids: [TerminalRowID], _ proxy: ScrollViewProxy) -> KeyPress.Result {
         guard ids.isEmpty == false else { return .ignored }
         let current = highlighted.flatMap(ids.firstIndex(of:))
         let next = current.map { min(max($0 + step, 0), ids.count - 1) } ?? (step > 0 ? 0 : ids.count - 1)
@@ -165,6 +173,10 @@ private struct TerminalHomeRow: View {
     let git: TerminalGitModel
     let expanded: Bool
     let toggle: () -> Void
+    let pinned: Bool
+    let editing: Bool
+    let rename: (String) -> Void
+    let endRename: () -> Void
     let highlighted: Bool
     let open: () -> Void
     let menu: [[TerminalMenuItem]]
@@ -175,10 +187,12 @@ private struct TerminalHomeRow: View {
     var body: some View {
         let active = hovered || highlighted
         TerminalRowFace(summary: summary, size: size, git: git, expanded: expanded, toggle: toggle, highlighted: highlighted,
-                         showsCounts: true, closeName: Copy.terminalCloseNamed(title: summary.title()), close: close)
+                         showsCounts: true, closeName: Copy.terminalCloseNamed(title: summary.title()),
+                         pinned: pinned, editing: editing, rename: rename, endRename: endRename, close: close)
             .background(RoundedRectangle(cornerRadius: Tokens.Radius.card).fill(active ? Color.primary.opacity(0.07) : .clear))
             .contentShape(Rectangle())
             .onTapGesture(perform: open)
+            .simultaneousGesture(TapGesture(count: 2).onEnded { perform(.renameTerminal) })
             .onMiddleClick(perform: close)
             .onHover { hovered = $0 }
             .contextMenu { TerminalMenuContent(sections: menu, perform: perform) }

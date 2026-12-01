@@ -6791,6 +6791,34 @@ public enum Copy {
         String(localized: "terminalGroupCloseConfirm", bundle: bundle ?? carrierResources, locale: locale)
     }
 
+    public static func terminalRename(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "terminalRename", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func terminalNameField(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "terminalNameField", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func terminalPin(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "terminalPin", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func terminalUnpin(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "terminalUnpin", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func terminalSectionPinned(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "terminalSectionPinned", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func terminalSectionRest(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "terminalSectionRest", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func terminalPinnedMark(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "terminalPinnedMark", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
     public static func terminalRowHelp(title: String, folder: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "terminalRowHelp \(title) \(folder)", bundle: bundle ?? carrierResources, locale: locale)
     }

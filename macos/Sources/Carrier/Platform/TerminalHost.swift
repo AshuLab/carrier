@@ -36,6 +36,8 @@ final class CarrierTerminalStore {
     var registry: TerminalRegistry
     /// The terminal list's groups and which terminal is in which (`terminal-sidebar.json`); read only through `sidebarSections`.
     var sidebar = TerminalSidebarLayout()
+    /// The terminal whose name is open for typing in the list (F2, Rename, a double-click).
+    var renamingTerminal: UUID?
     var appearanceProfile: TerminalAppearanceProfile
     @ObservationIgnored let controller: TerminalController
     @ObservationIgnored let fileStore: TerminalWorkspaceFileStore

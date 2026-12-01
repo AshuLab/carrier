@@ -1,3 +1,4 @@
+import AppKit
 import CarrierCore
 import CarrierUI
 import SwiftUI
@@ -23,6 +24,10 @@ struct TerminalRows: View {
     @State private var renaming: UUID?
     /// The terminals opened on their splits.
     @State private var expanded: Set<UUID> = []
+    /// Several terminals chosen with ⌘-click or Shift-click (empty while one is chosen); `anchor` is where a Shift-click extends from.
+    @State private var picked: Set<UUID> = []
+    @State private var anchor: UUID?
+    @State private var drag = TerminalDragState()
     @FocusState private var searching: Bool
     @AppStorage(Preference.terminalListSize) private var size
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -107,6 +112,8 @@ struct TerminalRows: View {
                 store: store, select: { selection = .terminal(id: $0) }, closeTerminal: closeTerminal, closeGroup: closeGroup,
                 rename: { renaming = $0 }
             )
+            // the terminals that are shown, once each, which Shift-click and a drag of several walk
+            let order = sections.shownTerminals(searching: queried)
             LazyVStack(alignment: .leading, spacing: SidebarMetrics.rowGap) {
                 if query != nil {
                     SidebarSearchField(
@@ -130,45 +137,68 @@ struct TerminalRows: View {
                     EmptyView()
                 }
                 ForEach(sections) { section in
+                    if let label = section.label { TerminalSectionLabel(label: label) }
                     if let group = section.group {
+                        let target = drag.target
                         TerminalGroupHeader(
                             group: group, count: section.count, expanded: queried || group.collapsed == false, canFold: queried == false,
                             editing: renaming == group.id,
+                            dropping: target == .group(group.id),
                             toggle: { store.setGroupCollapsed(group.id, group.collapsed == false) },
                             beginRename: { renaming = group.id },
                             rename: { store.renameGroup(group.id, to: $0) },
                             endRename: { renaming = nil },
                             perform: { actions.perform($0, on: group) }
                         )
+                        .terminalDropLine(target.flatMap { if case .groupEdge(group.id, let after) = $0 { after } else { nil } })
+                        .terminalListDrag(.group(group.id), enabled: renaming != group.id, state: $drag)
+                        .terminalListDrop(.header(group: group.id), state: $drag, drop: drop)
                     }
                     if section.group == nil || queried || section.group?.collapsed == false {
-                        ForEach(section.terminals) { summary in row(summary, actions) }
+                        ForEach(section.rows) { row($0, in: section, actions, order: order) }
                     }
                 }
             }
+            .background(RoundedRectangle(cornerRadius: Tokens.Radius.control).fill(Color.accentColor.opacity(drag.target == .outside ? 0.1 : 0)))
+            .terminalListDrop(.list, state: $drag, drop: drop)
             .animation(reduceMotion ? nil : .smooth(duration: 0.35), value: sections.displayedTerminals.map(\.id))
             .animation(reduceMotion ? nil : .smooth(duration: 0.25), value: store.sidebar.groups.map(\.collapsed))
             .transition(reduceMotion ? .opacity : .reveal)
         }
     }
 
-    @ViewBuilder private func row(_ summary: StandaloneTerminalSummary, _ actions: TerminalListActions) -> some View {
+    @ViewBuilder private func row(_ row: TerminalSidebarRow, in section: TerminalSidebarSection, _ actions: TerminalListActions, order: [UUID]) -> some View {
+        let summary = row.summary
         let open = expanded.contains(summary.id)
         let chosen = selection == .terminal(id: summary.id)
+        let ids = picked.contains(summary.id) ? order.filter(picked.contains) : [summary.id]
+        // a pinned terminal is typed in its row under Pinned, so its other row never shows a second field
+        let editing = store.renamingTerminal == summary.id && (row.id.place == .pinned) == store.sidebar.isPinned(summary.id)
+        let line: Bool? = if case .row(summary.id, let after) = drag.target, row.id.place == .body { after } else { nil }
         TerminalRowFace(
             summary: summary, size: size, git: store.git, expanded: open,
             toggle: { if open { expanded.remove(summary.id) } else { expanded.insert(summary.id) } },
+            pinned: store.sidebar.isPinned(summary.id), editing: editing,
+            rename: { store.renameTerminal(summary.id, to: $0) }, endRename: { store.renamingTerminal = nil },
             close: { closeTerminal(summary.id) }
         )
         // an open terminal marks its active split, so it is the split's row that is selected
-        .selectableSidebarRow(selected: chosen && open == false) {
-            selection = .terminal(id: summary.id)
+        .selectableSidebarRow(selected: picked.contains(summary.id) || (picked.isEmpty && chosen && open == false)) {
+            click(summary.id, order: order)
         }
+        .simultaneousGesture(TapGesture(count: 2).onEnded { store.renamingTerminal = summary.id })
+        .terminalDropLine(line)
+        .terminalListDrag(.terminals(ids), enabled: editing == false, state: $drag)
+        .terminalListDrop(
+            row.id.place == .pinned ? .pinnedRow : .row(terminal: summary.id, grouped: section.group != nil), state: $drag, drop: drop
+        )
         .onMiddleClick {
             closeTerminal(summary.id)
         }
         .contextMenu {
-            TerminalMenuContent(sections: terminalMenu(terminal: summary.id, layout: store.sidebar)) { actions.perform($0, on: summary) }
+            TerminalMenuContent(sections: terminalMenu(terminal: summary.id, layout: store.sidebar, selection: ids)) {
+                actions.perform($0, on: summary, among: ids)
+            }
         }
         if open {
             ForEach(summary.panes) { pane in
@@ -180,5 +210,47 @@ struct TerminalRows: View {
                     .padding(.leading, TerminalSplitFace.indent(size))
             }
         }
+    }
+
+    /// A click chooses the terminal; with ⌘ it adds to or leaves the chosen ones, and with Shift it takes the rows between the last one chosen and this.
+    private func click(_ id: UUID, order: [UUID]) {
+        let flags = NSEvent.modifierFlags
+        let current: UUID? = if case .terminal(let chosen) = selection { chosen } else { nil }
+        if flags.contains(.shift), let from = anchor ?? current, let a = order.firstIndex(of: from), let b = order.firstIndex(of: id) {
+            picked = Set(order[min(a, b)...max(a, b)])
+        } else if flags.contains(.command) {
+            var next = picked.isEmpty ? Set(current.map { [$0] } ?? []) : picked
+            if next.contains(id) { next.remove(id) } else { next.insert(id) }
+            picked = next
+            anchor = id
+        } else {
+            picked = []
+            anchor = id
+            selection = .terminal(id: id)
+        }
+        if picked.count < 2 { picked = [] }
+    }
+
+    /// The one write of a drag, at the drop: into a group (at the row dropped on, if any), out of it, or a group before another.
+    private func drop(_ dragged: TerminalDrag, _ target: TerminalDropTarget) {
+        switch (dragged, target) {
+        case (.terminals(let ids), .group(let group)):
+            store.move(terminals: ids, toGroup: group)
+            if store.sidebar.groups.first(where: { $0.id == group })?.collapsed == true { store.setGroupCollapsed(group, false) }
+        case (.terminals(let ids), .row(let terminal, let after)):
+            guard let group = store.sidebar.groupId(of: terminal) else { return }
+            let others = store.groupMembers(group).filter { ids.contains($0) == false }
+            guard let index = others.firstIndex(of: terminal) else { return }
+            store.move(terminals: ids, toGroup: group, at: index + (after ? 1 : 0))
+        case (.terminals(let ids), .outside):
+            store.move(terminals: ids, toGroup: nil)
+        case (.group(let id), .groupEdge(let other, let after)):
+            let groups = store.sidebar.groups.map(\.id)
+            let following = after ? groups.firstIndex(of: other).flatMap { groups.indices.contains($0 + 1) ? groups[$0 + 1] : nil } : other
+            store.moveGroup(id, before: following)
+        default:
+            break
+        }
+        picked = []
     }
 }

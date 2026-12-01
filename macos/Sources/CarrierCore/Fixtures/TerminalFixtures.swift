@@ -1,8 +1,9 @@
 import Foundation
 
 /// The standalone terminals of `--fixture`: a dozen in the fixture's own folder (`<home>/terminals/`, removed with the home), so the list shows long names,
-/// a long path, loose terminals and ones with several splits, and four groups: two open, one folded and one empty. Only the registry and the layout are
-/// made: no shell starts until a person opens one, and a pane's title stands for the program its shell would have set, so nothing a title names is ever run.
+/// a long path, loose terminals and ones with several splits, and four groups: two open, one folded and one empty.
+/// The group `Servers` is pinned, and `engine logs` is a pinned terminal inside a group.
+/// Only the registry and the layout are made: no shell starts until a person opens one, and a pane's title stands for the program its shell would have set, so nothing a title names is ever run.
 public func fixtureTerminals(home: String) -> (registry: TerminalRegistry, layout: TerminalSidebarLayout) {
     var registry = TerminalRegistry()
     var layout = TerminalSidebarLayout()
@@ -18,7 +19,8 @@ public func fixtureTerminals(home: String) -> (registry: TerminalRegistry, layou
         return full
     }
     /// One terminal: its panes are (title, folder) pairs, the first being the terminal's own, and `name` is the person's rename of the terminal, if any.
-    func terminal(_ name: String?, _ panes: [(title: String, folder: String)], group: UUID? = nil) {
+    @discardableResult
+    func terminal(_ name: String?, _ panes: [(title: String, folder: String)], group: UUID? = nil) -> UUID {
         let id = UUID()
         let owner = TerminalOwner.terminal(id)
         let first = panes[0]
@@ -28,10 +30,13 @@ public func fixtureTerminals(home: String) -> (registry: TerminalRegistry, layou
         for pane in panes.dropFirst() {
             registry.splitPane(tab.activePaneId, edge: .trailing, spec: TerminalLaunchSpec(workingDirectory: folder(pane.folder), title: pane.title), activate: false)
         }
+        return id
     }
     terminal(nil, [("claude", "carrier"), ("zsh", "carrier")], group: carrier)
     terminal("build macOS", [("swift build", "carrier/macos")], group: carrier)
-    terminal("engine logs", [("tail -f engine.log", "carrier/engine")], group: carrier)
+    // a pinned terminal inside a group: two rows, under Pinned and in its group
+    let engineLogs = terminal("engine logs", [("tail -f engine.log", "carrier/engine")], group: carrier)
+    layout.setPinned([engineLogs], true)
     terminal("web", [("pnpm dev", "web"), ("tail -f web.log", "web/logs"), ("git status", "web")], group: servers)
     terminal(nil, [("pnpm dev", "api")], group: servers)
     terminal(nil, [("zsh", "scratch")], group: scratch)
@@ -41,6 +46,7 @@ public func fixtureTerminals(home: String) -> (registry: TerminalRegistry, layou
     terminal("release notes", [("git log --oneline", "carrier")])
     terminal("docs preview", [("pnpm dev", "docs"), ("zsh", "docs")])
     terminal(nil, [("zsh", "downloads")])
+    layout.setGroupPinned(servers, true)
     return (registry, layout)
 }
 

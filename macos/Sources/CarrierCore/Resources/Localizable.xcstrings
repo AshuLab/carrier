@@ -61244,6 +61244,57 @@
         }
       }
     },
+    "terminalHidePanes": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hide panes"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ocultar paneles"
+          }
+        }
+      }
+    },
+    "terminalListSize.large": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Large"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Grande"
+          }
+        }
+      }
+    },
+    "terminalListSize.other": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Small"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pequeño"
+          }
+        }
+      }
+    },
     "terminalMegabytes %lld": {
       "extractionState": "manual",
       "localizations": {
@@ -62403,6 +62454,57 @@
         }
       }
     },
+    "terminalSettingsList": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sidebar list"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lista de la barra lateral"
+          }
+        }
+      }
+    },
+    "terminalSettingsListSize": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "List size"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tamaño de la lista"
+          }
+        }
+      }
+    },
+    "terminalSettingsListSizeDetail": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Large rows have an icon tile and a second line; Small rows are one line. Applies to the sidebar and the Terminal home"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Las filas grandes llevan un icono y una segunda línea; las pequeñas son de una línea. Vale para la barra lateral y para el inicio de Terminal"
+          }
+        }
+      }
+    },
     "terminalSettingsOptionAsAlt": {
       "extractionState": "manual",
       "localizations": {
@@ -62722,6 +62824,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Tipografía"
+          }
+        }
+      }
+    },
+    "terminalShowPanes": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Show panes"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mostrar paneles"
           }
         }
       }

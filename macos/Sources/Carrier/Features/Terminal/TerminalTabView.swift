@@ -23,6 +23,7 @@ struct TerminalTabView: View {
     @AppStorage(Preference.terminalPaddingX) private var paddingX
     @AppStorage(Preference.terminalPaddingY) private var paddingY
     @AppStorage(Preference.terminalMinimumContrast) private var minimumContrast
+    @AppStorage(Preference.terminalListSize) private var listSize
     @AppStorage(Preference.terminalPanesDimInactive) private var dimInactivePanes
     @AppStorage(Preference.terminalPanesFocusFollowsMouse) private var focusFollowsMouse
     @AppStorage(Preference.terminalInputOptionAsAlt) private var optionAsAlt
@@ -169,6 +170,10 @@ struct TerminalTabView: View {
         TerminalCursorStyleChoice.allCases.map { (value: $0, title: $0.title(), icon: nil) }
     }
 
+    private var listSizeOptions: [(value: TerminalListSize, title: String, icon: AppIcon?)] {
+        TerminalListSize.allCases.map { (value: $0, title: $0.title(), icon: nil) }
+    }
+
     private var optionAsAltOptions: [(value: TerminalOptionAsAlt, title: String)] {
         TerminalOptionAsAlt.allCases.map { (value: $0, title: $0.title()) }
     }
@@ -240,6 +245,12 @@ struct TerminalTabView: View {
                 }
                 SettingsTabRow(id: "blink-cursor", title: Copy.terminalSettingsBlink(), detail: Copy.terminalSettingsBlinkDetail()) {
                     Toggle(Copy.terminalSettingsBlink(), isOn: $cursorBlink).labelsHidden().toggleStyle(.switch)
+                }
+            }
+
+            SettingsGroup(id: "list", title: Copy.terminalSettingsList()) {
+                SettingsTabRow(id: "list-size", title: Copy.terminalSettingsListSize(), detail: Copy.terminalSettingsListSizeDetail(), first: true) {
+                    SegmentedChoice(options: listSizeOptions, selection: $listSize)
                 }
             }
 

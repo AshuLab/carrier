@@ -921,6 +921,7 @@ private let todaysKeys: [KeyRow] = [
     row(Preference.terminalConfirmCloseRunningProcess, "terminal.confirmCloseRunningProcess", true, .terminal),
     row(Preference.terminalPinPromptToBottom, "terminal.pinPromptToBottom", false, .terminal),
     row(Preference.terminalDrawerHeight, "terminal.drawerHeight", 260, .terminal),
+    row(Preference.terminalListSize, "terminal.listSize", TerminalListSize(rawValue: "large")!, .terminal),
     row(Preference.sidebarGroupBy, "sidebar.groupBy", GroupBy(rawValue: "status")!, .sidebar),
     row(Preference.sidebarSessionSort, "sidebar.sessionSort", SessionSort(rawValue: "workspace")!, .sidebar),
     row(Preference.sidebarArchiveSort, "sidebar.archiveSort", ArchiveSort(rawValue: "dateArchived")!, .sidebar),

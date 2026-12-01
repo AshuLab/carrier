@@ -9,6 +9,11 @@ Each standalone terminal keeps its own ordered list of tabs, active tab and spli
 Clicking `+` in the section header, "New Terminal Session" in the empty state (`EmptyState.noTerminals`) or "New Terminal" in the toolbar creates a new standalone terminal rooted at the home folder.
 When the `Terminal` section is unfolded and has at least one terminal, clicking its magnifier or pressing `⌘F` opens the sidebar's search field (`TerminalRows`).
 When `Terminal` itself is selected (`Selection.terminals`), `TerminalsHomeView` lists the open standalone terminals with toolbar Search and `+ New Terminal`.
+Both lists draw a terminal in the size chosen on **Settings › Terminal › Sidebar list** (`terminal.listSize`, Large by default, put back by that page's Reset), and follow a change at once (`TerminalRowFace`).
+A Large row is a tinted icon tile with the icon of what the terminal runs, its name and, under it, its folder; a Small row is one line with a bare icon, the name and the folder in a lighter tone.
+What a terminal runs is read from the command it started with or the title its shell sets (`TerminalProcess`: pnpm, Claude, git, swift, tail and ssh have an icon, anything else is the plain prompt).
+A terminal with several splits shows their icons together on the tile (Large) or the count of splits (Small), and a chevron that opens one sub-row per split (`TerminalSplitFace`); clicking a sub-row opens that split.
+Under `--fixture` the list shows a dozen terminals made in the fixture's own folder (`fixtureTerminalRegistry`), with long names, a long path and terminals with splits; no shell starts until one is opened.
 Closing a standalone terminal from its hover `×`, middle-click (`onMiddleClick`) or context menu asks first when running foreground processes are detected and `confirmCloseRunningProcess` is on (`CarrierTerminalStore.closeAll`), then selects the next open standalone terminal or falls back to the overview.
 
 ## Workspace, tabs and splits
@@ -73,7 +78,7 @@ Ephemeral `TerminalOwner.epic` tabs are excluded from both persistence export an
 ## Where it lives in the code
 
 What the person sees: [terminal](terminal.md).
-Pure rules (`Terminal{Core,SplitTree,Persistence,Settings,ZshBottomPromptShim}.swift`) are in `CarrierCore` (`TerminalCoreTests`, `TerminalZshBottomPromptShimTests`); Continue in Terminal's launch is `ContinueInTerminal.swift` (`embeddedResumeLaunch`), and the sentences of the close confirmations are `TerminalConfirmationCopy.swift` (`terminalConfirmationQuestion`), in `CarrierCore` too.
+Pure rules (`Terminal{Core,SplitTree,Persistence,Process,Settings,ZshBottomPromptShim}.swift`) are in `CarrierCore` (`TerminalCoreTests`, `TerminalZshBottomPromptShimTests`); Continue in Terminal's launch is `ContinueInTerminal.swift` (`embeddedResumeLaunch`), and the sentences of the close confirmations are `TerminalConfirmationCopy.swift` (`terminalConfirmationQuestion`), in `CarrierCore` too.
 The AppKit runtime (`Carrier/Platform/Terminal{Host,Store*,Appearance,ProcessInspector}.swift`, `CarrierTerminalView.swift`) owns the `paneId`-keyed `GhosttyKit` surface cache, live settings reload, `ZDOTDIR` bottom-prompt preparation, `⌘K` scrollback clear and close confirmation; the views are the `Terminal…View` files of `Carrier/Features/Terminal`, `MainMenu.swift`, `PanelView.swift` and friends.
 Window selection and drawer state: `CarrierCore/Shell/WindowShell.swift` (`WindowShellTests`).
 `libghostty-spm` (`GhosttyTerminal`) is linked by `Carrier` only; `build-app.sh` and `scripts/check-app.sh` bundle and verify `GhosttyKit_GhosttyTerminal.bundle` and `THIRD-PARTY-NOTICES.md`.

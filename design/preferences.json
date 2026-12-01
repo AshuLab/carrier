@@ -115,6 +115,7 @@
   "terminal.confirmCloseRunningProcess": { "type": "bool", "default": true, "page": "terminal" },
   "terminal.pinPromptToBottom": { "type": "bool", "default": false, "page": "terminal" },
   "terminal.drawerHeight": { "type": "double", "default": 260, "page": "terminal" },
+  "terminal.listSize": { "values": ["large", "small"], "swift": "TerminalListSize", "default": "large", "page": "terminal" },
   "sidebar.groupBy": { "values": ["status", "repo"], "swift": "GroupBy", "default": "status", "page": "sidebar" },
   "sidebar.sessionSort": { "values": ["workspace", "age", "status"], "swift": "SessionSort", "default": "workspace", "page": "sidebar" },
   "sidebar.archiveSort": { "values": ["dateArchived", "project"], "swift": "ArchiveSort", "default": "dateArchived", "page": "sidebar" },

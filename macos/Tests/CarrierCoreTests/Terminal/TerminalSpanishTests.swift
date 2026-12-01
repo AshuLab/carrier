@@ -68,6 +68,9 @@ private func ask(
 @Test func theTitlesTheSettingsGiveAreSaidInSpanish() {
     #expect(TerminalCursorStyleChoice.allCases.map { $0.title(bundle: b, locale: l) } == ["Bloque", "Barra", "Subrayado"])
     #expect(TerminalOptionAsAlt.allCases.map { $0.title(bundle: b, locale: l) } == ["Desactivado", "Option izquierda", "Option derecha", "Ambas"])
+    #expect(TerminalListSize.allCases.map { $0.title(bundle: b, locale: l) } == ["Grande", "Pequeño"])
+    #expect(Copy.terminalSettingsListSize(bundle: b, locale: l) == "Tamaño de la lista")
+    #expect(Copy.terminalShowPanes(bundle: b, locale: l) == "Mostrar paneles" && Copy.terminalHidePanes(bundle: b, locale: l) == "Ocultar paneles")
     #expect(TerminalScrollbackLimit.allCases.map { $0.title(bundle: b, locale: l) } == ["1 MB", "10 MB", "50 MB", "100 MB"])
     #expect(TerminalSettings.minimumContrastLabel(1.0, bundle: b, locale: l) == "Desactivado · 1,0 : 1")
     #expect(TerminalSettings.minimumContrastLabel(4.5, bundle: b, locale: l) == "4,5 : 1")

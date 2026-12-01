@@ -1,0 +1,191 @@
+import CarrierCore
+import CarrierUI
+import SwiftUI
+
+/// What one standalone terminal looks like in the list, in the size the person chose on Settings › Terminal: Large is a tile with the process
+/// icon and two lines (the name, then the folder), Small one line with a bare icon. The sidebar and the Terminal home both draw it, and wrap it
+/// in their own fill and menu. A terminal with several splits shows their icons together and a chevron that opens one `TerminalSplitFace` each.
+struct TerminalRowFace: View {
+    let summary: StandaloneTerminalSummary
+    let size: TerminalListSize
+    let expanded: Bool
+    let toggle: () -> Void
+    /// The row the keyboard is on, which shows its close button as the pointer does.
+    var highlighted = false
+    /// The Terminal home also says how many tabs and panes the terminal has, and names the terminal on its close button.
+    var showsCounts = false
+    var closeName: String?
+    let close: () -> Void
+    @State private var hovered = false
+    @Environment(\.rowState) private var rowState
+    @AppStorage(Preference.appearanceDensity) private var density
+    private static let titleLine: CGFloat = 17, detailLine: CGFloat = 15
+
+    private var panes: [TerminalPane] { summary.panes }
+    private var split: Bool { panes.count > 1 }
+
+    var body: some View {
+        HStack(spacing: size == .large ? SidebarMetrics.inset : Tokens.Space.s8) {
+            icon
+            switch size {
+            case .large:
+                VStack(alignment: .leading, spacing: SidebarMetrics.lineGap) {
+                    Text(summary.title())
+                        .sidebarFont(.item)
+                        .lineLimit(1)
+                        .truncationMode(.tail)
+                        .frame(height: Self.titleLine, alignment: .leading)
+                    Text(showsCounts ? summary.subtitle() : abbreviatedTerminalPath(summary.workingDirectory))
+                        .sidebarFont(.detail)
+                        .foregroundStyle(.secondary)
+                        .lineLimit(1)
+                        .truncationMode(.middle)
+                        .frame(height: Self.detailLine, alignment: .leading)
+                }
+            case .small:
+                Text(summary.title())
+                    .sidebarFont(.item)
+                    .lineLimit(1)
+                    .truncationMode(.tail)
+                    .layoutPriority(1)
+                Text(abbreviatedTerminalPath(summary.workingDirectory))
+                    .sidebarFont(.detail)
+                    .foregroundStyle(.tertiary)
+                    .lineLimit(1)
+                    .truncationMode(.middle)
+            }
+            Spacer(minLength: Tokens.Space.s4)
+            trailing
+            if split { chevron }
+        }
+        .padding(.horizontal, density.rowPadding)
+        .padding(.vertical, size == .large ? density.rowPadding : density.rowPadding / 2)
+        .onHover { hovered = $0 }
+        .help(Copy.terminalRowHelp(title: summary.title(), folder: summary.workingDirectory))
+        .accessibilityElement(children: .combine)
+        .accessibilityLabel(Copy.terminalRowLabel(title: summary.title(), subtitle: summary.subtitle()))
+        .accessibilityAction(named: Copy.terminalClose(), close)
+    }
+
+    @ViewBuilder private var icon: some View {
+        switch size {
+        case .large:
+            ZStack {
+                RoundedRectangle(cornerRadius: Tokens.Radius.tile)
+                    .fill(Color.secondary.opacity(0.14))
+                    .frame(width: 32, height: 32)
+                if split {
+                    // up to four icons, so the number of splits is seen from the tile
+                    LazyVGrid(columns: Array(repeating: GridItem(.fixed(12), spacing: Tokens.Space.s2), count: 2), spacing: Tokens.Space.s2) {
+                        ForEach(panes.prefix(4)) { pane in
+                            Glyph(pane.process.icon, size: 10).foregroundStyle(pane.process.tint)
+                        }
+                    }
+                    .frame(width: 26)
+                } else {
+                    Glyph(summary.activeTab.activePane?.process.icon ?? .terminal, size: 14)
+                        .foregroundStyle(summary.activeTab.activePane?.process.tint ?? .secondary)
+                }
+            }
+        case .small:
+            let process = summary.activeTab.activePane?.process ?? .shell
+            Glyph(process.icon, size: 14).foregroundStyle(process.tint).frame(width: 18)
+        }
+    }
+
+    /// The count of splits (Small) and, under the pointer, the close button in its place.
+    @ViewBuilder private var trailing: some View {
+        let active = hovered || highlighted
+        ZStack(alignment: .trailing) {
+            if size == .small, split {
+                Label("\(panes.count)", icon: .layoutColumns, size: 11)
+                    .labelStyle(.titleAndIcon)
+                    .sidebarFont(.detail, weight: .semibold).monospacedDigit()
+                    .foregroundStyle(.secondary)
+                    .opacity(active ? 0 : 1)
+                    .accessibilityLabel(Copy.terminalPanesCount(count: panes.count))
+            }
+            // on the selected row the button is there for the keyboard and VoiceOver, and is seen under the pointer
+            if active || rowState == .selected {
+                IconButton(icon: .close, name: closeName ?? Copy.terminalCloseTerminalName(), action: close)
+                    .opacity(active ? 1 : 0)
+            }
+        }
+    }
+
+    private var chevron: some View {
+        Button(action: toggle) {
+            Glyph(.chevronRight, size: 9).foregroundStyle(.secondary)
+                .rotationEffect(.degrees(expanded ? 90 : 0))
+                .frame(width: 20, height: 20)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .help(expanded ? Copy.terminalHidePanes() : Copy.terminalShowPanes())
+        .accessibilityLabel(expanded ? Copy.terminalHidePanes() : Copy.terminalShowPanes())
+    }
+}
+
+/// One split of a terminal, under its row while the row is open: its process icon, its name and its folder.
+struct TerminalSplitFace: View {
+    let pane: TerminalPane
+    let size: TerminalListSize
+    @AppStorage(Preference.appearanceDensity) private var density
+
+    var body: some View {
+        HStack(spacing: size == .large ? Tokens.Space.s10 : Tokens.Space.s8) {
+            if size == .large {
+                ZStack {
+                    RoundedRectangle(cornerRadius: Tokens.Radius.small)
+                        .fill(Color.secondary.opacity(0.14))
+                        .frame(width: 24, height: 24)
+                    Glyph(pane.process.icon, size: 12).foregroundStyle(pane.process.tint)
+                }
+            } else {
+                Glyph(pane.process.icon, size: 13).foregroundStyle(pane.process.tint).frame(width: 18)
+            }
+            if size == .large {
+                VStack(alignment: .leading, spacing: Tokens.Space.s1) {
+                    name
+                    folder.foregroundStyle(.secondary)
+                }
+            } else {
+                name
+                folder.foregroundStyle(.tertiary)
+            }
+            Spacer(minLength: Tokens.Space.s4)
+        }
+        .padding(.horizontal, density.rowPadding)
+        .padding(.vertical, size == .large ? Tokens.Space.s4 : density.rowPadding / 2)
+        .help(Copy.terminalRowHelp(title: pane.displayTitle(), folder: pane.workingDirectory))
+        .accessibilityElement(children: .combine)
+        .accessibilityLabel(Copy.terminalRowLabel(title: pane.displayTitle(), subtitle: abbreviatedTerminalPath(pane.workingDirectory)))
+    }
+
+    private var name: some View {
+        Text(pane.displayTitle()).sidebarFont(.detail, weight: .medium).lineLimit(1).truncationMode(.tail).layoutPriority(1)
+    }
+
+    private var folder: some View {
+        Text(abbreviatedTerminalPath(pane.workingDirectory)).scaledFont(11).lineLimit(1).truncationMode(.middle)
+    }
+}
+
+extension TerminalSplitFace {
+    /// How far a split sits in from its terminal's row: the prototype's 18 (Large) and 14 (Small).
+    static func indent(_ size: TerminalListSize) -> CGFloat { size == .large ? Tokens.Space.s18 : Tokens.Space.s14 }
+}
+
+extension TerminalProcess {
+    /// The colour of the process's icon: a plain shell is neutral and each program has its own, from the design tokens (`toolCall.*`, `status.background`, `projectColor.red`).
+    var tint: Color {
+        switch self {
+        case .shell: .secondary
+        case .pnpm: Color(Tokens.ToolCall.shell)
+        case .claude, .git: Color(Tokens.ToolCall.mcp)
+        case .swift: Color(Tokens.ProjectColor.red)
+        case .tail: .backgroundWork
+        case .ssh: Color(Tokens.ToolCall.subagents)
+        }
+    }
+}

@@ -53,6 +53,16 @@ public enum TerminalCursorStyleChoice: String, CaseIterable, Codable, Sendable {
     }
 }
 
+/// How the standalone terminals are listed in the sidebar and on the Terminal home: a tile with two lines, or one line.
+public enum TerminalListSize: String, CaseIterable, Codable, Sendable {
+    case large
+    case small
+
+    public func title(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        Copy.terminalListSize(size: self == .large ? .large : .other, bundle: bundle, locale: locale)
+    }
+}
+
 /// How macOS Option keys map to Alt/Meta inside Ghostty.
 public enum TerminalOptionAsAlt: String, CaseIterable, Codable, Sendable {
     case off = "false"

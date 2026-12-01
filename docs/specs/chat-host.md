@@ -90,7 +90,7 @@ The folder of `open` must be an absolute path to an existing directory and is re
 The chat's configuration is a level of its own, `<folder>/chat/chat.json` ([0016](../adr/config/0016-carrier-keeps-everything-in-one-folder-with-a-subfolder-per-process.md)). Every key is optional and so is the file, and the schema is strict: an unknown key is an error.
 
 - `agents`: the agents a session can start with. Without it there are two, `claude` and `codex`, each on the account of the same name in `providers.json`, with the provider's defaults. A name is a lowercase word (letters, digits and hyphens, starting with a letter), `account` names a Claude or Codex account of `providers.json`, and `model` and default `options` are optional. An option the adapter does not list is refused when the session opens.
-- `projectsFolder`: where the chat brings projects onto the Mac, an absolute path or one starting with `~/`; `<folder>/chat/projects` by default. It is read again at each request, so a change applies to the next clone.
+- `projectsFolder`: where the chat brings projects onto the Mac, an absolute path or one starting with `~/`; `<folder>/projects` by default. It is read again at each request, so a change applies to the next clone.
 - `githubCallTimeoutSeconds`: a positive integer, 30 by default.
 - `logLevel`: `info` by default.
 

@@ -99,7 +99,7 @@ private struct Scratch {
         home = root.appendingPathComponent("home").path
         carrier = home + "/.carrier"
         trash = root.appendingPathComponent("Trash")
-        for folder in [home, carrier + "/chat/worktrees", carrier + "/chat/projects", trash.path] { try FileManager.default.createDirectory(atPath: folder, withIntermediateDirectories: true) }
+        for folder in [home, carrier + "/chat/worktrees", carrier + "/projects", trash.path] { try FileManager.default.createDirectory(atPath: folder, withIntermediateDirectories: true) }
     }
 
     func remove() { try? FileManager.default.removeItem(at: root) }
@@ -127,20 +127,20 @@ private func exists(_ path: String) -> Bool { FileManager.default.fileExists(atP
 @Test func theFolderAndItsWorktreesGoToTheTrashAndNothingElseDoes() throws {
     let scratch = try Scratch()
     defer { scratch.remove() }
-    let project = try scratch.project(scratch.carrier + "/chat/projects/acme/app")
+    let project = try scratch.project(scratch.carrier + "/projects/acme/app")
     let one = try scratch.project(scratch.carrier + "/chat/worktrees/acme/app/kerrigan")
     let two = try scratch.project(scratch.carrier + "/chat/worktrees/acme/app/raynor")
-    let other = try scratch.project(scratch.carrier + "/chat/projects/acme/other")
+    let other = try scratch.project(scratch.carrier + "/projects/acme/other")
     try moveProjectToTrash(path: project, worktrees: [one, two], carrierFolder: scratch.carrier, home: scratch.home, trash: scratch.fakeTrash(), bundle: english.bundle, locale: english.locale)
     #expect([project, one, two].allSatisfy { exists($0) == false })
     #expect(try FileManager.default.contentsOfDirectory(atPath: scratch.trash.path).count == 3)
-    #expect(exists(other) && exists(scratch.carrier + "/chat/projects/acme"))
+    #expect(exists(other) && exists(scratch.carrier + "/projects/acme"))
 }
 
 @Test func whenOneCannotGoToTheTrashWhatWasMovedIsPutBackAndTheReasonIsReported() throws {
     let scratch = try Scratch()
     defer { scratch.remove() }
-    let project = try scratch.project(scratch.carrier + "/chat/projects/acme/app")
+    let project = try scratch.project(scratch.carrier + "/projects/acme/app")
     let one = try scratch.project(scratch.carrier + "/chat/worktrees/acme/app/kerrigan")
     let two = try scratch.project(scratch.carrier + "/chat/worktrees/acme/app/raynor")
     // the project's folder is the last to go: the worktrees that already went come back
@@ -160,7 +160,7 @@ private func exists(_ path: String) -> Bool { FileManager.default.fileExists(atP
 @Test func whatIsNotTheProjectsOwnIsRefusedAndNothingMoves() throws {
     let scratch = try Scratch()
     defer { scratch.remove() }
-    let project = try scratch.project(scratch.carrier + "/chat/projects/acme/app")
+    let project = try scratch.project(scratch.carrier + "/projects/acme/app")
     let worktree = try scratch.project(scratch.carrier + "/chat/worktrees/acme/app/kerrigan")
     let outside = try scratch.project(scratch.home + "/Documents/notes")
     let notGit = scratch.home + "/Documents/plain"
@@ -197,7 +197,7 @@ private func exists(_ path: String) -> Bool { FileManager.default.fileExists(atP
 @MainActor @Test func theProjectLeavesTheListOnlyWhenItsFoldersWentToTheTrash() async throws {
     let scratch = try Scratch()
     defer { scratch.remove() }
-    let project = try scratch.project(scratch.carrier + "/chat/projects/acme/app")
+    let project = try scratch.project(scratch.carrier + "/projects/acme/app")
     let worktree = try scratch.project(scratch.carrier + "/chat/worktrees/acme/app/kerrigan")
     let file = ProjectsFile(folder: scratch.carrier)
     let model = ProjectsModel(host: CloneHost(writing: file.folder), file: file, remote: { _ in nil }, home: scratch.home)

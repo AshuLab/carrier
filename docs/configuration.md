@@ -558,7 +558,7 @@ The chat host and `carrier chat` start from the Carrier folder alone (`~/.carrie
 | Key | Default | Meaning |
 |-----|---------|---------|
 | `agents` | `claude` and `codex` | The agents a chat can start with, by name, in the order written, and only those (`{}` means none). `carrier chat` without `--agent` uses the first. See [Chat agents](#chat-agents). Read when the host starts (the accounts they name are read from `providers.json` at each request). |
-| `projectsFolder` | `<folder>/chat/projects` | Where the host puts the repositories it clones (`<owner>/<repo>` inside it). An absolute path, or one starting with `~/`. It may not lie inside `<folder>/engine/` or the chat's own `state/`, `logs/` or `worktrees/`. Read at each request, so a change applies to the next clone with no restart. See [Projects folder](#projects-folder). |
+| `projectsFolder` | `<folder>/projects` | Where the host puts the repositories it clones (`<owner>/<repo>` inside it). An absolute path, or one starting with `~/`. It may not lie inside `<folder>/engine/` or the chat's own `state/`, `logs/` or `worktrees/`. Read at each request, so a change applies to the next clone with no restart. See [Projects folder](#projects-folder). |
 | `githubCallTimeoutSeconds` | `30` | A positive whole number: how long a call to GitHub (the repository list, the login) may take. Read when the host starts. |
 | `logLevel` | `info` | `debug`, `info`, `warn` or `error`. Read when the host starts. |
 | `archiveAfterDays` | `15` | Days of no activity after which a session is archived: a positive whole number, or `"never"`. A wrong value (`0`, a negative, a fraction, a text such as `"15"`, `null`) stops the host naming the key. See [The session clock](#the-session-clock). |
@@ -641,6 +641,8 @@ What can be worked out is never stored: the remote, the branch, the worktrees an
 
 ## Projects folder
 
+The projects folder is `<folder>/projects` by default (`~/.carrier/projects`), at the top of the Carrier folder and owned by neither process ([ADR 0061](adr/projects/0061-the-engine-cuts-each-epics-worktree-from-the-projects-own-clone-and-the-projects-folder-is-at-the-top-of-the-carrier-folder.md)); `projectsFolder` in `chat.json` replaces it.
+The Projects page of the app ends with a line that says where new clones go, with a `Change…` that writes `projectsFolder` and keeps every other key of `chat.json`.
 The chat host clones a GitHub repository for a session when the first message is sent (the `clone` step of a plan, or the older `cloneRepo` request).
 It goes to `<projects folder>/<owner>/<repo>`; one already there (a `.git` whose `origin` is that repository) is fetched instead, and anything else at that path stops the request and is left untouched.
 The clone and the fetch use the token of your active `gh` login, handed to git in its environment, so `gh` must be installed and signed in.

@@ -29,11 +29,11 @@ public func projectNameProblem(_ name: String) -> Refusal? {
     return nil
 }
 
-/// The chat host's projects folder: `projectsFolder` of `chat.json` (`~/` expanded), else `<folder>/chat/projects`; `carrierFolder` is the
+/// The chat host's projects folder: `projectsFolder` of `chat.json` (`~/` expanded), else `<folder>/projects`; `carrierFolder` is the
 /// Carrier folder. The file is the host's own level of configuration (ADR 0034), never the engine's config.
 public func projectsFolder(chatJSON: Data?, carrierFolder: String, home: String) -> String {
     let object = chatJSON.flatMap { try? JSONSerialization.jsonObject(with: $0) } as? [String: Any]
-    guard let chosen = (object?["projectsFolder"] as? String).flatMap({ $0.isEmpty ? nil : $0 }) else { return CarrierPlaces(folder: carrierFolder).chatProjects }
+    guard let chosen = (object?["projectsFolder"] as? String).flatMap({ $0.isEmpty ? nil : $0 }) else { return CarrierPlaces(folder: carrierFolder).projectsFolder }
     if chosen == "~" { return home }
     return chosen.hasPrefix("~/") ? home + chosen.dropFirst() : chosen
 }

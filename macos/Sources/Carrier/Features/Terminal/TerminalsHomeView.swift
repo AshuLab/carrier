@@ -30,6 +30,8 @@ struct TerminalsHomeView: View {
 
     /// A row the keyboard can be on: a terminal's, or one of the splits opened under it (named by the row it is under, since a pinned terminal shows twice).
     private enum HomeRowID: Hashable {
+        /// A group's header, which Return and Space fold.
+        case header(UUID)
         case terminal(TerminalRowID)
         case split(under: TerminalRowID, pane: UUID)
     }
@@ -68,11 +70,15 @@ struct TerminalsHomeView: View {
             let blocks = terminalListBlocks(
                 sections, searching: queried, expanded: expanded, expandedTabs: Set(terminals.flatMap { $0.tabs.map(\.id) }))
             // the keyboard walks the rows that are shown, so a folded group is skipped
-            let ids: [HomeRowID] = blocks.filter(\.open).flatMap(\.lines).compactMap { line in
-                switch line.content {
-                case .row(let row, _): .terminal(row.id)
-                case .split(let pane, _, _, _, let under): .split(under: under, pane: pane.id)
-                case .tab: nil
+            let ids: [HomeRowID] = blocks.flatMap { block -> [HomeRowID] in
+                let header = block.group.map { [HomeRowID.header($0.id)] } ?? []
+                guard block.open else { return header }
+                return header + block.lines.compactMap { line in
+                    switch line.content {
+                    case .row(let row, _): .terminal(row.id)
+                    case .split(let pane, _, _, _, let under): .split(under: under, pane: pane.id)
+                    case .tab: nil
+                    }
                 }
             }
             ScrollViewReader { proxy in
@@ -84,6 +90,7 @@ struct TerminalsHomeView: View {
                                 TerminalGroupHeader(
                                     group: group, count: block.count, expanded: queried || group.collapsed == false, canFold: queried == false,
                                     editing: renaming == group.id, size: size, style: groupStyle,
+                                    highlighted: highlighted == .header(group.id) && listFocused,
                                     toggle: { store.setGroupCollapsed(group.id, group.collapsed == false) },
                                     beginRename: { renaming = group.id },
                                     rename: { store.renameGroup(group.id, to: $0) },
@@ -91,6 +98,7 @@ struct TerminalsHomeView: View {
                                     add: { actions.newTerminal(in: group) },
                                     perform: { actions.perform($0, on: group) }
                                 )
+                                .id(HomeRowID.header(group.id))
                                 .terminalIconPopover(.group(group.id), picking: $picking, store: store)
                             } rows: {
                                 VStack(alignment: .leading, spacing: SidebarMetrics.rowGap) {
@@ -116,11 +124,17 @@ struct TerminalsHomeView: View {
                 .onKeyPress(.return) {
                     guard let highlighted, ids.contains(highlighted) else { return .ignored }
                     switch highlighted {
+                    case .header(let group): foldHeader(group, searching: queried)
                     case .terminal(let row): select(row.terminal)
                     case .split(let row, let pane):
                         store.selectPane(pane)
                         select(row.terminal)
                     }
+                    return .handled
+                }
+                .onKeyPress(.space) {
+                    guard case .header(let group)? = highlighted, ids.contains(.header(group)) else { return .ignored }
+                    foldHeader(group, searching: queried)
                     return .handled
                 }
                 .onKeyPress(keys: [.delete]) { press in
@@ -189,6 +203,12 @@ struct TerminalsHomeView: View {
         }
         .buttonStyle(.plain)
         .id(id)
+    }
+
+    /// Return and Space on a header fold or unfold its group (a search has every group open, so there is nothing to fold).
+    private func foldHeader(_ id: UUID, searching: Bool) {
+        guard searching == false, let group = store.sidebar.groups.first(where: { $0.id == id }) else { return }
+        store.setGroupCollapsed(id, group.collapsed == false)
     }
 
     private func move(_ step: Int, in ids: [HomeRowID], _ proxy: ScrollViewProxy) -> KeyPress.Result {

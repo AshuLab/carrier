@@ -5,7 +5,7 @@ public struct TerminalListLine: Identifiable {
     public enum Content {
         case row(TerminalSidebarRow, grouped: Bool)
         /// A tab of a terminal that has several, under its row.
-        case tab(TerminalTab, of: StandaloneTerminalSummary, under: TerminalRowID)
+        case tab(TerminalTab, of: StandaloneTerminalSummary)
         /// A split, under its terminal's row (`depth` 1) or under its tab's (`depth` 2); `tab` is the one it is in.
         case split(TerminalPane, tab: TerminalTab, of: StandaloneTerminalSummary, depth: Int, under: TerminalRowID)
     }
@@ -40,7 +40,7 @@ public func terminalListBlocks(
             let summary = row.summary
             if summary.tabs.count > 1 {
                 for tab in summary.tabs {
-                    lines.append(TerminalListLine(id: "tab-\(tab.id)-\(place)", content: .tab(tab, of: summary, under: row.id)))
+                    lines.append(TerminalListLine(id: "tab-\(tab.id)-\(place)", content: .tab(tab, of: summary)))
                     guard expandedTabs.contains(tab.id), tab.paneCount > 1 else { continue }
                     for pane in tab.orderedPanes {
                         lines.append(TerminalListLine(id: "pane-\(pane.id)-\(place)", content: .split(pane, tab: tab, of: summary, depth: 2, under: row.id)))

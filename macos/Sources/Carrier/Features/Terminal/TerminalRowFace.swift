@@ -44,6 +44,13 @@ struct TerminalRowFace: View {
     private var custom: ResolvedTerminalIcon? { ResolvedTerminalIcon(look.icon) }
     private var tint: Color? { look.color?.color }
     private var split: Bool { panes.count > 1 }
+
+    /// The detail line's colour: the system's grey on a row at rest, and the words' own colour a little dimmed on the chosen one, since the grey is about 2:1 on
+    /// the darker fill a group gives it (the dimmed words are 4.5:1 or more over the eight hues in every theme).
+    private func detailInk(_ grey: HierarchicalShapeStyle) -> AnyShapeStyle {
+        rowState == .selected ? AnyShapeStyle(Color.primary.opacity(0.75)) : AnyShapeStyle(grey)
+    }
+
     var body: some View {
         HStack(spacing: size == .large ? SidebarMetrics.inset : Tokens.Space.s8) {
             icon
@@ -53,7 +60,7 @@ struct TerminalRowFace: View {
                     name.frame(height: Self.titleLine, alignment: .leading)
                     Text(showsCounts ? summary.subtitle() : abbreviatedTerminalPath(summary.workingDirectory))
                         .sidebarFont(.detail)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(detailInk(.secondary))
                         .lineLimit(1)
                         .truncationMode(.middle)
                         .frame(height: Self.detailLine, alignment: .leading)
@@ -62,7 +69,7 @@ struct TerminalRowFace: View {
                 name.layoutPriority(1)
                 Text(abbreviatedTerminalPath(summary.workingDirectory))
                     .sidebarFont(.detail)
-                    .foregroundStyle(.tertiary)
+                    .foregroundStyle(detailInk(.tertiary))
                     .lineLimit(1)
                     .truncationMode(.middle)
             }
@@ -121,7 +128,7 @@ struct TerminalRowFace: View {
             ZStack {
                 RoundedRectangle(cornerRadius: Tokens.Radius.tile)
                     .fill(tint?.opacity(0.2) ?? Color.secondary.opacity(0.14))
-                    .frame(width: 32, height: 32)
+                    .frame(width: TerminalListSize.large.tileSide, height: TerminalListSize.large.tileSide)
                 if split {
                     // up to four icons, so the number of splits is seen from the tile; the person's own icon is a small mark on its corner
                     Group {
@@ -136,7 +143,7 @@ struct TerminalRowFace: View {
                                 .padding(Tokens.Space.s2)
                                 .background(RoundedRectangle(cornerRadius: Tokens.Radius.tiny).fill(.background))
                                 .offset(x: 4, y: 4)
-                                .frame(width: 32, height: 32, alignment: .bottomTrailing)
+                                .frame(width: TerminalListSize.large.tileSide, height: TerminalListSize.large.tileSide, alignment: .bottomTrailing)
                         }
                     }
                     .opacity(overIcon ? 0 : 1)
@@ -151,9 +158,9 @@ struct TerminalRowFace: View {
         case .small:
             Group {
                 if let custom {
-                    TerminalIconMark(icon: custom, size: 14, tint: tint ?? .secondary).frame(width: 18)
+                    TerminalIconMark(icon: custom, size: 14, tint: tint ?? .secondary).frame(width: TerminalListSize.small.tileSide)
                 } else {
-                    TerminalProcessIcon(process: process.kind(of: summary), size: 14).frame(width: 18)
+                    TerminalProcessIcon(process: process.kind(of: summary), size: 14).frame(width: TerminalListSize.small.tileSide)
                 }
             }
             .opacity(split && overIcon ? 0 : 1)
@@ -208,4 +215,9 @@ extension TerminalProcess {
         default: .secondary
         }
     }
+}
+
+extension TerminalListSize {
+    /// The side of the icon tile of a row, in the column a group's tile and the sub-rows' icons line up with.
+    var tileSide: CGFloat { self == .large ? 32 : 18 }
 }

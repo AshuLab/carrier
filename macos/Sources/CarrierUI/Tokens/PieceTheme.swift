@@ -37,8 +37,12 @@ public struct PieceTheme: Equatable, Sendable {
     /// deepened and at about half on light; a row in no group (`group` nil) wears the person's.
     public func selectedRow(dark: Bool, group: Color?) -> Color {
         guard let group else { return selectedRow(dark: dark) }
-        return dark ? group.mix(with: .black, by: 0.4).opacity(0.95) : group.mix(with: .black, by: 0.3).opacity(0.5)
+        let shade = dark ? Self.groupRowShade.dark : Self.groupRowShade.light
+        return group.mix(with: .black, by: shade.darken).opacity(shade.alpha)
     }
+
+    /// How a group's colour is deepened and how opaque it is as the fill of its chosen row, in light and in dark.
+    static let groupRowShade = (light: (darken: 0.3, alpha: 0.5), dark: (darken: 0.4, alpha: 0.95))
 
     /// The accent as text on its own tinted piece (the chosen filter, the chosen segment): a little lifted in the dark and deepened in the light, so it keeps its contrast.
     public func accentInk(_ scheme: ColorScheme) -> Color { accent.mix(with: scheme == .dark ? .white : .black, by: scheme == .dark ? 0.3 : 0.2) }

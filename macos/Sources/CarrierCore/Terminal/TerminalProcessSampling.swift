@@ -8,7 +8,7 @@ extension TTYProcesses {
     /// The programs on the tty that are not a shell, each once: what a close would end.
     public var commands: [String] {
         var seen: Set<String> = []
-        return processes.map(\.name).filter { shellNames.contains($0) == false && seen.insert($0).inserted }
+        return processes.filter { shellNames.contains($0.name) == false }.map(\.program).filter { seen.insert($0).inserted }
     }
 
     /// The program in the foreground, nil at a prompt.
@@ -31,7 +31,7 @@ public struct PaneProcess: Equatable, Sendable {
         self.init(
             runningSince: running?.startedAt,
             sshHost: running.flatMap { $0.name == "ssh" ? typedSSHHost(arguments: $0.arguments) : nil },
-            program: running?.name, pid: running.flatMap { $0.pid > 0 ? $0.pid : nil })
+            program: running?.program, pid: running.flatMap { $0.pid > 0 ? $0.pid : nil })
     }
 }
 
@@ -116,8 +116,12 @@ public final class TerminalProcessModel {
         let ttys = ids.compactMap { id in ttyName(id).map { (id, $0) } }
         let found = ttys.isEmpty ? [:] : (try? sampler.sample(ttys: ttys.map(\.1))) ?? [:]
         for id in ids {
-            let tty = ttys.first { $0.0 == id }?.1
-            let pane = tty.flatMap { found[$0] }.map(PaneProcess.init) ?? PaneProcess()
+            // no shell yet (a terminal not opened since it was made): nothing was read, and the pane is what its launch command says
+            guard let tty = ttys.first(where: { $0.0 == id })?.1 else {
+                if panes[id] != nil { panes[id] = nil }
+                continue
+            }
+            let pane = found[tty].map(PaneProcess.init) ?? PaneProcess()
             if panes[id] != pane { panes[id] = pane }
         }
     }

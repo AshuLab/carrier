@@ -145,7 +145,7 @@ struct ProjectIconPopover: View {
                     let on = (auto != nil || hasImage == false) && selectedColor == choice
                     let name = choice.title()
                     Button { setColor(on ? nil : choice) } label: {
-                        Circle().fill(choice.textColor)
+                        Circle().fill(choice.color)
                             .frame(width: 20, height: 20).padding(Tokens.Space.s5)
                             .overlay(Circle().strokeBorder(Color.primary, lineWidth: 2).opacity(on ? 1 : 0))
                             .frame(width: Self.tile, height: Self.tile)

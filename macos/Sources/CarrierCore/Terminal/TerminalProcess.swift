@@ -19,19 +19,20 @@ public enum TerminalProcess: CaseIterable, Sendable {
     case git, database, editor, ssh, tail
 
     public init(running text: String?) {
-        let program = text?.split(whereSeparator: \.isWhitespace).first.map { String($0.split(separator: "/").last ?? $0) }
-        self = Self.allCases.first { $0.programs.contains(program ?? "") } ?? .shell
+        let program = text?.split(whereSeparator: \.isWhitespace).first.map { String($0.split(separator: "/").last ?? $0).lowercased() } ?? ""
+        // `python3.12` and `Python` are Python as much as `python3` is
+        self = Self.allCases.first { $0.programs.contains(program) || ($0 == .python && program.hasPrefix("python")) } ?? .shell
     }
 
     /// The names of the programs that make a pane this process.
     private var programs: [String] {
         switch self {
         case .shell: []
-        case .claude: ["claude"]
+        case .claude: ["claude", "claude-code"]
         case .codex: ["codex"]
         case .antigravity: ["agy", "antigravity"]
         case .ollama: ["ollama"]
-        case .agent: ["gemini", "opencode", "aider", "cursor-agent", "copilot", "amp", "qwen", "goose", "crush"]
+        case .agent: ["gemini", "gemini-cli", "opencode", "aider", "cursor-agent", "copilot", "amp", "qwen", "goose", "crush"]
         case .packages: ["pnpm", "npm", "npx", "yarn", "bun", "bunx"]
         case .node: ["node", "deno", "tsx", "ts-node"]
         case .python: ["python", "python3", "uv", "pip", "pip3", "pytest"]
@@ -81,4 +82,24 @@ extension TerminalPane {
 extension StandaloneTerminalSummary {
     /// Every split of the terminal, tab after tab: what the list opens under a terminal that has more than one.
     public var panes: [TerminalPane] { tabs.flatMap(\.orderedPanes) }
+}
+
+extension SampledProcess {
+    /// The name the person knows the program by, which is not always the executable's: a versioned install is a file called `2.1.333` that `claude` is a link to, the
+    /// system's Python is `Python.app`, and `npm` is a script that `node` runs. So it is the name the program was started as (`argv[0]`), and for an interpreter
+    /// the script it runs when that is a program the app knows (by its file name or the folders it is in: `.../claude-code/cli.js`), else the interpreter.
+    public var program: String {
+        let started = arguments.first.map { String($0.split(separator: "/").last ?? "") }.flatMap { $0.isEmpty || $0.hasPrefix("-") ? nil : $0 } ?? name
+        let interpreter = started.lowercased()
+        guard ["node", "ruby", "perl"].contains(interpreter) || interpreter.hasPrefix("python") else { return started }
+        if let script = arguments.dropFirst().first(where: { $0.hasPrefix("-") == false }) {
+            let parts = script.split(separator: "/").map(String.init)
+            if let file = parts.last, TerminalProcess(running: file) != .shell { return file }
+            // the folders it sits in say which tool it is only for the ones that are installed as a package (`.../claude-code/cli.js`, `.../npm/bin/npm-cli.js`);
+            // a folder called `go` or `docker` in the person's own tree is not that tool
+            let installed: Set<TerminalProcess> = [.claude, .codex, .antigravity, .agent, .packages]
+            for part in parts.dropLast().suffix(3).reversed() where installed.contains(TerminalProcess(running: part)) { return part }
+        }
+        return started
+    }
 }

@@ -106,7 +106,7 @@ struct TerminalProcessSamplingTests {
         // no shell yet, a terminal never refreshed and a machine that cannot be listed say the same
         ttys[pane] = nil
         model.refresh([pane, other.activeTab.activePaneId])
-        #expect(model.panes[pane] == PaneProcess() && model.sshHost(of: web) == nil && model.running(of: other) == nil)
+        #expect(model.panes[pane] == nil && model.sshHost(of: web) == nil && model.running(of: other) == nil)
         ttys[pane] = "ttys001"
         let broken = TerminalProcessModel(sampler: FakeSampler(fails: true)) { ttys[$0] }
         broken.refresh([pane])

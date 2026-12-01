@@ -204,8 +204,6 @@ struct TerminalRows: View {
             }
         }
         .animation(reduceMotion ? nil : .smooth(duration: 0.35), value: block.lines.map(\.id))
-        // the chosen row of a group wears a darker tone of the group's colour, and the person's own outside one
-        .environment(\.rowSelectionTint, block.group?.projectColor.color)
     }
 
     private func groupHeader(_ group: TerminalGroup, count: Int, actions: TerminalListActions, queried: Bool) -> some View {
@@ -231,11 +229,20 @@ struct TerminalRows: View {
         switch line.content {
         case .row(let row, let grouped):
             self.row(row, grouped: grouped, actions, order: order)
-        case .tab(let tab, let summary, _):
+                .environment(\.rowSelectionTint, groupTint(of: row.summary.id))
+        case .tab(let tab, let summary):
             tabRow(tab, of: summary)
+                .environment(\.rowSelectionTint, groupTint(of: summary.id))
         case .split(let pane, let tab, let summary, let depth, _):
             splitRow(pane, of: summary, in: tab, chosen: selection == .terminal(id: summary.id), depth: CGFloat(depth))
+                .environment(\.rowSelectionTint, groupTint(of: summary.id))
         }
+    }
+
+    /// The chosen row of a terminal in a group wears a darker tone of the group's colour wherever it is shown (a pinned terminal is also under Pinned), and the
+    /// person's own when it is in none.
+    private func groupTint(of terminal: UUID) -> Color? {
+        store.sidebar.groupId(of: terminal).flatMap { id in store.sidebar.groups.first { $0.id == id }?.projectColor.color }
     }
 
     @ViewBuilder private func row(_ row: TerminalSidebarRow, grouped: Bool, _ actions: TerminalListActions, order: [UUID]) -> some View {

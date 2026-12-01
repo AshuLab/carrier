@@ -19,6 +19,8 @@ struct TerminalGroupHeader: View {
     var style: TerminalGroupStyle = .header
     /// Terminals are being dragged over the header, which would take them in.
     var dropping = false
+    /// The keyboard is on the header (the Terminal home walks the list with it).
+    var highlighted = false
     let toggle: () -> Void
     let beginRename: () -> Void
     let rename: (String) -> Void
@@ -59,6 +61,8 @@ struct TerminalGroupHeader: View {
                 IconButton(icon: .plus, name: Copy.terminalGroupAddHelp(name: group.name), action: add)
             }
             .opacity(shown ? 1 : 0).allowsHitTesting(shown)
+            // invisible, so not a stop of the keyboard either
+            .disabled(shown == false)
             .animation(.easeOut(duration: 0.15), value: shown)
             .accessibilityHidden(true)
             Text("\(count)")
@@ -68,8 +72,8 @@ struct TerminalGroupHeader: View {
         }
         .padding(.horizontal, density.rowPadding)
         .padding(.vertical, large ? density.rowPadding : density.rowPadding / 2)
-        .background(RoundedRectangle(cornerRadius: corner).fill(fill))
-        .contentShape(RoundedRectangle(cornerRadius: corner))
+        .background(shape.fill(fill))
+        .contentShape(shape)
         .onHover { hovered = $0 }
         .onTapGesture { if editing == false, canFold { toggle() } }
         // the first click of a double-click folds and the second unfolds, so the name opens with the group as it was
@@ -77,16 +81,21 @@ struct TerminalGroupHeader: View {
         .animation(.easeOut(duration: 0.12), value: hovered)
     }
 
-    /// A header in a box has the box's corners, so its hover fills the box where the two meet; on its own it has the rows' corners.
-    private var corner: CGFloat { style == .box ? Tokens.Radius.card : Tokens.Radius.control }
+    /// A header in a box has the box's corners, so its hover fills the box where the two meet: all four while the group is folded and only the top two while its
+    /// rows are under it, where the box goes on. On its own it has the rows' corners.
+    private var shape: UnevenRoundedRectangle {
+        let top = style == .box ? Tokens.Radius.card : Tokens.Radius.control
+        let bottom = style == .box && expanded ? Tokens.Space.none : top
+        return UnevenRoundedRectangle(topLeadingRadius: top, bottomLeadingRadius: bottom, bottomTrailingRadius: bottom, topTrailingRadius: top)
+    }
 
     /// Headers tint their own row; a box tints the group, so its header only shows the pointer.
     private var fill: Color {
         if dropping { return theme.accent.opacity(0.2) }
         let tint = group.projectColor.color
         switch style {
-        case .header: return tint.opacity(hovered ? 0.3 : 0.22)
-        case .box: return tint.opacity(hovered ? 0.18 : 0)
+        case .header: return tint.opacity(hovered || highlighted ? 0.3 : 0.22)
+        case .box: return tint.opacity(hovered || highlighted ? 0.18 : 0)
         }
     }
 
@@ -104,7 +113,7 @@ struct TerminalGroupHeader: View {
 
     /// The group's mark, in the place a terminal's icon has; the chevron replaces it under the pointer, turned down while the group is open.
     private var tile: some View {
-        let side: CGFloat = large ? 32 : 18
+        let side = size.tileSide
         let swaps = canFold && editing == false
         return ZStack {
             if large {
@@ -174,12 +183,23 @@ struct TerminalBlockBox<Header: View, Rows: View>: View {
                     TerminalRowsFold(open: block.open, reduceMotion: reduceMotion) { rows }
                 }
                 .background(RoundedRectangle(cornerRadius: Tokens.Radius.card).fill(group.projectColor.color.opacity(style == .box ? 0.16 : 0)))
+                // the box clips what is drawn in it, so the fill of the last row (rounded 8) follows its corners (rounded 12)
+                .modifier(TerminalBoxClip(on: style == .box))
                 .padding(.top, SidebarMetrics.groupTop)
             } else {
                 rows
             }
         }
         .padding(.bottom, SidebarMetrics.rowGap)
+    }
+}
+
+/// Clips a group's box to its rounded corners; without a box nothing is clipped, since the drop line of a drag is drawn at the edges of the rows.
+struct TerminalBoxClip: ViewModifier {
+    let on: Bool
+
+    func body(content: Content) -> some View {
+        if on { content.clipShape(RoundedRectangle(cornerRadius: Tokens.Radius.card)) } else { content }
     }
 }
 
@@ -276,7 +296,7 @@ struct TerminalRowsFold<Content: View>: View {
                 guard shown == false else { return }
                 mounted = true
                 // a frame with the rows closed, so they open from there and do not appear open
-                try? await Task.sleep(for: .milliseconds(16))
+                try? await Task.sleep(for: .milliseconds(32))
                 if Task.isCancelled == false { shown = true }
             } else {
                 guard mounted else { return }

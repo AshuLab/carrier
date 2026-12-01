@@ -6,6 +6,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [0.24.0] - 2026-12-01
+
+A new Terminal sidebar: two row sizes, rows that say what each terminal is doing, groups, pins, icons and templates, and a row for every tab and split.
+
 ### Added
 
 - The Terminal list in the sidebar and on the Terminal home has two sizes, Large and Small, chosen in Settings › Terminal, and each row says what the terminal is doing: Needs you (for a Claude Code waiting at a prompt, or a bell on a pane you are not looking at), the exit code of a failed command, Done when a command ends while you are elsewhere, Running with how long, the git branch with its changes and commits to push, a `:3000` pill for a port it serves and a purple host pill for a shell on another machine.

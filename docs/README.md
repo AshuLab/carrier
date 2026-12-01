@@ -193,8 +193,8 @@ Images used by the README: [assets](assets/) (`carrier-logo.png`, `app-overview.
 - [0039 A project's actions are kept in Carrier and never read from the repository](adr/projects/0039-a-projects-actions-are-kept-in-carrier-and-never-read-from-the-repository.md)
 - [0040 Deleting a project from disk is only for what Carrier made, goes to the Trash and stops at unsaved work](adr/projects/0040-deleting-a-project-from-disk-is-only-for-what-carrier-made-and-goes-to-the-trash.md)
 - [0041 A project is an entry of `projects.json`, identified by its folder](adr/projects/0041-a-project-is-an-entry-of-projects-json-identified-by-its-folder.md)
-- [0061 The engine cuts each epic's worktree from the project's own clone, and the projects folder is at the top of the Carrier folder](adr/projects/0061-the-engine-cuts-each-epics-worktree-from-the-projects-own-clone-and-the-projects-folder-is-at-the-top-of-the-carrier-folder.md)
-- [0062 Every folder a person uses is a project, and a repository is one project](adr/projects/0062-every-folder-a-person-uses-is-a-project-and-a-repository-is-one-project.md)
+- [0062 The engine cuts each epic's worktree from the project's own clone, and the projects folder is at the top of the Carrier folder](adr/projects/0062-the-engine-cuts-each-epics-worktree-from-the-projects-own-clone-and-the-projects-folder-is-at-the-top-of-the-carrier-folder.md)
+- [0063 Every folder a person uses is a project, and a repository is one project](adr/projects/0063-every-folder-a-person-uses-is-a-project-and-a-repository-is-one-project.md)
 
 ### Dictation
 

@@ -6,7 +6,7 @@ Every git experiment ran in a disposable repository inside `mktemp -d` with a lo
 The agent runs of section 1 used `claude -p` against the real skill text, with tools limited to reads, and created nothing.
 
 Spec: [one-clone-per-project](../specs/one-clone-per-project.md), which links this note.
-Decision: [0061](../adr/projects/0061-the-engine-cuts-each-epics-worktree-from-the-projects-own-clone-and-the-projects-folder-is-at-the-top-of-the-carrier-folder.md).
+Decision: [0062](../adr/projects/0062-the-engine-cuts-each-epics-worktree-from-the-projects-own-clone-and-the-projects-folder-is-at-the-top-of-the-carrier-folder.md).
 Earlier reading of the same skill: [shared-root](shared-root.md), written against `solve` 0.24.0.
 
 ## Short answer

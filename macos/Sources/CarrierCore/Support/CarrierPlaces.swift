@@ -24,7 +24,7 @@ public struct CarrierPlaces: Sendable, Equatable {
     public var providers: String { folder + "/providers.json" }
     /// The person's projects, read by the app and the chat host and written by both (docs/adr/0041).
     public var projects: String { folder + "/projects.json" }
-    /// The default projects folder, at the top and owned by neither process (docs/adr/0061); `projectsFolder` in `chat.json` changes it.
+    /// The default projects folder, at the top and owned by neither process (docs/adr/0062); `projectsFolder` in `chat.json` changes it.
     public var projectsFolder: String { folder + "/projects" }
 
     // The engine's: its clones, review checkouts, state and logs.
@@ -59,6 +59,8 @@ public struct CarrierPlaces: Sendable, Equatable {
     public var appCache: String { app + "/cache" }
     /// Project icon images chosen by the person: `<random>.png`.
     public var projectIcons: String { app + "/project-icons" }
+    /// The images a person uploads as the icon of a terminal or a terminal group: `<random>.png`, 64 px (ADR 0061).
+    public var terminalIcons: String { app + "/terminal-icons" }
     public var terminals: String { appState + "/terminals.json" }
     public var dictations: String { appState + "/dictations.jsonl" }
     public var dictationStatistics: String { appState + "/dictation-statistics.json" }

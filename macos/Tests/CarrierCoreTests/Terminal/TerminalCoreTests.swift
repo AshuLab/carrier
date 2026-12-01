@@ -418,6 +418,19 @@ struct TerminalCoreTests {
         }
     }
 
+    @Test func theTerminalListIsLargeUntilChosenOtherwiseAndResetPutsItBack() {
+        let suiteName = "carrier.terminal.tests.\(UUID().uuidString)"
+        let defaults = UserDefaults(suiteName: suiteName)!
+        defer { defaults.removePersistentDomain(forName: suiteName) }
+        let prefs = AppPreferences(defaults: defaults)
+        #expect(prefs.value(Preference.terminalListSize) == .large)
+        prefs.store(.small, for: Preference.terminalListSize)
+        #expect(prefs.value(Preference.terminalListSize) == .small)
+        prefs.resetTerminal()
+        #expect(prefs.value(Preference.terminalListSize) == .large)
+        #expect(TerminalListSize.allCases.map { $0.title(bundle: english.bundle, locale: english.locale) } == ["Large", "Small"])
+    }
+
     @Test func terminalSettingsInheritMonospaceAndRoundTripInAppPreferences() {
         let suiteName = "carrier.terminal.tests.\(UUID().uuidString)"
         let defaults = UserDefaults(suiteName: suiteName)!
@@ -503,26 +516,26 @@ struct TerminalCoreTests {
 
     @Test func standaloneTerminalsKeepIndependentTabGroupsAndPersistOrder() throws {
         var registry = TerminalRegistry()
-        let firstGroup = UUID()
-        let secondGroup = UUID()
+        let firstTerminal = UUID()
+        let secondTerminal = UUID()
 
         let g1t1 = registry.openTab(
-            owner: .terminal(firstGroup),
+            owner: .terminal(firstTerminal),
             spec: TerminalLaunchSpec(workingDirectory: "/existing/api", customTitle: "API")
         )
         let g1t2 = registry.openTab(
-            owner: .terminal(firstGroup),
+            owner: .terminal(firstTerminal),
             spec: TerminalLaunchSpec(workingDirectory: "/existing/api/logs", title: "Logs")
         )
         _ = registry.splitPane(g1t2.activePaneId, edge: .trailing)
 
         let g2t1 = registry.openTab(
-            owner: .terminal(secondGroup),
+            owner: .terminal(secondTerminal),
             spec: TerminalLaunchSpec(workingDirectory: "/existing/web", title: "Web")
         )
 
         let summaries = registry.standaloneTerminals()
-        #expect(summaries.map(\.id) == [firstGroup, secondGroup])
+        #expect(summaries.map(\.id) == [firstTerminal, secondTerminal])
         #expect(summaries[0].tabCount == 2)
         #expect(summaries[0].totalPaneCount == 3)
         #expect(summaries[0].title(bundle: english.bundle, locale: english.locale) == "logs")
@@ -532,12 +545,12 @@ struct TerminalCoreTests {
         #expect(summaries[1].countsSummary(bundle: english.bundle, locale: english.locale) == nil)
         #expect(summaries[1].subtitle(home: "/existing", bundle: english.bundle, locale: english.locale) == "~/web")
 
-        #expect(filteredStandaloneTerminals(summaries, query: "   ").map(\.id) == [firstGroup, secondGroup])
-        #expect(filteredStandaloneTerminals(summaries, query: "api").map(\.id) == [firstGroup])
-        #expect(filteredStandaloneTerminals(summaries, query: "/existing/web").map(\.id) == [secondGroup])
+        #expect(filteredStandaloneTerminals(summaries, query: "   ").map(\.id) == [firstTerminal, secondTerminal])
+        #expect(filteredStandaloneTerminals(summaries, query: "api").map(\.id) == [firstTerminal])
+        #expect(filteredStandaloneTerminals(summaries, query: "/existing/web").map(\.id) == [secondTerminal])
         #expect(filteredStandaloneTerminals(summaries, query: "missing").isEmpty)
 
-        // Persisting and restoring preserves standalone terminal groups and deterministic order even when no chat sessions match.
+        // Persisting and restoring preserves standalone terminals and their deterministic order even when no chat sessions match.
         let exported = registry.exportPersistedWorkspace()
         let encoded = try JSONEncoder().encode(exported)
         let decoded = try JSONDecoder().decode(PersistedTerminalWorkspace.self, from: encoded)
@@ -547,14 +560,14 @@ struct TerminalCoreTests {
             fallbackDirectory: "/fallback",
             directoryExists: { _ in true }
         )
-        #expect(restored.terminalOrder == [firstGroup, secondGroup])
-        #expect(restored.tabs(for: .terminal(firstGroup)).map(\.id) == [g1t1.id, g1t2.id])
-        #expect(restored.tabs(for: .terminal(secondGroup)).map(\.id) == [g2t1.id])
+        #expect(restored.terminalOrder == [firstTerminal, secondTerminal])
+        #expect(restored.tabs(for: .terminal(firstTerminal)).map(\.id) == [g1t1.id, g1t2.id])
+        #expect(restored.tabs(for: .terminal(secondTerminal)).map(\.id) == [g2t1.id])
 
-        // Closing the final tab in a standalone group removes it from standaloneTerminals and terminalOrder.
-        registry.closeAll(for: .terminal(firstGroup))
-        #expect(registry.terminalOrder == [secondGroup])
-        #expect(registry.standaloneTerminals().map(\.id) == [secondGroup])
+        // Closing the final tab of a standalone terminal removes it from standaloneTerminals and terminalOrder.
+        registry.closeAll(for: .terminal(firstTerminal))
+        #expect(registry.terminalOrder == [secondTerminal])
+        #expect(registry.standaloneTerminals().map(\.id) == [secondTerminal])
     }
 
     @Test func epicOwnerRoundTripsDeterministicallyAndIsExcludedFromPersistence() throws {

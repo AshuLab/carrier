@@ -68,6 +68,9 @@ private func ask(
 @Test func theTitlesTheSettingsGiveAreSaidInSpanish() {
     #expect(TerminalCursorStyleChoice.allCases.map { $0.title(bundle: b, locale: l) } == ["Bloque", "Barra", "Subrayado"])
     #expect(TerminalOptionAsAlt.allCases.map { $0.title(bundle: b, locale: l) } == ["Desactivado", "Option izquierda", "Option derecha", "Ambas"])
+    #expect(TerminalListSize.allCases.map { $0.title(bundle: b, locale: l) } == ["Grande", "Pequeño"])
+    #expect(Copy.terminalSettingsListSize(bundle: b, locale: l) == "Tamaño de la lista")
+    #expect(Copy.terminalShowPanes(bundle: b, locale: l) == "Mostrar paneles" && Copy.terminalHidePanes(bundle: b, locale: l) == "Ocultar paneles")
     #expect(TerminalScrollbackLimit.allCases.map { $0.title(bundle: b, locale: l) } == ["1 MB", "10 MB", "50 MB", "100 MB"])
     #expect(TerminalSettings.minimumContrastLabel(1.0, bundle: b, locale: l) == "Desactivado · 1,0 : 1")
     #expect(TerminalSettings.minimumContrastLabel(4.5, bundle: b, locale: l) == "4,5 : 1")
@@ -220,4 +223,67 @@ private func ask(
     #expect(Copy.terminalPaneValue(which: .other, bundle: b, locale: l) == "Panel")
     #expect(Copy.terminalContinueHelp(agent: "Claude", command: "cd x", bundle: b, locale: l).hasPrefix("Abre el panel de la terminal de abajo en la carpeta donde empezó y reanuda Claude"))
     #expect(Copy.terminalCursorStyle(style: .other, bundle: b, locale: l) == "Subrayado")
+}
+
+@Test func theGitStateOfARowIsSaidInSpanishWithItsPlurals() {
+    #expect(GitState(head: .detached("3f2a1b7")).branchName(bundle: b, locale: l) == "Desacoplado en 3f2a1b7")
+    #expect(GitState(head: .branch("main")).label(bundle: b, locale: l) == "Git main")
+    #expect(GitState(head: .branch("main"), changed: true).label(bundle: b, locale: l) == "Git main, cambios sin confirmar")
+    #expect(GitState(head: .branch("main"), ahead: 1).label(bundle: b, locale: l) == "Git main, 1 commit por subir")
+    #expect(GitState(head: .branch("main"), changed: true, ahead: 3).label(bundle: b, locale: l) == "Git main, cambios sin confirmar, 3 commits por subir")
+    #expect(Copy.terminalGitAhead(count: 1, bundle: b, locale: l) == "1 commit por subir")
+    #expect(Copy.terminalGitAhead(count: 2, bundle: b, locale: l) == "2 commits por subir")
+    #expect(Copy.terminalPortOpen(port: "3000", bundle: b, locale: l) == "Abrir http://localhost:3000")
+    #expect(Copy.terminalPortsListening(ports: ":3000 :3001", bundle: b, locale: l) == "Escuchando en :3000 :3001")
+    #expect(Copy.terminalRemoteShell(host: "staging", bundle: b, locale: l) == "Shell en staging")
+    #expect(Copy.terminalGitChanges(bundle: b, locale: l) == "Cambios sin confirmar")
+}
+
+@Test func theGroupMenusAndTheCloseGroupQuestionAreSaidInSpanishWithTheirPlurals() {
+    var layout = TerminalSidebarLayout()
+    layout.createGroup(named: "Servidores")
+    let group = layout.groups[0]
+    let titles = { (count: Int) in terminalGroupMenu(group: group, count: count, bundle: b, locale: l).map { $0.map(\.title) } }
+    #expect(titles(0) == [["Renombrar grupo", "Cambiar icono…", "Fijar", "Contraer"], ["Guardar como plantilla…", "Desagrupar"], ["Eliminar grupo"]])
+    #expect(titles(1)[2] == ["Cerrar grupo y 1 terminal"])
+    #expect(titles(3)[2] == ["Cerrar grupo y 3 terminales"])
+    #expect(terminalGroupMenu(group: group, count: 0, bundle: b, locale: l)[1][1].disabledReason == "El grupo no tiene terminales que conservar")
+    var collapsed = group
+    collapsed.collapsed = true
+    #expect(terminalGroupMenu(group: collapsed, count: 2, bundle: b, locale: l)[0].map(\.title) == ["Renombrar grupo", "Cambiar icono…", "Fijar", "Expandir"])
+
+    var withGroup = layout
+    let terminal = UUID()
+    withGroup.move(terminal, toGroup: group.id)
+    let menu = terminalMenu(terminal: terminal, layout: withGroup, bundle: b, locale: l)
+    #expect(menu.map { $0.map(\.title) } == [["Abrir", "Nueva pestaña", "Duplicar"], ["Renombrar", "Fijar"], ["Cambiar icono…", "Mover al grupo", "Quitar del grupo"], ["Cerrar"]])
+    #expect(menu[2][1].children.map(\.title) == ["Nuevo grupo…"])
+
+    #expect(terminalTabMenu(bundle: b, locale: l).map { $0.map(\.title) } == [["Renombrar pestaña"], ["Cerrar pestaña"]])
+    #expect(terminalPaneMenu(bundle: b, locale: l).map { $0.map(\.title) } == [["Renombrar panel", "Duplicar panel"], ["Cerrar el panel"]])
+    #expect(Copy.terminalPaneNameField(bundle: b, locale: l) == "Nombre del panel")
+    #expect(Copy.terminalShowTabs(bundle: b, locale: l) == "Mostrar pestañas")
+    #expect(Copy.terminalHideTabs(bundle: b, locale: l) == "Ocultar pestañas")
+
+    let one = terminalGroupCloseQuestion(name: "Servidores", count: 1, bundle: b, locale: l)
+    let many = terminalGroupCloseQuestion(name: "Servidores", count: 5, bundle: b, locale: l)
+    #expect(one.title == "¿Cerrar «Servidores» y su 1 terminal?")
+    #expect(many.title == "¿Cerrar «Servidores» y sus 5 terminales?")
+    #expect(many.confirm == "Cerrar grupo")
+    #expect(Copy.terminalGroupLabel(name: "Servidores", count: 1, bundle: b, locale: l) == "Servidores, 1 terminal")
+    #expect(Copy.terminalGroupLabel(name: "Servidores", count: 4, bundle: b, locale: l) == "Servidores, 4 terminales")
+    #expect(Copy.terminalGroupNewName(bundle: b, locale: l) == "Grupo nuevo")
+    #expect(Copy.terminalGroupNew(bundle: b, locale: l) == "Nuevo grupo")
+    #expect(Copy.terminalGroupNameField(bundle: b, locale: l) == "Nombre del grupo")
+    #expect(Copy.terminalAddHelp(bundle: b, locale: l) == "Nueva terminal o grupo")
+}
+
+@Test func theIconPickerAndItsRefusalsAreSaidInSpanish() {
+    #expect(Copy.terminalChangeIcon(bundle: b, locale: l) == "Cambiar icono…")
+    #expect(Copy.terminalIconAuto(bundle: b, locale: l) == "Automático")
+    #expect(Copy.terminalIconImage(bundle: b, locale: l) == "Tu imagen")
+    #expect(Copy.terminalIconUpload(bundle: b, locale: l) == "Subir imagen…")
+    #expect(Copy.terminalIconUploadNote(bundle: b, locale: l) == "PNG, SVG, JPEG o WebP · hasta 1 MB · a 64 px")
+    #expect(ProjectIconStoreError.unsupportedType.words(bundle: b, locale: l) == "Usa una imagen PNG, SVG, JPEG o WebP.")
+    #expect(ProjectIconStoreError.tooLarge.words(bundle: b, locale: l) == "La imagen pesa más de 1 MB.")
 }

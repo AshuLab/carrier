@@ -2,7 +2,7 @@
 
 Status: spec
 
-Amended by [one clone per project](one-clone-per-project.md) ([0061](../adr/projects/0061-the-engine-cuts-each-epics-worktree-from-the-projects-own-clone-and-the-projects-folder-is-at-the-top-of-the-carrier-folder.md), [0062](../adr/projects/0062-every-folder-a-person-uses-is-a-project-and-a-repository-is-one-project.md)): every folder a session uses is a project, the sheet no longer lists the folders used lately, new clones go to `projects/` at the top of the Carrier folder, the page lists every worktree git reports for the clone, and a repository is watched only if it is a project.
+Amended by [one clone per project](one-clone-per-project.md) ([0062](../adr/projects/0062-the-engine-cuts-each-epics-worktree-from-the-projects-own-clone-and-the-projects-folder-is-at-the-top-of-the-carrier-folder.md), [0063](../adr/projects/0063-every-folder-a-person-uses-is-a-project-and-a-repository-is-one-project.md)): every folder a session uses is a project, the sheet no longer lists the folders used lately, new clones go to `projects/` at the top of the Carrier folder, the page lists every worktree git reports for the clone, and a repository is watched only if it is a project.
 
 ## Problem
 

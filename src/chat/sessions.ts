@@ -958,7 +958,7 @@ export function createSessions({ db, agents, clock, runners, env, git, shell = r
 
   /**
    * The `clone` step of a plan for a repository, or `fetch` when it is already in the projects folder; answers the folder, or undefined once the step failed and was recorded.
-   * A repository that is a project already, at whatever folder (added after the plan was made, or sent by an older client), is fetched there and not cloned a second time (ADR 0062).
+   * A repository that is a project already, at whatever folder (added after the plan was made, or sent by an older client), is fetched there and not cloned a second time (ADR 0063).
    * A clone or a fetch already done by an earlier try is reused.
    */
   async function bring(sessionId: string, repo: string, signal: AbortSignal): Promise<string | undefined> {
@@ -982,7 +982,7 @@ export function createSessions({ db, agents, clock, runners, env, git, shell = r
   }
 
   /**
-   * Once a preparation has succeeded, the folder is a project in `projects.json` (ADR 0062, 0018): `created` for a new project, `cloned` when the clone step ran in this
+   * Once a preparation has succeeded, the folder is a project in `projects.json` (ADR 0063, 0018): `created` for a new project, `cloned` when the clone step ran in this
    * preparation (a retry counts the one an earlier try did) and `added` for a folder that was only fetched or that the person chose. A folder that is a project already is left
    * as it is. A folder that cannot be written, or that cannot be a project (a worktree linked to another project, Carrier's own state, logs and worktrees folders: `checkProjectFolder`),
    * is told in a notice, since the session itself went well and ran there all the same.

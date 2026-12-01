@@ -115,7 +115,7 @@ export async function startCarrier(started: Config, folder: string, loadConfig: 
   let config = started; // replaced by a reload; everything that follows the settings reads it where it is used
   const deps = { ...realDeps(), ...overrides };
   const places = enginePlacesOf(folder);
-  const clonePath = projectClone(folder); // the project's folder, read from projects.json each time (ADR 0061)
+  const clonePath = projectClone(folder); // the project's folder, read from projects.json each time (ADR 0062)
   const configPath = deps.configPath ?? engineConfigPathOf(folder);
   // First side effect of startup: one instance per Carrier folder.
   const lock = acquireLock(places.state);

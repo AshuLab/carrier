@@ -337,7 +337,7 @@ export function createProjects({ git, token, github, clock, onCloneChange }: { g
     /**
      * Starts bringing `repo` into `parent/<owner>/<name>` (the projects folder when `parent` is absent) and answers at once: the clone runs in the
      * background, and the folder is registered as a project in `projects.json` when it ends. A clone of the same repository that is running is shared,
-     * not started twice. A repository that is a project already (by its `origin`, ADR 0062) answers `alreadyProject` with that project's folder and
+     * not started twice. A repository that is a project already (by its `origin`, ADR 0063) answers `alreadyProject` with that project's folder and
      * makes and writes nothing. Refused for a folder that is already a project.
      */
     async cloneProject({ repo, parent }: { repo: string; parent?: string }): Promise<ProjectClone> {

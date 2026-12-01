@@ -8,7 +8,7 @@ const log = createScopedLogger('project-origin');
 
 /**
  * `origin` of a project's folder as git resolves it; undefined when the folder is gone, is not a repository, is only a subfolder of one (git would answer for the repository
- * around it, which is not this folder's own) or has no origin, which is a project that matches nothing (ADR 0062).
+ * around it, which is not this folder's own) or has no origin, which is a project that matches nothing (ADR 0063).
  */
 function originOf(project: ProjectEntry): string | undefined {
   const git = (args: string[]) => execFileSync('git', args, { cwd: expandHome(project.path), encoding: 'utf8', timeout: 5_000, stdio: ['ignore', 'pipe', 'ignore'] });
@@ -21,7 +21,7 @@ function originOf(project: ProjectEntry): string | undefined {
 }
 
 /**
- * The clone of a repository (`owner/name`): the folder of the project whose `origin` is that repository (ADR 0061, 0062), or undefined when there is none.
+ * The clone of a repository (`owner/name`): the folder of the project whose `origin` is that repository (ADR 0062, 0063), or undefined when there is none.
  * Reads each project's git config and changes nothing, so the engine never writes `projects.json` or a project's folder to know it.
  */
 export function cloneOf(projects: ProjectEntry[], repo: string): string | undefined {

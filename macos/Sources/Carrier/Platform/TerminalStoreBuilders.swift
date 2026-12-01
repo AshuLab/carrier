@@ -90,11 +90,32 @@ extension CarrierTerminalStore {
             }
             .store(in: &bag)
 
+        // a command that ends is told to the row (its exit code and time), and it may have committed, switched branch or edited files: the folder's git state is read again
+        // (Ghostty sets the exit code before the duration, so this reads both at the second)
+        state.$lastCommandDurationNanos
+            .dropFirst()
+            .compactMap { $0 }
+            .sink { [weak self, weak state] duration in
+                guard let self, let state, let folder = self.registry.pane(id: paneId)?.workingDirectory else { return }
+                self.commandFinished(paneId: paneId, exitCode: state.lastCommandExitCode, durationNanos: duration, title: state.title)
+                Task { await self.git.refresh(folder, force: true) }
+            }
+            .store(in: &bag)
+
+        // a program that is not a Claude Code has one signal, a bell or a desktop notification, and it counts while its pane is not focused
+        let asksForAttention: (Date) -> Void = { [weak self, weak state] _ in
+            guard let self, let state, self.isTornDown == false, state.isFocused == false, self.registry.pane(id: paneId) != nil else { return }
+            self.status.setAttention(true, pane: paneId)
+        }
+        state.$lastBellAt.dropFirst().compactMap { $0 }.sink(receiveValue: asksForAttention).store(in: &bag)
+        state.$lastDesktopNotificationAt.dropFirst().compactMap { $0 }.sink(receiveValue: asksForAttention).store(in: &bag)
+
         state.$isFocused
             .removeDuplicates()
             .filter { $0 }
             .sink { [weak self] _ in
                 guard let self, self.isTornDown == false else { return }
+                self.status.setAttention(false, pane: paneId)
                 if let location = self.registry.location(ofPaneId: paneId),
                    self.registry.tab(id: location.tabId)?.activePaneId != paneId {
                     self.persistMutation(immediate: false) {
@@ -108,7 +129,22 @@ extension CarrierTerminalStore {
         return state
     }
 
+    /// What Ghostty said of a command that ended in a pane, told to `status` for a standalone terminal's pane that runs a shell. A pane with a command of its
+    /// own has no shell integration and Ghostty says nothing about it, so one that would is ignored all the same. `title` is what the shell had set, the command
+    /// itself, unless it is already the folder again.
+    func commandFinished(paneId: UUID, exitCode: Int?, durationNanos: UInt64, title: String) {
+        guard let pane = registry.pane(id: paneId), pane.command == nil,
+              case .terminal(let terminal)? = registry.location(ofPaneId: paneId)?.owner
+        else { return }
+        let command = title.trimmingCharacters(in: .whitespacesAndNewlines)
+        let isFolder = command == abbreviatedTerminalPath(pane.workingDirectory) || command == pane.workingDirectory
+        status.commandFinished(
+            pane: paneId, terminal: terminal, exitCode: exitCode, durationNanos: durationNanos, command: command.isEmpty || isFolder ? nil : command)
+    }
+
     func tearDown(paneId: UUID) {
+        status.forget(pane: paneId)
+        agents.sawClaude(pid: nil, pane: paneId)
         cancellables.removeValue(forKey: paneId)
         visibleMountsByPane.removeValue(forKey: paneId)
         if let state = viewStates.removeValue(forKey: paneId) {
@@ -202,4 +238,10 @@ extension CarrierTerminalStore {
             registry.allPaneIds
         }
     }
+}
+
+/// Takes the variables of another Claude session out of the app's own environment, which every shell the app spawns starts from (Ghostty can add to a shell's
+/// environment and not remove from it). Nothing changes when the app was not started from a Claude session.
+func scrubClaudeSessionVariables(environment: [String: String] = ProcessInfo.processInfo.environment) {
+    for name in ClaudeSessionEnvironment.variables(in: environment) { unsetenv(name) }
 }

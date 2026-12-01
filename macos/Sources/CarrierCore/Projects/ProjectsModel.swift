@@ -199,7 +199,7 @@ import Observation
     }
 
     /// The project, other than the one at `folder`, whose repository is the `origin` of `folder` (`sameRepository`): the folder is a second clone of it, and choosing the
-    /// folder chooses that project (ADR 0062). nil for a folder with no GitHub origin and for one that is a project's own folder.
+    /// folder chooses that project (ADR 0063). nil for a folder with no GitHub origin and for one that is a project's own folder.
     public func projectOfClone(at folder: String) -> ProjectRow? {
         guard let origin = remote(folder) else { return nil }
         return rows.first { isSameFolder($0.path, folder) == false && ($0.repo.map { sameRepository($0, origin) } ?? false) }

@@ -2,7 +2,7 @@
 
 Status: implemented (v0.1.0)
 
-> Superseded in part by [one clone per project](one-clone-per-project.md) ([0061](../adr/projects/0061-the-engine-cuts-each-epics-worktree-from-the-projects-own-clone-and-the-projects-folder-is-at-the-top-of-the-carrier-folder.md)): the projects folder is `<folder>/projects`, at the top of the Carrier folder and owned by neither process, and not `chat/projects`.
+> Superseded in part by [one clone per project](one-clone-per-project.md) ([0062](../adr/projects/0062-the-engine-cuts-each-epics-worktree-from-the-projects-own-clone-and-the-projects-folder-is-at-the-top-of-the-carrier-folder.md)): the projects folder is `<folder>/projects`, at the top of the Carrier folder and owned by neither process, and not `chat/projects`.
 
 ## Problem
 

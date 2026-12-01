@@ -765,7 +765,7 @@ describe('extra reviewers, the lead\'s skills and the new reasons', () => {
   });
 });
 
-describe('a repo is watched only when it is a project (ADR 0061)', () => {
+describe('a repo is watched only when it is a project (ADR 0062)', () => {
   let folder: string;
   beforeEach(() => void (folder = mkdtempSync(join(tmpdir(), 'lp-'))));
   afterEach(() => rmSync(folder, { recursive: true, force: true }));

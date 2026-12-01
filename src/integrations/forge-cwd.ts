@@ -6,7 +6,7 @@ import { repoNamePattern } from '../config/schema.ts';
 
 /**
  * Where to run `gh` / Forge for a repo. Forge picks the App installation from the `origin` of the cwd, so it must
- * be a repo under the right owner: the project's clone (`clonePath`, ADR 0061) when the repo has one, and when it has none (the
+ * be a repo under the right owner: the project's clone (`clonePath`, ADR 0062) when the repo has one, and when it has none (the
  * first poll comes first, and a repo with no project is only reported) a stub repo whose only content is that `origin`.
  */
 export function forgeCwd(places: Pick<EnginePlaces, 'state'>, clonePath: (repo: string) => string | undefined, remoteUrl: (repo: string) => string = (repo) => `https://github.com/${repo}.git`): (repo: string) => string {

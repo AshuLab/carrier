@@ -1,4 +1,4 @@
-# 0061 - The engine cuts each epic's worktree from the project's own clone, and the projects folder is at the top of the Carrier folder
+# 0062 - The engine cuts each epic's worktree from the project's own clone, and the projects folder is at the top of the Carrier folder
 
 - Status: accepted; amends [0015](0015-the-chat-brings-projects-onto-the-mac-with-the-persons-own-github-login.md) (the engine's clone and the chat's are two), [0034](../config/0034-the-carrier-folder-keeps-edited-files-at-the-top-and-splits-each-process-folder-by-lifecycle.md) (the layout of the Carrier folder) and [0041](0041-a-project-is-an-entry-of-projects-json-identified-by-its-folder.md) (where a clone goes by default, and that watching is a switch on a project)
 - Date: 2026-12-01

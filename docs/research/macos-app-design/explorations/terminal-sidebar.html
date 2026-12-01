@@ -1,0 +1,724 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Terminal sidebar — groups, rename, processes and splits</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="shared.css">
+<style>
+/* tg- = terminal groups */
+.tg-bar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:16px;justify-content:flex-end}
+.tg-wrap{display:flex;gap:28px;align-items:flex-start;flex-wrap:wrap}
+.tg-try{width:300px;display:flex;flex-direction:column;gap:8px}
+.tg-try div{background:var(--card);border-radius:12px;padding:9px 13px;color:var(--dim);font-size:12.5px;line-height:1.45;box-shadow:0 0 0 .5px var(--line) inset}
+.tg-try b{color:var(--text);font-weight:600}
+.tg-try kbd{font:11px var(--mono);background:var(--card2);border-radius:5px;padding:1px 5px}
+.win{height:700px}
+
+/* section header row */
+.tg-top{display:flex;align-items:center;gap:8px;padding:6px 8px;border-radius:10px;font-weight:600;font-size:13px}
+.tg-top svg{width:15px;height:15px;color:var(--dim)}
+.tg-top .n{font-size:11px;font-weight:600;color:var(--dim);background:var(--card2);padding:1px 7px;border-radius:99px}
+.tg-top .sp{flex:1}
+.tg-ib{border:0;background:transparent;color:var(--dim);width:22px;height:22px;border-radius:7px;font:15px/1 var(--font);cursor:default;display:grid;place-items:center}
+.tg-ib:hover{background:var(--card2);color:var(--text)}
+.tg-list{flex:1;overflow:auto;padding:2px 0 8px;border-radius:10px}
+.tg-list.tg-over-list{outline:1.5px dashed var(--blue);outline-offset:-2px}
+
+/* terminal row */
+.tg-row,.tg-prow{display:flex;gap:10px;align-items:center;padding:6px 8px;border-radius:10px;position:relative;cursor:default;margin-bottom:1px}
+.tg-row:hover,.tg-prow:hover{background:var(--card)}
+.tg-row.sel,.tg-prow.sel{background:var(--sel)}
+.tg-row.in{background:var(--card)}
+.tg-tile{width:32px;height:32px;flex:none;border-radius:8px;display:grid;place-items:center;background:var(--card2);color:var(--dim)}
+.tg-tile svg{width:15px;height:15px;display:block}
+.tg-node[style*="--c"] .tg-tile{background:color-mix(in srgb,var(--c) 20%,transparent);color:var(--c)}
+.tg-tile.multi{grid-template-columns:repeat(2,11px);grid-auto-rows:11px;gap:3px;place-content:center}
+.tg-tile.multi svg{width:11px;height:11px}
+.tg-tile.sm{width:24px;height:24px;border-radius:7px}
+.tg-tile.sm svg{width:12px;height:12px}
+.tg-txt{flex:1;min-width:0}
+.tg-txt b{display:block;font-weight:550;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:17px;font-size:13px}
+.tg-txt span{display:block;color:var(--dim);font-size:11.5px;line-height:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tg-prow{padding:4px 8px}
+.tg-prow .tg-txt b{font-size:12.5px;font-weight:500;line-height:16px}
+.tg-prow .tg-txt span{font-size:11px;line-height:14px}
+.tg-kids{margin-left:18px;padding-bottom:2px}
+.tg-x{border:0;background:transparent;color:var(--dim);width:20px;height:20px;border-radius:6px;font-size:14px;line-height:1;opacity:0;cursor:default}
+.tg-row:hover .tg-x,.tg-prow:hover .tg-x{opacity:1}.tg-x:hover{background:var(--card2);color:var(--text)}
+.tg-in{width:100%;font:550 13px/17px var(--font);color:var(--text);background:var(--card2);border:0;border-radius:5px;padding:0 5px;margin:-1px 0;outline:1.5px solid var(--blue)}
+.tg-prow .tg-in{font-size:12.5px;font-weight:500}
+.tg-chev{font-style:normal;width:10px;color:var(--faint);font-size:13px;transition:transform .15s;display:inline-block;text-align:center;flex:none}
+.tg-chev.open{transform:rotate(90deg)}
+.tg-r{width:18px;height:18px;line-height:18px;border-radius:5px}.tg-r:hover{background:var(--card2);color:var(--text)}
+
+/* group header */
+.tg-gh{display:flex;align-items:center;gap:7px;padding:5px 8px;border-radius:9px;cursor:default;margin-top:6px}
+.tg-gh:hover{background:var(--card)}
+.tg-gdot{width:9px;height:9px;border-radius:3px;background:var(--c);flex:none}
+.tg-gh b{font-weight:600;font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.tg-gh em{font-style:normal;font-size:11px;color:var(--faint);font-weight:600}
+.tg-gh .sp{flex:1}
+.tg-gh .tg-in{font-size:12.5px;width:auto;flex:1}
+.tg-mini{border:0;background:transparent;color:var(--dim);width:20px;height:20px;border-radius:6px;font-size:15px;line-height:1;opacity:0;cursor:default}
+.tg-gh:hover .tg-mini{opacity:1}.tg-mini:hover{background:var(--card2);color:var(--text)}
+.tg-gb{margin-left:0;padding-left:0}
+.tg-hint{font-size:11.5px;color:var(--faint);padding:8px 10px;border:1px dashed var(--line);border-radius:9px;margin:3px 0 4px}
+
+
+/* state, chip and count only exist in the new looks */
+.tg-st,.tg-chip,.tg-cnt,.tg-txt span.tg-c{display:none}
+.tg-st{width:8px;height:8px;border-radius:50%;background:var(--faint);flex:none}
+.tg-st[data-s=running]{background:var(--green);animation:p 1.6s ease-in-out infinite}
+.tg-st[data-s=waiting]{background:var(--orange)}
+.tg-st[data-s=failed]{background:var(--red)}
+
+/* A, B and C: one line per row, no tile, color only where it means something */
+body:not([data-v=cur]) .tg-row,body:not([data-v=cur]) .tg-prow{padding:4px 8px;gap:8px;margin-bottom:0}
+body:not([data-v=cur]) .tg-tile{width:18px;height:18px;background:none!important;color:var(--dim)!important;border-radius:0;position:relative;overflow:visible}
+body:not([data-v=cur]) .tg-tile svg{width:16px;height:16px}
+body:not([data-v=cur]) .tg-tile.sm{width:16px;height:16px}
+body:not([data-v=cur]) .tg-tile.sm svg{width:13px;height:13px}
+body:not([data-v=cur]) .tg-txt{display:flex;align-items:baseline;gap:8px}
+body:not([data-v=cur]) .tg-txt b{flex:0 1 auto;line-height:20px}
+body:not([data-v=cur]) .tg-txt .tg-d{flex:1;min-width:0;line-height:20px;font-size:11.5px;color:var(--faint)}
+body:not([data-v=cur]) .tg-prow .tg-txt b{line-height:18px}
+body:not([data-v=cur]) .tg-prow .tg-txt .tg-d{line-height:18px;font-size:11px}
+body:not([data-v=cur]) .tg-st{display:block;position:absolute;right:-3px;top:-3px;box-shadow:0 0 0 2px #333337}
+body.light:not([data-v=cur]) .tg-st{box-shadow:0 0 0 2px #e6e6ec}
+body:not([data-v=cur]) .tg-kids{margin-left:14px}
+
+body:not([data-v=cur]) .tg-gh{margin-top:8px}
+body:not([data-v=cur]) .tg-cnt{display:inline-flex;align-items:center;gap:3px;font:600 10.5px var(--font);color:var(--dim);background:var(--card2);padding:0 6px;border-radius:99px;line-height:16px;flex:none}
+body:not([data-v=cur]) .tg-cnt svg{width:10px;height:10px}
+.tg-gsi{display:inline-block;font:600 10.5px/15px var(--font);font-style:normal;padding:0 6px;border-radius:99px;color:#fff;background:var(--faint)}
+.tg-gsi[data-s=waiting]{background:var(--orange)}
+.tg-gsi[data-s=failed]{background:var(--red)}
+body:not([data-v=cur]) .tg-gdot{display:none}
+body:not([data-v=cur]) .tg-gh b{font-size:11.5px;letter-spacing:.01em}
+body:not([data-v=cur]) .tg-gh b:before{content:"";display:inline-block;width:7px;height:7px;border-radius:2px;background:var(--c);margin-right:6px}
+
+body:not([data-v=cur]) .tg-row .tg-x,body:not([data-v=cur]) .tg-prow .tg-x{position:absolute;right:6px;top:50%;margin-top:-10px;background:#3d3d42}
+body.light:not([data-v=cur]) .tg-x{background:#d6d6dd}
+body:not([data-v=cur]) .tg-row.tg-mr .tg-x{right:26px}
+body:not([data-v=cur]) .tg-row:hover .tg-chip,body:not([data-v=cur]) .tg-row:hover .tg-cnt{opacity:0}
+
+body[data-v=cur] .tg-tile{position:relative;overflow:visible}
+body[data-v=cur] .tg-tile .tg-st{display:block;position:absolute;right:-3px;top:-3px;box-shadow:0 0 0 2px #333337}
+body.light[data-v=cur] .tg-tile .tg-st{box-shadow:0 0 0 2px #e6e6ec}
+body[data-v=cur] .tg-tile .tg-st[data-s=idle],body[data-v=cur] .tg-tile .tg-st[data-s=running]{display:none}
+
+/* A · Plain: bare process icon, name, quiet detail, dot only when it needs you */
+[data-v=a] .tg-st[data-s=idle],[data-v=a] .tg-st[data-s=running],
+[data-v=b] .tg-st[data-s=idle],[data-v=b] .tg-st[data-s=running]{display:none}
+
+/* icons: custom image, group header icon, picker */
+.tg-img{display:block;border-radius:5px;object-fit:cover}
+.tg-tile .tg-img{width:22px;height:22px}
+body:not([data-v=cur]) .tg-tile .tg-img{width:16px;height:16px;border-radius:4px}
+.tg-tile.sm .tg-img{width:14px;height:14px}
+.tg-gi{display:grid;place-items:center;width:14px;height:14px;color:var(--c);flex:none}
+.tg-gi svg{width:14px;height:14px;display:block}
+.tg-gi .tg-img{width:14px;height:14px;border-radius:3px}
+.tg-gh.has-i b:before{display:none!important}
+.tg-pick{width:244px;padding:11px}
+.tg-pick h4{margin:0 0 8px;font-size:12px;font-weight:600;display:flex;justify-content:space-between;gap:8px}
+.tg-pick h4 span{color:var(--dim);font-weight:400;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tg-ig{display:grid;grid-template-columns:repeat(6,1fr);gap:4px}
+.tg-ig button{height:30px;border:0;border-radius:8px;background:var(--card);color:inherit;display:grid;place-items:center;cursor:default}
+.tg-ig:not([style]) button{color:var(--text)}
+.tg-ig button:hover{background:var(--card2)}
+.tg-ig button.on{background:var(--sel);box-shadow:0 0 0 1.5px var(--blue) inset}
+.tg-ig svg{width:16px;height:16px;display:block}
+.tg-ig .tg-img{width:18px;height:18px;border-radius:4px}
+.tg-sw{display:flex;gap:8px;margin:11px 0 2px}
+.tg-sw button{width:18px;height:18px;border-radius:50%;border:0;background:var(--c);cursor:default}
+.tg-sw button.on{box-shadow:0 0 0 2px var(--bg),0 0 0 3.5px var(--c)}
+.tg-up{margin-top:11px;display:flex;flex-direction:column;gap:5px}
+.tg-up button{border:0;font:inherit;font-size:12.5px;color:var(--text);background:var(--card2);padding:5px 12px;border-radius:99px;cursor:default;box-shadow:0 0 0 .5px var(--line) inset;align-self:flex-start}
+.tg-up button:hover{background:var(--sel)}
+.tg-up span{font-size:11px;color:var(--faint);line-height:1.35}
+
+/* drag feedback */
+.tg-before{box-shadow:0 -2px 0 0 var(--blue)}
+.tg-after{box-shadow:0 2px 0 0 var(--blue)}
+.tg-gh.tg-over{background:var(--sel)}
+.tg-sec{display:flex;align-items:center;gap:5px;font-size:10.5px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--faint);padding:8px 8px 3px}
+.tg-sec svg{width:10px;height:10px}
+.tg-sec.rest{margin-top:4px}
+.tg-pn{display:inline-block;margin-left:5px;color:var(--faint);vertical-align:-1px}.tg-pn svg{width:9px;height:9px}
+.tg-dragging{opacity:.4}
+
+/* main pane: the splits of the selected terminal */
+.tg-splits{flex:1;min-height:0;margin:0 14px 14px;display:grid;gap:8px;grid-template-columns:1fr}
+.tg-splits.n2{grid-template-columns:1fr 1fr}
+.tg-splits.n3{grid-template-columns:1.25fr 1fr;grid-template-rows:1fr 1fr}
+.tg-splits.n3 .tg-card:first-child{grid-row:span 2}
+.tg-splits.n4{grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr}
+.tg-card{border-radius:14px;background:rgba(0,0,0,.34);box-shadow:0 0 0 .5px var(--line) inset;padding:10px 14px;font:12px/1.6 var(--mono);color:var(--dim);overflow:hidden;min-height:0;display:flex;flex-direction:column;gap:6px}
+body.light .tg-card{background:rgba(255,255,255,.7)}
+.tg-card.on{box-shadow:0 0 0 1.5px var(--blue) inset}
+.tg-ch{display:flex;align-items:center;gap:7px;font:600 11.5px var(--font);color:var(--text)}
+.tg-ch svg{width:12px;height:12px;display:block}
+.tg-ch span{font-weight:400;color:var(--faint);margin-left:auto;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.tg-cb div{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tg-cb .p{color:var(--green)}.tg-cb .c{color:var(--text)}.tg-cb .o{color:#d97757}
+.tg-cur{display:inline-block;width:7px;height:13px;background:var(--text);vertical-align:-2px;animation:p 1.1s steps(2) infinite}
+
+/* context menu */
+.tg-menu{position:fixed;z-index:50;min-width:208px;padding:5px;border-radius:12px;background:color-mix(in srgb,#2c2c30 94%,transparent);backdrop-filter:blur(30px) saturate(1.6);box-shadow:0 14px 40px rgba(0,0,0,.5),0 0 0 .5px rgba(255,255,255,.18) inset;font-size:13px}
+body.light .tg-menu{background:color-mix(in srgb,#fff 94%,transparent);box-shadow:0 14px 40px rgba(30,30,60,.25),0 0 0 .5px rgba(0,0,0,.12) inset}
+.tg-mi{display:flex;align-items:center;gap:8px;padding:5px 10px;border-radius:7px;position:relative;white-space:nowrap}
+.tg-mi:hover{background:var(--blue);color:#fff}
+.tg-mi.red{color:var(--red)}.tg-mi.red:hover{background:var(--red);color:#fff}
+.tg-mi .k{margin-left:auto;color:var(--faint);font-size:12px;padding-left:18px}.tg-mi:hover .k{color:rgba(255,255,255,.7)}
+.tg-mi i.sw{width:9px;height:9px;border-radius:3px;background:var(--c);flex:none}
+.tg-sep{height:1px;background:var(--line);margin:4px 6px}
+.tg-sub{display:none;position:absolute;left:calc(100% - 2px);top:-6px}
+.tg-mi:hover>.tg-sub{display:block}
+.tg-toast{position:fixed;left:50%;bottom:26px;transform:translateX(-50%);background:var(--card2);backdrop-filter:blur(30px);padding:7px 16px;border-radius:99px;font-size:12.5px;box-shadow:0 0 0 .5px var(--line) inset,0 8px 24px rgba(0,0,0,.35);opacity:0;transition:opacity .2s;pointer-events:none}
+.tg-toast.on{opacity:1}
+
+/* status line, git, ports, remote, unread */
+.tg-txt span.tg-d{display:flex;gap:7px;align-items:center}
+.tg-d>*{flex:none;font-style:normal;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tg-d>.tg-s{flex:0 0 auto;max-width:100%}
+.tg-d>.tg-git{flex:0 100 auto;min-width:0;max-width:130px}
+.tg-git span{overflow:hidden;text-overflow:ellipsis;min-width:0}
+.tg-d>.tg-ssh{margin-left:0}
+.tg-s.w{color:var(--orange);font-weight:550}.tg-s.f{color:var(--red)}.tg-s.d{color:var(--green);font-weight:550}.tg-s.r{color:var(--dim)}
+.tg-git{color:var(--faint);display:inline-flex;align-items:center;gap:3px}
+.tg-git svg{width:10px;height:10px;flex:none}
+.tg-git u{text-decoration:none;width:5px;height:5px;border-radius:50%;background:var(--orange);flex:none}
+.tg-git s{text-decoration:none;color:var(--green)}
+.tg-port{flex:none;font:600 10.5px/16px ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--green);background:color-mix(in srgb,var(--green) 15%,transparent);padding:0 6px;border-radius:99px;cursor:default}
+.tg-port:hover{background:color-mix(in srgb,var(--green) 28%,transparent)}
+.tg-ssh{display:inline-flex;align-items:center;gap:3px;margin-left:6px;font:600 10px/15px var(--font);color:var(--purple);background:color-mix(in srgb,var(--purple) 16%,transparent);padding:0 6px;border-radius:99px;vertical-align:1px}
+.tg-ssh svg{width:9px;height:9px}
+.tg-tile.remote{box-shadow:0 0 0 1.5px var(--purple) inset}
+body:not([data-v=cur]) .tg-tile.remote{box-shadow:none}
+body:not([data-v=cur]) .tg-tile.remote:after{content:"";position:absolute;left:-3px;bottom:-3px;width:8px;height:8px;border-radius:50%;background:var(--purple);box-shadow:0 0 0 2px #333337}
+body.light:not([data-v=cur]) .tg-tile.remote:after{box-shadow:0 0 0 2px #e6e6ec}
+.tg-st[data-s=done]{background:var(--green)}
+body[data-v=cur] .tg-row .tg-x,body[data-v=cur] .tg-prow .tg-x{position:absolute;right:6px;top:50%;margin-top:-10px;background:#3d3d42}
+body.light[data-v=cur] .tg-x{background:#d6d6dd}
+body[data-v=cur] .tg-row.tg-mr .tg-x{right:26px}
+body[data-v=cur] .tg-row:hover .tg-port,body:not([data-v=cur]) .tg-row:not(.tg-mr):hover .tg-port,.tg-prow:hover .tg-port{transform:translateX(-22px)}
+.tg-gsi[data-s=done]{background:var(--green)}
+/* the green lap of a turn that ended, as the session's */
+@property --a{syntax:'<angle>';initial-value:0deg;inherits:false}
+.tg-tile.lap:before{content:"";position:absolute;inset:-2px;border-radius:10px;padding:2px;background:conic-gradient(var(--green) var(--a),transparent var(--a));-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude;animation:lap .9s ease-out forwards;pointer-events:none}
+body:not([data-v=cur]) .tg-tile.lap:before{inset:-3px;border-radius:7px}
+@keyframes lap{from{--a:0deg;opacity:1}85%{--a:360deg;opacity:1}to{--a:360deg;opacity:0}}
+/* tooltip */
+.tg-tip{position:fixed;z-index:60;width:292px;padding:11px 13px;border-radius:12px;background:color-mix(in srgb,#2c2c30 96%,transparent);backdrop-filter:blur(30px) saturate(1.6);box-shadow:0 14px 40px rgba(0,0,0,.5),0 0 0 .5px rgba(255,255,255,.18) inset;font-size:12px;pointer-events:none;opacity:0;transition:opacity .12s}
+body.light .tg-tip{background:color-mix(in srgb,#fff 96%,transparent);box-shadow:0 14px 40px rgba(30,30,60,.25),0 0 0 .5px rgba(0,0,0,.12) inset}
+.tg-tip.on{opacity:1}
+.tg-tip h5{margin:0 0 7px;font-size:13px;font-weight:600;display:flex;gap:6px;align-items:center}
+.tg-tip dl{margin:0;display:grid;grid-template-columns:54px 1fr;gap:4px 8px}
+.tg-tip dt{color:var(--faint)}
+.tg-tip dd{margin:0;word-break:break-all;color:var(--text)}
+.tg-tip code{font:11.5px ui-monospace,SFMono-Regular,Menlo,monospace}
+</style></head>
+<body data-v="cur">
+<h1>Terminal sidebar — groups, rename, processes and splits</h1>
+<div class="sub">Live: drag, rename, right-click, split. Nothing is saved. Large and Small are the two looks.</div>
+<div class="tg-bar">
+  <b style="color:var(--dim);font-size:12px;margin-right:4px">Size</b>
+  <button class="tab on" data-vv="cur">Large</button>
+  <button class="tab" data-vv="a">Small</button>
+  <span class="sp"></span>
+  <button class="tog" id="theme">Light / dark</button>
+  <button class="tog" id="fin">Finish a command</button>
+  <button class="tog" id="reset">Reset</button>
+</div>
+
+<div class="tg-wrap">
+<div class="win">
+  <div class="lights"><i></i><i></i><i></i></div>
+  <div class="side">
+    <div class="tg-top">
+      <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="1.8" y="2.5" width="12.4" height="11" rx="2.5"/><path d="M4.8 6.2l2 1.8-2 1.8M8.6 10h2.6"/></svg>
+      Terminal <span class="n" id="count">0</span><span class="sp"></span>
+      <button class="tg-ib" id="plus" title="New…">+</button>
+    </div>
+    <div class="tg-list" id="list"></div>
+  </div>
+  <div class="main">
+    <div class="tb"><h2 id="ttl"></h2><span class="glass sm" id="split">Split</span><span class="glass sm">New tab</span></div>
+    <div class="tg-splits" id="term"></div>
+  </div>
+</div>
+
+<div class="tg-try">
+  <div><b>Done (unread)</b> — like a session: when a command ends in a terminal you are not looking at, its row says <b style="color:var(--green)">Done · time</b> in green, the dot turns green and the icon does one green lap. Opening it marks it read; right-click › Mark as Unread. Try <b>Finish a command</b> above.</div>
+  <div><b>Last command</b> — the second line says what the terminal did: <b>Needs you</b>, <b>✗ failed · exit code</b>, <b>Running · time</b> or <b>✓ command · time</b>. In Small the status shows only when it matters; otherwise it shows the git branch.</div>
+  <div><b>Git</b> — branch with an orange dot when there are changes. <b>Ports</b> — a green <b>:3000</b> pill, click to open it. <b>SSH</b> — a purple pill with the host and a purple outline on the icon, so a remote shell is never mistaken for a local one.</div>
+  <div><b>Details</b> — hover a row for half a second: full path, process, PID, time up, git, last command, ports and host.</div>
+  <div><b>Templates</b> — <b>+</b> › New Group from Template starts a group with its terminals and commands. Group right-click › Save as Template…. <b>Duplicate</b> is in the terminal and split menus.</div>
+  <div><b>Pin</b> — right-click a terminal or a group › Pin to Top. Pinned ones go to a Pinned section at the top. A pinned terminal in a group stays in its group and also shows at the top.</div>
+  <div><b>Process icon</b> — each row shows what is running now: claude, pnpm, git, ssh, a build, a log tail. An idle shell shows the plain prompt.</div>
+  <div><b>Splits</b> — a terminal with several splits shows a tile with all its icons and a <b>›</b> on the right. Open it to see one row per split. Click a split row or a split in the window: both follow each other.</div>
+  <div><b>Icons</b> — right-click a terminal or a group › Change Icon…: pick one of the built-in icons, Auto (the process icon for a terminal, the color square for a group) or upload your own image. A group also changes its color there.</div>
+  <div><b>Rename</b> — double-click a terminal, a split or a group, or select a terminal and press <kbd>F2</kbd>. Empty goes back to the default.</div>
+  <div><b>Group</b> — drag a terminal onto a group header, or onto the empty space to take it out. <kbd>⌘</kbd>-click selects several.</div>
+  <div><b>Right-click</b> a terminal, a split or a group. <b>Split</b> in the title bar adds a split to the selected terminal.</div>
+</div>
+</div>
+<div class="tg-toast" id="toast"></div>
+
+<script>
+const COLORS=['#0a84ff','#30d158','#ff9f0a','#bf5af2','#ff453a','#64d2ff'];
+/* what can be running in a pane: color (null = neutral), icon paths, mock output */
+const P={
+  zsh:{c:null,svg:'<path d="M3 4.5l3.5 3.5L3 11.5M8.5 12H13"/>',mock:['<span class="p">diego@mac</span> <span class="c">%</span> <span class="tg-cur"></span>']},
+  pnpm:{c:'#30d158',svg:'<path d="M8 1.8l5.2 3v6.4L8 14.2l-5.2-3V4.8z"/>',mock:['<span class="p">$</span> <span class="c">pnpm dev</span>','ready - started server on 0.0.0.0:3000','compiled / in 214ms (812 modules)']},
+  claude:{c:'#d97757',svg:'<path d="M8 2v12M2 8h12M3.8 3.8l8.4 8.4M12.2 3.8l-8.4 8.4"/>',mock:['<span class="o">✻ Claude Code</span>','&gt; rename the terminals in the sidebar','<span class="o">●</span> Reading TerminalSidebarView.swift…']},
+  git:{c:'#ff9f0a',svg:'<circle cx="4.5" cy="3.5" r="1.4"/><circle cx="4.5" cy="12.5" r="1.4"/><circle cx="11.5" cy="6" r="1.4"/><path d="M4.5 5v6M11.5 7.4c0 2.4-3.5 1.6-7 3.6"/>',mock:['<span class="p">$</span> <span class="c">git status</span>','On branch main','nothing to commit, working tree clean']},
+  swift:{c:'#ff6b3d',svg:'<path d="M9.5 2.5l4 4-1.5 1.5-1-1-5.5 5.5-2-2L8.5 5l-1-1z"/>',mock:['<span class="p">$</span> <span class="c">swift build</span>','[142/160] Compiling Carrier TerminalSidebarView.swift','[155/160] Linking Carrier']},
+  tail:{c:'#64d2ff',svg:'<path d="M3 4h10M3 8h7M3 12h9"/>',mock:['<span class="p">$</span> <span class="c">tail -f engine.log</span>','18:35:02 poll repos ok','18:35:32 poll repos ok','18:36:02 epic #1638 merged']},
+  ssh:{c:'#bf5af2',svg:'<rect x="3.5" y="7" width="9" height="6.5" rx="1.5"/><path d="M5.5 7V5.2a2.5 2.5 0 015 0V7"/>',mock:['<span class="p">diego@staging</span><span class="c">:~$</span> <span class="tg-cur"></span>']}
+};
+const icon=p=>`<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"${P[p.proc].c?` style="color:${P[p.proc].c}"`:''}>${P[p.proc].svg}</svg>`;
+const SYM={
+  terminal:P.zsh.svg,folder:'<path d="M2 4.5A1.5 1.5 0 013.5 3h2.6l1.4 1.5h5A1.5 1.5 0 0114 6v5.5a1.5 1.5 0 01-1.5 1.5h-9A1.5 1.5 0 012 11.5z"/>',
+  server:'<rect x="2.5" y="3" width="11" height="4" rx="1.2"/><rect x="2.5" y="9" width="11" height="4" rx="1.2"/><path d="M5 5h.01M5 11h.01"/>',
+  globe:'<circle cx="8" cy="8" r="5.5"/><path d="M2.5 8h11M8 2.5c2 2 2 9 0 11M8 2.5c-2 2-2 9 0 11"/>',
+  database:'<ellipse cx="8" cy="4.5" rx="4.5" ry="2"/><path d="M3.5 4.5v7c0 1.1 2 2 4.5 2s4.5-.9 4.5-2v-7M3.5 8c0 1.1 2 2 4.5 2s4.5-.9 4.5-2"/>',
+  bug:'<rect x="5" y="5" width="6" height="8" rx="3"/><path d="M8 5V3M5 8H2.5M11 8h2.5M5.5 11.5L3.5 13M10.5 11.5l2 1.5M6 3.5L5 2M10 3.5L11 2"/>',
+  rocket:'<path d="M8 13.5c-1-1.5-1.5-3.5-1.5-6C6.5 5 7.2 3.2 8 2c.8 1.2 1.5 3 1.5 5.5 0 2.5-.5 4.5-1.5 6zM6.5 10L4.5 11.5V9.5L6.5 8M9.5 10l2 1.5V9.5L9.5 8"/>',
+  bolt:'<path d="M9 2L3.5 9H8l-1 5L12.5 7H8z"/>',
+  box:'<path d="M8 2l5 2.5v7L8 14l-5-2.5v-7zM3 4.5l5 2.5 5-2.5M8 7v7"/>',
+  cloud:'<path d="M4.5 12.5a3 3 0 01-.3-6A4 4 0 0112 7a2.8 2.8 0 01-.5 5.5z"/>',
+  code:'<path d="M5.5 4.5L2 8l3.5 3.5M10.5 4.5L14 8l-3.5 3.5M9 3l-2 10"/>',
+  branch:P.git.svg,hammer:P.swift.svg,
+  lock:P.ssh.svg,
+  star:'<path d="M8 2l1.8 3.7 4 .6-2.9 2.8.7 4L8 11.2 4.4 13.1l.7-4L2.2 6.3l4-.6z"/>',
+  heart:'<path d="M8 13.5S2.5 10 2.5 6.2A2.9 2.9 0 018 5a2.9 2.9 0 015.5 1.2C13.5 10 8 13.5 8 13.5z"/>',
+  flask:'<path d="M6.5 2.5h3M7 2.5v4L3.5 12.5a1 1 0 00.9 1.5h7.2a1 1 0 00.9-1.5L9 6.5v-4"/>',
+  cpu:'<rect x="4.5" y="4.5" width="7" height="7" rx="1.2"/><path d="M6.5 2.5v2M9.5 2.5v2M6.5 11.5v2M9.5 11.5v2M2.5 6.5h2M2.5 9.5h2M11.5 6.5h2M11.5 9.5h2"/>',
+  leaf:'<path d="M3 13c0-6 3-9.5 10-10 0 7-3 10-9 10zM3 13l5-5"/>',
+  flame:'<path d="M8 14c-2.5 0-4-1.7-4-3.8 0-2 1.5-3 2-4.7 1 .7 1.5 1.5 1.5 2.5C8.5 7 9 5 8.5 2c2.5 1.5 3.5 4 3.5 6.5 0 3-1.5 5.5-4 5.5z"/>',
+  book:'<path d="M3 3.5h4a1 1 0 011 1V13a1 1 0 00-1-1H3zM13 3.5H9a1 1 0 00-1 1V13a1 1 0 011-1h4z"/>',
+  bell:'<path d="M4 11V7.5a4 4 0 018 0V11l1 1.5H3zM6.5 13.5a1.5 1.5 0 003 0"/>',
+  compass:'<circle cx="8" cy="8" r="5.5"/><path d="M10.5 5.5L9 9 5.5 10.5 7 7z"/>',
+  sparkle:P.claude.svg,logs:P.tail.svg
+};
+const symSvg=n=>`<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">${SYM[n]}</svg>`;
+/* a custom icon is either a built-in symbol {k:'sym',name} or an uploaded image {k:'img',src} */
+const iconHtml=i=>i.k==='img'?`<img class="tg-img" src="${i.src}" alt="">`:symSvg(i.name);
+let uid=40;const nid=()=>'x'+(uid++);
+const PROC={pnpm:'pnpm',claude:'claude',git:'git',swift:'swift',tail:'tail',ssh:'ssh'};
+const procOf=c=>PROC[(c||'').split(' ')[0]]||'zsh';
+const pane=(proc,cwd,cmd,name,state,x)=>({id:nid(),proc,cwd,cmd:cmd||null,name:name||null,state:state||'idle',pid:3000+uid*37,up:null,...x});
+const seed=()=>{
+  const gc={b:'feat/terminal-sidebar',dirty:true,ahead:2},gw={b:'main',dirty:true};
+  const t1=[pane('claude','~/DG-Projects/AshuLab/carrier','claude',null,'waiting',{git:gc,since:'1m',up:'38m'}),pane('zsh','~/DG-Projects/AshuLab/carrier',null,null,'idle',{git:gc,last:{ok:true,cmd:'git status',ago:'5m'}})];
+  const t4=[pane('pnpm','~/DG-Projects/AshuLab/web','pnpm dev',null,'running',{git:gw,ports:[3000],since:'12m',up:'12m'}),pane('tail','~/DG-Projects/AshuLab/web/logs','tail -f web.log',null,'running',{git:gw,since:'12m',up:'12m'}),pane('git','~/DG-Projects/AshuLab/web','git status',null,'idle',{git:gw,last:{ok:true,cmd:'git status',ago:'1m'}})];
+  const terms=[
+    {id:'t1',name:null,g:'g1',open:true,panes:t1,active:t1[0].id},
+    {id:'t2',name:'build macOS',g:'g1',open:false,unread:'2m',panes:[pane('swift','~/DG-Projects/AshuLab/carrier/macos','swift build',null,'idle',{git:gc,last:{ok:true,cmd:'swift build',dur:'42s',ago:'2m'}})]},
+    {id:'t3',name:'engine logs',g:'g1',open:false,panes:[pane('tail','~/.carrier/engine','tail -f engine.log',null,'running',{since:'3h',up:'3h'})]},
+    {id:'t4',name:'web',g:'g2',open:false,panes:t4,active:t4[0].id},
+    {id:'t5',name:null,g:'g2',open:false,panes:[pane('pnpm','~/DG-Projects/AshuLab/api','pnpm dev',null,'failed',{git:{b:'fix/session-token-refresh',dirty:false},last:{ok:false,exit:1,cmd:'pnpm dev',ago:'3m'}})]},
+    {id:'t6',name:null,g:null,open:false,panes:[pane('zsh','~',null,null,'idle',{last:{ok:true,cmd:'ls',ago:'1h'}})]},
+    {id:'t7',name:'ssh staging',pin:true,g:null,open:false,panes:[pane('ssh','~','ssh staging',null,'idle',{host:'deploy@staging.ashulab.io',ports:[8080],up:'2h 14m'})]},
+    {id:'t8',name:null,g:'g3',open:false,panes:[pane('zsh','~/Downloads')]}];
+  terms.forEach(t=>t.active=t.active||t.panes[0].id);
+  return{groups:[{id:'g1',name:'Carrier',color:COLORS[0],open:true,pin:true},{id:'g2',name:'Servers',color:COLORS[1],open:true,icon:{k:'sym',name:'server'}},{id:'g3',name:'Scratch',color:COLORS[3],open:false}],
+    terms,tpls:[
+      {id:'p1',name:'Web dev',color:COLORS[1],icon:{k:'sym',name:'globe'},items:[{name:'web',panes:[{cwd:'~/DG-Projects/AshuLab/web',cmd:'pnpm dev',ports:[3000]}]},{name:'logs',panes:[{cwd:'~/DG-Projects/AshuLab/web/logs',cmd:'tail -f web.log'}]},{name:null,panes:[{cwd:'~/DG-Projects/AshuLab/web',cmd:null}]}]},
+      {id:'p2',name:'Carrier macOS',color:COLORS[0],icon:{k:'sym',name:'hammer'},items:[{name:'agent',panes:[{cwd:'~/DG-Projects/AshuLab/carrier',cmd:'claude'},{cwd:'~/DG-Projects/AshuLab/carrier',cmd:null}]},{name:'build',panes:[{cwd:'~/DG-Projects/AshuLab/carrier/macos',cmd:'swift build'}]}]}],
+    sel:new Set(['t1']),cur:'t1',edit:null};
+};
+let S=seed(),drag=null;
+const $=s=>document.querySelector(s), list=$('#list');
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const base=p=>p==='~'?'~':p.split('/').pop();
+const short=p=>{const a=p.split('/');return a.length>3?'…/'+a.slice(-2).join('/'):p};
+const T=i=>S.terms.find(t=>t.id===i), G=i=>S.groups.find(g=>g.id===i);
+const act=t=>t.panes.find(p=>p.id===t.active)||t.panes[0];
+const RANK=['idle','running','waiting','failed'];
+const wp=t=>[...t.panes].sort((a,b)=>RANK.indexOf(b.state)-RANK.indexOf(a.state))[0];
+const st=t=>{const s=wp(t).state;return s==='idle'&&t.unread?'done':s};
+const GIT='<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><circle cx="4.5" cy="3.5" r="1.5"/><circle cx="4.5" cy="12.5" r="1.5"/><path d="M4.5 5v6M11.5 4.5v1c0 2-7 1.5-7 4"/><circle cx="11.5" cy="3.5" r="1.5"/></svg>';
+const SSH='<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8h10M9.5 4.5L13 8l-3.5 3.5"/></svg>';
+/* what a pane did last, in one short line; n marks the ones that matter */
+function pstat(p,u){
+  if(p.state==='waiting')return{n:1,c:'w',h:'Needs you'+(p.since?' · '+p.since:'')};
+  if(p.state==='failed')return{n:1,c:'f',h:p.last?`✗ exit ${p.last.exit} · ${p.last.ago}`:'✗ failed'};
+  if(u)return{n:1,c:'d',h:'Done · '+u};
+  if(p.state==='running')return{n:0,c:'r',h:'Running'+(p.since?' · '+p.since:'')};
+  if(p.last)return{n:0,c:'',h:`${p.last.ok?'✓':'✗'} ${p.last.cmd}${p.last.dur?' '+p.last.dur:''} · ${p.last.ago}`};
+  return{n:0,c:'',h:short(p.cwd)};
+}
+const gitOf=t=>act(t).git||(t.panes.find(p=>p.git)||{}).git;
+const gitHtml=g=>g?`<em class="tg-git">${GIT}<span>${esc(g.b)}</span>${g.dirty?'<u title="Uncommitted changes"></u>':''}${g.ahead?`<s>↑${g.ahead}</s>`:''}</em>`:'';
+const hostOf=t=>(t.panes.find(p=>p.host)||{}).host;
+const hostName=h=>h.split('@').pop().split('.')[0];
+const sshHtml=h=>h?`<i class="tg-ssh" title="Remote: ${esc(h)}">${SSH}${esc(hostName(h))}</i>`:'';
+const portsOf=t=>[...new Set(t.panes.flatMap(p=>p.ports||[]))];
+const portHtml=ps=>ps.length?`<span class="tg-port" data-port="${ps[0]}" title="Open localhost:${ps[0]}">:${ps[0]}${ps.length>1?` +${ps.length-1}`:''}</span>`:'';
+const word=p=>p.cmd?p.cmd.split(' ')[0]:'zsh';
+const PIN='<svg viewBox="0 0 16 16" fill="currentColor"><path d="M6 1.5h4l-.6 4.2 2.6 2.3v1.2H8.8L8 14.5l-.8-5.3H4V8l2.6-2.3z"/></svg>';
+const SPLIT='<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><rect x="2" y="3" width="12" height="10" rx="2.5"/><path d="M8 3v10"/></svg>';
+const tt=t=>t.name||base(act(t).cwd);
+const pt=p=>p.name||p.cmd||base(p.cwd);
+const findPane=id=>{for(const t of S.terms){const p=t.panes.find(x=>x.id===id);if(p)return[t,p]}return[]};
+function toast(m){const e=$('#toast');e.textContent=m;e.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove('on'),1600)}
+
+const input=(v,ph)=>`<input class="tg-in" value="${esc(v)}" placeholder="${esc(ph)}">`;
+const editing=(k,id)=>S.edit&&S.edit.k===k&&S.edit.id===id;
+function term(t){
+  const g=G(t.g),multi=t.panes.length>1,open=multi&&t.open,sel=S.sel.has(t.id),large=document.body.dataset.v==='cur',cluster=multi&&large,a=act(t);
+  const ps=pstat(wp(t),t.unread),gt=gitOf(t),host=hostOf(t);
+  const second=host?sshHtml(host):gitHtml(gt),first=`<em class="tg-s ${ps.c}">${esc(ps.h)}</em>`;
+  const line=large?first+second:(ps.n||!second?first:second);
+  return `<div class="tg-node" data-n="${t.id}"${g?` style="--c:${g.color}"`:''}>
+  <div class="tg-row${multi?' tg-mr':''}${sel?(open?' in':' sel'):''}" draggable="${editing('t',t.id)?'false':'true'}" data-t="${t.id}">
+    <div class="tg-tile${cluster&&!t.icon?' multi':''}${host?' remote':''}${t.lap?' lap':''}"><i class="tg-st" data-s="${st(t)}"></i>${t.icon?iconHtml(t.icon):cluster?t.panes.slice(0,4).map(icon).join(''):icon(multi?act(t):t.panes[0])}</div>
+    <div class="tg-txt">${editing('t',t.id)?input(t.name||'',base(act(t).cwd)):`<b>${esc(tt(t))}${t.pin?`<i class="tg-pn">${PIN}</i>`:''}</b>`}<span class="tg-d">${line}</span><span class="tg-c${a.cmd?' run':''}">${esc(a.cmd||short(a.cwd))}</span></div>
+    ${portHtml(portsOf(t))}<span class="tg-chip">${icon(a)}${esc(word(a))}</span>${multi?`<span class="tg-cnt">${SPLIT}${t.panes.length}</span>`:''}
+    ${multi?`<i class="tg-chev tg-r${open?' open':''}" data-exp title="${open?'Hide':'Show'} splits">›</i>`:''}
+    <button class="tg-x" data-close title="Close terminal">×</button></div>
+  ${open?`<div class="tg-kids">${t.panes.map(p=>`<div class="tg-prow${sel&&t.active===p.id?' sel':''}" data-pt="${t.id}" data-p="${p.id}">
+    <div class="tg-tile sm${p.host?' remote':''}"><i class="tg-st" data-s="${p.state}"></i>${icon(p)}</div>
+    <div class="tg-txt">${editing('p',p.id)?input(p.name||'',p.cmd||base(p.cwd)):`<b>${esc(pt(p))}</b>`}<span class="tg-d"><em class="tg-s ${pstat(p).c}">${esc(pstat(p).h)}</em>${sshHtml(p.host)}</span></div>
+    ${portHtml(p.ports||[])}
+    <button class="tg-x" data-closep title="Close split">×</button></div>`).join('')}</div>`:''}</div>`;
+}
+function grp(g){
+  const ts=S.terms.filter(t=>t.g===g.id);
+  return `<div class="tg-grp" data-gid="${g.id}" style="--c:${g.color}">
+    <div class="tg-gh${g.icon?' has-i':''}" draggable="${editing('g',g.id)?'false':'true'}" data-g="${g.id}">
+      <i class="tg-chev${g.open?' open':''}">›</i>${g.icon?`<span class="tg-gi">${iconHtml(g.icon)}</span>`:'<i class="tg-gdot"></i>'}
+      ${editing('g',g.id)?input(g.name,'Group name'):`<b>${esc(g.name)}</b>`}
+      <em>${ts.length}</em>${['waiting','failed','done'].map(x=>{const n=ts.filter(t=>st(t)===x).length;return n?`<i class="tg-gsi" data-s="${x}" title="${n} ${x}">${n}</i>`:''}).join('')}<span class="sp"></span>
+      <button class="tg-mini" data-addin title="New terminal in group">+</button></div>
+    ${g.open?`<div class="tg-gb">${ts.map(term).join('')||'<div class="tg-hint">Drop a terminal here</div>'}</div>`:''}</div>`;
+}
+function render(){
+  const cur=T(S.cur);if(cur)cur.unread=null; /* the terminal on screen is seen as it moves */
+  const pt_=S.terms.filter(t=>t.pin),pg=S.groups.filter(g=>g.pin);
+  list.innerHTML=(pt_.length+pg.length?`<div class="tg-sec">${PIN}Pinned</div>`+pt_.map(term).join('')+pg.map(grp).join('')+'<div class="tg-sec rest">Terminals</div>':'')
+    +S.terms.filter(t=>!t.g&&!t.pin).map(term).join('')+S.groups.filter(g=>!g.pin).map(grp).join('');
+  $('#count').textContent=S.terms.length;
+  const t=T(S.cur), g=t&&G(t.g), n=t?t.panes.length:0;
+  $('#ttl').innerHTML=t?`${esc(tt(t))}<small>${g?esc(g.name)+' · ':''}${esc(act(t).cwd)}</small>`:'No terminal selected';
+  const sp=$('#term');sp.className='tg-splits n'+Math.min(n,4);
+  sp.innerHTML=t?t.panes.map(p=>`<div class="tg-card${p.id===t.active&&n>1?' on':''}" data-card="${p.id}"><div class="tg-ch">${icon(p)}<b>${esc(pt(p))}</b><span>${esc(p.cwd)}</span></div><div class="tg-cb">${P[p.proc].mock.map(l=>`<div>${l}</div>`).join('')}</div></div>`).join(''):'';
+  if(S.edit){const i=list.querySelector('.tg-in');if(i){i.focus();i.select()}}
+}
+
+/* edit */
+function startEdit(k,id){S.edit={k,id};render()}
+function commit(v){
+  const e=S.edit;if(!e)return;S.edit=null;
+  if(v!==null){const s=v.trim();
+    if(e.k==='t')T(e.id).name=s||null;
+    else if(e.k==='p')findPane(e.id)[1].name=s||null;
+    else if(s)G(e.id).name=s}
+  render();
+}
+list.addEventListener('keydown',e=>{
+  if(!e.target.classList.contains('tg-in'))return;
+  if(e.key==='Enter')commit(e.target.value);else if(e.key==='Escape')commit(null);
+});
+list.addEventListener('focusout',e=>{if(e.target.classList.contains('tg-in'))commit(e.target.value)});
+document.addEventListener('keydown',e=>{if(e.key==='F2'&&S.cur&&!S.edit){e.preventDefault();startEdit('t',S.cur)}});
+
+/* actions */
+function addTerm(gid){
+  const p=pane('zsh','~'),t={id:nid(),name:null,g:gid||null,open:false,panes:[p],active:p.id};S.terms.push(t);
+  if(gid)G(gid).open=true;S.sel=new Set([t.id]);S.cur=t.id;render();
+}
+function addSplit(tid){
+  const t=T(tid);if(!t)return;const p=pane('zsh',act(t).cwd);
+  t.panes.push(p);t.active=p.id;t.open=true;render();toast('Split added');
+}
+function dupPane(p){const run=p.cmd&&p.state==='running';return{...p,id:nid(),pid:p.pid+11,state:run?'running':'idle',last:null,since:run?'now':null,up:null}}
+function dup(id){
+  const t=T(id),i=S.terms.indexOf(t),panes=t.panes.map(dupPane);
+  const n={...t,id:nid(),name:t.name?t.name+' copy':null,unread:null,pin:false,panes,active:panes[t.panes.findIndex(p=>p.id===t.active)].id};
+  S.terms.splice(i+1,0,n);return n;
+}
+function fromTpl(id){
+  const t=S.tpls.find(x=>x.id===id),g={id:nid(),name:t.name,color:t.color,icon:t.icon,open:true};S.groups.push(g);
+  const made=t.items.map(it=>{const panes=it.panes.map(q=>pane(procOf(q.cmd),q.cwd,q.cmd,null,q.cmd?'running':'idle',{ports:q.ports,since:q.cmd?'now':null}));
+    const n={id:nid(),name:it.name,g:g.id,open:false,panes,active:panes[0].id};S.terms.push(n);return n});
+  S.sel=new Set([made[0].id]);S.cur=made[0].id;render();toast(`Started “${t.name}” · ${made.length} terminals`);
+}
+function saveTpl(gid){
+  const g=G(gid),items=S.terms.filter(t=>t.g===gid).map(t=>({name:t.name,panes:t.panes.map(q=>({cwd:q.cwd,cmd:q.cmd,ports:q.ports}))}));
+  const old=S.tpls.find(x=>x.name===g.name),n={id:old?old.id:nid(),name:g.name,color:g.color,icon:g.icon,items};
+  old?S.tpls[S.tpls.indexOf(old)]=n:S.tpls.push(n);toast(`Template “${g.name}” saved · ${items.length} terminals`);
+}
+function finish(){
+  const t=S.terms.find(t=>t.id!==S.cur&&t.panes.some(p=>p.state==='running'));
+  if(!t){toast('Nothing running outside the open terminal');return}
+  const p=t.panes.find(p=>p.state==='running');
+  p.state='idle';p.since=null;p.last={ok:true,cmd:p.cmd,dur:'1m',ago:'now'};t.unread='now';t.lap=true;
+  const g=G(t.g);if(g)g.open=true;
+  render();setTimeout(()=>{t.lap=false},1000);
+}
+function moveTo(ids,gid){
+  const moved=S.terms.filter(t=>ids.includes(t.id));
+  S.terms=S.terms.filter(t=>!ids.includes(t.id));
+  moved.forEach(t=>{t.g=gid});S.terms.push(...moved);
+  if(gid)G(gid).open=true;
+}
+function newGroup(ids){
+  const g={id:nid(),name:'New Group',color:COLORS[S.groups.length%COLORS.length],open:true};
+  S.groups.push(g);moveTo(ids,g.id);S.edit={k:'g',id:g.id};render();
+}
+function closeTerms(ids){
+  S.terms=S.terms.filter(t=>!ids.includes(t.id));ids.forEach(i=>S.sel.delete(i));
+  if(ids.includes(S.cur)){S.cur=S.terms[0]?.id||null;S.sel=new Set(S.cur?[S.cur]:[])}
+  render();toast(ids.length>1?`Closed ${ids.length} terminals`:'Terminal closed');
+}
+function closePane(tid,pid){
+  const t=T(tid);t.panes=t.panes.filter(p=>p.id!==pid);
+  if(!t.panes.length){closeTerms([tid]);return}
+  if(t.active===pid)t.active=t.panes[0].id;render();toast('Split closed');
+}
+function detach(tid,pid){
+  const t=T(tid),p=t.panes.find(x=>x.id===pid);t.panes=t.panes.filter(x=>x!==p);
+  if(t.active===pid)t.active=t.panes[0].id;
+  const n={id:nid(),name:null,g:t.g,open:false,panes:[p],active:p.id};
+  S.terms.splice(S.terms.indexOf(t)+1,0,n);S.sel=new Set([n.id]);S.cur=n.id;render();toast('Split moved to its own terminal');
+}
+
+/* click, select, rename */
+function selectPane(tid,pid){const t=T(tid);t.active=pid;S.sel=new Set([tid]);S.cur=tid;render()}
+list.addEventListener('click',e=>{
+  if(e.target.closest('.tg-in'))return;
+  const pr=e.target.closest('[data-p]'),r=e.target.closest('[data-t]'),h=e.target.closest('[data-g]');
+  const po=e.target.closest('[data-port]');if(po){toast('Opening http://localhost:'+po.dataset.port);return}
+  if(e.target.closest('[data-closep]')&&pr){closePane(pr.dataset.pt,pr.dataset.p);return}
+  if(e.target.closest('[data-close]')&&r){closeTerms([r.dataset.t]);return}
+  if(e.target.closest('[data-addin]')&&h){addTerm(h.dataset.g);return}
+  if(e.target.closest('[data-exp]')&&r){const t=T(r.dataset.t);t.open=!t.open;render();return}
+  if(h){const g=G(h.dataset.g);g.open=!g.open;render();return}
+  if(pr){selectPane(pr.dataset.pt,pr.dataset.p);return}
+  if(r){
+    const id=r.dataset.t;
+    if(e.metaKey||e.ctrlKey||e.shiftKey){S.sel.has(id)&&S.sel.size>1?S.sel.delete(id):S.sel.add(id)}else S.sel=new Set([id]);
+    S.cur=id;render();
+  }
+});
+list.addEventListener('dblclick',e=>{
+  const pr=e.target.closest('[data-p]'),r=e.target.closest('[data-t]'),h=e.target.closest('[data-g]');
+  if(pr){selectPane(pr.dataset.pt,pr.dataset.p);startEdit('p',pr.dataset.p)}
+  else if(r){S.sel=new Set([r.dataset.t]);S.cur=r.dataset.t;startEdit('t',r.dataset.t)}
+  else if(h){G(h.dataset.g).open=true;startEdit('g',h.dataset.g)}
+});
+$('#term').addEventListener('click',e=>{
+  const c=e.target.closest('[data-card]');if(c&&S.cur){T(S.cur).active=c.dataset.card;render()}
+});
+$('#split').addEventListener('click',()=>S.cur&&addSplit(S.cur));
+
+/* tooltip with the full detail of a row, after half a second */
+const tip=document.createElement('div');tip.className='tg-tip';document.body.append(tip);
+let tipT=null,tipFor=null;
+const hideTip=()=>{clearTimeout(tipT);tipFor=null;tip.classList.remove('on')};
+function tipHtml(t,p,whole){
+  const s=pstat(p,whole&&t.unread),rows=[];
+  const add=(k,v)=>v&&rows.push(`<dt>${k}</dt><dd>${v}</dd>`);
+  add('Path',`<code>${esc(p.cwd)}</code>`);
+  add('Process',p.cmd?`<code>${esc(p.cmd)}</code> · pid ${p.pid}${p.up?' · up '+esc(p.up):''}`:`shell · pid ${p.pid}`);
+  add('Status',`<span class="tg-s ${s.c}">${esc(s.h)}</span>`);
+  if(p.git)add('Git',`⎇ ${esc(p.git.b)}${p.git.dirty?' · <span style="color:var(--orange)">changes</span>':' · clean'}${p.git.ahead?` · <span style="color:var(--green)">↑${p.git.ahead}</span>`:''}`);
+  if(p.last)add('Last',`${p.last.ok?'✓':'✗'} <code>${esc(p.last.cmd)}</code>${p.last.ok?'':' exit '+p.last.exit}${p.last.dur?' · '+p.last.dur:''} · ${p.last.ago}`);
+  if(p.ports&&p.ports.length)add('Ports',p.ports.map(n=>`<code>localhost:${n}</code>`).join(', '));
+  if(p.host)add('Remote',`<span style="color:var(--purple)">${esc(p.host)}</span>`);
+  if(whole&&t.panes.length>1)add('Splits',t.panes.map(q=>esc(pt(q))).join(' · '));
+  return`<h5>${esc(whole?tt(t):pt(p))}${whole&&G(t.g)?`<span style="color:var(--faint);font-weight:400">· ${esc(G(t.g).name)}</span>`:''}</h5><dl>${rows.join('')}</dl>`;
+}
+list.addEventListener('mouseover',e=>{
+  const pr=e.target.closest('[data-p]'),r=e.target.closest('[data-t]'),el=pr||r;
+  if(!el||el===tipFor)return;if(e.target.closest('.tg-in'))return;
+  hideTip();tipFor=el;
+  tipT=setTimeout(()=>{
+    const t=T(pr?pr.dataset.pt:r.dataset.t);if(!t||drag)return;
+    tip.innerHTML=pr?tipHtml(t,t.panes.find(x=>x.id===pr.dataset.p),false):tipHtml(t,act(t),true);
+    const b=el.getBoundingClientRect(),l=list.getBoundingClientRect();
+    tip.style.left=Math.min(l.right+8,innerWidth-304)+'px';
+    tip.style.top=Math.max(8,Math.min(b.top,innerHeight-tip.offsetHeight-8))+'px';
+    tip.classList.add('on');
+  },500);
+});
+list.addEventListener('mouseleave',hideTip);
+list.addEventListener('mouseout',e=>{if(tipFor&&!tipFor.contains(e.relatedTarget))hideTip()});
+['click','contextmenu','dragstart','wheel'].forEach(ev=>list.addEventListener(ev,hideTip,true));
+
+/* context menu */
+function closeMenu(){document.querySelectorAll('.tg-menu').forEach(m=>m.remove())}
+function build(items,top){
+  const m=document.createElement('div');m.className='tg-menu'+(top?'':' tg-sub');
+  items.forEach(it=>{
+    if(it==='-'){m.append(Object.assign(document.createElement('div'),{className:'tg-sep'}));return}
+    const d=document.createElement('div');d.className='tg-mi'+(it.red?' red':'');
+    d.innerHTML=(it.c?`<i class="sw" style="--c:${it.c}"></i>`:'')+`<span>${esc(it.l)}</span>`+(it.k?`<span class="k">${it.k}</span>`:'')+(it.sub?'<span class="k">›</span>':'');
+    if(it.sub)d.append(build(it.sub,false));
+    else d.addEventListener('click',ev=>{ev.stopPropagation();closeMenu();it.f()});
+    m.append(d);
+  });
+  return m;
+}
+function showMenu(x,y,items){
+  closeMenu();const m=build(items,true);document.body.append(m);
+  m.style.left=Math.min(x,innerWidth-m.offsetWidth-8)+'px';m.style.top=Math.min(y,innerHeight-m.offsetHeight-8)+'px';
+}
+document.addEventListener('click',e=>{if(!e.target.closest('.tg-menu'))closeMenu()});
+list.addEventListener('contextmenu',e=>{
+  e.preventDefault();
+  const pr=e.target.closest('[data-p]'),r=e.target.closest('[data-t]'),h=e.target.closest('[data-g]');
+  if(pr){
+    const tid=pr.dataset.pt,pid=pr.dataset.p;
+    selectPane(tid,pid);
+    showMenu(e.clientX,e.clientY,[
+      {l:'Rename Split',f:()=>startEdit('p',pid)},
+      {l:'Duplicate Split',f:()=>{const t=T(tid),q=t.panes.find(x=>x.id===pid),n=dupPane(q);t.panes.splice(t.panes.indexOf(q)+1,0,n);t.active=n.id;t.open=true;render();toast('Split duplicated')}},
+      {l:'Move to Its Own Terminal',f:()=>detach(tid,pid)},'-',
+      {l:'Close Split',red:true,f:()=>closePane(tid,pid)}]);
+  }else if(r){
+    const id=r.dataset.t,t=T(id);
+    if(!S.sel.has(id)){S.sel=new Set([id])}S.cur=id;render();
+    const ids=[...S.sel],many=ids.length>1;
+    showMenu(e.clientX,e.clientY,[
+      {l:'Rename',k:'F2',f:()=>startEdit('t',id)},
+      {l:'Change Icon…',f:()=>pickIcon('t',id,e.clientX,e.clientY)},
+      {l:many?`Duplicate ${ids.length}`:'Duplicate',f:()=>{const n=ids.map(dup).pop();S.sel=new Set([n.id]);S.cur=n.id;render();toast('Duplicated')}},
+      {l:ids.every(i=>T(i).pin)?'Unpin':'Pin to Top',f:()=>{const v=!ids.every(i=>T(i).pin);ids.forEach(i=>T(i).pin=v);render()}},'-',
+      {l:'Split Right',k:'⌘D',f:()=>addSplit(id)},
+      {l:'Split Down',k:'⌘⇧D',f:()=>addSplit(id)},'-',
+      {l:many?`Move ${ids.length} to Group`:'Move to Group',sub:[
+        ...S.groups.filter(g=>many||g.id!==t.g).map(g=>({l:g.name,c:g.color,f:()=>moveTo(ids,g.id)||render()})),
+        ...(S.groups.length?['-']:[]),
+        {l:'New Group…',f:()=>newGroup(ids)}]},
+      ...(ids.some(i=>T(i).g)?[{l:'Remove from Group',f:()=>{moveTo(ids,null);render()}}]:[]),
+      {l:'New Tab',f:()=>toast('New tab in '+tt(t))},
+      ...(id!==S.cur&&!t.unread&&st(t)==='idle'?[{l:'Mark as Unread',f:()=>{t.unread='now';render()}}]:[]),'-',
+      {l:many?`Close ${ids.length} Terminals`:'Close Terminal',red:true,f:()=>closeTerms(ids)}]);
+  }else if(h){
+    const g=G(h.dataset.g),n=S.terms.filter(t=>t.g===g.id).length;
+    showMenu(e.clientX,e.clientY,[
+      {l:'Rename Group',f:()=>startEdit('g',g.id)},
+      {l:'Change Icon…',f:()=>pickIcon('g',g.id,e.clientX,e.clientY)},
+      {l:g.pin?'Unpin':'Pin to Top',f:()=>{g.pin=!g.pin;render()}},
+      {l:'New Terminal in Group',f:()=>addTerm(g.id)},
+      {l:'Save as Template…',f:()=>saveTpl(g.id)},
+      {l:'Color',sub:COLORS.map(c=>({l:c===g.color?'Current':' ',c,f:()=>{g.color=c;render()}}))},'-',
+      {l:g.open?'Collapse':'Expand',f:()=>{g.open=!g.open;render()}},
+      {l:'Ungroup',f:()=>{moveTo(S.terms.filter(t=>t.g===g.id).map(t=>t.id),null);S.groups=S.groups.filter(x=>x!==g);render();toast('Group removed, terminals kept')}},'-',
+      {l:n?`Close Group and ${n} Terminal${n>1?'s':''}`:'Delete Group',red:true,f:()=>{closeTerms(S.terms.filter(t=>t.g===g.id).map(t=>t.id));S.groups=S.groups.filter(x=>x!==g);render()}}]);
+  }
+});
+$('#plus').addEventListener('click',e=>{
+  e.stopPropagation();const b=e.target.getBoundingClientRect();
+  showMenu(b.left,b.bottom+4,[{l:'New Terminal',k:'⌘T',f:()=>addTerm(null)},{l:'New Group',f:()=>newGroup([])},'-',
+    {l:'New Group from Template',sub:S.tpls.length?S.tpls.map(x=>({l:x.name,c:x.color,k:x.items.length+' terminals',f:()=>fromTpl(x.id)})):[{l:'No templates yet',f:()=>{}}]},
+    ...(S.tpls.length?[{l:'Delete Template',red:true,sub:S.tpls.map(x=>({l:x.name,c:x.color,f:()=>{S.tpls=S.tpls.filter(y=>y!==x);toast(`Template “${x.name}” deleted`)}}))}]:[])]);
+});
+
+/* drag and drop (terminals and groups; a split row counts as part of its terminal) */
+function clearOver(){document.querySelectorAll('.tg-before,.tg-after,.tg-over,.tg-over-list').forEach(n=>n.classList.remove('tg-before','tg-after','tg-over','tg-over-list'))}
+const half=(e,el)=>e.clientY>el.getBoundingClientRect().top+el.offsetHeight/2?'after':'before';
+function target(e){
+  if(!drag)return null;
+  const r=e.target.closest('[data-t],[data-pt]'),h=e.target.closest('[data-g]'),gr=e.target.closest('.tg-grp');
+  if(drag.k==='t'){
+    const id=r&&(r.dataset.t||r.dataset.pt),node=r&&r.closest('.tg-node');
+    if(r&&!drag.ids.includes(id))return{el:node,t:id,pos:half(e,node)};
+    if(h)return{el:h,g:h.dataset.g,cls:'tg-over'};
+    if(gr)return{el:gr.querySelector('.tg-gh'),g:gr.dataset.gid,cls:'tg-over'};
+    if(r)return null;
+    return{el:list,list:true,cls:'tg-over-list'};
+  }
+  if(gr&&gr.dataset.gid!==drag.id)return{el:gr,g:gr.dataset.gid,pos:half(e,gr)};
+  return null;
+}
+list.addEventListener('dragstart',e=>{
+  const r=e.target.closest('[data-t]'),h=e.target.closest('[data-g]');
+  if(r)drag={k:'t',ids:S.sel.has(r.dataset.t)?[...S.sel]:[r.dataset.t]};
+  else if(h)drag={k:'g',id:h.dataset.g};else return;
+  e.dataTransfer.setData('text/plain','x');e.dataTransfer.effectAllowed='move';
+  (r||h).classList.add('tg-dragging');
+});
+list.addEventListener('dragover',e=>{
+  const t=target(e);clearOver();if(!t)return;
+  e.preventDefault();t.el.classList.add(t.cls||'tg-'+t.pos);
+});
+list.addEventListener('dragleave',e=>{if(!list.contains(e.relatedTarget))clearOver()});
+list.addEventListener('dragend',()=>{drag=null;clearOver();render()});
+list.addEventListener('drop',e=>{
+  const t=target(e);clearOver();if(!t)return;e.preventDefault();
+  if(drag.k==='t'){
+    if(t.t){
+      const to=T(t.t),moved=S.terms.filter(x=>drag.ids.includes(x.id));
+      S.terms=S.terms.filter(x=>!drag.ids.includes(x.id));
+      moved.forEach(x=>{x.g=to.g});
+      const i=S.terms.indexOf(to);S.terms.splice(t.pos==='after'?i+1:i,0,...moved);
+      if(to.g)G(to.g).open=true;
+    }else moveTo(drag.ids,t.list?null:t.g);
+  }else{
+    const g=G(drag.id);S.groups=S.groups.filter(x=>x!==g);
+    const i=S.groups.indexOf(G(t.g));S.groups.splice(t.pos==='after'?i+1:i,0,g);
+  }
+  drag=null;render();
+});
+
+/* icon picker: built-in symbols, an uploaded image, or automatic */
+const ACCEPT=['image/png','image/jpeg','image/svg+xml','image/webp'];
+const fileIn=Object.assign(document.createElement('input'),{type:'file',accept:ACCEPT.join(',')});
+function loadImage(file,done){
+  if(!ACCEPT.includes(file.type)||file.size>1e6){toast('Use a PNG, SVG, JPG or WebP under 1 MB');return}
+  const fr=new FileReader();
+  fr.onload=()=>{
+    const im=new Image();
+    im.onerror=()=>toast('That image could not be read');
+    im.onload=()=>{
+      const w=im.naturalWidth||64,h=im.naturalHeight||64,k=Math.min(64/w,64/h),c=document.createElement('canvas');
+      c.width=c.height=64;c.getContext('2d').drawImage(im,(64-w*k)/2,(64-h*k)/2,w*k,h*k);
+      done({k:'img',src:c.toDataURL('image/png')});
+    };
+    im.src=fr.result;
+  };
+  fr.readAsDataURL(file);
+}
+function pickIcon(kind,id,x,y){
+  closeMenu();
+  const o=kind==='t'?T(id):G(id),isT=kind==='t',m=document.createElement('div');
+  m.className='tg-menu tg-pick';
+  const paint=()=>{
+    const cur=o.icon;
+    m.innerHTML=`<h4>Icon <span>${esc(isT?tt(o):o.name)}</span></h4>
+    <div class="tg-ig"${isT?'':` style="color:${o.color}"`}>
+      <button data-i="" class="${cur?'':'on'}" title="Automatic">${isT?icon(act(o)):`<i style="width:9px;height:9px;border-radius:3px;background:${o.color};display:block"></i>`}</button>
+      ${cur&&cur.k==='img'?`<button data-i="__img" class="on" title="Your image"><img class="tg-img" src="${cur.src}" alt=""></button>`:''}
+      ${Object.keys(SYM).map(n=>`<button data-i="${n}" class="${cur&&cur.k==='sym'&&cur.name===n?'on':''}" title="${n}">${symSvg(n)}</button>`).join('')}
+    </div>
+    ${isT?'':`<div class="tg-sw">${COLORS.map(c=>`<button data-c="${c}" class="${c===o.color?'on':''}" style="--c:${c}" title="Color"></button>`).join('')}</div>`}
+    <div class="tg-up"><button data-up>Upload image…</button><span>PNG, SVG, JPG or WebP · up to 1 MB · scaled to 64 px</span></div>`;
+  };
+  m.addEventListener('click',e=>{
+    e.stopPropagation();
+    const b=e.target.closest('button');if(!b)return;
+    if('i' in b.dataset){if(b.dataset.i==='')o.icon=null;else if(b.dataset.i!=='__img')o.icon={k:'sym',name:b.dataset.i}}
+    else if(b.dataset.c)o.color=b.dataset.c;
+    else if('up' in b.dataset){fileIn.value='';fileIn.onchange=()=>fileIn.files[0]&&loadImage(fileIn.files[0],i=>{o.icon=i;render();paint()});fileIn.click();return}
+    render();paint();
+  });
+  paint();document.body.append(m);
+  m.style.left=Math.min(x,innerWidth-m.offsetWidth-8)+'px';m.style.top=Math.min(y,innerHeight-m.offsetHeight-8)+'px';
+}
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closeMenu()});
+
+/* chrome */
+function setV(v){document.body.dataset.v=v;document.querySelectorAll('[data-vv]').forEach(b=>b.classList.toggle('on',b.dataset.vv===v));render()}
+document.querySelectorAll('[data-vv]').forEach(b=>b.addEventListener('click',()=>setV(b.dataset.vv)));
+const hv=new URLSearchParams(location.hash.slice(1)).get('v');if(hv)setV(hv);
+$('#theme').onclick=()=>document.body.classList.toggle('light');
+$('#fin').onclick=finish;
+$('#reset').onclick=()=>{S=seed();render()};
+if(new URLSearchParams(location.hash.slice(1)).has('light'))document.body.classList.add('light');
+render();
+</script>
+</body></html>

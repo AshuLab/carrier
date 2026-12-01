@@ -1,6 +1,6 @@
 # 0041 - A project is an entry of `projects.json`, identified by its folder
 
-- Status: accepted; amended by [0061](0061-the-engine-cuts-each-epics-worktree-from-the-projects-own-clone-and-the-projects-folder-is-at-the-top-of-the-carrier-folder.md) (the projects folder, watching) and [0062](0062-every-folder-a-person-uses-is-a-project-and-a-repository-is-one-project.md) (plain workspaces, one project per repository); amends [0015](0015-the-chat-brings-projects-onto-the-mac-with-the-persons-own-github-login.md) (the list the chat works from, and what the projects folder is) and [0018](../sessions/0018-a-new-session-is-a-plan-and-the-host-prepares-it-when-the-first-message-is-sent.md) (when a clone or a new project happens)
+- Status: accepted; amended by [0062](0062-the-engine-cuts-each-epics-worktree-from-the-projects-own-clone-and-the-projects-folder-is-at-the-top-of-the-carrier-folder.md) (the projects folder, watching) and [0063](0063-every-folder-a-person-uses-is-a-project-and-a-repository-is-one-project.md) (plain workspaces, one project per repository); amends [0015](0015-the-chat-brings-projects-onto-the-mac-with-the-persons-own-github-login.md) (the list the chat works from, and what the projects folder is) and [0018](../sessions/0018-a-new-session-is-a-plan-and-the-host-prepares-it-when-the-first-message-is-sent.md) (when a clone or a new project happens)
 - Date: 2026-11-21
 
 ## Context

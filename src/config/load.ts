@@ -23,7 +23,7 @@ export const defaults = {
 
 export type ConfigError = { path: string; message: string };
 
-/** What a watched repository with no project is refused with, after its name (ADR 0061). */
+/** What a watched repository with no project is refused with, after its name (ADR 0062). */
 export const notAProject = 'is not a project: add it as a project, then turn on its Carrier switch';
 export type LoadResult = { ok: true; config: Config } | { ok: false; errors: ConfigError[] };
 

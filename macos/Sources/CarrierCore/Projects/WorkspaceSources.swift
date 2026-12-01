@@ -34,7 +34,7 @@ public func repositoryKey(_ address: String) -> String? {
     return "\(text[owner])/\(text[name])".lowercased()
 }
 
-/// Whether two addresses are one repository (ADR 0062): the forms of one address are one, and a value that is not an address matches nothing.
+/// Whether two addresses are one repository (ADR 0063): the forms of one address are one, and a value that is not an address matches nothing.
 public func sameRepository(_ a: String, _ b: String) -> Bool {
     guard let key = repositoryKey(a) else { return false }
     return key == repositoryKey(b)

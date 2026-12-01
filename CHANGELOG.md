@@ -11,6 +11,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - A repository is one project on one clone, matched by its origin: pasting an address (`https`, `ssh` or `owner/name`, in any case) of a repository that already is a project answers "Already a project" with its folder and clones nothing, and every folder you use in Carrier, in Settings or in a new session, becomes a project.
 - The sheet that chooses where to work lists Projects and Your repositories one line each, with a small eye for what Carrier watches and an orange chip only for a folder that is gone or work not pushed; a pasted address or path answers with a result card that shows where the clone will be saved, with one accent button and Change… for that clone only.
 - The project's page lists every worktree of its clone, each with its kind and size; the worktrees an epic and its reviewer use say that the engine removes them when the epic ends.
+- The Terminal list in the sidebar and on the Terminal home has two sizes, Large and Small, chosen in Settings › Terminal, and each row says what the terminal is doing: Needs you (for a Claude Code waiting at a prompt, or a bell on a pane you are not looking at), the exit code of a failed command, Done when a command ends while you are elsewhere, Running with how long, the git branch with its changes and commits to push, a `:3000` pill for a port it serves and a purple host pill for a shell on another machine.
+- Terminals can be put in named, coloured groups that fold, pinned to a Pinned section, renamed in place, given an icon or an uploaded image, dragged to organise, duplicated, and kept as templates that start a group of terminals again in one step.
+- A terminal with several tabs shows each tab, and each split, as a row of its own, and hovering a row shows its full path, process, status, git state, last command, ports and host.
 
 ### Changed
 
@@ -19,6 +22,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - New clones and new projects go to `~/.carrier/projects` by default; `projectsFolder` in `chat.json` still wins.
 - A fetch or a worktree prune of a project's clone that meets a `.lock` held by another git process (the chat, the engine or you) is tried once more after a second, and says why in words when it fails again; a folder inside a repository, with no repository of its own, no longer takes that repository's origin.
 - The sheet that chooses where to work shows a repository's destination line (`Change…`, the watch switch) when the pointer is over its row, reads the chip and the size aloud with the row, and shows a small spinner while your repositories load and while GitHub is checked for a pasted one.
+
+### Fixed
+
+- The "pin prompt to bottom" option of the terminal no longer stops the shell from reporting when a command ends.
 
 ## [0.23.0] - 2026-11-30
 

@@ -110,7 +110,7 @@ It has no watch box, and having no commits (`WorkspaceInfo.offersWorktree` needs
 
 ## A folder chosen for a session
 
-Every folder a session works in is a project, a repository or not, so there is no plain workspace and no Add as project button ([ADR 0062](../adr/projects/0062-every-folder-a-person-uses-is-a-project-and-a-repository-is-one-project.md)).
+Every folder a session works in is a project, a repository or not, so there is no plain workspace and no Add as project button ([ADR 0063](../adr/projects/0063-every-folder-a-person-uses-is-a-project-and-a-repository-is-one-project.md)).
 A folder chosen with Open a folder (or dropped, or typed) only fills the plan (`NewSessionModel.choose(folder:)`); the host registers it, with origin `added`, when the preparation succeeds, and writes nothing when it fails or is cancelled ([the chat host](../../src/chat/AGENTS.md)).
 A folder that is a clone of a repository that is a project already chooses that project instead and nothing is registered (`ProjectsModel.projectOfClone`; in Settings `add` answers the existing project the same way).
 A folder whose worktree directory is another project's is refused with the reason, in the draft (`workspaceProblem`, with nothing chosen) as in Settings.

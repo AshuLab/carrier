@@ -3,7 +3,7 @@ import Observation
 
 extension NewSessionModel {
     /// Chooses the workspace and asks the host what it is; the worktree choice starts over (a new folder has other branches and names).
-    /// Only the plan is filled: the folder becomes a project when the first message is prepared (ADR 0062). A folder that is a clone of a repository that is a project already
+    /// Only the plan is filled: the folder becomes a project when the first message is prepared (ADR 0063). A folder that is a clone of a repository that is a project already
     /// chooses that project instead, and one whose worktree folder is another project's is refused with the reason.
     public func choose(folder path: String) async {
         projects?.reload()

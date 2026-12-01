@@ -13,7 +13,7 @@ We will know it is fixed when a repository is one project on one clone, the shee
 
 ## Solution
 
-Carrier has one clone per repository, the project's own folder, and the chat and the engine both start from it, so that Carrier knows where every worktree is, shows what it takes and decides where a clone is made ([0061](../adr/projects/0061-the-engine-cuts-each-epics-worktree-from-the-projects-own-clone-and-the-projects-folder-is-at-the-top-of-the-carrier-folder.md), [0062](../adr/projects/0062-every-folder-a-person-uses-is-a-project-and-a-repository-is-one-project.md)).
+Carrier has one clone per repository, the project's own folder, and the chat and the engine both start from it, so that Carrier knows where every worktree is, shows what it takes and decides where a clone is made ([0062](../adr/projects/0062-the-engine-cuts-each-epics-worktree-from-the-projects-own-clone-and-the-projects-folder-is-at-the-top-of-the-carrier-folder.md), [0063](../adr/projects/0063-every-folder-a-person-uses-is-a-project-and-a-repository-is-one-project.md)).
 
 **Projects.**
 Every folder a person uses is a project, a repository or not, so there is no plain workspace and a session never works where the project's page cannot see it.
@@ -77,7 +77,7 @@ Nothing is migrated: the clones that exist, under `engine/repos` and `chat/proje
 
 ## Decisions
 
-The decisions are the ADRs [0061](../adr/projects/0061-the-engine-cuts-each-epics-worktree-from-the-projects-own-clone-and-the-projects-folder-is-at-the-top-of-the-carrier-folder.md) and [0062](../adr/projects/0062-every-folder-a-person-uses-is-a-project-and-a-repository-is-one-project.md), the glossary entries of Workspace, Project, Projects folder and Base folder, and what follows.
+The decisions are the ADRs [0062](../adr/projects/0062-the-engine-cuts-each-epics-worktree-from-the-projects-own-clone-and-the-projects-folder-is-at-the-top-of-the-carrier-folder.md) and [0063](../adr/projects/0063-every-folder-a-person-uses-is-a-project-and-a-repository-is-one-project.md), the glossary entries of Workspace, Project, Projects folder and Base folder, and what follows.
 
 An origin is matched by a pure function that takes two addresses and says whether they are one repository: host, owner and name compared without case, `.git` and a trailing slash dropped, `https` and `ssh` (`git@github.com:owner/name`) the same, any other host never equal to GitHub's; a value that is not an address matches nothing, and an empty one matches nothing.
 It exists in TypeScript for the host and in Swift for the sheet, as `checkProjectFolder` does, and both run against one table of cases.

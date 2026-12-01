@@ -110,7 +110,7 @@ export function repositoryKey(address: string): string | null {
   return `${found[1]}/${found[2]}`.toLowerCase();
 }
 
-/** Whether two addresses are one repository (ADR 0062). Shared table with the app's `sameRepository`: `macos/Tests/Fixtures/same-repository.json`. */
+/** Whether two addresses are one repository (ADR 0063). Shared table with the app's `sameRepository`: `macos/Tests/Fixtures/same-repository.json`. */
 export function sameRepository(a: string, b: string): boolean {
   const key = repositoryKey(a);
   return key !== null && key === repositoryKey(b);

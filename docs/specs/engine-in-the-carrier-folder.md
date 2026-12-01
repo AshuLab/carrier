@@ -2,7 +2,7 @@
 
 Status: implemented (v0.1.0)
 
-> Superseded in part by [one clone per project](one-clone-per-project.md) ([0061](../adr/projects/0061-the-engine-cuts-each-epics-worktree-from-the-projects-own-clone-and-the-projects-folder-is-at-the-top-of-the-carrier-folder.md)): the engine has no `repos/` and no clone of its own, it fetches in the project's folder and cuts each epic a worktree in `engine/worktrees/epic-<n>/<repo>/`.
+> Superseded in part by [one clone per project](one-clone-per-project.md) ([0062](../adr/projects/0062-the-engine-cuts-each-epics-worktree-from-the-projects-own-clone-and-the-projects-folder-is-at-the-top-of-the-carrier-folder.md)): the engine has no `repos/` and no clone of its own, it fetches in the project's folder and cuts each epic a worktree in `engine/worktrees/epic-<n>/<repo>/`.
 > What follows about its clones is history.
 
 ## Problem

@@ -58,7 +58,7 @@ export const realGit: Git = {
     ).catch((error: Error) => ({ ok: false, code: null, stderr: error.message })),
 };
 
-/** `inner` with one more try of a fetch or a worktree prune that fails because another git process (the engine, the person) holds a `.lock` of the same clone: after a short wait, and a result that is `locked` when it fails again (ADR 0061). Every other command passes through. */
+/** `inner` with one more try of a fetch or a worktree prune that fails because another git process (the engine, the person) holds a `.lock` of the same clone: after a short wait, and a result that is `locked` when it fails again (ADR 0062). Every other command passes through. */
 export function retryingOnLock(inner: Git, sleep: Sleep = realSleep): Git {
   return {
     sshHost: (host) => inner.sshHost(host),

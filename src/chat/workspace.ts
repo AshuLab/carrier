@@ -47,7 +47,7 @@ export async function resolveOrigin(git: Git, url: string): Promise<{ owner: str
 
 /**
  * The folder of the project whose `origin` is `repo` (`owner/name`), or undefined. Only `origin` is looked at: a project whose origin is a fork is another repository
- * than the upstream, whatever its other remotes are. A project whose folder git cannot read is skipped, and so is one that is not the top of its repository: git walks up from a subfolder to the origin of the repository around it, which is not that folder's own (ADR 0062).
+ * than the upstream, whatever its other remotes are. A project whose folder git cannot read is skipped, and so is one that is not the top of its repository: git walks up from a subfolder to the origin of the repository around it, which is not that folder's own (ADR 0063).
  */
 export async function projectOfRepository(git: Git, repo: string, projects: { path: string }[]): Promise<string | undefined> {
   for (const project of projects) {

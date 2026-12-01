@@ -1,6 +1,6 @@
 /**
  * The retry of a git command that fails because another git process holds a `.lock` file, for the two commands that two processes run on one clone:
- * a fetch and a worktree prune (the chat host and the engine both work on a project's folder, ADR 0061). One more try after a short wait, and a reason in words if it fails again.
+ * a fetch and a worktree prune (the chat host and the engine both work on a project's folder, ADR 0062). One more try after a short wait, and a reason in words if it fails again.
  */
 
 /** How long a fetch or a prune waits before its second try. */

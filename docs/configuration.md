@@ -78,11 +78,10 @@ What each part of `engine/` holds:
 
 | Folder | Holds |
 |--------|-------|
-| `state/` | `carrier.db` (SQLite, the authority, in WAL mode: `carrier.db-wal` and `carrier.db-shm` appear beside it while it is open and are part of it, so do not delete them or copy `carrier.db` alone while Carrier runs; `.backup` of `sqlite3` takes a consistent copy), `control.sock` (the control socket the CLI and the app use), `carrier.lock` (one engine per folder), the results of each execution (deleted with its logs), and `forge-cwd/<owner>/<name>` (the stub folder Forge runs in before a repo's first clone). |
+| `state/` | `carrier.db` (SQLite, the authority, in WAL mode: `carrier.db-wal` and `carrier.db-shm` appear beside it while it is open and are part of it, so do not delete them or copy `carrier.db` alone while Carrier runs; `.backup` of `sqlite3` takes a consistent copy), `control.sock` (the control socket the CLI and the app use), `carrier.lock` (one engine per folder), the results of each execution (deleted with its logs), and `forge-cwd/<owner>/<name>` (the stub folder Forge runs in for a repo that has no project folder yet). |
 | `logs/` | `orchestrator.log`, `executions/<id>/` (each agent run's full output), and `start.log` (what a detached Carrier prints; the macOS app's start writes `app-start.log`). |
-| `repos/` | Carrier's clones, `<owner>/<repo>`. |
 | `reviews/` | The reviewers' separate checkouts: `<repo>/<epic>/` for the mandatory reviewer, and `<repo>/<epic>--<slot>/` beside it for each other slot (an extra reviewer's key, such as `seguridad-api`, or `lead`). |
-| `worktrees/` | `<repo>/<feature>/`, Carrier's own place for an epic's worktree by default. Any other place works: Carrier finds an epic's worktree with `git worktree list`. |
+| `worktrees/` | `epic-<n>/<repo>/`, the worktree Carrier cuts for each epic from the project's folder ([ADR 0061](adr/projects/0061-the-engine-cuts-each-epics-worktree-from-the-projects-own-clone-and-the-projects-folder-is-at-the-top-of-the-carrier-folder.md)). The engine has no clone of its own: it fetches in the project's folder and never works in it. The lanes of a parallel batch go where the repo's `docs/agents/solve.md` says, and Carrier finds them with `git worktree list`. |
 
 When an epic is merged or cancelled the engine removes, always, the checkouts of its reviewers, the author's worktree and Solve's `<worktree>--lane-N` worktrees beside it, wherever they are, and the epic's local branches whose tip is already on the remote.
 An author or lane worktree with uncommitted files or commits on no branch is kept, and so is a branch that is not on the remote; the log says so.

@@ -6839,6 +6839,30 @@ public enum Copy {
         String(localized: "terminalNameField", bundle: bundle ?? carrierResources, locale: locale)
     }
 
+    public static func terminalDuplicate(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "terminalDuplicate", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func terminalDuplicatePane(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "terminalDuplicatePane", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func terminalRenamePane(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "terminalRenamePane", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func terminalPaneNameField(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "terminalPaneNameField", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func terminalShowTabs(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "terminalShowTabs", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func terminalHideTabs(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "terminalHideTabs", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
     public static func terminalPin(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "terminalPin", bundle: bundle ?? carrierResources, locale: locale)
     }

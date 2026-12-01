@@ -201,6 +201,21 @@ public struct TerminalTab: Identifiable, Equatable, Codable, Sendable {
         return activePane?.displayTitle(bundle: bundle, locale: locale) ?? Copy.terminalDefaultTitle(bundle: bundle, locale: locale)
     }
 
+    /// A copy for `owner` that shares no id with this tab: its own id and a new id for every pane, the same layout, folders, commands, environment and names.
+    /// The title a shell had set is not kept, since the new shell sets its own.
+    func duplicated(for owner: TerminalOwner) -> TerminalTab {
+        let ids = Dictionary(uniqueKeysWithValues: panes.keys.map { ($0, UUID()) })
+        let copies = panes.map { old, pane in
+            let id = ids[old] ?? UUID()
+            return (id, TerminalPane(
+                id: id, customTitle: pane.customTitle, workingDirectory: pane.workingDirectory, envVars: pane.envVars,
+                command: pane.command, waitAfterCommand: pane.waitAfterCommand))
+        }
+        return TerminalTab(
+            owner: owner, root: root.remapped(ids), panes: Dictionary(uniqueKeysWithValues: copies),
+            activePaneId: ids[activePaneId] ?? UUID(), customTitle: customTitle, zoomedPaneId: zoomedPaneId.flatMap { ids[$0] })
+    }
+
     mutating func normalize() {
         let validIds = Set(panes.keys)
         if let cleanRoot = root.normalized(validPaneIds: validIds) {

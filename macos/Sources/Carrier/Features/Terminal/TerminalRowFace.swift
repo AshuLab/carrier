@@ -209,6 +209,16 @@ struct TerminalRowFace: View {
         }
     }
 
+    /// What the chevron opens: the tabs of a terminal that has several, else its splits.
+    private var chevronName: String {
+        switch (summary.tabs.count > 1, expanded) {
+        case (true, true): Copy.terminalHideTabs()
+        case (true, false): Copy.terminalShowTabs()
+        case (false, true): Copy.terminalHidePanes()
+        case (false, false): Copy.terminalShowPanes()
+        }
+    }
+
     private var chevron: some View {
         Button(action: toggle) {
             Glyph(.chevronRight, size: 9).foregroundStyle(.secondary)
@@ -217,8 +227,8 @@ struct TerminalRowFace: View {
                 .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .help(expanded ? Copy.terminalHidePanes() : Copy.terminalShowPanes())
-        .accessibilityLabel(expanded ? Copy.terminalHidePanes() : Copy.terminalShowPanes())
+        .help(chevronName)
+        .accessibilityLabel(chevronName)
     }
 }
 
@@ -232,12 +242,18 @@ struct PinMark: View {
 /// The line a row says about what its terminal did, coloured by weight (Needs you orange, failed red, Done green, the rest quiet): the words and symbols carry
 /// the state, the colour only helps. The time in it moves on, so it is read again every 30 seconds while the window is seen.
 struct TerminalStatusText: View {
-    let summary: StandaloneTerminalSummary
-    let status: TerminalStatusModel
+    /// The status as of a time: a terminal's, or one of its splits'.
+    let line: (Date) -> TerminalStatus?
+
+    init(summary: StandaloneTerminalSummary, status: TerminalStatusModel) {
+        line = { status.status(of: summary, now: $0) }
+    }
+
+    init(line: @escaping (Date) -> TerminalStatus?) { self.line = line }
 
     var body: some View {
         TickingTimeline(every: 30) { context in
-            if let line = status.status(of: summary, now: context.date) {
+            if let line = line(context.date) {
                 Text(line.text)
                     .fontWeight(line.matters && line.kind != .failed ? .medium : .regular)
                     .foregroundStyle(line.kind.tint ?? .secondary)
@@ -280,56 +296,6 @@ struct TerminalGitLine: View {
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(state.label())
     }
-}
-
-/// One split of a terminal, under its row while the row is open: its process icon, its name and its folder.
-struct TerminalSplitFace: View {
-    let pane: TerminalPane
-    let size: TerminalListSize
-    @AppStorage(Preference.appearanceDensity) private var density
-
-    var body: some View {
-        HStack(spacing: size == .large ? Tokens.Space.s10 : Tokens.Space.s8) {
-            if size == .large {
-                ZStack {
-                    RoundedRectangle(cornerRadius: Tokens.Radius.small)
-                        .fill(Color.secondary.opacity(0.14))
-                        .frame(width: 24, height: 24)
-                    Glyph(pane.process.icon, size: 12).foregroundStyle(pane.process.tint)
-                }
-            } else {
-                Glyph(pane.process.icon, size: 13).foregroundStyle(pane.process.tint).frame(width: 18)
-            }
-            if size == .large {
-                VStack(alignment: .leading, spacing: Tokens.Space.s1) {
-                    name
-                    folder.foregroundStyle(.secondary)
-                }
-            } else {
-                name
-                folder.foregroundStyle(.tertiary)
-            }
-            Spacer(minLength: Tokens.Space.s4)
-        }
-        .padding(.horizontal, density.rowPadding)
-        .padding(.vertical, size == .large ? Tokens.Space.s4 : density.rowPadding / 2)
-        .help(Copy.terminalRowHelp(title: pane.displayTitle(), folder: pane.workingDirectory))
-        .accessibilityElement(children: .combine)
-        .accessibilityLabel(Copy.terminalRowLabel(title: pane.displayTitle(), subtitle: abbreviatedTerminalPath(pane.workingDirectory)))
-    }
-
-    private var name: some View {
-        Text(pane.displayTitle()).sidebarFont(.detail, weight: .medium).lineLimit(1).truncationMode(.tail).layoutPriority(1)
-    }
-
-    private var folder: some View {
-        Text(abbreviatedTerminalPath(pane.workingDirectory)).scaledFont(11).lineLimit(1).truncationMode(.middle)
-    }
-}
-
-extension TerminalSplitFace {
-    /// How far a split sits in from its terminal's row: the prototype's 18 (Large) and 14 (Small).
-    static func indent(_ size: TerminalListSize) -> CGFloat { size == .large ? Tokens.Space.s18 : Tokens.Space.s14 }
 }
 
 extension TerminalProcess {

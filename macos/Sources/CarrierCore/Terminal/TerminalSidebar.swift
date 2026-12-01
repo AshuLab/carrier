@@ -145,6 +145,15 @@ public struct TerminalSidebarLayout: Equatable, Codable, Sendable, VersionedStat
         }
     }
 
+    /// Lists `copy` as another terminal like `source`: right after it in its group, with its name, colour and icon and not its pin.
+    /// A terminal the layout keeps nothing about has nothing to copy.
+    public mutating func duplicate(_ source: UUID, as copy: UUID) {
+        guard let index = terminals.firstIndex(where: { $0.id == source }), terminals.contains(where: { $0.id == copy }) == false else { return }
+        let kept = terminals[index]
+        let entry = TerminalSidebarEntry(id: copy, groupId: kept.groupId, name: kept.name, pinned: false, color: kept.color, icon: kept.icon)
+        if entry.isEmpty == false { terminals.insert(entry, at: index + 1) }
+    }
+
     /// Puts a group before `other`, or last when `other` is nil; a group that does not exist changes nothing.
     public mutating func moveGroup(_ id: UUID, before other: UUID?) {
         guard let from = groups.firstIndex(where: { $0.id == id }), id != other else { return }

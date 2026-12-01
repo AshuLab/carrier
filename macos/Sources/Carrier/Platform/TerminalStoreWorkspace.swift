@@ -148,12 +148,21 @@ extension CarrierTerminalStore {
         }
     }
 
+    /// Opens another pane like `paneId` beside it in its tab, and focuses it.
+    @discardableResult
+    func duplicatePane(_ paneId: UUID) -> TerminalPane? {
+        guard let copy = registry.duplicatePane(paneId) else { return nil }
+        return persistMutation {
+            focus(paneId: copy.id)
+            return copy
+        }
+    }
+
     func selectPane(_ paneId: UUID) {
-        let alreadyActive = registry.workspaces
-            .lazy
-            .flatMap(\.tabs)
-            .first { $0.panes[paneId] != nil }?
-            .activePaneId == paneId
+        // the open one is its tab's active pane, in the tab that is its terminal's open one
+        let alreadyActive = registry.location(ofPaneId: paneId).map { location in
+            registry.activeTabId(for: location.owner) == location.tabId && registry.tab(id: location.tabId)?.activePaneId == paneId
+        } == true
         guard alreadyActive == false else { return }
         persistMutation(immediate: false) {
             registry.selectPane(id: paneId)

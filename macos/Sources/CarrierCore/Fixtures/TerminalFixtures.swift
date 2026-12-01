@@ -31,9 +31,10 @@ public func fixtureTerminals(
     if let uploaded { layout.setIcon(TerminalIconChoice(image: uploaded), ofGroup: carrier) }
     /// One terminal: its panes are (title, folder) pairs, the first being the terminal's own, and `name` is the person's rename of the terminal, if any.
     /// `running` is the program in the foreground of the first pane: its name, argv, minutes since it started and the ports it listens on.
+    /// `secondTab` is a second tab of one split, after the first tab's splits.
     /// `ended` is the last command of the first pane: its text, exit code and minutes ago; `isUnread` is whether it ended while nobody looked.
     @discardableResult
-    func terminal(_ name: String?, _ panes: [(title: String, folder: String)], group: UUID? = nil, icon: TerminalIconChoice? = nil, ended: (command: String, exit: Int, minutesAgo: Int)? = nil, isUnread: Bool = false, running: (program: String, arguments: [String], minutesAgo: Int, ports: [Int])? = nil) -> UUID {
+    func terminal(_ name: String?, _ panes: [(title: String, folder: String)], group: UUID? = nil, icon: TerminalIconChoice? = nil, ended: (command: String, exit: Int, minutesAgo: Int)? = nil, isUnread: Bool = false, running: (program: String, arguments: [String], minutesAgo: Int, ports: [Int])? = nil, secondTab: (title: String, folder: String)? = nil) -> UUID {
         let id = UUID()
         let owner = TerminalOwner.terminal(id)
         let first = panes[0]
@@ -54,6 +55,9 @@ public func fixtureTerminals(
         for pane in panes.dropFirst() {
             registry.splitPane(tab.activePaneId, edge: .trailing, spec: TerminalLaunchSpec(workingDirectory: folder(pane.folder), title: pane.title), activate: false)
         }
+        if let secondTab {
+            registry.openTab(owner: owner, spec: TerminalLaunchSpec(workingDirectory: folder(secondTab.folder), title: secondTab.title), activate: false)
+        }
         return id
     }
     terminal(nil, [("claude", "carrier"), ("zsh", "carrier")], group: carrier, running: ("claude", ["claude"], 41, []))
@@ -61,7 +65,8 @@ public func fixtureTerminals(
     // a pinned terminal inside a group: two rows, under Pinned and in its group
     let engineLogs = terminal("engine logs", [("tail -f engine.log", "carrier/engine")], group: carrier, ended: ("pnpm test", 0, 1), isUnread: true)
     layout.setPinned([engineLogs], true)
-    terminal("web", [("pnpm dev", "web"), ("tail -f web.log", "web/logs"), ("git status", "web")], group: servers, running: ("node", ["node", "dev"], 12, [3000, 3001]))
+    // two tabs, the first with three splits: the list shows a tab row for each and opens each on its own splits
+    terminal("web", [("pnpm dev", "web"), ("tail -f web.log", "web/logs"), ("git status", "web")], group: servers, running: ("node", ["node", "dev"], 12, [3000, 3001]), secondTab: ("pnpm test", "web"))
     terminal(nil, [("pnpm dev", "api")], group: servers, ended: ("pnpm dev", 1, 3))
     terminal(nil, [("zsh", "scratch")], group: scratch)
     terminal("ssh staging", [("ssh staging", "scratch")], group: servers, running: ("ssh", ["ssh", "-J", "jump.example.com", "deploy@staging.example.com"], 134, []))

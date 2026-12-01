@@ -24,8 +24,11 @@ struct TerminalRows: View {
     @State private var renaming: UUID?
     /// The terminal or group whose Change Icon… picker is open.
     @State private var picking: TerminalIconTarget?
-    /// The terminals opened on their splits.
+    /// The terminals opened on their tabs (or, with one tab, on their splits), and the tabs opened on their splits.
     @State private var expanded: Set<UUID> = []
+    @State private var expandedTabs: Set<UUID> = []
+    /// The tab or split whose name is open for typing.
+    @State private var renamingSub: UUID?
     /// Several terminals chosen with ⌘-click or Shift-click (empty while one is chosen); `anchor` is where a Shift-click extends from.
     @State private var picked: Set<UUID> = []
     @State private var anchor: UUID?
@@ -225,17 +228,76 @@ struct TerminalRows: View {
                 actions.perform($0, on: summary, among: ids)
             }
         }
-        if open {
-            ForEach(summary.panes) { pane in
-                TerminalSplitFace(pane: pane, size: size)
-                    .selectableSidebarRow(selected: chosen && pane.id == summary.activeTab.activePaneId) {
-                        store.selectPane(pane.id)
-                        selection = .terminal(id: summary.id)
+        if open { subRows(of: summary, chosen: chosen, actions) }
+    }
+
+    /// A terminal with one tab lists its splits under its row; with several, each tab is a row and opens on its own splits. The open tab and split are the selected row.
+    @ViewBuilder private func subRows(of summary: StandaloneTerminalSummary, chosen: Bool, _ actions: TerminalListActions) -> some View {
+        if summary.tabs.count > 1 {
+            ForEach(summary.tabs) { tab in
+                let tabOpen = expandedTabs.contains(tab.id)
+                TerminalTabFace(
+                    tab: tab, size: size, expanded: tabOpen,
+                    toggle: { if tabOpen { expandedTabs.remove(tab.id) } else { expandedTabs.insert(tab.id) } },
+                    editing: renamingSub == tab.id,
+                    rename: { store.renameTab(tab.id, customTitle: TerminalSidebarLayout.cleaned($0)) }, endRename: { renamingSub = nil },
+                    close: { closeTab(tab.id) }
+                )
+                .selectableSidebarRow(selected: chosen && tab.id == summary.activeTab.id && (tabOpen == false || tab.paneCount == 1)) {
+                    store.selectTab(tab.id, for: .terminal(summary.id))
+                    selection = .terminal(id: summary.id)
+                }
+                .simultaneousGesture(TapGesture(count: 2).onEnded { renamingSub = tab.id })
+                .onMiddleClick { closeTab(tab.id) }
+                .contextMenu {
+                    TerminalMenuContent(sections: terminalTabMenu()) { action in
+                        switch action {
+                        case .renameTerminal: renamingSub = tab.id
+                        case .close: closeTab(tab.id)
+                        default: break
+                        }
                     }
-                    .padding(.leading, TerminalSplitFace.indent(size))
+                }
+                .padding(.leading, TerminalSplitFace.indent(size))
+                if tabOpen && tab.paneCount > 1 {
+                    ForEach(tab.orderedPanes) { splitRow($0, of: summary, in: tab, chosen: chosen, depth: 2) }
+                }
             }
+        } else {
+            ForEach(summary.panes) { splitRow($0, of: summary, in: summary.activeTab, chosen: chosen, depth: 1) }
         }
     }
+
+    private func splitRow(_ pane: TerminalPane, of summary: StandaloneTerminalSummary, in tab: TerminalTab, chosen: Bool, depth: CGFloat) -> some View {
+        TerminalSplitFace(
+            pane: pane, size: size, status: { store.status.status(ofPane: pane.id, in: summary, now: $0) },
+            editing: renamingSub == pane.id,
+            rename: { store.renamePane(pane.id, customTitle: TerminalSidebarLayout.cleaned($0)) }, endRename: { renamingSub = nil },
+            close: { closePane(pane.id) }
+        )
+        .selectableSidebarRow(selected: chosen && tab.id == summary.activeTab.id && pane.id == tab.activePaneId) {
+            store.selectPane(pane.id)
+            selection = .terminal(id: summary.id)
+        }
+        .simultaneousGesture(TapGesture(count: 2).onEnded { renamingSub = pane.id })
+        .onMiddleClick { closePane(pane.id) }
+        .contextMenu {
+            TerminalMenuContent(sections: terminalPaneMenu()) { action in
+                switch action {
+                case .renameTerminal: renamingSub = pane.id
+                case .duplicate:
+                    if store.duplicatePane(pane.id) != nil { selection = .terminal(id: summary.id) }
+                case .close: closePane(pane.id)
+                default: break
+                }
+            }
+        }
+        .padding(.leading, TerminalSplitFace.indent(size) * depth)
+    }
+
+    // closing asks first when a program is running in what closes, like the tab strip and the pane header do
+    private func closeTab(_ id: UUID) { Task { _ = await store.closeTab(id: id) } }
+    private func closePane(_ id: UUID) { Task { _ = await store.closePane(id: id) } }
 
     /// A click chooses the terminal; with ⌘ it adds to or leaves the chosen ones, and with Shift it takes the rows between the last one chosen and this.
     private func click(_ id: UUID, order: [UUID]) {

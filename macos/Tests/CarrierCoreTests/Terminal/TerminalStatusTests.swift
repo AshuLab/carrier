@@ -137,14 +137,47 @@ struct TerminalStatusTests {
         #expect(model.lastCommands.keys.sorted { $0.uuidString < $1.uuidString } == [pane(0)] && model.isUnread(terminals[2].id) == false)
     }
 
+    @MainActor @Test func aSplitSaysItsOwnStatusAndTheUnreadMarkIsOnTheSplitThatEndedACommand() throws {
+        var registry = TerminalRegistry()
+        let id = UUID()
+        let tab = registry.openTab(owner: .terminal(id), spec: TerminalLaunchSpec(workingDirectory: "/tmp/a", title: "a"))
+        let split = registry.splitPane(tab.activePaneId, edge: .trailing, spec: TerminalLaunchSpec(workingDirectory: "/tmp/b"), activate: false)
+        let second = try #require(split).id
+        let summary = try #require(registry.standaloneTerminal(id: id))
+        let model = TerminalStatusModel()
+        let say = { (pane: UUID) in model.status(ofPane: pane, in: summary, now: now, time: en, bundle: english.bundle) }
+        #expect(say(tab.activePaneId) == nil && say(second) == nil)
+        // marked unread by hand with nothing ended: the active split says Done, the other nothing
+        model.markUnread(id)
+        #expect(say(tab.activePaneId)?.text == "Done" && say(second) == nil)
+        // a command ended in the second split: it carries the mark and the first split says nothing
+        model.commandFinished(pane: second, terminal: id, exitCode: 1, durationNanos: 1, command: "false", at: now)
+        #expect(say(second)?.text == "✗ exit 1 · now" && say(tab.activePaneId) == nil)
+        #expect(model.status(of: summary, now: now, time: en, bundle: english.bundle)?.kind == .failed)
+    }
+
     // MARK: the menu
+
+    @Test func aTabAndASplitHaveTheirOwnMenusAndOnlyATerminalOffersTheOthers() {
+        let tab = terminalTabMenu(bundle: english.bundle, locale: english.locale)
+        #expect(tab.map { $0.map(\.title) } == [["Rename Tab"], ["Close Tab"]])
+        #expect(tab.flatMap { $0 }.map(\.action) == [.renameTerminal, .close])
+        let pane = terminalPaneMenu(bundle: english.bundle, locale: english.locale)
+        #expect(pane.map { $0.map(\.title) } == [["Rename Pane", "Duplicate Pane"], ["Close Pane"]])
+        #expect(pane.flatMap { $0 }.map(\.action) == [.renameTerminal, .duplicate, .close])
+        #expect(pane[1][0].destructive)
+        // Duplicate is a terminal's too, and not of a selection of several
+        let layout = TerminalSidebarLayout()
+        #expect(terminalMenu(terminal: UUID(), layout: layout)[0].map(\.action) == [.open, .newTab, .duplicate])
+        #expect(terminalMenu(terminal: UUID(), layout: layout, selection: [UUID(), UUID()]).flatMap { $0 }.contains { $0.action == .duplicate } == false)
+    }
 
     @Test func markAsUnreadIsOfferedOnlyWhenAskedFor() {
         let layout = TerminalSidebarLayout()
         let without = terminalMenu(terminal: UUID(), layout: layout, bundle: english.bundle, locale: english.locale)
         #expect(without.flatMap { $0 }.contains { $0.action == .markUnread } == false)
         let with = terminalMenu(terminal: UUID(), layout: layout, marksUnread: true, bundle: english.bundle, locale: english.locale)
-        #expect(with.map { $0.map(\.title) } == [["Open", "New Tab"], ["Rename", "Pin"], ["Change Icon…", "Move to Group"], ["Mark as Unread"], ["Close"]])
+        #expect(with.map { $0.map(\.title) } == [["Open", "New Tab", "Duplicate"], ["Rename", "Pin"], ["Change Icon…", "Move to Group"], ["Mark as Unread"], ["Close"]])
     }
 
     // MARK: Spanish

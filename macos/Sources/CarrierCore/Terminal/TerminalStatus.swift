@@ -196,6 +196,16 @@ public final class TerminalStatusModel {
         terminalStatus(panes: facts(of: summary), unread: isUnread(summary.id), now: now, time: time, bundle: bundle)
     }
 
+    /// The status of one split of `summary`, for its own row. The terminal's unread mark is on the panes that ended a command, or on its active pane when none did.
+    public func status(
+        ofPane pane: UUID, in summary: StandaloneTerminalSummary, now: Date, time: TimeFormat = .stored(), bundle: Bundle? = nil
+    ) -> TerminalStatus? {
+        let last = lastCommands[pane]
+        let anyLast = summary.panes.contains { lastCommands[$0.id] != nil }
+        let unread = isUnread(summary.id) && (last != nil || (anyLast == false && pane == summary.activeTab.activePaneId))
+        return terminalPaneStatus(TerminalPaneFacts(last: last), unread: unread, now: now, time: time, bundle: bundle)
+    }
+
     /// How many of these terminals need the person, failed or ended unread.
     public func pills(of terminals: [StandaloneTerminalSummary], now: Date = Date()) -> TerminalPills {
         var pills = TerminalPills()

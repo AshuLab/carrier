@@ -1,4 +1,3 @@
-import AppKit
 import CoreGraphics
 import Foundation
 import ImageIO
@@ -42,11 +41,19 @@ public struct ProjectIconStore: Sendable, Equatable {
     public let pixelSize: Int
     /// nil takes any image ImageIO reads, as project icons do.
     public let upload: Upload?
+    /// What draws an SVG upload, which only the machine can; without it an SVG is unreadable.
+    public let svg: (any SVGRasteriser)?
 
-    public init(directory: URL, pixelSize: Int = maxPixelSize, upload: Upload? = nil) {
+    public init(directory: URL, pixelSize: Int = maxPixelSize, upload: Upload? = nil, svg: (any SVGRasteriser)? = nil) {
         self.directory = directory
         self.pixelSize = pixelSize
         self.upload = upload
+        self.svg = svg
+    }
+
+    /// The same folder, size and rule: what draws an SVG is not part of what a store is.
+    public static func == (lhs: ProjectIconStore, rhs: ProjectIconStore) -> Bool {
+        lhs.directory == rhs.directory && lhs.pixelSize == rhs.pixelSize && lhs.upload == rhs.upload
     }
 
     public init(folder: String) {
@@ -58,10 +65,10 @@ public struct ProjectIconStore: Sendable, Equatable {
     }
 
     /// The terminal list's icons: PNG, JPEG, SVG or WebP up to 1 MB, scaled to 64 px.
-    public static func terminalIcons(folder: String) -> ProjectIconStore {
+    public static func terminalIcons(folder: String, svg: (any SVGRasteriser)? = nil) -> ProjectIconStore {
         ProjectIconStore(
             directory: URL(fileURLWithPath: CarrierPlaces(folder: folder).terminalIcons, isDirectory: true), pixelSize: 64,
-            upload: Upload(maxBytes: 1_048_576, types: [.png, .jpeg, .svg, .webP]))
+            upload: Upload(maxBytes: 1_048_576, types: [.png, .jpeg, .svg, .webP]), svg: svg)
     }
 
     /// Whether `fileName` is a plain name in a folder: not empty, no separator, not `.` or `..`.
@@ -97,7 +104,7 @@ public struct ProjectIconStore: Sendable, Equatable {
         // one read, one byte past the limit, so a file that is too long is refused without being loaded and nothing is read from the path again
         let bytes = try Self.read(sourceURL, limit: upload.maxBytes)
         guard let type = Self.sniffedType(bytes), upload.types.contains(type) else { throw ProjectIconStoreError.unsupportedType }
-        let image = type == .svg ? try Self.rasterised(svg: bytes, pixelSize: pixelSize) : try Self.thumbnail(of: bytes, maxPixelSize: pixelSize)
+        let image = type == .svg ? try rasterised(svg: bytes) : try Self.thumbnail(of: bytes, maxPixelSize: pixelSize)
         return try writePNG(try Self.pngData(from: image, maxPixelSize: pixelSize), replacing: previous, fileManager: fileManager)
     }
 
@@ -163,13 +170,10 @@ public struct ProjectIconStore: Sendable, Equatable {
         return nil
     }
 
-    /// SVG does not decode through ImageIO, so AppKit draws it: scaled to fit `pixelSize`, an image with no size is unreadable.
-    private static func rasterised(svg bytes: Data, pixelSize: Int) throws -> CGImage {
-        guard let image = NSImage(data: bytes), image.size.width > 0, image.size.height > 0 else { throw ProjectIconStoreError.unreadableImage }
-        let scale = Double(pixelSize) / Double(max(image.size.width, image.size.height))
-        var rect = NSRect(x: 0, y: 0, width: max(1, (image.size.width * scale).rounded()), height: max(1, (image.size.height * scale).rounded()))
-        guard let drawn = image.cgImage(forProposedRect: &rect, context: nil, hints: nil) else { throw ProjectIconStoreError.unreadableImage }
-        return drawn
+    /// SVG does not decode through ImageIO, so the store's rasteriser draws it; with none, an SVG is unreadable.
+    private func rasterised(svg bytes: Data) throws -> CGImage {
+        guard let svg else { throw ProjectIconStoreError.unreadableImage }
+        return try svg.rasterise(svg: bytes, pixelSize: pixelSize)
     }
 
     /// Encodes `image` as PNG bytes with its longest side at most `maxPixelSize` pixels.

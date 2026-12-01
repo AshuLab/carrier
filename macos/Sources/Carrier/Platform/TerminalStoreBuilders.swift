@@ -144,6 +144,7 @@ extension CarrierTerminalStore {
 
     func tearDown(paneId: UUID) {
         status.forget(pane: paneId)
+        agents.sawClaude(pid: nil, pane: paneId)
         cancellables.removeValue(forKey: paneId)
         visibleMountsByPane.removeValue(forKey: paneId)
         if let state = viewStates.removeValue(forKey: paneId) {

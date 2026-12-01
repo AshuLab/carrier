@@ -109,7 +109,7 @@ struct TerminalTemplateTests {
         #expect(api.orderedPanes.map(\.customTitle) == [nil, "logs"])
         #expect(api.orderedPanes.map(\.waitAfterCommand) == [false, true])
         // a split is a split: the arrangement is the template's with the panes' new ids
-        #expect(api.root == saved.terminals[0].root.mappingLeaves { id in api.orderedPaneIds[saved.terminals[0].panes.map(\.id).firstIndex(of: id)!] })
+        #expect(api.root == saved.terminals[0].root.remapped(Dictionary(uniqueKeysWithValues: zip(saved.terminals[0].panes.map(\.id), api.orderedPaneIds))))
         // no id of the template or of the group it came from is reused
         let ids = Set(started.tabs.map(\.id)).union(started.tabs.flatMap(\.orderedPaneIds))
         #expect(ids.count == 5 && ids.isDisjoint(with: dev.registry.allPaneIds) && ids.isDisjoint(with: saved.terminals.flatMap { $0.panes.map(\.id) }))

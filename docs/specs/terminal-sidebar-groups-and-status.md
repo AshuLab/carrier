@@ -78,7 +78,7 @@ What lost, and why: a flat list with only a pinned star (it does not scale past 
 ## Scope
 
 1. The size of the list, Large or Small, is a preference on Settings › Terminal (default Large) that changes the sidebar and the Terminal home at once and is cleared by that page's Reset.
-2. A group can be created from `+`, from the menu of a terminal (New Group…) and from a drag to the empty space, named in place, folded and unfolded, and its fold state survives a relaunch.
+2. A group can be created from `+`, and from the menu of a terminal (New Group…), named in place, folded and unfolded, and its fold state survives a relaunch.
 3. A terminal moves into a group by dragging it onto the header or the group and by Move to Group in its menu, and out by dragging it to the empty space or Remove from Group; groups reorder by dragging; a selection of several terminals moves together.
 4. Ungroup removes a group and keeps its terminals; Close Group closes the group and its terminals after one confirmation that names how many, and that confirmation is not worded for sessions.
 5. A terminal, a tab, a split and a group are renamed in place by double-click, F2 or the menu; the name is trimmed, empty goes back to the default, and a very long name is capped.

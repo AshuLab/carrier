@@ -91,6 +91,10 @@ struct TerminalRows: View {
         .help(Copy.terminalSection())
         .onChange(of: open) { if open == false { query = nil } }
         .onChange(of: searchRequest) { if searchRequest?.section == .terminal { openSearch() } }
+        // F2 asks for a name to type: the section opens so the field is there, and an ask made while this list was not on screen is dropped
+        // instead of popping up when it comes back
+        .onChange(of: store.renamingTerminal) { if store.renamingTerminal != nil { open = true } }
+        .onAppear { store.renamingTerminal = nil }
     }
 
     /// The `+`: a new terminal, a new group (which opens with its name for typing), a group from a template, or a template deleted.
@@ -136,7 +140,7 @@ struct TerminalRows: View {
             let queried = (query ?? "").trimmingCharacters(in: .whitespacesAndNewlines).isEmpty == false
             let actions = TerminalListActions(
                 store: store, select: { selection = .terminal(id: $0) }, closeTerminal: closeTerminal, closeGroup: closeGroup,
-                rename: { renaming = $0 }, pickIcon: { picking = $0 }
+                rename: { renaming = $0 }, renameTerminal: { store.renamingTerminal = $0 }, pickIcon: { picking = $0 }
             )
             // the terminals that are shown, once each, which Shift-click and a drag of several walk
             let order = sections.shownTerminals(searching: queried)

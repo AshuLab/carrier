@@ -127,24 +127,13 @@ extension TerminalSidebarLayout {
                     workingDirectory: resolveWorkingDirectory(pane.workingDirectory, fallback: fallbackDirectory, directoryExists: directoryExists),
                     command: pane.command, waitAfterCommand: pane.command != nil)
             }
-            let root = source.root.mappingLeaves { fresh[$0] ?? $0 }
+            let root = source.root.remapped(fresh)
             guard let active = root.leafPaneIds.first else { continue }
             tabs.append(TerminalTab(owner: .terminal(terminal), root: root, panes: panes, activePaneId: active))
             move(terminal, toGroup: group)
             if let name = source.name { renameTerminal(terminal, to: name) }
         }
         return (group, tabs)
-    }
-}
-
-extension SplitNode {
-    /// The same arrangement with every leaf's pane id replaced.
-    func mappingLeaves(_ transform: (UUID) -> UUID) -> SplitNode {
-        switch self {
-        case .leaf(let id): .leaf(transform(id))
-        case .split(let axis, let ratio, let first, let second):
-            .split(axis: axis, ratio: ratio, first: first.mappingLeaves(transform), second: second.mappingLeaves(transform))
-        }
     }
 }
 

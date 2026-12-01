@@ -60,6 +60,8 @@ struct TerminalMenuContent: View {
     let closeGroup: (UUID) -> Void
     /// Opens a group's name for typing.
     let rename: (UUID) -> Void
+    /// Opens a terminal's name for typing, in the list that asked: the sidebar's and the Terminal home's are separate, so two fields never open for one rename.
+    let renameTerminal: (UUID) -> Void
     /// Opens the Change Icon… picker of a terminal or a group.
     let pickIcon: (TerminalIconTarget) -> Void
 
@@ -74,7 +76,7 @@ struct TerminalMenuContent: View {
         case .duplicate:
             if let copy = store.duplicateTerminal(summary.id) { select(copy) }
         case .close: closeTerminal(summary.id)
-        case .renameTerminal: store.renamingTerminal = summary.id
+        case .renameTerminal: renameTerminal(summary.id)
         case .pin: store.setPinned(chosen, true)
         case .unpin: store.setPinned(chosen, false)
         case .markUnread: store.status.markUnread(summary.id)

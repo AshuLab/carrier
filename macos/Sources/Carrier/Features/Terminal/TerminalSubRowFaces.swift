@@ -57,7 +57,7 @@ struct TerminalSplitFace: View {
         .terminalTooltip(title: pane.displayTitle(), enabled: tooltip != nil && editing == false && dragging == false) {
             tooltip?($0) ?? TerminalTooltipFacts(folder: pane.workingDirectory)
         }
-        .accessibilityElement(children: .combine)
+        .accessibilityElement(children: editing ? .contain : .combine)
         .accessibilityLabel(Copy.terminalRowLabel(title: pane.displayTitle(), subtitle: [abbreviatedTerminalPath(pane.workingDirectory), current?.spoken].compactMap { $0 }.joined(separator: " · ")))
         .accessibilityActions { if let close { Button(Copy.terminalClosePaneName(), action: close) } }
     }
@@ -143,9 +143,12 @@ struct TerminalTabFace: View {
         .padding(.vertical, size == .large ? Tokens.Space.s4 : density.rowPadding / 2)
         .onHover { hovered = $0 }
         .help(Copy.terminalTabHelpWithPanes(title: tab.title(), count: tab.paneCount, folder: tab.workingDirectory))
-        .accessibilityElement(children: .combine)
+        .accessibilityElement(children: editing ? .contain : .combine)
         .accessibilityLabel(Copy.terminalTabWithPanes(title: tab.title(), count: tab.paneCount))
-        .accessibilityActions { Button(Copy.terminalCloseTab(), action: close) }
+        .accessibilityActions {
+            if split { Button(expanded ? Copy.terminalHidePanes() : Copy.terminalShowPanes(), action: toggle) }
+            Button(Copy.terminalCloseTab(), action: close)
+        }
     }
 
     @ViewBuilder private var name: some View {

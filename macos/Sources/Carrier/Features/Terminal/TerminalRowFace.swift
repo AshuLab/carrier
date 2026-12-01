@@ -36,6 +36,7 @@ struct TerminalRowFace: View {
     /// The green lap of a command that just ended unseen, kept for as long as it takes.
     @State private var lap = false
     @Environment(\.rowState) private var rowState
+    @Environment(\.openURL) private var openURL
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @AppStorage(Preference.appearanceDensity) private var density
     private static let titleLine: CGFloat = 17, detailLine: CGFloat = 15
@@ -113,9 +114,16 @@ struct TerminalRowFace: View {
         .terminalTooltip(title: summary.title(), enabled: editing == false && dragging == false) {
             TerminalTooltipFacts(summary: summary, git: git, status: status, process: process, now: $0)
         }
-        .accessibilityElement(children: .combine)
+        // while the name is typed the field is its own element; the chevron and the port pill are controls of their own, so VoiceOver gets them as actions
+        .accessibilityElement(children: editing ? .contain : .combine)
         .accessibilityLabel(Copy.terminalRowLabel(title: summary.title(), subtitle: [summary.subtitle(), current?.spoken, host.map { Copy.terminalRemoteShell(host: $0) }, gitState?.label()].compactMap { $0 }.joined(separator: " · ")))
         .accessibilityAction(named: Copy.terminalClose(), close)
+        .accessibilityActions {
+            if split { Button(chevronName, action: toggle) }
+            if let port = ports.first {
+                Button(Copy.terminalPortOpen(port: String(port))) { if let url = URL(string: "http://localhost:\(port)") { openURL(url) } }
+            }
+        }
     }
 
     /// The terminal's name with the pin mark after it, or the field it is typed in.

@@ -246,7 +246,7 @@ public final class TerminalStatusModel {
         let last = lastCommands[pane]
         let anyLast = summary.panes.contains { lastCommands[$0.id] != nil }
         let unread = isUnread(summary.id) && (last != nil || (anyLast == false && pane == summary.activeTab.activePaneId))
-        return terminalPaneStatus(TerminalPaneFacts(need: need(of: pane), last: last), unread: unread, now: now, time: time, bundle: bundle)
+        return terminalPaneStatus(TerminalPaneFacts(need: need(of: pane), runningSince: runningSince[pane], last: last), unread: unread, now: now, time: time, bundle: bundle)
     }
 
     /// How many of these terminals need the person, failed or ended unread.

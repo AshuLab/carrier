@@ -39,7 +39,8 @@ struct TerminalGroupHeader: View {
         .contextMenu {
             TerminalMenuContent(sections: terminalGroupMenu(group: group, count: count), perform: perform)
         }
-        .accessibilityElement(children: .combine)
+        // while the name is typed the field is its own element
+        .accessibilityElement(children: editing ? .contain : .combine)
         .accessibilityLabel(([Copy.terminalGroupLabel(name: group.name, count: count)] + pills.spoken()).joined(separator: ", "))
         .accessibilityAction(named: Copy.terminalGroupRename(), beginRename)
     }

@@ -153,6 +153,19 @@ struct TerminalStatusTests {
         #expect(model.attention.isEmpty && model.claudeWaits.isEmpty)
     }
 
+    @MainActor @Test func aSplitThatRunsAProcessSaysRunning() throws {
+        var registry = TerminalRegistry()
+        let id = UUID()
+        let tab = registry.openTab(owner: .terminal(id), spec: TerminalLaunchSpec(workingDirectory: "/tmp/a", title: "a"))
+        let split = registry.splitPane(tab.activePaneId, edge: .trailing, spec: TerminalLaunchSpec(workingDirectory: "/tmp/b"), activate: false)
+        let second = try #require(split).id
+        let summary = try #require(registry.standaloneTerminal(id: id))
+        let model = TerminalStatusModel()
+        model.setRunning(since: now.addingTimeInterval(-600), pane: second)
+        #expect(model.status(ofPane: second, in: summary, now: now, time: en, bundle: english.bundle)?.text == "Running · 10m")
+        #expect(model.status(ofPane: tab.activePaneId, in: summary, now: now, time: en, bundle: english.bundle) == nil)
+    }
+
     // MARK: the model the rows read
 
     @MainActor @Test func theModelMarksTheTerminalsNobodyIsLookingAtAndCountsTheirPills() {

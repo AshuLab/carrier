@@ -14,15 +14,23 @@ struct TerminalsHomeView: View {
     @State private var query: String?
     /// The group whose name is open for typing.
     @State private var renaming: UUID?
+    /// The terminal whose name is open for typing here. It is this view's own: the sidebar beside it has its own, so two fields never open for one rename.
+    @State private var renamingTerminal: UUID?
     /// The terminal or group whose Change Icon… picker is open.
     @State private var picking: TerminalIconTarget?
     @FocusState private var searching: Bool
     @FocusState private var listFocused: Bool
-    /// The row the keyboard is on: a pinned terminal has two, so it is the row and not the terminal.
-    @State private var highlighted: TerminalRowID?
+    /// The row the keyboard is on: a pinned terminal has two, so it is the row and not the terminal, and a split opened under a row is one of its own.
+    @State private var highlighted: HomeRowID?
     /// The terminals opened on their splits.
     @State private var expanded: Set<UUID> = []
     @AppStorage(Preference.terminalListSize) private var size
+
+    /// A row the keyboard can be on: a terminal's, or one of the splits opened under it (named by the row it is under, since a pinned terminal shows twice).
+    private enum HomeRowID: Hashable {
+        case terminal(TerminalRowID)
+        case split(under: TerminalRowID, pane: UUID)
+    }
 
     private var terminals: [StandaloneTerminalSummary] { store.standaloneTerminals() }
 
@@ -51,9 +59,11 @@ struct TerminalsHomeView: View {
             .inPageScroll()
         } else {
             // the keyboard walks the rows that are shown, so a folded group is skipped
-            let ids = sections.filter { $0.group?.collapsed != true || queried }.flatMap(\.rows).map(\.id)
+            let ids: [HomeRowID] = sections.filter { $0.group?.collapsed != true || queried }.flatMap(\.rows).flatMap { row in
+                [HomeRowID.terminal(row.id)] + (expanded.contains(row.summary.id) ? row.summary.panes.map { .split(under: row.id, pane: $0.id) } : [])
+            }
             let actions = TerminalListActions(
-                store: store, select: select, closeTerminal: closeTerminal, closeGroup: closeGroup, rename: { renaming = $0 },
+                store: store, select: select, closeTerminal: closeTerminal, closeGroup: closeGroup, rename: { renaming = $0 }, renameTerminal: { renamingTerminal = $0 },
                 pickIcon: { picking = $0 }
             )
             ScrollViewReader { proxy in
@@ -89,14 +99,19 @@ struct TerminalsHomeView: View {
                 .onAppear { listFocused = true }
                 .onKeyPress(.return) {
                     guard let highlighted, ids.contains(highlighted) else { return .ignored }
-                    select(highlighted.terminal)
+                    switch highlighted {
+                    case .terminal(let row): select(row.terminal)
+                    case .split(let row, let pane):
+                        store.selectPane(pane)
+                        select(row.terminal)
+                    }
                     return .handled
                 }
                 .onKeyPress(keys: [.delete]) { press in
                     guard press.modifiers.contains(.command),
-                          let highlighted, ids.contains(highlighted)
+                          case .terminal(let row)? = highlighted, ids.contains(.terminal(row))
                     else { return .ignored }
-                    closeTerminal(highlighted.terminal)
+                    closeTerminal(row.terminal)
                     return .handled
                 }
             }
@@ -117,33 +132,39 @@ struct TerminalsHomeView: View {
             toggle: { if open { expanded.remove(summary.id) } else { expanded.insert(summary.id) } },
             pinned: store.sidebar.isPinned(summary.id),
             // a pinned terminal is typed in its row under Pinned, so its other row never shows a second field
-            editing: store.renamingTerminal == summary.id && (row.id.place == .pinned) == store.sidebar.isPinned(summary.id),
+            editing: renamingTerminal == summary.id && (row.id.place == .pinned) == store.sidebar.isPinned(summary.id),
             rename: { store.renameTerminal(summary.id, to: $0) },
-            endRename: { store.renamingTerminal = nil },
-            highlighted: highlighted == row.id && listFocused,
+            endRename: { renamingTerminal = nil },
+            highlighted: highlighted == .terminal(row.id) && listFocused,
             open: { select(summary.id) },
             menu: terminalMenu(terminal: summary.id, layout: store.sidebar, marksUnread: store.status.canMarkUnread(summary.id)),
             perform: { actions.perform($0, on: summary) },
             close: { closeTerminal(summary.id) }
         )
-        .id(row.id)
+        .id(HomeRowID.terminal(row.id))
         .terminalIconPopover(.terminal(summary.id), picking: $picking, store: store)
         if open {
             ForEach(summary.panes) { pane in
-                TerminalSplitFace(
-                    pane: pane, size: size,
-                    tooltip: { TerminalTooltipFacts(pane: pane, in: summary, git: store.git, status: store.status, process: store.process, now: $0) })
-                    .padding(.leading, TerminalSplitFace.indent(size))
-                    .contentShape(Rectangle())
-                    .onTapGesture {
-                        store.selectPane(pane.id)
-                        select(summary.id)
-                    }
+                let id = HomeRowID.split(under: row.id, pane: pane.id)
+                let active = highlighted == id && listFocused
+                Button {
+                    store.selectPane(pane.id)
+                    select(summary.id)
+                } label: {
+                    TerminalSplitFace(
+                        pane: pane, size: size,
+                        tooltip: { TerminalTooltipFacts(pane: pane, in: summary, git: store.git, status: store.status, process: store.process, now: $0) })
+                        .padding(.leading, TerminalSplitFace.indent(size))
+                        .background(RoundedRectangle(cornerRadius: Tokens.Radius.card).fill(active ? Color.primary.opacity(0.07) : .clear))
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .id(id)
             }
         }
     }
 
-    private func move(_ step: Int, in ids: [TerminalRowID], _ proxy: ScrollViewProxy) -> KeyPress.Result {
+    private func move(_ step: Int, in ids: [HomeRowID], _ proxy: ScrollViewProxy) -> KeyPress.Result {
         guard ids.isEmpty == false else { return .ignored }
         let current = highlighted.flatMap(ids.firstIndex(of:))
         let next = current.map { min(max($0 + step, 0), ids.count - 1) } ?? (step > 0 ? 0 : ids.count - 1)

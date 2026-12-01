@@ -8,9 +8,21 @@ import UniformTypeIdentifiers
 
 // What the terminal list's icon store keeps (ADR 0061): PNG, JPEG, SVG or WebP by their bytes, up to 1 MB, scaled to 64 px, under a random name.
 
+/// Draws any SVG as a 400 x 200 green image, the size of `svg` below: what `Carrier/Platform` does with AppKit, which `CarrierCore` cannot import.
+private struct FakeSVGRasteriser: SVGRasteriser {
+    func rasterise(svg: Data, pixelSize: Int) throws -> CGImage {
+        let space = CGColorSpace(name: CGColorSpace.sRGB) ?? CGColorSpaceCreateDeviceRGB()
+        let context = try #require(CGContext(data: nil, width: 400, height: 200, bitsPerComponent: 8, bytesPerRow: 0, space: space,
+                                             bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue))
+        context.setFillColor(red: 0, green: 0.5, blue: 0, alpha: 1)
+        context.fill(CGRect(x: 0, y: 0, width: 400, height: 200))
+        return try #require(context.makeImage())
+    }
+}
+
 private struct Scratch {
     let root = URL(fileURLWithPath: NSTemporaryDirectory() + "carrier-terminal-icon-store-\(UUID().uuidString)", isDirectory: true)
-    var store: ProjectIconStore { .terminalIcons(folder: root.path) }
+    var store: ProjectIconStore { .terminalIcons(folder: root.path, svg: FakeSVGRasteriser()) }
     var stored: [String] { (try? FileManager.default.contentsOfDirectory(atPath: store.directory.path)) ?? [] }
 
     init() throws { try FileManager.default.createDirectory(at: root.appendingPathComponent("in"), withIntermediateDirectories: true) }
@@ -65,6 +77,14 @@ struct TerminalIconStoreTests {
         let stored = try size(of: #require(scratch.store.existingURL(for: name)))
         #expect(stored.width == 64 && stored.height == 32 && stored.type == UTType.png.identifier)
         #expect(scratch.stored == [name])
+    }
+
+    @Test func anSvgWithNothingToDrawItIsUnreadableAndStoresNothing() throws {
+        let scratch = try Scratch()
+        defer { scratch.end() }
+        let bare = ProjectIconStore.terminalIcons(folder: scratch.root.path)
+        #expect(throws: ProjectIconStoreError.unreadableImage) { try bare.save(from: scratch.file("a.svg", svg)) }
+        #expect(scratch.stored.isEmpty)
     }
 
     @Test func theTypeIsReadFromTheBytesAndNotFromTheName() throws {

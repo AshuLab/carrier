@@ -80,7 +80,7 @@ extension CarrierTerminalStore {
     // MARK: icons and colours
 
     /// The uploaded icons, in the Carrier folder the app runs on (the fixture's own under `--fixture`).
-    var iconStore: ProjectIconStore { .terminalIcons(folder: currentCarrierFolder()) }
+    var iconStore: ProjectIconStore { .terminalIcons(folder: currentCarrierFolder(), svg: AppKitSVGRasteriser()) }
 
     func look(of terminal: UUID) -> TerminalLook { sidebar.look(of: terminal) }
 

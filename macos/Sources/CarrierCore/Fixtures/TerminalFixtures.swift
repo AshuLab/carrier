@@ -22,9 +22,13 @@ public func fixtureTerminals(
         try? FileManager.default.createDirectory(atPath: full, withIntermediateDirectories: true)
         return full
     }
+    // icons: a built-in mark on a group and a terminal, an uploaded image on a group and a terminal (stored in the fixture's own icons folder)
+    let uploaded = FixtureServer.fixtureProjectIconImage().flatMap { try? ProjectIconStore.terminalIcons(folder: home).save(cgImage: $0) }
+    layout.setIcon(TerminalIconChoice(mark: .bolt), ofGroup: servers)
+    if let uploaded { layout.setIcon(TerminalIconChoice(image: uploaded), ofGroup: carrier) }
     /// One terminal: its panes are (title, folder) pairs, the first being the terminal's own, and `name` is the person's rename of the terminal, if any.
     /// `ended` is the last command of the first pane: its text, exit code and minutes ago; `isUnread` is whether it ended while nobody looked.
-    func terminal(_ name: String?, _ panes: [(title: String, folder: String)], group: UUID? = nil, ended: (command: String, exit: Int, minutesAgo: Int)? = nil, isUnread: Bool = false) {
+    func terminal(_ name: String?, _ panes: [(title: String, folder: String)], group: UUID? = nil, icon: TerminalIconChoice? = nil, ended: (command: String, exit: Int, minutesAgo: Int)? = nil, isUnread: Bool = false) {
         let id = UUID()
         let owner = TerminalOwner.terminal(id)
         let first = panes[0]
@@ -36,6 +40,7 @@ public func fixtureTerminals(
         }
         if isUnread { unread.insert(id) }
         if let group { layout.move(id, toGroup: group) }
+        if let icon { layout.setIcon(icon, ofTerminal: id) }
         for pane in panes.dropFirst() {
             registry.splitPane(tab.activePaneId, edge: .trailing, spec: TerminalLaunchSpec(workingDirectory: folder(pane.folder), title: pane.title), activate: false)
         }
@@ -49,9 +54,9 @@ public func fixtureTerminals(
     terminal("ssh staging", [("ssh staging", "scratch")], group: servers)
     terminal("A very long terminal name that no sidebar is wide enough to show whole", [("zsh", "scratch")], group: scratch)
     terminal(nil, [("zsh", "clients/acme-corporation/projects/payments-platform/services/ledger-reconciliation/packages/core/src/main/kotlin")], group: scratch)
-    terminal("release notes", [("git log --oneline", "carrier")])
-    terminal("docs preview", [("pnpm dev", "docs"), ("zsh", "docs")])
-    terminal(nil, [("zsh", "downloads")])
+    terminal("release notes", [("git log --oneline", "carrier")], icon: TerminalIconChoice(mark: .star))
+    terminal("docs preview", [("pnpm dev", "docs"), ("zsh", "docs")], icon: TerminalIconChoice(mark: .brain))
+    terminal(nil, [("zsh", "downloads")], icon: uploaded.map { TerminalIconChoice(image: $0) })
     return (registry, layout, lastCommands, unread)
 }
 

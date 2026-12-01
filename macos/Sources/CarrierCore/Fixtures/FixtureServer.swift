@@ -294,7 +294,7 @@ public final class FixtureServer {
         try file.write(to: URL(fileURLWithPath: CarrierPlaces(folder: home).projects))
     }
 
-    private static func fixtureProjectIconImage() -> CGImage? {
+    static func fixtureProjectIconImage() -> CGImage? {
         let size = 128
         let space = CGColorSpace(name: CGColorSpace.sRGB) ?? CGColorSpaceCreateDeviceRGB()
         guard let context = CGContext(

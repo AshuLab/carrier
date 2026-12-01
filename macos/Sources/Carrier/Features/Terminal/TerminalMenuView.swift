@@ -44,6 +44,8 @@ struct TerminalMenuContent: View {
     let closeGroup: (UUID) -> Void
     /// Opens a group's name for typing.
     let rename: (UUID) -> Void
+    /// Opens the Change Icon… picker of a terminal or a group.
+    let pickIcon: (TerminalIconTarget) -> Void
 
     func perform(_ action: TerminalMenuAction, on summary: StandaloneTerminalSummary) {
         switch action {
@@ -56,6 +58,7 @@ struct TerminalMenuContent: View {
         case .moveToGroup(let groupId): store.move(terminal: summary.id, toGroup: groupId)
         case .moveToNewGroup: rename(store.createGroup(containing: summary.id))
         case .removeFromGroup: store.move(terminal: summary.id, toGroup: nil)
+        case .changeIcon: pickIcon(.terminal(summary.id))
         case .renameGroup, .toggleFold, .ungroup, .closeGroup: break
         }
     }
@@ -66,6 +69,7 @@ struct TerminalMenuContent: View {
         case .toggleFold: store.setGroupCollapsed(group.id, group.collapsed == false)
         case .ungroup: store.removeGroup(group.id)
         case .closeGroup: closeGroup(group.id)
+        case .changeIcon: pickIcon(.group(group.id))
         case .open, .newTab, .close, .markUnread, .moveToGroup, .moveToNewGroup, .removeFromGroup: break
         }
     }

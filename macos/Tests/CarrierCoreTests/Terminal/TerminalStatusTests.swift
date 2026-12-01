@@ -144,7 +144,7 @@ struct TerminalStatusTests {
         let without = terminalMenu(terminal: UUID(), layout: layout, bundle: english.bundle, locale: english.locale)
         #expect(without.flatMap { $0 }.contains { $0.action == .markUnread } == false)
         let with = terminalMenu(terminal: UUID(), layout: layout, marksUnread: true, bundle: english.bundle, locale: english.locale)
-        #expect(with.map { $0.map(\.title) } == [["Open", "New Tab"], ["Move to Group"], ["Mark as Unread"], ["Close"]])
+        #expect(with.map { $0.map(\.title) } == [["Open", "New Tab"], ["Change Icon…", "Move to Group"], ["Mark as Unread"], ["Close"]])
     }
 
     // MARK: Spanish

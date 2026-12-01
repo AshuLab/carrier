@@ -32,9 +32,61 @@ extension CarrierTerminalStore {
     /// Removes the group and keeps its terminals.
     func removeGroup(_ id: UUID) { change { $0.removeGroup(id) } }
 
+    // MARK: icons and colours
+
+    /// The uploaded icons, in the Carrier folder the app runs on (the fixture's own under `--fixture`).
+    var iconStore: ProjectIconStore { .terminalIcons(folder: currentCarrierFolder()) }
+
+    func look(of terminal: UUID) -> TerminalLook { sidebar.look(of: terminal) }
+
+    func icon(of target: TerminalIconTarget) -> TerminalIconChoice? {
+        switch target {
+        case .terminal(let id): sidebar.terminals.first { $0.id == id }?.icon
+        case .group(let id): sidebar.groups.first { $0.id == id }?.icon
+        }
+    }
+
+    /// The colour the picker shows chosen: a group's, or a loose terminal's own, which a terminal in a group has none of.
+    func color(of target: TerminalIconTarget) -> ProjectColor? {
+        switch target {
+        case .terminal(let id): sidebar.terminals.first { $0.id == id }?.color.flatMap(ProjectColor.init(rawValue:))
+        case .group(let id): sidebar.groups.first { $0.id == id }?.projectColor
+        }
+    }
+
+    func setIcon(_ icon: TerminalIconChoice?, of target: TerminalIconTarget) {
+        switch target {
+        case .terminal(let id): change { $0.setIcon(icon, ofTerminal: id) }
+        case .group(let id): change { $0.setIcon(icon, ofGroup: id) }
+        }
+    }
+
+    /// A group always has a colour, so `nil` leaves it as it is.
+    func setColor(_ color: ProjectColor?, of target: TerminalIconTarget) {
+        switch target {
+        case .terminal(let id): change { $0.setColor(color, ofTerminal: id) }
+        case .group(let id): if let color { change { $0.setColor(color, ofGroup: id) } }
+        }
+    }
+
+    /// Stores the image at `url` as the icon of `target`, or throws why it was refused, with nothing stored and nothing changed.
+    func uploadIcon(from url: URL, to target: TerminalIconTarget) throws {
+        let name = try iconStore.save(from: url)
+        setIcon(TerminalIconChoice(image: name), of: target)
+        if icon(of: target)?.image != name { iconStore.delete(name) }
+    }
+
     private func change(_ edit: (inout TerminalSidebarLayout) -> Void) {
+        let images = sidebar.imageNames
         edit(&sidebar)
         saveSidebarNow()
+        deleteImages(images.subtracting(sidebar.imageNames))
+    }
+
+    /// An image nothing names any more goes, unless the file that names it was not written (then the file on disk still does).
+    private func deleteImages(_ names: Set<String>) {
+        guard persistenceWriteBlocked == false, sidebarWriteBlocked == false else { return }
+        for name in names { iconStore.delete(name) }
     }
 
     /// Writes the layout, cleared of terminals and groups that are gone. Nothing is written while `terminals.json` is blocked from writing, because the
@@ -43,7 +95,11 @@ extension CarrierTerminalStore {
         status.keep(terminals: Set(registry.terminalOrder), panes: Set(registry.allPaneIds))
         guard persistenceWriteBlocked == false, sidebarWriteBlocked == false else { return }
         let pruned = sidebar.reconciled(known: Set(registry.terminalOrder))
-        if pruned != sidebar { sidebar = pruned }
+        if pruned != sidebar {
+            let gone = sidebar.imageNames.subtracting(pruned.imageNames)
+            sidebar = pruned
+            deleteImages(gone)
+        }
         guard pruned != lastSavedSidebar else { return }
         if sidebarFileStore.save(pruned) { lastSavedSidebar = pruned }
     }

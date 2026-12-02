@@ -17,8 +17,9 @@ import Testing
         (TerminalColorsSettings.rows[3], "appearance.theme.cursorText", { $0.cursorText }),
         (TerminalColorsSettings.rows[4], "appearance.theme.bold", { $0.bold }),
         (TerminalColorsSettings.rows[5], "appearance.theme.selection", { $0.selection }),
-        (TerminalColorsSettings.rows[6], "appearance.theme.searchMatch", { $0.searchMatch }),
-        (TerminalColorsSettings.rows[7], "appearance.theme.searchCurrent", { $0.searchCurrent }),
+        (TerminalColorsSettings.rows[6], "appearance.theme.selectionText", { $0.selectionText }),
+        (TerminalColorsSettings.rows[7], "appearance.theme.searchMatch", { $0.searchMatch }),
+        (TerminalColorsSettings.rows[8], "appearance.theme.searchCurrent", { $0.searchCurrent }),
     ] + TerminalColorsSettings.paletteRows.enumerated().map { index, row in
         (row, "appearance.theme.palette.\(index)", { $0.palette[index] } as (TerminalTheme) -> RGB?)
     }
@@ -42,6 +43,7 @@ import Testing
         #expect(applied.bold == RGB(profile.boldColor) && applied.selection == RGB(profile.selectionBackground))
         #expect(applied.palette == profile.palette.map(RGB.init), "the sixteen are the theme's palette")
         #expect(applied.searchMatch == nil && applied.searchCurrent == nil, "the terminal's own search colours: it derives them from the theme")
+        #expect(applied.selectionText == nil, "selected text keeps each character's own colour")
     }
 
     @Test func oneOfTheEightPickedReplacesThatColourAndNoOther() {
@@ -63,7 +65,7 @@ import Testing
 
     /// The same for every colour the package's theme holds: a row is not a decoration, it reaches its own setting.
     @Test func everyColourOfTheThemeIsReachedByItsPreferenceAndOnlyByIt() throws {
-        #expect(Self.colours.count == 24 && Set(Self.colours.map(\.path)).count == 24)
+        #expect(Self.colours.count == 25 && Set(Self.colours.map(\.path)).count == 25)
         let own = theme(app: .carrier)
         for colour in Self.colours {
             let suite = "carrier.terminal.colors.\(UUID().uuidString)"

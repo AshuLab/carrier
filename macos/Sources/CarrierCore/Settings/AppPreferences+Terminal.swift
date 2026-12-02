@@ -10,6 +10,7 @@ extension AppPreferences {
                 fontSizeOverride: value(Preference.terminalFontSize),
                 fontLigaturesOverride: value(Preference.terminalFontLigatures),
                 fontThicken: value(Preference.terminalFontThicken),
+                boldAsBright: value(Preference.terminalColorsBoldAsBright),
                 style: value(Preference.terminalStyle),
                 shellPath: value(Preference.terminalShellPath),
                 shell: shell,
@@ -40,6 +41,7 @@ extension AppPreferences {
             store(newValue.fontSizeOverride.map(TerminalSettings.clampFontSize), for: Preference.terminalFontSize)
             store(newValue.fontLigaturesOverride, for: Preference.terminalFontLigatures)
             store(newValue.fontThicken, for: Preference.terminalFontThicken)
+            store(newValue.boldAsBright, for: Preference.terminalColorsBoldAsBright)
             store(newValue.style, for: Preference.terminalStyle)
             store(newValue.shellPath, for: Preference.terminalShellPath)
             storeShell(newValue.shell)
@@ -72,7 +74,7 @@ extension AppPreferences {
         TerminalColorsSettings(
             foreground: color(Preference.terminalColorsForeground), background: color(Preference.terminalColorsBackground),
             cursor: color(Preference.terminalColorsCursor), cursorText: color(Preference.terminalColorsCursorText), bold: color(Preference.terminalColorsBold),
-            selection: color(Preference.terminalColorsSelection), searchMatch: color(Preference.terminalColorsSearchMatch),
+            selection: color(Preference.terminalColorsSelection), selectionText: color(Preference.terminalColorsSelectionText), searchMatch: color(Preference.terminalColorsSearchMatch),
             searchCurrent: color(Preference.terminalColorsSearchCurrent), palette: TerminalColorsSettings.paletteRows.map { color($0.key) }
         )
     }
@@ -84,6 +86,7 @@ extension AppPreferences {
         store(colors.cursorText?.hexString, for: Preference.terminalColorsCursorText)
         store(colors.bold?.hexString, for: Preference.terminalColorsBold)
         store(colors.selection?.hexString, for: Preference.terminalColorsSelection)
+        store(colors.selectionText?.hexString, for: Preference.terminalColorsSelectionText)
         store(colors.searchMatch?.hexString, for: Preference.terminalColorsSearchMatch)
         store(colors.searchCurrent?.hexString, for: Preference.terminalColorsSearchCurrent)
         for (row, picked) in zip(TerminalColorsSettings.paletteRows, colors.palette) { store(picked?.hexString, for: row.key) }
@@ -140,7 +143,9 @@ extension AppPreferences {
             bell: value(Preference.terminalBehaviorBell),
             confirmUnsafePaste: value(Preference.terminalBehaviorConfirmUnsafePaste),
             clipboardWrite: value(Preference.terminalBehaviorClipboardWrite),
-            secureKeyboardEntry: value(Preference.terminalBehaviorSecureKeyboardEntry)
+            secureKeyboardEntry: value(Preference.terminalBehaviorSecureKeyboardEntry),
+            programsUseMouse: value(Preference.terminalInputProgramsUseMouse),
+            wordSeparators: value(Preference.terminalInputWordSeparators)
         )
     }
 
@@ -159,6 +164,8 @@ extension AppPreferences {
         store(behavior.confirmUnsafePaste, for: Preference.terminalBehaviorConfirmUnsafePaste)
         store(behavior.clipboardWrite, for: Preference.terminalBehaviorClipboardWrite)
         store(behavior.secureKeyboardEntry, for: Preference.terminalBehaviorSecureKeyboardEntry)
+        store(behavior.programsUseMouse, for: Preference.terminalInputProgramsUseMouse)
+        store(behavior.wordSeparators, for: Preference.terminalInputWordSeparators)
     }
 
     private func storeInput(_ input: TerminalInputSettings) {

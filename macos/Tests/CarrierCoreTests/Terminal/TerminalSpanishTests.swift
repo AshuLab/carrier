@@ -137,7 +137,7 @@ private func ask(
     #expect(Copy.terminalSettingsColorsAnsi(bundle: b, locale: l) == "Colores ANSI")
     #expect(Copy.terminalSettingsColorsFooter(bundle: b, locale: l).hasPrefix("La vista previa de arriba"))
     let rows = TerminalColorsSettings.rows + TerminalColorsSettings.paletteRows
-    #expect(rows.count == 24)
+    #expect(rows.count == 25)
     for row in rows {
         #expect(Copy.word(row.title, bundle: b)?.isEmpty == false, "\(row.title) has no Spanish words")
         #expect(Copy.word(row.detail, bundle: b)?.contains("sigue al tema hasta que elijas un color") == true, "\(row.detail)")
@@ -387,4 +387,16 @@ private func ask(
     #expect(row("failure-tint-opacity").shown(0.08, bundle: b, locale: l) == "8 %" && row("failure-tint-opacity").spoken(0.08, bundle: b, locale: l) == "8 por ciento")
     #expect(row("running-reveal-delay").shown(0.25, bundle: b, locale: l) == "0,25 s" && row("bell-flash-duration").spoken(0.15, bundle: b, locale: l) == "0,15 segundos")
     #expect(row("search-text-contrast").shown(4.5, bundle: b, locale: l) == "4,5 : 1")
+    #expect(row("line-height").shown(1.25, bundle: b, locale: l) == "1,25 ×" && row("scroll-speed").spoken(2, bundle: b, locale: l) == "2 veces")
+    #expect(row("history-file-size").shown(1_500_000, bundle: b, locale: l) == "1,5 MB" && row("history-file-size").spoken(4_000_000, bundle: b, locale: l) == "4 megabytes")
+    #expect(row("menu-rows").shown(8, bundle: b, locale: l) == "8")
+}
+
+@Test func theMouseTheWordsTheBoldAndTheSelectedTextAreSaidInSpanish() throws {
+    for key in ["terminalSettingsProgramsUseMouse", "terminalSettingsWordSeparators", "terminalSettingsBoldAsBright", "terminalSettingsColorsSelectionText"] {
+        for suffix in ["", "Detail"] {
+            let es = try #require(Copy.word(key + suffix, bundle: b), "\(key + suffix) has Spanish words")
+            #expect(es.isEmpty == false && es != Copy.word(key + suffix, bundle: english.bundle), "\(key + suffix) is not left in English")
+        }
+    }
 }

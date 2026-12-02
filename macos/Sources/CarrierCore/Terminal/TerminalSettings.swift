@@ -146,6 +146,8 @@ public struct TerminalSettings: Equatable, Codable, Sendable {
     /// Explicit ligature override; `nil` follows Carrier's monospace ligatures setting.
     public var fontLigaturesOverride: Bool?
     public var fontThicken: Bool
+    /// Bold text in the palette's first eight colours is drawn in the bright one.
+    public var boldAsBright: Bool
     public var style: TerminalStyleChoice
     /// The program new panes run as their shell, an absolute path; `nil` is the person's login shell.
     public var shellPath: String?
@@ -180,6 +182,7 @@ public struct TerminalSettings: Equatable, Codable, Sendable {
         fontSizeOverride: Double? = nil,
         fontLigaturesOverride: Bool? = nil,
         fontThicken: Bool = Self.defaultFontThicken,
+        boldAsBright: Bool = false,
         style: TerminalStyleChoice = Self.defaultStyle,
         shellPath: String? = nil,
         shell: TerminalShellSettings = TerminalShellSettings(),
@@ -208,6 +211,7 @@ public struct TerminalSettings: Equatable, Codable, Sendable {
         self.fontSizeOverride = fontSizeOverride.map(Self.clampFontSize)
         self.fontLigaturesOverride = fontLigaturesOverride
         self.fontThicken = fontThicken
+        self.boldAsBright = boldAsBright
         self.style = style
         self.shellPath = shellPath
         self.shell = shell

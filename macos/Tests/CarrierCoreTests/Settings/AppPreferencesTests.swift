@@ -931,6 +931,7 @@ private let todaysKeys: [KeyRow] = [
     optionalRow(Preference.terminalColorsCursorText, "terminal.colors.cursorText", .terminal, sample: "#123456"),
     optionalRow(Preference.terminalColorsBold, "terminal.colors.bold", .terminal, sample: "#123456"),
     optionalRow(Preference.terminalColorsSelection, "terminal.colors.selection", .terminal, sample: "#123456"),
+    optionalRow(Preference.terminalColorsSelectionText, "terminal.colors.selectionText", .terminal, sample: "#123456"),
     optionalRow(Preference.terminalColorsSearchMatch, "terminal.colors.searchMatch", .terminal, sample: "#123456"),
     optionalRow(Preference.terminalColorsSearchCurrent, "terminal.colors.searchCurrent", .terminal, sample: "#123456"),
     optionalRow(Preference.terminalColorsPalette0, "terminal.colors.palette.0", .terminal, sample: "#654321"),
@@ -975,6 +976,9 @@ private let todaysKeys: [KeyRow] = [
     row(Preference.terminalPanesFocusFollowsMouse, "terminal.panes.focusFollowsMouse", false, .terminal),
     row(Preference.terminalInputOptionAsAlt, "terminal.input.optionAsAlt", TerminalOptionAsAlt(rawValue: "false")!, .terminal),
     row(Preference.terminalInputCopyOnSelect, "terminal.input.copyOnSelect", false, .terminal),
+    row(Preference.terminalInputProgramsUseMouse, "terminal.input.programsUseMouse", true, .terminal),
+    row(Preference.terminalInputWordSeparators, "terminal.input.wordSeparators", "'\"│`|:;,()[]{}<>$", .terminal),
+    row(Preference.terminalColorsBoldAsBright, "terminal.colors.boldAsBright", false, .terminal),
     row(Preference.terminalScrollbackLimit, "terminal.scrollback.limit", 10000000, .terminal),
     row(Preference.terminalConfirmCloseRunningProcess, "terminal.confirmCloseRunningProcess", true, .terminal),
     row(Preference.terminalDrawerHeight, "terminal.drawerHeight", 260, .terminal),
@@ -1040,7 +1044,7 @@ private func scratchDefaults() -> UserDefaults { UserDefaults(suiteName: "prefer
 
 @Test func anOptionalPreferenceIsAbsentUntilSetAndRemovedByItsAccessor() {
     let optionals = todaysKeys.compactMap(\.behavesAsOptional)
-    #expect(optionals.count == 47)
+    #expect(optionals.count == 48)
     for behaves in optionals { #expect(behaves(scratchDefaults())) }
     let store = AppPreferences(defaults: scratchDefaults())
     #expect(store.value(Preference.terminalFontSize) == nil)

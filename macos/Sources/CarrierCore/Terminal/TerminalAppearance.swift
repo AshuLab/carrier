@@ -17,6 +17,8 @@ public struct TerminalAppearanceProfile: Equatable, Sendable {
     public let boldColor: RGBA
     public let selectionBackground: RGBA
     public let selectionForeground: RGBA
+    /// The colour of text inside a selection; `nil` leaves each character its own, which only the person can change.
+    public let selectionText: RGBA?
     public let cursorColor: RGBA
     public let cursorText: RGBA
     /// The colours of a search; `nil` is the terminal's own (the palette's yellow over the background, and its bright yellow), which only the person can replace.
@@ -28,6 +30,7 @@ public struct TerminalAppearanceProfile: Equatable, Sendable {
     public let fontSize: Double
     public let ligatures: Bool
     public let fontThicken: Bool
+    public let boldAsBright: Bool
     public let style: TerminalStyleChoice
     public let cursorStyle: TerminalCursorStyleChoice
     public let cursorBlink: Bool
@@ -122,6 +125,7 @@ public struct TerminalAppearanceProfile: Equatable, Sendable {
         self.boldColor = colors.bold ?? boldColor
         self.selectionBackground = colors.selection ?? selectionBackground
         self.selectionForeground = selectionForeground
+        self.selectionText = colors.selectionText
         self.cursorColor = colors.cursor ?? cursorColor
         self.cursorText = colors.cursorText ?? cursorText
         self.searchMatch = colors.searchMatch
@@ -131,6 +135,7 @@ public struct TerminalAppearanceProfile: Equatable, Sendable {
         self.fontSize = terminalSettings.effectiveFontSize(appMonospace: monospace)
         self.ligatures = terminalSettings.effectiveLigatures(appMonospace: monospace)
         self.fontThicken = terminalSettings.fontThicken
+        self.boldAsBright = terminalSettings.boldAsBright
         self.style = terminalSettings.style
         self.cursorStyle = terminalSettings.cursorStyle
         self.cursorBlink = terminalSettings.cursorBlink

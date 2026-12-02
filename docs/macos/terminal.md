@@ -1,8 +1,37 @@
 # Terminal
 
-The embedded terminal in `Carrier.app`, Carrier's own `CarrierTerminal` package (`macos/terminal`, built on libghostty-vt): standalone terminals in the sidebar, split panes, the session drawer, and what each pane is.
+The terminal of `Carrier.app` is Carrier's own: the `CarrierTerminal` package (`macos/terminal`, built on libghostty-vt) draws every pane, takes its input and runs its shell.
+This page describes it as it is: what a pane is, the workspace of tabs and splits, the standalone terminals in the sidebar, the look, the Settings page, the two drawers, how the layout is kept and where each piece lives in the code.
+The package's own docs (its API, configuration and architecture) are in `macos/terminal/docs`; how the app uses it is in `macos/terminal/docs/carrier-integration.md`.
 
-## Standalone terminals
+## The terminal in each pane
+
+Each pane is one `TerminalSession` of the package in the `carrier` style: a command that is typed becomes a block, the command line is native and sits at the bottom with context chips (folder, branch and the like), and the up arrow recalls earlier commands.
+The other style, `classic`, is the shell's own prompt in a plain grid, chosen on Settings › Terminal › Style.
+A pane that runs a command (`claude`, `pnpm dev`, Continue in Terminal) is a command pane: a classic terminal by the package's own rule, whatever the Style row says, with no blocks and no native command line.
+The shell is the person's login shell (`$SHELL`, else `/bin/zsh`) or the program of Settings › Terminal › Shell, started with `TERM=xterm-256color`; its hooks live under `<Carrier folder>/app/cache/terminal-shell`.
+No terminfo or shell-integration bundle ships in the app, and there is no setting to pin the prompt to the bottom: the native command line already sits there, and a value an older version stored for such a setting is ignored.
+
+The store keeps one session per pane id (`CarrierTerminalStore`), made the first time the pane is shown, so switching tabs, reordering and moving a pane keep the shell and its scrollback, and closing a pane hangs its shell up.
+A shell that ends closes its pane.
+A command pane closes when it exits with 0 and holds when it fails: a message with the status and "Press Return to close" stays on screen, and `127` is a program that was not found.
+The shells the app spawns do not carry the `CLAUDE_*` variables of another Claude session, since they describe that session and not the shell: each session is started with `CLAUDECODE` and `CLAUDE_*` removed (`shell.unsetEnvironment`), whether or not the app itself was started from one, and the app's own environment is left alone; `CLAUDE_CONFIG_DIR` and `CODEX_HOME`, which are the person's own settings, are given back to the shell (`shell.environment`) unless the pane has its own.
+Closing a pane, tab or terminal asks first when a program runs in the pane and the close confirmation is on (`terminal.confirmCloseRunningProcess`): the process sampler by tty (see "Standalone terminals in the sidebar") lists every program on it that is not a shell (background jobs included), the session's own foreground job counts too, and a sampler that fails is the "could not verify" case.
+
+`⌘F` opens find in the focused pane, `⌘G` and `⇧⌘G` step through the matches, and `⌘K` clears the screen and the history of the focused pane (`clearScreen()`).
+The other shortcuts are those of the `Terminal` menu (see "Workspace, tabs and splits").
+
+## Workspace, tabs and splits
+
+Selecting a standalone terminal (`Selection.terminal(id:)`) shows `TerminalDetailView` (`Carrier/Features/Terminal/TerminalDetailView.swift`).
+The terminals extend under the translucent top toolbar across the full detail height, while top-right pane controls are inset below `safeAreaInsets.top` (`topControlsInset`) so they stay clear of toolbar buttons.
+Each pane is a rounded card (`TerminalSurfaceCard`) with a margin around the split tree and an 8 pt gap between panes; the card is glass (`glassEffect`, tinted with the theme's color) when it is translucent and the theme's color under a fine edge when it is not.
+The tab strip (`Carrier/Features/Terminal/TerminalTabBarView.swift`, `TerminalTabBarView`) sits along the bottom edge as a flat group as wide as the tabs (it scrolls horizontally and fades at the end that has more; only the selected tab is glass) with the add-tab and, in the drawer, hide buttons (`TerminalBarButton`) beside it, outside the group, with drag reordering, context-menu and VoiceOver tab move actions, inline rename popovers, a pinned `+` button to add a tab in the active tab's folder, Close Tab / Close Other Tabs in the context menu and middle-click or `×` to close a tab.
+Hovering near the top of a pane reveals floating glass controls (`TerminalPaneHeaderView`) to split right, split down, zoom or restore a split pane, drag a pane to another pane's edge to move it or center to swap (`terminalDropZone`), equalize splits or detach a pane into a new tab.
+All tab, split, focus, zoom, equalize, detach and close actions are also available via the menu bar (`Terminal` menu, `TerminalMenuControls`), keyboard shortcuts (`⌘⌥T`, `⌘⌃T`, `⌘T`, `⌘D`, `⌘⇧D`, `⌘⇧↩`, `⌘⌥[`, `⌘⌥]`, `⌘⇧[`, `⌘⇧]`, `⌘⇧W`) and pane accessibility actions.
+Split dividers (`SplitContainerView`, the gap between two cards) and the drawer's top edge (`TerminalDrawerView`) share `TerminalResizeDivider`, resize by drag or accessibility adjustment with `AppKit` resize cursors managed by `hoverCursor`, and draw a line in the window's `.tint` only while hovered or dragged.
+
+## Standalone terminals in the sidebar
 
 The sidebar's `Terminal` section (`Carrier/Features/Terminal/TerminalSidebarView.swift`, `TerminalRows`) lists each standalone terminal instance (`TerminalOwner.terminal`), separate from chat sessions.
 Each standalone terminal keeps its own ordered list of tabs, active tab and split panes.
@@ -26,11 +55,9 @@ Each has a close in its menu (`terminalTabMenu`, `terminalPaneMenu`), on hover a
 Under `--fixture` the list shows a dozen terminals made in the fixture's own folder (`fixtureTerminals`), with long names, a long path and terminals with splits; no shell starts until one is opened.
 The session of each pane gives the exit code and duration of its last command (`blocks.last`), and `TerminalStatusModel` keeps the last of each pane for the tooltip; a pane with no shell integration (a command pane, a shell the hooks do not cover, tmux, a remote shell) never gets one, so its card shows no last command.
 The same model keeps the last bell (`signals.bellAt`) and the last desktop notification (`signals.notification`: OSC 9 or 777, with its title, body and time) of each pane, whatever it runs, and forgets them with the pane; no row shows them yet.
-The shells the app spawns do not carry the `CLAUDE_*` variables of another Claude session, since they describe that session and not the shell: each session is started with `CLAUDECODE` and `CLAUDE_*` removed (`shell.unsetEnvironment`), whether or not the app itself was started from one, and the app's own environment is left alone; `CLAUDE_CONFIG_DIR` and `CODEX_HOME`, which are the person's own settings, are given back to the shell (`shell.environment`) unless the pane has its own.
 What runs in a terminal comes from one process sampler (`ProcessSampler`, `CarrierCore/Platform/ProcessSampler.swift`; `SystemProcessSampler` reads libproc, no child process) keyed by each pane's tty: its processes with their start time, and the foreground one's arguments.
 `TerminalProcessModel` asks for it every 2 seconds while a row is on screen, for the panes of that row only, and a pane with no shell, a tty with nothing and a Mac where libproc fails all say the same: no program and no host, with no error on screen.
 The host is the first operand of the command line that is not an option or an option's value (`-J jump`, `-o Port=22` and `-p2222` are skipped; `user@` and `ssh://` and a port are dropped); `ssh -G` is never run, since it executes the person's `Match exec` lines.
-The confirmation before closing a pane, tab or terminal asks when a program runs in the pane: the same sampler by tty, which lists every program on it that is not a shell (background jobs included), and the session's own foreground job; a sampler that fails is the "could not verify" case, as the `ps` it replaced was.
 Resting the pointer on a terminal's row or a split's row for 0.6 seconds (the sidebar's own `hoverCard`, the card of sessions and epics, shared with its delay and its behaviour) opens a card beside it that begins with the icon of what runs in it in a tile and the name (cut in the middle at two lines, since a shell's own title is its `user@host:/folder`), then the lines of `terminalTooltipLines` (`TerminalTooltip.swift`, `TerminalTooltipView`): the full folder, the program in the foreground with its pid and how long it has run (`pnpm · PID 4821 · running 12m`), the last command with its exit code and duration, the host of an ssh and the panes when there are several, each with the icon of what it runs.
 A line is there only when its fact is known (no program running, no ssh, no command ended, one pane: no such line) and none has an empty label; a split's card has its own facts and never lists panes.
 The card is made when it opens and does not tick; it leaves with the pointer and does not open while the row is being dragged or its name is open for typing (`enabled`), nor while a menu is open (the card closes when a menu starts tracking, and a click or a scroll closes it as for every card).
@@ -84,16 +111,6 @@ On no nothing is made.
 Templates are kept in the sidebar file (below), so they survive a relaunch, and a corrupt or newer file loses no terminal.
 Under `--fixture` there are two, `Web stack` (two terminals, one with a split, with echo commands) and `Docs`, in the fixture's own folder.
 
-## Workspace, tabs and splits
-
-Selecting a standalone terminal (`Selection.terminal(id:)`) shows `TerminalDetailView` (`Carrier/Features/Terminal/TerminalDetailView.swift`).
-The terminal surface extends under the translucent top toolbar across the full detail height, while top-right pane controls are inset below `safeAreaInsets.top` (`topControlsInset`) so they stay clear of toolbar buttons.
-Each pane is a rounded card (`TerminalSurfaceCard`) with a margin around the split tree and an 8 pt gap between panes; the surface is glass (`glassEffect`, tinted with the theme's color) when it is translucent and the theme's color under a fine edge when it is not.
-The tab strip (`Carrier/Features/Terminal/TerminalTabBarView.swift`, `TerminalTabBarView`) sits along the bottom edge as a flat group as wide as the tabs (it scrolls horizontally and fades at the end that has more; only the selected tab is glass) with the add-tab and, in the drawer, hide buttons (`TerminalBarButton`) beside it, outside the group, with drag reordering, context-menu and VoiceOver tab move actions, inline rename popovers, a pinned `+` button to add a tab in the active tab's folder, Close Tab / Close Other Tabs in the context menu and middle-click or `×` to close a tab.
-Hovering near the top of a pane reveals floating glass controls (`TerminalPaneHeaderView`) to split right, split down, zoom or restore a split pane, drag a pane to another pane's edge to move it or center to swap (`terminalDropZone`), equalize splits or detach a pane into a new tab.
-All tab, split, focus, zoom, equalize, detach and close actions are also available via the menu bar (`Terminal` menu, `TerminalMenuControls`), keyboard shortcuts (`⌘⌥T`, `⌘⌃T`, `⌘T`, `⌘D`, `⌘⇧D`, `⌘⇧↩`, `⌘⌥[`, `⌘⌥]`, `⌘⇧[`, `⌘⇧]`, `⌘⇧W`) and pane accessibility actions.
-Split dividers (`SplitContainerView`, the gap between two cards) and the drawer's top edge (`TerminalDrawerView`) share `TerminalResizeDivider`, resize by drag or accessibility adjustment with `AppKit` resize cursors managed by `hoverCursor`, and draw a line in the window's `.tint` only while hovered or dragged.
-
 ## Appearance and theme alignment
 
 The embedded terminal follows the app's active `Theme`, Light/Dark scheme, `AccentColor`, `Tint` (`off`, `subtle`, `strong`) and **Translucent windows** accessibility-aware preference (`TerminalAppearanceProfile`, `TerminalAppearanceMapper`).
@@ -112,7 +129,13 @@ A theme equal to the app's that is picked from its own cell stays chosen as itse
 The cells come from `terminalThemeCells` (`CarrierCore/Theme/TerminalThemeCells.swift`); the stored `terminal.theme` is still optional, nil meaning the app's, so a value stored before the gallery reads as the same choice.
 When **Translucent windows** is active (with system Reduce Transparency off), with any theme, the pane's terminal paints no background of its own over the pane card's glass and `TerminalDrawerView` is drawn over a `.regularMaterial` backdrop tinted with `chromeBackground`.
 When it is off the cards paint the theme's exact tinted window color (`background`) and the chrome around them `chromeBackground`, and `CarrierTerminalStore` live-reloads changes to `UserDefaults`, system appearance and `NSWorkspace.accessibilityDisplayOptionsDidChangeNotification`.
-Style, blocks, command line, fallback fonts, bell and safety, theme, color scheme, cursor style, typography, padding, minimum contrast, inactive-pane dimming, hover-to-focus splits, Option as Alt, copy on select, scrollback limit and running-process close confirmation apply at once to the panes that are open, in **Settings › Terminal** (`Carrier/Features/Terminal/TerminalTabView.swift`, one view per group); the shell program is the only one that applies to new panes only, since a package session fixes its shell when it starts.
+
+## Settings › Terminal
+
+The page (`Carrier/Features/Terminal/TerminalTabView.swift`) is one view per group, in this order: Style, Appearance, Typography, Fallback fonts, Cursor, Blocks, Command line, Sidebar list, Panes, Input and scrollback, Bell and safety, and Shell and closing.
+Every row is a `terminal.*` preference declared in `design/preferences.json`, with its words in `design/copy`; each group's rows, ranges and the way they are drawn are in [Settings](settings-app.md#terminal).
+The page offers every setting of the package a person can choose; the ones the app sets for each pane are not preferences (see Shell).
+Style, blocks, command line, fallback fonts, bell and safety, theme, color scheme, cursor style, typography, padding, minimum contrast, inactive-pane dimming, hover-to-focus splits, Option as Alt, copy on select, scrollback limit and running-process close confirmation apply at once to the panes that are open, here; the shell program is the only one that applies to new panes only, since a package session fixes its shell when it starts.
 The Style row (`terminal.style`, `carrier` by default) is the package's `style`: `carrier` shows each command as a block and takes typing in the native command line, `classic` is the shell's own prompt in a plain grid.
 `TerminalAppearanceMapper.configuration(for:)` maps it with the rest of the look, and `CarrierTerminalStore.syncAppearance` assigns the configuration to every open session; a pane that runs a command stays classic by the package's own rule, whatever the row says.
 The Blocks group (`terminal.blocks.*`, the package's `blocks` table) applies at once too: `TerminalAppearanceMapper.blocks(_:theme:)` maps each preference, clamping every number to the package's range, and `syncAppearance` assigns it to the open sessions.
@@ -151,21 +174,6 @@ This pane is opened with `waitAfterCommand` false, since Continue in Terminal's 
 Clicking the drawer's close (`×`) button closes its epic tabs with running-process confirmation when enabled.
 Control returns to Carrier when the person explicitly triggers **Resume** in `EpicView`, and starting a run closes open epic drawer tabs so two writers cannot collide.
 
-## The terminal in each pane
-
-Each pane is a `CarrierTerminal` session in the `carrier` style: a command that is typed becomes a block, the command line is native and sits at the bottom with context chips (folder, branch and the like), and the up arrow recalls earlier commands.
-A pane that runs a command (`claude`, `pnpm dev`, Continue in Terminal) is a classic terminal instead, by the package's own rule.
-The shell is the person's login shell (`$SHELL`, else `/bin/zsh`), started with `TERM=xterm-256color`; its hooks live under `<Carrier folder>/app/cache/terminal-shell`.
-No Ghostty resource bundle (terminfo, shell integration) ships in the app any more.
-
-The store keeps one session per pane id (`CarrierTerminalStore`), so switching tabs, reordering and moving a pane keep the shell and its scrollback, and closing a pane hangs its shell up.
-A shell that ends closes its pane.
-A pane that runs a command closes when it exits with 0 and holds when it fails: a message with the status and "Press Return to close" stays on screen, and `127` is a program that was not found.
-Closing a pane, tab or terminal asks first when a program runs in the pane and the close confirmation is on.
-
-`⌘F` opens find in the focused pane, `⌘G` and `⇧⌘G` step through the matches, and `⌘K` clears the screen and the history of the focused pane (`clearScreen()`).
-There is no setting to pin the prompt to the bottom: the native command line already sits there, and a value an older version stored for such a setting is ignored.
-
 ## Persistence
 
 Workspace layout, tab order and split trees are persisted in `<Carrier folder>/app/state/terminals.json` (`0600`) without environment variables (`TerminalWorkspaceFileStore`).
@@ -176,11 +184,10 @@ Ephemeral `TerminalOwner.epic` tabs are excluded from both persistence export an
 
 ## Where it lives in the code
 
-What the person sees: [terminal](terminal.md).
 Pure rules (`Terminal{Core,SplitTree,Persistence,Process,Settings}.swift`) are in `CarrierCore` (`TerminalCoreTests`); what runs in a row is `TerminalProcessSampling.swift` (`TerminalProcessSamplingTests`: the ssh host from an argv, no process, no answer, through a fake `ProcessSampler`; the libproc reading is one test on a real pty, `SystemProcessSamplerTests`); a row's card is `TerminalTooltip.swift` (`TerminalTooltipTests`: every line present, every line absent, no empty label, the panes' names, Spanish, and that the fixture shows each kind; the look is checked in the app against `--fixture`); the groups are `TerminalSidebar.swift` (the layout and its operations, `reconciled(known:)` and the sections; `TerminalSidebarTests`), `TerminalSidebarMenus.swift` (the menus and the Close Group question) and the templates `TerminalTemplates.swift` (a template from a group and a group from a template, the `+` menu and the Start question; `TerminalTemplateTests`); Duplicate's pure value is `TerminalTab.duplicated` and `TerminalRegistry.duplicateTerminal` (`TerminalDuplicateTests`); and the file store both state files use is `TerminalStateFile.swift` (`StateFile`); Continue in Terminal's launch is `ContinueInTerminal.swift` (`embeddedResumeLaunch`), and the sentences of the close confirmations are `TerminalConfirmationCopy.swift` (`terminalConfirmationQuestion`), in `CarrierCore` too.
 The AppKit runtime (`Carrier/Platform/Terminal{Host,Store*,Appearance,ProcessInspecting}.swift`, `SystemProcessSampler.swift`, `CarrierTerminalView.swift`) owns the `paneId`-keyed `CarrierTerminal` session cache, live settings reload, the shell hooks, `⌘K` clear and close confirmation; the views are the `Terminal…View` files of `Carrier/Features/Terminal`, `MainMenu.swift`, `PanelView.swift` and friends.
 The store holds the layout (`CarrierTerminalStore.sidebar`, `TerminalStoreSidebar.swift`) and the views read `sidebarSections`; `CarrierTerminalStoreTests` drives it with no real shell (the list order, a search, a relaunch, the blocked and newer-schema files) and, only with `CARRIER_IT_TERMINAL=1`, with a real shell in a session, and `theConfigurationOfAPaneHasItsShellItsHooksAndTheClaudeScrub` checks what a pane's session is given.
 Window selection and drawer state: `CarrierCore/Shell/WindowShell.swift` (`WindowShellTests`).
-`CarrierTerminal` (`macos/terminal`, over libghostty-vt, which `macos/terminal/fetch-vt.sh` downloads and `build-app.sh` runs first) is linked by `Carrier` only and only imported under `Carrier/Platform`; `build-app.sh` and `scripts/check-app.sh` bundle and verify the libghostty-vt licence and `THIRD-PARTY-NOTICES.md`, and check that no `GhosttyKit_GhosttyTerminal.bundle` is in the app.
+`CarrierTerminal` (`macos/terminal`, over libghostty-vt, which `macos/terminal/fetch-vt.sh` downloads and `build-app.sh` runs first) is linked by `Carrier` only and only imported under `Carrier/Platform`; `build-app.sh` and `scripts/check-app.sh` bundle and verify the libghostty-vt licence and `THIRD-PARTY-NOTICES.md`, and check that no `Ghostty*.bundle` resource bundle is in the app.
 
 The words of the whole area are copy keys (`terminal*` in `design/copy/`): the workspace, its tabs and bar, the terminals home, the confirmations and the Terminal page of Settings; the preview of that page prints a mock terminal's own text (a prompt, a command, a test run), which is not the app's words and stays as it is. A property that said words (`TerminalTab.title`, `TerminalPane.displayTitle`, `TerminalSettings`' option titles) is a method taking `bundle` and `locale`, `TerminalPane.untitled` is the name a pane is stored under (state, not words), and the two sentences Continue in Terminal's shell prints when the agent fails are keys too. `TerminalSpanishTests` renders each function that builds a sentence in Spanish, with every plural and select.

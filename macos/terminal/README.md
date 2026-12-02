@@ -1,9 +1,10 @@
 # CarrierTerminal
 
 Carrier's own terminal: [libghostty-vt](https://ghostty.org) parses what programs print, and everything else is ours: the rendering, the input, the blocks, the native command line, the settings.
-It replaces the Ghostty surface Carrier embeds today (the two are never linked together); [Replacing Ghostty in Carrier](docs/carrier-integration.md) maps each piece Carrier uses to this package.
+It is the terminal of `Carrier.app`: the package lives in this repository, `macos/build-app.sh` builds it into the app and CI tests it with the app.
+The Ghostty surface it replaced is gone from the app; [Carrier and the package](docs/carrier-integration.md) maps each piece the app took from it to this package.
 
-`TerminalLab` is a small app that uses only the library's public API, the way Carrier will: whatever it cannot do, the API is missing.
+`TerminalLab` is a small app that uses only the library's public API, the way Carrier does: whatever it cannot do, the API is missing.
 
 ## What it does
 
@@ -53,7 +54,7 @@ The fish tests run only where fish is installed (`brew install fish`).
 
 ## Docs
 
-- [Replacing Ghostty in Carrier](docs/carrier-integration.md): start here to integrate; what Carrier uses today and where it is here.
+- [Carrier and the package](docs/carrier-integration.md): start here to integrate; how the app uses the package and where each piece it took from Ghostty is here.
 - [Status](docs/status.md): what is done and how it was checked, what to try by hand, what is not tested and what is left.
 - [Decisions](docs/decisions.md): why it is built the way it is, what was tried, and what would change it.
 - [API](docs/api.md): what a host uses: the session, its state and actions, the views, the callbacks, and what the host decides.

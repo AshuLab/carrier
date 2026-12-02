@@ -6,16 +6,16 @@ The how is in [architecture](architecture.md); this is the why.
 ## The terminal
 
 **libghostty-vt plus our own UI, instead of Ghostty's whole surface.**
-Carrier embeds a Ghostty surface today, which draws and handles input itself: blocks, a native command line and Carrier's look cannot be added to it.
+Carrier embedded a Ghostty surface, which drew and handled input itself: blocks, a native command line and Carrier's look could not be added to it.
 libghostty-vt is only the parser and the screen state; everything on screen is ours.
-It is a full replacement: the two are never linked together.
+It is a full replacement: the two were never linked together.
 
 **One configuration value, applied live.**
 `TerminalConfiguration` holds every setting; assigning `session.configuration` applies it (except `shell`, fixed when the session starts).
 Values that are not settings live in `FixedStyle`, in one place, so moving one into the configuration is a field and a line.
 
 **The lab uses only the public API.**
-`TerminalLab` is built like Carrier will be: anything it cannot do is a gap in the API, not in the lab.
+`TerminalLab` is built like Carrier is: anything it cannot do is a gap in the API, not in the lab.
 
 ## Starting the shell
 

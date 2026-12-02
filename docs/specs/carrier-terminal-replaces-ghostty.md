@@ -1,6 +1,6 @@
 # Carrier's own terminal replaces Ghostty in the app
 
-Status: spec
+Status: implemented (unreleased)
 
 ## Problem
 

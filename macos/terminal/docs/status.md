@@ -1,7 +1,7 @@
 # Status
 
 Where the package stands: what is done and how it was checked, what to try by hand, and what is left.
-Written for whoever integrates it into Carrier or picks the work up.
+Written for whoever changes the package or the way Carrier uses it.
 
 ## Done
 

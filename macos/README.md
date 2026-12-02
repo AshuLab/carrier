@@ -170,7 +170,7 @@ How the app looks is in [ui](../docs/ui.md); what it does, area by area, is in `
 - [Epics](../docs/macos/epics.md): the resume card, the pipeline, slices and findings, and the Agent output.
 - [Projects](../docs/macos/projects.md): the Projects page, a new project and a project's defaults.
 - [New session](../docs/macos/new-session.md): the plan, the workspace and the preparation.
-- [Terminal](../docs/macos/terminal.md): standalone terminals, tabs and splits, the session drawer and the bottom-anchored Zsh prompt.
+- [Terminal](../docs/macos/terminal.md): standalone terminals, tabs and splits, the session drawer and Settings › Terminal.
 - [Usage](../docs/macos/usage.md): the quotas and the consumption.
 - [Dictation](../docs/macos/dictation.md): the recognizers, the speech models and the capture.
 - [Keep awake](../docs/macos/keep-awake.md): the Mac kept from sleeping by hand or while agents work.

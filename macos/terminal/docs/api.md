@@ -1,7 +1,7 @@
 # API
 
 What a host (Carrier, the lab) uses.
-How to add the package and the rules a host follows are in [Replacing Ghostty in Carrier](carrier-integration.md#adding-the-package).
+How to add the package and the rules a host follows are in [Carrier and the package](carrier-integration.md#adding-the-package).
 
 ## TerminalSession
 

@@ -48,7 +48,25 @@ extension CarrierTerminalStore {
         } else if settings.shell.integration {
             shell.integrationDirectory = integrationDirectory.path
         }
-        return Self.configuration(configuration, shell: shell)
+        return paneLook(for: pane.id, shell: shell)
+    }
+
+    /// The look every pane is given with the pane's own shell and, when it has one, its own text size (⌘+, ⌘- and ⌘0).
+    func paneLook(for paneId: UUID, shell: TerminalConfiguration.Shell) -> TerminalConfiguration {
+        var result = Self.configuration(configuration, shell: shell)
+        if let size = fontSizeOverrides[paneId] { result.appearance.fontSize = CGFloat(size) }
+        return result
+    }
+
+    /// ⌘+, ⌘- and ⌘0: the pane's text one point bigger or smaller or back at the preference's size; the blocks, the command line and the cursor follow.
+    /// The size is the pane's alone and in memory: the preference, the other panes and the next ones are not touched.
+    @discardableResult
+    func zoomText(_ zoom: TerminalTextZoom, paneId: UUID) -> Bool {
+        guard let session = sessions[paneId] else { return false }
+        let preference = Double(configuration.appearance.fontSize)
+        fontSizeOverrides[paneId] = zoom.size(from: fontSizeOverrides[paneId] ?? preference, preference: preference)
+        session.configuration = paneLook(for: paneId, shell: session.shell)
+        return true
     }
 
     /// The look every pane is given, with the shell of this one. The person's own shell with no hooks (Shell integration was off when it started)
@@ -132,7 +150,8 @@ extension CarrierTerminalStore {
         }
     }
 
-    /// The keys of the focused pane that the menu would otherwise take: Return closes a held pane, ⌘K clears, ⌘F opens find and ⌘G / ⇧⌘G step through the matches.
+    /// The keys of the focused pane that the menu would otherwise take: Return closes a held pane, ⌘K clears, ⌘F opens find, ⌘G / ⇧⌘G step through the matches
+    /// and ⌘= is Bigger Text (the menu has ⌘+, which is ⇧⌘= on most keyboards).
     /// Returns nil when the event is used, else the event.
     func handleKeyDownEvent(_ event: NSEvent) -> NSEvent? {
         guard isTornDown == false,
@@ -152,6 +171,8 @@ extension CarrierTerminalStore {
             session.clearScreen()
         case (.command, "f"):
             session.isFindOpen = true
+        case (.command, "="):
+            zoomText(.bigger, paneId: paneId)
         case (.command, "g"), ([.command, .shift], "g"):
             guard session.searchState != nil else { return event }
             if modifiers == .command { session.selectNextMatch() } else { session.selectPreviousMatch() }
@@ -190,7 +211,7 @@ extension CarrierTerminalStore {
         appearanceProfile = look.profile
         configuration = TerminalAppearanceMapper.configuration(for: look.profile)
         // each session keeps its own shell; everything else applies to the panes that are open now
-        for session in sessions.values { session.configuration = Self.configuration(configuration, shell: session.shell) }
+        for (paneId, session) in sessions { session.configuration = paneLook(for: paneId, shell: session.shell) }
     }
 
     /// The scheme, the profile and whether the terminal is translucent: what decides whether anything changed.

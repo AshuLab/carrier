@@ -7127,6 +7127,18 @@ public enum Copy {
         String(localized: "terminalMovePaneToNewTab", bundle: bundle ?? carrierResources, locale: locale)
     }
 
+    public static func terminalBiggerText(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "terminalBiggerText", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func terminalSmallerText(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "terminalSmallerText", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func terminalActualSize(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "terminalActualSize", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
     public static func terminalClosePane(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "terminalClosePane", bundle: bundle ?? carrierResources, locale: locale)
     }

@@ -364,3 +364,9 @@ private func ask(
     #expect(Copy.terminalShellNotAssignment(line: 2, bundle: b, locale: l).hasPrefix("La línea 2 no es NOMBRE=valor"))
     #expect(Copy.terminalShellNotAName(line: 2, bundle: b, locale: l).hasPrefix("La línea 2 no es un nombre de variable"))
 }
+
+@Test func theTextSizeItemsOfTheTerminalMenuAreSaidInSpanish() {
+    #expect(Copy.terminalBiggerText(bundle: b, locale: l) == "Texto más grande")
+    #expect(Copy.terminalSmallerText(bundle: b, locale: l) == "Texto más pequeño")
+    #expect(Copy.terminalActualSize(bundle: b, locale: l) == "Tamaño real")
+}

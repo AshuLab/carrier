@@ -25,6 +25,7 @@ public struct TerminalAppearanceProfile: Equatable, Sendable {
     public let fontSize: Double
     public let ligatures: Bool
     public let fontThicken: Bool
+    public let style: TerminalStyleChoice
     public let cursorStyle: TerminalCursorStyleChoice
     public let cursorBlink: Bool
     public let paddingX: Double
@@ -116,6 +117,7 @@ public struct TerminalAppearanceProfile: Equatable, Sendable {
         self.fontSize = terminalSettings.effectiveFontSize(appMonospace: monospace)
         self.ligatures = terminalSettings.effectiveLigatures(appMonospace: monospace)
         self.fontThicken = terminalSettings.fontThicken
+        self.style = terminalSettings.style
         self.cursorStyle = terminalSettings.cursorStyle
         self.cursorBlink = terminalSettings.cursorBlink
         self.paddingX = terminalSettings.paddingX

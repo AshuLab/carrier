@@ -10,6 +10,8 @@ extension AppPreferences {
                 fontSizeOverride: value(Preference.terminalFontSize),
                 fontLigaturesOverride: value(Preference.terminalFontLigatures),
                 fontThicken: value(Preference.terminalFontThicken),
+                style: value(Preference.terminalStyle),
+                shellPath: value(Preference.terminalShellPath),
                 cursorStyle: value(Preference.terminalCursorStyle),
                 cursorBlink: value(Preference.terminalCursorBlink),
                 paddingX: value(Preference.terminalPaddingX),
@@ -29,6 +31,8 @@ extension AppPreferences {
             store(newValue.fontSizeOverride.map(TerminalSettings.clampFontSize), for: Preference.terminalFontSize)
             store(newValue.fontLigaturesOverride, for: Preference.terminalFontLigatures)
             store(newValue.fontThicken, for: Preference.terminalFontThicken)
+            store(newValue.style, for: Preference.terminalStyle)
+            store(newValue.shellPath, for: Preference.terminalShellPath)
             store(newValue.cursorStyle, for: Preference.terminalCursorStyle)
             store(newValue.cursorBlink, for: Preference.terminalCursorBlink)
             store(TerminalSettings.clampPadding(newValue.paddingX), for: Preference.terminalPaddingX)

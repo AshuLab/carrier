@@ -32,6 +32,7 @@ enum TerminalAppearanceMapper {
     /// The `shell` group is not here: it is the pane's own (`CarrierTerminalStore.sessionConfiguration(for:)`).
     static func configuration(for profile: TerminalAppearanceProfile) -> TerminalConfiguration {
         var configuration = TerminalConfiguration()
+        configuration.style = style(profile.style)
         configuration.appearance.theme = TerminalTheme(
             foreground: RGB(profile.foreground),
             background: RGB(profile.background),
@@ -73,6 +74,13 @@ enum TerminalAppearanceMapper {
         case .light: .light
         case .dark: .dark
         case .system: system == .dark ? .dark : .light
+        }
+    }
+
+    private static func style(_ choice: TerminalStyleChoice) -> TerminalStyle {
+        switch choice {
+        case .carrier: .carrier
+        case .classic: .classic
         }
     }
 

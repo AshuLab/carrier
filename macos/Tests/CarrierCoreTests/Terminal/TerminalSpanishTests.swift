@@ -66,6 +66,11 @@ private func ask(
 // MARK: the Terminal page of Settings
 
 @Test func theTitlesTheSettingsGiveAreSaidInSpanish() {
+    #expect(TerminalStyleChoice.allCases.map { $0.title(bundle: b, locale: l) } == ["Carrier", "Clásico"])
+    #expect(Copy.terminalSettingsStyle(bundle: b, locale: l) == "Estilo" && Copy.terminalSettingsStyleRow(bundle: b, locale: l) == "Estilo del terminal")
+    #expect(Copy.terminalSettingsShellProgram(bundle: b, locale: l) == "Shell" && Copy.terminalSettingsShellDefault(bundle: b, locale: l) == "Predeterminado")
+    #expect(Copy.terminalSettingsShellProgramDetail(bundle: b, locale: l).hasSuffix("Se aplica solo a los paneles nuevos"))
+    #expect(Copy.terminalSettingsStyleDetail(bundle: b, locale: l).hasSuffix("Se aplica a los paneles abiertos al instante"))
     #expect(TerminalCursorStyleChoice.allCases.map { $0.title(bundle: b, locale: l) } == ["Bloque", "Barra", "Subrayado"])
     #expect(TerminalOptionAsAlt.allCases.map { $0.title(bundle: b, locale: l) } == ["Desactivado", "Option izquierda", "Option derecha", "Ambas"])
     #expect(TerminalListSize.allCases.map { $0.title(bundle: b, locale: l) } == ["Grande", "Pequeño"])

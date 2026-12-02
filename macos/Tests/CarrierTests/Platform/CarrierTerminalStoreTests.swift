@@ -1272,3 +1272,55 @@ extension CarrierTerminalStoreTests {
         #expect(second.displayedTerminals().map(\.id) == [terminal])
     }
 }
+
+// The style and the shell of Settings › Terminal, through the store.
+extension CarrierTerminalStoreTests {
+    @Test func theStyleOfSettingsReachesTheOpenPanesAtOnce() throws {
+        let (prefs, cleanup) = makeIsolatedPreferences()
+        defer { cleanup() }
+        let store = makeCommandStore(prefs)
+        defer { store.teardownAll() }
+        let tab = store.openTab(for: .terminal(UUID()), workingDirectory: "/tmp", command: "true")
+        let session = try #require(store.session(for: tab.activePaneId))
+        #expect(session.configuration.style == .carrier)
+
+        var terminal = prefs.terminal
+        terminal.style = .classic
+        prefs.terminal = terminal
+        store.syncAppearance(preferences: prefs, scheme: .dark)
+        #expect(session.configuration.style == .classic)
+
+        terminal.style = .carrier
+        prefs.terminal = terminal
+        store.syncAppearance(preferences: prefs, scheme: .dark)
+        #expect(session.configuration.style == .carrier)
+    }
+
+    @Test func theShellOfSettingsIsTheOneOfNewPanesAndOpenOnesKeepTheirs() throws {
+        let (prefs, cleanup) = makeIsolatedPreferences()
+        defer { cleanup() }
+        let store = makeCommandStore(prefs)
+        defer { store.teardownAll() }
+        let first = store.openTab(for: .terminal(UUID()), workingDirectory: "/tmp")
+        let open = try #require(store.session(for: first.activePaneId))
+        #expect(open.shell.path == "/bin/sh")
+
+        var terminal = prefs.terminal
+        terminal.shellPath = "/bin/bash"
+        prefs.terminal = terminal
+        store.syncAppearance(preferences: prefs, scheme: .dark)
+        #expect(open.shell.path == "/bin/sh")
+        let second = store.openTab(for: .terminal(UUID()), workingDirectory: "/tmp")
+        #expect(try #require(store.session(for: second.activePaneId)).shell.path == "/bin/bash")
+
+        // a command goes through the login shell whatever Settings names: it is run with `-lc`
+        let command = store.openTab(for: .terminal(UUID()), workingDirectory: "/tmp", command: "true")
+        #expect(try #require(store.session(for: command.activePaneId)).shell.path == "/bin/sh")
+
+        // a program that is gone since it was chosen falls back to the login shell
+        terminal.shellPath = "/nowhere/fish"
+        prefs.terminal = terminal
+        let third = store.openTab(for: .terminal(UUID()), workingDirectory: "/tmp")
+        #expect(try #require(store.session(for: third.activePaneId)).shell.path == "/bin/sh")
+    }
+}

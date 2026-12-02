@@ -903,6 +903,8 @@ private let todaysKeys: [KeyRow] = [
     row(Preference.engineCarrier, "engine.carrier", "", nil),
     mapRow(Preference.shellSetup, "shellSetup", nil),
     mapRow(Preference.carrierInstalledVersion, "carrier.installedVersion", nil),
+    row(Preference.terminalStyle, "terminal.style", TerminalStyleChoice(rawValue: "carrier")!, .terminal),
+    optionalRow(Preference.terminalShellPath, "terminal.shell.path", .terminal, sample: "/bin/zsh"),
     optionalRow(Preference.terminalTheme, "terminal.theme", .terminal, sample: Theme(rawValue: "graphite")!),
     optionalRow(Preference.terminalFontFamily, "terminal.font.family", .terminal, sample: "sample"),
     optionalRow(Preference.terminalFontSize, "terminal.font.size", .terminal, sample: 14),
@@ -982,7 +984,7 @@ private func scratchDefaults() -> UserDefaults { UserDefaults(suiteName: "prefer
 
 @Test func anOptionalPreferenceIsAbsentUntilSetAndRemovedByItsAccessor() {
     let optionals = todaysKeys.compactMap(\.behavesAsOptional)
-    #expect(optionals.count == 14)
+    #expect(optionals.count == 15)
     for behaves in optionals { #expect(behaves(scratchDefaults())) }
     let store = AppPreferences(defaults: scratchDefaults())
     #expect(store.value(Preference.terminalFontSize) == nil)
@@ -1009,4 +1011,21 @@ private func scratchDefaults() -> UserDefaults { UserDefaults(suiteName: "prefer
     for key in todaysKeys { defaults.set("saved", forKey: key.name) }
     AppPreferences(defaults: defaults).resetTerminal()
     for key in todaysKeys { #expect((defaults.object(forKey: key.name) == nil) == (key.page == .terminal), "\(key.name)") }
+}
+
+/// The typography group and the preview re-read `terminal.font.size` when `UserDefaults.didChangeNotification` arrives, so Reset must clear it and post that.
+@Test func resettingTheTerminalClearsTheFontSizeAndTellsTheViewsToReadAgain() {
+    let defaults = scratchDefaults()
+    let store = AppPreferences(defaults: defaults)
+    store.store(17, for: Preference.terminalFontSize)
+    var heard = false
+    let token = NotificationCenter.default.addObserver(forName: UserDefaults.didChangeNotification, object: defaults, queue: nil) { _ in
+        // What the views do on this notification.
+        if store.value(Preference.terminalFontSize) == nil { heard = true }
+    }
+    defer { NotificationCenter.default.removeObserver(token) }
+    store.resetTerminal()
+    #expect(defaults.object(forKey: "terminal.font.size") == nil)
+    #expect(store.value(Preference.terminalFontSize) == nil)
+    #expect(heard)
 }

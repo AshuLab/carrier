@@ -23,12 +23,15 @@ extension CarrierTerminalStore {
         return session
     }
 
-    /// What a pane runs: the person's login shell with the hooks, or the pane's command through it as a classic terminal.
+    /// What a pane runs: the person's shell (the one Settings names, else the login shell) with the hooks, or the pane's command through it as a classic terminal.
     /// The Claude variables of another session are taken out of this shell's environment only, and the folders of the account a pane resumes stay.
     func sessionConfiguration(for pane: CarrierCore.TerminalPane) -> TerminalConfiguration {
         var configuration = configuration
         var shell = TerminalConfiguration.Shell()
-        shell.path = processEnvironment["SHELL"].flatMap { $0.hasPrefix("/") ? $0 : nil } ?? "/bin/zsh"
+        // the program Settings names is for the person's own shells; a command runs through the login shell, which any `-lc` suits
+        shell.path = pane.command == nil
+            ? preferences.terminal.shellProgram(environment: processEnvironment)
+            : TerminalSettings().shellProgram(environment: processEnvironment)
         shell.workingDirectory = pane.workingDirectory
         shell.unsetEnvironment = ["CLAUDECODE", "CLAUDE_*"]
         shell.environment = pane.envVars

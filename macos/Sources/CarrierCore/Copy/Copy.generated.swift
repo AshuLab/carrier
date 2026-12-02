@@ -7218,6 +7218,14 @@ public enum Copy {
         }
     }
 
+    public enum TerminalStyle: Sendable { case carrier; case other }
+    public static func terminalStyle(style: TerminalStyle, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        switch style {
+        case .carrier: return String(localized: "terminalStyle.carrier", bundle: bundle ?? carrierResources, locale: locale)
+        case .other: return String(localized: "terminalStyle.other", bundle: bundle ?? carrierResources, locale: locale)
+        }
+    }
+
     public static func terminalMegabytes(size: Int, bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "terminalMegabytes \(size)", bundle: bundle ?? carrierResources, locale: locale)
     }
@@ -7248,6 +7256,18 @@ public enum Copy {
 
     public static func terminalSameAsAppearance(value: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "terminalSameAsAppearance \(value)", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func terminalSettingsStyle(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "terminalSettingsStyle", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func terminalSettingsStyleRow(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "terminalSettingsStyleRow", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func terminalSettingsStyleDetail(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "terminalSettingsStyleDetail", bundle: bundle ?? carrierResources, locale: locale)
     }
 
     public static func terminalSettingsAppearance(bundle: Bundle? = nil, locale: Locale = .current) -> String {
@@ -7448,6 +7468,26 @@ public enum Copy {
 
     public static func terminalSettingsShell(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "terminalSettingsShell", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func terminalSettingsShellProgram(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "terminalSettingsShellProgram", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func terminalSettingsShellProgramDetail(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "terminalSettingsShellProgramDetail", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func terminalSettingsShellDefault(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "terminalSettingsShellDefault", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func terminalShellNotAbsolute(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "terminalShellNotAbsolute", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func terminalShellNotExecutable(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "terminalShellNotExecutable", bundle: bundle ?? carrierResources, locale: locale)
     }
 
     public static func terminalSettingsConfirm(bundle: Bundle? = nil, locale: Locale = .current) -> String {

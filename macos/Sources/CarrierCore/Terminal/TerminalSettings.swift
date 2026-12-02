@@ -38,6 +38,16 @@ public extension RGBA {
     }
 }
 
+/// How a terminal pane works: Carrier's own (a block per command and a command line of its own) or a classic grid with the shell's prompt.
+public enum TerminalStyleChoice: String, CaseIterable, Codable, Sendable {
+    case carrier
+    case classic
+
+    public func title(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        Copy.terminalStyle(style: self == .carrier ? .carrier : .other, bundle: bundle, locale: locale)
+    }
+}
+
 /// Shape of the terminal's cursor.
 public enum TerminalCursorStyleChoice: String, CaseIterable, Codable, Sendable {
     case block
@@ -108,6 +118,7 @@ public struct TerminalSettings: Equatable, Codable, Sendable {
     public static let paddingRange: ClosedRange<Double> = 0...32
     public static let minimumContrastRange: ClosedRange<Double> = 1...21
 
+    public static let defaultStyle: TerminalStyleChoice = .carrier
     public static let defaultCursorStyle: TerminalCursorStyleChoice = .block
     public static let defaultCursorBlink = true
     public static let defaultPaddingX: Double = 10
@@ -130,6 +141,9 @@ public struct TerminalSettings: Equatable, Codable, Sendable {
     /// Explicit ligature override; `nil` follows Carrier's monospace ligatures setting.
     public var fontLigaturesOverride: Bool?
     public var fontThicken: Bool
+    public var style: TerminalStyleChoice
+    /// The program new panes run as their shell, an absolute path; `nil` is the person's login shell.
+    public var shellPath: String?
     public var cursorStyle: TerminalCursorStyleChoice
     public var cursorBlink: Bool
     public var paddingX: Double
@@ -148,6 +162,8 @@ public struct TerminalSettings: Equatable, Codable, Sendable {
         fontSizeOverride: Double? = nil,
         fontLigaturesOverride: Bool? = nil,
         fontThicken: Bool = Self.defaultFontThicken,
+        style: TerminalStyleChoice = Self.defaultStyle,
+        shellPath: String? = nil,
         cursorStyle: TerminalCursorStyleChoice = Self.defaultCursorStyle,
         cursorBlink: Bool = Self.defaultCursorBlink,
         paddingX: Double = Self.defaultPaddingX,
@@ -165,6 +181,8 @@ public struct TerminalSettings: Equatable, Codable, Sendable {
         self.fontSizeOverride = fontSizeOverride.map(Self.clampFontSize)
         self.fontLigaturesOverride = fontLigaturesOverride
         self.fontThicken = fontThicken
+        self.style = style
+        self.shellPath = shellPath
         self.cursorStyle = cursorStyle
         self.cursorBlink = cursorBlink
         self.paddingX = Self.clampPadding(paddingX)

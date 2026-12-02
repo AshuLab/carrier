@@ -240,7 +240,8 @@ private struct IndexBuilder {
                 ("providers", "sidebarSettingsProviders", "sidebarSettingsProvidersDetail"), ("age", "sidebarSettingsAge", "settingsIndexSidebarAgeDetail"),
             ])
         case .terminal:
-            return page(.terminal, "appearance", "terminalSettingsAppearance", [
+            return page(.terminal, "style", "terminalSettingsStyle", [("terminal-style", "terminalSettingsStyleRow", "terminalSettingsStyleDetail")])
+                + page(.terminal, "appearance", "terminalSettingsAppearance", [
                 ("theme", "terminalSettingsTheme", "terminalSettingsThemeDetail"), ("minimum-contrast", "terminalSettingsContrast", "settingsIndexTerminalMinimumContrastDetail"),
                 ("horizontal-padding", "terminalSettingsPaddingX", "settingsIndexTerminalHorizontalPaddingDetail"), ("vertical-padding", "terminalSettingsPaddingY", "settingsIndexTerminalVerticalPaddingDetail"),
             ]) + page(.terminal, "typography", "terminalSettingsTypography", [
@@ -255,6 +256,7 @@ private struct IndexBuilder {
                     ("option-as-alt", "terminalSettingsOptionAsAlt", "terminalSettingsOptionAsAltDetail"),
                     ("copy-on-select", "terminalSettingsCopyOnSelect", "terminalSettingsCopyOnSelectDetail"), ("scrollback-limit", "terminalSettingsScrollback", "terminalSettingsScrollbackDetail"),
                 ]) + page(.terminal, "shell-and-closing", "terminalSettingsShell", [
+                    ("shell-program", "terminalSettingsShellProgram", "terminalSettingsShellProgramDetail"),
                     ("confirm-before-closing-running-commands", "terminalSettingsConfirm", "terminalSettingsConfirmDetail"),
                 ])
         case .roles:

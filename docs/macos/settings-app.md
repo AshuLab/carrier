@@ -87,10 +87,14 @@ A click on a notification opens the window, on the epic when it is about one (th
 ## Terminal
 
 The terminal itself (its tabs, split panes and the session drawer) is in [the Terminal area](terminal.md).
-The Terminal page (`Carrier/Features/Terminal/TerminalTabView.swift`, `SettingsPage.terminal`, in the Workspace group after Sidebar) configures the embedded Ghostty terminal via `AppPreferences.terminal` (`terminal.*` keys) with the toolbar's Reset (`AppPreferences.reset(.terminal)`).
-Appearance lets you keep the global app theme or choose a terminal-only `Theme` override, adjust Ghostty's `minimumContrast` (`1.0...21.0`) and horizontal/vertical padding (`0...32 pt`) and inspect a live `SettingsPreview` rendered from `TerminalAppearanceProfile`.
-Typography inherits `Appearance > Code and output` by default ("Same as Appearance") or overrides font family (`MonospaceStyle.installedFamilies`, preserving any saved custom family), point size (`9...24 pt`), ligatures and font thickening (`fontThicken`).
+The Terminal page (`Carrier/Features/Terminal/TerminalTabView.swift`, `SettingsPage.terminal`, in the Workspace group after Sidebar) configures the embedded terminal, Carrier's own `CarrierTerminal`, via `AppPreferences.terminal` (`terminal.*` keys) with the toolbar's Reset (`AppPreferences.reset(.terminal)`).
+The page is one view per group, each in its own file next to it (`TerminalStyleGroup`, `TerminalAppearanceGroup`, `TerminalTypographyGroup`, `TerminalCursorGroup`, `TerminalListGroup`, `TerminalPanesGroup`, `TerminalInputGroup`, `TerminalShellGroup`), so a group added later is a new file and not a longer one.
+Style chooses the terminal's style with a `SegmentedChoice`: `Carrier` (blocks and a command line of its own, the default) or `Classic` (the shell's own prompt in a plain grid); it applies to the open panes at once.
+Appearance lets you keep the global app theme or choose a terminal-only `Theme` override, adjust `minimumContrast` (`1.0...21.0`) and horizontal/vertical padding (`0...32 pt`) and inspect a live `SettingsPreview` rendered from `TerminalAppearanceProfile` (`TerminalPagePreview`), a mock that shows what a mock can and does not follow the style.
+Typography inherits `Appearance > Code and output` by default ("Same as Appearance") or overrides font family (`MonospaceStyle.installedFamilies`, preserving any saved custom family), point size (`9...24 pt`), ligatures and font thickening (`fontThicken`, which the package's terminal does not use yet).
 Cursor sets `cursorStyle` (`Block`, `Bar`, `Underline` via `SegmentedChoice`) and `cursorBlink`.
 Panes toggles `dimInactivePanes` (dimming unfocused panes in a split) and `focusFollowsMouse` (moving active focus as the pointer hovers across split panes).
 Input and scrollback sets `optionAsAlt` (`Off`, `Left Option`, `Right Option`, `Both`), `copyOnSelect` (automatically copying highlighted text to the clipboard) and `scrollbackLimit` (`1 MB`, `10 MB`, `50 MB`, `100 MB`).
-Shell and closing controls `confirmCloseRunningProcess`.
+Shell and closing has the Shell row, a text field (`terminal.shell.path`) that says "Default" while it is empty: the person's login shell, or the absolute path of a program.
+A value that does not start with `/` or is not a program the account can run is refused with an orange message in the row (the row's `problem`) and is not stored; the row says in its detail that it applies to new panes only, and Escape puts the stored value back.
+It also controls `confirmCloseRunningProcess`.

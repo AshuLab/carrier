@@ -1,0 +1,103 @@
+import CarrierTerminal
+import Foundation
+import Testing
+@testable import Carrier
+@testable import CarrierCore
+
+/// The defaults of Settings › Terminal against the package's: a preference a person has not touched must leave the terminal as `TerminalConfiguration()` has it,
+/// so the two cannot drift apart. Each row names a preference and the package setting it reaches, read from what the app gives a pane (the mapper), not from the
+/// constant behind the preference. A difference that is on purpose is an exception with both values and its reason, and the test fails when either value moves.
+@Suite struct TerminalDefaultsTests {
+    private struct Row {
+        let preference: String
+        let setting: String
+        let app: (TerminalConfiguration, TerminalSettings) -> AnyHashable
+        let package: (TerminalConfiguration) -> AnyHashable
+        let exception: (app: AnyHashable, package: AnyHashable, why: String)?
+    }
+
+    private static func row<Value: Hashable>(
+        _ preference: String, _ setting: KeyPath<TerminalConfiguration, Value>, exception: (app: Value, package: Value, why: String)? = nil
+    ) -> Row {
+        Row(
+            preference: preference, setting: "\(setting)", app: { applied, _ in applied[keyPath: setting] }, package: { $0[keyPath: setting] },
+            exception: exception.map { (AnyHashable($0.app), AnyHashable($0.package), $0.why) }
+        )
+    }
+
+    /// The program of a pane is not in what the mapper gives (the store sets it per pane): the preference is `nil`, the login shell, and so is the package's.
+    private static let shell = Row(
+        preference: "terminal.shell.path", setting: "shell.path", app: { _, settings in settings.shellPath }, package: { $0.shell.path }, exception: nil
+    )
+
+    private static let rows: [Row] = [
+        row("terminal.style", \.style),
+        row("terminal.font.family", \.appearance.fontName),
+        row(
+            "terminal.font.size", \.appearance.fontSize,
+            exception: (app: 12, package: 14, why: "the terminal follows Appearance › Code and output, whose size is 12 until the person chooses another")
+        ),
+        row("terminal.font.ligatures", \.appearance.ligatures),
+        row("terminal.cursor.style", \.appearance.cursorShape),
+        row("terminal.cursor.blink", \.appearance.cursorBlink),
+        row("terminal.padding.x", \.appearance.horizontalPadding),
+        row("terminal.padding.y", \.appearance.verticalPadding),
+        row(
+            "terminal.minimumContrast", \.appearance.minimumContrast,
+            exception: (app: 3, package: 1, why: "Carrier's own default since before the package; the owner decides whether it becomes the package's 1")
+        ),
+        row("terminal.input.copyOnSelect", \.behavior.copyOnSelect),
+        row("terminal.scrollback.limit", \.behavior.scrollbackBytes),
+        row("terminal.input.optionAsAlt", \.behavior.optionAsAlt),
+        shell,
+    ]
+
+    /// The Terminal preferences that are not compared, and why: they are the app's own, or they do not have a default of their own to compare.
+    private static let notCompared: [String: String] = [
+        "terminal.theme": "an override of the app's theme: the colours of the pane come from Carrier's twenty themes, not from a default",
+        "terminal.font.thicken": "does nothing in the package's terminal yet",
+        "terminal.panes.dimInactive": "the app's own, not a package setting",
+        "terminal.panes.focusFollowsMouse": "the app's own, not a package setting",
+        "terminal.confirmCloseRunningProcess": "the app's own, not a package setting",
+        "terminal.drawerHeight": "the app's own, not a package setting",
+        "terminal.listSize": "the app's own, not a package setting",
+        "terminal.groupStyle": "the app's own, not a package setting",
+    ]
+
+    /// What a pane is given when nothing was ever stored: the mapper's configuration and the settings it was made from.
+    private static func untouched() -> (TerminalConfiguration, TerminalSettings) {
+        let suite = "carrier.terminal.defaults.\(UUID().uuidString)"
+        let defaults = UserDefaults(suiteName: suite)!
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let preferences = AppPreferences(defaults: defaults)
+        let profile = TerminalAppearanceMapper.makeProfile(theme: preferences.theme, scheme: .dark, preferences: preferences, translucent: false)
+        return (TerminalAppearanceMapper.configuration(for: profile), preferences.terminal)
+    }
+
+    @Test func aPreferenceLeftAloneIsAsThePackageHasIt() {
+        let (applied, settings) = Self.untouched()
+        let package = TerminalConfiguration()
+        for row in Self.rows where row.exception == nil {
+            #expect(row.app(applied, settings) == row.package(package), "\(row.preference) is not \(row.setting)'s default in the package")
+        }
+    }
+
+    @Test func aDifferenceThatIsOnPurposeIsNamedWithBothValues() {
+        let (applied, settings) = Self.untouched()
+        let package = TerminalConfiguration()
+        for row in Self.rows {
+            guard let exception = row.exception else { continue }
+            #expect(row.app(applied, settings) == exception.app, "\(row.preference): the app's default moved (\(exception.why))")
+            #expect(row.package(package) == exception.package, "\(row.preference): the package's default moved (\(exception.why))")
+            #expect(exception.app != exception.package, "\(row.preference) no longer differs: take it out of the exceptions")
+        }
+    }
+
+    @Test func everyTerminalPreferenceIsInTheTableOrSaysWhyItIsNot() {
+        let named = Set(Self.rows.map(\.preference)).union(Self.notCompared.keys)
+        let all = Set(Preference.resetNames[.terminal] ?? [])
+        #expect(all.subtracting(named).isEmpty, "a Terminal preference with no row in the defaults table: \(all.subtracting(named).sorted())")
+        #expect(named.subtracting(all).isEmpty, "named in the defaults table but not a Terminal preference: \(named.subtracting(all).sorted())")
+        #expect(Set(Self.rows.map(\.preference)).isDisjoint(with: Self.notCompared.keys))
+    }
+}

@@ -440,6 +440,7 @@ struct TerminalCoreTests {
         let defaultSettings = prefs.terminal
         #expect(defaultSettings.themeOverride == nil)
         #expect(defaultSettings.cursorStyle == .block)
+        #expect(defaultSettings.style == .carrier && defaultSettings.shellPath == nil)
         #expect(defaultSettings.cursorBlink == true)
         #expect(defaultSettings.confirmCloseRunningProcess == true)
         #expect(defaultSettings.effectiveFontFamily(appMonospace: MonospaceSettings()) == nil)
@@ -449,6 +450,8 @@ struct TerminalCoreTests {
             fontFamilyOverride: "SF Mono",
             fontSizeOverride: 30,
             fontLigaturesOverride: false,
+            style: .classic,
+            shellPath: "/bin/zsh",
             cursorStyle: .underline,
             cursorBlink: false,
             paddingX: -5,
@@ -462,6 +465,7 @@ struct TerminalCoreTests {
         #expect(stored.fontFamilyOverride == "SF Mono")
         #expect(stored.fontSizeOverride == 24)
         #expect(stored.fontLigaturesOverride == false)
+        #expect(stored.style == .classic && stored.shellPath == "/bin/zsh")
         #expect(stored.cursorStyle == .underline)
         #expect(stored.cursorBlink == false)
         #expect(stored.paddingX == 0)

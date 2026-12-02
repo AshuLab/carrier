@@ -64060,6 +64060,57 @@
         }
       }
     },
+    "terminalSettingsShellDefault": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Default"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Predeterminado"
+          }
+        }
+      }
+    },
+    "terminalSettingsShellProgram": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Shell"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Shell"
+          }
+        }
+      }
+    },
+    "terminalSettingsShellProgramDetail": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Default is your login shell; or the full path of a program, such as /opt/homebrew/bin/fish. Applies to new panes only"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Predeterminado es tu shell de inicio de sesión; o la ruta completa de un programa, como /opt/homebrew/bin/fish. Se aplica solo a los paneles nuevos"
+          }
+        }
+      }
+    },
     "terminalSettingsSize": {
       "extractionState": "manual",
       "localizations": {
@@ -64090,6 +64141,57 @@
           "stringUnit": {
             "state": "translated",
             "value": "Tamaño del texto, en puntos, de la salida de la terminal"
+          }
+        }
+      }
+    },
+    "terminalSettingsStyle": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Style"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Estilo"
+          }
+        }
+      }
+    },
+    "terminalSettingsStyleDetail": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Carrier shows each command as a block and takes typing in a command line of its own; Classic is the shell's own prompt in a plain grid. Applies to open panes at once"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Carrier muestra cada comando como un bloque y recibe lo que escribes en una línea de comandos propia; Clásico es el prompt del propio shell en una cuadrícula simple. Se aplica a los paneles abiertos al instante"
+          }
+        }
+      }
+    },
+    "terminalSettingsStyleRow": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Terminal style"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Estilo del terminal"
           }
         }
       }
@@ -64175,6 +64277,40 @@
           "stringUnit": {
             "state": "translated",
             "value": "Tipografía"
+          }
+        }
+      }
+    },
+    "terminalShellNotAbsolute": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Use the full path of a program, starting with /"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Usa la ruta completa de un programa, que empiece por /"
+          }
+        }
+      }
+    },
+    "terminalShellNotExecutable": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "There is no program to run at that path"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No hay ningún programa que ejecutar en esa ruta"
           }
         }
       }
@@ -64294,6 +64430,40 @@
           "stringUnit": {
             "state": "translated",
             "value": "Comando"
+          }
+        }
+      }
+    },
+    "terminalStyle.carrier": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Carrier"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Carrier"
+          }
+        }
+      }
+    },
+    "terminalStyle.other": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Classic"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Clásico"
           }
         }
       }

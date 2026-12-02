@@ -45,6 +45,7 @@ extension DictationWidgetStyle: PreferenceValue {}
 extension DictationWidgetPosition: PreferenceValue {}
 extension DictationWidgetTheme: PreferenceValue {}
 extension BatteryRule: PreferenceValue {}
+extension TerminalStyleChoice: PreferenceValue {}
 extension TerminalCursorStyleChoice: PreferenceValue {}
 extension TerminalOptionAsAlt: PreferenceValue {}
 extension TerminalListSize: PreferenceValue {}
@@ -153,6 +154,7 @@ public enum Preference {
     public static let engineCarrier = PreferenceKey<String>("engine.carrier", default: "")
     public static let shellSetup = PreferenceKey<[String: String]>("shellSetup", default: [:])
     public static let carrierInstalledVersion = PreferenceKey<[String: String]>("carrier.installedVersion", default: [:])
+    public static let terminalStyle = PreferenceKey<TerminalStyleChoice>("terminal.style", default: TerminalStyleChoice(rawValue: "carrier")!)
     public static let terminalTheme = OptionalPreferenceKey<Theme>("terminal.theme")
     public static let terminalFontFamily = OptionalPreferenceKey<String>("terminal.font.family")
     public static let terminalFontSize = OptionalPreferenceKey<Double>("terminal.font.size")
@@ -168,6 +170,7 @@ public enum Preference {
     public static let terminalInputOptionAsAlt = PreferenceKey<TerminalOptionAsAlt>("terminal.input.optionAsAlt", default: TerminalOptionAsAlt(rawValue: "false")!)
     public static let terminalInputCopyOnSelect = PreferenceKey<Bool>("terminal.input.copyOnSelect", default: false)
     public static let terminalScrollbackLimit = PreferenceKey<Int>("terminal.scrollback.limit", default: 10000000)
+    public static let terminalShellPath = OptionalPreferenceKey<String>("terminal.shell.path")
     public static let terminalConfirmCloseRunningProcess = PreferenceKey<Bool>("terminal.confirmCloseRunningProcess", default: true)
     public static let terminalDrawerHeight = PreferenceKey<Double>("terminal.drawerHeight", default: 260)
     public static let terminalListSize = PreferenceKey<TerminalListSize>("terminal.listSize", default: TerminalListSize(rawValue: "large")!)
@@ -201,7 +204,7 @@ public enum Preference {
         .chat: [appearanceMessageWidth.name, chatTextSize.name, chatLineSpacing.name, chatMessageSpacing.name, chatSurface.name, chatSendKey.name, chatWhileWorking.name, chatWritingTools.name, chatCheckSpelling.name, chatCorrectSpelling.name, chatShowsContextUsage.name, chatFollowOutput.name, chatMessageTimes.name, chatToolOutput.name, chatOpensFailedCalls.name, chatDiffStyle.name, chatOutputLength.name, chatShowReasoning.name],
         .sessions: [chatConfirmDelete.name, chatNewSessionAgent.name, chatNewSessionModel.name, chatNewSessionEffort.name, chatNewSessionAccess.name, chatNewSessionWorkIn.name],
         .sidebar: [sidebarGroupBy.name, sidebarSessionSort.name, sidebarArchiveSort.name, sidebarArchiveListSort.name, sidebarRowIcon.name, sidebarRowBranch.name, sidebarRowProviders.name, sidebarRowAge.name, sidebarRowPullRequest.name, sidebarRowDiff.name, sidebarWidth.name],
-        .terminal: [terminalTheme.name, terminalFontFamily.name, terminalFontSize.name, terminalFontLigatures.name, terminalFontThicken.name, terminalCursorStyle.name, terminalCursorBlink.name, terminalPaddingX.name, terminalPaddingY.name, terminalMinimumContrast.name, terminalPanesDimInactive.name, terminalPanesFocusFollowsMouse.name, terminalInputOptionAsAlt.name, terminalInputCopyOnSelect.name, terminalScrollbackLimit.name, terminalConfirmCloseRunningProcess.name, terminalDrawerHeight.name, terminalListSize.name, terminalGroupStyle.name],
+        .terminal: [terminalStyle.name, terminalTheme.name, terminalFontFamily.name, terminalFontSize.name, terminalFontLigatures.name, terminalFontThicken.name, terminalCursorStyle.name, terminalCursorBlink.name, terminalPaddingX.name, terminalPaddingY.name, terminalMinimumContrast.name, terminalPanesDimInactive.name, terminalPanesFocusFollowsMouse.name, terminalInputOptionAsAlt.name, terminalInputCopyOnSelect.name, terminalScrollbackLimit.name, terminalShellPath.name, terminalConfirmCloseRunningProcess.name, terminalDrawerHeight.name, terminalListSize.name, terminalGroupStyle.name],
     ]
 
     /// Takes the preferences of one page out, and no other.

@@ -1,8 +1,9 @@
+import AppKit
 import CarrierCore
-import GhosttyTerminal
+import CarrierTerminal
 import SwiftUI
 
-/// Minimal SwiftUI surface for one embedded Ghostty terminal pane owned by `CarrierTerminalStore`.
+/// The SwiftUI view of one embedded terminal pane: the session of `CarrierTerminalStore` under `paneId`, its find bar and its native command line.
 struct CarrierTerminalView: View {
     let store: CarrierTerminalStore
     let paneId: UUID
@@ -13,12 +14,12 @@ struct CarrierTerminalView: View {
     var onFocusChange: ((Bool) -> Void)? = nil
 
     var body: some View {
-        if let state = store.state(for: paneId) {
+        if let session = store.session(for: paneId) {
             let label = store.pane(id: paneId)?.displayTitle() ?? Copy.terminalDefaultTitle()
-            MountedTerminalSurface(
+            MountedTerminal(
                 store: store,
                 paneId: paneId,
-                state: state,
+                session: session,
                 autoFocus: autoFocus,
                 isActivePane: isActivePane,
                 isSplit: isSplit,
@@ -26,55 +27,86 @@ struct CarrierTerminalView: View {
                 accessibilityLabel: label,
                 onFocusChange: onFocusChange
             )
-            .id(paneId)
         } else {
             Color.clear
         }
     }
 }
 
-private struct MountedTerminalSurface: View {
+private struct MountedTerminal: View {
     let store: CarrierTerminalStore
     let paneId: UUID
-    let state: TerminalViewState
+    let session: TerminalSession
     let autoFocus: Bool
     let isActivePane: Bool
     let isSplit: Bool
     let focusWhenActivated: Bool
     let accessibilityLabel: String
     let onFocusChange: ((Bool) -> Void)?
-    @FocusState private var focused: Bool
-    @State private var visibilityToken: UUID?
 
     var body: some View {
-        TerminalSurfaceView(context: state)
-            .terminalFocused($focused)
-            .accessibilityElement(children: .contain)
-            .accessibilityLabel(accessibilityLabel)
-            .accessibilityValue(isSplit ? Copy.terminalPaneValue(which: isActivePane ? .active : .other) : "")
-            .onChange(of: focused) { _, isFocused in
-                onFocusChange?(isFocused)
+        VStack(spacing: Tokens.Space.none) {
+            CarrierTerminal.TerminalPane(session: session, onOpenLink: { url in
+                if isAllowedTerminalURL(url.absoluteString) { NSWorkspace.shared.open(url) }
+            })
+            .id(session.id)
+            .overlay(alignment: .bottomTrailing) { FindBar(session: session) }
+            .overlay(alignment: .bottom) {
+                if let status = store.held[paneId] { HeldNotice(status: status, configuration: session.configuration) }
             }
-            .onChange(of: isActivePane) { _, active in
-                if active && focusWhenActivated {
-                    focused = true
-                    store.focus(paneId: paneId)
-                }
+            if session.showsInputPanel { TerminalInputPanel(session: session) }
+        }
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel(accessibilityLabel)
+        .accessibilityValue(isSplit ? Copy.terminalPaneValue(which: isActivePane ? .active : .other) : "")
+        .onChange(of: session.hasFocus) { _, isFocused in
+            onFocusChange?(isFocused)
+        }
+        .onChange(of: isActivePane) { _, active in
+            if active && focusWhenActivated { store.focus(paneId: paneId) }
+        }
+        .onAppear {
+            if autoFocus { store.focus(paneId: paneId) }
+        }
+    }
+}
+
+/// What a pane that held after its command failed says, until Return closes it.
+private struct HeldNotice: View {
+    let status: Int32
+    let configuration: TerminalConfiguration
+
+    var body: some View {
+        let theme = configuration.appearance.theme
+        Text(Copy.terminalPaneExited(status: String(status)))
+            .font(Font(configuration.appearance.resolvedFont()))
+            .foregroundStyle(Color(rgb: theme.foreground))
+            .padding(.horizontal, Tokens.Space.s10)
+            .padding(.vertical, Tokens.Space.s6)
+            .background(Color(rgb: theme.background).opacity(0.92), in: RoundedRectangle(cornerRadius: Tokens.Radius.small))
+            .padding(Tokens.Space.s10)
+            .allowsHitTesting(false)
+    }
+}
+
+/// The command line under the grid in the `carrier` style: the context chips and the native editor, drawn in the terminal's own colours.
+private struct TerminalInputPanel: View {
+    let session: TerminalSession
+
+    var body: some View {
+        let look = session.configuration.appearance
+        VStack(alignment: .leading, spacing: Tokens.Space.s10) {
+            if session.inputMenu != nil { InputMenuView(session: session) }
+            HStack(spacing: Tokens.Space.s6) {
+                ContextChipsView(session: session)
+                Spacer(minLength: 0)
             }
-            .onAppear {
-                if visibilityToken == nil {
-                    visibilityToken = store.beginVisibilityMount(for: paneId)
-                }
-                if autoFocus {
-                    focused = true
-                    store.focus(paneId: paneId)
-                }
-            }
-            .onDisappear {
-                if let token = visibilityToken {
-                    store.endVisibilityMount(token, for: paneId)
-                    visibilityToken = nil
-                }
-            }
+            CommandEditor(session: session)
+        }
+        .padding(.horizontal, look.horizontalPadding)
+        .padding(.vertical, Tokens.Space.s10)
+        // the grid's own see-through, so the card behind reads as one surface under both
+        .background(Color(rgb: look.theme.background).opacity(look.backgroundOpacity))
+        .overlay(alignment: .top) { Rectangle().fill(Color(rgb: look.theme.foreground).opacity(0.12)).frame(height: 1) }
     }
 }

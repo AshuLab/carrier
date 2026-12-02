@@ -1,12 +1,11 @@
 import CarrierCore
+import CarrierTerminal
 import Foundation
-import GhosttyTerminal
 
 /// Input snapshot describing one terminal pane to inspect for running child commands.
 struct TerminalPaneInspectionInput {
     let paneId: UUID
-    let state: TerminalViewState
-    let platformView: TerminalView?
+    let session: TerminalSession
 }
 
 /// Batch inspection outcome mapping pane ids to active non-shell commands and any inspection error.
@@ -26,11 +25,10 @@ protocol TerminalProcessInspecting {
     func inspectActiveCommands(in panes: [TerminalPaneInspectionInput]) async -> TerminalProcessInspectionResult
 }
 
-/// The tty of a pane, as Ghostty names it (`/dev/ttys003`): the short name the sampler takes, nil while the pane has no shell.
+/// The tty of a pane, as its session names it (`/dev/ttys003`): the short name the sampler takes, nil while the pane has no shell.
 @MainActor
 func shortTTYName(of pane: TerminalPaneInspectionInput) -> String? {
-    guard let raw = pane.platformView?.ttyName ?? pane.state.attachedPlatformView?.ttyName else { return nil }
-    return shortTTYName(raw)
+    pane.session.ttyName.flatMap(shortTTYName)
 }
 
 func shortTTYName(_ raw: String) -> String? {

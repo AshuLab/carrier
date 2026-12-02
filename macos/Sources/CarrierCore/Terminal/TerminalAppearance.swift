@@ -1,6 +1,6 @@
 import Foundation
 
-/// Complete high-contrast appearance & typography profile fed into Ghostty's `TerminalConfiguration`.
+/// Complete high-contrast appearance & typography profile the terminal's configuration is made from.
 public struct TerminalAppearanceProfile: Equatable, Sendable {
     public let theme: Theme
     public let scheme: ThemeScheme
@@ -8,7 +8,7 @@ public struct TerminalAppearanceProfile: Equatable, Sendable {
     public let tint: Tint
     public let translucent: Bool
     public let isSurfaceTranslucent: Bool
-    /// Solid effective RGB background used by Ghostty for contrast calculations and subpixel blending.
+    /// Solid effective RGB background used by the terminal for contrast calculations and subpixel blending.
     public let background: RGBA
     /// Window surface color matching `themeSurfaces(..., translucent: translucent)` for SwiftUI chrome behind/around panes.
     public let chromeBackground: RGBA

@@ -1,8 +1,6 @@
 import AppKit
 import CarrierCore
-import Combine
 import Foundation
-import GhosttyTerminal
 
 /// The store's close confirmation, process inspection and teardown.
 extension CarrierTerminalStore {
@@ -137,18 +135,26 @@ extension CarrierTerminalStore {
         return forceClose()
     }
 
+    /// What would be stopped by closing `target`: a pane asks when a program runs in it, which is its session's foreground job, or the command a command pane is
+    /// (the sampler by tty names what runs; a pane the sampler could not name is named by the session or by its command). A pane whose shell ended asks nothing.
     private func inspectProcesses(for target: TerminalCloseTarget) async -> (running: [TerminalActiveProcess], error: String?) {
-        let paneIds = targetPaneIds(for: target)
-        let inputs = paneIds.compactMap { paneId -> TerminalPaneInspectionInput? in
-            guard let state = viewStates[paneId] else { return nil }
-            return TerminalPaneInspectionInput(paneId: paneId, state: state, platformView: platformViews[paneId])
+        let inputs = targetPaneIds(for: target).compactMap { paneId -> TerminalPaneInspectionInput? in
+            guard let session = sessions[paneId], session.exitStatus == nil else { return nil }
+            return TerminalPaneInspectionInput(paneId: paneId, session: session)
         }
         guard inputs.isEmpty == false else { return ([], nil) }
 
         let result = await processInspector.inspectActiveCommands(in: inputs)
         var running: [TerminalActiveProcess] = []
         for input in inputs {
-            let commands = result.commandsByPane[input.paneId] ?? []
+            var commands = result.commandsByPane[input.paneId] ?? []
+            if commands.isEmpty, result.inspectionError == nil {
+                if input.session.hasForegroundJob {
+                    commands = [input.session.foregroundProcess ?? registry.pane(id: input.paneId)?.displayTitle() ?? Copy.terminalDefaultTitle()]
+                } else if let command = registry.pane(id: input.paneId)?.command {
+                    commands = [command]
+                }
+            }
             guard commands.isEmpty == false else { continue }
             let title = registry.pane(id: input.paneId)?.displayTitle() ?? Copy.terminalDefaultTitle()
             running.append(TerminalActiveProcess(paneId: input.paneId, paneTitle: title, commands: commands))
@@ -156,7 +162,7 @@ extension CarrierTerminalStore {
         return (running, result.inspectionError)
     }
 
-    /// Persists current workspace layout if initialized with data, then tears down all live surfaces on quit.
+    /// Persists current workspace layout if initialized with data, then hangs up every live shell on quit.
     func teardownAll() {
         isTornDown = true
         persistTask?.cancel()
@@ -167,7 +173,7 @@ extension CarrierTerminalStore {
         removeAppearanceObservers()
         removeKeyMonitor()
 
-        let livePaneIds = Array(Set(viewStates.keys).union(platformViews.keys))
+        let livePaneIds = Array(sessions.keys)
         for paneId in livePaneIds {
             tearDown(paneId: paneId)
         }

@@ -22,7 +22,7 @@ public func resolveWorkingDirectory(
     return fallback
 }
 
-/// Policy gate for terminal link activation (`TerminalViewState.onOpenURL`).
+/// Policy gate for terminal link activation (the terminal's `onOpenLink`).
 public func isAllowedTerminalURL(_ raw: String) -> Bool {
     let trimmed = raw.trimmingCharacters(in: .whitespacesAndNewlines)
     guard let url = URL(string: trimmed),

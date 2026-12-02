@@ -2074,6 +2074,7 @@
   "terminalContinueGone": "The session folder is no longer available.",
   "terminalContinueExited": "Continue in Terminal exited with status {status}.",
   "terminalContinuePressReturn": " Press Return to close...",
+  "terminalPaneExited": "The command exited with status {status}. Press Return to close.",
   "terminalPreviewTests": "tests",
   "terminalPreviewDim": "· dim contrast sample",
   "terminalPreviewSelected": "selected text",

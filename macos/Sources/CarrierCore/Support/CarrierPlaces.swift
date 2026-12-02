@@ -70,6 +70,8 @@ public struct CarrierPlaces: Sendable, Equatable {
     public var speechModels: String { appCache + "/models" }
     /// The `ZDOTDIR` shim of the app's terminals, rewritten at each start.
     public var zshShim: String { appCache + "/zsh-bottom-prompt" }
+    /// The shell hooks of the app's terminals (blocks, folder, native command line), rewritten at each start.
+    public var terminalShell: String { appCache + "/terminal-shell" }
 }
 
 /// Makes the app's cache folder and marks it excluded from backups, before anything is written in it: what is there downloads again.

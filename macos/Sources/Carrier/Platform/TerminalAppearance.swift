@@ -1,9 +1,9 @@
 import AppKit
 import CarrierCore
-import GhosttyTerminal
+import CarrierTerminal
 import SwiftUI
 
-/// Maps Carrier theme, palette scheme, and user terminal preferences into Ghostty configurations.
+/// Maps Carrier theme, palette scheme, and user terminal preferences into the terminal package's configuration.
 enum TerminalAppearanceMapper {
     static func resolveTranslucent(_ preferences: AppPreferences) -> Bool {
         preferences.translucent(
@@ -28,56 +28,33 @@ enum TerminalAppearanceMapper {
         )
     }
 
-    static func ghosttyTheme(
-        for theme: Theme,
-        preferences: AppPreferences,
-        translucent: Bool? = nil
-    ) -> TerminalTheme {
-        let resolvedTranslucent = translucent ?? resolveTranslucent(preferences)
-        let light = makeProfile(theme: theme, scheme: .light, preferences: preferences, translucent: resolvedTranslucent)
-        let dark = makeProfile(theme: theme, scheme: .dark, preferences: preferences, translucent: resolvedTranslucent)
-        return TerminalTheme(
-            light: ghosttyColorConfiguration(for: light),
-            dark: ghosttyColorConfiguration(for: dark)
+    /// What every pane is given for a look: the theme's colours and palette, type, cursor, padding, contrast and the Settings page's behaviour.
+    /// The `shell` group is not here: it is the pane's own (`CarrierTerminalStore.sessionConfiguration(for:)`).
+    static func configuration(for profile: TerminalAppearanceProfile) -> TerminalConfiguration {
+        var configuration = TerminalConfiguration()
+        configuration.appearance.theme = TerminalTheme(
+            foreground: RGB(profile.foreground),
+            background: RGB(profile.background),
+            cursor: RGB(profile.cursorColor),
+            cursorText: RGB(profile.cursorText),
+            bold: RGB(profile.boldColor),
+            selection: RGB(profile.selectionBackground),
+            palette: profile.palette.map(RGB.init)
         )
-    }
-
-    static func ghosttyBaseConfiguration(for profile: TerminalAppearanceProfile) -> TerminalConfiguration {
-        TerminalConfiguration { builder in
-            builder.withWindowPaddingX(Int(profile.paddingX.rounded()))
-            builder.withWindowPaddingY(Int(profile.paddingY.rounded()))
-            builder.withCursorStyle(ghosttyCursorStyle(profile.cursorStyle))
-            builder.withCursorStyleBlink(profile.cursorBlink && NSWorkspace.shared.accessibilityDisplayShouldReduceMotion == false)
-            builder.withFontSize(Float(profile.fontSize))
-            if let fontFamily = profile.fontFamily {
-                builder.withFontFamily(fontFamily)
-            }
-            builder.withFontThicken(profile.fontThicken)
-            builder.withCustom("font-feature", profile.ligatures ? "calt,liga" : "-calt,-liga,-dlig")
-            builder.withCustom("macos-option-as-alt", profile.optionAsAlt.rawValue)
-            builder.withCustom("copy-on-select", profile.copyOnSelect ? "clipboard" : "false")
-            builder.withCustom("scrollback-limit", "\(profile.scrollbackLimit.rawValue)")
-            for trigger in [
-                "super+t",
-                "super+d",
-                "super+shift+d",
-                "super+shift+enter",
-                "super+shift+w",
-                "super+shift+left_bracket",
-                "super+shift+right_bracket",
-                "super+alt+left_bracket",
-                "super+alt+right_bracket",
-            ] {
-                builder.withCustom("keybind", "\(trigger)=unbind")
-            }
-        }
-    }
-
-    static func ghosttyColorScheme(_ scheme: ThemeScheme) -> TerminalColorScheme {
-        switch scheme {
-        case .light: .light
-        case .dark: .dark
-        }
+        // glass behind the pane when translucent: the package draws no background then and the card behind it is the theme's colour over glass
+        configuration.appearance.backgroundOpacity = profile.backgroundOpacity
+        configuration.appearance.fontName = profile.fontFamily
+        configuration.appearance.fontSize = CGFloat(profile.fontSize)
+        configuration.appearance.ligatures = profile.ligatures
+        configuration.appearance.cursorShape = cursorShape(profile.cursorStyle)
+        configuration.appearance.cursorBlink = profile.cursorBlink
+        configuration.appearance.horizontalPadding = CGFloat(profile.paddingX)
+        configuration.appearance.verticalPadding = CGFloat(profile.paddingY)
+        configuration.appearance.minimumContrast = profile.minimumContrast
+        configuration.behavior.copyOnSelect = profile.copyOnSelect
+        configuration.behavior.scrollbackBytes = profile.scrollbackLimit.rawValue
+        configuration.behavior.optionAsAlt = optionAsAlt(profile.optionAsAlt)
+        return configuration
     }
 
     @MainActor
@@ -99,28 +76,27 @@ enum TerminalAppearanceMapper {
         }
     }
 
-    private static func ghosttyColorConfiguration(for profile: TerminalAppearanceProfile) -> TerminalConfiguration {
-        TerminalConfiguration { builder in
-            builder.withBackground(profile.background.hexString)
-            builder.withBackgroundOpacity(profile.backgroundOpacity)
-            builder.withForeground(profile.foreground.hexString)
-            builder.withBoldColor(profile.boldColor.hexString)
-            builder.withSelectionBackground(profile.selectionBackground.hexString)
-            builder.withSelectionForeground(profile.selectionForeground.hexString)
-            builder.withCursorColor(profile.cursorColor.hexString)
-            builder.withCursorText(profile.cursorText.hexString)
-            for (index, color) in profile.palette.enumerated() {
-                builder.withPalette(index, color: color.hexString)
-            }
-            builder.withMinimumContrast(profile.minimumContrast)
-        }
-    }
-
-    private static func ghosttyCursorStyle(_ choice: TerminalCursorStyleChoice) -> TerminalCursorStyle {
+    private static func cursorShape(_ choice: TerminalCursorStyleChoice) -> CursorShape {
         switch choice {
         case .block: .block
         case .bar: .bar
         case .underline: .underline
         }
+    }
+
+    private static func optionAsAlt(_ choice: TerminalOptionAsAlt) -> OptionAsAlt {
+        switch choice {
+        case .off: .off
+        case .left: .left
+        case .right: .right
+        case .both: .both
+        }
+    }
+}
+
+extension RGB {
+    init(_ color: RGBA) {
+        func byte(_ value: Double) -> UInt8 { UInt8((min(max(value, 0), 1) * 255).rounded()) }
+        self.init(byte(color.red), byte(color.green), byte(color.blue))
     }
 }

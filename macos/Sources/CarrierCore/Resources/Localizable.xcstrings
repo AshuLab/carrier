@@ -62816,6 +62816,23 @@
         }
       }
     },
+    "terminalPaneExited %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The command exited with status %1$@. Press Return to close."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El comando terminó con el estado %1$@. Pulsa Retorno para cerrar."
+          }
+        }
+      }
+    },
     "terminalPaneNameField": {
       "extractionState": "manual",
       "localizations": {

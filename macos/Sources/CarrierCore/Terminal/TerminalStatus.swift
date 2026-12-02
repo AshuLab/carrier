@@ -1,8 +1,8 @@
 import Foundation
 import Observation
 
-/// What Ghostty said the last command of a pane did, from its shell integration's marks: `exitCode` is nil when the shell gave none, `command` is the
-/// title the shell had set for it (nil when it is the folder or empty) and `endedAt` is when the app heard of it.
+/// What the session said the last command of a pane did, from its shell hooks' marks: `exitCode` is nil when the shell gave none, `command` is the
+/// command as the shell reported it (nil when empty) and `endedAt` is when the app heard of it.
 public struct TerminalLastCommand: Equatable, Sendable {
     public var command: String?
     public var exitCode: Int?
@@ -22,7 +22,7 @@ public final class TerminalStatusModel {
 
     public init() {}
 
-    /// A command ended in `pane`. Ghostty has only said so when the pane's shell has its integration, so a pane that runs a command of its own never arrives
+    /// A command ended in `pane`. The session has only said so when the pane's shell has the hooks, so a pane that runs a command of its own never arrives
     /// here with an exit code and a pane that is not a terminal's is not listed.
     public func commandFinished(pane: UUID, exitCode: Int?, durationNanos: UInt64, command: String?, at date: Date = Date()) {
         lastCommands[pane] = TerminalLastCommand(command: command, exitCode: exitCode, durationNanos: durationNanos, endedAt: date)

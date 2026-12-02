@@ -1,150 +1,72 @@
 import AppKit
 import CarrierCore
-import Combine
+import CarrierTerminal
 import Foundation
-import GhosttyTerminal
+import Observation
 
-/// The store's builders of a pane's Ghostty state, its teardown, its observers and its persistence.
+/// The store's mirror of its sessions, their teardown, its observers and its persistence.
 extension CarrierTerminalStore {
-    private func resolvedEnvVars(for pane: TerminalPane) -> [String: String] {
-        guard preferences.terminal.pinPromptToBottom, pane.command == nil else {
-            return pane.envVars
+    /// Mirrors a session into the registry and the status model whenever what the store reads of it changes, until the pane's session is gone.
+    func observe(_ session: TerminalSession, paneId: UUID) {
+        withObservationTracking {
+            _ = PaneObservation(session)
+        } onChange: { [weak self, weak session] in
+            Task { @MainActor [weak self, weak session] in
+                guard let self, let session, self.isTornDown == false, self.sessions[paneId] === session else { return }
+                self.apply(PaneObservation(session), session: session, paneId: paneId)
+                self.observe(session, paneId: paneId)
+            }
         }
-        do {
-            try TerminalZshBottomPromptShim.prepareDirectory(zshShimDirectory)
-        } catch {
-            NSLog(
-                "Carrier: failed to prepare Zsh bottom-prompt shim at %@: %@",
-                zshShimDirectory.path,
-                String(describing: error)
-            )
-            return pane.envVars
-        }
-        return TerminalZshBottomPromptShim.mergedEnvironment(
-            baseEnvVars: pane.envVars,
-            processEnvironment: processEnvironment,
-            shimDirectory: zshShimDirectory,
-            pinPromptToBottom: true,
-            command: pane.command
-        )
     }
 
-    func buildState(for pane: TerminalPane) -> TerminalViewState {
-        let paneId = pane.id
-        let state = TerminalViewState(controller: controller)
-        state.configuration = TerminalSurfaceOptions(
-            backend: .exec,
-            workingDirectory: pane.workingDirectory,
-            envVars: resolvedEnvVars(for: pane),
-            command: pane.command,
-            waitAfterCommand: pane.waitAfterCommand
-        )
-        state.makePlatformView = { [weak self] in
-            if let existing = self?.platformViews[paneId] { return existing }
-            let view = TerminalView()
-            self?.platformViews[paneId] = view
-            return view
+    func apply(_ now: PaneObservation, session: TerminalSession, paneId: UUID) {
+        let before = observed[paneId]
+        observed[paneId] = now
+        guard registry.pane(id: paneId) != nil else { return }
+        if now.title != before?.title {
+            registry.updatePaneTitle(now.title, forPane: paneId)
         }
-        state.onOpenURL = { url, _ in
-            guard isAllowedTerminalURL(url), let parsed = URL(string: url) else { return false }
-            return NSWorkspace.shared.open(parsed)
+        if let directory = now.workingDirectory, directory != before?.workingDirectory {
+            persistMutation(immediate: false) { registry.updatePaneWorkingDirectory(directory, forPane: paneId) }
         }
-        state.onClose = { [weak self] processAlive in
-            Task { @MainActor [weak self] in
-                guard let self, self.isTornDown == false, self.registry.pane(id: paneId) != nil else { return }
-                guard processAlive, self.preferences.terminal.confirmCloseRunningProcess else {
-                    _ = self.forceClosePane(id: paneId)
-                    return
-                }
-                let target = TerminalCloseTarget.pane(paneId)
-                guard self.pendingCloseTargets.insert(target).inserted else { return }
-                defer { self.pendingCloseTargets.remove(target) }
-                let question = await self.pendingConfirmation(for: target) ?? terminalConfirmationQuestion(
-                    for: target,
-                    running: [],
-                    targetTitle: self.registry.pane(id: paneId)?.displayTitle()
-                )
-                guard self.isTornDown == false, self.registry.pane(id: paneId) != nil else { return }
-                let approved = self.onCloseConfirmationNeeded?(target, question) ?? false
-                if approved {
-                    _ = self.forceClosePane(id: paneId)
-                }
-            }
+        if let finished = now.lastFinished, finished != before?.lastFinished {
+            commandFinished(paneId: paneId, block: finished)
         }
-
-        var bag: Set<AnyCancellable> = []
-        state.$title
-            .dropFirst()
-            .sink { [weak self] title in
-                self?.registry.updatePaneTitle(title, forPane: paneId)
-            }
-            .store(in: &bag)
-
-        state.$workingDirectory
-            .compactMap { $0 }
-            .removeDuplicates()
-            .sink { [weak self] cwd in
-                self?.persistMutation(immediate: false) {
-                    self?.registry.updatePaneWorkingDirectory(cwd, forPane: paneId)
-                }
-            }
-            .store(in: &bag)
-
-        // a command that ends is told to the row (its exit code and time)
-        // (Ghostty sets the exit code before the duration, so this reads both at the second)
-        state.$lastCommandDurationNanos
-            .dropFirst()
-            .compactMap { $0 }
-            .sink { [weak self, weak state] duration in
-                guard let self, let state else { return }
-                self.commandFinished(paneId: paneId, exitCode: state.lastCommandExitCode, durationNanos: duration, title: state.title)
-            }
-            .store(in: &bag)
-
-        state.$isFocused
-            .removeDuplicates()
-            .filter { $0 }
-            .sink { [weak self] _ in
-                guard let self, self.isTornDown == false else { return }
-                if let location = self.registry.location(ofPaneId: paneId),
-                   self.registry.tab(id: location.tabId)?.activePaneId != paneId {
-                    self.persistMutation(immediate: false) {
-                        self.registry.selectPane(id: paneId)
-                    }
-                }
-            }
-            .store(in: &bag)
-
-        cancellables[paneId] = bag
-        return state
+        if let status = now.exitStatus, before?.exitStatus == nil {
+            sessionEnded(paneId: paneId, status: status)
+        }
     }
 
-    /// What Ghostty said of a command that ended in a pane, told to `status` for a standalone terminal's pane that runs a shell. A pane with a command of its
-    /// own has no shell integration and Ghostty says nothing about it, so one that would is ignored all the same. `title` is what the shell had set, the command
-    /// itself, unless it is already the folder again.
-    func commandFinished(paneId: UUID, exitCode: Int?, durationNanos: UInt64, title: String) {
+    /// What the session said of a command that ended in a pane, told to `status` for a standalone terminal's pane that runs a shell with the hooks.
+    /// A pane with a command of its own has no hooks and the session says nothing about it.
+    func commandFinished(paneId: UUID, block: PaneObservation.Finished) {
         guard let pane = registry.pane(id: paneId), pane.command == nil,
               case .terminal? = registry.location(ofPaneId: paneId)?.owner
         else { return }
-        let command = title.trimmingCharacters(in: .whitespacesAndNewlines)
-        let isFolder = command == abbreviatedTerminalPath(pane.workingDirectory) || command == pane.workingDirectory
+        let command = block.command.trimmingCharacters(in: .whitespacesAndNewlines)
         status.commandFinished(
-            pane: paneId, exitCode: exitCode, durationNanos: durationNanos, command: command.isEmpty || isFolder ? nil : command)
+            pane: paneId, exitCode: block.exitCode.map(Int.init), durationNanos: UInt64(max(block.duration, 0) * 1_000_000_000),
+            command: command.isEmpty ? nil : command)
+    }
+
+    /// A shell that ends closes its pane. A pane that runs a command closes on a clean exit; on a failure it stays as it ended until Return when it was
+    /// opened to wait (a template's), and closes when the command holds itself (Continue in Terminal's own script waits for Return).
+    func sessionEnded(paneId: UUID, status: Int32) {
+        guard let pane = registry.pane(id: paneId) else { return }
+        guard pane.command != nil, status != 0, pane.waitAfterCommand else {
+            forceClosePane(id: paneId)
+            return
+        }
+        held[paneId] = status
+        focus(paneId: paneId)
     }
 
     func tearDown(paneId: UUID) {
         status.forget(pane: paneId)
-        cancellables.removeValue(forKey: paneId)
-        visibleMountsByPane.removeValue(forKey: paneId)
-        if let state = viewStates.removeValue(forKey: paneId) {
-            state.onClose = nil
-            state.onOpenURL = nil
-            state.makePlatformView = nil
-            state.isSurfaceVisible = false
-        }
-        if let view = platformViews.removeValue(forKey: paneId) {
-            view.controller = nil
-        }
+        held.removeValue(forKey: paneId)
+        observed.removeValue(forKey: paneId)
+        // dropping the session hangs its shell up
+        if let session = sessions.removeValue(forKey: paneId) { session.hangUp() }
     }
 
     func installAppearanceObservers() {
@@ -229,8 +151,27 @@ extension CarrierTerminalStore {
     }
 }
 
-/// Takes the variables of another Claude session out of the app's own environment, which every shell the app spawns starts from (Ghostty can add to a shell's
-/// environment and not remove from it). Nothing changes when the app was not started from a Claude session.
-func scrubClaudeSessionVariables(environment: [String: String] = ProcessInfo.processInfo.environment) {
-    for name in ClaudeSessionEnvironment.variables(in: environment) { unsetenv(name) }
+/// What the store reads of a session: when any of it changes the store looks at what is new.
+struct PaneObservation: Equatable {
+    struct Finished: Equatable {
+        let id: Int
+        let command: String
+        let exitCode: Int32?
+        let duration: TimeInterval
+    }
+
+    let title: String
+    let workingDirectory: String?
+    let exitStatus: Int32?
+    let lastFinished: Finished?
+
+    @MainActor
+    init(_ session: TerminalSession) {
+        title = session.title
+        workingDirectory = session.workingDirectory
+        exitStatus = session.exitStatus
+        lastFinished = session.blocks.last { $0.finishedAt != nil }.map {
+            Finished(id: $0.id, command: $0.command, exitCode: $0.exitCode, duration: $0.duration ?? 0)
+        }
+    }
 }

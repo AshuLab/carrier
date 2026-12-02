@@ -6,6 +6,17 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Added
+
+- The terminal of the app is now Carrier's own, in two styles chosen in Settings › Terminal › Style: `Carrier`, where each command you type is a block and you type in a native command line at the bottom with context chips and history, and `Classic`, the shell's own prompt in a plain grid; blocks and the command line work in zsh, bash and fish, and a pane that runs a command (Continue in Terminal, `pnpm dev`) stays classic.
+- Settings › Terminal has a Shell row to run a program other than your login shell in new terminals.
+- Settings › Terminal has a Blocks group (spacing, dividers, status bars, hover, tinted failures, the duration and the pinned command) and a Command line group (the context chips and their order, history size, autosuggestions and Tab completion).
+- Settings › Terminal has a Fallback fonts list, a cursor blink interval and a Bell and safety group (the bell's sound or flash, confirming an unsafe paste, a program writing to the clipboard, Secure Keyboard Entry).
+
+### Removed
+
+- The Ghostty-based terminal, and the setting "Pin zsh prompt to bottom": the native command line of the `Carrier` style stays at the bottom, and a value stored for the old setting is ignored.
+
 ## [0.25.0] - 2026-12-01
 
 One project per repository on one clone shared with the engine, and a simpler Terminal list: its rows show what runs in each terminal by its icon, with groups tinted in their own colour.

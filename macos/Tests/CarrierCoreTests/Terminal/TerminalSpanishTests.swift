@@ -342,3 +342,25 @@ private func ask(
     #expect(Copy.terminalStop(bundle: b, locale: l) == "Detener")
     #expect(Copy.terminalStopHelp(bundle: b, locale: l) == "Envía Ctrl+C para detener el comando")
 }
+
+@Test func theOpacityAndTheRowsOfNewTerminalsAreSaidInSpanish() {
+    #expect(Copy.terminalSettingsOpacity(bundle: b, locale: l) == "Opacidad")
+    #expect(Copy.terminalSettingsOpacityDetail(percent: 40, bundle: b, locale: l).hasPrefix("40 %, fijada por ti"))
+    #expect(Copy.terminalSettingsOpacityFollowingDetail(bundle: b, locale: l).hasPrefix("Sigue a Ventanas translúcidas"))
+    #expect(Copy.terminalSettingsOpacityFollow(bundle: b, locale: l) == "Seguir ventanas")
+    #expect(Copy.terminalSettingsOpacityFollowName(bundle: b, locale: l) == "Seguir Ventanas translúcidas")
+    #expect(Copy.terminalSettingsNewTerminals(bundle: b, locale: l) == "Terminales nuevas")
+    #expect(Copy.terminalSettingsStartFolder(bundle: b, locale: l) == "Carpeta de inicio")
+    #expect(Copy.terminalSettingsStartFolderPlaceholder(bundle: b, locale: l) == "Carpeta personal")
+    #expect(Copy.terminalSettingsEnvironment(bundle: b, locale: l) == "Entorno")
+    #expect(Copy.terminalSettingsEnvironmentDetail(bundle: b, locale: l).contains("no es un lugar para secretos"))
+    #expect(Copy.terminalSettingsEnvironmentLabel(bundle: b, locale: l) == "Variables de entorno, una NOMBRE=valor por línea")
+    #expect(Copy.terminalSettingsUnsetEnvironment(bundle: b, locale: l) == "Variables eliminadas")
+    #expect(Copy.terminalSettingsUnsetEnvironmentDetail(bundle: b, locale: l).contains("CLAUDECODE y CLAUDE_*"))
+    #expect(Copy.terminalSettingsUnsetEnvironmentLabel(bundle: b, locale: l) == "Variables eliminadas, un nombre o PREFIJO* por línea")
+    #expect(Copy.terminalSettingsIntegration(bundle: b, locale: l) == "Integración con el shell")
+    #expect(Copy.terminalSettingsIntegrationDetail(bundle: b, locale: l).contains("clásicas"))
+    #expect(Copy.terminalShellNotAFolder(bundle: b, locale: l) == "No hay ninguna carpeta en esa ruta")
+    #expect(Copy.terminalShellNotAssignment(line: 2, bundle: b, locale: l).hasPrefix("La línea 2 no es NOMBRE=valor"))
+    #expect(Copy.terminalShellNotAName(line: 2, bundle: b, locale: l).hasPrefix("La línea 2 no es un nombre de variable"))
+}

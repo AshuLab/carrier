@@ -400,6 +400,58 @@ struct CarrierTerminalStoreTests {
         relative.teardownAll()
     }
 
+    @Test func theEnvironmentOfSettingsNeverReplacesWhatCarrierManagesOrSets() throws {
+        let (prefs, cleanup) = makeIsolatedPreferences()
+        defer { cleanup() }
+        var settings = prefs.terminal
+        // the stored text as a hand-edit could leave it: managed names, a control character and a prefix that would remove a managed name
+        settings.shell.environment = "FOO=bar\nTERM=dumb\nLANG=C\nTERM_PROGRAM=x\nCOLORTERM=no\nZDOTDIR=/z\nXDG_DATA_DIRS=/x\nCARRIER_TERM_TOKEN=t\nBAD=a\u{0}b\nCODEX_HOME=/theirs\nCLAUDE_CONFIG_DIR=/theirs"
+        settings.shell.unsetEnvironment = "AWS_*\nTERM*\nCARRIER_TERM_*\nLANG\nCODEX_HOME"
+        prefs.terminal = settings
+
+        // no CODEX_HOME or CLAUDE_CONFIG_DIR in the app's own environment: the person's passes through
+        let bare = CarrierTerminalStore(fileStore: TerminalWorkspaceFileStore(fileURL: nil), preferences: prefs, scheme: .dark, processEnvironment: ["SHELL": "/bin/bash"])
+        defer { bare.teardownAll() }
+        let freePane = try #require(bare.openTab(for: .terminal(UUID()), workingDirectory: "/tmp").activePane)
+        let free = bare.sessionConfiguration(for: freePane).shell
+        #expect(free.environment == ["FOO": "bar", "CODEX_HOME": "/theirs", "CLAUDE_CONFIG_DIR": "/theirs"])
+        #expect(free.unsetEnvironment == ["CLAUDECODE", "CLAUDE_*", "AWS_*", "CODEX_HOME"])
+
+        // the app's own win, and the person cannot remove them
+        let own = CarrierTerminalStore(
+            fileStore: TerminalWorkspaceFileStore(fileURL: nil), preferences: prefs, scheme: .dark,
+            processEnvironment: ["SHELL": "/bin/bash", "CODEX_HOME": "/mine/codex", "CLAUDE_CONFIG_DIR": "/mine/claude"]
+        )
+        defer { own.teardownAll() }
+        let tab = own.openTab(for: .terminal(UUID()), workingDirectory: "/tmp", envVars: ["CLAUDE_CONFIG_DIR": "/pane/claude"])
+        let shell = own.sessionConfiguration(for: try #require(tab.activePane)).shell
+        #expect(shell.environment == ["FOO": "bar", "CODEX_HOME": "/mine/codex", "CLAUDE_CONFIG_DIR": "/pane/claude"])
+    }
+
+    @Test func aNewTerminalOfTheDrawerStartsInTheStartFolderWhileItExists() throws {
+        let (prefs, cleanup) = makeIsolatedPreferences()
+        defer { cleanup() }
+        let store = CarrierTerminalStore(fileStore: TerminalWorkspaceFileStore(fileURL: nil), preferences: prefs, scheme: .dark, processEnvironment: ["SHELL": "/bin/bash"])
+        defer { store.teardownAll() }
+        #expect(store.startFolder == NSHomeDirectory())
+
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent("start-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        var settings = prefs.terminal
+        settings.shell.startFolder = folder.path
+        prefs.terminal = settings
+        #expect(store.startFolder == folder.path, "read when the drawer opens a terminal, not when the store was made")
+
+        settings.shell.startFolder = "relative/folder"
+        prefs.terminal = settings
+        #expect(store.startFolder == NSHomeDirectory(), "a stored relative path is ignored")
+        try FileManager.default.removeItem(at: folder)
+        settings.shell.startFolder = folder.path
+        prefs.terminal = settings
+        #expect(store.startFolder == NSHomeDirectory(), "a folder that is gone")
+    }
+
     @Test func syncsTerminalSettingsAndThemesIntoOpenPanesWithoutRestart() throws {
         let (prefs, cleanup) = makeIsolatedPreferences()
         defer { cleanup() }
@@ -1457,5 +1509,159 @@ extension CarrierTerminalStoreTests {
         store.syncAppearance(preferences: prefs, scheme: .dark)
         let followed = session.configuration.appearance.theme
         #expect(followed.foreground != RGB(picked) && followed.searchMatch == nil && followed.palette[4] != RGB(picked))
+    }
+}
+
+// The opacity and the rows of Settings › Terminal › New terminals, through the store.
+extension CarrierTerminalStoreTests {
+    @Test func theOpacityOfSettingsReachesTheOpenPanesAtOnceAndGoingBackToTranslucentWindowsTakesItBack() throws {
+        let (prefs, cleanup) = makeIsolatedPreferences()
+        defer { cleanup() }
+        prefs.setTranslucent(true)
+        let store = makeCommandStore(prefs)
+        defer { store.teardownAll() }
+        let tab = store.openTab(for: .terminal(UUID()), workingDirectory: "/tmp", command: "true")
+        let session = try #require(store.session(for: tab.activePaneId))
+        #expect(session.configuration.appearance.backgroundOpacity == 0, "glass until the person sets one")
+
+        var terminal = prefs.terminal
+        terminal.opacity = 0.6
+        prefs.terminal = terminal
+        store.syncAppearance(preferences: prefs, scheme: .dark)
+        #expect(session.configuration.appearance.backgroundOpacity == 0.6, "an open pane, at once, with Translucent windows on")
+        #expect(store.appearanceProfile.backgroundOpacity == 0.6)
+
+        prefs.setTranslucent(false)
+        store.syncAppearance(preferences: prefs, scheme: .dark)
+        #expect(session.configuration.appearance.backgroundOpacity == 0.6, "a set opacity is used as it is, whatever Translucent windows says")
+
+        terminal.opacity = nil
+        prefs.terminal = terminal
+        store.syncAppearance(preferences: prefs, scheme: .dark)
+        #expect(session.configuration.appearance.backgroundOpacity == 1, "following again: solid with Translucent windows off")
+        prefs.setTranslucent(true)
+        store.syncAppearance(preferences: prefs, scheme: .dark)
+        #expect(session.configuration.appearance.backgroundOpacity == 0, "and glass with it on")
+    }
+
+    @Test func withTheShellIntegrationOffANewPaneIsClassicWithNoHooksAndOpenPanesKeepTheirs() throws {
+        let (prefs, cleanup) = makeIsolatedPreferences()
+        defer { cleanup() }
+        let store = makeCommandStore(prefs)
+        defer { store.teardownAll() }
+        let first = try #require(store.session(for: store.openTab(for: .terminal(UUID()), workingDirectory: "/tmp").activePaneId))
+        #expect(first.shell.integrationDirectory == store.integrationDirectory.path && first.configuration.style == .carrier)
+
+        var terminal = prefs.terminal
+        terminal.shell.integration = false
+        prefs.terminal = terminal
+        store.syncAppearance(preferences: prefs, scheme: .dark)
+        #expect(first.shell.integrationDirectory != nil && first.configuration.style == .carrier, "an open pane keeps its hooks")
+
+        let off = try #require(store.session(for: store.openTab(for: .terminal(UUID()), workingDirectory: "/tmp").activePaneId))
+        #expect(off.shell.integrationDirectory == nil && off.shell.arguments == nil, "the person's shell, with no hooks")
+        #expect(off.configuration.style == .classic, "classic, with the Settings style on carrier")
+
+        // the style row and every other change of the look reach it, and it stays classic
+        terminal.style = .classic
+        prefs.terminal = terminal
+        store.syncAppearance(preferences: prefs, scheme: .dark)
+        terminal.style = .carrier
+        prefs.terminal = terminal
+        store.syncAppearance(preferences: prefs, scheme: .dark)
+        #expect(off.configuration.style == .classic && first.configuration.style == .carrier)
+
+        // a command pane has no hooks either way and keeps the style the package ignores for it
+        let command = try #require(store.session(for: store.openTab(for: .terminal(UUID()), workingDirectory: "/tmp", command: "true").activePaneId))
+        #expect(command.shell.integrationDirectory == nil && command.configuration.style == .carrier)
+
+        terminal.shell.integration = true
+        prefs.terminal = terminal
+        let on = try #require(store.session(for: store.openTab(for: .terminal(UUID()), workingDirectory: "/tmp").activePaneId))
+        #expect(on.shell.integrationDirectory == store.integrationDirectory.path && on.configuration.style == .carrier)
+        store.syncAppearance(preferences: prefs, scheme: .dark)
+        #expect(off.configuration.style == .classic, "the pane that started without hooks cannot get them back")
+    }
+
+    @Test func theVariablesOfSettingsReachNewPanesUnderTheAppsOwnAndOpenPanesKeepTheirs() throws {
+        let (prefs, cleanup) = makeIsolatedPreferences()
+        defer { cleanup() }
+        let store = CarrierTerminalStore(
+            fileStore: TerminalWorkspaceFileStore(fileURL: nil), preferences: prefs, scheme: .dark,
+            processEnvironment: ["SHELL": "/bin/sh", "CLAUDE_CONFIG_DIR": "/mine/claude"]
+        )
+        defer { store.teardownAll() }
+        let open = try #require(store.session(for: store.openTab(for: .terminal(UUID()), workingDirectory: "/tmp").activePaneId))
+        #expect(open.shell.environment == ["CLAUDE_CONFIG_DIR": "/mine/claude"] && open.shell.unsetEnvironment == ["CLAUDECODE", "CLAUDE_*"])
+
+        var terminal = prefs.terminal
+        terminal.shell.environment = "FOO=person\nCLAUDE_CONFIG_DIR=/theirs\nCODEX_HOME=/theirs-codex\nBAR=1\nFOO=again"
+        terminal.shell.unsetEnvironment = "AWS_*\nCLAUDECODE\nNODE_ENV"
+        prefs.terminal = terminal
+        store.syncAppearance(preferences: prefs, scheme: .dark)
+        #expect(open.shell.environment == ["CLAUDE_CONFIG_DIR": "/mine/claude"], "an open pane keeps the environment it started with")
+
+        let shell = try #require(store.session(for: store.openTab(for: .terminal(UUID()), workingDirectory: "/tmp", envVars: ["BAR": "pane"]).activePaneId)).shell
+        #expect(shell.environment == [
+            "FOO": "again", "BAR": "pane", "CLAUDE_CONFIG_DIR": "/mine/claude", "CODEX_HOME": "/theirs-codex",
+        ], "the last of a repeated name wins, the pane's and the account's win over the person's, the rest stays")
+        #expect(shell.unsetEnvironment == ["CLAUDECODE", "CLAUDE_*", "AWS_*", "NODE_ENV"], "the app's own removed first, the person's added")
+
+        // a command pane is started by the same rule
+        let command = try #require(store.session(for: store.openTab(for: .terminal(UUID()), workingDirectory: "/tmp", command: "true").activePaneId)).shell
+        #expect(command.environment["FOO"] == "again" && command.environment["CLAUDE_CONFIG_DIR"] == "/mine/claude")
+        #expect(command.unsetEnvironment == shell.unsetEnvironment && command.arguments == ["-lc", "true"])
+    }
+
+    /// The real child of a command pane, so the environment is read where a program reads it: the person's variable is there, the one they removed is not, and the app's own wins.
+    @Test func aRealPaneSeesThePersonsVariablesTheirRemovedOnesGoneAndTheAppsOwnOverThem() async throws {
+        let (prefs, cleanup) = makeIsolatedPreferences()
+        defer { cleanup() }
+        let store = makeCommandStore(prefs)
+        defer { store.teardownAll() }
+        setenv("S1716_GONE", "inherited", 1)
+        defer { unsetenv("S1716_GONE") }
+        var terminal = prefs.terminal
+        terminal.shell.environment = "S1716_HELLO=hello world\nCODEX_HOME=/theirs"
+        terminal.shell.unsetEnvironment = "S1716_GONE"
+        prefs.terminal = terminal
+        let check = #"[ "$S1716_HELLO" = "hello world" ] && [ -z "${S1716_GONE+x}" ] && [ "$CODEX_HOME" = /accounts/codex ] || exit 3"#
+        let tab = store.openTab(for: .terminal(UUID()), workingDirectory: "/tmp", envVars: ["CODEX_HOME": "/accounts/codex"], command: check, waitAfterCommand: true)
+        let session = try #require(store.session(for: tab.activePaneId))
+        try session.start()
+        #expect(await waitUntil { store.pane(id: tab.activePaneId) == nil }, "exit 0 closes the pane; a wrong environment would hold it with status 3")
+        #expect(store.held.isEmpty)
+    }
+
+    @Test func aNewTerminalStartsInTheStartFolderOnlyWhenItHasNoFolderToInherit() throws {
+        let (prefs, cleanup) = makeIsolatedPreferences()
+        defer { cleanup() }
+        let store = makeCommandStore(prefs)
+        defer { store.teardownAll() }
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent("start-folder-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        func folderOfNewTerminal() throws -> String {
+            let id = store.createStandaloneTerminal(workingDirectory: nil)
+            return try #require(store.activeTab(for: .terminal(id))).workingDirectory
+        }
+
+        #expect(try folderOfNewTerminal() == NSHomeDirectory(), "nothing set: the home folder")
+        var terminal = prefs.terminal
+        terminal.shell.startFolder = folder.path
+        prefs.terminal = terminal
+        #expect(try folderOfNewTerminal() == folder.path)
+
+        // a folder that is given, or inherited, wins
+        let owner = TerminalOwner.terminal(UUID())
+        #expect(store.openTab(for: owner, workingDirectory: "/tmp").workingDirectory == "/tmp")
+        let target = try #require(store.activePane(for: owner))
+        let inherited = try #require(store.splitPane(target.id, edge: .trailing))
+        #expect(inherited.workingDirectory == "/tmp")
+        #expect(store.activeTab(for: .terminal(store.createStandaloneTerminal(workingDirectory: "/tmp")))?.workingDirectory == "/tmp")
+
+        // a folder that is gone since it was chosen is the home folder, not a pane that starts nowhere
+        try FileManager.default.removeItem(at: folder)
+        #expect(try folderOfNewTerminal() == NSHomeDirectory())
     }
 }

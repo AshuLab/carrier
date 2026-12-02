@@ -18,6 +18,7 @@ import Testing
         #expect(TerminalClipboardWrite.allCases.map(\.rawValue) == ClipboardWrite.allCases.map(\.rawValue))
         #expect(TerminalSecureKeyboardEntry.allCases.map(\.rawValue) == SecureKeyboardEntry.allCases.map(\.rawValue))
         #expect(TerminalSettings.cursorBlinkIntervalRange == TerminalConfiguration.Appearance.cursorBlinkIntervalRange)
+        #expect(TerminalSettings.opacityRange == TerminalConfiguration.Appearance.opacityRange)
         #expect(TerminalSettings.defaultCursorBlinkInterval == TerminalConfiguration().appearance.cursorBlinkInterval)
         #expect(TerminalFallbackFonts.defaults == TerminalConfiguration().appearance.fallbackFonts)
     }

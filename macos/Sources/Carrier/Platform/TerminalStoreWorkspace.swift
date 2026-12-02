@@ -7,13 +7,13 @@ extension CarrierTerminalStore {
     @discardableResult
     func createStandaloneTerminal(
         workingDirectory: String?,
-        fallbackDirectory: String = NSHomeDirectory()
+        fallbackDirectory: String? = nil
     ) -> UUID {
         let terminalId = UUID()
         _ = openTab(
             for: .terminal(terminalId),
             workingDirectory: workingDirectory,
-            fallbackDirectory: fallbackDirectory,
+            fallbackDirectory: fallbackDirectory ?? startFolder,
             activate: true
         )
         return terminalId

@@ -5,7 +5,7 @@ import SwiftUI
 /// The terminals the panel opens and closes: the standalone ones, a session's drawer and an epic's Continue in Terminal.
 extension PanelView {
     func createNewTerminal() {
-        let terminalId = terminalStore.createStandaloneTerminal(workingDirectory: NSHomeDirectory())
+        let terminalId = terminalStore.createStandaloneTerminal(workingDirectory: nil)
         model.shell.selection = .terminal(id: terminalId)
     }
 
@@ -86,7 +86,7 @@ extension PanelView {
         }
         if let epic {
             let owner = TerminalOwner.epic(repo: epic.subject.repo, issue: epic.subject.issue)
-            let directory = terminalStore.activeTab(for: owner)?.workingDirectory ?? NSHomeDirectory()
+            let directory = terminalStore.activeTab(for: owner)?.workingDirectory ?? terminalStore.startFolder
             return (owner, directory, false)
         }
         return nil

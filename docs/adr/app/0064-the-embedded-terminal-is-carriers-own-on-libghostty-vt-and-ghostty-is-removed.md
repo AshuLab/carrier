@@ -18,6 +18,7 @@ The package follows the app's version criterion (tools 6.2, macOS 26, Swift 5 la
 Its one binary dependency, libghostty-vt, is not committed: `fetch-vt.sh` downloads it and checks its sha256, and the app's build script and CI run it first.
 The domain in `CarrierCore` (owners, tabs, the split tree, `terminals.json`) does not change; only the AppKit runtime that held a Ghostty surface per pane holds a `TerminalSession` per pane.
 Every setting of the package is a preference of the app and has a place in Settings › Terminal, so the person can change all of it.
+Two are the app's alone and are not preferences: `shell.arguments` (a command pane's `-lc`, which the package needs empty to install the hooks) and `shell.integrationDirectory` (the folder the app keeps for the hooks; the Shell integration preference chooses whether it is used).
 The bottom-anchored prompt (`pinPromptToBottom` and its `ZDOTDIR` shim) goes, since the native command line of the `carrier` style does that job, and it goes without a migration.
 
 ## Alternatives considered

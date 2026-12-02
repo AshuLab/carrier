@@ -56453,6 +56453,23 @@
         }
       }
     },
+    "settingsIndexTerminalOpacityDetail": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "How solid the pane's own background is"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Qué tan sólido es el fondo propio del panel"
+          }
+        }
+      }
+    },
     "settingsIndexTerminalVerticalPaddingDetail": {
       "extractionState": "manual",
       "localizations": {
@@ -65273,13 +65290,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "The pane's fill when windows are not translucent; follows the theme until you pick a color"
+            "value": "The pane's fill on opaque windows, and on translucent ones once Opacity is set; follows the theme until you pick a color"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "El relleno del panel cuando las ventanas no son translúcidas; sigue al tema hasta que elijas un color"
+            "value": "El relleno del panel en ventanas opacas, y en las translúcidas una vez fijada la Opacidad; sigue al tema hasta que elijas un color"
           }
         }
       }
@@ -65794,6 +65811,57 @@
         }
       }
     },
+    "terminalSettingsEnvironment": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Environment"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Entorno"
+          }
+        }
+      }
+    },
+    "terminalSettingsEnvironmentDetail": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Variables added to new terminals, one NAME=value per line. The ones Carrier sets itself win. Stored in plain text: not a place for secrets. Applies to new terminals only"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Variables que se añaden a las terminales nuevas, una NOMBRE=valor por línea. Las que Carrier define por su cuenta mandan. Se guardan en texto plano: no es un lugar para secretos. Se aplica solo a las terminales nuevas"
+          }
+        }
+      }
+    },
+    "terminalSettingsEnvironmentLabel": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Environment variables, one NAME=value per line"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Variables de entorno, una NOMBRE=valor por línea"
+          }
+        }
+      }
+    },
     "terminalSettingsFallbackAdd": {
       "extractionState": "manual",
       "localizations": {
@@ -66161,6 +66229,40 @@
         }
       }
     },
+    "terminalSettingsIntegration": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Shell integration"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Integración con el shell"
+          }
+        }
+      }
+    },
+    "terminalSettingsIntegrationDetail": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Blocks and the native command line need Carrier's hooks in the shell. Off, new terminals are classic, with the shell's own prompt, whatever the style. Applies to new terminals only"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Los bloques y la línea de comandos nativa necesitan los ganchos de Carrier en el shell. Desactivada, las terminales nuevas son clásicas, con el prompt del propio shell, sea cual sea el estilo. Se aplica solo a las terminales nuevas"
+          }
+        }
+      }
+    },
     "terminalSettingsLigatures": {
       "extractionState": "manual",
       "localizations": {
@@ -66242,6 +66344,108 @@
           "stringUnit": {
             "state": "translated",
             "value": "Las filas grandes llevan un icono y una segunda línea; las pequeñas son de una línea. Vale para la barra lateral y para el inicio de Terminal"
+          }
+        }
+      }
+    },
+    "terminalSettingsNewTerminals": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "New terminals"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Terminales nuevas"
+          }
+        }
+      }
+    },
+    "terminalSettingsOpacity": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Opacity"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Opacidad"
+          }
+        }
+      }
+    },
+    "terminalSettingsOpacityDetail %lld": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$lld %%, set by you. It shows as glass behind the pane when Translucent windows is on. Applies at once to open panes"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$lld %%, fijada por ti. Se ve como cristal detrás del panel cuando Ventanas translúcidas está activo. Se aplica al instante a los paneles abiertos"
+          }
+        }
+      }
+    },
+    "terminalSettingsOpacityFollow": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Follow windows"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Seguir ventanas"
+          }
+        }
+      }
+    },
+    "terminalSettingsOpacityFollowName": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Follow Translucent windows"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Seguir Ventanas translúcidas"
+          }
+        }
+      }
+    },
+    "terminalSettingsOpacityFollowingDetail": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Follows Translucent windows: clear with them on, solid with them off. Move the slider to set your own. Applies at once to open panes"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sigue a Ventanas translúcidas: transparente con ellas y sólida sin ellas. Mueve el control para fijar la tuya. Se aplica al instante a los paneles abiertos"
           }
         }
       }
@@ -66552,6 +66756,57 @@
         }
       }
     },
+    "terminalSettingsStartFolder": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Start folder"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Carpeta de inicio"
+          }
+        }
+      }
+    },
+    "terminalSettingsStartFolderDetail": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Where a new terminal starts when it has no folder to take from the open tab, a project or a command. Empty is your home folder. Applies to new terminals only"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dónde empieza una terminal nueva cuando no tiene una carpeta que tomar de la pestaña abierta, de un proyecto o de un comando. Vacío es tu carpeta personal. Se aplica solo a las terminales nuevas"
+          }
+        }
+      }
+    },
+    "terminalSettingsStartFolderPlaceholder": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Home folder"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Carpeta personal"
+          }
+        }
+      }
+    },
     "terminalSettingsStyle": {
       "extractionState": "manual",
       "localizations": {
@@ -66722,6 +66977,125 @@
         }
       }
     },
+    "terminalSettingsUnsetEnvironment": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Removed variables"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Variables eliminadas"
+          }
+        }
+      }
+    },
+    "terminalSettingsUnsetEnvironmentDetail": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Taken out of the environment of new terminals, one name or PREFIX* per line, besides CLAUDECODE and CLAUDE_*, which Carrier always removes. Applies to new terminals only"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Se quitan del entorno de las terminales nuevas, un nombre o PREFIJO* por línea, además de CLAUDECODE y CLAUDE_*, que Carrier siempre elimina. Se aplica solo a las terminales nuevas"
+          }
+        }
+      }
+    },
+    "terminalSettingsUnsetEnvironmentLabel": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Removed variables, one name or PREFIX* per line"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Variables eliminadas, un nombre o PREFIJO* por línea"
+          }
+        }
+      }
+    },
+    "terminalShellControlCharacter %lld": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Line %1$lld has a control character in its value: only text and tabs are allowed"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La línea %1$lld tiene un carácter de control en su valor: solo se admiten texto y tabulaciones"
+          }
+        }
+      }
+    },
+    "terminalShellManaged %lld %@ %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Line %1$lld sets or removes %2$@, which Carrier manages itself and does not let change. Managed: %3$@"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La línea %1$lld cambia o quita %2$@, que Carrier gestiona por sí mismo y no deja cambiar. Gestionadas: %3$@"
+          }
+        }
+      }
+    },
+    "terminalShellNotAFolder": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "There is no folder at that path"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No hay ninguna carpeta en esa ruta"
+          }
+        }
+      }
+    },
+    "terminalShellNotAName %lld": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Line %1$lld is not a variable name or a prefix ending in *, such as CLAUDE_*"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La línea %1$lld no es un nombre de variable ni un prefijo que termine en *, como CLAUDE_*"
+          }
+        }
+      }
+    },
     "terminalShellNotAbsolute": {
       "extractionState": "manual",
       "localizations": {
@@ -66735,6 +67109,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Usa la ruta completa de un programa, que empiece por /"
+          }
+        }
+      }
+    },
+    "terminalShellNotAssignment %lld": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Line %1$lld is not NAME=value: a name of letters, digits and _ that does not start with a digit, then =, then the value"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La línea %1$lld no es NOMBRE=valor: un nombre de letras, dígitos y _ que no empiece por un dígito, luego =, luego el valor"
           }
         }
       }

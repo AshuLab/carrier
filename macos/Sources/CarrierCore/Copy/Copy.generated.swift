@@ -7370,6 +7370,26 @@ public enum Copy {
         String(localized: "terminalSettingsPaddingYDetail \(size)", bundle: bundle ?? carrierResources, locale: locale)
     }
 
+    public static func terminalSettingsOpacity(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "terminalSettingsOpacity", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func terminalSettingsOpacityFollowingDetail(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "terminalSettingsOpacityFollowingDetail", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func terminalSettingsOpacityDetail(percent: Int, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "terminalSettingsOpacityDetail \(percent)", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func terminalSettingsOpacityFollow(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "terminalSettingsOpacityFollow", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func terminalSettingsOpacityFollowName(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "terminalSettingsOpacityFollowName", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
     public static func terminalSettingsTypography(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "terminalSettingsTypography", bundle: bundle ?? carrierResources, locale: locale)
     }
@@ -8024,6 +8044,74 @@ public enum Copy {
 
     public static func terminalShellNotExecutable(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "terminalShellNotExecutable", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func terminalSettingsNewTerminals(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "terminalSettingsNewTerminals", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func terminalSettingsStartFolder(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "terminalSettingsStartFolder", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func terminalSettingsStartFolderDetail(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "terminalSettingsStartFolderDetail", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func terminalSettingsStartFolderPlaceholder(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "terminalSettingsStartFolderPlaceholder", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func terminalShellNotAFolder(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "terminalShellNotAFolder", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func terminalSettingsEnvironment(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "terminalSettingsEnvironment", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func terminalSettingsEnvironmentDetail(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "terminalSettingsEnvironmentDetail", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func terminalSettingsEnvironmentLabel(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "terminalSettingsEnvironmentLabel", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func terminalShellNotAssignment(line: Int, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "terminalShellNotAssignment \(line)", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func terminalSettingsUnsetEnvironment(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "terminalSettingsUnsetEnvironment", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func terminalSettingsUnsetEnvironmentDetail(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "terminalSettingsUnsetEnvironmentDetail", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func terminalSettingsUnsetEnvironmentLabel(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "terminalSettingsUnsetEnvironmentLabel", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func terminalShellNotAName(line: Int, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "terminalShellNotAName \(line)", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func terminalShellManaged(line: Int, name: String, managed: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "terminalShellManaged \(line) \(name) \(managed)", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func terminalShellControlCharacter(line: Int, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "terminalShellControlCharacter \(line)", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func terminalSettingsIntegration(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "terminalSettingsIntegration", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func terminalSettingsIntegrationDetail(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "terminalSettingsIntegrationDetail", bundle: bundle ?? carrierResources, locale: locale)
     }
 
     public static func terminalSettingsConfirm(bundle: Bundle? = nil, locale: Locale = .current) -> String {
@@ -13276,6 +13364,10 @@ public enum Copy {
 
     public static func settingsIndexTerminalBlocksHoverRadiusDetail(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "settingsIndexTerminalBlocksHoverRadiusDetail", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func settingsIndexTerminalOpacityDetail(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "settingsIndexTerminalOpacityDetail", bundle: bundle ?? carrierResources, locale: locale)
     }
 
     public static func settingsIndexIdentitiesCreateABotDetail(bundle: Bundle? = nil, locale: Locale = .current) -> String {

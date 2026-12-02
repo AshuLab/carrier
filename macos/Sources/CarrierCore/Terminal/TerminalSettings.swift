@@ -119,6 +119,8 @@ public struct TerminalSettings: Equatable, Codable, Sendable {
     public static let minimumContrastRange: ClosedRange<Double> = 1...21
     /// Seconds the cursor stays on, then off: the package's `Appearance.cursorBlinkIntervalRange` (`TerminalBehaviorMappingTests` compares them).
     public static let cursorBlinkIntervalRange: ClosedRange<Double> = 0.2...2
+    /// The pane's own background: the package's `Appearance.opacityRange` (`TerminalBehaviorMappingTests` compares them).
+    public static let opacityRange: ClosedRange<Double> = 0...1
 
     public static let defaultStyle: TerminalStyleChoice = .carrier
     public static let defaultCursorStyle: TerminalCursorStyleChoice = .block
@@ -147,6 +149,10 @@ public struct TerminalSettings: Equatable, Codable, Sendable {
     public var style: TerminalStyleChoice
     /// The program new panes run as their shell, an absolute path; `nil` is the person's login shell.
     public var shellPath: String?
+    /// The folder, variables and shell integration of a new terminal.
+    public var shell: TerminalShellSettings
+    /// How opaque the pane's own background is; `nil` follows Translucent windows (0 with it, 1 without), a number is used as it is.
+    public var opacity: Double?
     public var cursorStyle: TerminalCursorStyleChoice
     public var cursorBlink: Bool
     public var cursorBlinkInterval: Double
@@ -174,6 +180,8 @@ public struct TerminalSettings: Equatable, Codable, Sendable {
         fontThicken: Bool = Self.defaultFontThicken,
         style: TerminalStyleChoice = Self.defaultStyle,
         shellPath: String? = nil,
+        shell: TerminalShellSettings = TerminalShellSettings(),
+        opacity: Double? = nil,
         cursorStyle: TerminalCursorStyleChoice = Self.defaultCursorStyle,
         cursorBlink: Bool = Self.defaultCursorBlink,
         cursorBlinkInterval: Double = Self.defaultCursorBlinkInterval,
@@ -199,6 +207,8 @@ public struct TerminalSettings: Equatable, Codable, Sendable {
         self.fontThicken = fontThicken
         self.style = style
         self.shellPath = shellPath
+        self.shell = shell
+        self.opacity = opacity.map(Self.clampOpacity)
         self.cursorStyle = cursorStyle
         self.cursorBlink = cursorBlink
         self.cursorBlinkInterval = Self.clampCursorBlinkInterval(cursorBlinkInterval)
@@ -239,6 +249,8 @@ public struct TerminalSettings: Equatable, Codable, Sendable {
     public static func clampCursorBlinkInterval(_ value: Double) -> Double {
         value.isFinite ? min(max(value, cursorBlinkIntervalRange.lowerBound), cursorBlinkIntervalRange.upperBound) : cursorBlinkIntervalRange.lowerBound
     }
+
+    public static func clampOpacity(_ value: Double) -> Double { TerminalBlocksSettings.clamp(value, opacityRange) }
 
     public static func clampPadding(_ value: Double) -> Double {
         guard value.isFinite else { return defaultPaddingX }

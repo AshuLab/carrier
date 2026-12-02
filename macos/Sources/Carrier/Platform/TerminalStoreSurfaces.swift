@@ -25,27 +25,43 @@ extension CarrierTerminalStore {
 
     /// What a pane runs: the person's shell (the one Settings names, else the login shell) with the hooks, or the pane's command through it as a classic terminal.
     /// The Claude variables of another session are taken out of this shell's environment only, and the folders of the account a pane resumes stay.
+    /// Settings › Terminal › New terminals adds the person's variables under the app's own and their removed ones to the app's, and with Shell integration off
+    /// the person's shell gets no hooks and is classic.
     func sessionConfiguration(for pane: CarrierCore.TerminalPane) -> TerminalConfiguration {
-        var configuration = configuration
+        let settings = preferences.terminal
         var shell = TerminalConfiguration.Shell()
         // the program Settings names is for the person's own shells; a command runs through the login shell, which any `-lc` suits
         shell.path = pane.command == nil
-            ? preferences.terminal.shellProgram(environment: processEnvironment)
+            ? settings.shellProgram(environment: processEnvironment)
             : TerminalSettings().shellProgram(environment: processEnvironment)
         shell.workingDirectory = pane.workingDirectory
-        shell.unsetEnvironment = ["CLAUDECODE", "CLAUDE_*"]
-        shell.environment = pane.envVars
-        for name in ["CLAUDE_CONFIG_DIR", "CODEX_HOME"] where shell.environment[name] == nil {
-            shell.environment[name] = processEnvironment[name]
+        shell.unsetEnvironment = TerminalShellEnvironment.unset(
+            app: ["CLAUDECODE", "CLAUDE_*"], person: TerminalShellEnvironment.removed(in: settings.shell.unsetEnvironment)
+        )
+        var own = pane.envVars
+        for name in ["CLAUDE_CONFIG_DIR", "CODEX_HOME"] where own[name] == nil {
+            own[name] = processEnvironment[name]
         }
+        shell.environment = TerminalShellEnvironment.merged(person: TerminalShellEnvironment.variables(in: settings.shell.environment), app: own)
         if let command = pane.command {
             shell.arguments = ["-lc", command]
-        } else {
+        } else if settings.shell.integration {
             shell.integrationDirectory = integrationDirectory.path
         }
+        return Self.configuration(configuration, shell: shell)
+    }
+
+    /// The look every pane is given, with the shell of this one. The person's own shell with no hooks (Shell integration was off when it started)
+    /// has no blocks and no command line, so it is classic whatever the style says; a pane that runs a command keeps the style, which the package ignores for it.
+    static func configuration(_ look: TerminalConfiguration, shell: TerminalConfiguration.Shell) -> TerminalConfiguration {
+        var configuration = look
         configuration.shell = shell
+        if shell.arguments == nil, shell.integrationDirectory == nil { configuration.style = .classic }
         return configuration
     }
+
+    /// Where a terminal with no folder to inherit starts: the one Settings names while it is still a folder, else the home folder.
+    var startFolder: String { preferences.terminal.startFolder() }
 
     func focus(paneId: UUID) {
         guard let session = sessions[paneId] else { return }
@@ -174,7 +190,7 @@ extension CarrierTerminalStore {
         appearanceProfile = look.profile
         configuration = TerminalAppearanceMapper.configuration(for: look.profile)
         // each session keeps its own shell; everything else applies to the panes that are open now
-        for session in sessions.values { session.configuration = configuration }
+        for session in sessions.values { session.configuration = Self.configuration(configuration, shell: session.shell) }
     }
 
     /// The scheme, the profile and whether the terminal is translucent: what decides whether anything changed.

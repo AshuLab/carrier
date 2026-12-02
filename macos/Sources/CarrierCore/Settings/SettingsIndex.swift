@@ -244,6 +244,7 @@ private struct IndexBuilder {
                 + page(.terminal, "appearance", "terminalSettingsAppearance", [
                 ("theme", "terminalSettingsTheme", "terminalSettingsThemeDetail"), ("minimum-contrast", "terminalSettingsContrast", "settingsIndexTerminalMinimumContrastDetail"),
                 ("horizontal-padding", "terminalSettingsPaddingX", "settingsIndexTerminalHorizontalPaddingDetail"), ("vertical-padding", "terminalSettingsPaddingY", "settingsIndexTerminalVerticalPaddingDetail"),
+                ("terminal-opacity", "terminalSettingsOpacity", "settingsIndexTerminalOpacityDetail"),
             ]) + page(.terminal, "colors", "terminalSettingsColors", TerminalColorsSettings.rows.map { ($0.id, $0.title, $0.detail) })
                 + page(.terminal, "ansi-colors", "terminalSettingsColorsAnsi", TerminalColorsSettings.paletteRows.map { ($0.id, $0.title, $0.detail) })
                 + page(.terminal, "typography", "terminalSettingsTypography", [
@@ -299,6 +300,11 @@ private struct IndexBuilder {
                 ]) + page(.terminal, "shell-and-closing", "terminalSettingsShell", [
                     ("shell-program", "terminalSettingsShellProgram", "terminalSettingsShellProgramDetail"),
                     ("confirm-before-closing-running-commands", "terminalSettingsConfirm", "terminalSettingsConfirmDetail"),
+                ]) + page(.terminal, "new-terminals", "terminalSettingsNewTerminals", [
+                    ("start-folder", "terminalSettingsStartFolder", "terminalSettingsStartFolderDetail"),
+                    ("environment", "terminalSettingsEnvironment", "terminalSettingsEnvironmentDetail"),
+                    ("removed-variables", "terminalSettingsUnsetEnvironment", "terminalSettingsUnsetEnvironmentDetail"),
+                    ("shell-integration", "terminalSettingsIntegration", "terminalSettingsIntegrationDetail"),
                 ])
         case .roles:
             // the rows of a role's screen are the same for the three roles: the search opens the Author's, and the Lead reviewer's switch opens its own

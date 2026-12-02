@@ -905,6 +905,11 @@ private let todaysKeys: [KeyRow] = [
     mapRow(Preference.carrierInstalledVersion, "carrier.installedVersion", nil),
     row(Preference.terminalStyle, "terminal.style", TerminalStyleChoice(rawValue: "carrier")!, .terminal),
     optionalRow(Preference.terminalShellPath, "terminal.shell.path", .terminal, sample: "/bin/zsh"),
+    optionalRow(Preference.terminalShellStartFolder, "terminal.shell.startFolder", .terminal, sample: "/tmp"),
+    optionalRow(Preference.terminalShellEnvironment, "terminal.shell.environment", .terminal, sample: "A=1"),
+    optionalRow(Preference.terminalShellUnsetEnvironment, "terminal.shell.unsetEnvironment", .terminal, sample: "AWS_*"),
+    row(Preference.terminalShellIntegration, "terminal.shell.integration", true, .terminal),
+    optionalRow(Preference.terminalOpacity, "terminal.opacity", .terminal, sample: 0.5),
     optionalRow(Preference.terminalTheme, "terminal.theme", .terminal, sample: Theme(rawValue: "graphite")!),
     optionalRow(Preference.terminalFontFamily, "terminal.font.family", .terminal, sample: "sample"),
     optionalRow(Preference.terminalFontSize, "terminal.font.size", .terminal, sample: 14),
@@ -1035,7 +1040,7 @@ private func scratchDefaults() -> UserDefaults { UserDefaults(suiteName: "prefer
 
 @Test func anOptionalPreferenceIsAbsentUntilSetAndRemovedByItsAccessor() {
     let optionals = todaysKeys.compactMap(\.behavesAsOptional)
-    #expect(optionals.count == 43)
+    #expect(optionals.count == 47)
     for behaves in optionals { #expect(behaves(scratchDefaults())) }
     let store = AppPreferences(defaults: scratchDefaults())
     #expect(store.value(Preference.terminalFontSize) == nil)

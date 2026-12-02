@@ -10,12 +10,8 @@ import Testing
 @Suite struct TerminalConfigurationCompletenessTests {
     /// The settings the app sets itself, by their path in `TerminalConfiguration`, and why none is a preference.
     static let setByTheApp: [String: String] = [
-        "appearance.backgroundOpacity": "it follows Translucent windows: the pane paints no background of its own over the glass",
-        "shell.arguments": "a pane that runs a command is started with `-lc` and the command; a shell has none (`CarrierTerminalStore.sessionConfiguration`)",
-        "shell.workingDirectory": "the tab's own folder",
-        "shell.integrationDirectory": "the app's cache folder where the shell hooks are written",
-        "shell.environment": "the account's variables of a pane (`CLAUDE_CONFIG_DIR`, `CODEX_HOME`) and the ones the pane was made with",
-        "shell.unsetEnvironment": "the Claude session variables a shell started from the app must not inherit",
+        "shell.arguments": "a pane that runs a command is started with `-lc` and the command, and a shell has none: the package needs them empty to install the hooks (`CarrierTerminalStore.sessionConfiguration`)",
+        "shell.integrationDirectory": "the app keeps the folder where the shell hooks are written (its cache folder); the Shell integration preference chooses whether it is used",
     ]
 
     /// The path of every setting in a value, found by reflection: the package's own structs are groups (walked into), anything else is one setting.
@@ -43,14 +39,36 @@ import Testing
         #expect(left.isEmpty, "a setting of TerminalConfiguration with no preference and not named as set by the app (add a row to TerminalDefaultsTests, or name it in setByTheApp with its reason): \(left)")
     }
 
+    /// What is wrong with the two lists: an entry for a setting the package no longer has (stale), and a setting in both (double).
+    static func listProblems(settings: Set<String>, mapped: Set<String>, named: Set<String>) -> [String] {
+        mapped.subtracting(settings).sorted().map { "mapped in the defaults table but not a setting of the package: \($0)" }
+            + named.subtracting(settings).sorted().map { "named as set by the app but not a setting of the package: \($0)" }
+            + mapped.intersection(named).sorted().map { "both a preference and set by the app: \($0)" }
+    }
+
     @Test func theListsNameNoSettingThatIsGoneOrThatIsBothMappedAndSetByTheApp() {
-        let settings = Set(Self.settingPaths(of: TerminalConfiguration()))
-        let mapped = TerminalDefaultsTests.mappedSettings
-        #expect(mapped.subtracting(settings).isEmpty, "mapped in the defaults table but not a setting of the package: \(mapped.subtracting(settings).sorted())")
-        let named = Set(Self.setByTheApp.keys)
-        #expect(named.subtracting(settings).isEmpty, "named as set by the app but not a setting of the package: \(named.subtracting(settings).sorted())")
-        #expect(mapped.isDisjoint(with: named), "both a preference and set by the app: \(mapped.intersection(named).sorted())")
+        let problems = Self.listProblems(
+            settings: Set(Self.settingPaths(of: TerminalConfiguration())), mapped: TerminalDefaultsTests.mappedSettings, named: Set(Self.setByTheApp.keys)
+        )
+        #expect(problems.isEmpty, "\(problems)")
         #expect(Self.setByTheApp.values.allSatisfy { $0.isEmpty == false })
+    }
+
+    /// Only the two the app cannot hand to a person are named: the arguments of a command pane and the folder of the hooks.
+    @Test func onlyTheArgumentsAndTheHooksFolderAreSetByTheApp() {
+        #expect(Set(Self.setByTheApp.keys) == ["shell.arguments", "shell.integrationDirectory"])
+        for gone in ["appearance.backgroundOpacity", "shell.workingDirectory", "shell.environment", "shell.unsetEnvironment"] {
+            #expect(TerminalDefaultsTests.mappedSettings.contains(gone), "\(gone) is a preference now")
+        }
+    }
+
+    /// The check is not vacuous: a stale entry and a double one fail it.
+    @Test func aStaleOrADoubleEntryFailsTheCheck() {
+        let settings: Set = ["a", "b", "c"]
+        #expect(Self.listProblems(settings: settings, mapped: ["a", "b"], named: ["c"]).isEmpty)
+        #expect(Self.listProblems(settings: settings, mapped: ["a", "gone"], named: ["c"]) == ["mapped in the defaults table but not a setting of the package: gone"])
+        #expect(Self.listProblems(settings: settings, mapped: ["a"], named: ["c", "gone"]) == ["named as set by the app but not a setting of the package: gone"])
+        #expect(Self.listProblems(settings: settings, mapped: ["a", "b"], named: ["b", "c"]) == ["both a preference and set by the app: b"])
     }
 
     @Test func theWalkFindsTheNestedSettingsAndTreatsAnOptionalAsOne() {

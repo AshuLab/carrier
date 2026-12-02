@@ -2136,7 +2136,7 @@
   "terminalLookMenuFooterFontStep": "Tamaño del pie de la lista",
   "terminalLookMenuFooterFontStepDetail": "Cuántos puntos más chica que el texto del terminal es la línea de teclas",
   "terminalLookEditorMaxLines": "Altura de la línea de comandos",
-  "terminalLookEditorMaxLinesDetail": "La mayor cantidad de líneas que crece la línea de comandos antes de desplazarse; el cuadro de mensaje de una sesión también la usa",
+  "terminalLookEditorMaxLinesDetail": "La mayor cantidad de líneas que crece la línea de comandos antes de desplazarse",
   "terminalLookFindPadding": "Margen interno de la barra de búsqueda",
   "terminalLookFindPaddingDetail": "Espacio dentro de la barra de búsqueda, alrededor de sus controles",
   "terminalLookFindCornerRadius": "Esquinas de la barra de búsqueda",

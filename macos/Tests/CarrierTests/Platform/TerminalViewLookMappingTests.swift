@@ -5,7 +5,7 @@ import Testing
 @testable import CarrierCore
 
 /// The two choices of the package's views that are not sliders (the weight of the chips' text and the find bar's material) and the command line's height,
-/// against the terminal package: the same names in the same order, what each preference becomes in a pane, and the session message box that reads the same height.
+/// against the terminal package: the same names in the same order and what each preference becomes in a pane.
 @MainActor
 @Suite struct TerminalViewLookMappingTests {
     private func configuration(_ look: TerminalLookSettings) -> TerminalConfiguration {
@@ -70,13 +70,11 @@ import Testing
         #expect(session.configuration.input.editorMaxLines == 12)
     }
 
-    @Test func theCommandLinesHeightIsOneNumberForTheTerminalAndTheMessageBox() {
+    @Test func theCommandLinesHeightIsTheTerminalsAndIsClamped() {
         #expect(TerminalLookSettings.editorLines(TerminalLookSettings().editorMaxLines) == TerminalConfiguration().input.editorMaxLines)
         #expect(TerminalLookSettings.editorLines(99) == TerminalConfiguration.Input.editorMaxLinesRange.upperBound)
         #expect(TerminalLookSettings.editorLines(0) == TerminalConfiguration.Input.editorMaxLinesRange.lowerBound)
         #expect(TerminalLookSettings.editorLines(.nan) == TerminalConfiguration.Input.editorMaxLinesRange.lowerBound)
         #expect(TerminalLookSettings.editorLines(7.6) == 8, "whole")
-        #expect(CommandTextView(text: .constant(""), cursor: .constant(0), focus: .constant(false), placeholder: "", minLines: 3, commands: [], onKey: { _ in false }).maxLines == 8,
-                "a box with no height of its own has the package's default")
     }
 }

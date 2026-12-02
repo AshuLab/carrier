@@ -53,18 +53,14 @@ final class CommandTextViewTests: XCTestCase {
         XCTAssertEqual(try XCTUnwrap(view.textContainer).size.width, 600, accuracy: 1)
     }
 
-    /// The box grows to the lines it is given and then scrolls, and a number under its least lines never breaks it.
-    func testTheBoxGrowsToItsMostLinesAndNeverUnderItsLeast() throws {
-        func height(maxLines: Int) -> CGFloat {
-            let box = CommandTextView(
-                text: .constant(String(repeating: "line\n", count: 40)), cursor: .constant(0), focus: .constant(false),
-                placeholder: "", minLines: 3, maxLines: maxLines, commands: [], onKey: { _ in false }
-            )
-            return NSHostingView(rootView: box.frame(width: 600)).fittingSize.height
-        }
-        XCTAssertEqual(height(maxLines: 5), 5 * CommandTextView.lineHeight, accuracy: 0.5)
-        XCTAssertEqual(height(maxLines: 12), 12 * CommandTextView.lineHeight, accuracy: 0.5)
-        XCTAssertEqual(height(maxLines: 1), 3 * CommandTextView.lineHeight, accuracy: 0.5, "under the least lines is the least lines")
+    /// The chat's box grows to 10 lines and then scrolls: it is not the terminal's command line and does not read its setting.
+    func testTheBoxGrowsToTenLinesAndThenScrolls() throws {
+        let box = CommandTextView(
+            text: .constant(String(repeating: "line\n", count: 40)), cursor: .constant(0), focus: .constant(false),
+            placeholder: "", minLines: 3, commands: [], onKey: { _ in false }
+        )
+        XCTAssertEqual(box.maxLines, 10)
+        XCTAssertEqual(NSHostingView(rootView: box.frame(width: 600)).fittingSize.height, 10 * CommandTextView.lineHeight, accuracy: 0.5)
     }
 
     /// Measuring at a trial width does not change how the box wraps: the same text is taller when narrower, and measured twice is the same.

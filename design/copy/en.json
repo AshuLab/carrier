@@ -2136,7 +2136,7 @@
   "terminalLookMenuFooterFontStep": "List footer size",
   "terminalLookMenuFooterFontStepDetail": "How many points smaller than the terminal's text the line of keys is",
   "terminalLookEditorMaxLines": "Command line height",
-  "terminalLookEditorMaxLinesDetail": "The most lines the command line grows to before it scrolls; the message box of a session uses it too",
+  "terminalLookEditorMaxLinesDetail": "The most lines the command line grows to before it scrolls",
   "terminalLookFindPadding": "Find bar padding",
   "terminalLookFindPaddingDetail": "Space inside the find bar, around its controls",
   "terminalLookFindCornerRadius": "Find bar corners",

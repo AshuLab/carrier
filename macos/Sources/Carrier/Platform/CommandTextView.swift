@@ -22,9 +22,7 @@ struct CommandTextView: NSViewRepresentable {
     @Binding var focus: Bool
     var placeholder: String
     var minLines: Int
-    /// The most lines the box grows to before it scrolls: the terminal's `Command line height` setting (`TerminalLookSettings`), the one the package owns and the app reads.
-    /// Never under `minLines`.
-    var maxLines = TerminalLookSettings.editorLines(TerminalLookSettings().editorMaxLines)
+    var maxLines = 10
     var commands: [ChatCommand]
     /// What a key does for the box; true when the box took it.
     var onKey: (Key) -> Bool
@@ -155,7 +153,7 @@ struct CommandTextView: NSViewRepresentable {
             again.combine(textSize)
             coordinator.measured = (again.finalize(), used)
         }
-        let lines = CGFloat(minLines)...CGFloat(max(maxLines, minLines))
+        let lines = CGFloat(minLines)...CGFloat(maxLines)
         return CGSize(width: width, height: min(max(used, lines.lowerBound * Self.lineHeight), lines.upperBound * Self.lineHeight))
     }
 

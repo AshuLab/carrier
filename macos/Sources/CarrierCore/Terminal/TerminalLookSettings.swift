@@ -43,7 +43,7 @@ public struct TerminalLookSettings: Equatable, Codable, Sendable {
     public var completionLimit = 200.0
     public var menuRows = 8.0
     public var historyFileMaxBytes = 4_000_000.0
-    /// The lines the command line grows to before it scrolls: a whole number in the package, and the session message box takes it too.
+    /// The lines the command line grows to before it scrolls: a whole number in the package.
     public var editorMaxLines = 8.0
     // Context chips (a group of the Command line page)
     public var chipGap = 6.0
@@ -160,7 +160,7 @@ public struct TerminalLookSettings: Equatable, Codable, Sendable {
         }
     }
 
-    /// The lines the command line and the session message box grow to: the stored number inside its range, whole.
+    /// The lines the terminal command line grows to: the stored number inside its range, whole.
     public static func editorLines(_ stored: Double) -> Int {
         let range = rows.first { $0.id == "editor-max-lines" }?.range ?? 1...20
         return Int(TerminalBlocksSettings.clamp(stored, range).rounded())

@@ -81,6 +81,18 @@ struct ViewLookTests {
         #expect(image.alpha(3, image.height / 2) == 10, "the fill is the foreground at 0.04 (10 of 255)")
     }
 
+    /// The claim behind `chipWeight == .regular`: the old chain, `Font(nsFont).weight(.semibold)`, draws the very same pixels as no weight at all.
+    @Test func theOldSemiboldModifierNeverChangedAChipsText() throws {
+        let configuration = C()
+        let font = ChipBox.font(configuration)
+        func ink(_ font: Font) throws -> Double {
+            try bitmap(Text("WWWWWW").font(font).foregroundStyle(.white).padding(2)).ink()
+        }
+        let old = try ink(Font(font).weight(.semibold))
+        #expect(old == (try ink(Font(font))), "SwiftUI ignores .weight on a font made from an NSFont")
+        #expect(old < (try ink(Font(configuration.appearance.resolvedFont(size: 12, weight: .semibold)))), "a semibold face does have more ink")
+    }
+
     // MARK: Context chips
 
     @Test func theGapBetweenChipsIsASetting() {

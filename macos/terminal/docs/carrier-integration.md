@@ -1,0 +1,97 @@
+# Replacing Ghostty in Carrier
+
+What `Carrier.app` takes from its Ghostty surface today (see `docs/macos/terminal.md` in the Carrier repository), and where each piece is in this package.
+It is a full replacement: `libghostty-spm` goes, `ghostty-vt` comes; they are not linked together.
+
+## Adding the package
+
+- A local Swift package at `macos/terminal` (`swift-tools-version` 6.2, macOS 26, Swift 5 language mode, like the app): add it to Carrier's `Package.swift` and link the `CarrierTerminal` product (`TerminalLab` is the demo app, not for Carrier).
+- Run `./fetch-vt.sh` in it once before building: it downloads libghostty-vt 1.0.2 into `Vendor/ghostty-vt.xcframework` (a binary target) and checks its sha256.
+- `import CarrierTerminal`.
+
+## Rules for the host
+
+- **Main thread**: `TerminalSession` is `@MainActor`; create it, use it and drop it on the main thread (its `deinit` hangs the shell up there).
+- **One view per session**: one `TerminalPane` (or `TerminalView`) and one `CommandEditor` show a session at a time, since each takes its callbacks over; give `TerminalPane` `.id(session.id)`.
+- **Starting**: `TerminalPane` starts the shell when first shown and only logs a failure; `TerminalView` does not start it. Call `try session.start()` to handle errors.
+- **One shell per session**: after `hangUp()` or the shell's end, `start()` does nothing; restarting a pane is a new session.
+- **Engine calls do not redraw**: after scrolling or selecting through `session.engine`, call `session.redraw()`.
+
+## Host checklist
+
+- The hooks need: zsh, bash or fish by exact file name, `shell.arguments` nil, and `shell.integrationDirectory` set to a folder Carrier can write (its files are written again on every start).
+- `shell.path` absolute: it is not looked up in `PATH`. A program that cannot run ends the session at once with `exitStatus` 127.
+- What shows behind a translucent pane (`backgroundOpacity` below 1): Carrier's glass card.
+- Every shortcut: ⌘F, ⌘G, ⌘K, zoom, new pane. The package handles only the keys inside the pane (scrolling, the command line).
+- What happens when the shell ends (`exitStatus`): close, hold, restart.
+- Where the settings are saved: `TerminalConfiguration` is `Codable`.
+
+## One pane
+
+| Carrier today | Here |
+|---|---|
+| A `GhosttyKit` surface per pane, cached by `paneId` | A `TerminalSession` per pane, kept by the host (it owns the shell; views come and go), shown with `TerminalPane(session:)` or `TerminalView`. `TerminalPane` starts the shell when first shown; with `TerminalView`, call `start()`. |
+| Closing a pane | `hangUp()`: SIGHUP, the pty closed, the exit collected in the background; `exitStatus` becomes 129 at once. |
+| The shell ended | `exitStatus` (its code, or 128 + the signal; 127 if the program could not run; -1 if its status could not be collected). |
+| Close confirmation (a program running) | `hasForegroundJob`, `foregroundProcess`; Carrier's process sampler can keep its own check. |
+| `⌘K` (clear scrollback, Ctrl+L with the bottom prompt) | `clearScreen()`: screen and history gone, prompt on top; nothing over a full-screen program. The bottom-prompt shim is not needed. |
+
+## What the sidebar row reads
+
+| Carrier today (`TerminalViewState`) | Here |
+|---|---|
+| `lastCommandExitCode`, `lastCommandDurationNanos` | `blocks.last`: `exitCode`, `duration`, `command`, `finishedAt` (zsh, bash or fish with the hooks). |
+| Title, folder | `title`, `workingDirectory`. |
+| `lastBellAt`, `lastDesktopNotificationAt` | `signals.bellAt`, `signals.notification` (`title`, `body`, `at`). |
+| Running · 12m | `phase == .running` or `showsRunning`; `blocks.last.startedAt`. |
+| Needs you | Carrier's `claude agents --json` poll stays as it is. `signals.status` adds what a program reports itself (OSC 7501: `blocked` with `need` and `message`), and `signals.progress` (OSC 9;4). |
+| The process sampler, keyed by tty | `ttyName` (`/dev/ttys007`), `shellProcessID`. |
+
+## Settings › Terminal
+
+| Carrier setting | Here |
+|---|---|
+| Theme (20 themes, light and dark) | `appearance.theme`: `foreground`, `background`, `cursor`, `cursorText`, `bold`, `selection`, `palette` (16), `searchMatch`, `searchCurrent`. Carrier maps its `TerminalAppearanceProfile` onto it with `TerminalTheme(...)` and `RGB(hex:)`. |
+| Translucent windows | `appearance.backgroundOpacity = 0` over Carrier's glass card (the view is then not opaque); 1 otherwise. |
+| Cursor style | `appearance.cursorShape`, `cursorBlink`, `cursorBlinkInterval`. |
+| Typography | `appearance.fontName`, `fontSize`, `ligatures`, `fallbackFonts`. |
+| Padding | `appearance.horizontalPadding`, `verticalPadding`. |
+| Minimum contrast | `appearance.minimumContrast` (the WCAG ratio, 1 off). |
+| Copy on select | `behavior.copyOnSelect`. |
+| Scrollback limit | `behavior.scrollbackBytes`. |
+| Option as Alt | `behavior.optionAsAlt`. |
+| Bottom-anchored prompt | `style = .carrier` (the native editor at the bottom), or `.classic`. |
+| Inactive-pane dimming, focus follows mouse | The host's, around the view. |
+
+How settings apply (live, except `shell`) is in [configuration](configuration.md#rules).
+
+## Starting a shell
+
+| Carrier today | Here |
+|---|---|
+| `ZDOTDIR` shim for the bottom prompt | `shell.integrationDirectory`: a folder of Carrier's (say `<Carrier folder>/app/cache/terminal-shell`). The hooks hand the person's own `ZDOTDIR` back and load all their dotfiles. |
+| `scrubClaudeSessionVariables` | `shell.unsetEnvironment = ["CLAUDECODE", "CLAUDE_*"]` and `shell.environment = ["CLAUDE_CONFIG_DIR": …]` to give one back; per session, the app's own environment untouched. |
+| A pane with a command (`claude`, `pnpm dev`), Continue in Terminal | `shell.path` and `shell.arguments` (`["-lc", "cd … && claude"]`), `shell.workingDirectory`, `shell.environment`. With `shell.arguments` set there are no hooks, so no blocks and no native input, and nothing the command runs inherits the session's token: a classic terminal, which is what a command pane wants. Close on a clean exit or hold on a failure by reading `exitStatus` (127: the program was not found). |
+| The folder of a new tab | `workingDirectory` of the active session. |
+
+## Around the grid
+
+| Carrier today | Here |
+|---|---|
+| ⌘-click on links | Built in; `onOpenLink` to decide for every link (only `http`, `https`, `mailto` open without it). |
+| Dropping a file | Built in: its path, escaped, into the editor or the program. |
+| ⌘F, ⌘G, ⇧⌘G | `isFindOpen`, `selectNextMatch()`, `selectPreviousMatch()`; `FindBar` over the pane, or Carrier's own bar over `search(_:)` and `searchState`. |
+| Scrollbar, right-click menu | Built in; Carrier's block actions come first in the menu through `blockMenu`. |
+| Bell | `behavior.bell`, or `onBell` (on `TerminalPane` and `TerminalView`) for Carrier's own; the sidebar's `signals.bellAt` either way. |
+| Scrolling keys, selecting past the edge | Built in (⇧/⌘ Page Up/Down, ⌘Home/End, ⌘↑/↓ between commands); `scroll(_:)` for a menu. |
+| Paste protection | `behavior.confirmUnsafePaste`; `onConfirmPaste` for Carrier's own dialog. |
+| ⌘+, ⌘−, ⌘0 | `appearance.fontSize` by `Appearance.fontSizeStep`, back to the default on ⌘0. |
+| Secure Keyboard Entry | `behavior.secureKeyboardEntry` (`.passwords` by default); `isSecureKeyboardEntryOn` for a lock. |
+| A program copying (OSC 52) | `behavior.clipboardWrite` (`allow`, `ask`, `deny`; background panes ask under `allow`); `onConfirmClipboardWrite` for Carrier's own question. |
+| Focus reports, synchronized output | Built in. |
+| Block controls, menus | `onBlockHover`, `onPinnedBlock`, `blockMenu` give the block and where to draw; the controls are Carrier's own pieces. |
+| The command line | `CommandEditor`, `InputMenuView`, `ContextChipsView`, or Carrier's own views over `inputText`, `inputMenu`, `suggestion`, `context`. |
+
+## Not here yet
+
+What is open and what is next is in [status](status.md); the limits by design are in [architecture](architecture.md#known-limits).

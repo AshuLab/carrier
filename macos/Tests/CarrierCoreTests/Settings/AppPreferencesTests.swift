@@ -1012,3 +1012,20 @@ private func scratchDefaults() -> UserDefaults { UserDefaults(suiteName: "prefer
     AppPreferences(defaults: defaults).resetTerminal()
     for key in todaysKeys { #expect((defaults.object(forKey: key.name) == nil) == (key.page == .terminal), "\(key.name)") }
 }
+
+/// The typography group and the preview re-read `terminal.font.size` when `UserDefaults.didChangeNotification` arrives, so Reset must clear it and post that.
+@Test func resettingTheTerminalClearsTheFontSizeAndTellsTheViewsToReadAgain() {
+    let defaults = scratchDefaults()
+    let store = AppPreferences(defaults: defaults)
+    store.store(17, for: Preference.terminalFontSize)
+    var heard = false
+    let token = NotificationCenter.default.addObserver(forName: UserDefaults.didChangeNotification, object: defaults, queue: nil) { _ in
+        // What the views do on this notification.
+        if store.value(Preference.terminalFontSize) == nil { heard = true }
+    }
+    defer { NotificationCenter.default.removeObserver(token) }
+    store.resetTerminal()
+    #expect(defaults.object(forKey: "terminal.font.size") == nil)
+    #expect(store.value(Preference.terminalFontSize) == nil)
+    #expect(heard)
+}

@@ -4,6 +4,7 @@ import SwiftUI
 /// Typing highlights every match in the grid and jumps to the newest; Enter goes to the next older one, ⇧Enter to the
 /// next newer one, Esc closes. A host opens it from its own ⌘F (and ⌘G, ⇧⌘G with `selectNextMatch`,
 /// `selectPreviousMatch`), or draws its own over `search(_:)` and `searchState`.
+/// Its material, padding, corner radius, margin and widths are settings in `configuration.find`.
 public struct FindBar: View {
     public let session: TerminalSession
     @State private var query = ""
@@ -13,10 +14,11 @@ public struct FindBar: View {
 
     public var body: some View {
         if session.isFindOpen {
-            HStack(spacing: 6) {
+            let find = session.configuration.find
+            HStack(spacing: find.spacing) {
                 TextField("Find", text: $query)
                     .textFieldStyle(.roundedBorder)
-                    .frame(minWidth: 120, maxWidth: 240)
+                    .frame(minWidth: find.fieldMinWidth, maxWidth: find.fieldWidths.max)
                     .focused($focused)
                     .onSubmit { session.selectNextMatch() }
                     .onKeyPress(.return, phases: .down) { press in
@@ -29,7 +31,7 @@ public struct FindBar: View {
                 Text(count)
                     .font(.caption.monospacedDigit())
                     .foregroundStyle(.secondary)
-                    .frame(minWidth: 56, alignment: .trailing)
+                    .frame(minWidth: find.countMinWidth, alignment: .trailing)
                 ControlGroup {
                     Button(action: session.selectPreviousMatch) { Image(systemName: "chevron.up") }
                         .help("Previous Match (⇧⏎)")
@@ -41,9 +43,7 @@ public struct FindBar: View {
                 Button("Done", action: close)
             }
             .controlSize(.small)
-            .padding(6)
-            .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 8))
-            .padding(8)
+            .modifier(FindBarChrome(find: find))
             .onAppear {
                 query = session.searchState?.query ?? ""
                 focused = true
@@ -64,5 +64,31 @@ public struct FindBar: View {
     private func close() {
         session.isFindOpen = false
         session.focus()
+    }
+}
+
+extension FindMaterial {
+    /// The system's material of the same name.
+    var material: Material {
+        switch self {
+        case .ultraThin: .ultraThinMaterial
+        case .thin: .thinMaterial
+        case .regular: .regularMaterial
+        case .thick: .thickMaterial
+        case .ultraThick: .ultraThickMaterial
+        case .bar: .bar
+        }
+    }
+}
+
+/// What is around the bar's controls: `padding`, the material on a rounded rectangle of `cornerRadius`, and `margin` outside it.
+struct FindBarChrome: ViewModifier {
+    let find: TerminalConfiguration.Find
+
+    func body(content: Content) -> some View {
+        content
+            .padding(find.padding)
+            .background(find.material.material, in: RoundedRectangle(cornerRadius: find.cornerRadius))
+            .padding(find.margin)
     }
 }

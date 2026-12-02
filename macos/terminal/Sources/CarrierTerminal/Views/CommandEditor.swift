@@ -9,10 +9,10 @@ import SwiftUI
 /// The host draws everything around it (path, status, placeholder).
 public struct CommandEditor: NSViewRepresentable {
     public let session: TerminalSession
-    /// Lines it grows to before scrolling.
-    public var maxLines: Int
+    /// Lines it grows to before scrolling; nil is `configuration.input.editorMaxLines`, the setting.
+    public var maxLines: Int?
 
-    public init(session: TerminalSession, maxLines: Int = 8) {
+    public init(session: TerminalSession, maxLines: Int? = nil) {
         self.session = session
         self.maxLines = maxLines
     }
@@ -65,8 +65,11 @@ public struct CommandEditor: NSViewRepresentable {
         manager.ensureLayout(for: container)
         let line = lineHeight(text)
         let used = max(manager.usedRect(for: container).height, line)
-        return CGSize(width: width, height: min(used, line * CGFloat(maxLines)).rounded(.up))
+        return CGSize(width: width, height: Self.height(used: used, line: line, maxLines: maxLines ?? session.configuration.input.editorMaxLines))
     }
+
+    /// What the editor takes: its text's height, up to `maxLines` lines, a whole number of points.
+    static func height(used: CGFloat, line: CGFloat, maxLines: Int) -> CGFloat { min(used, line * CGFloat(maxLines)).rounded(.up) }
 
     /// A line of the editor: the grid's row height for the same font and `appearance.lineHeight`, so the editor and the rows above it keep one rhythm.
     private func lineHeight(_ text: NSTextView) -> CGFloat {

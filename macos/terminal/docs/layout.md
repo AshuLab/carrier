@@ -146,16 +146,22 @@ Ranges are in [configuration](configuration.md); each default is the value the s
 | The library's word rule for a double click | `behavior.wordSeparators` |
 | History file read (4 MB), history menu matches (200), completions (200), menu rows (8) | `input.historyFileMaxBytes`, `historyMenuMatches`, `completionLimit`, `menuRows` |
 
-### Next slice: the literals inside the views
+### The literals inside the views, now settings
 
-These are in `Views/`, written in SwiftUI or AppKit, and are not settings yet; the next slice makes them so.
+These were written in SwiftUI or AppKit inside `Views/`; each is a setting of `input` or `find` with its default the literal it replaced, except as noted.
 
-| Where | What |
+| Was fixed | Now |
 |---|---|
-| `ContextChipsView` | The chips' gap (6), their icon-to-text gap (4), font step (2, least size 9), weight (semibold), padding (6 × 3), corner radius (4), fill opacity (0.04), border opacity (0.12), dimmed opacity (0.55) |
-| `InputMenuView` (history and completions) | Row gap (4), row padding (8), row height (font + 8), corner radius (4), font step (3, least size 9), icon width (14) and opacity (0.5), the opacity of a row that is not chosen (0.75), of the "no matches" text (0.45) and of the footer (0.4) (the rows it shows before it scrolls are `input.menuRows`) |
-| `FindBar` | Field width (120–240), count's least width (56), gaps and padding (6, 8), corner radius (8), material |
-| `CommandEditor` | The most lines (`maxLines`, 8), the font size when the host gives none (14, 13 for the suggestion), the selection and insertion colours (the theme's) |
+| `ContextChipsView`: the chips' gap (6) and their icon-to-text gap (4) | `input.chipGap`, `input.chipIconGap` |
+| The chip's font step (2, least size 9) | `input.chipFontStep`; the least size is `Input.leastTextSize`, which stays internal (below) |
+| The chip's weight (`.weight(.semibold)`, which SwiftUI ignores for a font made from an `NSFont`: the chips were drawn regular) | `input.chipWeight`, now asked of the font itself; the default is `regular`, the look it always had |
+| The chip's padding (6 × 3), fill opacity (0.04), corner radius (4), border opacity (0.12) and the opacity of a chip that says nothing (0.55) | `input.chipPaddingX`, `chipPaddingY`, `chipBackgroundOpacity`, `chipCornerRadius`, `chipBorderOpacity`, `chipDimmedOpacity` |
+| `InputMenuView`: a row's height (font + 8), the row gap (4), the corner radius (4), the side padding (8), the icon gap (8) and width (14) | `input.menuRowExtra`, `menuRowGap`, `menuRowCornerRadius`, `menuPaddingX`, `menuIconGap`, `menuIconWidth` |
+| The icon's opacity (0.5) and font step (3), the opacity of a row that is not chosen (0.75), of the "no matches" text (0.45) and of the footer (0.4), the footer's font step (3) | `input.menuIconOpacity`, `menuIconFontStep`, `menuTextOpacity`, `menuEmptyOpacity`, `menuFooterOpacity`, `menuFooterFontStep` |
+| `FindBar`: the padding (6), corner radius (8), margin (8), gap between controls (6), material (regular), field widths (120–240) and count width (56) | `find.padding`, `cornerRadius`, `margin`, `spacing`, `material`, `fieldMinWidth`, `fieldMaxWidth`, `countMinWidth` |
+| `CommandEditor`: the most lines (8) | `input.editorMaxLines`; `maxLines` is now optional and nil reads it |
+
+How these are tested is in `Tests/CarrierTerminalTests/ViewLookTests.swift`: SwiftUI views are measured with a hosting view's fitting size (padding, gaps and widths move it by exactly the change) and drawn with `ImageRenderer`, then read pixel by pixel (opacities, corners, weight), and the pure functions (`ChipBox.font`, `InputMenuView.rowHeight`, `CommandEditor.height`) are asserted directly.
 
 ### What stays, and why
 
@@ -171,6 +177,11 @@ These are in `Views/`, written in SwiftUI or AppKit, and are not settings yet; t
 | The header line's least font size (`max(size - blocks.headerFontStep, 8)`) | A floor so a big step on a small font never makes the line unreadable; it only acts when the step would take the font below 8 pt, and the step is a setting. |
 | `rowHeight - 0.01` in `RowLayout` hit-testing | Not a size: it keeps a click on a row's lower edge in that row and not the next one (the half-open interval of a point on a boundary). |
 | The block bar's buttons (24 pt square, glyph 13 pt, 6 pt corners), its fade (16 pt), the colours above (and the 3:1 its rest ink reaches), and Stop's text (12 pt, 0.75 of the text colour, padding 10, least size 26) | The size of a button every host's bar shares and the strength of a hover; the bar's words, place and whether it shows are the settings and the host's. |
+| The least text size of a chip, an icon and the footer (`Input.leastTextSize`, 9) | The least font size a pane can have (`Appearance.fontSizeRange`): a floor so a big step on a small font stays readable, as the header line's. It acts only where the step would go under it; the step is a setting. |
+| `CommandEditor`'s fallback font sizes (14, and 13 for the suggestion) | Never drawn: they stand in only for a text view that has no font yet, and `apply` gives it the terminal's font before anything shows. The size anyone sees is `appearance.fontSize`. |
+| The find bar's control size (`.small`) and the count's text style (`.caption`) | The system's: they follow the user's settings for the size of controls and text, as every other native bar. |
+| The chip's `imageScale(.small)` and the icon's `.medium` weight in the list | The glyph's own proportion to its text, as the system draws a symbol next to a label: the size follows the text size, which is a setting. |
+| The list's scroll anchor, the 0 spacing between its rows and the row's `minHeight` (the row height) | Geometry that makes the list read as one column of equal rows; the row height and the room around are the settings. |
 | The editor's zero insets and the grid's cell size | The cell is the font's advance and height; the editor sits on the same baseline as the grid. |
 
 ### Line height

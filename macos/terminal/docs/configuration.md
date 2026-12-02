@@ -24,7 +24,7 @@ Where things land on screen, and which setting moves them, is in [layout](layout
 - **`shell` is fixed when the session is created**: it is what runs.
   A value assigned later keeps the session's own `shell` (read it back as `session.shell`), so one shared value can carry any.
 - **Validated**: the session clamps every number to its range and completes a theme whose palette is not 16 colours long, whatever the value came from.
-  The ranges are public, so a settings screen can use the same ones: `Appearance.fontSizeRange`, `opacityRange`, `minimumContrastRange`, `paddingRange`, `cursorBlinkIntervalRange`, `faintOpacityRange`, `cursorThicknessRange`, `unfocusedCursorStrokeRange`, `decorationThicknessRange` (underline and strikethrough), `searchMatchTintRange`, `searchTextContrastRange`, `lineHeightRange`; `Blocks.spacingRange`, `statusBarWidthRange`, `opacityRange`, and one `<name>Range` for each of the other numbers below (`dividerThicknessRange`, `foldedTabWidthRange`…); `BlockHover.marginRange`, `cornerRadiusRange`, `tintRange`, `borderDarkeningRange`; `Input.historySizeRange`, `opacityRange` (the two opacities), `historyMenuMatchesRange`, `completionLimitRange`, `menuRowsRange`, `historyFileMaxBytesRange`; `Behavior.scrollbackRange`, `scrollSpeedRange`, `wordSeparatorsMaxCount`, `bellFlashOpacityRange`, `bellFlashDurationRange`, `bellMinIntervalRange` (all under `TerminalConfiguration`).
+  The ranges are public, so a settings screen can use the same ones: `Appearance.fontSizeRange`, `opacityRange`, `minimumContrastRange`, `paddingRange`, `cursorBlinkIntervalRange`, `faintOpacityRange`, `cursorThicknessRange`, `unfocusedCursorStrokeRange`, `decorationThicknessRange` (underline and strikethrough), `searchMatchTintRange`, `searchTextContrastRange`, `lineHeightRange`; `Blocks.spacingRange`, `statusBarWidthRange`, `opacityRange`, and one `<name>Range` for each of the other numbers below (`dividerThicknessRange`, `foldedTabWidthRange`…); `BlockHover.marginRange`, `cornerRadiusRange`, `tintRange`, `borderDarkeningRange`; `Input.historySizeRange`, `opacityRange` (the two opacities), `historyMenuMatchesRange`, `completionLimitRange`, `menuRowsRange`, `historyFileMaxBytesRange`, `editorMaxLinesRange`, one `chip…Range` for each chip number, `menuOpacityRange` (the four opacities of the list) and one `menu…Range` for each of its other numbers; `Find.paddingRange`, `cornerRadiusRange`, `marginRange`, `spacingRange`, `fieldMinWidthRange`, `fieldMaxWidthRange`, `countMinWidthRange`; `Behavior.scrollbackRange`, `scrollSpeedRange`, `wordSeparatorsMaxCount`, `bellFlashOpacityRange`, `bellFlashDurationRange`, `bellMinIntervalRange` (all under `TerminalConfiguration`).
   A number that is not finite (NaN, infinity) becomes the range's lower bound.
 - **Tolerant, key by key**: decoding never fails on one key.
   A key that is missing, or that this build cannot read (an enum value it does not know, a colour with a channel missing, a number where a string belongs), keeps its default and is logged.
@@ -121,9 +121,60 @@ Below a full `backgroundOpacity` those controls should not paint a solid surface
 | `menuRows` | `Int` | `8` | 3–20 | Rows the list above the editor shows before it scrolls. |
 | `showStop` | `Bool` | `true` | | `StopButton` shows while a command runs. See [api](api.md#stopbutton-swiftui). |
 | `historyFileMaxBytes` | `Int` | `4_000_000` | 100 KB – 64 MB | The most of the shell's history file that is read (its tail): a long-lived file can be many megabytes. A new value makes the pane read the file again at the next prompt. |
+| `editorMaxLines` | `Int` | `8` | 1–20 | The lines the native command line grows to before it scrolls (`CommandEditor(session:maxLines:)` takes this unless the host passes its own). |
 
 The native input needs the shell to report its prompt, which our zsh, bash and fish hooks do (see `shell.integrationDirectory`).
 Without them the pane is a classic terminal whatever `style` says.
+
+### The context chips
+
+`ContextChipsView`, and the same box wherever a host draws a chip with `ChipBox`.
+Points unless noted; `Input.leastTextSize` (9, the least font size) is the floor of every text size below.
+
+| Key | Type | Default | Range | What it does |
+|---|---|---|---|---|
+| `chipGap` | `CGFloat` | `6` | 0–16 | Between one chip and the next. |
+| `chipIconGap` | `CGFloat` | `4` | 0–12 | Between a chip's icon and its text. |
+| `chipFontStep` | `CGFloat` | `2` | 0–6 | The text is this many points under the terminal's font size, never under 9. |
+| `chipWeight` | `ChipWeight` | `.regular` | `regular`, `medium`, `semibold`, `bold` | The text's weight, asked of the font itself (the system monospaced font has a face for each, a named family gives its nearest). The view used to say `.weight(.semibold)`, which SwiftUI ignores for a font made from an `NSFont`, so the chips were always regular: that is the default, so nothing changes until someone picks another. |
+| `chipPaddingX`, `chipPaddingY` | `CGFloat` | `6`, `3` | 0–16, 0–12 | Around a chip's text and icon. |
+| `chipBackgroundOpacity` | `Double` | `0.04` | 0–0.5 | A chip's fill: the foreground at this opacity, so over a see-through pane it stays see-through. |
+| `chipCornerRadius` | `CGFloat` | `4` | 0–16 | A chip's corners. |
+| `chipBorderOpacity` | `Double` | `0.12` | 0–1 | A chip's hairline border: the foreground at this opacity; `0` has none. |
+| `chipDimmedOpacity` | `Double` | `0.55` | 0.1–1 | A chip that says nothing happened (`± 0`) draws its text at this opacity. |
+
+### The history and completions list
+
+`InputMenuView`, from `menuRows` above, in points unless noted.
+
+| Key | Type | Default | Range | What it does |
+|---|---|---|---|---|
+| `menuRowExtra` | `CGFloat` | `8` | 0–24 | A row is the font's own line (rounded up to a whole point) plus this much. |
+| `menuRowGap` | `CGFloat` | `4` | 0–12 | Between the rows and the footer under them. |
+| `menuRowCornerRadius` | `CGFloat` | `4` | 0–16 | The chosen row's corners. |
+| `menuPaddingX` | `CGFloat` | `8` | 0–24 | Left and right of each row, of the footer and of the "no matches" line. |
+| `menuIconGap` | `CGFloat` | `8` | 0–16 | Between a row's icon and its text. |
+| `menuIconWidth` | `CGFloat` | `14` | 8–32 | The room an icon takes, so the text of a row with an icon and of one without line up by kind. |
+| `menuIconOpacity` | `Double` | `0.5` | 0.1–1 | An icon's opacity. |
+| `menuIconFontStep` | `CGFloat` | `3` | 0–6 | An icon is this many points under the terminal's font size, never under 9. |
+| `menuTextOpacity` | `Double` | `0.75` | 0.1–1 | A row that is not the chosen one: its text at this opacity (the chosen one is full). |
+| `menuEmptyOpacity` | `Double` | `0.45` | 0.1–1 | The "no matching commands" line. |
+| `menuFooterOpacity` | `Double` | `0.4` | 0.1–1 | The keys line under the rows. |
+| `menuFooterFontStep` | `CGFloat` | `3` | 0–6 | The footer is this many points under the terminal's font size, never under 9. |
+
+## find
+
+The find bar, `FindBar`, in points unless noted.
+
+| Key | Type | Default | Range | What it does |
+|---|---|---|---|---|
+| `material` | `FindMaterial` | `.regular` | `ultraThin`, `thin`, `regular`, `thick`, `ultraThick`, `bar` | What the bar is drawn on: the system's material of the same name (`bar` is the one for toolbars). From the most see-through to the most solid. |
+| `padding` | `CGFloat` | `6` | 0–16 | Inside the bar, around its controls. |
+| `cornerRadius` | `CGFloat` | `8` | 0–24 | The bar's corners. |
+| `margin` | `CGFloat` | `8` | 0–24 | Between the bar and the pane's edges. |
+| `spacing` | `CGFloat` | `6` | 0–16 | Between the bar's controls. |
+| `fieldMinWidth`, `fieldMaxWidth` | `CGFloat` | `120`, `240` | 60–240, 120–480 | The search field is as wide as its room allows, between these; the largest is never under the least (`Find.fieldWidths`). |
+| `countMinWidth` | `CGFloat` | `56` | 24–120 | The count ("3 of 12") keeps at least this room, so the bar does not jump as it changes. |
 
 ## behavior
 
@@ -159,7 +210,7 @@ Fixed when the session is created; see the rules above.
 ## Fixed values
 
 Every value that changes how a pane looks is a setting above.
-What is left (internal timings, limits, the scrollbar's fade the system owns, the strength "Thicken font" means) is listed with its reason in [layout](layout.md#every-fixed-value), with what a later slice makes configurable (the literals inside the context chips, the history and completion menu, the find bar and the command editor).
+What is left (internal timings, limits, the scrollbar's fade the system owns, the strength "Thicken font" means) is listed with its reason in [layout](layout.md#every-fixed-value), and nothing is left listed as a later slice: the literals inside the context chips, the history and completions list, the find bar and the command editor are settings (`input` and `find`).
 
 ## Adding a setting
 

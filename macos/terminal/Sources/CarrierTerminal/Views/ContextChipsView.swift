@@ -12,13 +12,7 @@ public struct ContextChipsView: View {
         let configuration = session.configuration
         // The clock chip redraws on the minute; nothing else here needs a timer.
         TimelineView(.everyMinute) { timeline in
-            HStack(spacing: 6) {
-                ForEach(configuration.input.chips, id: \.self) { chip in
-                    if let content = content(of: chip, now: timeline.date) {
-                        ChipBox(content: content, configuration: configuration)
-                    }
-                }
-            }
+            ChipRow(contents: configuration.input.chips.compactMap { content(of: $0, now: timeline.date) }, configuration: configuration)
         }
     }
 
@@ -60,26 +54,48 @@ struct ChipContent {
     var help: String
 }
 
+/// The chips in a row, `chipGap` apart.
+struct ChipRow: View {
+    let contents: [ChipContent]
+    let configuration: TerminalConfiguration
+
+    var body: some View {
+        HStack(spacing: configuration.input.chipGap) {
+            ForEach(Array(contents.enumerated()), id: \.offset) { ChipBox(content: $0.element, configuration: configuration) }
+        }
+    }
+}
+
 /// One chip: a small rounded box, a hairline border, the terminal's font.
+/// Every number is a setting in `configuration.input` (`chip…`).
 struct ChipBox: View {
     let content: ChipContent
     let configuration: TerminalConfiguration
 
     var body: some View {
         let theme = configuration.appearance.theme
-        let ink = Color(rgb: content.color).opacity(content.dimmed ? 0.55 : 1)
-        HStack(spacing: 4) {
+        let input = configuration.input
+        let ink = Color(rgb: content.color).opacity(content.dimmed ? input.chipDimmedOpacity : 1)
+        let shape = RoundedRectangle(cornerRadius: input.chipCornerRadius)
+        HStack(spacing: input.chipIconGap) {
             if let symbol = content.symbol { Image(systemName: symbol).imageScale(.small) }
             Text(content.text).lineLimit(1).truncationMode(.head)
         }
-        .font(Font(configuration.appearance.resolvedFont(size: max(configuration.appearance.fontSize - 2, 9))).weight(.semibold))
+        .font(Font(Self.font(configuration)))
         .foregroundStyle(ink)
-        .padding(.horizontal, 6)
-        .padding(.vertical, 3)
+        .padding(.horizontal, input.chipPaddingX)
+        .padding(.vertical, input.chipPaddingY)
         // A wash of the foreground, not a solid mix: over a translucent pane it stays as see-through as the pane.
-        .background(Color(rgb: theme.foreground).opacity(0.04), in: RoundedRectangle(cornerRadius: 4))
-        .overlay(RoundedRectangle(cornerRadius: 4).strokeBorder(Color(rgb: theme.foreground).opacity(0.12)))
+        .background(Color(rgb: theme.foreground).opacity(input.chipBackgroundOpacity), in: shape)
+        .overlay(shape.strokeBorder(Color(rgb: theme.foreground).opacity(input.chipBorderOpacity)))
         .help(content.help)
+    }
+
+    /// The chip's text: the terminal's font `chipFontStep` points smaller (never under the least size), in the weight `chipWeight` says.
+    /// The weight is asked of the font itself: SwiftUI's `.weight` leaves a font made from an `NSFont` as it is, so it would change nothing.
+    static func font(_ configuration: TerminalConfiguration) -> NSFont {
+        let look = configuration.appearance
+        return look.resolvedFont(size: TerminalConfiguration.Input.smallerSize(look.fontSize, step: configuration.input.chipFontStep), weight: configuration.input.chipWeight)
     }
 }
 

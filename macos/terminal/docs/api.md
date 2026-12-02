@@ -210,7 +210,7 @@ if session.showsInputPanel {
 }
 ```
 
-`CommandEditor(session:maxLines:)` (`maxLines` 8: it grows to that many lines, then scrolls).
+`CommandEditor(session:maxLines:)`: it grows to `maxLines` lines, then scrolls; `maxLines` is `nil` by default, which is `configuration.input.editorMaxLines` (8), so the setting decides and a host can still pass its own.
 The native command line: an NSTextView in the terminal's font (`resolvedFont()`, ligatures included) and colours, bound to `session.inputText`.
 Enter runs, Shift+Enter breaks the line, Ctrl+C empties it, Ctrl+D on an empty line ends the shell, Ctrl+L clears.
 ↑ on the first line and ↓ on the last walk the history (Ctrl+P and Ctrl+N too); in a multi-line command they move between its lines first.
@@ -233,7 +233,8 @@ VStack {
 
 The list above the editor, the default look: Ctrl+R's history with the newest match at the bottom, next to the editor, and Tab's completions top-down with an icon for each kind (folder, file, command, subcommand, branch).
 The selected item is highlighted, the typed text is in bold, and a click uses an item.
-It shows up to 8 rows and scrolls past them. The keys stay in the editor.
+It shows up to `input.menuRows` (8) rows and scrolls past them. The keys stay in the editor.
+Its spacing, padding, row height, corners and opacities are the `menu…` settings of `configuration.input`.
 A host that wants its own look draws from `session.inputMenu`.
 
 ### FindBar (SwiftUI)
@@ -244,6 +245,7 @@ TerminalPane(session: session).overlay(alignment: .bottomTrailing) { FindBar(ses
 
 The find bar, the default look, while `session.isFindOpen`: a search field, "3 of 12", previous and next, Done.
 Typing highlights the matches and selects the newest; Enter goes to the next older, ⇧Enter to the next newer, Esc closes and gives the pane its keys back.
+Its material, padding, corners, margin, spacing and widths are `configuration.find`.
 A host binds ⌘F to `isFindOpen = true`, ⌘G to `selectNextMatch()` and ⇧⌘G to `selectPreviousMatch()`, or draws its own bar over `search(_:)` and `searchState`.
 
 ### ContextChipsView (SwiftUI)
@@ -253,6 +255,7 @@ HStack { ContextChipsView(session: session); Spacer() }
 ```
 
 The context chips in Warp's look, in the order and set of `configuration.input.chips`.
+Their gaps, text size and weight, padding, fill, border and corners are the `chip…` settings of `configuration.input`.
 A host that wants its own look draws from `session.context`, `session.workingDirectory` and the same list.
 `abbreviatedPath(_:)` and `Color(rgb:)` are there for that.
 

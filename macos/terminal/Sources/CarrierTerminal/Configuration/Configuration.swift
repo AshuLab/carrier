@@ -13,6 +13,8 @@ public struct TerminalConfiguration: Equatable, Codable, Sendable {
     public var appearance = Appearance()
     public var blocks = Blocks()
     public var input = Input()
+    /// The find bar's look.
+    public var find = Find()
     public var behavior = Behavior()
     /// Read when the shell starts; changing it later affects only new sessions.
     public var shell = Shell()
@@ -191,6 +193,51 @@ public struct TerminalConfiguration: Equatable, Codable, Sendable {
         /// `StopButton` shows while a command runs; off, it shows nothing.
         public var showStop = true
 
+        // The context chips (`ContextChipsView`), in points unless noted. Ranges and notes: ViewLook.swift.
+        /// Between one chip and the next.
+        public var chipGap: CGFloat = 6
+        /// Between a chip's icon and its text.
+        public var chipIconGap: CGFloat = 4
+        /// A chip's text is this many points under the terminal's font size (never under the least font size).
+        public var chipFontStep: CGFloat = 2
+        /// The text's weight; the default is how the chips were drawn (a `.weight(.semibold)` in the view never took effect).
+        public var chipWeight: ChipWeight = .regular
+        public var chipPaddingX: CGFloat = 6
+        public var chipPaddingY: CGFloat = 3
+        /// A chip's fill: the foreground at this opacity.
+        public var chipBackgroundOpacity: Double = 0.04
+        public var chipCornerRadius: CGFloat = 4
+        /// A chip's hairline border: the foreground at this opacity.
+        public var chipBorderOpacity: Double = 0.12
+        /// A chip that says nothing happened (no changes) draws its text at this opacity.
+        public var chipDimmedOpacity: Double = 0.55
+
+        // The history and completions list (`InputMenuView`).
+        /// A row is the font's own line plus this much.
+        public var menuRowExtra: CGFloat = 8
+        /// Between the rows and the footer line under them.
+        public var menuRowGap: CGFloat = 4
+        public var menuRowCornerRadius: CGFloat = 4
+        /// Left and right of each row, of the footer and of the "no matches" line.
+        public var menuPaddingX: CGFloat = 8
+        /// Between a row's icon and its text.
+        public var menuIconGap: CGFloat = 8
+        public var menuIconWidth: CGFloat = 14
+        public var menuIconOpacity: Double = 0.5
+        /// An icon is this many points under the terminal's font size (never under the least font size).
+        public var menuIconFontStep: CGFloat = 3
+        /// A row that is not the chosen one: the text at this opacity.
+        public var menuTextOpacity: Double = 0.75
+        /// The "no matching commands" line.
+        public var menuEmptyOpacity: Double = 0.45
+        /// The keys line under the rows.
+        public var menuFooterOpacity: Double = 0.4
+        /// The footer is this many points under the terminal's font size (never under the least font size).
+        public var menuFooterFontStep: CGFloat = 3
+
+        /// The lines the native command line grows to before it scrolls.
+        public var editorMaxLines = 8
+
         public static let historyMenuMatchesRange: ClosedRange<Int> = 10...1_000
         public static let completionLimitRange: ClosedRange<Int> = 10...1_000
         public static let menuRowsRange: ClosedRange<Int> = 3...20
@@ -198,6 +245,26 @@ public struct TerminalConfiguration: Equatable, Codable, Sendable {
         public static let historySizeRange: ClosedRange<Int> = 0...100_000
         /// For `suggestionOpacity` and `inactiveOpacity`.
         public static let opacityRange: ClosedRange<Double> = 0.1...1
+
+        public init() {}
+    }
+
+    /// The find bar over a pane (`FindBar`), in points unless noted. Ranges and notes: ViewLook.swift.
+    public struct Find: Equatable, Codable, Sendable {
+        /// What the bar is drawn on.
+        public var material: FindMaterial = .regular
+        /// Inside the bar, around its controls.
+        public var padding: CGFloat = 6
+        public var cornerRadius: CGFloat = 8
+        /// Between the bar and the pane's edges.
+        public var margin: CGFloat = 8
+        /// Between the bar's controls.
+        public var spacing: CGFloat = 6
+        /// The search field is as wide as its room allows, between these two widths.
+        public var fieldMinWidth: CGFloat = 120
+        public var fieldMaxWidth: CGFloat = 240
+        /// The count ("3 of 12") keeps at least this much room, so the bar does not jump while the count changes.
+        public var countMinWidth: CGFloat = 56
 
         public init() {}
     }
@@ -324,6 +391,7 @@ public struct TerminalConfiguration: Equatable, Codable, Sendable {
         value.input.historyFileMaxBytes = min(max(input.historyFileMaxBytes, Input.historyFileMaxBytesRange.lowerBound), Input.historyFileMaxBytesRange.upperBound)
         value.input.suggestionOpacity = clamp(input.suggestionOpacity, Input.opacityRange)
         value.input.inactiveOpacity = clamp(input.inactiveOpacity, Input.opacityRange)
+        validateViewLook(&value)
         value.behavior.bellFlashOpacity = clamp(behavior.bellFlashOpacity, Behavior.bellFlashOpacityRange)
         value.behavior.bellFlashDuration = clamp(behavior.bellFlashDuration, Behavior.bellFlashDurationRange)
         value.behavior.bellMinInterval = clamp(behavior.bellMinInterval, Behavior.bellMinIntervalRange)
@@ -336,7 +404,7 @@ public struct TerminalConfiguration: Equatable, Codable, Sendable {
     }
 }
 
-private func clamp<Value: BinaryFloatingPoint>(_ value: Value, _ range: ClosedRange<Value>) -> Value {
+func clamp<Value: BinaryFloatingPoint>(_ value: Value, _ range: ClosedRange<Value>) -> Value {
     value.isFinite ? min(max(value, range.lowerBound), range.upperBound) : range.lowerBound
 }
 
@@ -600,7 +668,7 @@ extension BlockColors {
 }
 
 extension TerminalConfiguration {
-    private enum CodingKeys: String, CodingKey { case style, appearance, blocks, input, behavior, shell }
+    private enum CodingKeys: String, CodingKey { case style, appearance, blocks, input, find, behavior, shell }
 
     public init(from decoder: Decoder) throws {
         self.init()
@@ -609,6 +677,7 @@ extension TerminalConfiguration {
         appearance = values.lenient(Appearance.self, .appearance) ?? appearance
         blocks = values.lenient(Blocks.self, .blocks) ?? blocks
         input = values.lenient(Input.self, .input) ?? input
+        find = values.lenient(Find.self, .find) ?? find
         behavior = values.lenient(Behavior.self, .behavior) ?? behavior
         shell = values.lenient(Shell.self, .shell) ?? shell
     }
@@ -697,6 +766,9 @@ extension TerminalConfiguration.Input {
     private enum CodingKeys: String, CodingKey {
         case chips, historySize, autosuggestions, completions, suggestionOpacity, inactiveOpacity
         case historyMenuMatches, completionLimit, menuRows, historyFileMaxBytes, showStop
+        case chipGap, chipIconGap, chipFontStep, chipWeight, chipPaddingX, chipPaddingY, chipBackgroundOpacity, chipCornerRadius, chipBorderOpacity, chipDimmedOpacity
+        case menuRowExtra, menuRowGap, menuRowCornerRadius, menuPaddingX, menuIconGap, menuIconWidth, menuIconOpacity, menuIconFontStep
+        case menuTextOpacity, menuEmptyOpacity, menuFooterOpacity, menuFooterFontStep, editorMaxLines
     }
 
     public init(from decoder: Decoder) throws {
@@ -716,6 +788,46 @@ extension TerminalConfiguration.Input {
         menuRows = values.lenient(Int.self, .menuRows) ?? menuRows
         historyFileMaxBytes = values.lenient(Int.self, .historyFileMaxBytes) ?? historyFileMaxBytes
         showStop = values.lenient(Bool.self, .showStop) ?? showStop
+        chipGap = values.lenient(CGFloat.self, .chipGap) ?? chipGap
+        chipIconGap = values.lenient(CGFloat.self, .chipIconGap) ?? chipIconGap
+        chipFontStep = values.lenient(CGFloat.self, .chipFontStep) ?? chipFontStep
+        chipWeight = values.lenient(ChipWeight.self, .chipWeight) ?? chipWeight
+        chipPaddingX = values.lenient(CGFloat.self, .chipPaddingX) ?? chipPaddingX
+        chipPaddingY = values.lenient(CGFloat.self, .chipPaddingY) ?? chipPaddingY
+        chipBackgroundOpacity = values.lenient(Double.self, .chipBackgroundOpacity) ?? chipBackgroundOpacity
+        chipCornerRadius = values.lenient(CGFloat.self, .chipCornerRadius) ?? chipCornerRadius
+        chipBorderOpacity = values.lenient(Double.self, .chipBorderOpacity) ?? chipBorderOpacity
+        chipDimmedOpacity = values.lenient(Double.self, .chipDimmedOpacity) ?? chipDimmedOpacity
+        menuRowExtra = values.lenient(CGFloat.self, .menuRowExtra) ?? menuRowExtra
+        menuRowGap = values.lenient(CGFloat.self, .menuRowGap) ?? menuRowGap
+        menuRowCornerRadius = values.lenient(CGFloat.self, .menuRowCornerRadius) ?? menuRowCornerRadius
+        menuPaddingX = values.lenient(CGFloat.self, .menuPaddingX) ?? menuPaddingX
+        menuIconGap = values.lenient(CGFloat.self, .menuIconGap) ?? menuIconGap
+        menuIconWidth = values.lenient(CGFloat.self, .menuIconWidth) ?? menuIconWidth
+        menuIconOpacity = values.lenient(Double.self, .menuIconOpacity) ?? menuIconOpacity
+        menuIconFontStep = values.lenient(CGFloat.self, .menuIconFontStep) ?? menuIconFontStep
+        menuTextOpacity = values.lenient(Double.self, .menuTextOpacity) ?? menuTextOpacity
+        menuEmptyOpacity = values.lenient(Double.self, .menuEmptyOpacity) ?? menuEmptyOpacity
+        menuFooterOpacity = values.lenient(Double.self, .menuFooterOpacity) ?? menuFooterOpacity
+        menuFooterFontStep = values.lenient(CGFloat.self, .menuFooterFontStep) ?? menuFooterFontStep
+        editorMaxLines = values.lenient(Int.self, .editorMaxLines) ?? editorMaxLines
+    }
+}
+
+extension TerminalConfiguration.Find {
+    private enum CodingKeys: String, CodingKey { case material, padding, cornerRadius, margin, spacing, fieldMinWidth, fieldMaxWidth, countMinWidth }
+
+    public init(from decoder: Decoder) throws {
+        self.init()
+        let values = try decoder.container(keyedBy: CodingKeys.self)
+        material = values.lenient(FindMaterial.self, .material) ?? material
+        padding = values.lenient(CGFloat.self, .padding) ?? padding
+        cornerRadius = values.lenient(CGFloat.self, .cornerRadius) ?? cornerRadius
+        margin = values.lenient(CGFloat.self, .margin) ?? margin
+        spacing = values.lenient(CGFloat.self, .spacing) ?? spacing
+        fieldMinWidth = values.lenient(CGFloat.self, .fieldMinWidth) ?? fieldMinWidth
+        fieldMaxWidth = values.lenient(CGFloat.self, .fieldMaxWidth) ?? fieldMaxWidth
+        countMinWidth = values.lenient(CGFloat.self, .countMinWidth) ?? countMinWidth
     }
 }
 

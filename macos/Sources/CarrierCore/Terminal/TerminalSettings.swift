@@ -117,10 +117,13 @@ public struct TerminalSettings: Equatable, Codable, Sendable {
     public static let fontSizeRange: ClosedRange<Double> = 9...24
     public static let paddingRange: ClosedRange<Double> = 0...32
     public static let minimumContrastRange: ClosedRange<Double> = 1...21
+    /// Seconds the cursor stays on, then off: the package's `Appearance.cursorBlinkIntervalRange` (`TerminalBehaviorMappingTests` compares them).
+    public static let cursorBlinkIntervalRange: ClosedRange<Double> = 0.2...2
 
     public static let defaultStyle: TerminalStyleChoice = .carrier
     public static let defaultCursorStyle: TerminalCursorStyleChoice = .block
     public static let defaultCursorBlink = true
+    public static let defaultCursorBlinkInterval = 0.6
     public static let defaultPaddingX: Double = 10
     public static let defaultPaddingY: Double = 8
     public static let defaultMinimumContrast: Double = 3.0
@@ -146,6 +149,9 @@ public struct TerminalSettings: Equatable, Codable, Sendable {
     public var shellPath: String?
     public var cursorStyle: TerminalCursorStyleChoice
     public var cursorBlink: Bool
+    public var cursorBlinkInterval: Double
+    /// The fonts tried, in order, for a character the font lacks; an empty list is allowed and is not the default list.
+    public var fallbackFonts: [String]
     public var paddingX: Double
     public var paddingY: Double
     public var minimumContrast: Double
@@ -157,6 +163,7 @@ public struct TerminalSettings: Equatable, Codable, Sendable {
     public var confirmCloseRunningProcess: Bool
     public var blocks: TerminalBlocksSettings
     public var input: TerminalInputSettings
+    public var behavior: TerminalBehaviorSettings
 
     public init(
         themeOverride: Theme? = nil,
@@ -168,6 +175,8 @@ public struct TerminalSettings: Equatable, Codable, Sendable {
         shellPath: String? = nil,
         cursorStyle: TerminalCursorStyleChoice = Self.defaultCursorStyle,
         cursorBlink: Bool = Self.defaultCursorBlink,
+        cursorBlinkInterval: Double = Self.defaultCursorBlinkInterval,
+        fallbackFonts: [String] = TerminalFallbackFonts.defaults,
         paddingX: Double = Self.defaultPaddingX,
         paddingY: Double = Self.defaultPaddingY,
         minimumContrast: Double = Self.defaultMinimumContrast,
@@ -178,7 +187,8 @@ public struct TerminalSettings: Equatable, Codable, Sendable {
         scrollbackLimit: TerminalScrollbackLimit = Self.defaultScrollbackLimit,
         confirmCloseRunningProcess: Bool = Self.defaultConfirmCloseRunningProcess,
         blocks: TerminalBlocksSettings = TerminalBlocksSettings(),
-        input: TerminalInputSettings = TerminalInputSettings()
+        input: TerminalInputSettings = TerminalInputSettings(),
+        behavior: TerminalBehaviorSettings = TerminalBehaviorSettings()
     ) {
         self.themeOverride = themeOverride
         self.fontFamilyOverride = Self.cleanFontFamily(fontFamilyOverride)
@@ -189,6 +199,8 @@ public struct TerminalSettings: Equatable, Codable, Sendable {
         self.shellPath = shellPath
         self.cursorStyle = cursorStyle
         self.cursorBlink = cursorBlink
+        self.cursorBlinkInterval = Self.clampCursorBlinkInterval(cursorBlinkInterval)
+        self.fallbackFonts = OrderedSubset.cleaned(fallbackFonts)
         self.paddingX = Self.clampPadding(paddingX)
         self.paddingY = Self.clampPadding(paddingY)
         self.minimumContrast = Self.clampMinimumContrast(minimumContrast)
@@ -200,6 +212,7 @@ public struct TerminalSettings: Equatable, Codable, Sendable {
         self.confirmCloseRunningProcess = confirmCloseRunningProcess
         self.blocks = blocks
         self.input = input
+        self.behavior = behavior
     }
 
     public static func cleanFontFamily(_ raw: String?) -> String? {
@@ -217,6 +230,11 @@ public struct TerminalSettings: Equatable, Codable, Sendable {
     public static func clampFontSize(_ value: Double) -> Double {
         guard value.isFinite else { return Double(MonospaceSettings.defaultSize) }
         return min(max(value, fontSizeRange.lowerBound), fontSizeRange.upperBound)
+    }
+
+    /// Inside the package's range, and its lower bound for a number that is not finite, as the package does.
+    public static func clampCursorBlinkInterval(_ value: Double) -> Double {
+        value.isFinite ? min(max(value, cursorBlinkIntervalRange.lowerBound), cursorBlinkIntervalRange.upperBound) : cursorBlinkIntervalRange.lowerBound
     }
 
     public static func clampPadding(_ value: Double) -> Double {

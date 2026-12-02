@@ -14,6 +14,8 @@ extension AppPreferences {
                 shellPath: value(Preference.terminalShellPath),
                 cursorStyle: value(Preference.terminalCursorStyle),
                 cursorBlink: value(Preference.terminalCursorBlink),
+                cursorBlinkInterval: value(Preference.terminalCursorBlinkInterval),
+                fallbackFonts: TerminalFallbackFonts.fonts(from: value(Preference.terminalFontFallbacks)),
                 paddingX: value(Preference.terminalPaddingX),
                 paddingY: value(Preference.terminalPaddingY),
                 minimumContrast: value(Preference.terminalMinimumContrast),
@@ -24,7 +26,8 @@ extension AppPreferences {
                 scrollbackLimit: TerminalScrollbackLimit(rawValue: value(Preference.terminalScrollbackLimit)) ?? TerminalSettings.defaultScrollbackLimit,
                 confirmCloseRunningProcess: value(Preference.terminalConfirmCloseRunningProcess),
                 blocks: blocks,
-                input: input
+                input: input,
+                behavior: behavior
             )
         }
         nonmutating set {
@@ -37,6 +40,8 @@ extension AppPreferences {
             store(newValue.shellPath, for: Preference.terminalShellPath)
             store(newValue.cursorStyle, for: Preference.terminalCursorStyle)
             store(newValue.cursorBlink, for: Preference.terminalCursorBlink)
+            store(TerminalSettings.clampCursorBlinkInterval(newValue.cursorBlinkInterval), for: Preference.terminalCursorBlinkInterval)
+            store(TerminalFallbackFonts.stored(newValue.fallbackFonts), for: Preference.terminalFontFallbacks)
             store(TerminalSettings.clampPadding(newValue.paddingX), for: Preference.terminalPaddingX)
             store(TerminalSettings.clampPadding(newValue.paddingY), for: Preference.terminalPaddingY)
             store(TerminalSettings.clampMinimumContrast(newValue.minimumContrast), for: Preference.terminalMinimumContrast)
@@ -48,6 +53,7 @@ extension AppPreferences {
             store(newValue.confirmCloseRunningProcess, for: Preference.terminalConfirmCloseRunningProcess)
             storeBlocks(newValue.blocks)
             storeInput(newValue.input)
+            storeBehavior(newValue.behavior)
         }
     }
 
@@ -81,6 +87,22 @@ extension AppPreferences {
             autosuggestions: value(Preference.terminalInputAutosuggestions),
             completions: value(Preference.terminalInputCompletions)
         )
+    }
+
+    private var behavior: TerminalBehaviorSettings {
+        TerminalBehaviorSettings(
+            bell: value(Preference.terminalBehaviorBell),
+            confirmUnsafePaste: value(Preference.terminalBehaviorConfirmUnsafePaste),
+            clipboardWrite: value(Preference.terminalBehaviorClipboardWrite),
+            secureKeyboardEntry: value(Preference.terminalBehaviorSecureKeyboardEntry)
+        )
+    }
+
+    private func storeBehavior(_ behavior: TerminalBehaviorSettings) {
+        store(behavior.bell, for: Preference.terminalBehaviorBell)
+        store(behavior.confirmUnsafePaste, for: Preference.terminalBehaviorConfirmUnsafePaste)
+        store(behavior.clipboardWrite, for: Preference.terminalBehaviorClipboardWrite)
+        store(behavior.secureKeyboardEntry, for: Preference.terminalBehaviorSecureKeyboardEntry)
     }
 
     private func storeInput(_ input: TerminalInputSettings) {

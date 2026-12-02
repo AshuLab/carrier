@@ -40,6 +40,8 @@ import Testing
         row("terminal.font.ligatures", \.appearance.ligatures),
         row("terminal.cursor.style", \.appearance.cursorShape),
         row("terminal.cursor.blink", \.appearance.cursorBlink),
+        row("terminal.cursor.blinkInterval", \.appearance.cursorBlinkInterval),
+        row("terminal.font.fallbacks", \.appearance.fallbackFonts),
         row("terminal.padding.x", \.appearance.horizontalPadding),
         row("terminal.padding.y", \.appearance.verticalPadding),
         row(
@@ -68,6 +70,10 @@ import Testing
         row("terminal.input.copyOnSelect", \.behavior.copyOnSelect),
         row("terminal.scrollback.limit", \.behavior.scrollbackBytes),
         row("terminal.input.optionAsAlt", \.behavior.optionAsAlt),
+        row("terminal.behavior.bell", \.behavior.bell),
+        row("terminal.behavior.confirmUnsafePaste", \.behavior.confirmUnsafePaste),
+        row("terminal.behavior.clipboardWrite", \.behavior.clipboardWrite),
+        row("terminal.behavior.secureKeyboardEntry", \.behavior.secureKeyboardEntry),
         shell,
     ]
 
@@ -84,6 +90,11 @@ import Testing
         "terminal.listSize": "the app's own, not a package setting",
         "terminal.groupStyle": "the app's own, not a package setting",
     ]
+
+    /// The setting each row compares, as its path in `TerminalConfiguration` (`appearance.fontSize`): what the completeness test counts as mapped to a preference.
+    static var mappedSettings: Set<String> {
+        Set(rows.map { $0.setting.replacingOccurrences(of: "\\TerminalConfiguration.", with: "") })
+    }
 
     /// What a pane is given when nothing was ever stored: the mapper's configuration and the settings it was made from.
     private static func untouched() -> (TerminalConfiguration, TerminalSettings) {

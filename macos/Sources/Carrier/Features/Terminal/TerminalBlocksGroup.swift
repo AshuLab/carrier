@@ -88,18 +88,11 @@ struct TerminalBlocksGroup: View {
         }
     }
 
-    /// A slider that stores only what `clamp` allows: points are whole numbers, an opacity goes by hundredths.
     private func sliderRow(
         id: String, _ title: String, _ detail: String, _ value: Binding<Double>, _ range: ClosedRange<Double>, _ clamp: @escaping (Double) -> Double,
         spoken: String, step: Double = 1, first: Bool = false
     ) -> some View {
-        let stored = Binding(get: { clamp(value.wrappedValue) }, set: { value.wrappedValue = clamp(($0 / step).rounded() * step) })
-        return SettingsTabRow(id: id, title: title, detail: detail, first: first) {
-            Slider(value: stored, in: range)
-                .labelsHidden().frame(width: settingsSliderWidth)
-                .accessibilityLabel(title)
-                .accessibilityValue(spoken)
-        }
+        TerminalSliderRow(id: id, title: title, detail: detail, value: value, range: range, clamp: clamp, spoken: spoken, step: step, first: first)
     }
 
     private func colorRow(id: String, _ title: String, _ detail: String, _ stored: Binding<String?>, theme: RGBA) -> some View {

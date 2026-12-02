@@ -49,12 +49,20 @@ enum TerminalAppearanceMapper {
         configuration.appearance.ligatures = profile.ligatures
         configuration.appearance.cursorShape = cursorShape(profile.cursorStyle)
         configuration.appearance.cursorBlink = profile.cursorBlink
+        configuration.appearance.cursorBlinkInterval = TerminalSettings.clampCursorBlinkInterval(profile.cursorBlinkInterval)
+        // an empty list is kept: it means no fallback font, not the package's default list
+        configuration.appearance.fallbackFonts = profile.fallbackFonts
         configuration.appearance.horizontalPadding = CGFloat(profile.paddingX)
         configuration.appearance.verticalPadding = CGFloat(profile.paddingY)
         configuration.appearance.minimumContrast = profile.minimumContrast
         configuration.behavior.copyOnSelect = profile.copyOnSelect
         configuration.behavior.scrollbackBytes = profile.scrollbackLimit.rawValue
         configuration.behavior.optionAsAlt = optionAsAlt(profile.optionAsAlt)
+        configuration.behavior.bell = BellStyle(rawValue: profile.behavior.bell.rawValue) ?? TerminalConfiguration.Behavior().bell
+        configuration.behavior.confirmUnsafePaste = profile.behavior.confirmUnsafePaste
+        configuration.behavior.clipboardWrite = ClipboardWrite(rawValue: profile.behavior.clipboardWrite.rawValue) ?? TerminalConfiguration.Behavior().clipboardWrite
+        configuration.behavior.secureKeyboardEntry =
+            SecureKeyboardEntry(rawValue: profile.behavior.secureKeyboardEntry.rawValue) ?? TerminalConfiguration.Behavior().secureKeyboardEntry
         configuration.blocks = blocks(profile.blocks, theme: configuration.appearance.theme)
         configuration.input = input(profile.input)
         return configuration

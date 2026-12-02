@@ -1,0 +1,27 @@
+import CarrierCore
+import CarrierUI
+import SwiftUI
+
+/// A Settings › Terminal row with a slider in the package's own range, shared by the groups that have one (Cursor, Blocks).
+/// It stores only what `clamp` allows: points are whole numbers, an opacity goes by hundredths, a time by tenths.
+struct TerminalSliderRow: View {
+    let id: String
+    let title: String
+    let detail: String
+    @Binding var value: Double
+    let range: ClosedRange<Double>
+    let clamp: (Double) -> Double
+    let spoken: String
+    var step: Double = 1
+    var first = false
+
+    var body: some View {
+        let stored = Binding(get: { clamp(value) }, set: { value = clamp(($0 / step).rounded() * step) })
+        SettingsTabRow(id: id, title: title, detail: detail, first: first) {
+            Slider(value: stored, in: range)
+                .labelsHidden().frame(width: settingsSliderWidth)
+                .accessibilityLabel(title)
+                .accessibilityValue(spoken)
+        }
+    }
+}

@@ -118,6 +118,20 @@ private func ask(
     #expect(Copy.terminalSettingsCompletions(bundle: b, locale: l) == "Completado con Tab")
 }
 
+@Test func theBellSafetyFallbackFontAndBlinkRowsOfSettingsAreSaidInSpanish() {
+    #expect(Copy.terminalSettingsSafety(bundle: b, locale: l) == "Campana y seguridad")
+    #expect(TerminalBell.allCases.map { $0.title(bundle: b, locale: l) } == ["Sonido", "Visual", "Ambos", "Ninguno"])
+    #expect(TerminalClipboardWrite.allCases.map { $0.title(bundle: b, locale: l) } == ["Permitir", "Preguntar", "Denegar"])
+    #expect(TerminalSecureKeyboardEntry.allCases.map { $0.title(bundle: b, locale: l) } == ["Desactivada", "Contraseñas", "Siempre"])
+    #expect(Copy.terminalSettingsSecureKeyboard(bundle: b, locale: l) == "Entrada de teclado segura")
+    #expect(Copy.terminalSettingsFallbackFonts(bundle: b, locale: l) == "Fuentes de respaldo")
+    #expect(Copy.terminalSettingsFallbackMoveDown(font: "Menlo", bundle: b, locale: l) == "Bajar Menlo")
+    #expect(Copy.terminalSettingsFallbackRemove(font: "Menlo", bundle: b, locale: l) == "Quitar Menlo")
+    #expect(Copy.terminalSettingsFallbackFontsNone(bundle: b, locale: l).hasPrefix("Ninguna"))
+    #expect(Copy.terminalSettingsBlinkIntervalDetail(seconds: "0,6", bundle: b, locale: l).hasSuffix("· 0,6 s"))
+    #expect(Copy.terminalSecondsValue(seconds: "0,6", bundle: b, locale: l) == "0,6 segundos")
+}
+
 // MARK: Continue in Terminal
 
 @Test func theCommandOfContinueInTerminalPrintsItsTwoSentencesInSpanish() {

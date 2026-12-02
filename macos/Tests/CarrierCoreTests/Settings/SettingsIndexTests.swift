@@ -186,6 +186,14 @@ private func found(_ query: String, _ language: (bundle: Bundle, locale: Locale)
     }
 }
 
+@Test func theSearchFindsTheBellTheSafetyRowsTheFallbackFontsAndTheBlinkInterval() {
+    #expect(found("secure keyboard").contains { $0.page == .terminal && $0.groupID == "bell-and-safety" && $0.rowID == "secure-keyboard-entry" })
+    #expect(found("clipboard").contains { $0.groupID == "bell-and-safety" && $0.rowID == "clipboard-write" })
+    #expect(found("fallback fonts").contains { $0.page == .terminal && $0.groupID == "fallback-fonts" && $0.rowID == "fallback-font-list" })
+    #expect(found("blink interval").contains { $0.groupID == "cursor" && $0.rowID == "blink-interval" })
+    #expect(found("campana", spanish).contains { $0.groupID == "bell-and-safety" && $0.rowID == "bell" })
+}
+
 @Test func theSearchFindsTheRowsOfTheCommandLineGroup() {
     #expect(found("autosuggestions").contains { $0.page == .terminal && $0.groupID == "command-line" && $0.rowID == "autosuggestions" })
     #expect(found("history size").contains { $0.groupID == "command-line" && $0.rowID == "history-size" })

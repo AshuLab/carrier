@@ -57,10 +57,7 @@ public struct TerminalInputSettings: Equatable, Codable, Sendable {
     public static func clampHistorySize(_ value: Int) -> Int { min(max(value, historySizeRange.lowerBound), historySizeRange.upperBound) }
 
     /// The chips with each one once, as the package reads a list.
-    public static func cleaned(_ chips: [TerminalContextChip]) -> [TerminalContextChip] {
-        var seen = Set<TerminalContextChip>()
-        return chips.filter { seen.insert($0).inserted }
-    }
+    public static func cleaned(_ chips: [TerminalContextChip]) -> [TerminalContextChip] { OrderedSubset.cleaned(chips) }
 
     // MARK: The list as a preference keeps it
 
@@ -81,16 +78,10 @@ public struct TerminalInputSettings: Equatable, Codable, Sendable {
     }
 
     /// A chip that shows goes off, one that does not goes on at the end.
-    public static func toggling(_ chip: TerminalContextChip, in shown: [TerminalContextChip]) -> [TerminalContextChip] {
-        let shown = cleaned(shown)
-        return shown.contains(chip) ? shown.filter { $0 != chip } : shown + [chip]
-    }
+    public static func toggling(_ chip: TerminalContextChip, in shown: [TerminalContextChip]) -> [TerminalContextChip] { OrderedSubset.toggling(chip, in: shown) }
 
     /// A chip that shows, one place earlier (`-1`) or later (`1`) among the ones that show; any other chip or an end of the list changes nothing.
     public static func moving(_ chip: TerminalContextChip, by step: Int, in shown: [TerminalContextChip]) -> [TerminalContextChip] {
-        var shown = cleaned(shown)
-        guard let index = shown.firstIndex(of: chip), shown.indices.contains(index + step) else { return shown }
-        shown.swapAt(index, index + step)
-        return shown
+        OrderedSubset.moving(chip, by: step, in: shown)
     }
 }

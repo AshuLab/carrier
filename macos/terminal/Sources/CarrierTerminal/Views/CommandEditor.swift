@@ -88,9 +88,12 @@ public struct CommandEditor: NSViewRepresentable {
         text.thicken(stroke)
         text.isEditable = session.isNativeInputActive
         text.suggestion = session.suggestion
-        text.suggestionColor = ink.withAlphaComponent(config.input.suggestionOpacity)
+        text.suggestionColor = Self.suggestionInk(ink, config.input)
         text.alphaValue = Self.editorAlpha(config.input, isActive: session.isNativeInputActive, showsRunning: session.showsRunning)
     }
+
+    /// The autosuggestion after the cursor: the text's colour at `suggestionOpacity`.
+    static func suggestionInk(_ ink: NSColor, _ input: TerminalConfiguration.Input) -> NSColor { ink.withAlphaComponent(input.suggestionOpacity) }
 
     /// The editor's opacity: dimmed to `inactiveOpacity` only once a command is visibly running and the keys go to it; a quick command leaves it as it was.
     static func editorAlpha(_ input: TerminalConfiguration.Input, isActive: Bool, showsRunning: Bool) -> CGFloat {

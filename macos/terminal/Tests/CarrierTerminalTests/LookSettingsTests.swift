@@ -480,6 +480,13 @@ struct LookSettingsTests {
         #expect(abs(TerminalView.flashAlpha(behavior, elapsed: 0.25, fades: true) - 0.2) < 0.0001)
     }
 
+    @Test func theSuggestionIsTheTextAtItsOpacity() {
+        var input = TerminalConfiguration.Input()
+        #expect(CommandEditor.suggestionInk(.white, input).alphaComponent == 0.4, "as before")
+        input.suggestionOpacity = 0.9
+        #expect(abs(CommandEditor.suggestionInk(.white, input).alphaComponent - 0.9) < 0.0001)
+    }
+
     @Test func theEditorIsDimmedToItsOpacityOnlyWhileACommandRuns() {
         var input = TerminalConfiguration.Input()
         #expect(CommandEditor.editorAlpha(input, isActive: false, showsRunning: true) == 0.45, "as before")

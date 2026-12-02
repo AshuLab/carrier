@@ -114,7 +114,7 @@ final class WindowController: NSObject, NSWindowDelegate {
     @MainActor
     func openNewTerminal() {
         open(epic: nil)
-        let id = CarrierTerminalStore.shared.createStandaloneTerminal(workingDirectory: NSHomeDirectory())
+        let id = CarrierTerminalStore.shared.createStandaloneTerminal(workingDirectory: nil)
         model.shell.selection = .terminal(id: id)
     }
 

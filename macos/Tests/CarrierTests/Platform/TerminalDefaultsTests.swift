@@ -25,9 +25,24 @@ import Testing
         )
     }
 
-    /// The program of a pane is not in what the mapper gives (the store sets it per pane): the preference is `nil`, the login shell, and so is the package's.
-    private static let shell = Row(
-        preference: "terminal.shell.path", setting: "shell.path", app: { _, settings in settings.shellPath }, package: { $0.shell.path }, exception: nil
+    /// What the store sets per pane is not in what the mapper gives: the row reads the preference from the settings the mapper was made from, and an unset one is the package's.
+    private static func shellRow(
+        _ preference: String, _ setting: String, app: @escaping (TerminalSettings) -> AnyHashable, package: @escaping (TerminalConfiguration) -> AnyHashable
+    ) -> Row {
+        Row(preference: preference, setting: setting, app: { _, settings in app(settings) }, package: package, exception: nil)
+    }
+
+    /// The program of a pane: the preference is `nil`, the login shell, and so is the package's.
+    private static let shell = shellRow("terminal.shell.path", "shell.path", app: { $0.shellPath }, package: { $0.shell.path })
+
+    /// The folder, the variables and the removed variables of a new pane: nothing typed is nothing for the package too (the app adds its own per pane, `CarrierTerminalStoreTests`).
+    private static let startFolder = shellRow("terminal.shell.startFolder", "shell.workingDirectory", app: { $0.shell.startFolder }, package: { $0.shell.workingDirectory })
+    private static let environment = shellRow(
+        "terminal.shell.environment", "shell.environment", app: { TerminalShellEnvironment.variables(in: $0.shell.environment) }, package: { $0.shell.environment }
+    )
+    private static let unsetEnvironment = shellRow(
+        "terminal.shell.unsetEnvironment", "shell.unsetEnvironment", app: { TerminalShellEnvironment.removed(in: $0.shell.unsetEnvironment) },
+        package: { $0.shell.unsetEnvironment }
     )
 
     private static let rows: [Row] = [
@@ -74,13 +89,19 @@ import Testing
         row("terminal.behavior.confirmUnsafePaste", \.behavior.confirmUnsafePaste),
         row("terminal.behavior.clipboardWrite", \.behavior.clipboardWrite),
         row("terminal.behavior.secureKeyboardEntry", \.behavior.secureKeyboardEntry),
+        // the profile of `untouched()` has opaque windows, so an opacity nobody set is the package's 1; with Translucent windows on it is 0 (`TerminalShellSettingsTests`)
+        row("terminal.opacity", \.appearance.backgroundOpacity),
         shell,
+        startFolder,
+        environment,
+        unsetEnvironment,
     ]
 
     /// The Terminal preferences that are not compared, and why: they are the app's own, or they do not have a default of their own to compare.
     private static let notCompared: [String: String] = [
         "terminal.blocks.colors.failed": "the package keeps the three bar colours in one `blocks.colors`, compared by the row of terminal.blocks.colors.succeeded",
         "terminal.blocks.colors.running": "the package keeps the three bar colours in one `blocks.colors`, compared by the row of terminal.blocks.colors.succeeded",
+        "terminal.shell.integration": "it chooses whether the app gives the package its hooks folder (`shell.integrationDirectory`, named in the completeness test): there is no default to compare",
         "terminal.theme": "an override of the app's theme: the colours of the pane come from Carrier's twenty themes, not from a default",
         "terminal.font.thicken": "does nothing in the package's terminal yet",
         "terminal.panes.dimInactive": "the app's own, not a package setting",

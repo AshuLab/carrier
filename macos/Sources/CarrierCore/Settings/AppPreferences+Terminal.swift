@@ -12,6 +12,8 @@ extension AppPreferences {
                 fontThicken: value(Preference.terminalFontThicken),
                 style: value(Preference.terminalStyle),
                 shellPath: value(Preference.terminalShellPath),
+                shell: shell,
+                opacity: value(Preference.terminalOpacity),
                 cursorStyle: value(Preference.terminalCursorStyle),
                 cursorBlink: value(Preference.terminalCursorBlink),
                 cursorBlinkInterval: value(Preference.terminalCursorBlinkInterval),
@@ -39,6 +41,8 @@ extension AppPreferences {
             store(newValue.fontThicken, for: Preference.terminalFontThicken)
             store(newValue.style, for: Preference.terminalStyle)
             store(newValue.shellPath, for: Preference.terminalShellPath)
+            storeShell(newValue.shell)
+            store(newValue.opacity.map(TerminalSettings.clampOpacity), for: Preference.terminalOpacity)
             store(newValue.cursorStyle, for: Preference.terminalCursorStyle)
             store(newValue.cursorBlink, for: Preference.terminalCursorBlink)
             store(TerminalSettings.clampCursorBlinkInterval(newValue.cursorBlinkInterval), for: Preference.terminalCursorBlinkInterval)
@@ -81,6 +85,21 @@ extension AppPreferences {
         store(colors.searchMatch?.hexString, for: Preference.terminalColorsSearchMatch)
         store(colors.searchCurrent?.hexString, for: Preference.terminalColorsSearchCurrent)
         for (row, picked) in zip(TerminalColorsSettings.paletteRows, colors.palette) { store(picked?.hexString, for: row.key) }
+    }
+
+    /// The text of the environment rows is stored as it was typed, and nothing is stored for an empty one.
+    private var shell: TerminalShellSettings {
+        TerminalShellSettings(
+            startFolder: value(Preference.terminalShellStartFolder), environment: value(Preference.terminalShellEnvironment) ?? "",
+            unsetEnvironment: value(Preference.terminalShellUnsetEnvironment) ?? "", integration: value(Preference.terminalShellIntegration)
+        )
+    }
+
+    private func storeShell(_ shell: TerminalShellSettings) {
+        store(shell.startFolder, for: Preference.terminalShellStartFolder)
+        store(shell.environment.isEmpty ? nil : shell.environment, for: Preference.terminalShellEnvironment)
+        store(shell.unsetEnvironment.isEmpty ? nil : shell.unsetEnvironment, for: Preference.terminalShellUnsetEnvironment)
+        store(shell.integration, for: Preference.terminalShellIntegration)
     }
 
     private var blocks: TerminalBlocksSettings {

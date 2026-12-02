@@ -2,13 +2,16 @@ import CarrierCore
 import CarrierUI
 import SwiftUI
 
-/// Settings › Terminal › Appearance: the theme, the minimum contrast, the padding and the preview that shows them.
+/// Settings › Terminal › Appearance: the theme, the minimum contrast, the padding, the opacity and the preview that shows them.
 struct TerminalAppearanceGroup: View {
     @AppStorage(Preference.appearanceTheme) private var appTheme
     @AppStorage(Preference.terminalTheme) private var themeOverride
     @AppStorage(Preference.terminalMinimumContrast) private var minimumContrast
     @AppStorage(Preference.terminalPaddingX) private var paddingX
     @AppStorage(Preference.terminalPaddingY) private var paddingY
+    @AppStorage(Preference.terminalOpacity) private var opacity
+    /// Read so the row redraws when Translucent windows changes: until the opacity is set, that is what it follows.
+    @AppStorage(Preference.appearanceTranslucent) private var translucentChoice
 
     private var minimumContrastSelection: Binding<Double> {
         Binding(
@@ -29,6 +32,11 @@ struct TerminalAppearanceGroup: View {
             get: { paddingY },
             set: { paddingY = TerminalSettings.clampPadding($0.rounded()) }
         )
+    }
+
+    /// What the pane's opacity is now: the person's, else what Translucent windows gives (0 with it on, 1 with it off).
+    private var shownOpacity: Double {
+        opacity.map(TerminalSettings.clampOpacity) ?? (TerminalAppearanceMapper.resolveTranslucent(AppPreferences()) ? 0 : 1)
     }
 
     private var themeChoice: TerminalThemeCells { terminalThemeCells(app: appTheme, stored: themeOverride) }
@@ -65,9 +73,21 @@ struct TerminalAppearanceGroup: View {
                     .accessibilityLabel(Copy.terminalSettingsPaddingY())
                     .accessibilityValue(Copy.terminalPointsValue(count: Int(paddingY.rounded())))
             }
+            opacityRow
             SettingsPreview {
                 TerminalPagePreview()
             }
         }
+    }
+
+    private var opacityRow: some View {
+        let percent = Int((shownOpacity * 100).rounded())
+        return TerminalSliderRow(
+            id: "terminal-opacity", title: Copy.terminalSettingsOpacity(),
+            detail: opacity == nil ? Copy.terminalSettingsOpacityFollowingDetail() : Copy.terminalSettingsOpacityDetail(percent: percent),
+            value: Binding(get: { shownOpacity }, set: { opacity = $0 }), range: TerminalSettings.opacityRange, clamp: TerminalSettings.clampOpacity,
+            spoken: Copy.terminalPercentValue(percent: percent), step: 0.01,
+            follow: opacity == nil ? nil : (Copy.terminalSettingsOpacityFollow(), Copy.terminalSettingsOpacityFollowName(), { opacity = nil })
+        )
     }
 }

@@ -115,7 +115,8 @@ public struct TerminalAppearanceProfile: Equatable, Sendable {
         let colors = terminalSettings.colors
         self.background = colors.background ?? background
         self.chromeBackground = chromeSurfaces.window
-        self.backgroundOpacity = isSurfaceTranslucent ? 0.0 : 1.0
+        // the person's opacity as it is; until set, glass shows through when windows are translucent and the pane is solid when they are not
+        self.backgroundOpacity = terminalSettings.opacity ?? (isSurfaceTranslucent ? 0.0 : 1.0)
         self.foreground = colors.foreground ?? bestInk
         self.boldColor = colors.bold ?? boldColor
         self.selectionBackground = colors.selection ?? selectionBackground

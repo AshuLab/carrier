@@ -14,6 +14,7 @@ A dependency points down only ([ADR 0052](../docs/adr/design/0052-the-macos-app-
 - `Carrier/Platform/`: the implementations of `CarrierCore/Platform/` and every framework import.
 - `CarrierUI/` (its own target, depends on `CarrierCore` only): the pieces of [ui](../docs/ui.md), which cannot name a type of `Carrier/Features/`, `Carrier/App/` or `Carrier/Platform/`: the compiler refuses it. A piece is `public` (its type, its initializer and what the app calls); the words it says come from `CarrierCore` through `Copy`, so it ships no resource bundle of its own.
   Text size and accent reach every view through the environment, never a static: `.scaledFont(...)` for a size, `.tint` or `pieceTheme.accent` for the accent, set by `.themed()` at each window's root; `Font.scaled` and the static accent are gone.
+- `terminal/`: Carrier's own terminal, a separate Swift package (`CarrierTerminal` library, `TerminalLab`, its tests) on libghostty-vt; the app does not link it yet. It has its own `AGENTS.md`, build (`./fetch-vt.sh`, `swift test`) and CI steps ([detail](terminal/AGENTS.md)), and the decision is [ADR 0064](../docs/adr/app/0064-the-embedded-terminal-is-carriers-own-on-libghostty-vt-and-ghostty-is-removed.md).
 
 Where a file goes: a Settings page that changes one area lives in that area, one about Carrier's config or the app as a whole in `Features/Settings/`; a file that needs a platform framework and also draws is split in two; a test goes to the folder of what it tests.
 No view starts a process, reads or writes a file or opens a socket: it asks a model.

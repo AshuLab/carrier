@@ -1,0 +1,129 @@
+# Configuration
+
+Everything a host can set lives in one value, `TerminalConfiguration`.
+Create a pane with it, change it to apply it live, encode it to save it:
+
+```swift
+var configuration = TerminalConfiguration()
+configuration.appearance.fontName = "FiraCode Nerd Font Mono"
+configuration.blocks.spacing = 0
+configuration.shell.integrationDirectory = support.appendingPathComponent("shell").path
+
+let session = try TerminalSession(configuration: configuration)
+
+configuration.appearance.fontSize = 16
+session.configuration = configuration          // applied at once, to this pane
+```
+
+A host with many panes keeps one value and assigns it to each session, as the lab does.
+Where things land on screen, and which setting moves them, is in [layout](layout.md).
+
+## Rules
+
+- **Live**: assigning `session.configuration` applies every group at once, except `shell`.
+- **`shell` is fixed when the session is created**: it is what runs.
+  A value assigned later keeps the session's own `shell` (read it back as `session.shell`), so one shared value can carry any.
+- **Validated**: the session clamps every number to its range and completes a theme whose palette is not 16 colours long, whatever the value came from.
+  The ranges are public, so a settings screen can use the same ones: `Appearance.fontSizeRange`, `opacityRange`, `minimumContrastRange`, `paddingRange`, `cursorBlinkIntervalRange`; `Blocks.spacingRange`, `statusBarWidthRange`, `opacityRange`; `BlockHover.marginRange`, `cornerRadiusRange`; `Input.historySizeRange`; `Behavior.scrollbackRange` (all under `TerminalConfiguration`).
+  A number that is not finite (NaN, infinity) becomes the range's lower bound.
+- **Tolerant, key by key**: decoding never fails on one key.
+  A key that is missing, or that this build cannot read (an enum value it does not know, a colour with a channel missing, a number where a string belongs), keeps its default and is logged.
+  Unknown keys are ignored.
+  So a file saved by an older or a newer build still reads.
+- **JSON**: the shape follows the Swift names, one object per group: `{"appearance": {"fontSize": 16}, "blocks": {"spacing": 0}}`.
+  A colour is `{"r": 255, "g": 0, "b": 0}`.
+
+## style
+
+| Key | Type | Default | Values | What it does |
+|---|---|---|---|---|
+| `style` | `TerminalStyle` | `.carrier` | `carrier`, `classic` | `carrier`, as in Warp: the native editor at the bottom with the context chips, each command a block with a header (its context and duration) and the command in bold, the shell's own prompt set aside inside this terminal (the dotfiles are untouched). `classic`: a common terminal, with the shell's prompt and line editor in the grid. Switchable live; the shell's prompt changes at the next prompt. See [layout](layout.md#two-styles). |
+
+## appearance
+
+| Key | Type | Default | Range | What it does |
+|---|---|---|---|---|
+| `theme` | `TerminalTheme` | `.dark` | 16-colour palette | Foreground, background, cursor (`nil` the foreground), `cursorText` (the text under a block cursor, `nil` the background), `bold` (bold text in the default colour, `nil` the foreground), selection and ANSI 0–15. `searchMatch` and `searchCurrent` are find's highlights (`nil`: the palette's yellow at 35 % over the background, and its bright yellow); text over them keeps a 4.5 contrast. Colours 16–255 stay the standard cube and greys. In a saved theme, a missing `foreground`, `background`, `selection` or `palette` takes the dark theme's; a missing optional colour is `nil`, its derived default. Presets: `TerminalTheme.dark`, `.light`; a host maps its own themes with `TerminalTheme(foreground:background:cursor:cursorText:bold:selection:palette:searchMatch:searchCurrent:)` and `RGB(r, g, b)` or `RGB(hex: 0x1E2128)`. |
+| `minimumContrast` | `Double` | `1` | 1–21 | Text is made at least this readable against its background (the WCAG ratio), moved toward black or white only as far as needed. `1` leaves every colour as the program asked. |
+| `backgroundOpacity` | `Double` | `1` | 0–1 | The pane's own background. Below 1 the view is not opaque and the host's view behind it shows through, so the host draws what is there (Carrier's glass card); cells a program gave a background stay solid, and the pinned command bar stays opaque. |
+| `fallbackFonts` | `[String]` | `["Symbols Nerd Font Mono", "Symbols Nerd Font"]` | | Tried in order for characters the font lacks, before the system's fallback: Nerd Font icons (prompts, status lines) live in the Private Use Area, which no system font draws. Fonts that are not installed are skipped; a host can bundle one (Symbols Nerd Font is under the SIL Open Font License). |
+| `fontName` | `String?` | `nil` | | A family ("Fira Code") or a face ("FiraCode-Regular"). `nil`, an unknown name, or a font that cannot size a cell is the system monospaced font. `monospacedFamilies` lists the installed ones; `resolvedFont()` gives the one actually used. |
+| `fontSize` | `CGFloat` | `14` | 9–24 | In points. `Appearance.fontSizeStep` (1) is one zoom step for a host's ⌘+ and ⌘−; ⌘0 is back to this default. |
+| `ligatures` | `Bool` | `true` | | Off turns off `calt`, `liga` and `dlig`, so `!=` stays two characters. Applies to the grid and the native editor. |
+| `cursorShape` | `CursorShape` | `.block` | `block`, `bar`, `underline` | The default shape; a program can change it (DECSCUSR). An unfocused pane draws a hollow block. |
+| `cursorBlink` | `Bool` | `true` | | Never blinks with Reduce Motion, nor in an unfocused pane. |
+| `cursorBlinkInterval` | `Double` | `0.6` | 0.2–2 | Seconds on, then off. |
+| `horizontalPadding` | `CGFloat` | `10` | 0–32 | Between the pane's left and right edges and the grid. The block status bar lives in the left one: below `statusBarWidth + 3` it overlaps the first column. |
+| `verticalPadding` | `CGFloat` | `8` | 0–32 | Between the pane's top and bottom edges and the grid. |
+
+## blocks
+
+| Key | Type | Default | Range | What it does |
+|---|---|---|---|---|
+| `spacing` | `CGFloat` | `8` | 0–24 | Room inside each block, above its header and below its output. `0` packs them (Warp's compact mode). |
+| `showDividers` | `Bool` | `true` | | A hairline on each block's top edge, the first block's too. |
+| `dividerOpacity` | `Double` | `0.12` | 0–1 | The hairline is the foreground at this opacity. |
+| `statusBars.succeeded` | `Bool` | `false` | | The coloured bar at the left edge of a block that ended well (exit 0, or no exit code). Off, as in Warp. |
+| `statusBars.failed` | `Bool` | `true` | | The bar on a block that failed (exit code not 0). |
+| `statusBars.running` | `Bool` | `true` | | The bar on the block that is running. |
+| `statusBarWidth` | `CGFloat` | `3` | 1–6 | In points. |
+| `colors` | `BlockColors?` | `nil` | | The bar's `succeeded`, `failed` and `running` colours. `nil` follows the theme's ANSI green, red and yellow. In a saved `colors`, a colour that cannot be read takes the dark theme's. |
+| `hover.color` | `RGB?` | `nil` | | The fill of the block under the pointer. `nil` is the foreground at 5 % over the background. Below a full `backgroundOpacity` the hover is see-through as well: the default washes the foreground over what is behind, a custom colour takes the background's opacity (at least 5 %). |
+| `hover.border` | `Bool` | `false` | | A hairline around the hovered block, 30 % darker than its fill. |
+| `hover.margin` | `CGFloat` | `0` | 0–16 | Inset from the pane's edges and the neighbouring blocks. `0` runs edge to edge; above it the hover is a card. |
+| `hover.cornerRadius` | `CGFloat` | `6` | 0–16 | The card's corners, when `margin` is above 0; never more than half its height. |
+| `tintFailures` | `Bool` | `true` | | A failed block gets a faint background in its `failed` colour. |
+| `showDuration` | `Bool` | `true` | | The block header (carrier style) ends with the duration, `(0.054s)`. |
+| `pinCommand` | `Bool` | `true` | | Pinned command: while a block's output fills the pane and its header scrolled away, the header stays at the top. A click there brings the block's start back; its chevron folds it for this pane (`session.isPinnedCommandFolded`). As Warp's sticky command header. See [layout](layout.md#the-pinned-command). |
+
+`configuration.blockColors`, `hoverColor` and `hoverBorderColor` give the resolved colours, for host controls drawn over a block.
+Below a full `backgroundOpacity` those controls should not paint a solid surface (the hover and the pinned bar are see-through then).
+
+## input
+
+| Key | Type | Default | Range | What it does |
+|---|---|---|---|---|
+| `chips` | `[ContextChip]` | `[nodeVersion, directory, gitBranch, gitChanges, time]` | `nodeVersion`, `directory`, `gitBranch`, `gitChanges`, `time` | The context shown above the command line and in each block's header line, in this order; a chip not listed is not shown, and one with nothing to show hides itself. Unknown names are skipped and repeats dropped. See [context](context.md). |
+| `historySize` | `Int` | `10000` | `0`–`100000` | Commands the editor remembers for ↑/↓ and Ctrl+R: the shell's history file (`HISTFILE`), then what ran in this session, each once. `0` turns the history off and the file is not read. See [api](api.md#history-and-completion). |
+| `autosuggestions` | `Bool` | `true` | | The rest of the newest command starting with what is typed, dimmed after the cursor; → takes it, ⌥→ a word of it. |
+| `completions` | `Bool` | `true` | | Tab completes the word at the end of the line: programs, folders and files, git subcommands and branches. See [api](api.md#history-and-completion). |
+
+The native input needs the shell to report its prompt, which our zsh, bash and fish hooks do (see `shell.integrationDirectory`).
+Without them the pane is a classic terminal whatever `style` says.
+
+## behavior
+
+| Key | Type | Default | Range | What it does |
+|---|---|---|---|---|
+| `scrollbackBytes` | `Int` | `10_000_000` | 100 KB – 1 GB | How much history the grid keeps. |
+| `optionAsAlt` | `OptionAsAlt` | `.off` | `off`, `left`, `right`, `both` | Which Option key sends Alt (an ESC prefix) instead of composing (é, ñ). |
+| `copyOnSelect` | `Bool` | `false` | | Selecting text in the grid puts it on the clipboard. |
+| `bell` | `BellStyle` | `.sound` | `sound`, `visual`, `both`, `off` | What a program's bell (BEL) does: the system alert sound, a short flash over the pane (still, with Reduce Motion), both, or nothing. Bells closer than 0.2 s are one. `signals.bellAt` is set either way; a host with `TerminalView.onBell` does its own. |
+| `confirmUnsafePaste` | `Bool` | `true` | | Ask before pasting text with line breaks into a program that did not ask for bracketed paste (each break would run what comes before it). A host can ask its own way with `onConfirmPaste`. |
+| `clipboardWrite` | `ClipboardWrite` | `.allow` | `allow`, `ask`, `deny` | A program putting text on the clipboard (OSC 52, as nvim and tmux do, over ssh too). `allow` copies at once in the pane with the keys, and asks for a pane in the background (copying is done in the pane in use); `ask` asks every time, showing what would be copied; `deny` never copies. While a question is open, further requests are dropped. Reading the clipboard is never allowed. |
+| `secureKeyboardEntry` | `SecureKeyboardEntry` | `.passwords` | `off`, `passwords`, `always` | When macOS keeps other apps from reading the keys typed in the pane, while it has the keys: `passwords` only while a program reads a password (it turned the echo off but reads whole lines, as `sudo` and `ssh` do). |
+
+## shell
+
+Fixed when the session is created; see the rules above.
+
+| Key | Type | Default | What it does |
+|---|---|---|---|
+| `path` | `String?` | `nil` | The program, as an absolute path: it is not looked up in `PATH` (`claude` alone does not run; `/opt/homebrew/bin/claude` does). `nil` is `$SHELL`, then `/bin/zsh`. A program that is missing or not executable does not make `start()` throw: the session ends at once with `exitStatus` 127. The hooks are chosen by the file name: exactly `zsh`, `bash` or `fish`. |
+| `arguments` | `[String]?` | `nil` | `nil` starts a login shell (argv[0] `-zsh`), as Terminal.app does. Given, argv is the program's name and these. |
+| `environment` | `[String: String]` | `[:]` | Added to the app's environment last, so it can override ours: `TERM=xterm-256color`, `COLORTERM=truecolor`, `TERM_PROGRAM=CarrierTerminal`, and `LANG=en_US.UTF-8` when the app has no `LANG`. |
+| `unsetEnvironment` | `[String]` | `[]` | Taken out of the environment after the terminal set its own (`TERM`, `COLORTERM`, `TERM_PROGRAM`, `LANG`, which it can remove too) and before `environment` is added: names, or a prefix ending in `*` (`CLAUDE_*`), for variables the shell must not inherit (another agent session's, for one). `environment` can still give one back (`CLAUDE_CONFIG_DIR`). |
+| `workingDirectory` | `String?` | `nil` | `nil` is `$HOME`. A folder that does not exist starts the shell where the app is. |
+| `integrationDirectory` | `String?` | `nil` | Where the shell hooks are written: a few small files in its `zsh/`, `bash/` or `fish/` folder. Used when the shell is zsh, bash or fish and `arguments` is nil (a shell started with arguments, a command pane, gets none). The folder must be writable; its files are written again on every start. `nil` runs the shell without them: no blocks, no native input, a classic terminal. Every startup file of the person's still loads: zsh loads the hooks after their `.zshenv` and before `.zprofile` and `.zshrc` (the hooks set themselves up on the first prompt); bash after its login files; fish before their config (the hooks wrap the prompt on the first one). See [architecture](architecture.md#the-shell-integration). |
+
+## Fixed values
+
+A few visual values are not settings; [layout](layout.md#fixed-values) lists them and how to make one configurable.
+
+## Adding a setting
+
+1. A field with its default in its group in `Sources/CarrierTerminal/Configuration/Configuration.swift`.
+2. Its key in that group's decoder (the extensions at the end of the file), with `values.lenient(…)`.
+3. If it is a number, a public range constant and a line in `validated()`.
+4. Where it takes effect: the engine (`TerminalEngine.apply`), the renderer, the view or the session.
+5. Its row here, and a test in `Tests/CarrierTerminalTests/ConfigurationTests.swift`.

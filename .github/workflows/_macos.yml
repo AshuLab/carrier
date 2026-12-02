@@ -1,6 +1,6 @@
 name: Carrier macOS app
 
-# The app's unit tests and its structure rules (macos/scripts/check-structure.sh), on macOS, the scarce runner (it queues).
+# The app's unit tests and its structure rules (macos/scripts/check-structure.sh), and the terminal package's own tests (macos/terminal), on macOS, the scarce runner (it queues).
 # Reusable: macos-tests.yml (a pull request, a push to main, or by hand) and release.yml (the tests only: the release builds and checks the bundle itself) call it.
 # The bundle is macos-bundle.yml's.
 # The tests restore the debug build (`macos/.build`) a push to main saved, so a pull request compiles only what it changed. A push to main and a release start from nothing: what they test is never a cache's.
@@ -43,6 +43,23 @@ jobs:
       - name: Structure
         working-directory: macos
         run: scripts/check-structure.sh
+      # The terminal package (macos/terminal) is its own SwiftPM package with its own .build, so the app's cache above does not hold it, and it is small enough to build cold.
+      # libghostty-vt is not in git: fetch-vt.sh downloads it (sha256 checked) and its check proves the fetch over a throwaway copy.
+      - name: Terminal package, fetch libghostty-vt
+        working-directory: macos/terminal
+        run: |
+          ./fetch-vt.sh
+          scripts/check-fetch-vt.sh
+      - name: Terminal package, tests
+        working-directory: macos/terminal
+        run: swift test
+      # The self-test drives a real zsh and a real bash with no window; it fails if the shell's history file is outside .run/.
+      - name: Terminal package, self-test
+        working-directory: macos/terminal
+        run: |
+          swift build -c release --product TerminalLab
+          .build/release/TerminalLab --selftest
+          LAB_SHELL=/bin/bash .build/release/TerminalLab --selftest
       # Only a branch's own run saves (a push to main, a manual run): a tag's cache is read by nobody, and a pull request's by no other.
       - name: Save build cache
         if: github.event_name != 'pull_request' && github.ref_type == 'branch' && steps.cache.outputs.cache-hit != 'true'

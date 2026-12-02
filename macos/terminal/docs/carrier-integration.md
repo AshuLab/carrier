@@ -1,13 +1,15 @@
-# Replacing Ghostty in Carrier
+# Carrier and the package
 
-What `Carrier.app` took from its Ghostty surface, and where each piece is in this package.
-It is a full replacement, done: `libghostty-spm` is gone and `ghostty-vt` came; they cannot be linked together.
-What the app does with it today is in `docs/macos/terminal.md` in the Carrier repository (`CarrierTerminalStore` in `macos/Sources/Carrier/Platform`).
+How `Carrier.app` uses this package, and where each piece it once took from its Ghostty surface is now.
+The replacement is done: `libghostty-spm` and `GhosttyKit` are gone from the app, and libghostty-vt is the only part of Ghostty in it.
+The package is part of the Carrier repository, built by `macos/build-app.sh` and tested by CI (`.github/workflows/_macos.yml`) with the app.
+What the app does with it is in `docs/macos/terminal.md` in the repository (`CarrierTerminalStore` in `macos/Sources/Carrier/Platform`).
+In the tables below, the left column is what the Ghostty surface gave the app and the right column is where it is now.
 
 ## Adding the package
 
-- A local Swift package at `macos/terminal` (`swift-tools-version` 6.2, macOS 26, Swift 5 language mode, like the app): add it to Carrier's `Package.swift` and link the `CarrierTerminal` product (`TerminalLab` is the demo app, not for Carrier).
-- Run `./fetch-vt.sh` in it once before building: it downloads libghostty-vt 1.0.2 into `Vendor/ghostty-vt.xcframework` (a binary target) and checks its sha256.
+- A local Swift package at `macos/terminal` (`swift-tools-version` 6.2, macOS 26, Swift 5 language mode, like the app): `macos/Package.swift` depends on it and the `Carrier` target links the `CarrierTerminal` product (`TerminalLab` is the demo app, not for Carrier).
+- Run `./fetch-vt.sh` in it once before building (`build-app.sh`, `scripts/test-ci.sh` and the CI workflows do): it downloads libghostty-vt 1.0.2 into `Vendor/ghostty-vt.xcframework` (a binary target) and checks its sha256.
 - `import CarrierTerminal`.
 
 ## Rules for the host
@@ -29,17 +31,17 @@ What the app does with it today is in `docs/macos/terminal.md` in the Carrier re
 
 ## One pane
 
-| Carrier today | Here |
+| Ghostty surface | Here |
 |---|---|
 | A `GhosttyKit` surface per pane, cached by `paneId` | A `TerminalSession` per pane, kept by the host (it owns the shell; views come and go), shown with `TerminalPane(session:)` or `TerminalView`. `TerminalPane` starts the shell when first shown; with `TerminalView`, call `start()`. |
 | Closing a pane | `hangUp()`: SIGHUP, the pty closed, the exit collected in the background; `exitStatus` becomes 129 at once. |
 | The shell ended | `exitStatus` (its code, or 128 + the signal; 127 if the program could not run; -1 if its status could not be collected). |
 | Close confirmation (a program running) | `hasForegroundJob`, `foregroundProcess`; Carrier's process sampler can keep its own check. |
-| `⌘K` (clear scrollback, Ctrl+L with the bottom prompt) | `clearScreen()`: screen and history gone, prompt on top; nothing over a full-screen program. The bottom-prompt shim is not needed. |
+| `⌘K` (clear scrollback, Ctrl+L with the bottom prompt) | `clearScreen()`: screen and history gone, prompt on top; nothing over a full-screen program. The bottom-prompt shim was removed. |
 
 ## What the sidebar row reads
 
-| Carrier today (`TerminalViewState`) | Here |
+| Ghostty surface (`TerminalViewState`) | Here |
 |---|---|
 | `lastCommandExitCode`, `lastCommandDurationNanos` | `blocks.last`: `exitCode`, `duration`, `command`, `finishedAt` (zsh, bash or fish with the hooks). |
 | Title, folder | `title`, `workingDirectory`. |
@@ -50,7 +52,7 @@ What the app does with it today is in `docs/macos/terminal.md` in the Carrier re
 
 ## Settings › Terminal
 
-| Carrier setting | Here |
+| Setting before | Here |
 |---|---|
 | Theme (20 themes, light and dark) | `appearance.theme`: `foreground`, `background`, `cursor`, `cursorText`, `bold`, `selection`, `palette` (16), `searchMatch`, `searchCurrent`. Carrier maps its `TerminalAppearanceProfile` onto it with `TerminalTheme(...)` and `RGB(hex:)`. |
 | Translucent windows | `appearance.backgroundOpacity = 0` over Carrier's glass card (the view is then not opaque); 1 otherwise. |
@@ -61,23 +63,23 @@ What the app does with it today is in `docs/macos/terminal.md` in the Carrier re
 | Copy on select | `behavior.copyOnSelect`. |
 | Scrollback limit | `behavior.scrollbackBytes`. |
 | Option as Alt | `behavior.optionAsAlt`. |
-| Bottom-anchored prompt | `style = .carrier` (the native editor at the bottom), or `.classic`. |
+| Bottom-anchored prompt (`pinPromptToBottom`, removed) | `style = .carrier` (the native editor at the bottom), or `.classic`. |
 | Inactive-pane dimming, focus follows mouse | The host's, around the view. |
 
 How settings apply (live, except `shell`) is in [configuration](configuration.md#rules).
 
 ## Starting a shell
 
-| Carrier today | Here |
+| Ghostty surface | Here |
 |---|---|
-| `ZDOTDIR` shim for the bottom prompt | `shell.integrationDirectory`: a folder of Carrier's (say `<Carrier folder>/app/cache/terminal-shell`). The hooks hand the person's own `ZDOTDIR` back and load all their dotfiles. |
-| `scrubClaudeSessionVariables` | `shell.unsetEnvironment = ["CLAUDECODE", "CLAUDE_*"]` and `shell.environment = ["CLAUDE_CONFIG_DIR": …]` to give one back; per session, the app's own environment untouched. |
+| `ZDOTDIR` shim for the bottom prompt (removed) | `shell.integrationDirectory`: a folder of Carrier's (say `<Carrier folder>/app/cache/terminal-shell`). The hooks hand the person's own `ZDOTDIR` back and load all their dotfiles. |
+| `scrubClaudeSessionVariables` (removed) | `shell.unsetEnvironment = ["CLAUDECODE", "CLAUDE_*"]` and `shell.environment = ["CLAUDE_CONFIG_DIR": …]` to give one back; per session, the app's own environment untouched. |
 | A pane with a command (`claude`, `pnpm dev`), Continue in Terminal | `shell.path` and `shell.arguments` (`["-lc", "cd … && claude"]`), `shell.workingDirectory`, `shell.environment`. With `shell.arguments` set there are no hooks, so no blocks and no native input, and nothing the command runs inherits the session's token: a classic terminal, which is what a command pane wants. Close on a clean exit or hold on a failure by reading `exitStatus` (127: the program was not found). |
 | The folder of a new tab | `workingDirectory` of the active session. |
 
 ## Around the grid
 
-| Carrier today | Here |
+| Ghostty surface | Here |
 |---|---|
 | ⌘-click on links | Built in; `onOpenLink` to decide for every link (only `http`, `https`, `mailto` open without it). |
 | Dropping a file | Built in: its path, escaped, into the editor or the program. |

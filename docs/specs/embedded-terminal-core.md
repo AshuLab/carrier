@@ -1,6 +1,6 @@
 # Embedded terminal core
 
-Status: implemented (core and macOS app UI wired)
+Status: implemented (core and macOS app UI wired), superseded in part by [carrier-terminal-replaces-ghostty](carrier-terminal-replaces-ghostty.md) and [ADR 0064](../adr/app/0064-the-embedded-terminal-is-carriers-own-on-libghostty-vt-and-ghostty-is-removed.md): the Ghostty surface is replaced by `CarrierTerminal`; the tabs, split tree and persistence stand
 
 ## Problem
 

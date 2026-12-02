@@ -94,5 +94,5 @@ Specs of one area that build on each other are listed oldest first.
 
 ## macOS app: terminal
 
-- [embedded-terminal-core](embedded-terminal-core.md): native `GhosttyKit` terminal core with tabs, split panes, persistence, settings, and process close guards. Implemented (core only; UI unwired, unreleased), superseded in part by ADR 0064: the Ghostty surface is replaced by `CarrierTerminal`.
-- [carrier-terminal-replaces-ghostty](carrier-terminal-replaces-ghostty.md): Carrier's own terminal, `CarrierTerminal`, replaces the Ghostty surface in the app. Spec (epic #1696).
+- [embedded-terminal-core](embedded-terminal-core.md): native `GhosttyKit` terminal core with tabs, split panes, persistence, settings, and process close guards. Implemented (core and app UI wired), superseded in part by [carrier-terminal-replaces-ghostty](carrier-terminal-replaces-ghostty.md) and ADR 0064: the Ghostty surface is replaced by `CarrierTerminal`; the tabs, split tree and persistence stand.
+- [carrier-terminal-replaces-ghostty](carrier-terminal-replaces-ghostty.md): Carrier's own terminal, `CarrierTerminal`, replaces the Ghostty surface in the app. Implemented (epic #1696, unreleased).

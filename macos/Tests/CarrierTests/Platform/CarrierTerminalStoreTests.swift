@@ -1396,12 +1396,16 @@ extension CarrierTerminalStoreTests {
         terminal.blocks.hoverColor = RGBA(hex: 0x102030)
         terminal.blocks.hoverMargin = 4
         terminal.blocks.pinCommand = false
+        terminal.blocks.showBar = false
+        terminal.blocks.copyCommand = false
+        terminal.blocks.runAgain = false
         prefs.terminal = terminal
         store.syncAppearance(preferences: prefs, scheme: .dark)
         let blocks = session.configuration.blocks
         #expect(blocks.spacing == 0 && blocks.showDividers == false && blocks.statusBars.succeeded && blocks.pinCommand == false)
         #expect(blocks.colors?.failed == RGB(0xff, 0x00, 0xff))
         #expect(blocks.hover.color == RGB(0x10, 0x20, 0x30) && blocks.hover.margin == 4)
+        #expect(blocks.showBar == false && blocks.actions == [.copyOutput, .selectOutput])
 
         // back to following the theme: the package is given nothing, not the theme's colours
         terminal.blocks.failedColor = nil
@@ -1428,10 +1432,12 @@ extension CarrierTerminalStoreTests {
         terminal.input.historySize = 0
         terminal.input.autosuggestions = false
         terminal.input.completions = false
+        terminal.input.showStop = false
         prefs.terminal = terminal
         store.syncAppearance(preferences: prefs, scheme: .dark)
         #expect(session.configuration.input.chips == [.time, .directory])
         #expect(session.configuration.input.historySize == 0 && session.configuration.input.autosuggestions == false && session.configuration.input.completions == false)
+        #expect(session.configuration.input.showStop == false)
 
         // no chip at all is an empty list in the pane, not the package's default
         terminal.input.chips = []

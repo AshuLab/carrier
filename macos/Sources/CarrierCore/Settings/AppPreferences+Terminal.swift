@@ -125,7 +125,12 @@ extension AppPreferences {
             hoverCornerRadius: value(Preference.terminalBlocksHoverCornerRadius),
             tintFailures: value(Preference.terminalBlocksTintFailures),
             showDuration: value(Preference.terminalBlocksShowDuration),
-            pinCommand: value(Preference.terminalBlocksPinCommand)
+            pinCommand: value(Preference.terminalBlocksPinCommand),
+            showBar: value(Preference.terminalBlocksShowBar),
+            copyCommand: value(Preference.terminalBlocksActionsCopyCommand),
+            copyOutput: value(Preference.terminalBlocksActionsCopyOutput),
+            selectOutput: value(Preference.terminalBlocksActionsSelectOutput),
+            runAgain: value(Preference.terminalBlocksActionsRunAgain)
         )
     }
 
@@ -134,7 +139,8 @@ extension AppPreferences {
             chips: TerminalInputSettings.chips(from: value(Preference.terminalInputChips)),
             historySize: value(Preference.terminalInputHistorySize),
             autosuggestions: value(Preference.terminalInputAutosuggestions),
-            completions: value(Preference.terminalInputCompletions)
+            completions: value(Preference.terminalInputCompletions),
+            showStop: value(Preference.terminalInputShowStop)
         )
     }
 
@@ -173,6 +179,7 @@ extension AppPreferences {
         store(TerminalInputSettings.clampHistorySize(input.historySize), for: Preference.terminalInputHistorySize)
         store(input.autosuggestions, for: Preference.terminalInputAutosuggestions)
         store(input.completions, for: Preference.terminalInputCompletions)
+        store(input.showStop, for: Preference.terminalInputShowStop)
     }
 
     private func storeBlocks(_ blocks: TerminalBlocksSettings) {
@@ -193,6 +200,11 @@ extension AppPreferences {
         store(blocks.tintFailures, for: Preference.terminalBlocksTintFailures)
         store(blocks.showDuration, for: Preference.terminalBlocksShowDuration)
         store(blocks.pinCommand, for: Preference.terminalBlocksPinCommand)
+        store(blocks.showBar, for: Preference.terminalBlocksShowBar)
+        store(blocks.copyCommand, for: Preference.terminalBlocksActionsCopyCommand)
+        store(blocks.copyOutput, for: Preference.terminalBlocksActionsCopyOutput)
+        store(blocks.selectOutput, for: Preference.terminalBlocksActionsSelectOutput)
+        store(blocks.runAgain, for: Preference.terminalBlocksActionsRunAgain)
     }
 
     /// Clears only embedded terminal settings back to defaults.

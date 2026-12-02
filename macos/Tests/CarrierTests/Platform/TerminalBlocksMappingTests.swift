@@ -100,4 +100,12 @@ import Testing
         #expect(blocks.hover.border && blocks.hover.margin == 9 && blocks.hover.cornerRadius == 11)
         #expect(blocks.tintFailures == false && blocks.showDuration == false && blocks.pinCommand == false)
     }
+
+    @Test func theBarAndTheActionsOfABlockReachThePackage() {
+        let defaults = configuration { _ in }.blocks
+        #expect(defaults.showBar && defaults.actions == Set(BlockAction.allCases), "what shows today")
+        let some = configuration { $0.showBar = false; $0.copyCommand = false; $0.selectOutput = false }.blocks
+        #expect(some.showBar == false && some.actions == [.copyOutput, .runAgain])
+        #expect(configuration { $0.copyCommand = false; $0.copyOutput = false; $0.selectOutput = false; $0.runAgain = false }.blocks.actions.isEmpty)
+    }
 }

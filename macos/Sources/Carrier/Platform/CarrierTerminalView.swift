@@ -12,8 +12,10 @@ struct CarrierTerminalView: View {
     var isActivePane: Bool = false
     var isSplit: Bool = false
     var focusWhenActivated: Bool = false
-    /// Where the pane's own floating controls are, so the blocks' bars keep clear of them.
-    var reservedCorner: TerminalReservedCorner? = nil
+    /// The pane's own floating controls (split, zoom, close) sit at its top right: their measured size and the inset under the toolbar, so the blocks' bars
+    /// give up that end of their line (`TerminalBlockHost.reservedCorner`).
+    var controlsSize: CGSize = .zero
+    var controlsTopInset: CGFloat = 0
     var onFocusChange: ((Bool) -> Void)? = nil
 
     var body: some View {
@@ -27,7 +29,7 @@ struct CarrierTerminalView: View {
                 isActivePane: isActivePane,
                 isSplit: isSplit,
                 focusWhenActivated: focusWhenActivated,
-                reservedCorner: reservedCorner,
+                reservedCorner: TerminalBlockHost.reservedCorner(controlsSize: controlsSize, topInset: controlsTopInset, margin: Tokens.Space.s8),
                 accessibilityLabel: label,
                 onFocusChange: onFocusChange
             )
@@ -45,15 +47,18 @@ private struct MountedTerminal: View {
     let isActivePane: Bool
     let isSplit: Bool
     let focusWhenActivated: Bool
-    let reservedCorner: TerminalReservedCorner?
+    let reservedCorner: BlockReservedCorner?
     let accessibilityLabel: String
     let onFocusChange: ((Bool) -> Void)?
 
     var body: some View {
         VStack(spacing: Tokens.Space.none) {
-            TerminalBlockPane(session: session, onOpenLink: { url in
-                if isAllowedTerminalURL(url.absoluteString) { NSWorkspace.shared.open(url) }
-            }, reservedCorner: reservedCorner)
+            TerminalPane(
+                session: session,
+                onOpenLink: { url in
+                    if isAllowedTerminalURL(url.absoluteString) { NSWorkspace.shared.open(url) }
+                },
+                strings: TerminalBlockHost.strings(), pasteboard: SystemClipboard(), reservedCorner: reservedCorner)
             .id(session.id)
             .overlay(alignment: .bottomTrailing) { FindBar(session: session) }
             .overlay(alignment: .bottom) {
@@ -104,11 +109,7 @@ private struct TerminalInputPanel: View {
             if session.inputMenu != nil { InputMenuView(session: session) }
             HStack(spacing: Tokens.Space.s6) {
                 ContextChipsView(session: session)
-                if terminalShowsStop(showsRunning: session.showsRunning, lastBlockFinished: session.blocks.last.map { $0.finishedAt != nil }) {
-                    Button(Copy.terminalStop(), action: session.interrupt)
-                        .buttonStyle(HoverTextButtonStyle(tint: Color(rgb: look.theme.foreground).opacity(0.75)))
-                        .help(Copy.terminalStopHelp())
-                }
+                StopButton(session: session, strings: TerminalBlockHost.strings())
                 Spacer(minLength: 0)
             }
             CommandEditor(session: session)

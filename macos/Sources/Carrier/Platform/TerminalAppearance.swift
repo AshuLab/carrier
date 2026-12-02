@@ -123,6 +123,7 @@ enum TerminalAppearanceMapper {
         input.chips = settings.chips.compactMap { ContextChip(rawValue: $0.rawValue) }
         input.historySize = TerminalInputSettings.clampHistorySize(settings.historySize)
         input.autosuggestions = settings.autosuggestions
+        input.showStop = settings.showStop
         input.completions = settings.completions
         return input
     }
@@ -150,6 +151,16 @@ enum TerminalAppearanceMapper {
         blocks.tintFailures = settings.tintFailures
         blocks.showDuration = settings.showDuration
         blocks.pinCommand = settings.pinCommand
+        blocks.showBar = settings.showBar
+        blocks.actions = Set(
+            BlockAction.allCases.filter { action in
+                switch action {
+                case .copyCommand: settings.copyCommand
+                case .copyOutput: settings.copyOutput
+                case .selectOutput: settings.selectOutput
+                case .runAgain: settings.runAgain
+                }
+            })
         return blocks
     }
 

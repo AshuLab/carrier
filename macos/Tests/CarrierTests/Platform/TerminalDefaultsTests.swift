@@ -32,6 +32,14 @@ import Testing
         Row(preference: preference, setting: setting, app: { _, settings in app(settings) }, package: package, exception: nil)
     }
 
+    /// A block action is one switch of the page and one member of the package's set `blocks.actions`: the row says whether the set holds it.
+    private static func actionRow(_ preference: String, _ action: BlockAction) -> Row {
+        Row(
+            preference: preference, setting: "blocks.actions", app: { applied, _ in applied.blocks.actions.contains(action) },
+            package: { $0.blocks.actions.contains(action) }, exception: nil
+        )
+    }
+
     /// The program of a pane: the preference is `nil`, the login shell, and so is the package's.
     private static let shell = shellRow("terminal.shell.path", "shell.path", app: { $0.shellPath }, package: { $0.shell.path })
 
@@ -78,6 +86,12 @@ import Testing
         row("terminal.blocks.tintFailures", \.blocks.tintFailures),
         row("terminal.blocks.showDuration", \.blocks.showDuration),
         row("terminal.blocks.pinCommand", \.blocks.pinCommand),
+        row("terminal.blocks.showBar", \.blocks.showBar),
+        actionRow("terminal.blocks.actions.copyCommand", .copyCommand),
+        actionRow("terminal.blocks.actions.copyOutput", .copyOutput),
+        actionRow("terminal.blocks.actions.selectOutput", .selectOutput),
+        actionRow("terminal.blocks.actions.runAgain", .runAgain),
+        row("terminal.input.showStop", \.input.showStop),
         row("terminal.input.chips", \.input.chips),
         row("terminal.input.historySize", \.input.historySize),
         row("terminal.input.autosuggestions", \.input.autosuggestions),

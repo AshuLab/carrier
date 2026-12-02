@@ -41,17 +41,21 @@ public struct TerminalInputSettings: Equatable, Codable, Sendable {
     public var historySize: Int
     public var autosuggestions: Bool
     public var completions: Bool
+    /// The Stop button by the command line while a command runs.
+    public var showStop: Bool
 
     public init(
         chips: [TerminalContextChip] = TerminalContextChip.defaultOrder,
         historySize: Int = defaultHistorySize,
         autosuggestions: Bool = true,
-        completions: Bool = true
+        completions: Bool = true,
+        showStop: Bool = true
     ) {
         self.chips = Self.cleaned(chips)
         self.historySize = Self.clampHistorySize(historySize)
         self.autosuggestions = autosuggestions
         self.completions = completions
+        self.showStop = showStop
     }
 
     public static func clampHistorySize(_ value: Int) -> Int { min(max(value, historySizeRange.lowerBound), historySizeRange.upperBound) }

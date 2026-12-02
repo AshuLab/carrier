@@ -65369,6 +65369,142 @@
         }
       }
     },
+    "terminalSettingsBlocksActionCopyCommand": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Copy Command"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Copiar comando"
+          }
+        }
+      }
+    },
+    "terminalSettingsBlocksActionCopyCommandDetail": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "In the menu of a block (right click or More)"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "En el menú de un bloque (clic derecho o Más)"
+          }
+        }
+      }
+    },
+    "terminalSettingsBlocksActionCopyOutput": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Copy Output"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Copiar salida"
+          }
+        }
+      }
+    },
+    "terminalSettingsBlocksActionCopyOutputDetail": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "In the menu of a block and on its bar"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "En el menú de un bloque y en su barra"
+          }
+        }
+      }
+    },
+    "terminalSettingsBlocksActionRunAgain": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Run Again"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ejecutar de nuevo"
+          }
+        }
+      }
+    },
+    "terminalSettingsBlocksActionRunAgainDetail": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "In the menu of a block and on its bar; it runs only at a prompt, for a command the shell reported"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "En el menú de un bloque y en su barra; solo se ejecuta en un prompt, para un comando que el shell informó"
+          }
+        }
+      }
+    },
+    "terminalSettingsBlocksActionSelectOutput": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Select Output"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Seleccionar salida"
+          }
+        }
+      }
+    },
+    "terminalSettingsBlocksActionSelectOutputDetail": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "In the menu of a block"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "En el menú de un bloque"
+          }
+        }
+      }
+    },
     "terminalSettingsBlocksBarFailed": {
       "extractionState": "manual",
       "localizations": {
@@ -65620,6 +65756,40 @@
           "stringUnit": {
             "state": "translated",
             "value": "Sigue el verde del tema hasta que elijas un color"
+          }
+        }
+      }
+    },
+    "terminalSettingsBlocksControls": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bar on blocks"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Barra en los bloques"
+          }
+        }
+      }
+    },
+    "terminalSettingsBlocksControlsDetail": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Copy Output, Run Again and More at the end of the header of the block under the pointer, and on the pinned command"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Copiar salida, Ejecutar de nuevo y Más al final del encabezado del bloque bajo el puntero, y en el comando fijado"
           }
         }
       }
@@ -68248,6 +68418,40 @@
           "stringUnit": {
             "state": "translated",
             "value": "Carpeta personal"
+          }
+        }
+      }
+    },
+    "terminalSettingsStop": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stop button"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Botón Detener"
+          }
+        }
+      }
+    },
+    "terminalSettingsStopDetail": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Shows by the command line while a command runs, and sends Ctrl+C"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aparece junto a la línea de comandos mientras corre un comando, y envía Ctrl+C"
           }
         }
       }

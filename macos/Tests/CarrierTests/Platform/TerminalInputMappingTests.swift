@@ -54,4 +54,9 @@ import Testing
         let applied = configuration { $0.autosuggestions = false; $0.completions = false; $0.historySize = 250 }.input
         #expect(applied.autosuggestions == false && applied.completions == false && applied.historySize == 250)
     }
+
+    @Test func theStopButtonIsOnUnlessThePersonTurnsItOff() {
+        #expect(configuration { _ in }.input.showStop)
+        #expect(configuration { $0.showStop = false }.input.showStop == false)
+    }
 }

@@ -30,6 +30,11 @@ struct TerminalBlocksGroup: View {
     @AppStorage(Preference.terminalBlocksShowDuration) private var showDuration
     @AppStorage(Preference.terminalBlocksPinCommand) private var pinCommand
     @AppStorage(Preference.terminalBlocksHoverTint) private var hoverTint
+    @AppStorage(Preference.terminalBlocksShowBar) private var showBar
+    @AppStorage(Preference.terminalBlocksActionsCopyCommand) private var copyCommand
+    @AppStorage(Preference.terminalBlocksActionsCopyOutput) private var copyOutput
+    @AppStorage(Preference.terminalBlocksActionsSelectOutput) private var selectOutput
+    @AppStorage(Preference.terminalBlocksActionsRunAgain) private var runAgain
 
     /// What following the theme gives: the palette's green, red and yellow, and the foreground at the hover's strength over the background for the hover.
     private var profile: TerminalAppearanceProfile {
@@ -80,6 +85,11 @@ struct TerminalBlocksGroup: View {
             toggleRow(id: "tint-failures", Copy.terminalSettingsBlocksTintFailures(), Copy.terminalSettingsBlocksTintFailuresDetail(), $tintFailures)
             toggleRow(id: "show-duration", Copy.terminalSettingsBlocksShowDuration(), Copy.terminalSettingsBlocksShowDurationDetail(), $showDuration)
             toggleRow(id: "pinned-command", Copy.terminalSettingsBlocksPinCommand(), Copy.terminalSettingsBlocksPinCommandDetail(), $pinCommand)
+            toggleRow(id: "block-controls", Copy.terminalSettingsBlocksControls(), Copy.terminalSettingsBlocksControlsDetail(), $showBar)
+            toggleRow(id: "block-action-copy-command", Copy.terminalSettingsBlocksActionCopyCommand(), Copy.terminalSettingsBlocksActionCopyCommandDetail(), $copyCommand)
+            toggleRow(id: "block-action-copy-output", Copy.terminalSettingsBlocksActionCopyOutput(), Copy.terminalSettingsBlocksActionCopyOutputDetail(), $copyOutput)
+            toggleRow(id: "block-action-select-output", Copy.terminalSettingsBlocksActionSelectOutput(), Copy.terminalSettingsBlocksActionSelectOutputDetail(), $selectOutput)
+            toggleRow(id: "block-action-run-again", Copy.terminalSettingsBlocksActionRunAgain(), Copy.terminalSettingsBlocksActionRunAgainDetail(), $runAgain)
             TerminalLookRows(group: .blocks)
         }
     }

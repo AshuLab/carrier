@@ -17,6 +17,7 @@ struct TerminalPagePreview: View {
     @AppStorage(Preference.terminalFontFamily) private var fontFamilyOverride
     @AppStorage(Preference.terminalFontLigatures) private var fontLigaturesOverride
     @AppStorage(Preference.terminalFontThicken) private var fontThicken
+    @AppStorage(Preference.terminalColorsBoldAsBright) private var boldAsBright
     @AppStorage(Preference.terminalCursorStyle) private var cursorStyle
     @AppStorage(Preference.terminalCursorBlink) private var cursorBlink
     @AppStorage(Preference.terminalPaddingX) private var paddingX
@@ -29,7 +30,7 @@ struct TerminalPagePreview: View {
     @AppStorage(Preference.terminalScrollbackLimit) private var scrollbackLimitRaw
 
     @State private var fontSizeOverride = AppPreferences().value(Preference.terminalFontSize)
-    /// Twenty-four preferences, read together as the person picks and not one `@AppStorage` each.
+    /// Twenty-five preferences, read together as the person picks and not one `@AppStorage` each.
     @State private var colors = AppPreferences().terminal.colors
 
     @Environment(\.colorScheme) private var systemColorScheme
@@ -42,6 +43,7 @@ struct TerminalPagePreview: View {
             fontSizeOverride: fontSizeOverride,
             fontLigaturesOverride: fontLigaturesOverride,
             fontThicken: fontThicken,
+            boldAsBright: boldAsBright,
             cursorStyle: cursorStyle,
             cursorBlink: cursorBlink,
             paddingX: paddingX,

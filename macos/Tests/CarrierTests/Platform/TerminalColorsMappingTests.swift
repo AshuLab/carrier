@@ -112,6 +112,14 @@ import Testing
         #expect(colors.bold == RGBA(hexString: "#abcdef"))
     }
 
+    @Test func aHexStringIsSevenCharactersOfHexDigitsAndNothingElse() {
+        #expect(RGBA(hexString: "#abcdef") == RGBA(hexString: "#ABCDEF"))
+        #expect(RGBA(hexString: "#123456") != nil)
+        for malformed in ["#+12345", "#-12345", "#12 456", "#12345", "#1234567", "123456", "#12345g", "#１２３４５６", ""] {
+            #expect(RGBA(hexString: malformed) == nil, "\(malformed)")
+        }
+    }
+
     @Test func pickingAndReturningToTheThemeStoresAndThenRemovesTheKey() throws {
         let suite = "carrier.terminal.colors.\(UUID().uuidString)"
         let defaults = try #require(UserDefaults(suiteName: suite))

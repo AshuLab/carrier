@@ -29,14 +29,16 @@ private let gitHubSshHosts = ["github.com", "ssh.github.com"]
 /// (letters, digits, dot, dash and underscore, starting with a letter or digit, so it never reads as an option of `ssh`); nil for any other shape.
 private func sshAliasedRemote(_ text: String) -> (host: String, path: String)? {
     var rest = Substring(text)
-    if rest.hasPrefix("ssh://") { rest = rest.dropFirst("ssh://".count) }
+    let isUrl = rest.hasPrefix("ssh://")
+    if isUrl { rest = rest.dropFirst("ssh://".count) }
     guard rest.hasPrefix("git@") else { return nil }
     rest = rest.dropFirst("git@".count)
     func isHostCharacter(_ c: Character) -> Bool { c.isASCII && (c.isLetter || c.isNumber || c == "." || c == "-" || c == "_") }
     guard let first = rest.first, isHostCharacter(first), first != ".", first != "-", first != "_" else { return nil }
     let host = rest.prefix(while: isHostCharacter)
     rest = rest.dropFirst(host.count)
-    if rest.first == ":" {
+    // only the URL form has a port: in `git@host:123/app.git` the `:` ends the host and `123` is the owner
+    if isUrl, rest.first == ":" {
         let port = rest.dropFirst().prefix(while: { $0.isASCII && $0.isNumber })
         if port.isEmpty == false, rest.dropFirst(1 + port.count).first == "/" { rest = rest.dropFirst(1 + port.count) }
     }

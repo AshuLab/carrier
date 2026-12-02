@@ -56,19 +56,3 @@ public final class SSHHostAliases: @unchecked Sendable {
         return nil
     }
 }
-
-extension ProjectsModel {
-    /// Asks `ssh` for the hosts of remotes that `reload` did not know, off the main thread, and reads the list again when it learned any. One at a time.
-    func resolveAliases() {
-        guard resolving == nil, aliases.hasPending else { return }
-        resolving = Task { [aliases] in
-            if await aliases.resolvePending() { reload() }
-            resolving = nil
-        }
-    }
-
-    /// Waits for the `ssh` question the last reading started, if any, and for the reading that follows its answer.
-    func settleAliases() async {
-        await resolving?.value
-    }
-}

@@ -21,10 +21,14 @@ private func temporaryFolder() throws -> String {
 }
 
 @Test func anSshAliasOfGitHubIsAGitHubRemoteOnceSshSaysSo() {
-    let resolved = ["github.com-emu": "github.com", "work": "ssh.github.com", "gitlab-me": "gitlab.com", "Mixed": "GitHub.com"]
+    let resolved = ["github.com-emu": "github.com", "work": "ssh.github.com", "gitlab-me": "gitlab.com", "Mixed": "GitHub.com", "alias": "github.com"]
     let resolve: (String) -> String? = { resolved[$0] }
     for url in ["git@github.com-emu:acme/app.git", "ssh://git@github.com-emu/acme/app.git", "git@work:acme/app", "ssh://git@work:443/acme/app.git", "git@Mixed:acme/app.git/"] {
         #expect(gitHubRepo(fromRemote: url, resolvingHost: resolve) == "acme/app", Comment(rawValue: url))
+    }
+    // in the scp form the `:` ends the host, so a number before the `/` is an owner and not a port; only the URL form has a port
+    for (url, repo) in [("git@alias:123/app.git", "123/app"), ("git@alias:2024/2024.git", "2024/2024"), ("ssh://git@alias:2222/123/app.git", "123/app"), ("ssh://git@alias/123/app", "123/app")] {
+        #expect(gitHubRepo(fromRemote: url, resolvingHost: resolve) == repo, Comment(rawValue: url))
     }
     // a host ssh does not send to GitHub, one it cannot say, and a shape that is not a repository are not
     for url in ["git@gitlab-me:acme/app.git", "git@unknown:acme/app.git", "git@github.com-emu:acme", "git@github.com-emu:acme/app/extra.git", "https://github.com-emu/acme/app.git"] {
@@ -44,6 +48,65 @@ private func temporaryFolder() throws -> String {
     try Data("[remote \"origin\"]\n\turl = git@github.com-emu:acme/app.git\n".utf8).write(to: URL(fileURLWithPath: folder + "/.git/config"))
     #expect(originRepo(ofFolder: folder) == nil)
     #expect(originRepo(ofFolder: folder, resolvingHost: { $0 == "github.com-emu" ? "github.com" : nil }) == "acme/app")
+}
+
+/// An `ssh` that answers once it is let: the first question waits at the gate, so a test can do something while `ssh` is being asked.
+private final class GatedRunner: ProcessRunner, @unchecked Sendable {
+    private let lock = NSLock()
+    private var gate: CheckedContinuation<Void, Never>?
+    private var opened = false
+    private var questions: [String] = []
+
+    var asked: [String] { lock.withLock { questions } }
+
+    func run(_ command: ProcessCommand) async throws -> ProcessResult {
+        let first = lock.withLock { () -> Bool in
+            questions.append(command.arguments.last ?? "")
+            return questions.count == 1
+        }
+        if first {
+            await withCheckedContinuation { continuation in
+                lock.withLock { if opened { continuation.resume() } else { gate = continuation } }
+            }
+        }
+        return ProcessResult(output: "hostname github.com\n", status: 0)
+    }
+
+    func open() {
+        lock.withLock {
+            opened = true
+            gate?.resume()
+            gate = nil
+        }
+    }
+
+    func spawnDetached(_ command: ProcessCommand, log: String) throws -> any SpawnedProcess { fatalError("not used") }
+    func detectShell() async -> Detection? { nil }
+}
+
+@MainActor @Test func anAliasMetWhileSshIsBeingAskedForAnotherIsAskedForToo() async throws {
+    let carrier = try temporaryFolder()
+    let work = try temporaryFolder()
+    defer {
+        try? FileManager.default.removeItem(atPath: carrier)
+        try? FileManager.default.removeItem(atPath: work)
+    }
+    for (name, host) in [("app", "alias-one"), ("tool", "alias-two")] {
+        try FileManager.default.createDirectory(atPath: work + "/\(name)/.git", withIntermediateDirectories: true)
+        try Data("[remote \"origin\"]\n\turl = git@\(host):acme/\(name).git\n".utf8).write(to: URL(fileURLWithPath: work + "/\(name)/.git/config"))
+    }
+    let runner = GatedRunner()
+    let model = ProjectsModel(host: CloneHost(writing: carrier), file: ProjectsFile(folder: carrier), bundle: english.bundle, locale: english.locale, aliases: SSHHostAliases(runner: runner))
+    #expect(await model.add(folder: work + "/app") == .added(work + "/app"))
+    model.reload()
+    while runner.asked.isEmpty { await Task.yield() }
+    // a second project is read while ssh is still being asked about the first host
+    #expect(await model.add(folder: work + "/tool") == .added(work + "/tool"))
+    model.reload()
+    runner.open()
+    await model.settleAliases()
+    #expect(model.rows.map(\.repo) == ["acme/app", "acme/tool"])
+    #expect(Set(runner.asked) == ["alias-one", "alias-two"])
 }
 
 @MainActor @Test func aProjectWhoseOriginIsAnSshAliasGetsItsRepositoryWhenSshHasAnswered() async throws {

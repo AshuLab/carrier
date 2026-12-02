@@ -7,7 +7,8 @@ import { FakeGit } from './fake.ts';
 import { LOCK_WORDS } from '../execution/git-lock.ts';
 import { realGit, retryingOnLock } from './git.ts';
 import { listWorktrees } from './worktree.ts';
-import { countPorcelain, FETCH_FRESH_MS, fetchFolder, inspectFolder, parseBranches, parseDefaultBranch, parseOrigin, projectOfRepository, resolveOrigin } from './workspace.ts';
+import { countPorcelain, FETCH_FRESH_MS, fetchFolder, inspectFolder, parseBranches, parseDefaultBranch, projectOfRepository, resolveOrigin } from './workspace.ts';
+import { parseOrigin } from './folder.ts';
 
 describe('parseOrigin', () => {
   test.each([

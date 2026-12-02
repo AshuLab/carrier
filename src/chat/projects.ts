@@ -17,7 +17,7 @@ import { checkProjectsFolder } from './folder.ts';
 import type { Git, GitResult } from './git.ts';
 import { checkWorktreeClash, samePath } from './names.ts';
 import { ChatRefused } from './runner.ts';
-import { parseOrigin, projectOfRepository } from './workspace.ts';
+import { projectOfRepository, resolveOrigin } from './workspace.ts';
 
 const log = createScopedLogger('chat');
 
@@ -169,7 +169,7 @@ export function createProjects({ git, token, github, clock, onCloneChange }: { g
   async function fetchOrClone(repo: string, dest: string, signal: AbortSignal, onProgress: (line: string) => void): Promise<CloneReply> {
     if (existsSync(dest)) {
       const origin = existsSync(join(dest, '.git')) ? await git.run(dest, ['config', '--get', 'remote.origin.url']) : undefined;
-      const found = origin?.ok === true ? parseOrigin(origin.out) : null;
+      const found = origin?.ok === true ? await resolveOrigin(git, origin.out) : null;
       if (found === null || `${found.owner}/${found.name}`.toLowerCase() !== repo.toLowerCase()) throw new ChatRefused('project.clone.folderTaken', `${dest} is already there and is not a clone of ${repo}; it was left as it is`, { folder: dest, repo });
       const fetched = await git.run(dest, ['fetch', 'origin', '--prune'], { timeoutMs: GIT_TIMEOUT_MS, env: await authEnv(), signal });
       if (fetched.ok === false) throw refusal(fetched, 'fetch', repo);

@@ -3,13 +3,17 @@ import Foundation
 import Observation
 
 /// `owner/name` of a GitHub remote URL (`git@github.com:o/n.git`, `https://github.com/o/n`, `ssh://git@github.com/o/n.git`); nil for any other host or shape.
-public func gitHubRepo(fromRemote remote: String) -> String? {
+/// An ssh remote on another host (`git@github.com-work:o/n.git`, an alias of the person's ssh config) counts when `resolvingHost` says the host ssh reaches is
+/// GitHub's (`github.com`, `ssh.github.com`), as the chat host does (`resolveOrigin`); without it an alias is not GitHub.
+public func gitHubRepo(fromRemote remote: String, resolvingHost: (String) -> String? = { _ in nil }) -> String? {
     let text = remote.trimmingCharacters(in: .whitespaces)
     var path: Substring
     if text.hasPrefix("git@github.com:") {
         path = text.dropFirst("git@github.com:".count)
     } else if let url = URL(string: text), url.host?.lowercased() == "github.com", ["https", "http", "ssh", "git"].contains(url.scheme ?? "") {
         path = url.path.dropFirst()
+    } else if let aliased = sshAliasedRemote(text), let reached = resolvingHost(aliased.host), gitHubSshHosts.contains(reached.lowercased()) {
+        return gitHubRepo(fromRemote: "git@github.com:" + aliased.path)
     } else {
         return nil
     }
@@ -19,9 +23,42 @@ public func gitHubRepo(fromRemote remote: String) -> String? {
     return parts.count == 2 && parts.allSatisfy({ $0.isEmpty == false }) ? parts.joined(separator: "/") : nil
 }
 
+private let gitHubSshHosts = ["github.com", "ssh.github.com"]
+
+/// The host and the `owner/name` path of an ssh remote written `git@host:path` or `ssh://git@host[:port]/path`, for a host that could be one of an ssh config
+/// (letters, digits, dot, dash and underscore, starting with a letter or digit, so it never reads as an option of `ssh`); nil for any other shape. The twin of
+/// `sshAliasOf` in src/chat/folder.ts; `ssh-alias.json` is the table both tests read. Only the URL form has a port: in `git@host:123/app.git` the `123` is the owner.
+func sshAliasedRemote(_ text: String) -> (host: String, path: String)? {
+    var rest = Substring(text)
+    let isUrl = rest.hasPrefix("ssh://")
+    if isUrl { rest = rest.dropFirst("ssh://".count) }
+    guard rest.hasPrefix("git@") else { return nil }
+    rest = rest.dropFirst("git@".count)
+    func isNameCharacter(_ c: Character) -> Bool { c.isASCII && (c.isLetter || c.isNumber || c == "." || c == "-" || c == "_") }
+    guard let first = rest.first, first.isASCII, first.isLetter || first.isNumber else { return nil }
+    let host = rest.prefix(while: isNameCharacter)
+    rest = rest.dropFirst(host.count)
+    if isUrl, rest.first == ":" {
+        let port = rest.dropFirst().prefix(while: { $0.isASCII && $0.isNumber })
+        guard port.isEmpty == false else { return nil }
+        rest = rest.dropFirst(1 + port.count)
+    }
+    guard rest.first == (isUrl ? "/" : ":") else { return nil }
+    var path = rest.dropFirst()
+    if path.hasSuffix("/") { path = path.dropLast() }
+    let parts = path.split(separator: "/", omittingEmptySubsequences: false)
+    guard parts.count == 2, parts.allSatisfy({ $0.isEmpty == false && $0.allSatisfy(isNameCharacter) }) else { return nil }
+    return (String(host), String(path))
+}
+
 /// The GitHub `owner/name` of the `origin` remote of the repository at `folder`, read from its `.git/config`; nil when it is not a repository, has no
 /// `origin`, or `origin` is not GitHub's. ponytail: a worktree's `.git` is a file, not read; the remote of a linked worktree shows as its path.
 public func originRepo(ofFolder folder: String) -> String? {
+    originRepo(ofFolder: folder, resolvingHost: { _ in nil })
+}
+
+/// `originRepo(ofFolder:)`, where an ssh alias of GitHub counts when `resolvingHost` says so (`gitHubRepo(fromRemote:resolvingHost:)`).
+public func originRepo(ofFolder folder: String, resolvingHost: (String) -> String?) -> String? {
     let config = (folder as NSString).expandingTildeInPath + "/.git/config"
     guard let text = try? String(contentsOfFile: config, encoding: .utf8) else { return nil }
     var inOrigin = false
@@ -30,7 +67,7 @@ public func originRepo(ofFolder folder: String) -> String? {
         if line.hasPrefix("[") { inOrigin = line.replacingOccurrences(of: " ", with: "") == "[remote\"origin\"]"; continue }
         guard inOrigin, line.hasPrefix("url") else { continue }
         let parts = line.split(separator: "=", maxSplits: 1).map { $0.trimmingCharacters(in: .whitespaces) }
-        if parts.count == 2, parts[0] == "url" { return gitHubRepo(fromRemote: parts[1]) }
+        if parts.count == 2, parts[0] == "url" { return gitHubRepo(fromRemote: parts[1], resolvingHost: resolvingHost) }
     }
     return nil
 }

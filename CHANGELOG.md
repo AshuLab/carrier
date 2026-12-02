@@ -19,6 +19,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 - The session hover card stays open while the pointer is on it: it used to close as soon as the pointer left the row, and every move over it logged an "unrecognized selector" error.
 - Choosing another provider in the panel of an open session lists that provider's models, reasoning and access at once, with what you choose there applied when the session switches. The list used to stay empty until a message was sent, and for good if the switch failed.
+- A project whose `origin` is an ssh alias of GitHub (`git@github.com-work:owner/repo.git`) is now recognised as that repository on the Projects page, so its "Let Carrier watch this project" switch is no longer disabled with "No GitHub origin". Carrier asks `ssh -G` once for each host, in the background, as the chat already did.
+- Watching a repository whose project is cloned through an ssh alias now works: the engine finds that project as the clone, `carrier init` offers it as the repository to watch, and cloning a repository into a folder already cloned through the alias fetches it instead of refusing it.
+- Add, Locate… and choosing a folder in a new session wait up to six seconds for `ssh` to say where an alias goes, so a second clone through another alias of a repository that is already a project is that project and not a second one. A host `ssh` cannot say is asked again after a minute; a change in your ssh config is read when the app or the engine restarts.
+
 
 ## [0.25.0] - 2026-12-01
 

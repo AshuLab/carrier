@@ -1,0 +1,22 @@
+{
+  "aliased": [
+    { "remote": "git@github.com-emu:acme/app.git", "host": "github.com-emu", "path": "acme/app.git" },
+    { "remote": "ssh://git@github.com-emu/acme/app.git", "host": "github.com-emu", "path": "acme/app.git" },
+    { "remote": "ssh://git@work:443/acme/app", "host": "work", "path": "acme/app" },
+    { "remote": "git@Mixed:acme/app.git/", "host": "Mixed", "path": "acme/app.git" },
+    { "remote": "git@alias:123/app.git", "host": "alias", "path": "123/app.git" },
+    { "remote": "git@alias:2024/2024.git", "host": "alias", "path": "2024/2024.git" }
+  ],
+  "notAliased": [
+    "",
+    "https://github.com-emu/acme/app.git",
+    "git@alias:2222/acme/app",
+    "git@alias:acme",
+    "git@alias:acme/app/extra.git",
+    "ssh://git@alias:acme/app.git",
+    "git@alias/acme/app.git",
+    "git@_alias:acme/app.git",
+    "git@.alias:acme/app.git",
+    "git@-oProxyCommand=x:acme/app.git"
+  ]
+}

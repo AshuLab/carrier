@@ -6,7 +6,7 @@ extension NewSessionModel {
     /// Only the plan is filled: the folder becomes a project when the first message is prepared (ADR 0063). A folder that is a clone of a repository that is a project already
     /// chooses that project instead, and one whose worktree folder is another project's is refused with the reason.
     public func choose(folder path: String) async {
-        projects?.reload()
+        await projects?.settleRemote(of: path)
         if let project = projects?.projectOfClone(at: path) { return await choose(folder: project.path) }
         reset(folder: path)
         if projects?.rows.contains(where: { isSameFolder($0.path, path) }) == false, let refusal = projects?.clashRefusal(folder: path, replacing: nil) {

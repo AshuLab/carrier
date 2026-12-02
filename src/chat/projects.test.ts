@@ -80,6 +80,19 @@ test('a repository already there (a .git whose origin is it) is fetched, with th
   client.close();
 });
 
+test('a repository already there whose origin is an ssh alias of GitHub is fetched too, and one whose alias goes elsewhere is not', async () => {
+  const dest = join(projects(), 'acme', 'app');
+  mkdirSync(join(dest, '.git'), { recursive: true });
+  git.sshHosts = { 'github.com-emu': 'github.com', 'gitlab-me': 'gitlab.com' };
+  git.repos.set(dest, { head: 'main', branches: ['main'], origin: 'git@github.com-emu:Acme/App.git' });
+  const client = await connect();
+  expect(await client.request('cloneRepo', { repo: 'acme/app' })).toEqual({ folder: dest, repo: 'acme/app', fetched: true });
+  expect(clones()).toHaveLength(0);
+  git.repos.set(dest, { head: 'main', branches: ['main'], origin: 'git@gitlab-me:acme/app.git' });
+  await expect(client.request('cloneRepo', { repo: 'acme/app' })).rejects.toThrow('not a clone of acme/app');
+  client.close();
+});
+
 test('anything else at the path stops the request with a reason and is left untouched', async () => {
   const dest = join(projects(), 'acme', 'app');
   mkdirSync(dest, { recursive: true });

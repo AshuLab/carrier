@@ -25,7 +25,10 @@ import Observation
     @ObservationIgnored private let host: ChatHost
     @ObservationIgnored private let file: ProjectsFile
     @ObservationIgnored private let imageStore: ProjectIconStore
-    @ObservationIgnored private let remote: (String) -> String?
+    @ObservationIgnored let remote: (String) -> String?
+    @ObservationIgnored let aliases: SSHHostAliases
+    /// The one asking `ssh` for the hosts the last reading met and did not know, which reads the list again when it learned one.
+    @ObservationIgnored var resolving: Task<Void, Never>?
     @ObservationIgnored private let readChatConfig: () throws -> Data?
     @ObservationIgnored private let home: String
     /// The language of the words the model says (the failures and the problems): the app's, unless a test says another.
@@ -39,7 +42,8 @@ import Observation
         file: ProjectsFile = .current(),
         bundle: Bundle? = nil,
         locale: Locale = .current,
-        remote: @escaping (String) -> String? = originRepo(ofFolder:),
+        aliases: SSHHostAliases = SSHHostAliases(runner: nil),
+        remote: ((String) -> String?)? = nil,
         readChatConfig: @escaping () throws -> Data? = currentChatConfig,
         home: String = NSHomeDirectory()
     ) {
@@ -48,7 +52,9 @@ import Observation
         self.host = host
         self.file = file
         self.imageStore = ProjectIconStore(folder: file.folder)
-        self.remote = remote
+        self.aliases = aliases
+        // an ssh alias of GitHub is its repository once `ssh` has said where the host goes (`resolveAliases`); until then it is none
+        self.remote = remote ?? { originRepo(ofFolder: $0, resolvingHost: aliases.known) }
         self.readChatConfig = readChatConfig
         self.home = home
         self.projectsPath = projectsFolder(chatJSON: (try? readChatConfig()) ?? nil, carrierFolder: file.folder, home: home)
@@ -69,6 +75,7 @@ import Observation
         }
         if rows != newRows { rows = newRows }
         if problems != newProblems { problems = newProblems }
+        resolveAliases()
     }
 
     /// Reloads now and then again each `interval`, until the task is cancelled. The host is asked for its clones once, and again at each turn only
@@ -189,6 +196,7 @@ import Observation
             failure = refusal
             return nil
         }
+        await settleRemote(of: folder)
         if let existing = projectOfClone(at: folder) { return .existing(existing.path) }
         if let refusal = clashRefusal(folder: folder, replacing: nil) {
             failure = refusal
@@ -234,6 +242,7 @@ import Observation
             failure = Copy.projectsFolderAlreadyProject(bundle: bundle, locale: locale)
             return false
         }
+        await settleRemote(of: folder)
         if let refusal = addRefusal(folder: folder, replacing: path) {
             failure = refusal
             return false

@@ -144,6 +144,27 @@ public func waitingOnText(_ tasks: [BackgroundTask], bundle: Bundle? = nil, loca
         : Copy.sessionWaitingOnMore(name: name, count: tasks.count - 1, bundle: bundle, locale: locale)
 }
 
+/// What the line under a session's title on the Sessions home says.
+public enum SessionHomeStatus: Equatable {
+    case waitingForYou
+    /// A turn runs; `waitingOn` is the agent work it also waits for, as `waitingOnText` says it, nil with none.
+    case working(waitingOn: String?)
+    /// The turn ended and it waits for agent work.
+    case waitingOn(String)
+    /// What the agent last wrote.
+    case message(String)
+    case noReplyYet
+    /// A host that says nothing of how the session went.
+    case blank
+}
+
+/// Up to `shown` names, then how many more ("pnpm dev, tsc +2 more"), as the hover card and the archive question say them.
+func namesWithMore(_ tasks: [BackgroundTask], shown: Int, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+    let names = tasks.prefix(shown).map(\.name).joined(separator: ", ")
+    let more = tasks.count - shown
+    return more > 0 ? "\(names) \(Copy.chatPeekMoreTasks(count: more, bundle: bundle, locale: locale))" : names
+}
+
 public struct SessionRow: Equatable {
     public var id: String
     public var title: String
@@ -209,6 +230,24 @@ public struct SessionRow: Equatable {
     /// the model is on; nil when it does not work or waits for nothing of the agent's.
     public func waitingOn(bundle: Bundle? = nil, locale: Locale = .current) -> String? {
         isWorking ? waitingOnText(background.filter(\.agentWork), bundle: bundle, locale: locale) : nil
+    }
+
+    /// What the Sessions home's line under the title says: it keeps "Working" while a turn runs (what its icon's violet ring says) and names the agent
+    /// work it also waits for beside it; the cyan line of "Waiting on ..." is for a turn that ended (the cyan ring).
+    public func homeStatus(bundle: Bundle? = nil, locale: Locale = .current) -> SessionHomeStatus {
+        switch state {
+        case .waiting: .waitingForYou
+        case .working: .working(waitingOn: waitingOnText(background.filter(\.agentWork), bundle: bundle, locale: locale))
+        case .idle, .done:
+            if let waiting = waitingOn(bundle: bundle, locale: locale) { .waitingOn(waiting) }
+            else if let lastMessage { .message(lastMessage) }
+            else { reportsActivity ? .noReplyYet : .blank }
+        }
+    }
+
+    /// The names of its background processes for a mark that has room to say them: up to `shown`, then how many more ("pnpm dev, tsc +2 more"); nil with none.
+    public func processNames(shown: Int = 2, bundle: Bundle? = nil, locale: Locale = .current) -> String? {
+        processes.isEmpty ? nil : namesWithMore(processes, shown: shown, bundle: bundle, locale: locale)
     }
 
     /// What it is for the person; see `SessionStatus`.

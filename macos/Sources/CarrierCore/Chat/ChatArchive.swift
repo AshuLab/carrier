@@ -185,10 +185,7 @@ public func processesStopped(_ row: SessionRow) -> [BackgroundTask] {
 
 /// What an archive or a delete says it stops: up to three names, then "+n more", as the hover card does ("pnpm dev, tsc +2 more").
 func stopsMessage(_ processes: [BackgroundTask], bundle: Bundle? = nil, locale: Locale = .current) -> String {
-    let shown = processes.prefix(3).map(\.name).joined(separator: ", ")
-    let more = processes.count - 3
-    let names = more > 0 ? "\(shown) \(Copy.chatPeekMoreTasks(count: more, bundle: bundle, locale: locale))" : shown
-    return Copy.archiveStopsMessage(names: names, bundle: bundle, locale: locale)
+    Copy.archiveStopsMessage(names: namesWithMore(processes, shown: 3, bundle: bundle, locale: locale), bundle: bundle, locale: locale)
 }
 
 /// What is asked before archiving a session that has processes, naming what the archive stops; nil for one with none, which is archived without asking.

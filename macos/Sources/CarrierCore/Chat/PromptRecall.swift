@@ -34,8 +34,8 @@ public struct PromptRecall: Equatable, Sendable {
         if at == nil {
             entries = Self.walkable(sent)
             draft = text
-            let start = text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? nil : text
-            visits = entries.indices.filter { start == nil || entries[$0].lowercased().hasPrefix(start!.lowercased()) }
+            let start = text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? nil : text.lowercased()
+            visits = entries.indices.filter { index in start.map { entries[index].lowercased().hasPrefix($0) } ?? true }
             guard visits.isEmpty == false else { return nil }
             at = visits.count - 1
         } else if let current = at, current > 0 {

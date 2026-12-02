@@ -8230,6 +8230,23 @@
         }
       }
     },
+    "chatRecallOldest": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Oldest message"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mensaje más antiguo"
+          }
+        }
+      }
+    },
     "chatReportDefinitionOfDone %lld %lld": {
       "extractionState": "manual",
       "localizations": {

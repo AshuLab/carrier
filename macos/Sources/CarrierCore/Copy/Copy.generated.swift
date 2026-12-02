@@ -3625,6 +3625,10 @@ public enum Copy {
         String(localized: "chatRecallNoMatch", bundle: bundle ?? carrierResources, locale: locale)
     }
 
+    public static func chatRecallOldest(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "chatRecallOldest", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
     public static func chatDiffShowLess(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "chatDiffShowLess", bundle: bundle ?? carrierResources, locale: locale)
     }

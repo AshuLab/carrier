@@ -10,6 +10,7 @@ struct MessageBox<Selects: View>: View {
     @Environment(\.pieceTheme) private var theme
     @Environment(\.colorScheme) private var scheme
     @Environment(\.textScale) private var textScale
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Binding var text: String
     /// The files dropped on the box, which go with the next message as paths under it, and the long texts pasted into it, which go in fenced
     /// blocks under what is typed: the session's, so they are still there when the person comes back to it.
@@ -72,7 +73,6 @@ struct MessageBox<Selects: View>: View {
     /// How much room there is at the left of the box, in the pane that holds it: the word that says how far back the walk is hangs there when it fits.
     @State private var roomAtLeft: CGFloat = .infinity
 
-
     /// The message `fire` wrote into the box to send it, so that the box does not take its pasted blocks for a message that came back and turn
     /// them into cards again before the send has read it (the card stayed and nothing was sent).
     @State private var fired: String?
@@ -86,7 +86,8 @@ struct MessageBox<Selects: View>: View {
     private var sendAllowed: Bool { dictationPresentation?.sendEnabled ?? true }
 
     /// The word under the caret, while it is a slash and what is typed of a name.
-    var token: CommandToken? { commands.isEmpty ? nil : commandToken(in: text, cursor: cursor) }
+    /// None while a walk through the messages sent is under way: a message that ends in a slash word would open the list under the caret, and Up and Down would move its marker and not the walk.
+    var token: CommandToken? { commands.isEmpty || walk.walking ? nil : commandToken(in: text, cursor: cursor) }
 
     /// The commands that word leads to.
     var matches: [ChatCommand] {
@@ -106,8 +107,13 @@ struct MessageBox<Selects: View>: View {
                         ForEach(pastes) { pasted in
                             PastedTextCard(
                                 text: pasted.text, summary: pasted.summary,
-                                edit: { edited in if let at = pastes.firstIndex(where: { $0.id == pasted.id }) { pastes[at].text = edited } },
-                                remove: { withAnimation(.smooth(duration: 0.2)) { pastes.removeAll { $0.id == pasted.id } } }
+                                edit: { edited in
+                                    endWalk()
+                                    if let at = pastes.firstIndex(where: { $0.id == pasted.id }) { pastes[at].text = edited } },
+                                remove: {
+                                    endWalk()
+                                    withAnimation(.smooth(duration: 0.2)) { pastes.removeAll { $0.id == pasted.id } }
+                                }
                             )
                                 .transition(.scale(scale: 0.95, anchor: .top).combined(with: .opacity))
                         }
@@ -125,7 +131,7 @@ struct MessageBox<Selects: View>: View {
                     .attachmentPreview(of: attachments, showing: $previewing)
                 }
                 CommandTextView(
-                    text: $text, cursor: $cursor, tentative: tentative, dictated: dictated, focus: focus, placeholder: placeholder, minLines: minLines, commands: commands, onKey: handle, onTyped: { dictation.stop(ownedBy: dictationOwner) }, onFiles: attach, onFileDrag: { dropping = $0 }, onLargePaste: keep,
+                    text: $text, cursor: $cursor, tentative: tentative, dictated: walk.shown ?? dictated, focus: focus, placeholder: placeholder, minLines: minLines, commands: commands, onKey: handle, onTyped: { dictation.stop(ownedBy: dictationOwner) }, onFiles: attach, onFileDrag: { dropping = $0 }, onLargePaste: keep,
                     sendKey: sendKey, writingTools: writingTools, checksSpelling: checksSpelling, correctsSpelling: correctsSpelling,
                     textSize: textScale.percent
                 )
@@ -142,7 +148,6 @@ struct MessageBox<Selects: View>: View {
                     let split = splitPastes(now)
                     guard split.pastes.isEmpty == false else { return }
                     withAnimation(.smooth(duration: 0.2)) { pastes += split.pastes.map { PastedEntry(text: $0) } }
-                    walk.rewritten(as: split.text)
                     text = split.text
                 }
                 HStack(spacing: Tokens.Space.s8) {
@@ -186,7 +191,7 @@ struct MessageBox<Selects: View>: View {
                 }
                 if misses > 0 { PromptRecallNote().id(misses).offset(x: -10) }
             }
-            .animation(.easeOut(duration: 0.15), value: walk.walking)
+            .animation(reduceMotion ? nil : .easeOut(duration: 0.15), value: walk.walking)
             .onGeometryChange(for: CGFloat.self) { $0.frame(in: .named(PromptPane.space)).minX } action: { roomAtLeft = $0 }
             .offset(y: dropping ? -3 : 0)
             .animation(.smooth(duration: 0.2), value: dropping)
@@ -195,10 +200,24 @@ struct MessageBox<Selects: View>: View {
                 ProblemNotice(title: Copy.chatDictationFailed(), detail: failure.cause, failed: true)
             }
         }
-        // a walk that ends by typing keeps the files and texts of the message being edited: what the box held before is let go
-        .onChange(of: walk.walking) { _, walking in if walking == false { held = nil } }
+        // a walk that ends by typing keeps the message being edited with its files and texts, and what the box held before is added after them
+        .onChange(of: walk.walking) { _, walking in
+            guard walking == false else { return }
+            mergeHeld()
+            nudges = 0
+        }
+        // the note of a miss goes out of the tree once it has faded
+        .task(id: misses) {
+            guard misses > 0 else { return }
+            try? await Task.sleep(for: .seconds(2))
+            misses = 0
+        }
         // switching session: the box of the one left stops listening and keeps what it heard
-        .onDisappear { dictation.stop(ownedBy: dictationOwner) }
+        .onDisappear {
+            dictation.stop(ownedBy: dictationOwner)
+            // a walk left under way would leave the message of the walk as the session's draft: what was typed comes back
+            if let draft = walk.cancel() { leaveWalk(with: draft) }
+        }
         .onChange(of: dictateRequest) {
             focus.wrappedValue = true
             dictate()
@@ -246,58 +265,6 @@ struct MessageBox<Selects: View>: View {
         .transition(.opacity)
     }
 
-    /// A long pasted text waits beside the box as a card instead of filling it.
-    private func keep(_ pasted: String) -> Bool {
-        withAnimation(.smooth(duration: 0.2)) { pastes.append(PastedEntry(text: pasted)) }
-        focus.wrappedValue = true
-        return true
-    }
-
-    var carrier: String { carrierFolder(environment: ProcessInfo.processInfo.environment, home: NSHomeDirectory()) }
-
-    /// What was dragged onto the box: files go as they are; a picture that comes only as data (a screenshot's thumbnail) is written to a file first.
-    private func drop(_ providers: [NSItemProvider]) -> Bool {
-        var taken = false
-        for provider in providers {
-            // a file of the Mac; a picture dragged from a web page also carries a web address, and goes by the other branch
-            if provider.hasItemConformingToTypeIdentifier(UTType.fileURL.identifier) {
-                taken = true
-                _ = provider.loadObject(ofClass: URL.self) { url, _ in
-                    guard let url else { return }
-                    Task { @MainActor in _ = attach([url]) }
-                }
-            } else if let type = provider.registeredTypeIdentifiers.compactMap({ UTType($0) }).first(where: { $0.conforms(to: .image) }) {
-                taken = true
-                provider.loadDataRepresentation(forTypeIdentifier: type.identifier) { data, error in
-                    guard let data, let file = droppedImageFile(data, ext: type.preferredFilenameExtension ?? "png") else {
-                        NSLog("Carrier: a dropped picture could not be read: %@", String(describing: error))
-                        return
-                    }
-                    Task { @MainActor in
-                        _ = attach([file])
-                        try? FileManager.default.removeItem(at: file.deletingLastPathComponent())
-                    }
-                }
-            }
-        }
-        return taken
-    }
-
-    /// Dropped files become chips, the ones already there kept once. Only what is a file of the Mac counts, and each is copied into Carrier's own
-    /// folder at once, so the message keeps its file when the original is moved or deleted.
-    private func attach(_ urls: [URL]) -> Bool {
-        let fresh = urls.filter(\.isFileURL).filter { url in attachments.contains { $0.source == url.standardizedFileURL.path } == false }.map { attachedCopy(of: $0, carrierFolder: carrier) }
-        guard fresh.isEmpty == false else { return false }
-        withAnimation(.smooth(duration: 0.2)) { attachments += fresh }
-        focus.wrappedValue = true
-        return true
-    }
-
-    private func discard(_ file: AttachedFile) {
-        withAnimation(.smooth(duration: 0.2)) { attachments.removeAll { $0.id == file.id } }
-        discardAttachment(file, carrierFolder: carrier)
-    }
-
     /// The keys of the text that mean something to the list while it is open; Enter takes the marked row, or sends.
     private func handle(_ key: CommandTextView.Key) -> Bool {
         let marked = matches.isEmpty ? nil : matches[min(highlighted, matches.count - 1)]
@@ -342,6 +309,8 @@ struct MessageBox<Selects: View>: View {
     /// Enter and the button: sends, and makes the arrow bounce when there is something to send.
     private func fire() {
         guard sendAllowed || busy else { return }
+        // the walk ends with the send: what the box held before it comes back once the message is on its way, so the draft's files and texts are not lost
+        let heldDraft = held
         walk.reset()
         held = nil
         // a copy the host swept after a day is made again first; the chips take the new ones, and a file that cannot be had any more stops the send so its chip says so
@@ -349,7 +318,11 @@ struct MessageBox<Selects: View>: View {
             let fresh = refreshedCopies(attachments, carrierFolder: carrier)
             let lost = lostInRefresh(attachments, fresh)
             attachments = fresh
-            if lost { return }
+            if lost {
+                held = heldDraft
+                mergeHeld()
+                return
+            }
         }
         if ready || busy { sent += 1 }
         // the long texts go in blocks under what is typed, then the files as paths; both are taken out of the box once the message is on its way
@@ -360,8 +333,11 @@ struct MessageBox<Selects: View>: View {
                 fired = message
                 text = message
             }
-            pastes = []
-            attachments = []
+            pastes = heldDraft?.pastes ?? []
+            attachments = heldDraft?.files ?? []
+        } else {
+            held = heldDraft
+            mergeHeld()
         }
         send()
     }

@@ -251,7 +251,9 @@ struct CommandTextView: NSViewRepresentable {
             let lastStart = layout.characterRange(forGlyphRange: lastGlyphs, actualGlyphRange: nil).location
             // after a closing line break the caret is on a line of its own, which the layout draws as an extra fragment
             let last = view.string.hasSuffix("\n") ? selection.location >= length : selection.location >= lastStart
-            return (selection.location < firstEnd || firstEnd >= length, last)
+            // a text with a closing line break is more than one line even when the first fragment reaches its end: only its caret before that end is on the first
+            let oneLine = firstEnd >= length && view.string.hasSuffix("\n") == false
+            return (selection.location < firstEnd || oneLine, last)
         }
 
         func textView(_ textView: NSTextView, doCommandBy selector: Selector) -> Bool {

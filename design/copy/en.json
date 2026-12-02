@@ -1195,6 +1195,7 @@
   "chatRecallLatest": "latest",
   "chatRecallBack": "{count, number} back",
   "chatRecallNoMatch": "No message starts like that",
+  "chatRecallOldest": "Oldest message",
   "chatDiffShowLess": "Show less",
   "chatDiffShowMore": "{count, plural, one {Show # more line} other {Show # more lines}}",
   "epicsSlicesLine": "{done, number}/{total, number} slices",

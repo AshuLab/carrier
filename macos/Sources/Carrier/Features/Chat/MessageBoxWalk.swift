@@ -1,3 +1,4 @@
+import AppKit
 import CarrierCore
 import SwiftUI
 
@@ -12,21 +13,37 @@ extension MessageBox {
     func walkOlder() -> Bool {
         let sent = history()
         guard sent.isEmpty == false else { return false }
+        // the text is about to be swapped: a dictation would go on writing into the message of the walk
+        dictation.stop(ownedBy: dictationOwner)
         let starting = walk.walking == false
         guard let older = walk.older(text: text, sent: sent) else {
-            // at the oldest message the rail gives a nudge; with text that no message starts like, a note says so
-            if walk.walking { nudges += 1 } else { misses += 1 }
+            // at the oldest message the rail gives a nudge; with text that no message starts like, a note says so; a screen reader is told either way
+            if walk.walking {
+                nudges += 1
+                announce(Copy.chatRecallOldest())
+            } else {
+                misses += 1
+                announce(Copy.chatRecallNoMatch())
+            }
             return true
         }
         if starting { held = HeldDraft(files: attachments, pastes: pastes) }
         walkTo(older, caretAtEnd: false)
+        announceStep()
         return true
     }
 
     /// Down: the next message, or what was in the box when the walk began, past the newest.
     func walkNewer() -> Bool {
+        guard walk.walking else { return false }
+        dictation.stop(ownedBy: dictationOwner)
         guard let newer = walk.newer() else { return false }
-        if walk.walking { walkTo(newer, caretAtEnd: true) } else { leaveWalk(with: newer) }
+        if walk.walking {
+            walkTo(newer, caretAtEnd: true)
+            announceStep()
+        } else {
+            leaveWalk(with: newer)
+        }
         return true
     }
 
@@ -57,4 +74,32 @@ extension MessageBox {
         cursor = draft.utf16.count
     }
 
+    /// The person changed the files or the pasted texts of the box while a message of the walk was in it: the walk ends there, the message with what it
+    /// went with is the draft now, and what the box held before is added after it.
+    func endWalk() {
+        guard walk.walking else { return }
+        walk.reset()
+        mergeHeld()
+    }
+
+    /// What the box held when the walk began, put after the files and texts that are in it now; none of them twice.
+    func mergeHeld() {
+        guard let kept = held else { return }
+        held = nil
+        withAnimation(.smooth(duration: 0.2)) {
+            attachments += kept.files.filter { file in attachments.contains { $0.id == file.id } == false }
+            pastes += kept.pastes.filter { pasted in pastes.contains { $0.text == pasted.text } == false }
+        }
+    }
+
+    /// What a screen reader is told at each step of the walk: how far back it is (the box itself reads the message).
+    func announceStep() {
+        guard let place = walk.place else { return }
+        announce(place.back == 0 ? Copy.chatRecallLatest() : Copy.chatRecallBack(count: place.back))
+    }
+
+    func announce(_ words: String) {
+        guard NSWorkspace.shared.isVoiceOverEnabled else { return }
+        NSAccessibility.post(element: NSApp as Any, notification: .announcementRequested, userInfo: [.announcement: words, .priority: NSAccessibilityPriorityLevel.low.rawValue])
+    }
 }

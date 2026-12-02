@@ -1,6 +1,5 @@
 import CarrierCore
 import CarrierUI
-import AppKit
 import SwiftUI
 
 /// Where the person is in the messages they sent, while they walk back through them with Up and Down: a short column of ticks beside the message box,
@@ -67,7 +66,7 @@ struct PromptRecallRail: View {
         }
         .offset(y: nudge)
         .animation(reduceMotion ? nil : .smooth(duration: 0.25), value: at)
-        .animation(.easeOut(duration: 0.25), value: labelShown)
+        .animation(reduceMotion ? nil : .easeOut(duration: 0.25), value: labelShown)
         .task(id: back) {
             // the word shows at each step and goes after a moment of rest, so only the column stays
             labelShown = true
@@ -79,11 +78,6 @@ struct PromptRecallRail: View {
             withAnimation(.easeOut(duration: 0.07)) { nudge = -3 }
             try? await Task.sleep(for: .milliseconds(70))
             withAnimation(.spring(duration: 0.2, bounce: 0.4)) { nudge = 0 }
-        }
-        // what a screen reader says at each step: how far back it is (the box itself reads the message)
-        .onChange(of: back) {
-            guard NSWorkspace.shared.isVoiceOverEnabled else { return }
-            NSAccessibility.post(element: NSApp as Any, notification: .announcementRequested, userInfo: [.announcement: label, .priority: NSAccessibilityPriorityLevel.low.rawValue])
         }
         .allowsHitTesting(false)
         .accessibilityElement()

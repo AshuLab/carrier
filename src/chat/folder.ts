@@ -122,7 +122,7 @@ const ALIASED = /^(?:ssh:\/\/git@([A-Za-z0-9][\w.-]*)(?::\d+)?\/|git@([A-Za-z0-9
 /** The hosts `ssh -G` names for GitHub itself: an alias that reaches one of them is a GitHub remote. */
 export const GITHUB_SSH_HOSTS = ['github.com', 'ssh.github.com'];
 
-/** The host and the `owner/name` path of an ssh remote written `git@host:path` or `ssh://git@host[:port]/path`, whatever the host is (it may be an alias of the person's ssh config); null for any other shape. */
+/** The host and the `owner/name` path of an ssh remote written `git@host:path` or `ssh://git@host[:port]/path`, whatever the host is (it may be an alias of the person's ssh config); null for any other shape. Shared table with the app's `sshAliasedRemote`: `macos/Tests/Fixtures/ssh-alias.json`. */
 export function sshAliasOf(url: string): { host: string; path: string } | null {
   const found = ALIASED.exec(url.trim());
   return found === null ? null : { host: (found[1] ?? found[2])!, path: found[3]! };

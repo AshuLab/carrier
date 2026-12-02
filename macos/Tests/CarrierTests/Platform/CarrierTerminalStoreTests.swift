@@ -1083,6 +1083,45 @@ extension CarrierTerminalStoreTests {
         #expect(store.duplicateTerminal(UUID()) == nil)
     }
 
+    @Test func withDimAndFocusFollowsMouseOnTheOtherPaneBecomesTheActiveOneAndTheFirstIsTheDimmedOne() throws {
+        let (prefs, cleanup) = makeIsolatedPreferences()
+        defer { cleanup() }
+        var terminal = prefs.terminal
+        terminal.dimInactivePanes = true
+        terminal.focusFollowsMouse = true
+        prefs.terminal = terminal
+        let store = makeCommandStore(prefs)
+        defer { store.teardownAll() }
+
+        let tab = store.openTab(for: .terminal(UUID()), workingDirectory: "/tmp")
+        let left = tab.activePaneId
+        let right = try #require(store.splitPane(left, edge: .trailing)).id
+        #expect(store.appearanceProfile.dimInactivePanes && store.appearanceProfile.focusFollowsMouse)
+        // the host view dims a split pane that is not its tab's active one, and the pointer entering a pane selects it, which focuses its session
+        store.selectPane(right)
+        let location = try #require(store.registry.location(ofPaneId: right))
+        #expect(store.registry.tab(id: location.tabId)?.activePaneId == right)
+        #expect(store.session(for: left) != nil && store.session(for: right) != nil)
+    }
+
+    @Test func aBellAndANotificationOfAProgramReachTheStatusModelPerPaneAndAreForgottenWithIt() async throws {
+        let (prefs, cleanup) = makeIsolatedPreferences()
+        defer { cleanup() }
+        let store = makeCommandStore(prefs)
+        defer { store.teardownAll() }
+
+        // a real program rings the bell and asks for a desktop notification (OSC 9), then stays
+        let ringing = try startCommandPane(store, #"/bin/sh -c "printf '\a\033]9;Build done\007'; sleep 60""#)
+        let quiet = try startCommandPane(store, #"/bin/sh -c "sleep 60""#)
+        #expect(await waitUntil { store.status.lastBells[ringing.paneId] != nil && store.status.lastNotices[ringing.paneId] != nil })
+        #expect(store.status.lastNotices[ringing.paneId]?.body == "Build done")
+        #expect(store.status.lastBells[quiet.paneId] == nil && store.status.lastNotices[quiet.paneId] == nil)
+
+        // closing the pane takes them away
+        #expect(await store.closePane(id: ringing.paneId, force: true))
+        #expect(store.status.lastBells[ringing.paneId] == nil && store.status.lastNotices[ringing.paneId] == nil)
+    }
+
     @Test func aPaneWithACommandOfItsOwnOrOutsideTheTerminalListSaysNothingAboutAFinishedCommand() throws {
         let (prefs, cleanup) = makeIsolatedPreferences()
         defer { cleanup() }

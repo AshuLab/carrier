@@ -32,6 +32,12 @@ extension CarrierTerminalStore {
         if let finished = now.lastFinished, finished != before?.lastFinished {
             commandFinished(paneId: paneId, block: finished)
         }
+        if let bell = now.bellAt, bell != before?.bellAt {
+            status.bell(pane: paneId, at: bell)
+        }
+        if let notice = now.notice, notice != before?.notice {
+            status.notice(pane: paneId, notice)
+        }
         if let status = now.exitStatus, before?.exitStatus == nil {
             sessionEnded(paneId: paneId, status: status)
         }
@@ -164,6 +170,8 @@ struct PaneObservation: Equatable {
     let workingDirectory: String?
     let exitStatus: Int32?
     let lastFinished: Finished?
+    let bellAt: Date?
+    let notice: TerminalNotice?
 
     @MainActor
     init(_ session: TerminalSession) {
@@ -173,5 +181,7 @@ struct PaneObservation: Equatable {
         lastFinished = session.blocks.last { $0.finishedAt != nil }.map {
             Finished(id: $0.id, command: $0.command, exitCode: $0.exitCode, duration: $0.duration ?? 0)
         }
+        bellAt = session.signals.bellAt
+        notice = session.signals.notification.map { TerminalNotice(title: $0.title, body: $0.body, at: $0.at) }
     }
 }

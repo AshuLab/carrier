@@ -46,6 +46,17 @@ struct ViewChromeTests {
         #expect(view.menu(for: event)?.items.first?.action == nil, "nothing selected: Copy is off")
     }
 
+    @Test func focusAskedBeforeTheViewIsInAWindowIsGivenWhenItArrives() async throws {
+        let session = try TerminalSession(configuration: TerminalConfiguration())
+        let view = TerminalView(session: session)
+        view.frame = CGRect(x: 0, y: 0, width: 400, height: 200)
+        session.focus()
+        let window = NSWindow(contentRect: view.frame, styleMask: [.titled], backing: .buffered, defer: true)
+        window.contentView = view
+        for _ in 0..<50 where window.firstResponder !== view { try await Task.sleep(nanoseconds: 10_000_000) }
+        #expect(window.firstResponder === view)
+    }
+
     @Test func theBellIsASetting() throws {
         let json = #"{"behavior": {"bell": "visual"}}"#
         #expect(try JSONDecoder().decode(TerminalConfiguration.self, from: Data(json.utf8)).behavior.bell == .visual)

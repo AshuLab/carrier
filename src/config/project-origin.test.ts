@@ -59,3 +59,32 @@ test('a project that is only a subfolder of a repository does not take its origi
   execFileSync('git', ['-C', nested, 'config', 'remote.origin.url', 'https://github.com/acme/docs.git']);
   expect(cloneOf(projects, 'acme/docs')).toBe(nested); // a repository of its own is a project of its own
 });
+
+test('a project whose origin is an ssh alias of GitHub is the clone of that repository once ssh says the host is GitHub (ADR 0063)', () => {
+  const path = join(folder, 'aliased');
+  mkdirSync(path, { recursive: true });
+  execFileSync('git', ['init', '--quiet', path]);
+  const origin = (url: string) => execFileSync('git', ['-C', path, 'config', 'remote.origin.url', url]);
+  const projects = [{ path, origin: 'added' as const }];
+  const asked: string[] = [];
+  const hostOf = (host: string) => {
+    asked.push(host);
+    return { 'github.com-emu': 'github.com', work: 'ssh.github.com', 'gitlab-me': 'gitlab.com' }[host] ?? host;
+  };
+  origin('git@github.com-emu:acme/app.git');
+  expect(cloneOf(projects, 'acme/app', hostOf)).toBe(path);
+  expect(cloneOf(projects, 'ACME/App', hostOf)).toBe(path); // the same repository, whatever its case
+  expect(cloneOf(projects, 'acme/other', hostOf)).toBeUndefined();
+  origin('ssh://git@work:443/acme/app.git');
+  expect(cloneOf(projects, 'acme/app', hostOf)).toBe(path);
+  // a host that ssh does not send to GitHub, or cannot say, is no GitHub repository
+  origin('git@gitlab-me:acme/app.git');
+  expect(cloneOf(projects, 'acme/app', hostOf)).toBeUndefined();
+  origin('git@unknown:acme/app.git');
+  expect(cloneOf(projects, 'acme/app', hostOf)).toBeUndefined();
+  // a plain GitHub origin is read without asking ssh anything
+  asked.length = 0;
+  origin('https://github.com/acme/app.git');
+  expect(cloneOf(projects, 'acme/app', hostOf)).toBe(path);
+  expect(asked).toEqual([]);
+});

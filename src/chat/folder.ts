@@ -115,3 +115,14 @@ export function sameRepository(a: string, b: string): boolean {
   const key = repositoryKey(a);
   return key !== null && key === repositoryKey(b);
 }
+
+const ALIASED = /^(?:ssh:\/\/)?git@(\w[\w.-]*)(?::\d+)?[:/]([\w.-]+\/[\w.-]+)\/?$/;
+
+/** The hosts `ssh -G` names for GitHub itself: an alias that reaches one of them is a GitHub remote. */
+export const GITHUB_SSH_HOSTS = ['github.com', 'ssh.github.com'];
+
+/** The host and the `owner/name` path of an ssh remote written `git@host:path` or `ssh://git@host[:port]/path`, whatever the host is (it may be an alias of the person's ssh config); null for any other shape. */
+export function sshAliasOf(url: string): { host: string; path: string } | null {
+  const found = ALIASED.exec(url.trim());
+  return found === null ? null : { host: found[1]!, path: found[2]! };
+}

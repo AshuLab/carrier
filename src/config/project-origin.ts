@@ -1,6 +1,6 @@
 import { execFileSync } from 'node:child_process';
 import { createScopedLogger } from '@ashulab/universal-logger';
-import { sameRepository } from '../chat/folder.ts';
+import { GITHUB_SSH_HOSTS, sameRepository, sshAliasOf } from '../chat/folder.ts';
 import { expandHome } from './places.ts';
 import { readProjectsFile, type ProjectEntry } from './projects.ts';
 
@@ -20,14 +20,42 @@ function originOf(project: ProjectEntry): string | undefined {
   }
 }
 
+const sshHosts = new Map<string, string>();
+
 /**
- * The clone of a repository (`owner/name`): the folder of the project whose `origin` is that repository (ADR 0062, 0063), or undefined when there is none.
+ * The host `ssh` really reaches for `host`, which may be an alias of the person's ssh config (`ssh -G`, as `realGit.sshHost` does for the chat host); `host` itself when ssh cannot say.
+ * ponytail: asked once per host for the life of the process, so a change in the ssh config needs a restart.
+ */
+function sshHostOf(host: string): string {
+  const known = sshHosts.get(host);
+  if (known !== undefined) return known;
+  let reached = host;
+  try {
+    // `host` starts with a word character (`sshAliasOf`) and `--` keeps it an argument and not an option
+    reached = /^hostname (\S+)$/m.exec(execFileSync('ssh', ['-G', '--', host], { encoding: 'utf8', timeout: 5_000, stdio: ['ignore', 'pipe', 'ignore'] }))?.[1] ?? host;
+  } catch {
+    // ssh is not there or did not answer: the host stands for itself, and is not asked again
+  }
+  sshHosts.set(host, reached);
+  return reached;
+}
+
+/** Whether `origin` is the repository `repo`: written as GitHub's address, or as an ssh alias that `hostOf` says reaches GitHub (asked only for an ssh remote that is not GitHub's own address). */
+function isRepository(origin: string, repo: string, hostOf: (host: string) => string): boolean {
+  if (sameRepository(origin, repo)) return true;
+  const aliased = sshAliasOf(origin);
+  return aliased !== null && GITHUB_SSH_HOSTS.includes(hostOf(aliased.host).toLowerCase()) && sameRepository(`git@github.com:${aliased.path}`, repo);
+}
+
+/**
+ * The clone of a repository (`owner/name`): the folder of the project whose `origin` is that repository (ADR 0062, 0063), or undefined when there is none. An `origin` that is an
+ * ssh alias of GitHub counts, as in the chat host (`hostOf` says where a host goes; ssh by default).
  * Reads each project's git config and changes nothing, so the engine never writes `projects.json` or a project's folder to know it.
  */
-export function cloneOf(projects: ProjectEntry[], repo: string): string | undefined {
+export function cloneOf(projects: ProjectEntry[], repo: string, hostOf: (host: string) => string = sshHostOf): string | undefined {
   const project = projects.find((entry) => {
     const origin = originOf(entry);
-    return origin !== undefined && sameRepository(origin, repo);
+    return origin !== undefined && isRepository(origin, repo, hostOf);
   });
   return project === undefined ? undefined : expandHome(project.path);
 }

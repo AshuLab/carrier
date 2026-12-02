@@ -8,7 +8,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Fixed
 
-- A project whose `origin` is an ssh alias of GitHub (`git@github.com-work:owner/repo.git`) is now recognised as that repository on the Projects page, so its "Let Carrier watch this project" switch is no longer disabled with "No GitHub origin": Carrier asks `ssh -G` once for each host, in the background, as the chat already did; a change in your ssh config is read when the app restarts.
+- A project whose `origin` is an ssh alias of GitHub (`git@github.com-work:owner/repo.git`) is now recognised as that repository on the Projects page, so its "Let Carrier watch this project" switch is no longer disabled with "No GitHub origin": Carrier asks `ssh -G` once for each host, in the background, as the chat already did, and the engine finds that project as the clone of a watched repository, so watching it works; a change in your ssh config is read when the app or the engine restarts.
 
 ## [0.25.0] - 2026-12-01
 

@@ -139,25 +139,68 @@ The rest of `engine` (`feed`, `apply`, `pasteBytes`, `stepSearch`, `livePromptRo
 
 ```swift
 TerminalPane(session: session,
-             onBlockHover: { frame in hovered = frame },   // BlockFrame?: block, rect, header, surface
-             onPinnedBlock: { frame in pinned = frame },   // the pinned command's block: the same controls, always shown
-             blockMenu: { block in makeMenu(for: block) },  // a new NSMenu for a right click on a block
+             onBlockHover: { frame in hovered = frame },   // BlockFrame?: block, rect, header, surface (for a host that draws more)
+             onPinnedBlock: { frame in pinned = frame },   // the pinned command's block
+             blockMenu: { block in makeMenu(for: block) },  // a new NSMenu of the host's own items for a right click on a block
              onOpenLink: { url in … },                      // every link (⌘-click, the menu's Open Link)
              onConfirmPaste: { text, decide in … },         // a paste that would run something
              onConfirmClipboardWrite: { text, inBackground, decide in … },  // a program copying, when it asks
-             onBell: { … })                                 // the host's own bell
+             onBell: { … },                                 // the host's own bell
+             strings: BlockActionStrings(…),                // the words of the block controls (English by default)
+             pasteboard: GeneralPasteboard(),               // where Copy Command and Copy Output put the text
+             reservedCorner: BlockReservedCorner(…))        // where the host's own controls float over the pane
              .id(session.id)
 ```
 
 One `TerminalPane` and one `CommandEditor` per session at a time: each takes the session's callbacks over.
 Give the pane `.id(session.id)`, so SwiftUI makes a new view when the session changes.
-`BlockFrame` is in the view's points, top-left origin, clipped to what shows, and reported after a frame only when it changed: put host views in an `.overlay(alignment: .topLeading)` with `.offset(x: header.minX, y: header.minY)`, as the lab does.
 
-The package draws the grid and the block decorations (status bar, dividers, hover).
-Controls on a block (a chip with the duration, buttons) are the host's: `onBlockHover` says which block is under the pointer and where (`rect` is the whole hover, `header` its header line in the carrier style or its first row in the classic one, inside the right padding), so the host can float its own native views there.
-`onPinnedBlock` does the same for the block held in the pinned command bar, where the controls stay shown and include its fold (`session.isPinnedCommandFolded`); that block's hover reports nil meanwhile.
-`blockMenu` lets the host put its own items first in the right-click menu; return a new `NSMenu` each time, since the view appends its standard items to it. Over a program that reads the mouse a right click is the program's (⇧ forces the menu); with `behavior.programsUseMouse` off the menu is always ours.
+The package draws the grid, the block decorations (status bar, dividers, hover) and the controls on the blocks, so a host only gives it words and a place to copy to.
+
+#### The block controls
+
+In the `carrier` style (the `classic` one has none) `TerminalPane` draws:
+
+- **The hover bar** on the block under the pointer: Copy Output, Run Again and More (which opens the block's menu) at the end of its header line.
+  It stays while the pointer is on it, since the block reports the pointer gone as soon as the bar is under it.
+  It goes with the pointer, and on a style change or another session.
+- **The pinned command's bar**, always shown, with the same buttons and a fold last (`session.isPinnedCommandFolded`).
+- **The block menu** on a right click, in the `classic` style too: Copy Command, Copy Output, Select Output, a separator, Run Again, then the view's own items (Open Link and Copy Link over a link, Copy, Paste, Select All, Clear).
+  The host's `blockMenu` items, if it gives any, come first, then a separator.
+
+What each does, once, for the bar and the menu:
+
+| Action | When it is on |
+|---|---|
+| Copy Command | Always. |
+| Copy Output | The block has output. In the bar it is always on (the bar does not read the output); copying nothing does nothing. |
+| Select Output | The block has output. |
+| Run Again | The session is at a prompt (`isAtPrompt`) and the shell reported the block (`isReportedByShell`: any output can print an OSC 133 block, and such a block is never run). |
+
+The bar is as tall as its buttons (24 pt; a header line is shorter), centred on the header line and never above what shows when the block's top has scrolled away.
+It is not drawn when its buttons and their 16 pt fade do not fit the header's width (a narrow pane has no bar: the buttons would spill left over the block's text).
+Over a translucent pane (`appearance.backgroundOpacity` under 1) the fade has no colour, since a solid one would show as a patch.
+
+The settings are in [configuration](configuration.md): `blocks.showBar` turns the hover bar off and the pinned command's bar down to its fold button, `blocks.actions` says which actions the bar and the menu offer (the order is fixed, and the bar draws only Copy Output and Run Again, with More while any action is on), and `input.showStop` turns Stop off.
+
+`BlockActionStrings` is the host's words: the title of each menu item, the tooltip and accessibility label of each button (`copyCommand`, `copyOutput`, `selectOutput`, `runAgain`, `more`, `foldPinnedCommand`), and `StopButton`'s `stop` and `stopHelp`.
+`pasteboard` is a `BlockPasteboard` (`copy(_:)`); the default puts the text on `NSPasteboard.general`.
+`reservedCorner` is where the host's own controls (split, zoom, close) float over the pane: a `width` the bar gives up at its trailing end and the `yRange` they cover from the pane's top.
+A bar whose span meets that range is shorter by the width, so it never lies under them; one that would then not fit is not drawn.
+
+`BlockFrame` (`onBlockHover`, `onPinnedBlock`) is in the view's points, top-left origin, clipped to what shows, and reported after a frame only when it changed: `rect` is the whole hover, `header` its header line in the carrier style or its first row in the classic one, inside the right padding.
+A host that wants other controls turns `blocks.showBar` off and floats its own views there, with `.overlay(alignment: .topLeading)` and `.offset(x: header.minX, y: header.minY)`.
+`onPinnedBlock` does the same for the block held in the pinned command bar; that block's hover reports nil meanwhile.
+`blockMenu` is for items of the host's own; return a new `NSMenu` each time, since the view appends to it.
+Over a program that reads the mouse a right click is the program's (⇧ forces the menu); with `behavior.programsUseMouse` off the menu is always ours.
 [Layout](layout.md#the-hover) says exactly what `rect` covers.
+
+### StopButton (SwiftUI)
+
+`StopButton(session:strings:fontSize:)`: while a command runs, a "Stop" button that sends Ctrl+C (`session.interrupt()`) with its help text.
+It shows nothing at a prompt and for a command that ends before `blocks.runningRevealDelay` (`session.showsRunning`), and nothing at all with `input.showStop` off.
+`fontSize` is the text's size in points (default 12): a host that scales its interface passes its scaled size, so Stop follows the person's text size.
+It belongs to the command line, so the host puts it in the row of `ContextChipsView`: `HStack { ContextChipsView(session: session); StopButton(session: session, strings: strings) }`.
 
 ### CommandEditor (SwiftUI)
 
@@ -241,7 +284,7 @@ The host owns the shortcuts: the lab binds ⌘K to `clearScreen(_:)`, ⌘F, ⌘G
 
 - What happens when the shell ends (`exitStatus`): close the pane, keep it, restart.
 - Shortcuts and menus.
-- Every control drawn on top: block chips, the input panel's chrome, the sidebar (or the package's default views: `CommandEditor`, `InputMenuView`, `ContextChipsView`, `FindBar`).
+- Every other control drawn on top: the input panel's chrome, the sidebar (or the package's default views: `CommandEditor`, `InputMenuView`, `ContextChipsView`, `StopButton`, `FindBar`).
 - What shows behind a translucent pane.
 
 ## Also public

@@ -8102,6 +8102,46 @@ public enum Copy {
         String(localized: "terminalSettingsBlocksPinCommandDetail", bundle: bundle ?? carrierResources, locale: locale)
     }
 
+    public static func terminalSettingsBlocksControls(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "terminalSettingsBlocksControls", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func terminalSettingsBlocksControlsDetail(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "terminalSettingsBlocksControlsDetail", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func terminalSettingsBlocksActionCopyCommand(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "terminalSettingsBlocksActionCopyCommand", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func terminalSettingsBlocksActionCopyCommandDetail(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "terminalSettingsBlocksActionCopyCommandDetail", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func terminalSettingsBlocksActionCopyOutput(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "terminalSettingsBlocksActionCopyOutput", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func terminalSettingsBlocksActionCopyOutputDetail(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "terminalSettingsBlocksActionCopyOutputDetail", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func terminalSettingsBlocksActionSelectOutput(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "terminalSettingsBlocksActionSelectOutput", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func terminalSettingsBlocksActionSelectOutputDetail(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "terminalSettingsBlocksActionSelectOutputDetail", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func terminalSettingsBlocksActionRunAgain(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "terminalSettingsBlocksActionRunAgain", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func terminalSettingsBlocksActionRunAgainDetail(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "terminalSettingsBlocksActionRunAgainDetail", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
     public static func terminalSettingsCommandLine(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "terminalSettingsCommandLine", bundle: bundle ?? carrierResources, locale: locale)
     }
@@ -8192,6 +8232,14 @@ public enum Copy {
 
     public static func terminalSettingsAutosuggestionsDetail(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "terminalSettingsAutosuggestionsDetail", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func terminalSettingsStop(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "terminalSettingsStop", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func terminalSettingsStopDetail(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "terminalSettingsStopDetail", bundle: bundle ?? carrierResources, locale: locale)
     }
 
     public static func terminalSettingsCompletions(bundle: Bundle? = nil, locale: Locale = .current) -> String {

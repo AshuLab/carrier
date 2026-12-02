@@ -343,6 +343,18 @@ private func ask(
     #expect(Copy.terminalStopHelp(bundle: b, locale: l) == "Envía Ctrl+C para detener el comando")
 }
 
+@Test func theRowsOfTheBlockBarTheActionsAndStopAreSaidInSpanish() {
+    #expect(Copy.terminalSettingsBlocksControls(bundle: b, locale: l) == "Barra en los bloques")
+    #expect(Copy.terminalSettingsBlocksControlsDetail(bundle: b, locale: l).hasPrefix("Copiar salida, Ejecutar de nuevo y Más"))
+    #expect(Copy.terminalSettingsBlocksActionCopyCommand(bundle: b, locale: l) == "Copiar comando")
+    #expect(Copy.terminalSettingsBlocksActionCopyOutput(bundle: b, locale: l) == "Copiar salida")
+    #expect(Copy.terminalSettingsBlocksActionSelectOutput(bundle: b, locale: l) == "Seleccionar salida")
+    #expect(Copy.terminalSettingsBlocksActionRunAgain(bundle: b, locale: l) == "Ejecutar de nuevo")
+    #expect(Copy.terminalSettingsBlocksActionRunAgainDetail(bundle: b, locale: l).hasPrefix("En el menú de un bloque y en su barra"))
+    #expect(Copy.terminalSettingsStop(bundle: b, locale: l) == "Botón Detener")
+    #expect(Copy.terminalSettingsStopDetail(bundle: b, locale: l).hasSuffix("envía Ctrl+C"))
+}
+
 @Test func theOpacityAndTheRowsOfNewTerminalsAreSaidInSpanish() {
     #expect(Copy.terminalSettingsOpacity(bundle: b, locale: l) == "Opacidad")
     #expect(Copy.terminalSettingsOpacityDetail(percent: 40, bundle: b, locale: l).hasPrefix("40 %, fijada por ti"))

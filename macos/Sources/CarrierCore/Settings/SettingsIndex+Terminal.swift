@@ -38,6 +38,11 @@ extension IndexBuilder {
                 ("tint-failures", "terminalSettingsBlocksTintFailures", "terminalSettingsBlocksTintFailuresDetail"),
                 ("show-duration", "terminalSettingsBlocksShowDuration", "terminalSettingsBlocksShowDurationDetail"),
                 ("pinned-command", "terminalSettingsBlocksPinCommand", "terminalSettingsBlocksPinCommandDetail"),
+                ("block-controls", "terminalSettingsBlocksControls", "terminalSettingsBlocksControlsDetail"),
+                ("block-action-copy-command", "terminalSettingsBlocksActionCopyCommand", "terminalSettingsBlocksActionCopyCommandDetail"),
+                ("block-action-copy-output", "terminalSettingsBlocksActionCopyOutput", "terminalSettingsBlocksActionCopyOutputDetail"),
+                ("block-action-select-output", "terminalSettingsBlocksActionSelectOutput", "terminalSettingsBlocksActionSelectOutputDetail"),
+                ("block-action-run-again", "terminalSettingsBlocksActionRunAgain", "terminalSettingsBlocksActionRunAgainDetail"),
             ] + TerminalLookSettings.entries(in: .blocks))
             + page(.terminal, "command-line", "terminalSettingsCommandLine", [
                 ("context-chips", "terminalSettingsChips", "terminalSettingsChipsDetail"),
@@ -49,6 +54,7 @@ extension IndexBuilder {
                 ("history-size", "terminalSettingsHistory", "terminalSettingsHistoryDetail"),
                 ("autosuggestions", "terminalSettingsAutosuggestions", "terminalSettingsAutosuggestionsDetail"),
                 ("tab-completion", "terminalSettingsCompletions", "terminalSettingsCompletionsDetail"),
+                ("stop-button", "terminalSettingsStop", "terminalSettingsStopDetail"),
             ] + TerminalLookSettings.entries(in: .commandLine))
             + page(.terminal, "list", "terminalSettingsList", [("list-size", "terminalSettingsListSize", "terminalSettingsListSizeDetail"), ("group-style", "terminalSettingsGroupStyle", "terminalSettingsGroupStyleDetail")])
             + page(.terminal, "panes", "terminalSettingsPanes", [

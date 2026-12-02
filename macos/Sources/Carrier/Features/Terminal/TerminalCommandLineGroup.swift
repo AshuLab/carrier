@@ -10,6 +10,7 @@ struct TerminalCommandLineGroup: View {
     @AppStorage(Preference.terminalInputHistorySize) private var historySize
     @AppStorage(Preference.terminalInputAutosuggestions) private var autosuggestions
     @AppStorage(Preference.terminalInputCompletions) private var completions
+    @AppStorage(Preference.terminalInputShowStop) private var showStop
     @State private var unparsable: Set<String> = []
 
     private var shown: [TerminalContextChip] { TerminalInputSettings.chips(from: storedChips) }
@@ -55,6 +56,9 @@ struct TerminalCommandLineGroup: View {
             }
             SettingsTabRow(id: "tab-completion", title: Copy.terminalSettingsCompletions(), detail: Copy.terminalSettingsCompletionsDetail()) {
                 Toggle(Copy.terminalSettingsCompletions(), isOn: $completions).labelsHidden().toggleStyle(.switch)
+            }
+            SettingsTabRow(id: "stop-button", title: Copy.terminalSettingsStop(), detail: Copy.terminalSettingsStopDetail()) {
+                Toggle(Copy.terminalSettingsStop(), isOn: $showStop).labelsHidden().toggleStyle(.switch)
             }
             TerminalLookRows(group: .commandLine)
         }

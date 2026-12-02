@@ -35,6 +35,13 @@ public struct TerminalBlocksSettings: Equatable, Codable, Sendable {
     public var tintFailures: Bool
     public var showDuration: Bool
     public var pinCommand: Bool
+    /// The bar over a block's header line and over the pinned command (Copy Output, Run Again, More).
+    public var showBar: Bool
+    /// What a block offers in its bar and its menu; the order is the package's.
+    public var copyCommand: Bool
+    public var copyOutput: Bool
+    public var selectOutput: Bool
+    public var runAgain: Bool
 
     public init(
         spacing: Double = defaultSpacing,
@@ -53,7 +60,12 @@ public struct TerminalBlocksSettings: Equatable, Codable, Sendable {
         hoverCornerRadius: Double = defaultHoverCornerRadius,
         tintFailures: Bool = true,
         showDuration: Bool = true,
-        pinCommand: Bool = true
+        pinCommand: Bool = true,
+        showBar: Bool = true,
+        copyCommand: Bool = true,
+        copyOutput: Bool = true,
+        selectOutput: Bool = true,
+        runAgain: Bool = true
     ) {
         self.spacing = Self.clampSpacing(spacing)
         self.showDividers = showDividers
@@ -72,6 +84,11 @@ public struct TerminalBlocksSettings: Equatable, Codable, Sendable {
         self.tintFailures = tintFailures
         self.showDuration = showDuration
         self.pinCommand = pinCommand
+        self.showBar = showBar
+        self.copyCommand = copyCommand
+        self.copyOutput = copyOutput
+        self.selectOutput = selectOutput
+        self.runAgain = runAgain
     }
 
     /// `value` inside `range`; a number that is not finite is the range's lower bound, as the package does.

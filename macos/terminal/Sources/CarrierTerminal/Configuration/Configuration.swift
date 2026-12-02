@@ -137,6 +137,11 @@ public struct TerminalConfiguration: Equatable, Codable, Sendable {
         public var foldedTabCornerRadius: CGFloat = 4
         public var foldedTabBorderWidth: CGFloat = 1
         public var chevronWidth: CGFloat = 1.5
+        /// The bar on a block's header line while the pointer is on the block (Copy Output, Run Again, More), and the pinned command's bar with its
+        /// fold. `carrier` style only: the `classic` one has no bar. Off, the menu on a right click still works.
+        public var showBar = true
+        /// What a block offers, in the bar and in the right-click menu; one that is not listed is not shown. The order is always `BlockAction.allCases`.
+        public var actions = Set(BlockAction.allCases)
 
         public static let spacingRange: ClosedRange<CGFloat> = 0...24
         public static let statusBarWidthRange: ClosedRange<CGFloat> = 1...6
@@ -183,6 +188,8 @@ public struct TerminalConfiguration: Equatable, Codable, Sendable {
         public var menuRows = 8
         /// The most of the shell's history file that is read (its tail), in bytes: a long-lived file can be many megabytes.
         public var historyFileMaxBytes = 4_000_000
+        /// `StopButton` shows while a command runs; off, it shows nothing.
+        public var showStop = true
 
         public static let historyMenuMatchesRange: ClosedRange<Int> = 10...1_000
         public static let completionLimitRange: ClosedRange<Int> = 10...1_000
@@ -360,8 +367,18 @@ public struct RGB: Equatable, Hashable, Codable, Sendable {
         return 0.2126 * channel(r) + 0.7152 * channel(g) + 0.0722 * channel(b)
     }
 
+    /// The lowest share of this colour, laid over `surface` as ink, whose result reaches `ratio` of contrast with `surface`, searched in hundredths from
+    /// `floor` and never above 1 (a colour that cannot reach it gets full ink).
+    public func inkShare(on surface: RGB, reaching ratio: Double = 3, from floor: Double = 0.6) -> Double {
+        for percent in Int((floor * 100).rounded())...100 {
+            let share = Double(percent) / 100
+            if surface.mixed(with: self, by: share).contrast(with: surface) >= ratio { return share }
+        }
+        return 1
+    }
+
     /// WCAG contrast ratio with `other`, 1 to 21.
-    func contrast(with other: RGB) -> Double {
+    public func contrast(with other: RGB) -> Double {
         let (a, b) = (luminance, other.luminance)
         return (max(a, b) + 0.05) / (min(a, b) + 0.05)
     }
@@ -638,6 +655,7 @@ extension TerminalConfiguration.Blocks {
         case spacing, showDividers, dividerOpacity, statusBars, statusBarWidth, colors, hover, tintFailures, showDuration, pinCommand
         case failureTintOpacity, dividerThickness, statusBarGap, statusBarInset, headerFontStep, headerGap, headerOpacity, runningRevealDelay
         case pinnedInset, foldedTabWidth, foldedTabHeight, foldedTabCornerRadius, foldedTabBorderWidth, chevronWidth
+        case showBar, actions
     }
 
     public init(from decoder: Decoder) throws {
@@ -667,13 +685,18 @@ extension TerminalConfiguration.Blocks {
         foldedTabCornerRadius = values.lenient(CGFloat.self, .foldedTabCornerRadius) ?? foldedTabCornerRadius
         foldedTabBorderWidth = values.lenient(CGFloat.self, .foldedTabBorderWidth) ?? foldedTabBorderWidth
         chevronWidth = values.lenient(CGFloat.self, .chevronWidth) ?? chevronWidth
+        showBar = values.lenient(Bool.self, .showBar) ?? showBar
+        // Read as names: an action this build does not know is skipped.
+        if let names = values.lenient([String].self, .actions) {
+            actions = Set(names.compactMap(BlockAction.init(rawValue:)))
+        }
     }
 }
 
 extension TerminalConfiguration.Input {
     private enum CodingKeys: String, CodingKey {
         case chips, historySize, autosuggestions, completions, suggestionOpacity, inactiveOpacity
-        case historyMenuMatches, completionLimit, menuRows, historyFileMaxBytes
+        case historyMenuMatches, completionLimit, menuRows, historyFileMaxBytes, showStop
     }
 
     public init(from decoder: Decoder) throws {
@@ -692,6 +715,7 @@ extension TerminalConfiguration.Input {
         completionLimit = values.lenient(Int.self, .completionLimit) ?? completionLimit
         menuRows = values.lenient(Int.self, .menuRows) ?? menuRows
         historyFileMaxBytes = values.lenient(Int.self, .historyFileMaxBytes) ?? historyFileMaxBytes
+        showStop = values.lenient(Bool.self, .showStop) ?? showStop
     }
 }
 

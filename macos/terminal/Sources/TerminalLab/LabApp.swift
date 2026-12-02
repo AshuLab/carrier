@@ -162,89 +162,17 @@ struct LabView: View {
     }
 }
 
-/// A pane with the host's own block controls: a native chip on hover, the same chip always on the pinned command
-/// (with its fold), and a native menu on right click.
+/// A pane: the package's grid with its block controls, the find bar, and the command line under it.
 struct PaneView: View {
     let session: TerminalSession
-    @State private var hovered: BlockFrame?
-    @State private var pinned: BlockFrame?
-    @State private var chipHovered = false
-    @State private var lastShown: BlockFrame?
-
-    private var shown: BlockFrame? { hovered ?? (chipHovered ? lastShown : nil) }
 
     var body: some View {
         VStack(spacing: 0) {
-            grid.overlay(alignment: .bottomTrailing) { FindBar(session: session) }
+            TerminalPane(session: session).overlay(alignment: .bottomTrailing) { FindBar(session: session) }
             if session.showsInputPanel { InputPanel(session: session) }
         }
         // The host's glass: what a pane below full background opacity shows through (Carrier has its own).
         .background { if session.configuration.appearance.backgroundOpacity < 1 { Glass() } }
-    }
-
-    private var grid: some View {
-        TerminalPane(
-            session: session,
-            onBlockHover: { frame in
-                hovered = frame
-                if let frame { lastShown = frame }
-            },
-            onPinnedBlock: { pinned = $0 },
-            blockMenu: menu(for:)
-        )
-        .overlay(alignment: .topLeading) {
-            if let frame = shown { chip(on: frame, surfaceOpacity: chipSurfaceOpacity).onHover { chipHovered = $0 } }
-        }
-        .overlay(alignment: .topLeading) {
-            if let frame = pinned {
-                chip(on: frame, surfaceOpacity: chipSurfaceOpacity,
-                     fold: { session.isPinnedCommandFolded = true })
-            }
-        }
-    }
-
-    /// The chip's fade hides a long header under its icons with a solid colour; over a see-through pane any solid
-    /// colour would show as a patch, so there it has none.
-    private var chipSurfaceOpacity: Double { session.configuration.appearance.backgroundOpacity >= 1 ? 1 : 0 }
-
-    private func chip(on frame: BlockFrame, surfaceOpacity: Double = 1, fold: (() -> Void)? = nil) -> some View {
-        BlockChip(block: frame.block, configuration: session.configuration, surface: Color(rgb: frame.surface).opacity(surfaceOpacity),
-                  canRerun: session.isAtPrompt && frame.block.isReportedByShell, more: { menu(for: frame.block).popUp(positioning: nil, at: NSEvent.mouseLocation, in: nil) },
-                  copyOutput: { copy(session.engine.outputText(of: frame.block)) },
-                  rerun: { session.rerun(frame.block) }, fold: fold)
-            .frame(width: frame.header.width, height: frame.header.height, alignment: .trailing)
-            .offset(x: frame.header.minX, y: frame.header.minY)
-    }
-
-    /// What can be done with a block, once: the right-click menu, which the chip's ⋯ opens too.
-    private func actions(for block: CommandBlock) -> [BlockAction] {
-        let output = session.engine.outputText(of: block)
-        let hasOutput = output?.isEmpty == false
-        return [
-            BlockAction(title: "Copy Command", symbol: "terminal") { copy(block.command) },
-            BlockAction(title: "Copy Output", symbol: "square.on.square", enabled: hasOutput) { copy(output) },
-            BlockAction(title: "Select Output", symbol: "selection.pin.in.out", enabled: hasOutput) {
-                session.engine.selectOutput(of: block)
-            },
-            BlockAction(title: "Run Again", symbol: "arrow.clockwise", enabled: session.isAtPrompt && block.isReportedByShell, separated: true) {
-                session.rerun(block)
-            },
-        ]
-    }
-
-    private func menu(for block: CommandBlock) -> NSMenu {
-        let menu = NSMenu()
-        for action in actions(for: block) {
-            if action.separated { menu.addItem(.separator()) }
-            menu.addItem(ActionItem(action.title, symbol: action.symbol, enabled: action.enabled, run: action.run))
-        }
-        return menu
-    }
-
-    private func copy(_ text: String?) {
-        guard let text, text.isEmpty == false else { return }
-        NSPasteboard.general.clearContents()
-        NSPasteboard.general.setString(text, forType: .string)
     }
 }
 
@@ -263,11 +191,8 @@ struct InputPanel: View {
                 ContextChipsView(session: session)
                 if session.showsRunning, let running = session.blocks.last, running.finishedAt == nil {
                     Chip(text: running.command, symbol: nil, look: look, busy: true)
-                    Button("Stop") { session.interrupt() }
-                        .buttonStyle(.borderless)
-                        .font(.caption)
-                        .help("Send Ctrl+C")
                 }
+                StopButton(session: session)
                 Spacer(minLength: 0)
                 if session.isSecureKeyboardEntryOn {
                     Image(systemName: "lock.fill")
@@ -316,124 +241,11 @@ struct Chip: View {
     }
 }
 
-/// One thing to do with a block.
-struct BlockAction {
-    var title: String
-    var symbol: String
-    var enabled = true
-    /// A separator goes before it.
-    var separated = false
-    var run: () -> Void
-}
-
-/// The block's controls on its header line: icons on the right, as in Warp. In the classic style, where there is no
-/// header line, the exit code and the duration go with them. On the pinned command, `fold` adds its chevron last.
-struct BlockChip: View {
-    let block: CommandBlock
-    let configuration: TerminalConfiguration
-    let surface: Color
-    let canRerun: Bool
-    /// Opens the block's menu, the right click's.
-    let more: () -> Void
-    let copyOutput: () -> Void
-    let rerun: () -> Void
-    var fold: (() -> Void)?
-
-    private var ink: Color { Color(rgb: configuration.appearance.theme.foreground) }
-    private var type: Font { Font(configuration.appearance.resolvedFont(size: max(configuration.appearance.fontSize - 1, 9))) }
-
-    var body: some View {
-        HStack(spacing: 12) {
-            if configuration.style == .classic {
-                status
-                if let duration = block.duration {
-                    Text(Self.format(duration)).foregroundStyle(ink.opacity(0.5))
-                }
-            }
-            HStack(spacing: 2) {
-                Button(action: copyOutput) { Image(systemName: "square.on.square") }.help("Copy Output")
-                Button(action: rerun) { Image(systemName: "arrow.clockwise") }.help("Run Again").disabled(canRerun == false)
-                Button(action: more) { Image(systemName: "ellipsis") }.help("More")
-                if let fold {
-                    Button(action: fold) { Image(systemName: "chevron.up") }.help("Fold the Pinned Command")
-                }
-            }
-            .font(.system(size: max(configuration.appearance.fontSize - 2, 10), weight: .medium))
-            .buttonStyle(ChipButton(tint: ink))
-        }
-        .font(type)
-        .padding(.leading, 16)
-        .frame(maxHeight: .infinity)
-        // A short fade, so a long header under the icons goes out softly instead of being cut.
-        .background(
-            LinearGradient(stops: [.init(color: surface.opacity(0), location: 0), .init(color: surface, location: 0.2)],
-                           startPoint: .leading, endPoint: .trailing)
-        )
-    }
-
-    @ViewBuilder private var status: some View {
-        if block.finishedAt == nil {
-            ProgressView().controlSize(.mini)
-        } else if let code = block.exitCode, code != 0 {
-            Text("exit \(code)").foregroundStyle(Color(rgb: configuration.blockColors.failed))
-        }
-    }
-
-    static func format(_ seconds: TimeInterval) -> String {
-        guard seconds >= 0.001 else { return "<1 ms" }
-        return Duration.seconds(seconds).formatted(.units(allowed: [.minutes, .seconds, .milliseconds], width: .narrow, maximumUnitCount: 2))
-    }
-}
-
-/// Icon buttons that sit back until hovered, each in the same square, as a toolbar's.
-struct ChipButton: ButtonStyle {
-    let tint: Color
-
-    func makeBody(configuration: Configuration) -> some View {
-        Icon(configuration: configuration, tint: tint)
-    }
-
-    private struct Icon: View {
-        let configuration: Configuration
-        let tint: Color
-        @State private var hovering = false
-        @Environment(\.isEnabled) private var isEnabled
-
-        var body: some View {
-            configuration.label
-                .frame(width: 22, height: 20)
-                .contentShape(Rectangle())
-                .foregroundStyle(tint.opacity(isEnabled == false ? 0.25 : hovering || configuration.isPressed ? 0.9 : 0.55))
-                .background(tint.opacity(configuration.isPressed ? 0.16 : hovering && isEnabled ? 0.09 : 0),
-                            in: RoundedRectangle(cornerRadius: 4))
-                .onHover { hovering = $0 }
-        }
-    }
-}
-
 extension RGB {
     init(_ color: Color) {
         let ns = NSColor(color).usingColorSpace(.sRGB) ?? .black
         self.init(UInt8(ns.redComponent * 255), UInt8(ns.greenComponent * 255), UInt8(ns.blueComponent * 255))
     }
-}
-
-/// An NSMenuItem that runs a closure.
-final class ActionItem: NSMenuItem {
-    private let run: () -> Void
-
-    init(_ title: String, symbol: String, enabled: Bool = true, run: @escaping () -> Void) {
-        self.run = run
-        super.init(title: title, action: #selector(runAction), keyEquivalent: "")
-        target = self
-        image = NSImage(systemSymbolName: symbol, accessibilityDescription: nil)
-        isEnabled = enabled
-    }
-
-    @available(*, unavailable)
-    required init(coder: NSCoder) { fatalError("built in code") }
-
-    @objc private func runAction() { run() }
 }
 
 /// The chips shown above the command line: on or off, and their order. Shown ones first, in their order.
@@ -505,6 +317,7 @@ struct SettingsPanel: View {
                         in: TerminalConfiguration.Input.historySizeRange, step: 1_000)
                 Toggle("Suggestions", isOn: $configuration.input.autosuggestions)
                 Toggle("Tab completion", isOn: $configuration.input.completions)
+                Toggle("Stop button", isOn: $configuration.input.showStop)
             }
             Section("Text") {
                 Picker("Font", selection: $configuration.appearance.fontName) {
@@ -564,6 +377,16 @@ struct SettingsPanel: View {
                     .disabled(configuration.style == .classic)
                 Button("Use the theme's colours") { configuration.blocks.colors = nil }
                     .disabled(configuration.blocks.colors == nil)
+            }
+            Section("Block bar and menu") {
+                Toggle("Bar on the block under the pointer", isOn: $configuration.blocks.showBar)
+                    .disabled(configuration.style == .classic)
+                ForEach(BlockAction.allCases, id: \.self) { action in
+                    Toggle(BlockActionStrings().title(of: action), isOn: Binding(
+                        get: { configuration.blocks.actions.contains(action) },
+                        set: { if $0 { configuration.blocks.actions.insert(action) } else { configuration.blocks.actions.remove(action) } }
+                    ))
+                }
             }
             Section("Hover") {
                 ColorPicker("Colour", selection: hoverColor, supportsOpacity: false)

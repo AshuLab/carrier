@@ -69,7 +69,7 @@ import Testing
         defer { defaults.removePersistentDomain(forName: suite) }
         let preferences = AppPreferences(defaults: defaults)
         var terminal = preferences.terminal
-        terminal.blocks = TerminalBlocksSettings(spacing: 0, showDividers: false, hoverColor: RGBA(hex: 0x445566), pinCommand: false)
+        terminal.blocks = TerminalBlocksSettings(spacing: 0, showDividers: false, hoverColor: RGBA(hex: 0x445566), pinCommand: false, showBar: false, runAgain: false)
         preferences.terminal = terminal
         #expect(preferences.terminal.blocks != TerminalBlocksSettings())
         preferences.resetTerminal()

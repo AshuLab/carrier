@@ -19,11 +19,6 @@ struct TerminalPaneHostView: View {
 
     private static let hoverRevealHeight: CGFloat = 56
 
-    /// The pane's floating controls sit at its top right: the blocks' bars give up that end of their line.
-    private var reservedCorner: TerminalReservedCorner? {
-        terminalReservedCorner(controlsSize: controlsSize, topInset: topControlsInset, margin: Tokens.Space.s8)
-    }
-
     private func closeCurrentPane() {
         if tab.panes.count > 1 {
             Task { _ = await store.closePane(id: paneId) }
@@ -47,7 +42,8 @@ struct TerminalPaneHostView: View {
             isActivePane: tab.activePaneId == paneId,
             isSplit: isSplit,
             focusWhenActivated: store.appearanceProfile.focusFollowsMouse && isSplit,
-            reservedCorner: reservedCorner
+            controlsSize: controlsSize,
+            controlsTopInset: topControlsInset
         ) { focused in
             if focused { store.selectPane(paneId) }
         }

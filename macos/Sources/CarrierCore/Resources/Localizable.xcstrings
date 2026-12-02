@@ -10639,6 +10639,23 @@
         }
       }
     },
+    "chatSwitchWorking %@ %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The agent is changing from %1$@ to %2$@…"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El agente está cambiando de %1$@ a %2$@…"
+          }
+        }
+      }
+    },
     "chatTableCopy": {
       "extractionState": "manual",
       "localizations": {

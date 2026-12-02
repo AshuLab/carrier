@@ -137,6 +137,39 @@ private func decodedSession(_ extra: String, state: String = "idle", live: Bool 
     #expect(line(row(.waiting, [agent])) == nil)
 }
 
+@Test func theHomeStatusLineKeepsWorkingBesideTheAgentWorkItWaitsFor() {
+    let process = BackgroundTask(id: "p", kind: "local_bash", description: "pnpm dev", agentWork: false)
+    let agent = BackgroundTask(id: "a", kind: "local_agent", description: "review")
+    func status(_ state: SessionState, _ tasks: [BackgroundTask], message: String? = nil, reports: Bool = false) -> SessionHomeStatus {
+        SessionRow(id: "s", title: "s", workspace: "w", agent: "a", state: state, updatedAt: Date(timeIntervalSince1970: 1), lastMessage: message, reportsActivity: reports, background: tasks)
+            .homeStatus(bundle: english.bundle, locale: english.locale)
+    }
+    // a turn that runs is working, violet like its icon, and says besides what agent work it waits for; a process is never named
+    #expect(status(.working, [agent]) == .working(waitingOn: "Waiting on review"))
+    #expect(status(.working, [process, agent]) == .working(waitingOn: "Waiting on review"))
+    #expect(status(.working, [process]) == .working(waitingOn: nil) && status(.working, []) == .working(waitingOn: nil))
+    // its turn ended and it waits for agent work: the cyan line, as the icon's cyan ring
+    #expect(status(.idle, [agent]) == .waitingOn("Waiting on review") && status(.done, [process, agent]) == .waitingOn("Waiting on review"))
+    // the person is waited for, whatever runs in the background
+    #expect(status(.waiting, [agent]) == .waitingForYou)
+    // nothing runs but a process: what the agent last wrote, or that it has not answered, or nothing for a host that says nothing
+    #expect(status(.idle, [process], message: "Done") == .message("Done"))
+    #expect(status(.idle, [], reports: true) == .noReplyYet && status(.idle, []) == .blank)
+}
+
+@Test func aRowNamesItsProcessesUpToTwoAndCountsTheRest() {
+    func process(_ name: String) -> BackgroundTask { BackgroundTask(id: name, kind: "local_bash", description: name, agentWork: false) }
+    let agent = BackgroundTask(id: "a", kind: "local_agent", description: "review")
+    func names(_ tasks: [BackgroundTask]) -> String? {
+        SessionRow(id: "s", title: "s", workspace: "w", agent: "a", state: .idle, updatedAt: Date(timeIntervalSince1970: 1), background: tasks)
+            .processNames(bundle: english.bundle, locale: english.locale)
+    }
+    #expect(names([]) == nil && names([agent]) == nil)
+    #expect(names([process("pnpm dev")]) == "pnpm dev")
+    #expect(names([process("pnpm dev"), agent, process("tsc")]) == "pnpm dev, tsc")
+    #expect(names([process("pnpm dev"), process("tsc"), process("vitest"), process("build")]) == "pnpm dev, tsc +2 more")
+}
+
 @Test func twoSessionsThatWorkKeepTheirPlaceWhateverTheirAgentsDoAndTakeItOnceWhenTheyStop() {
     let base = Date(timeIntervalSince1970: 1_000_000)
     func row(_ id: String, _ state: SessionState, at seconds: Double, background: [BackgroundTask] = []) -> SessionRow {

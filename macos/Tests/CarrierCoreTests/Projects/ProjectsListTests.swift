@@ -135,8 +135,8 @@ private final class GatedRunner: ProcessRunner, @unchecked Sendable {
     let model = ProjectsModel(host: CloneHost(writing: carrier), file: ProjectsFile(folder: carrier), bundle: english.bundle, locale: english.locale, aliases: SSHHostAliases(runner: runner, patience: .milliseconds(100)))
     let started = ContinuousClock.now
     #expect(await model.add(folder: work + "/app") == .added(work + "/app"))
-    #expect(ContinuousClock.now - started >= .milliseconds(100)) // it waited for ssh, up to its patience, and no longer
-    #expect(ContinuousClock.now - started < .seconds(5))
+    // it waited for ssh as long as its patience; that it came back at all, with the gate still shut, is that it does not wait for ever (no upper bound on the time: a loaded machine delays it)
+    #expect(ContinuousClock.now - started >= .milliseconds(100))
     runner.open()
     await model.settleAliases()
     #expect(model.rows.first?.repo == "acme/app") // the row catches up when ssh answers

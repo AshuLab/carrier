@@ -32,7 +32,7 @@ public final class TerminalView: NSView {
     public init(session: TerminalSession) {
         self.session = session
         let config = session.configuration
-        renderer = GridRenderer(appearance: config.appearance)
+        renderer = GridRenderer(appearance: config.appearance, blocks: config.blocks)
         super.init(frame: .zero)
         session.onOutput = { [weak self] in self?.outputArrived() }
         session.askToCopy = { [weak self] text, unfocused, decide in
@@ -119,7 +119,7 @@ public final class TerminalView: NSView {
         let bell = session.engine.signals.bellAt
         guard bell != lastBell else { return }
         lastBell = bell
-        guard bell != nil, Date().timeIntervalSince(lastRung) >= FixedStyle.bellMinInterval else { return }
+        guard bell != nil, Date().timeIntervalSince(lastRung) >= session.configuration.behavior.bellMinInterval else { return }
         lastRung = Date()
         if let onBell { onBell(); return }
         let style = session.configuration.behavior.bell
@@ -133,7 +133,7 @@ public final class TerminalView: NSView {
         flashTimer = Timer.scheduledTimer(withTimeInterval: 1.0 / 60, repeats: true) { [weak self] timer in
             MainActor.assumeIsolated {
                 guard let self, let started = self.flashStarted else { return timer.invalidate() }
-                if Date().timeIntervalSince(started) > FixedStyle.bellFlashDuration {
+                if Date().timeIntervalSince(started) > self.session.configuration.behavior.bellFlashDuration {
                     self.flashStarted = nil
                     timer.invalidate()
                 }
@@ -146,9 +146,15 @@ public final class TerminalView: NSView {
         guard let started = flashStarted else { return }
         // Reduce Motion: a still flash rather than a fade.
         let fades = NSWorkspace.shared.accessibilityDisplayShouldReduceMotion == false
-        let left = fades ? max(0, 1 - Date().timeIntervalSince(started) / FixedStyle.bellFlashDuration) : 1
-        ctx.setFillColor(color.cgColor.copy(alpha: FixedStyle.bellFlashOpacity * left)!)
+        let alpha = Self.flashAlpha(session.configuration.behavior, elapsed: Date().timeIntervalSince(started), fades: fades)
+        ctx.setFillColor(color.cgColor.copy(alpha: alpha)!)
         ctx.fill(bounds)
+    }
+
+    /// The visual bell's strength `elapsed` seconds in: `bellFlashOpacity`, fading to nothing over `bellFlashDuration` (still while it lasts when `fades` is off).
+    static func flashAlpha(_ behavior: TerminalConfiguration.Behavior, elapsed: TimeInterval, fades: Bool) -> CGFloat {
+        let left = fades ? max(0, 1 - elapsed / behavior.bellFlashDuration) : 1
+        return behavior.bellFlashOpacity * left
     }
 
     // MARK: Drop
@@ -206,7 +212,7 @@ public final class TerminalView: NSView {
 
     private func appearanceChanged() {
         let config = session.configuration
-        renderer = GridRenderer(appearance: config.appearance)
+        renderer = GridRenderer(appearance: config.appearance, blocks: config.blocks)
         resizeGrid()
         // A new interval needs a new timer.
         blinkTimer?.invalidate()
@@ -304,7 +310,7 @@ public final class TerminalView: NSView {
         if let pinned, let controls = pinned.controls {
             let failedTint = session.configuration.blocks.tintFailures && (pinned.block.exitCode ?? 0) != 0
             found = BlockFrame(block: pinned.block, rect: pinned.rect, header: controls,
-                               surface: failedTint ? background.mixed(with: failed, by: FixedStyle.failureTintOpacity) : background)
+                               surface: failedTint ? background.mixed(with: failed, by: session.configuration.blocks.failureTintOpacity) : background)
         }
         guard found != pinnedBlock else { return }
         pinnedBlock = found

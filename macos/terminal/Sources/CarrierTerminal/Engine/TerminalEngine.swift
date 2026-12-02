@@ -357,7 +357,7 @@ public final class TerminalEngine {
         _ = ghostty_terminal_set(terminal, GHOSTTY_TERMINAL_OPT_SCROLLBACK_MAX_BYTES, &scrollback)
         optionAsAlt = configuration.behavior.optionAsAlt
         selectionColor = theme.selection
-        searchColors = theme.searchColors
+        searchColors = configuration.searchColors
         blockColors = configuration.blockColors
     }
 

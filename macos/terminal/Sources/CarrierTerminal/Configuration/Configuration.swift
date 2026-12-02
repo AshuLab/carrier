@@ -46,6 +46,21 @@ public struct TerminalConfiguration: Equatable, Codable, Sendable {
         /// Text is made at least this readable against its background (WCAG contrast ratio, 1 to 21); 1 leaves every
         /// colour as the program asked.
         public var minimumContrast: Double = 1
+        /// Draws every glyph a little heavier, as Ghostty's `font-thicken`: the same text with a thin stroke along its outline.
+        public var thickenFont = false
+        /// Faint text (SGR 2): its colour at this opacity.
+        public var faintOpacity: Double = 0.5
+        /// The bar and underline cursor shapes, in points.
+        public var cursorThickness: CGFloat = 2
+        /// The outline of the hollow cursor an unfocused pane draws, in points.
+        public var unfocusedCursorStroke: CGFloat = 1
+        /// The line under underlined text and through struck-through text, in points.
+        public var underlineThickness: CGFloat = 1
+        public var strikethroughThickness: CGFloat = 1
+        /// How much of the palette's yellow a search match mixes into the background when the theme sets no `searchMatch`.
+        public var searchMatchTint: Double = 0.35
+        /// The least contrast text keeps over a search highlight (WCAG ratio, 1 to 21).
+        public var searchTextContrast: Double = 4.5
 
         public static let opacityRange: ClosedRange<Double> = 0...1
         public static let minimumContrastRange: ClosedRange<Double> = 1...21
@@ -54,6 +69,14 @@ public struct TerminalConfiguration: Equatable, Codable, Sendable {
         public static let fontSizeStep: CGFloat = 1
         public static let paddingRange: ClosedRange<CGFloat> = 0...32
         public static let cursorBlinkIntervalRange: ClosedRange<Double> = 0.2...2
+        public static let faintOpacityRange: ClosedRange<Double> = 0.1...1
+        public static let cursorThicknessRange: ClosedRange<CGFloat> = 1...6
+        public static let unfocusedCursorStrokeRange: ClosedRange<CGFloat> = 1...4
+        /// For both the underline and the strikethrough.
+        public static let decorationThicknessRange: ClosedRange<CGFloat> = 1...4
+        public static let searchMatchTintRange: ClosedRange<Double> = 0...1
+        /// The contrast over a search highlight uses the same range as `minimumContrast`.
+        public static let searchTextContrastRange: ClosedRange<Double> = minimumContrastRange
 
         public init() {}
     }
@@ -79,10 +102,49 @@ public struct TerminalConfiguration: Equatable, Codable, Sendable {
         /// Pinned command: while a block's output fills the pane and its header scrolled away, the header stays pinned
         /// at the top (click it to go back to the block's start), as Warp's sticky command header.
         public var pinCommand = true
+        /// A failed block's background: its `failed` colour at this opacity.
+        public var failureTintOpacity: Double = 0.08
+        /// The divider's thickness, in points; the pinned bar's divider is the same.
+        public var dividerThickness: CGFloat = 1
+        /// Between the status bar and the first column of text, in points.
+        public var statusBarGap: CGFloat = 3
+        /// Room the status bar leaves above and below the block's content, in points.
+        public var statusBarInset: CGFloat = 1
+        /// The block header line (context, duration): this many points under the terminal's font size.
+        public var headerFontStep: CGFloat = 2
+        /// Between the header line and the command, in points.
+        public var headerGap: CGFloat = 3
+        /// The header line's text: the foreground at this opacity.
+        public var headerOpacity: Double = 0.5
+        /// A command shows as running (its bar, its cursor row, the input panel's running state) only after this long, in seconds:
+        /// one that ends sooner (cd, ls) never flickers through a running state.
+        public var runningRevealDelay: Double = 0.25
+        /// The pinned command bar: room above and below its text, in points.
+        public var pinnedInset: CGFloat = 6
+        /// The folded tab's size and corner radius, and the strokes of its border and its chevron, in points.
+        public var foldedTabWidth: CGFloat = 30
+        public var foldedTabHeight: CGFloat = 16
+        public var foldedTabCornerRadius: CGFloat = 4
+        public var foldedTabBorderWidth: CGFloat = 1
+        public var chevronWidth: CGFloat = 1.5
 
         public static let spacingRange: ClosedRange<CGFloat> = 0...24
         public static let statusBarWidthRange: ClosedRange<CGFloat> = 1...6
         public static let opacityRange: ClosedRange<Double> = 0...1
+        public static let failureTintOpacityRange: ClosedRange<Double> = 0...0.5
+        public static let dividerThicknessRange: ClosedRange<CGFloat> = 1...4
+        public static let statusBarGapRange: ClosedRange<CGFloat> = 0...12
+        public static let statusBarInsetRange: ClosedRange<CGFloat> = 0...8
+        public static let headerFontStepRange: ClosedRange<CGFloat> = 0...6
+        public static let headerGapRange: ClosedRange<CGFloat> = 0...12
+        public static let headerOpacityRange: ClosedRange<Double> = 0.1...1
+        public static let runningRevealDelayRange: ClosedRange<Double> = 0...2
+        public static let pinnedInsetRange: ClosedRange<CGFloat> = 0...16
+        public static let foldedTabWidthRange: ClosedRange<CGFloat> = 20...80
+        public static let foldedTabHeightRange: ClosedRange<CGFloat> = 12...40
+        public static let foldedTabCornerRadiusRange: ClosedRange<CGFloat> = 0...12
+        public static let foldedTabBorderWidthRange: ClosedRange<CGFloat> = 0...4
+        public static let chevronWidthRange: ClosedRange<CGFloat> = 0.5...4
 
         public init() {}
     }
@@ -99,8 +161,14 @@ public struct TerminalConfiguration: Equatable, Codable, Sendable {
         public var autosuggestions = true
         /// Tab completes the word before the cursor: paths, commands, git subcommands and branches.
         public var completions = true
+        /// The autosuggestion after the cursor: the text's colour at this opacity.
+        public var suggestionOpacity: Double = 0.4
+        /// The editor while a command runs and the keys go to the program: at this opacity.
+        public var inactiveOpacity: Double = 0.45
 
         public static let historySizeRange: ClosedRange<Int> = 0...100_000
+        /// For `suggestionOpacity` and `inactiveOpacity`.
+        public static let opacityRange: ClosedRange<Double> = 0.1...1
 
         public init() {}
     }
@@ -122,8 +190,16 @@ public struct TerminalConfiguration: Equatable, Codable, Sendable {
         /// What a program's bell (BEL) does in the pane. Either way `TerminalSession.signals.bellAt` is set, and a host
         /// with `TerminalView.onBell` does its own instead.
         public var bell: BellStyle = .sound
+        /// The visual bell: the foreground this strong over the pane, fading out over `bellFlashDuration` seconds.
+        public var bellFlashOpacity: Double = 0.12
+        public var bellFlashDuration: Double = 0.15
+        /// Bells closer together than this many seconds are one (a program printing BEL in a loop beeps once).
+        public var bellMinInterval: Double = 0.2
 
         public static let scrollbackRange: ClosedRange<Int> = 100_000...1_000_000_000
+        public static let bellFlashOpacityRange: ClosedRange<Double> = 0.02...0.5
+        public static let bellFlashDurationRange: ClosedRange<Double> = 0.05...1
+        public static let bellMinIntervalRange: ClosedRange<Double> = 0...2
 
         public init() {}
     }
@@ -154,9 +230,11 @@ public struct TerminalConfiguration: Equatable, Codable, Sendable {
     public var blockColors: BlockColors { blocks.colors ?? BlockColors(theme: appearance.theme) }
     /// The hover's fill, for the renderer and for host controls drawn on top of it.
     public var hoverColor: RGB {
-        blocks.hover.color ?? appearance.theme.background.mixed(with: appearance.theme.foreground, by: FixedStyle.hoverTint)
+        blocks.hover.color ?? appearance.theme.background.mixed(with: appearance.theme.foreground, by: blocks.hover.tint)
     }
-    public var hoverBorderColor: RGB { hoverColor.darkened(by: FixedStyle.hoverBorderDarkening) }
+    /// The search's colours as this configuration resolves them (its `searchMatchTint` over the theme's palette).
+    public var searchColors: (match: RGB, current: RGB) { appearance.theme.searchColors(tint: appearance.searchMatchTint) }
+    public var hoverBorderColor: RGB { hoverColor.darkened(by: blocks.hover.borderDarkening) }
 
     /// Every number inside its range and a theme with its 16 colours, whatever the value came from.
     public func validated() -> TerminalConfiguration {
@@ -173,6 +251,34 @@ public struct TerminalConfiguration: Equatable, Codable, Sendable {
         value.blocks.hover.cornerRadius = clamp(blocks.hover.cornerRadius, BlockHover.cornerRadiusRange)
         value.blocks.dividerOpacity = clamp(blocks.dividerOpacity, Blocks.opacityRange)
         value.appearance.cursorBlinkInterval = clamp(appearance.cursorBlinkInterval, Appearance.cursorBlinkIntervalRange)
+        value.appearance.faintOpacity = clamp(appearance.faintOpacity, Appearance.faintOpacityRange)
+        value.appearance.cursorThickness = clamp(appearance.cursorThickness, Appearance.cursorThicknessRange)
+        value.appearance.unfocusedCursorStroke = clamp(appearance.unfocusedCursorStroke, Appearance.unfocusedCursorStrokeRange)
+        value.appearance.underlineThickness = clamp(appearance.underlineThickness, Appearance.decorationThicknessRange)
+        value.appearance.strikethroughThickness = clamp(appearance.strikethroughThickness, Appearance.decorationThicknessRange)
+        value.appearance.searchMatchTint = clamp(appearance.searchMatchTint, Appearance.searchMatchTintRange)
+        value.appearance.searchTextContrast = clamp(appearance.searchTextContrast, Appearance.searchTextContrastRange)
+        value.blocks.hover.tint = clamp(blocks.hover.tint, BlockHover.tintRange)
+        value.blocks.hover.borderDarkening = clamp(blocks.hover.borderDarkening, BlockHover.borderDarkeningRange)
+        value.blocks.failureTintOpacity = clamp(blocks.failureTintOpacity, Blocks.failureTintOpacityRange)
+        value.blocks.dividerThickness = clamp(blocks.dividerThickness, Blocks.dividerThicknessRange)
+        value.blocks.statusBarGap = clamp(blocks.statusBarGap, Blocks.statusBarGapRange)
+        value.blocks.statusBarInset = clamp(blocks.statusBarInset, Blocks.statusBarInsetRange)
+        value.blocks.headerFontStep = clamp(blocks.headerFontStep, Blocks.headerFontStepRange)
+        value.blocks.headerGap = clamp(blocks.headerGap, Blocks.headerGapRange)
+        value.blocks.headerOpacity = clamp(blocks.headerOpacity, Blocks.headerOpacityRange)
+        value.blocks.runningRevealDelay = clamp(blocks.runningRevealDelay, Blocks.runningRevealDelayRange)
+        value.blocks.pinnedInset = clamp(blocks.pinnedInset, Blocks.pinnedInsetRange)
+        value.blocks.foldedTabWidth = clamp(blocks.foldedTabWidth, Blocks.foldedTabWidthRange)
+        value.blocks.foldedTabHeight = clamp(blocks.foldedTabHeight, Blocks.foldedTabHeightRange)
+        value.blocks.foldedTabCornerRadius = clamp(blocks.foldedTabCornerRadius, Blocks.foldedTabCornerRadiusRange)
+        value.blocks.foldedTabBorderWidth = clamp(blocks.foldedTabBorderWidth, Blocks.foldedTabBorderWidthRange)
+        value.blocks.chevronWidth = clamp(blocks.chevronWidth, Blocks.chevronWidthRange)
+        value.input.suggestionOpacity = clamp(input.suggestionOpacity, Input.opacityRange)
+        value.input.inactiveOpacity = clamp(input.inactiveOpacity, Input.opacityRange)
+        value.behavior.bellFlashOpacity = clamp(behavior.bellFlashOpacity, Behavior.bellFlashOpacityRange)
+        value.behavior.bellFlashDuration = clamp(behavior.bellFlashDuration, Behavior.bellFlashDurationRange)
+        value.behavior.bellMinInterval = clamp(behavior.bellMinInterval, Behavior.bellMinIntervalRange)
         // Each chip once, in its first place.
         var seen = Set<ContextChip>()
         value.input.chips = input.chips.filter { seen.insert($0).inserted }
@@ -258,9 +364,13 @@ public struct TerminalTheme: Equatable, Hashable, Codable, Sendable {
     }
 
     /// The search's colours, resolved: the theme's own when it sets none, so a host can show what a theme that follows them gives.
-    public var searchColors: (match: RGB, current: RGB) {
-        (searchMatch ?? background.mixed(with: palette[3], by: FixedStyle.searchMatchTint), searchCurrent ?? palette[11])
+    /// A match that is not set mixes the palette's yellow into the background by `tint`; this property uses `Appearance.searchMatchTint`'s default,
+    /// and `TerminalConfiguration.searchColors` the configuration's.
+    public func searchColors(tint: Double) -> (match: RGB, current: RGB) {
+        (searchMatch ?? background.mixed(with: palette[3], by: tint), searchCurrent ?? palette[11])
     }
+
+    public var searchColors: (match: RGB, current: RGB) { searchColors(tint: TerminalConfiguration.Appearance().searchMatchTint) }
 
     /// A palette that is not 16 colours long (hand-edited JSON) takes the missing ones from the dark theme.
     func repaired() -> TerminalTheme {
@@ -324,7 +434,7 @@ public struct StatusBars: Equatable, Hashable, Codable, Sendable {
 
 /// How the block under the pointer is painted.
 public struct BlockHover: Equatable, Hashable, Codable, Sendable {
-    /// nil is the foreground at 5 % over the background.
+    /// nil is the foreground at `tint` over the background.
     public var color: RGB?
     /// A hairline in a darker shade of the colour.
     public var border = false
@@ -332,9 +442,15 @@ public struct BlockHover: Equatable, Hashable, Codable, Sendable {
     public var margin: CGFloat = 0
     /// The card's corners, used when `margin` is above 0; never more than half its height.
     public var cornerRadius: CGFloat = 6
+    /// The default fill: the foreground mixed this much into the background (and the least a custom colour keeps over a see-through pane).
+    public var tint: Double = 0.05
+    /// The border is the fill mixed this much toward black.
+    public var borderDarkening: Double = 0.3
 
     public static let marginRange: ClosedRange<CGFloat> = 0...16
     public static let cornerRadiusRange: ClosedRange<CGFloat> = 0...16
+    public static let tintRange: ClosedRange<Double> = 0...0.5
+    public static let borderDarkeningRange: ClosedRange<Double> = 0...1
 
     public init() {}
 }
@@ -441,6 +557,7 @@ extension TerminalConfiguration.Appearance {
     private enum CodingKeys: String, CodingKey {
         case theme, fontName, fontSize, ligatures, cursorShape, cursorBlink, cursorBlinkInterval, horizontalPadding, verticalPadding
         case backgroundOpacity, minimumContrast, fallbackFonts
+        case thickenFont, faintOpacity, cursorThickness, unfocusedCursorStroke, underlineThickness, strikethroughThickness, searchMatchTint, searchTextContrast
     }
 
     public init(from decoder: Decoder) throws {
@@ -458,12 +575,22 @@ extension TerminalConfiguration.Appearance {
         backgroundOpacity = values.lenient(Double.self, .backgroundOpacity) ?? backgroundOpacity
         minimumContrast = values.lenient(Double.self, .minimumContrast) ?? minimumContrast
         fallbackFonts = values.lenient([String].self, .fallbackFonts) ?? fallbackFonts
+        thickenFont = values.lenient(Bool.self, .thickenFont) ?? thickenFont
+        faintOpacity = values.lenient(Double.self, .faintOpacity) ?? faintOpacity
+        cursorThickness = values.lenient(CGFloat.self, .cursorThickness) ?? cursorThickness
+        unfocusedCursorStroke = values.lenient(CGFloat.self, .unfocusedCursorStroke) ?? unfocusedCursorStroke
+        underlineThickness = values.lenient(CGFloat.self, .underlineThickness) ?? underlineThickness
+        strikethroughThickness = values.lenient(CGFloat.self, .strikethroughThickness) ?? strikethroughThickness
+        searchMatchTint = values.lenient(Double.self, .searchMatchTint) ?? searchMatchTint
+        searchTextContrast = values.lenient(Double.self, .searchTextContrast) ?? searchTextContrast
     }
 }
 
 extension TerminalConfiguration.Blocks {
     private enum CodingKeys: String, CodingKey {
         case spacing, showDividers, dividerOpacity, statusBars, statusBarWidth, colors, hover, tintFailures, showDuration, pinCommand
+        case failureTintOpacity, dividerThickness, statusBarGap, statusBarInset, headerFontStep, headerGap, headerOpacity, runningRevealDelay
+        case pinnedInset, foldedTabWidth, foldedTabHeight, foldedTabCornerRadius, foldedTabBorderWidth, chevronWidth
     }
 
     public init(from decoder: Decoder) throws {
@@ -479,11 +606,25 @@ extension TerminalConfiguration.Blocks {
         tintFailures = values.lenient(Bool.self, .tintFailures) ?? tintFailures
         showDuration = values.lenient(Bool.self, .showDuration) ?? showDuration
         pinCommand = values.lenient(Bool.self, .pinCommand) ?? pinCommand
+        failureTintOpacity = values.lenient(Double.self, .failureTintOpacity) ?? failureTintOpacity
+        dividerThickness = values.lenient(CGFloat.self, .dividerThickness) ?? dividerThickness
+        statusBarGap = values.lenient(CGFloat.self, .statusBarGap) ?? statusBarGap
+        statusBarInset = values.lenient(CGFloat.self, .statusBarInset) ?? statusBarInset
+        headerFontStep = values.lenient(CGFloat.self, .headerFontStep) ?? headerFontStep
+        headerGap = values.lenient(CGFloat.self, .headerGap) ?? headerGap
+        headerOpacity = values.lenient(Double.self, .headerOpacity) ?? headerOpacity
+        runningRevealDelay = values.lenient(Double.self, .runningRevealDelay) ?? runningRevealDelay
+        pinnedInset = values.lenient(CGFloat.self, .pinnedInset) ?? pinnedInset
+        foldedTabWidth = values.lenient(CGFloat.self, .foldedTabWidth) ?? foldedTabWidth
+        foldedTabHeight = values.lenient(CGFloat.self, .foldedTabHeight) ?? foldedTabHeight
+        foldedTabCornerRadius = values.lenient(CGFloat.self, .foldedTabCornerRadius) ?? foldedTabCornerRadius
+        foldedTabBorderWidth = values.lenient(CGFloat.self, .foldedTabBorderWidth) ?? foldedTabBorderWidth
+        chevronWidth = values.lenient(CGFloat.self, .chevronWidth) ?? chevronWidth
     }
 }
 
 extension TerminalConfiguration.Input {
-    private enum CodingKeys: String, CodingKey { case chips, historySize, autosuggestions, completions }
+    private enum CodingKeys: String, CodingKey { case chips, historySize, autosuggestions, completions, suggestionOpacity, inactiveOpacity }
 
     public init(from decoder: Decoder) throws {
         self.init()
@@ -495,12 +636,15 @@ extension TerminalConfiguration.Input {
         historySize = values.lenient(Int.self, .historySize) ?? historySize
         autosuggestions = values.lenient(Bool.self, .autosuggestions) ?? autosuggestions
         completions = values.lenient(Bool.self, .completions) ?? completions
+        suggestionOpacity = values.lenient(Double.self, .suggestionOpacity) ?? suggestionOpacity
+        inactiveOpacity = values.lenient(Double.self, .inactiveOpacity) ?? inactiveOpacity
     }
 }
 
 extension TerminalConfiguration.Behavior {
     private enum CodingKeys: String, CodingKey {
         case scrollbackBytes, optionAsAlt, copyOnSelect, clipboardWrite, secureKeyboardEntry, confirmUnsafePaste, bell
+        case bellFlashOpacity, bellFlashDuration, bellMinInterval
     }
 
     public init(from decoder: Decoder) throws {
@@ -513,6 +657,9 @@ extension TerminalConfiguration.Behavior {
         secureKeyboardEntry = values.lenient(SecureKeyboardEntry.self, .secureKeyboardEntry) ?? secureKeyboardEntry
         confirmUnsafePaste = values.lenient(Bool.self, .confirmUnsafePaste) ?? confirmUnsafePaste
         bell = values.lenient(BellStyle.self, .bell) ?? bell
+        bellFlashOpacity = values.lenient(Double.self, .bellFlashOpacity) ?? bellFlashOpacity
+        bellFlashDuration = values.lenient(Double.self, .bellFlashDuration) ?? bellFlashDuration
+        bellMinInterval = values.lenient(Double.self, .bellMinInterval) ?? bellMinInterval
     }
 }
 
@@ -544,7 +691,7 @@ extension StatusBars {
 }
 
 extension BlockHover {
-    private enum CodingKeys: String, CodingKey { case color, border, margin, cornerRadius }
+    private enum CodingKeys: String, CodingKey { case color, border, margin, cornerRadius, tint, borderDarkening }
 
     public init(from decoder: Decoder) throws {
         self.init()
@@ -553,5 +700,7 @@ extension BlockHover {
         border = values.lenient(Bool.self, .border) ?? border
         margin = values.lenient(CGFloat.self, .margin) ?? margin
         cornerRadius = values.lenient(CGFloat.self, .cornerRadius) ?? cornerRadius
+        tint = values.lenient(Double.self, .tint) ?? tint
+        borderDarkening = values.lenient(Double.self, .borderDarkening) ?? borderDarkening
     }
 }

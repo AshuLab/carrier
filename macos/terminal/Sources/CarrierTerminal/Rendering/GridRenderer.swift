@@ -108,9 +108,9 @@ struct HoverPaint {
         if opacity >= 1 {
             fill = configuration.hoverColor.cgColor
         } else if let custom = configuration.blocks.hover.color {
-            fill = custom.cgColor.copy(alpha: max(opacity, FixedStyle.hoverTint))!
+            fill = custom.cgColor.copy(alpha: max(opacity, configuration.blocks.hover.tint))!
         } else {
-            fill = configuration.appearance.theme.foreground.cgColor.copy(alpha: FixedStyle.hoverTint)!
+            fill = configuration.appearance.theme.foreground.cgColor.copy(alpha: configuration.blocks.hover.tint)!
         }
         border = configuration.blocks.hover.border ? configuration.hoverBorderColor : nil
         margin = configuration.blocks.hover.margin
@@ -134,11 +134,16 @@ final class GridRenderer {
     /// The theme's bold colour and the text under a block cursor (nil: the defaults), and the contrast to keep.
     private let boldColor: RGB?, cursorText: RGB?
     private let minimumContrast: Double
+    /// How the glyphs, the decorations and the cursor are drawn: `thickenFont`, `faintOpacity`, the cursor and line thicknesses.
+    private let look: TerminalConfiguration.Appearance
     /// The block header's context line: the terminal's font a little smaller.
     private let headerFont: CTFont
     let headerLineHeight: CGFloat
+    private let headerGap: CGFloat
 
-    init(appearance: TerminalConfiguration.Appearance) {
+    init(appearance: TerminalConfiguration.Appearance, blocks: TerminalConfiguration.Blocks = TerminalConfiguration.Blocks()) {
+        look = appearance
+        headerGap = blocks.headerGap
         let font = appearance.resolvedFont() as CTFont
         let size = appearance.fontSize
         regular = font
@@ -149,7 +154,7 @@ final class GridRenderer {
         boldColor = appearance.theme.bold
         cursorText = appearance.theme.cursorText
         minimumContrast = appearance.minimumContrast
-        headerFont = appearance.resolvedFont(size: max(size - FixedStyle.headerFontStep, 8)) as CTFont
+        headerFont = appearance.resolvedFont(size: max(size - blocks.headerFontStep, 8)) as CTFont
         headerLineHeight = ceil(CTFontGetAscent(headerFont) + CTFontGetDescent(headerFont) + CTFontGetLeading(headerFont))
 
         // The cell is exactly one advance wide, so a run of narrow glyphs lands on the grid by itself.
@@ -159,7 +164,7 @@ final class GridRenderer {
     }
 
     /// The header band for `RowLayout` in the carrier style.
-    var header: RowLayout.Header { RowLayout.Header(lineHeight: headerLineHeight, gap: FixedStyle.headerGap) }
+    var header: RowLayout.Header { RowLayout.Header(lineHeight: headerLineHeight, gap: headerGap) }
 
     /// Draws into a flipped context (y grows down): columns start at `originX`, rows and blocks where `layout` puts
     /// them, block decorations across `canvas`. `headers` holds each block's context line (carrier style).
@@ -180,7 +185,7 @@ final class GridRenderer {
             drawBackgrounds(row, selected: snapshot.selections[y], found: found, snapshot: snapshot, ctx: ctx, originX: originX, top: top)
             drawText(row, found: found.excluding(snapshot.selections[y]), snapshot: snapshot, ctx: ctx, originX: originX, top: top)
         }
-        drawHeaders(snapshot, ctx: ctx, originX: originX, layout: layout, headers: headers)
+        drawHeaders(snapshot, ctx: ctx, originX: originX, layout: layout, headers: headers, style: style)
         if let cursor = snapshot.cursor, layout.isDrawn(cursor.y), cursorOn || focused == false || cursor.blinking == false {
             drawCursor(cursor, snapshot: snapshot, ctx: ctx, originX: originX, top: layout.tops[cursor.y], focused: focused)
         }
@@ -197,49 +202,52 @@ final class GridRenderer {
                             paddingTop: CGFloat, style: TerminalConfiguration.Blocks, header: String?) {
         let ink = snapshot.foreground.cgColor
         if pinned.isFolded {
-            let path = CGPath(roundedRect: pinned.rect, cornerWidth: 4, cornerHeight: 4, transform: nil)
+            let path = CGPath(roundedRect: pinned.rect, cornerWidth: min(style.foldedTabCornerRadius, pinned.rect.width / 2),
+                                cornerHeight: min(style.foldedTabCornerRadius, pinned.rect.height / 2), transform: nil)
             ctx.addPath(path)
             ctx.setFillColor(snapshot.background.cgColor)
             ctx.fillPath()
-            ctx.addPath(path)
-            ctx.setStrokeColor(ink.copy(alpha: max(style.dividerOpacity, 0.12))!)
-            ctx.setLineWidth(1)
-            ctx.strokePath()
-            drawChevron(in: pinned.rect, color: ink, ctx: ctx)
+            if style.foldedTabBorderWidth > 0 {
+                ctx.addPath(path)
+                ctx.setStrokeColor(ink.copy(alpha: max(style.dividerOpacity, 0.12))!)
+                ctx.setLineWidth(style.foldedTabBorderWidth)
+                ctx.strokePath()
+            }
+            drawChevron(in: pinned.rect, color: ink, width: style.chevronWidth, ctx: ctx)
             return
         }
         let bar = pinned.rect
         if style.tintFailures, let code = pinned.block.exitCode, code != 0 {
-            ctx.setFillColor(snapshot.blockColors.failed.cgColor.copy(alpha: FixedStyle.failureTintOpacity)!)
+            ctx.setFillColor(snapshot.blockColors.failed.cgColor.copy(alpha: style.failureTintOpacity)!)
             ctx.fill(bar)
         }
-        var y = paddingTop + PinnedCommand.inset
+        var y = paddingTop + style.pinnedInset
         let textTop = y
         if let header, header.isEmpty == false {
-            draw(header, font: headerFont, color: ink.copy(alpha: FixedStyle.headerOpacity)!, ctx: ctx,
+            draw(header, font: headerFont, color: ink.copy(alpha: style.headerOpacity)!, ctx: ctx,
                  at: CGPoint(x: originX, y: y + CTFontGetAscent(headerFont)))
-            y += headerLineHeight + FixedStyle.headerGap
+            y += headerLineHeight + headerGap
         }
         let firstLine = pinned.block.command.split(separator: "\n", omittingEmptySubsequences: false).first.map(String.init) ?? ""
         draw(firstLine, font: bold, color: snapshot.foreground, faint: false, ctx: ctx, at: CGPoint(x: originX, y: y + metrics.ascent))
         let span = BlockSpan(block: pinned.block, top: 0, bottom: 0, outputTop: nil)
         if style.statusBars.shows(span) {
             ctx.setFillColor(snapshot.blockColors.color(for: span).cgColor)
-            let x = max(0, originX - style.statusBarWidth - FixedStyle.statusBarGap)
+            let x = max(0, originX - style.statusBarWidth - style.statusBarGap)
             ctx.fill(CGRect(x: x, y: textTop, width: style.statusBarWidth, height: y + metrics.height - textTop))
         }
         ctx.setFillColor(ink.copy(alpha: max(style.dividerOpacity, 0.12))!)
-        ctx.fill(CGRect(x: 0, y: bar.maxY - 1, width: bar.width, height: 1))
+        ctx.fill(CGRect(x: 0, y: bar.maxY - style.dividerThickness, width: bar.width, height: style.dividerThickness))
     }
 
     /// Pointing down: the folded tab's "unfold".
-    private func drawChevron(in rect: CGRect, color: CGColor, ctx: CGContext) {
+    private func drawChevron(in rect: CGRect, color: CGColor, width: CGFloat, ctx: CGContext) {
         let half: CGFloat = 4, rise: CGFloat = 2
         ctx.move(to: CGPoint(x: rect.midX - half, y: rect.midY - rise))
         ctx.addLine(to: CGPoint(x: rect.midX, y: rect.midY + rise))
         ctx.addLine(to: CGPoint(x: rect.midX + half, y: rect.midY - rise))
         ctx.setStrokeColor(color.copy(alpha: 0.6)!)
-        ctx.setLineWidth(1.5)
+        ctx.setLineWidth(width)
         ctx.setLineCap(.round)
         ctx.setLineJoin(.round)
         ctx.strokePath()
@@ -254,7 +262,7 @@ final class GridRenderer {
         for span in snapshot.blocks {
             guard let frame = layout.blocks[span.block.id] else { continue }
             if style.tintFailures, let code = span.block.exitCode, code != 0 {
-                ctx.setFillColor(snapshot.blockColors.failed.cgColor.copy(alpha: FixedStyle.failureTintOpacity)!)
+                ctx.setFillColor(snapshot.blockColors.failed.cgColor.copy(alpha: style.failureTintOpacity)!)
                 ctx.fill(CGRect(x: 0, y: frame.top, width: canvas.width, height: frame.bottom - frame.top))
             }
         }
@@ -275,24 +283,26 @@ final class GridRenderer {
         for span in snapshot.blocks where style.showDividers && span.top >= 0 {
             guard let frame = layout.blocks[span.block.id] else { continue }
             ctx.setFillColor(snapshot.foreground.cgColor.copy(alpha: style.dividerOpacity)!)
-            ctx.fill(CGRect(x: 0, y: frame.top.rounded(), width: canvas.width, height: 1))
+            ctx.fill(CGRect(x: 0, y: frame.top.rounded(), width: canvas.width, height: style.dividerThickness))
         }
         for span in snapshot.blocks where style.statusBars.shows(span, showsRunning: snapshot.showsRunning) {
             guard let frame = layout.blocks[span.block.id], frame.contentBottom > frame.contentTop else { continue }
             ctx.setFillColor(snapshot.blockColors.color(for: span).cgColor)
             // In the left padding, a little off the text.
-            let x = max(0, originX - style.statusBarWidth - FixedStyle.statusBarGap)
-            ctx.fill(CGRect(x: x, y: frame.contentTop + 1, width: style.statusBarWidth, height: frame.contentBottom - frame.contentTop - 2))
+            let x = max(0, originX - style.statusBarWidth - style.statusBarGap)
+            ctx.fill(CGRect(x: x, y: frame.contentTop + style.statusBarInset, width: style.statusBarWidth,
+                            height: max(frame.contentBottom - frame.contentTop - 2 * style.statusBarInset, 0)))
         }
     }
 
     /// The carrier style's header band: the context line, dimmed and smaller, then the command in bold.
-    private func drawHeaders(_ snapshot: GridSnapshot, ctx: CGContext, originX: CGFloat, layout: RowLayout, headers: [Int: String]) {
+    private func drawHeaders(_ snapshot: GridSnapshot, ctx: CGContext, originX: CGFloat, layout: RowLayout, headers: [Int: String],
+                             style: TerminalConfiguration.Blocks) {
         for span in snapshot.blocks {
             guard let frame = layout.blocks[span.block.id] else { continue }
             if let line = frame.headerLine, let text = headers[span.block.id], text.isEmpty == false {
                 let ascent = CTFontGetAscent(headerFont)
-                let dim = snapshot.foreground.cgColor.copy(alpha: FixedStyle.headerOpacity)!
+                let dim = snapshot.foreground.cgColor.copy(alpha: style.headerOpacity)!
                 draw(text, font: headerFont, color: dim, ctx: ctx, at: CGPoint(x: originX, y: line.lowerBound + ascent))
             }
             if let top = frame.commandTop {
@@ -337,7 +347,7 @@ final class GridRenderer {
             }
             let colors = resolve(cell, snapshot)
             // Over a highlight the text keeps enough contrast to read, whatever its own colour.
-            let ink = found.color(at: x).map { colors.fg.readable(on: $0, ratio: FixedStyle.searchTextContrast) } ?? colors.fg
+            let ink = found.color(at: x).map { colors.fg.readable(on: $0, ratio: look.searchTextContrast) } ?? colors.fg
             draw(text, font: font(cell.flags), color: ink, faint: cell.flags & GridCell.faint != 0,
                  ctx: ctx, at: CGPoint(x: originX + CGFloat(x) * metrics.width, y: top + metrics.ascent))
             for i in x..<min(end, row.count) { decorate(row[i], snapshot: snapshot, ctx: ctx, x: i, originX: originX, top: top) }
@@ -351,8 +361,8 @@ final class GridRenderer {
         guard underline || strike else { return }
         let rect = cellRect(x: x, span: max(Int(cell.width), 1), originX: originX, top: top)
         ctx.setFillColor(resolve(cell, snapshot).fg.cgColor)
-        if underline { ctx.fill(CGRect(x: rect.minX, y: top + metrics.ascent + 1, width: rect.width, height: 1)) }
-        if strike { ctx.fill(CGRect(x: rect.minX, y: top + metrics.ascent * 0.65, width: rect.width, height: 1)) }
+        if underline { ctx.fill(CGRect(x: rect.minX, y: top + metrics.ascent + 1, width: rect.width, height: look.underlineThickness)) }
+        if strike { ctx.fill(CGRect(x: rect.minX, y: top + metrics.ascent * 0.65, width: rect.width, height: look.strikethroughThickness)) }
     }
 
     private func drawCursor(_ cursor: GridSnapshot.Cursor, snapshot: GridSnapshot, ctx: CGContext, originX: CGFloat, top: CGFloat, focused: Bool) {
@@ -364,11 +374,15 @@ final class GridRenderer {
         ctx.setFillColor(color.cgColor)
         ctx.setStrokeColor(color.cgColor)
 
-        guard focused else { ctx.stroke(rect.insetBy(dx: 0.5, dy: 0.5), width: 1); return }
+        guard focused else {
+            let stroke = look.unfocusedCursorStroke
+            ctx.stroke(rect.insetBy(dx: stroke / 2, dy: stroke / 2), width: stroke)
+            return
+        }
         switch cursor.shape {
-        case .bar: ctx.fill(CGRect(x: rect.minX, y: rect.minY, width: FixedStyle.cursorThickness, height: rect.height))
+        case .bar: ctx.fill(CGRect(x: rect.minX, y: rect.minY, width: look.cursorThickness, height: rect.height))
         case .underline:
-            ctx.fill(CGRect(x: rect.minX, y: rect.maxY - FixedStyle.cursorThickness, width: rect.width, height: FixedStyle.cursorThickness))
+            ctx.fill(CGRect(x: rect.minX, y: rect.maxY - look.cursorThickness, width: rect.width, height: look.cursorThickness))
         case .block:
             ctx.fill(rect)
             if let cell, cell.text.isEmpty == false {
@@ -381,7 +395,7 @@ final class GridRenderer {
     // MARK: Helpers
 
     private func draw(_ text: String, font: CTFont, color: RGB, faint: Bool, ctx: CGContext, at point: CGPoint) {
-        draw(text, font: font, color: faint ? color.cgColor.copy(alpha: FixedStyle.faintOpacity)! : color.cgColor, ctx: ctx, at: point)
+        draw(text, font: font, color: faint ? color.cgColor.copy(alpha: look.faintOpacity)! : color.cgColor, ctx: ctx, at: point)
     }
 
     private func draw(_ text: String, font: CTFont, color cg: CGColor, ctx: CGContext, at point: CGPoint) {
@@ -394,6 +408,17 @@ final class GridRenderer {
         let line = CTLineCreateWithAttributedString(string)
         ctx.textPosition = point
         CTLineDraw(line, ctx)
+        // Thicken: the same glyphs again, stroked along their outline in the same colour, so each grows by half the stroke on every side.
+        // A second pass over the normal fill (and not one fill-and-stroke pass) keeps the text exactly as it was under the stroke: the system's own
+        // glyph rendering is heavier than a drawn path, so a single path pass could come out thinner than plain text.
+        guard look.thickenFont else { return }
+        ctx.setTextDrawingMode(.stroke)
+        ctx.setStrokeColor(cg)
+        ctx.setLineWidth(CTFontGetSize(font) * FixedStyle.thickenStroke / 100)
+        ctx.setLineJoin(.round)
+        ctx.textPosition = point
+        CTLineDraw(line, ctx)
+        ctx.setTextDrawingMode(.fill)
     }
 
     private func font(_ flags: UInt16) -> CTFont {
@@ -431,13 +456,26 @@ final class GridRenderer {
 extension TerminalSession {
     /// Draws what the viewport shows into a PNG, with the same renderer the view uses.
     /// `hovering` paints that block as hovered, to check the hover's config.
-    public func renderPNG(to url: URL, scale: CGFloat = 2, hovering block: Int? = nil) throws {
-        let config = configuration
-        let renderer = GridRenderer(appearance: config.appearance)
-        let snapshot = engine.snapshot()
-        // Top to bottom, tall enough for every row and block, so nothing is pushed off.
+    public func renderPNG(to url: URL, scale: CGFloat = 2, hovering block: Int? = nil, focused: Bool = true) throws {
+        guard let data = NSBitmapImageRep(cgImage: try renderImage(scale: scale, hovering: block, focused: focused))
+            .representation(using: .png, properties: [:]) else { throw VtError(call: "png", code: -1) }
+        try data.write(to: url)
+    }
+
+    /// The picture `renderPNG` writes, as an image: the same renderer, top to bottom, tall enough for every row and block.
+    func renderImage(scale: CGFloat = 2, hovering block: Int? = nil, focused: Bool = true) throws -> CGImage {
+        try GridRenderer.image(of: engine.snapshot(), configuration: configuration, isAltScreen: engine.isAltScreen,
+                               scale: scale, hovering: block, focused: focused)
+    }
+}
+
+extension GridRenderer {
+    /// `snapshot` as `configuration` draws it, in one picture; a test may change the snapshot first (a search highlight, a block).
+    static func image(of snapshot: GridSnapshot, configuration config: TerminalConfiguration, isAltScreen: Bool = false, scale: CGFloat = 2,
+                      hovering block: Int? = nil, focused: Bool = true) throws -> CGImage {
+        let renderer = GridRenderer(appearance: config.appearance, blocks: config.blocks)
         let layout = PaneLayout.make(snapshot, configuration: config, renderer: renderer, viewHeight: .infinity,
-                                     isAltScreen: engine.isAltScreen, hiddenFrom: nil, anchored: false)
+                                     isAltScreen: isAltScreen, hiddenFrom: nil, anchored: false)
         let size = CGSize(
             width: CGFloat(snapshot.cols) * renderer.metrics.width + 2 * config.appearance.horizontalPadding,
             height: layout.contentBottom + config.appearance.verticalPadding
@@ -453,12 +491,9 @@ extension TerminalSession {
         ctx.fill(CGRect(origin: .zero, size: size))
         renderer.draw(snapshot, in: ctx, originX: config.appearance.horizontalPadding, layout: layout, canvas: size,
                       blocks: config.blocks, headers: PaneLayout.headers(snapshot, configuration: config),
-                      cursorOn: true, focused: true,
+                      cursorOn: true, focused: focused,
                       hover: block.map { HoverPaint(block: $0, configuration: config) })
-        guard let image = ctx.makeImage(),
-              let data = NSBitmapImageRep(cgImage: image).representation(using: .png, properties: [:]) else {
-            throw VtError(call: "png", code: -1)
-        }
-        try data.write(to: url)
+        guard let image = ctx.makeImage() else { throw VtError(call: "image", code: -1) }
+        return image
     }
 }

@@ -73,7 +73,7 @@ A session runs one shell: after `hangUp()` or the shell's end, `start()` does no
 | `resize(cols:rows:cellWidth:cellHeight:)` | The grid's size; the view calls it on every resize. A host with its own view calls it too. |
 | `clearScreen()` | ⌘K: screen and history gone, prompt on top. Nothing over a full-screen program. |
 | `hangUp()` | Ends the shell as closing a window does (SIGHUP, the pty closed, its exit collected in the background). Dropping the session does the same. |
-| `renderPNG(to:scale:hovering:)` | Draws what the view shows into a PNG with the same renderer, laid out from the top (not anchored to the bottom as on screen), for tests and previews; `hovering` is a block's `id`. |
+| `renderPNG(to:scale:hovering:focused:)` | Draws what the view shows into a PNG with the same renderer, laid out from the top (not anchored to the bottom as on screen), for tests and previews; `hovering` is a block's `id`, and `focused: false` draws the hollow cursor of an unfocused pane (`focused` is an addition; it defaults to `true`, so a caller without it is unchanged). It draws every look setting, `appearance.thickenFont` included. |
 
 ### History and completion
 
@@ -222,7 +222,7 @@ What `TerminalPane` wraps, for an AppKit host.
 - **`backgroundOpacity` below 1** makes the view not opaque; the host draws what shows through.
 - **Scrollbar**: the system's, on the right edge, as System Settings says (overlay, shown while the view moves and then faded, or always there). Dragging it or clicking its track scrolls the history; it hides when there is nothing to scroll and over a full-screen program. `engine.scrollPosition` and `engine.scroll(toRow:)` are there for a host's own.
 - **Right click**: the host's `blockMenu` items for the block under the pointer, then Open Link and Copy Link (over a link), Copy, Paste, Select All, Clear.
-- **Bell**: `behavior.bell`; `onBell` (also on `TerminalPane`) takes it over.
+- **Bell**: `behavior.bell`, with `bellFlashOpacity`, `bellFlashDuration` and `bellMinInterval` for the visual one; `onBell` (also on `TerminalPane`) takes it over.
 - **Scrolling keys**: ⇧ or ⌘ with Page Up/Down a page, ⌘Home and ⌘End the top and bottom of the history, ⌘↑ and ⌘↓ the previous and next command (from the editor too, while the command is one line). A plain Page Up, and all of them over a full-screen program, are the program's.
 - **Selecting past the edge**: dragging a selection above or below the pane scrolls the history under it, faster the farther out.
 - **A paste that would run** (`pasteNeedsConfirmation`) asks first: `onConfirmPaste` (also on `TerminalPane`) gets the text and a closure to call with true to paste; without it, a native alert on the window. Pasting into the native editor never runs anything, and never asks.

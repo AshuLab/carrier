@@ -20,8 +20,7 @@ extension AppPreferences {
                 optionAsAlt: value(Preference.terminalInputOptionAsAlt),
                 copyOnSelect: value(Preference.terminalInputCopyOnSelect),
                 scrollbackLimit: TerminalScrollbackLimit(rawValue: value(Preference.terminalScrollbackLimit)) ?? TerminalSettings.defaultScrollbackLimit,
-                confirmCloseRunningProcess: value(Preference.terminalConfirmCloseRunningProcess),
-                pinPromptToBottom: value(Preference.terminalPinPromptToBottom)
+                confirmCloseRunningProcess: value(Preference.terminalConfirmCloseRunningProcess)
             )
         }
         nonmutating set {
@@ -41,7 +40,6 @@ extension AppPreferences {
             store(newValue.copyOnSelect, for: Preference.terminalInputCopyOnSelect)
             store(newValue.scrollbackLimit.rawValue, for: Preference.terminalScrollbackLimit)
             store(newValue.confirmCloseRunningProcess, for: Preference.terminalConfirmCloseRunningProcess)
-            store(newValue.pinPromptToBottom, for: Preference.terminalPinPromptToBottom)
         }
     }
 

@@ -146,7 +146,7 @@ A pane that runs a command closes when it exits with 0 and holds when it fails: 
 Closing a pane, tab or terminal asks first when a program runs in the pane and the close confirmation is on.
 
 `⌘F` opens find in the focused pane, `⌘G` and `⇧⌘G` step through the matches, and `⌘K` clears the screen and the history of the focused pane (`clearScreen()`).
-The old setting `pinPromptToBottom` and its Zsh `ZDOTDIR` shim are gone, and a value stored for it no longer matters: the native command line already sits at the bottom.
+There is no setting to pin the prompt to the bottom: the native command line already sits there, and a value an older version stored for such a setting is ignored.
 
 ## Persistence
 

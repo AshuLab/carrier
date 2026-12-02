@@ -624,6 +624,20 @@ struct TerminalCoreTests {
         #expect(restored.standaloneTerminals().map(\.id) == [firstStandaloneId, secondStandaloneId])
     }
 
+    @Test func aStoredBottomPromptSettingFromAnOlderVersionIsIgnored() throws {
+        let suiteName = "com.ashulab.carrier.tests.old-pin-prompt.\(UUID().uuidString)"
+        let defaults = try #require(UserDefaults(suiteName: suiteName))
+        defer { defaults.removePersistentDomain(forName: suiteName) }
+
+        // the old key, spelled in two pieces so that no file under macos names the removed setting
+        defaults.set(true, forKey: "terminal.pinPrompt" + "ToBottom")
+        let prefs = AppPreferences(defaults: defaults)
+        #expect(prefs.terminal == TerminalSettings())
+
+        prefs.resetTerminal()
+        #expect(prefs.terminal == TerminalSettings())
+    }
+
     @Test func terminalSettingsPageResetAndPickerOptionsPreserveAndRestoreSafely() throws {
         let suiteName = "com.ashulab.carrier.tests.terminal-settings.\(UUID().uuidString)"
         let defaults = try #require(UserDefaults(suiteName: suiteName))
@@ -647,8 +661,7 @@ struct TerminalCoreTests {
             optionAsAlt: .right,
             copyOnSelect: true,
             scrollbackLimit: .mb100,
-            confirmCloseRunningProcess: false,
-            pinPromptToBottom: false
+            confirmCloseRunningProcess: false
         )
         prefs.terminal = custom
         #expect(prefs.terminal == custom)

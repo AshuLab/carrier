@@ -7450,14 +7450,6 @@ public enum Copy {
         String(localized: "terminalSettingsShell", bundle: bundle ?? carrierResources, locale: locale)
     }
 
-    public static func terminalSettingsPinPrompt(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "terminalSettingsPinPrompt", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
-    public static func terminalSettingsPinPromptDetail(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "terminalSettingsPinPromptDetail", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
     public static func terminalSettingsConfirm(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "terminalSettingsConfirm", bundle: bundle ?? carrierResources, locale: locale)
     }

@@ -113,7 +113,6 @@
   "terminal.input.copyOnSelect": { "type": "bool", "default": false, "page": "terminal" },
   "terminal.scrollback.limit": { "type": "int", "default": 10000000, "page": "terminal" },
   "terminal.confirmCloseRunningProcess": { "type": "bool", "default": true, "page": "terminal" },
-  "terminal.pinPromptToBottom": { "type": "bool", "default": false, "page": "terminal" },
   "terminal.drawerHeight": { "type": "double", "default": 260, "page": "terminal" },
   "terminal.listSize": { "values": ["large", "small"], "swift": "TerminalListSize", "default": "large", "page": "terminal" },
   "terminal.groupStyle": { "values": ["header", "box"], "swift": "TerminalGroupStyle", "default": "header", "page": "terminal" },

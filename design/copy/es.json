@@ -2137,8 +2137,6 @@
   "terminalSettingsScrollback": "Límite del historial",
   "terminalSettingsScrollbackDetail": "Memoria reservada por panel para el historial de salida",
   "terminalSettingsShell": "Shell y cierre",
-  "terminalSettingsPinPrompt": "Fijar el prompt de Zsh abajo",
-  "terminalSettingsPinPromptDetail": "Mantiene los prompts interactivos nuevos en la fila de abajo sin tocar los dotfiles",
   "terminalSettingsConfirm": "Confirmar antes de cerrar comandos en ejecución",
   "terminalSettingsConfirmDetail": "Pregunta antes de cerrar una pestaña, una división o el panel con un proceso activo",
   "terminalConfirmSummaryOne": "Aún se está ejecutando un comando: {command}.",

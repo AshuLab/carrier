@@ -15,8 +15,14 @@ struct TerminalPaneHostView: View {
     @State private var dropZone: TerminalDropZone?
     @State private var topAreaHovered = false
     @State private var controlsHovered = false
+    @State private var controlsSize = CGSize.zero
 
     private static let hoverRevealHeight: CGFloat = 56
+
+    /// The pane's floating controls sit at its top right: the blocks' bars give up that end of their line.
+    private var reservedCorner: TerminalReservedCorner? {
+        terminalReservedCorner(controlsSize: controlsSize, topInset: topControlsInset, margin: Tokens.Space.s8)
+    }
 
     private func closeCurrentPane() {
         if tab.panes.count > 1 {
@@ -40,7 +46,8 @@ struct TerminalPaneHostView: View {
             autoFocus: autoFocus && tab.activePaneId == paneId,
             isActivePane: tab.activePaneId == paneId,
             isSplit: isSplit,
-            focusWhenActivated: store.appearanceProfile.focusFollowsMouse && isSplit
+            focusWhenActivated: store.appearanceProfile.focusFollowsMouse && isSplit,
+            reservedCorner: reservedCorner
         ) { focused in
             if focused { store.selectPane(paneId) }
         }
@@ -99,6 +106,7 @@ struct TerminalPaneHostView: View {
                     },
                     close: closeCurrentPane
                 )
+                .onGeometryChange(for: CGSize.self, of: \.size) { controlsSize = $0 }
                 .padding(.top, Tokens.Space.s8 + topControlsInset)
                 .padding(.trailing, Tokens.Space.s8)
                 .onHover { controlsHovered = $0 }

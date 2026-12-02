@@ -36,8 +36,18 @@ struct TerminalBlockPane: View {
         .overlay(alignment: .topLeading) {
             if showsBars, let frame = pinned { bar(on: frame, fold: { session.isPinnedCommandFolded = true }) }
         }
+        .onChange(of: showsBars) { if !showsBars { forgetHover() } }
+        .onChange(of: ObjectIdentifier(session)) { forgetHover() }
     }
 
+    /// The hover state belongs to the bars on show: it goes when they stop (a style change, another session), or a bar that vanished under the pointer
+    /// would come back later.
+    private func forgetHover() {
+        barHovered = false
+        lastShown = nil
+    }
+
+    @ViewBuilder
     private func bar(on frame: BlockFrame, fold: (() -> Void)? = nil) -> some View {
         let appearance = session.configuration.appearance
         // the bar draws only Copy Output and Run Again, so it does not read the output to draw itself
@@ -45,15 +55,21 @@ struct TerminalBlockPane: View {
             .first { $0.action == .runAgain }
         let span = terminalBlockBarSpan(header: frame.header, rect: frame.rect, buttons: TerminalBlockBar.buttonSide)
         let inset = terminalBlockBarTrailingInset(top: span.top, height: span.height, corner: reservedCorner)
-        return TerminalBlockBar(
-            frame: frame, canRerun: runAgain?.enabled ?? false, surfaceOpacity: appearance.backgroundOpacity >= 1 ? 1 : 0,
-            ink: appearance.theme.foreground, width: frame.header.width - inset, height: span.height, onHover: { barHovered = $0 },
-            copyOutput: { copy(session.engine.outputText(of: frame.block)) },
-            rerun: { session.rerun(frame.block) },
-            more: { menu(for: frame.block).popUp(positioning: nil, at: NSEvent.mouseLocation, in: nil) },
-            fold: fold
-        )
-        .offset(x: frame.header.minX, y: span.top)
+        if let width = terminalBlockBarWidth(
+            header: frame.header.width, inset: inset, buttons: terminalBlockBarButtonCount(hasFold: fold != nil),
+            buttonSide: TerminalBlockBar.buttonSide, fade: TerminalBlockBar.fade)
+        {
+            TerminalBlockBar(
+                frame: frame, canRerun: runAgain?.enabled ?? false, surfaceOpacity: appearance.backgroundOpacity >= 1 ? 1 : 0,
+                ink: appearance.theme.foreground, width: width, height: span.height, onHover: { barHovered = $0 },
+                copyOutput: { copy(session.engine.outputText(of: frame.block)) },
+                rerun: { session.rerun(frame.block) },
+                more: { menu(for: frame.block).popUp(positioning: nil, at: NSEvent.mouseLocation, in: nil) },
+                fold: fold
+            )
+            .offset(x: frame.header.minX, y: span.top)
+            .onDisappear { barHovered = false }
+        }
     }
 
     /// A fresh menu each time; the package adds its own items (Copy, Paste, Select All, Clear) after these.

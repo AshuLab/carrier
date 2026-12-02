@@ -14,6 +14,8 @@ struct TerminalBlockBar: View {
     let ink: RGB
     /// The buttons' side, and so the bar's least height.
     static let buttonSide: CGFloat = 24
+    /// The fade's length before the first button.
+    static let fade = Tokens.Space.s16
     /// The header's width less what the pane's own controls take.
     let width: CGFloat
     let height: CGFloat
@@ -35,7 +37,7 @@ struct TerminalBlockBar: View {
         .foregroundStyle(Color(rgb: ink))
         // the pane's colours, not the app's: the hover fill of the buttons follows the text
         .environment(\.colorScheme, Self.isLight(ink) ? .dark : .light)
-        .padding(.leading, Tokens.Space.s16)
+        .padding(.leading, Self.fade)
         .frame(height: height)
         .background(
             LinearGradient(

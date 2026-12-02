@@ -21,9 +21,7 @@ struct TerminalPaneHostView: View {
 
     /// The pane's floating controls sit at its top right: the blocks' bars give up that end of their line.
     private var reservedCorner: TerminalReservedCorner? {
-        guard controlsSize.width > 0 else { return nil }
-        let top = Tokens.Space.s8 + topControlsInset
-        return TerminalReservedCorner(width: controlsSize.width + 2 * Tokens.Space.s8, yRange: top...(top + controlsSize.height))
+        terminalReservedCorner(controlsSize: controlsSize, topInset: topControlsInset, margin: Tokens.Space.s8)
     }
 
     private func closeCurrentPane() {

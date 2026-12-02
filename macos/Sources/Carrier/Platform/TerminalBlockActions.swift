@@ -51,3 +51,21 @@ func terminalBlockBarTrailingInset(top: CGFloat, height: CGFloat, corner: Termin
     guard let corner, top < corner.yRange.upperBound, top + height > corner.yRange.lowerBound else { return 0 }
     return corner.width
 }
+
+/// The corner the pane's controls take, from their measured size (nil until they are measured), the inset under the toolbar and the margin they keep
+/// from the pane's edge: the controls sit `margin` from the top (plus the inset) and the right, so the bar keeps clear of them and of both margins.
+func terminalReservedCorner(controlsSize: CGSize, topInset: CGFloat, margin: CGFloat) -> TerminalReservedCorner? {
+    guard controlsSize.width > 0 else { return nil }
+    let top = margin + topInset
+    return TerminalReservedCorner(width: controlsSize.width + 2 * margin, yRange: top...(top + controlsSize.height))
+}
+
+/// How many buttons a bar has: Copy Output, Run Again and More, and the pinned command's fold.
+func terminalBlockBarButtonCount(hasFold: Bool) -> Int { hasFold ? 4 : 3 }
+
+/// The bar's width: the header's less what it gives up, or nil when that leaves no room for the buttons and the fade before them (a narrow pane
+/// shows no bar, since the buttons would spill left over the block's text).
+func terminalBlockBarWidth(header: CGFloat, inset: CGFloat, buttons: Int, buttonSide: CGFloat, fade: CGFloat) -> CGFloat? {
+    let width = header - inset
+    return width >= CGFloat(buttons) * buttonSide + fade ? width : nil
+}

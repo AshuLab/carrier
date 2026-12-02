@@ -23,6 +23,7 @@ Hovering a block in the `carrier` style shows a bar on its header line with Copy
 The pinned command's bar is always there and adds a fold button that folds it.
 The bars are the `carrier` style's: the package reports a hover in the `classic` style too (the block's first row), and the app draws no bar there.
 The bar is as tall as its buttons (a header line is shorter) and centred on the header line; a header that has scrolled out of view keeps the bar at the top of what is visible.
+A pane too narrow for the bar's buttons shows no bar (`terminalBlockBarWidth`), and the hover state is forgotten when the bars stop, so a bar that vanished under the pointer does not come back later.
 The fade under the bar that hides a long header has no colour on a translucent pane, so it leaves no patch.
 The pane's own floating controls (split, zoom, close: `TerminalPaneHeaderView`) appear at the pane's top right, where the pinned command's bar always is, so a bar whose line meets them ends short of them (`TerminalReservedCorner`, which `TerminalPaneHostView` measures from the controls).
 A right click on a block opens its menu: Copy Command, Copy Output, Select Output and, after a separator, Run Again, then the package's own items (Copy, Paste, Select All, Clear); More opens the same menu.

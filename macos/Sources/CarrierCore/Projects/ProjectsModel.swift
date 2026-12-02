@@ -25,7 +25,7 @@ import Observation
     @ObservationIgnored private let host: ChatHost
     @ObservationIgnored private let file: ProjectsFile
     @ObservationIgnored private let imageStore: ProjectIconStore
-    @ObservationIgnored private let remote: (String) -> String?
+    @ObservationIgnored let remote: (String) -> String?
     @ObservationIgnored let aliases: SSHHostAliases
     /// The one asking `ssh` for the hosts the last reading met and did not know, which reads the list again when it learned one.
     @ObservationIgnored var resolving: Task<Void, Never>?
@@ -196,6 +196,7 @@ import Observation
             failure = refusal
             return nil
         }
+        await settleRemote(of: folder)
         if let existing = projectOfClone(at: folder) { return .existing(existing.path) }
         if let refusal = clashRefusal(folder: folder, replacing: nil) {
             failure = refusal
@@ -241,6 +242,7 @@ import Observation
             failure = Copy.projectsFolderAlreadyProject(bundle: bundle, locale: locale)
             return false
         }
+        await settleRemote(of: folder)
         if let refusal = addRefusal(folder: folder, replacing: path) {
             failure = refusal
             return false

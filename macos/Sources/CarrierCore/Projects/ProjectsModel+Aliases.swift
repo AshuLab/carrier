@@ -16,4 +16,12 @@ extension ProjectsModel {
     func settleAliases() async {
         while let asking = resolving { await asking.value }
     }
+
+    /// Reads the list and waits until `ssh` has said where the host of `folder`'s origin goes, and those of the projects', when it was not asked before: what Add and Locate
+    /// decide from (the same repository, a worktree folder that is another project's) is then what the person has, not what the cache knew a moment ago.
+    func settleRemote(of folder: String) async {
+        _ = remote(folder)
+        reload()
+        await settleAliases()
+    }
 }

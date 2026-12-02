@@ -84,6 +84,27 @@ private final class GatedRunner: ProcessRunner, @unchecked Sendable {
     func detectShell() async -> Detection? { nil }
 }
 
+@MainActor @Test func aCloneThroughAnAliasNoRowHasUsedIsTheProjectOfItsRepositoryAndNotAnotherOne() async throws {
+    let carrier = try temporaryFolder()
+    let work = try temporaryFolder()
+    defer {
+        try? FileManager.default.removeItem(atPath: carrier)
+        try? FileManager.default.removeItem(atPath: work)
+    }
+    // the same repository cloned twice, once through each of two aliases (two accounts) that ssh has not been asked about yet
+    for (name, host) in [("first", "alias-one"), ("second", "alias-two")] {
+        try FileManager.default.createDirectory(atPath: work + "/\(name)/.git", withIntermediateDirectories: true)
+        try Data("[remote \"origin\"]\n\turl = git@\(host):acme/app.git\n".utf8).write(to: URL(fileURLWithPath: work + "/\(name)/.git/config"))
+    }
+    let runner = FakeProcessRunner(runs: [.success(ProcessResult(output: "hostname github.com\n", status: 0))])
+    let model = ProjectsModel(host: CloneHost(writing: carrier), file: ProjectsFile(folder: carrier), bundle: english.bundle, locale: english.locale, aliases: SSHHostAliases(runner: runner))
+    #expect(await model.add(folder: work + "/first") == .added(work + "/first"))
+    // Add waits for ssh to say where the new folder's host goes before it decides, so the second clone is the first project and not a second one
+    #expect(await model.add(folder: work + "/second") == .existing(work + "/first"))
+    #expect(model.rows.count == 1)
+    #expect(Set(runner.ran.compactMap(\.arguments.last)) == ["alias-one", "alias-two"])
+}
+
 @MainActor @Test func anAliasMetWhileSshIsBeingAskedForAnotherIsAskedForToo() async throws {
     let carrier = try temporaryFolder()
     let work = try temporaryFolder()
@@ -97,11 +118,12 @@ private final class GatedRunner: ProcessRunner, @unchecked Sendable {
     }
     let runner = GatedRunner()
     let model = ProjectsModel(host: CloneHost(writing: carrier), file: ProjectsFile(folder: carrier), bundle: english.bundle, locale: english.locale, aliases: SSHHostAliases(runner: runner))
-    #expect(await model.add(folder: work + "/app") == .added(work + "/app"))
+    try Data(#"{"projects":[{"path":"\#(work)/app","origin":"added"}]}"#.utf8).write(to: ProjectsFile(folder: carrier).url)
     model.reload()
     while runner.asked.isEmpty { await Task.yield() }
-    // a second project is read while ssh is still being asked about the first host
-    #expect(await model.add(folder: work + "/tool") == .added(work + "/tool"))
+    // a second project, written by someone else, is read while ssh is still being asked about the first host (Add would wait for ssh)
+    let both = #"{"projects":[{"path":"\#(work)/app","origin":"added"},{"path":"\#(work)/tool","origin":"added"}]}"#
+    try Data(both.utf8).write(to: ProjectsFile(folder: carrier).url)
     model.reload()
     runner.open()
     await model.settleAliases()
@@ -120,7 +142,7 @@ private final class GatedRunner: ProcessRunner, @unchecked Sendable {
     try Data("[remote \"origin\"]\n\turl = git@github.com-emu:acme/app.git\n".utf8).write(to: URL(fileURLWithPath: work + "/app/.git/config"))
     let runner = FakeProcessRunner(runs: [.success(ProcessResult(output: "user git\nhostname github.com\nport 22\n", status: 0))])
     let model = ProjectsModel(host: CloneHost(writing: carrier), file: ProjectsFile(folder: carrier), bundle: english.bundle, locale: english.locale, aliases: SSHHostAliases(runner: runner))
-    #expect(await model.add(folder: work + "/app") == .added(work + "/app"))
+    try Data(#"{"projects":[{"path":"\#(work)/app","origin":"added"}]}"#.utf8).write(to: ProjectsFile(folder: carrier).url)
     model.reload()
     // the first reading cannot wait for ssh: the row has no repository yet...
     #expect(model.rows.first?.repo == nil)

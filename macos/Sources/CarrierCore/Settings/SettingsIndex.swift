@@ -267,6 +267,17 @@ private struct IndexBuilder {
                     ("show-duration", "terminalSettingsBlocksShowDuration", "terminalSettingsBlocksShowDurationDetail"),
                     ("pinned-command", "terminalSettingsBlocksPinCommand", "terminalSettingsBlocksPinCommandDetail"),
                 ])
+                + page(.terminal, "command-line", "terminalSettingsCommandLine", [
+                    ("context-chips", "terminalSettingsChips", "terminalSettingsChipsDetail"),
+                    ("chip-node-version", "terminalSettingsChipNodeVersion", "terminalSettingsChipNodeVersionDetail"),
+                    ("chip-directory", "terminalSettingsChipDirectory", "terminalSettingsChipDirectoryDetail"),
+                    ("chip-git-branch", "terminalSettingsChipGitBranch", "terminalSettingsChipGitBranchDetail"),
+                    ("chip-git-changes", "terminalSettingsChipGitChanges", "terminalSettingsChipGitChangesDetail"),
+                    ("chip-time", "terminalSettingsChipTime", "terminalSettingsChipTimeDetail"),
+                    ("history-size", "terminalSettingsHistory", "terminalSettingsHistoryDetail"),
+                    ("autosuggestions", "terminalSettingsAutosuggestions", "terminalSettingsAutosuggestionsDetail"),
+                    ("tab-completion", "terminalSettingsCompletions", "terminalSettingsCompletionsDetail"),
+                ])
                 + page(.terminal, "list", "terminalSettingsList", [("list-size", "terminalSettingsListSize", "terminalSettingsListSizeDetail"), ("group-style", "terminalSettingsGroupStyle", "terminalSettingsGroupStyleDetail")])
                 + page(.terminal, "panes", "terminalSettingsPanes", [
                     ("dim-inactive-panes", "terminalSettingsDim", "terminalSettingsDimDetail"),

@@ -56,7 +56,18 @@ enum TerminalAppearanceMapper {
         configuration.behavior.scrollbackBytes = profile.scrollbackLimit.rawValue
         configuration.behavior.optionAsAlt = optionAsAlt(profile.optionAsAlt)
         configuration.blocks = blocks(profile.blocks, theme: configuration.appearance.theme)
+        configuration.input = input(profile.input)
         return configuration
+    }
+
+    /// The command line's group: the chips by name and in order (none is an empty list, which shows none) and a history size inside the package's range.
+    static func input(_ settings: TerminalInputSettings) -> TerminalConfiguration.Input {
+        var input = TerminalConfiguration.Input()
+        input.chips = settings.chips.compactMap { ContextChip(rawValue: $0.rawValue) }
+        input.historySize = TerminalInputSettings.clampHistorySize(settings.historySize)
+        input.autosuggestions = settings.autosuggestions
+        input.completions = settings.completions
+        return input
     }
 
     /// The blocks group. A colour that follows the theme is `nil` for the package, which then follows its own theme: when only some of the three bar colours

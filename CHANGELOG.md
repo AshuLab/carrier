@@ -6,6 +6,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Fixed
+
+- A project whose `origin` is an ssh alias of GitHub (`git@github.com-work:owner/repo.git`) is now recognised as that repository on the Projects page, so its "Let Carrier watch this project" switch is no longer disabled with "No GitHub origin": Carrier asks `ssh -G` once for each host, in the background, as the chat already did; a change in your ssh config is read when the app restarts.
+
 ## [0.25.0] - 2026-12-01
 
 One project per repository on one clone shared with the engine, and a simpler Terminal list: its rows show what runs in each terminal by its icon, with groups tinted in their own colour.

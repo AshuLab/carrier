@@ -20,6 +20,57 @@ private func temporaryFolder() throws -> String {
     }
 }
 
+@Test func anSshAliasOfGitHubIsAGitHubRemoteOnceSshSaysSo() {
+    let resolved = ["github.com-emu": "github.com", "work": "ssh.github.com", "gitlab-me": "gitlab.com", "Mixed": "GitHub.com"]
+    let resolve: (String) -> String? = { resolved[$0] }
+    for url in ["git@github.com-emu:acme/app.git", "ssh://git@github.com-emu/acme/app.git", "git@work:acme/app", "ssh://git@work:443/acme/app.git", "git@Mixed:acme/app.git/"] {
+        #expect(gitHubRepo(fromRemote: url, resolvingHost: resolve) == "acme/app", Comment(rawValue: url))
+    }
+    // a host ssh does not send to GitHub, one it cannot say, and a shape that is not a repository are not
+    for url in ["git@gitlab-me:acme/app.git", "git@unknown:acme/app.git", "git@github.com-emu:acme", "git@github.com-emu:acme/app/extra.git", "https://github.com-emu/acme/app.git"] {
+        #expect(gitHubRepo(fromRemote: url, resolvingHost: resolve) == nil, Comment(rawValue: url))
+    }
+    // without a resolver an alias stays unknown, and a host that cannot be one (an option) is never asked
+    #expect(gitHubRepo(fromRemote: "git@github.com-emu:acme/app.git") == nil)
+    var asked: [String] = []
+    #expect(gitHubRepo(fromRemote: "git@-oProxyCommand=x:acme/app.git", resolvingHost: { asked.append($0); return "github.com" }) == nil)
+    #expect(asked.isEmpty)
+}
+
+@Test func theOriginOfARepositoryThatIsAnSshAliasOfGitHubIsItsRepository() throws {
+    let folder = try temporaryFolder()
+    defer { try? FileManager.default.removeItem(atPath: folder) }
+    try FileManager.default.createDirectory(atPath: folder + "/.git", withIntermediateDirectories: true)
+    try Data("[remote \"origin\"]\n\turl = git@github.com-emu:acme/app.git\n".utf8).write(to: URL(fileURLWithPath: folder + "/.git/config"))
+    #expect(originRepo(ofFolder: folder) == nil)
+    #expect(originRepo(ofFolder: folder, resolvingHost: { $0 == "github.com-emu" ? "github.com" : nil }) == "acme/app")
+}
+
+@MainActor @Test func aProjectWhoseOriginIsAnSshAliasGetsItsRepositoryWhenSshHasAnswered() async throws {
+    let carrier = try temporaryFolder()
+    let work = try temporaryFolder()
+    defer {
+        try? FileManager.default.removeItem(atPath: carrier)
+        try? FileManager.default.removeItem(atPath: work)
+    }
+    try FileManager.default.createDirectory(atPath: work + "/app/.git", withIntermediateDirectories: true)
+    try Data("[remote \"origin\"]\n\turl = git@github.com-emu:acme/app.git\n".utf8).write(to: URL(fileURLWithPath: work + "/app/.git/config"))
+    let runner = FakeProcessRunner(runs: [.success(ProcessResult(output: "user git\nhostname github.com\nport 22\n", status: 0))])
+    let model = ProjectsModel(host: CloneHost(writing: carrier), file: ProjectsFile(folder: carrier), bundle: english.bundle, locale: english.locale, aliases: SSHHostAliases(runner: runner))
+    #expect(await model.add(folder: work + "/app") == .added(work + "/app"))
+    model.reload()
+    // the first reading cannot wait for ssh: the row has no repository yet...
+    #expect(model.rows.first?.repo == nil)
+    // ...and takes it when ssh has answered, with no other reload
+    await model.settleAliases()
+    #expect(model.rows.first?.repo == "acme/app")
+    // ssh is asked once for the host, not at each reading
+    model.reload()
+    await model.settleAliases()
+    #expect(runner.ran.count == 1)
+    #expect(runner.ran.first?.arguments == ["-G", "--", "github.com-emu"])
+}
+
 @Test func theRemoteIsReadFromTheOriginOfTheRepositoryAndFromNoOtherRemote() throws {
     let folder = try temporaryFolder()
     defer { try? FileManager.default.removeItem(atPath: folder) }

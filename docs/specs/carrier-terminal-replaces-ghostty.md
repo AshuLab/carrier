@@ -35,6 +35,10 @@ The notices name libghostty-vt (MIT, Ghostty's copyright) where they named `libg
 
 **Settings › Terminal offers every setting of the package a person can choose**, not only the ones Carrier has today: the style (`carrier` or `classic`), appearance, blocks, input, behaviour and the shell program, about forty in all, next to the ones that are the app's own (inactive-pane dimming, focus follows mouse, close confirmation).
 The rest of the package's `shell` group is set by the app for each pane and is not a preference: `arguments` (a command pane), `workingDirectory` (the tab's folder), `integrationDirectory` (the app's cache), `environment` and `unsetEnvironment` (the Claude variables); the theme's colours and `backgroundOpacity` come from the app's themes and Translucent windows.
+
+*Note, 2026-12-02 (the last Settings slice, #1716): the paragraph above is history; what is true now is that only `arguments` and `integrationDirectory` stay the app's.*
+*`backgroundOpacity` is the Opacity row (`terminal.opacity`, which follows Translucent windows until it is set), `workingDirectory` is the Start folder row (used only by a terminal with no folder to inherit), `environment` and `unsetEnvironment` are the Environment and Removed variables rows (the person's lines go under the app's own, and the removed ones are added to the app's), and a Shell integration switch chooses whether a new pane of the person's shell gets the hooks, so with it off the pane is classic.*
+*The theme's colours became preferences in the slice before.*
 Each is a preference declared in `design/preferences.json` with its key, type, default and Settings page, which `pnpm design` writes into the app, and its words are copy keys in English and Spanish.
 The defaults are the package's: a test compares them with `TerminalConfiguration()`, so the two cannot drift.
 The mapping from the preferences to a `TerminalConfiguration` lives in `Carrier/Platform`, and changes apply live except the shell, which applies to new panes.

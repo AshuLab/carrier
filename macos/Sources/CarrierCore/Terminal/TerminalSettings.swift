@@ -171,6 +171,8 @@ public struct TerminalSettings: Equatable, Codable, Sendable {
     public var blocks: TerminalBlocksSettings
     public var input: TerminalInputSettings
     public var behavior: TerminalBehaviorSettings
+    /// The numbers that tune how a pane looks; each is a slider row.
+    public var look: TerminalLookSettings
 
     public init(
         themeOverride: Theme? = nil,
@@ -198,7 +200,8 @@ public struct TerminalSettings: Equatable, Codable, Sendable {
         colors: TerminalColorsSettings = TerminalColorsSettings(),
         blocks: TerminalBlocksSettings = TerminalBlocksSettings(),
         input: TerminalInputSettings = TerminalInputSettings(),
-        behavior: TerminalBehaviorSettings = TerminalBehaviorSettings()
+        behavior: TerminalBehaviorSettings = TerminalBehaviorSettings(),
+        look: TerminalLookSettings = TerminalLookSettings()
     ) {
         self.themeOverride = themeOverride
         self.fontFamilyOverride = Self.cleanFontFamily(fontFamilyOverride)
@@ -226,6 +229,7 @@ public struct TerminalSettings: Equatable, Codable, Sendable {
         self.blocks = blocks
         self.input = input
         self.behavior = behavior
+        self.look = look.clamped
     }
 
     public static func cleanFontFamily(_ raw: String?) -> String? {

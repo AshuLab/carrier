@@ -22,21 +22,22 @@ Both can be switched live: the grid changes at once, the shell's prompt at the n
 ┃ /opt/homebrew/bin/pnpm                                        ← its output, the grid's rows
                          blocks.spacing
 ──────────────────────────────────────────────────────────────── ← the next block's top edge
- ↑ appearance.horizontalPadding: the status bar (blocks.statusBarWidth) lives in it, FixedStyle.statusBarGap off the text
+ ↑ appearance.horizontalPadding: the status bar (blocks.statusBarWidth) lives in it, blocks.statusBarGap off the text
 ```
 
 - **The header band stands in for the shell's prompt**: the rows where zsh echoed the command are not drawn, and neither are the rows of empty prompts (an Enter with no command), so only blocks show, as in Warp.
 - **The header line** is the context the command started in, in the order of `input.chips` (the same list as the chips over the command line), then the duration (`blocks.showDuration`).
-  It is the terminal's font `FixedStyle.headerFontStep` points smaller, at `FixedStyle.headerOpacity`.
+  It is the terminal's font `blocks.headerFontStep` points smaller, at `blocks.headerOpacity`, and `blocks.headerGap` above the command.
 - **The command** is the text the shell reported, one line per line, in the bold face of the terminal's font.
 - **`blocks.spacing`** is the room inside the block, above the header and below the output (`0` is Warp's compact mode).
   Blocks touch: one block's bottom edge is the next one's top edge.
-- **The divider** is drawn on every block's top edge (`blocks.showDividers`, `blocks.dividerOpacity`), over the hover too, so the hovered block keeps its line above.
-- **A failed block** gets a faint background in the `failed` colour (`blocks.tintFailures`), as in Warp.
+- **The divider** is drawn on every block's top edge (`blocks.showDividers`, `blocks.dividerOpacity`, `blocks.dividerThickness`), over the hover too, so the hovered block keeps its line above.
+- **A failed block** gets a faint background in the `failed` colour (`blocks.tintFailures`, at `blocks.failureTintOpacity`), as in Warp.
 - **The status bar** spans the block's content, between its two paddings, in `blocks.colors` or the theme's green, red and yellow.
+  It stops `blocks.statusBarInset` short of the content's edges.
   `blocks.statusBars` turns it on or off for each way a block can be: off for the ones that went well by default, so it only shows on failures and on what is running.
 - **A block whose top scrolled away** continues from the pane's top edge, without header or padding.
-- **A running block shows as running only after `FixedStyle.runningRevealDelay`** (250 ms): its bar, its empty cursor row and the input panel's running state.
+- **A running block shows as running only after `blocks.runningRevealDelay`** (250 ms by default): its bar, its empty cursor row and the input panel's running state.
   Before that it is drawn as a finished block that printed nothing, so a quick `cd` or `ls` never flickers through a running state.
 
 In the classic style a block is: top edge, `spacing`, its rows (the prompt row included), `spacing`, bottom edge.
@@ -76,10 +77,11 @@ In the classic style a block is: top edge, `spacing`, its rows (the prompt row i
 ```
 
 - **When**: `blocks.pinCommand` is on, no full-screen program owns the pane, and the block at the top of the pane has its header out of sight while enough of it is still on screen.
-- **What**: an opaque bar across the top with the block's header line (carrier style) and the first line of its command, in bold; its status bar and failure tint as the block has them; a divider under it.
+- **What**: an opaque bar across the top with the block's header line (carrier style) and the first line of its command, in bold; its status bar and failure tint as the block has them; a divider under it (`blocks.dividerThickness`).
+  The bar keeps `blocks.pinnedInset` above and below its text.
 - **A click on it** scrolls back so the block's first row is the top one (`engine.scroll(toTopOf:)`); its header then shows in place and the pin goes away.
 - **Its controls are the host's**, the same as on a hovered block's header, but always shown: `onPinnedBlock` gives the block and where they go (`BlockFrame.header`, its first line), and the block's own hover reports nothing while it is pinned, so the controls never show twice.
-  The host adds one that folds it into a small tab on the right, for this pane only (`session.isPinnedCommandFolded`, not saved, as Warp's "toggle in active pane"); a click on the tab unfolds it.
+  The host adds one that folds it into a small tab on the right (`blocks.foldedTabWidth`, `foldedTabHeight`, `foldedTabCornerRadius`, `foldedTabBorderWidth`, and the chevron's `chevronWidth`), for this pane only (`session.isPinnedCommandFolded`, not saved, as Warp's "toggle in active pane"); a click on the tab unfolds it.
 - **The block under the pointer** has no hover while the pointer is on the bar.
 - **Scrolled into the history**, rows are read top-down instead of hanging from the bottom edge, so a block brought to the top shows its header.
   Back at the newest row, the carrier style hangs from the bottom again.
@@ -89,41 +91,65 @@ In the classic style a block is: top edge, `spacing`, its rows (the prompt row i
 - **It covers the block between its top and bottom edges**, the pane's full width: header, command, output and both paddings, as in Warp.
   It does not reach past the block, so the first block's hover stops at its divider.
 - **`blocks.hover.margin`** insets it; above `0` it is a card with `blocks.hover.cornerRadius` corners.
+- **Its fill** is the foreground mixed `blocks.hover.tint` into the background (or `blocks.hover.color`), and its border (`blocks.hover.border`) is that fill darkened by `blocks.hover.borderDarkening`.
 - **Which block is under the pointer**: the one whose edges hold it; blocks touch, so moving down never falls through "no block".
 - The host receives the same rectangle (`BlockFrame.rect`), the header line (`BlockFrame.header`; the first row in the classic style) to place its own controls, and the colour under them (`BlockFrame.surface`).
   Everything comes from one computation, `RowLayout`, through `PaneLayout`, which the view and `renderPNG` share.
 
-## Fixed values
+## Every fixed value
 
-These are not settings; they live in `Sources/CarrierTerminal/Configuration/FixedStyle.swift`:
+The audit: each fixed visual value of the package (`Configuration/FixedStyle.swift`, `Rendering/GridRenderer.swift` and every file under `Views/`), and what became of it.
+A value that changes how a pane looks is a setting; what stays has its reason.
+Ranges are in [configuration](configuration.md); each default is the value the setting replaced, so a pane looks the same until someone changes one.
 
-| Value | | What it is |
-|---|---|---|
-| `hoverTint` | 0.05 | The default hover: the foreground mixed this much into the background. |
-| `hoverBorderDarkening` | 0.3 | The hover's border, this much darker than its fill. |
-| `statusBarGap` | 3 pt | Between the status bar and the first column. |
-| `faintOpacity` | 0.5 | Faint text (SGR 2). |
-| `cursorThickness` | 2 pt | The bar and underline cursors. |
-| `inactiveEditorOpacity` | 0.45 | The native editor while a command runs. |
-| `headerFontStep` | 2 pt | The header line's font, under the terminal's size. |
-| `headerGap` | 3 pt | Between the header line and the command. |
-| `headerOpacity` | 0.5 | The header line's text. |
-| `failureTintOpacity` | 0.08 | A failed block's background. |
-| `historyFileMaxBytes` | 4 MB | The most of the shell's history file read: its tail. |
-| `historyMenuMatches` | 200 | Ctrl+R's list: the most matches listed. |
-| `completionLimit` | 200 | Tab's list: the most completions listed. |
-| `menuRows` | 8 | Either list's rows before it scrolls. |
-| `suggestionOpacity` | 0.4 | The autosuggestion after the cursor. |
-| `emptyPromptsKept` | 500 | Empty prompts remembered, so their rows stay hidden. |
-| `runningRevealDelay` | 0.25 s | How long a command runs before it shows as running. |
-| `pinnedInset` | 6 pt | The pinned command bar's room above and below its text. |
-| `pinnedFoldedTab` | 30 × 16 pt | The folded tab. |
-| `searchMatchTint` | 0.35 | A search match's default: the palette's yellow mixed this much into the background. |
-| `searchTextContrast` | 4.5 | The least contrast text keeps over a search highlight. |
-| `bellFlashOpacity` | 0.12 | The visual bell: the foreground this strong over the pane. |
-| `bellFlashDuration` | 0.15 s | How long the visual bell fades. |
-| `bellMinInterval` | 0.2 s | Bells closer than this are one. |
-| `scrollerFadeDelay` | 1 s | The overlay scrollbar fades this long after the view stops. |
-| `autoscrollInterval`, `autoscrollMaxRows` | 0.05 s, 8 | Dragging a selection past the edge: a scroll this often, up to this many rows. |
+### Settings since this audit
 
-Making one configurable is moving it into its group in `TerminalConfiguration` and replacing its use in `FixedStyle`.
+| Was fixed | Now |
+|---|---|
+| Hover's default tint (0.05) and its border's darkening (0.3) | `blocks.hover.tint`, `blocks.hover.borderDarkening` |
+| A failed block's tint (0.08) | `blocks.failureTintOpacity` |
+| Divider's thickness (1 pt), the pinned bar's too | `blocks.dividerThickness` |
+| Status bar's gap off the text (3 pt) and inset from the content (1 pt) | `blocks.statusBarGap`, `blocks.statusBarInset` |
+| Header line's font step (2 pt), gap (3 pt) and opacity (0.5) | `blocks.headerFontStep`, `blocks.headerGap`, `blocks.headerOpacity` |
+| Delay before a running block shows (0.25 s) | `blocks.runningRevealDelay` |
+| Pinned bar's inset (6 pt) | `blocks.pinnedInset` |
+| Folded tab's size (30 × 16), corner radius (4), border (1) and chevron stroke (1.5) | `blocks.foldedTabWidth`, `foldedTabHeight`, `foldedTabCornerRadius`, `foldedTabBorderWidth`, `chevronWidth` |
+| Search match's tint (0.35) and the text's contrast over a highlight (4.5) | `appearance.searchMatchTint`, `appearance.searchTextContrast` |
+| Faint text's opacity (0.5) | `appearance.faintOpacity` |
+| Bar and underline cursor's thickness (2 pt), unfocused cursor's stroke (1 pt) | `appearance.cursorThickness`, `appearance.unfocusedCursorStroke` |
+| Underline and strikethrough thickness (1 pt each) | `appearance.underlineThickness`, `appearance.strikethroughThickness` |
+| The autosuggestion's opacity (0.4), the editor's while a command runs (0.45) | `input.suggestionOpacity`, `input.inactiveOpacity` |
+| Visual bell's opacity (0.12), duration (0.15 s) and minimum interval (0.2 s) | `behavior.bellFlashOpacity`, `bellFlashDuration`, `bellMinInterval` |
+| "Thicken font" did nothing | `appearance.thickenFont`, drawn by the renderer and the editor (below) |
+
+### Next slice: the literals inside the views
+
+These are in `Views/`, written in SwiftUI or AppKit, and are not settings yet; the next slice makes them so.
+
+| Where | What |
+|---|---|
+| `ContextChipsView` | The chips' gap (6), their icon-to-text gap (4), font step (2, least size 9), weight (semibold), padding (6 × 3), corner radius (4), fill opacity (0.04), border opacity (0.12), dimmed opacity (0.55) |
+| `InputMenuView` (history and completions) | Row gap (4), row padding (8), row height (font + 8), corner radius (4), font step (3, least size 9), icon width (14) and opacity (0.5), the opacity of a row that is not chosen (0.75), of the "no matches" text (0.45) and of the footer (0.4), and `FixedStyle.menuRows` (8 rows before it scrolls) |
+| `FindBar` | Field width (120–240), count's least width (56), gaps and padding (6, 8), corner radius (8), material |
+| `CommandEditor` | The most lines (`maxLines`, 8), the font size when the host gives none (14, 13 for the suggestion), the selection and insertion colours (the theme's) |
+
+### What stays, and why
+
+| Value | Why |
+|---|---|
+| `renderHoldTimeout` (1 s), `redrawWait` (0.5 s), `lineEditorWait` (1 s), `lineEditorPoll` (0.02 s), `searchStep` (4 ms), `autoscrollInterval` (0.05 s), `autoscrollMaxRows` (8) | Internal timings and limits of the pipeline, not a look; a wrong one makes the terminal hang or burn the CPU, not look different. |
+| `scrollerFadeDelay` (1 s) and the scroller's 0.3 s fade | The system owns the scrollbar: its style and its fade follow System Settings. |
+| `clipboardPreviewLength` (300), `clipboardPreviewLines` (6) | How much of what a program wants to copy the question shows: a safety limit, so a program cannot fill the alert. |
+| `historyFileMaxBytes` (4 MB), `historyMenuMatches` (200), `completionLimit` (200), `emptyPromptsKept` (500) | Limits on what is read or remembered, not on what is drawn. |
+| `thickenStroke` (3 % of the font size) | The amount "Thicken font" means: one toggle, one strength, so every pane thickens the same. A strength slider is not asked for. |
+| The chevron's shape (4 pt half-width, 2 pt rise, drawn at 0.6), the folded tab's border (never fainter than 0.12), the hover border's hairline (1 pt), the underline's offset (1 pt under the baseline), the strikethrough's height (0.65 of the ascent) | The geometry of a drawn mark or a typographic position, not a size someone chooses; the thickness of each is a setting. |
+| The editor's zero insets and the grid's cell size | The cell is the font's advance and height; the editor sits on the same baseline as the grid. |
+
+### How "Thicken font" is drawn
+
+The renderer draws each run of text as before, then once more with its outline stroked in the same colour, `FixedStyle.thickenStroke` per cent of the font size wide (a fifth of a point on each side at 14 pt).
+A second pass over the normal fill, not one fill-and-stroke pass, leaves the text exactly as it was under the stroke: the system's glyph rendering is heavier than a drawn path, so a single pass could come out thinner than the plain text.
+It applies to every face (bold too), to the faint and the header text, and to the native editor, whose text takes a negative `strokeWidth` (fill and stroke) in the same size.
+The package test draws a sample with and without it and measures the ink: more by at least a tenth and under double, and the box around the text grows by less than a pixel on each side, so it thickens without blurring.
+
+Making another value configurable is a field in its group in `TerminalConfiguration`, its range, a line in `validated()` and the use here replaced; it leaves this audit.

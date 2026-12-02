@@ -24,7 +24,7 @@ Where things land on screen, and which setting moves them, is in [layout](layout
 - **`shell` is fixed when the session is created**: it is what runs.
   A value assigned later keeps the session's own `shell` (read it back as `session.shell`), so one shared value can carry any.
 - **Validated**: the session clamps every number to its range and completes a theme whose palette is not 16 colours long, whatever the value came from.
-  The ranges are public, so a settings screen can use the same ones: `Appearance.fontSizeRange`, `opacityRange`, `minimumContrastRange`, `paddingRange`, `cursorBlinkIntervalRange`; `Blocks.spacingRange`, `statusBarWidthRange`, `opacityRange`; `BlockHover.marginRange`, `cornerRadiusRange`; `Input.historySizeRange`; `Behavior.scrollbackRange` (all under `TerminalConfiguration`).
+  The ranges are public, so a settings screen can use the same ones: `Appearance.fontSizeRange`, `opacityRange`, `minimumContrastRange`, `paddingRange`, `cursorBlinkIntervalRange`, `faintOpacityRange`, `cursorThicknessRange`, `unfocusedCursorStrokeRange`, `decorationThicknessRange` (underline and strikethrough), `searchMatchTintRange`, `searchTextContrastRange`; `Blocks.spacingRange`, `statusBarWidthRange`, `opacityRange`, and one `<name>Range` for each of the other numbers below (`dividerThicknessRange`, `foldedTabWidthRange`…); `BlockHover.marginRange`, `cornerRadiusRange`, `tintRange`, `borderDarkeningRange`; `Input.historySizeRange`, `opacityRange` (the two opacities); `Behavior.scrollbackRange`, `bellFlashOpacityRange`, `bellFlashDurationRange`, `bellMinIntervalRange` (all under `TerminalConfiguration`).
   A number that is not finite (NaN, infinity) becomes the range's lower bound.
 - **Tolerant, key by key**: decoding never fails on one key.
   A key that is missing, or that this build cannot read (an enum value it does not know, a colour with a channel missing, a number where a string belongs), keeps its default and is logged.
@@ -43,7 +43,7 @@ Where things land on screen, and which setting moves them, is in [layout](layout
 
 | Key | Type | Default | Range | What it does |
 |---|---|---|---|---|
-| `theme` | `TerminalTheme` | `.dark` | 16-colour palette | Foreground, background, cursor (`nil` the foreground), `cursorText` (the text under a block cursor, `nil` the background), `bold` (bold text in the default colour, `nil` the foreground), selection and ANSI 0–15. `searchMatch` and `searchCurrent` are find's highlights (`nil`: the palette's yellow at 35 % over the background, and its bright yellow); text over them keeps a 4.5 contrast. `TerminalTheme.searchColors` is the pair resolved (public, so a host can show what a theme that sets neither gives). Colours 16–255 stay the standard cube and greys. In a saved theme, a missing `foreground`, `background`, `selection` or `palette` takes the dark theme's; a missing optional colour is `nil`, its derived default. Presets: `TerminalTheme.dark`, `.light`; a host maps its own themes with `TerminalTheme(foreground:background:cursor:cursorText:bold:selection:palette:searchMatch:searchCurrent:)` and `RGB(r, g, b)` or `RGB(hex: 0x1E2128)`. |
+| `theme` | `TerminalTheme` | `.dark` | 16-colour palette | Foreground, background, cursor (`nil` the foreground), `cursorText` (the text under a block cursor, `nil` the background), `bold` (bold text in the default colour, `nil` the foreground), selection and ANSI 0–15. `searchMatch` and `searchCurrent` are find's highlights (`nil`: the palette's yellow at `appearance.searchMatchTint` over the background, and its bright yellow); text over them keeps `appearance.searchTextContrast`. `TerminalTheme.searchColors` is the pair resolved (public, so a host can show what a theme that sets neither gives). Colours 16–255 stay the standard cube and greys. In a saved theme, a missing `foreground`, `background`, `selection` or `palette` takes the dark theme's; a missing optional colour is `nil`, its derived default. Presets: `TerminalTheme.dark`, `.light`; a host maps its own themes with `TerminalTheme(foreground:background:cursor:cursorText:bold:selection:palette:searchMatch:searchCurrent:)` and `RGB(r, g, b)` or `RGB(hex: 0x1E2128)`. |
 | `minimumContrast` | `Double` | `1` | 1–21 | Text is made at least this readable against its background (the WCAG ratio), moved toward black or white only as far as needed. `1` leaves every colour as the program asked. |
 | `backgroundOpacity` | `Double` | `1` | 0–1 | The pane's own background. Below 1 the view is not opaque and the host's view behind it shows through, so the host draws what is there (Carrier's glass card); cells a program gave a background stay solid, and the pinned command bar stays opaque. |
 | `fallbackFonts` | `[String]` | `["Symbols Nerd Font Mono", "Symbols Nerd Font"]` | | Tried in order for characters the font lacks, before the system's fallback: Nerd Font icons (prompts, status lines) live in the Private Use Area, which no system font draws. Fonts that are not installed are skipped; a host can bundle one (Symbols Nerd Font is under the SIL Open Font License). |
@@ -55,6 +55,14 @@ Where things land on screen, and which setting moves them, is in [layout](layout
 | `cursorBlinkInterval` | `Double` | `0.6` | 0.2–2 | Seconds on, then off. |
 | `horizontalPadding` | `CGFloat` | `10` | 0–32 | Between the pane's left and right edges and the grid. The block status bar lives in the left one: below `statusBarWidth + 3` it overlaps the first column. |
 | `verticalPadding` | `CGFloat` | `8` | 0–32 | Between the pane's top and bottom edges and the grid. |
+| `thickenFont` | `Bool` | `false` | | Every glyph a little heavier: the text drawn again with a thin stroke along its outline (3 % of the font size), in the grid and in the native editor. See [layout](layout.md#how-thicken-font-is-drawn). |
+| `faintOpacity` | `Double` | `0.5` | 0.1–1 | Faint text (SGR 2) is drawn at this opacity. |
+| `cursorThickness` | `CGFloat` | `2` | 1–6 | The bar and underline cursors, in points. |
+| `unfocusedCursorStroke` | `CGFloat` | `1` | 1–4 | The outline of the hollow block an unfocused pane draws, in points. |
+| `underlineThickness` | `CGFloat` | `1` | 1–4 | The line under underlined text, in points. |
+| `strikethroughThickness` | `CGFloat` | `1` | 1–4 | The line through struck text, in points. |
+| `searchMatchTint` | `Double` | `0.35` | 0–1 | How much of the palette's yellow a find match mixes into the background when the theme sets no `searchMatch`. `TerminalConfiguration.searchColors` is the pair this configuration resolves. |
+| `searchTextContrast` | `Double` | `4.5` | 1–21 | The least contrast (WCAG ratio) text keeps over a find highlight. |
 
 ## blocks
 
@@ -68,15 +76,30 @@ Where things land on screen, and which setting moves them, is in [layout](layout
 | `statusBars.running` | `Bool` | `true` | | The bar on the block that is running. |
 | `statusBarWidth` | `CGFloat` | `3` | 1–6 | In points. |
 | `colors` | `BlockColors?` | `nil` | | The bar's `succeeded`, `failed` and `running` colours. `nil` follows the theme's ANSI green, red and yellow. In a saved `colors`, a colour that cannot be read takes the dark theme's. |
-| `hover.color` | `RGB?` | `nil` | | The fill of the block under the pointer. `nil` is the foreground at 5 % over the background. Below a full `backgroundOpacity` the hover is see-through as well: the default washes the foreground over what is behind, a custom colour takes the background's opacity (at least 5 %). |
-| `hover.border` | `Bool` | `false` | | A hairline around the hovered block, 30 % darker than its fill. |
+| `hover.color` | `RGB?` | `nil` | | The fill of the block under the pointer. `nil` is the foreground at `hover.tint` over the background. Below a full `backgroundOpacity` the hover is see-through as well: the default washes the foreground over what is behind, a custom colour takes the background's opacity (at least 5 %). |
+| `hover.border` | `Bool` | `false` | | A hairline around the hovered block, `borderDarkening` darker than its fill. |
+| `hover.tint` | `Double` | `0.05` | 0–0.5 | The default fill's strength: the foreground mixed this much into the background (and the least a custom colour keeps over a see-through pane). |
+| `hover.borderDarkening` | `Double` | `0.3` | 0–1 | The border is the fill mixed this much toward black. |
 | `hover.margin` | `CGFloat` | `0` | 0–16 | Inset from the pane's edges and the neighbouring blocks. `0` runs edge to edge; above it the hover is a card. |
 | `hover.cornerRadius` | `CGFloat` | `6` | 0–16 | The card's corners, when `margin` is above 0; never more than half its height. |
 | `tintFailures` | `Bool` | `true` | | A failed block gets a faint background in its `failed` colour. |
 | `showDuration` | `Bool` | `true` | | The block header (carrier style) ends with the duration, `(0.054s)`. |
 | `pinCommand` | `Bool` | `true` | | Pinned command: while a block's output fills the pane and its header scrolled away, the header stays at the top. A click there brings the block's start back; its chevron folds it for this pane (`session.isPinnedCommandFolded`). As Warp's sticky command header. See [layout](layout.md#the-pinned-command). |
+| `failureTintOpacity` | `Double` | `0.08` | 0–0.5 | A failed block's background: its `failed` colour at this opacity. |
+| `dividerThickness` | `CGFloat` | `1` | 1–4 | The divider's thickness in points; the pinned bar's divider too. |
+| `statusBarGap` | `CGFloat` | `3` | 0–12 | Between the status bar and the first column of text, in points. |
+| `statusBarInset` | `CGFloat` | `1` | 0–8 | The room the status bar leaves above and below the block's content, in points. |
+| `headerFontStep` | `CGFloat` | `2` | 0–6 | The header line's font is this many points under the terminal's size (never under 8). |
+| `headerGap` | `CGFloat` | `3` | 0–12 | Between the header line and the command, in points. |
+| `headerOpacity` | `Double` | `0.5` | 0.1–1 | The header line's text: the foreground at this opacity. |
+| `runningRevealDelay` | `Double` | `0.25` | 0–2 | Seconds a command runs before it shows as running (its bar, its cursor row, the host's Stop button); a quicker one never flickers through it. |
+| `pinnedInset` | `CGFloat` | `6` | 0–16 | The pinned command bar: room above and below its text, in points. |
+| `foldedTabWidth`, `foldedTabHeight` | `CGFloat` | `30`, `16` | 20–80, 12–40 | The folded pinned command's tab, in points. |
+| `foldedTabCornerRadius` | `CGFloat` | `4` | 0–12 | The tab's corners (never more than half its size). |
+| `foldedTabBorderWidth` | `CGFloat` | `1` | 0–4 | The tab's border; `0` has none. |
+| `chevronWidth` | `CGFloat` | `1.5` | 0.5–4 | The stroke of the tab's chevron. |
 
-`configuration.blockColors`, `hoverColor` and `hoverBorderColor` give the resolved colours, for host controls drawn over a block.
+`configuration.blockColors`, `hoverColor`, `hoverBorderColor` and `searchColors` give the resolved colours (the last, `TerminalTheme.searchColors(tint:)` with the configuration's `searchMatchTint`; `TerminalTheme.searchColors` is the same with the default tint, additive), for host controls drawn over a block.
 Below a full `backgroundOpacity` those controls should not paint a solid surface (the hover and the pinned bar are see-through then).
 
 ## input
@@ -87,6 +110,8 @@ Below a full `backgroundOpacity` those controls should not paint a solid surface
 | `historySize` | `Int` | `10000` | `0`–`100000` | Commands the editor remembers for ↑/↓ and Ctrl+R: the shell's history file (`HISTFILE`), then what ran in this session, each once. `0` turns the history off and the file is not read. See [api](api.md#history-and-completion). |
 | `autosuggestions` | `Bool` | `true` | | The rest of the newest command starting with what is typed, dimmed after the cursor; → takes it, ⌥→ a word of it. |
 | `completions` | `Bool` | `true` | | Tab completes the word at the end of the line: programs, folders and files, git subcommands and branches. See [api](api.md#history-and-completion). |
+| `suggestionOpacity` | `Double` | `0.4` | 0.1–1 | The autosuggestion after the cursor: the text's colour at this opacity. |
+| `inactiveOpacity` | `Double` | `0.45` | 0.1–1 | The editor while a command runs and the keys go to the program. |
 
 The native input needs the shell to report its prompt, which our zsh, bash and fish hooks do (see `shell.integrationDirectory`).
 Without them the pane is a classic terminal whatever `style` says.
@@ -98,7 +123,10 @@ Without them the pane is a classic terminal whatever `style` says.
 | `scrollbackBytes` | `Int` | `10_000_000` | 100 KB – 1 GB | How much history the grid keeps. |
 | `optionAsAlt` | `OptionAsAlt` | `.off` | `off`, `left`, `right`, `both` | Which Option key sends Alt (an ESC prefix) instead of composing (é, ñ). |
 | `copyOnSelect` | `Bool` | `false` | | Selecting text in the grid puts it on the clipboard. |
-| `bell` | `BellStyle` | `.sound` | `sound`, `visual`, `both`, `off` | What a program's bell (BEL) does: the system alert sound, a short flash over the pane (still, with Reduce Motion), both, or nothing. Bells closer than 0.2 s are one. `signals.bellAt` is set either way; a host with `TerminalView.onBell` does its own. |
+| `bell` | `BellStyle` | `.sound` | `sound`, `visual`, `both`, `off` | What a program's bell (BEL) does: the system alert sound, a short flash over the pane (still, with Reduce Motion), both, or nothing. Bells closer than `bellMinInterval` are one. `signals.bellAt` is set either way; a host with `TerminalView.onBell` does its own. |
+| `bellFlashOpacity` | `Double` | `0.12` | 0.02–0.5 | The visual bell: the foreground this strong over the pane at the start. |
+| `bellFlashDuration` | `Double` | `0.15` | 0.05–1 | Seconds the flash takes to fade (a still flash, with Reduce Motion, lasts this long). |
+| `bellMinInterval` | `Double` | `0.2` | 0–2 | Bells closer together than this many seconds are one. |
 | `confirmUnsafePaste` | `Bool` | `true` | | Ask before pasting text with line breaks into a program that did not ask for bracketed paste (each break would run what comes before it). A host can ask its own way with `onConfirmPaste`. |
 | `clipboardWrite` | `ClipboardWrite` | `.allow` | `allow`, `ask`, `deny` | A program putting text on the clipboard (OSC 52, as nvim and tmux do, over ssh too). `allow` copies at once in the pane with the keys, and asks for a pane in the background (copying is done in the pane in use); `ask` asks every time, showing what would be copied; `deny` never copies. While a question is open, further requests are dropped. Reading the clipboard is never allowed. |
 | `secureKeyboardEntry` | `SecureKeyboardEntry` | `.passwords` | `off`, `passwords`, `always` | When macOS keeps other apps from reading the keys typed in the pane, while it has the keys: `passwords` only while a program reads a password (it turned the echo off but reads whole lines, as `sudo` and `ssh` do). |
@@ -118,7 +146,8 @@ Fixed when the session is created; see the rules above.
 
 ## Fixed values
 
-A few visual values are not settings; [layout](layout.md#fixed-values) lists them and how to make one configurable.
+Every value that changes how a pane looks is a setting above.
+What is left (internal timings, limits, the scrollbar's fade the system owns, the strength "Thicken font" means) is listed with its reason in [layout](layout.md#every-fixed-value), with what the next slice makes configurable (the literals inside the context chips, the history and completion menu, the find bar and the command editor).
 
 ## Adding a setting
 

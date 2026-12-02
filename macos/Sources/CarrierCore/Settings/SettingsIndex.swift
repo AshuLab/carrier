@@ -245,16 +245,16 @@ private struct IndexBuilder {
                 ("theme", "terminalSettingsTheme", "terminalSettingsThemeDetail"), ("minimum-contrast", "terminalSettingsContrast", "settingsIndexTerminalMinimumContrastDetail"),
                 ("horizontal-padding", "terminalSettingsPaddingX", "settingsIndexTerminalHorizontalPaddingDetail"), ("vertical-padding", "terminalSettingsPaddingY", "settingsIndexTerminalVerticalPaddingDetail"),
                 ("terminal-opacity", "terminalSettingsOpacity", "settingsIndexTerminalOpacityDetail"),
-            ]) + page(.terminal, "colors", "terminalSettingsColors", TerminalColorsSettings.rows.map { ($0.id, $0.title, $0.detail) })
+            ]) + page(.terminal, "colors", "terminalSettingsColors", TerminalColorsSettings.rows.map { ($0.id, $0.title, $0.detail) } + TerminalLookSettings.entries(in: .colors))
                 + page(.terminal, "ansi-colors", "terminalSettingsColorsAnsi", TerminalColorsSettings.paletteRows.map { ($0.id, $0.title, $0.detail) })
                 + page(.terminal, "typography", "terminalSettingsTypography", [
                 ("font", "terminalSettingsFont", "terminalSettingsFontDetail"), ("size", "terminalSettingsSize", "terminalSettingsSizeDetail"),
                 ("ligatures", "terminalSettingsLigatures", "terminalSettingsLigaturesDetail"), ("thicken-font", "terminalSettingsThicken", "terminalSettingsThickenDetail"),
-            ]) + page(.terminal, "fallback-fonts", "terminalSettingsFallbackFonts", [("fallback-font-list", "terminalSettingsFallbackFontsRow", "terminalSettingsFallbackFontsDetail")])
+            ] + TerminalLookSettings.entries(in: .typography)) + page(.terminal, "fallback-fonts", "terminalSettingsFallbackFonts", [("fallback-font-list", "terminalSettingsFallbackFontsRow", "terminalSettingsFallbackFontsDetail")])
                 + page(.terminal, "cursor", "terminalSettingsCursor", [
                     ("cursor-style", "terminalSettingsCursorStyle", "terminalSettingsCursorStyleDetail"), ("blink-cursor", "terminalSettingsBlink", "terminalSettingsBlinkDetail"),
                     ("blink-interval", "terminalSettingsBlinkInterval", "settingsIndexTerminalBlinkIntervalDetail"),
-                ])
+                ] + TerminalLookSettings.entries(in: .cursor))
                 + page(.terminal, "blocks", "terminalSettingsBlocks", [
                     ("block-spacing", "terminalSettingsBlocksSpacing", "settingsIndexTerminalBlocksSpacingDetail"),
                     ("show-dividers", "terminalSettingsBlocksDividers", "terminalSettingsBlocksDividersDetail"),
@@ -273,7 +273,7 @@ private struct IndexBuilder {
                     ("tint-failures", "terminalSettingsBlocksTintFailures", "terminalSettingsBlocksTintFailuresDetail"),
                     ("show-duration", "terminalSettingsBlocksShowDuration", "terminalSettingsBlocksShowDurationDetail"),
                     ("pinned-command", "terminalSettingsBlocksPinCommand", "terminalSettingsBlocksPinCommandDetail"),
-                ])
+                ] + TerminalLookSettings.entries(in: .blocks))
                 + page(.terminal, "command-line", "terminalSettingsCommandLine", [
                     ("context-chips", "terminalSettingsChips", "terminalSettingsChipsDetail"),
                     ("chip-node-version", "terminalSettingsChipNodeVersion", "terminalSettingsChipNodeVersionDetail"),
@@ -284,7 +284,7 @@ private struct IndexBuilder {
                     ("history-size", "terminalSettingsHistory", "terminalSettingsHistoryDetail"),
                     ("autosuggestions", "terminalSettingsAutosuggestions", "terminalSettingsAutosuggestionsDetail"),
                     ("tab-completion", "terminalSettingsCompletions", "terminalSettingsCompletionsDetail"),
-                ])
+                ] + TerminalLookSettings.entries(in: .commandLine))
                 + page(.terminal, "list", "terminalSettingsList", [("list-size", "terminalSettingsListSize", "terminalSettingsListSizeDetail"), ("group-style", "terminalSettingsGroupStyle", "terminalSettingsGroupStyleDetail")])
                 + page(.terminal, "panes", "terminalSettingsPanes", [
                     ("dim-inactive-panes", "terminalSettingsDim", "terminalSettingsDimDetail"),
@@ -297,7 +297,7 @@ private struct IndexBuilder {
                     ("confirm-unsafe-paste", "terminalSettingsUnsafePaste", "terminalSettingsUnsafePasteDetail"),
                     ("clipboard-write", "terminalSettingsClipboardWrite", "terminalSettingsClipboardWriteDetail"),
                     ("secure-keyboard-entry", "terminalSettingsSecureKeyboard", "terminalSettingsSecureKeyboardDetail"),
-                ]) + page(.terminal, "shell-and-closing", "terminalSettingsShell", [
+                ] + TerminalLookSettings.entries(in: .safety)) + page(.terminal, "shell-and-closing", "terminalSettingsShell", [
                     ("shell-program", "terminalSettingsShellProgram", "terminalSettingsShellProgramDetail"),
                     ("confirm-before-closing-running-commands", "terminalSettingsConfirm", "terminalSettingsConfirmDetail"),
                 ]) + page(.terminal, "new-terminals", "terminalSettingsNewTerminals", [

@@ -32,7 +32,7 @@ struct AppearanceTests {
         #expect(HoverPaint(block: 0, configuration: configuration).fill.alpha == 1)
         configuration.appearance.backgroundOpacity = 0
         let wash = HoverPaint(block: 0, configuration: configuration).fill
-        #expect(abs(wash.alpha - FixedStyle.hoverTint) < 0.001)
+        #expect(abs(wash.alpha - TerminalConfiguration.Blocks().hover.tint) < 0.001)
         #expect(wash.components?.prefix(3).map { $0 } == configuration.appearance.theme.foreground.cgColor.components?.prefix(3).map { $0 })
         configuration.blocks.hover.color = RGB(hex: 0x0A141E)
         configuration.appearance.backgroundOpacity = 0.6

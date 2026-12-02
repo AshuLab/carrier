@@ -8,7 +8,7 @@ Each folder of `Sources/CarrierTerminal` has one job:
 
 | Folder | Job |
 |---|---|
-| `Configuration/` | `TerminalConfiguration` (every setting), `Fonts` (the one font lookup), `FixedStyle` (the values that are not settings). |
+| `Configuration/` | `TerminalConfiguration` (every setting), `Fonts` (the one font lookup), `FixedStyle` (the values that are not settings: timings, limits and the thickening's amount). |
 | `Engine/` | `TerminalEngine`: libghostty-vt, the phase and blocks from OSC 133, the pointer and selection, links, find, the shell's context reports; `ProgramSignals` (bell, notifications, progress, a program's status). |
 | `Session/` | `TerminalSession`: the pty, the shell's lifecycle, the observable state, focus, the clipboard policy; `ChildReaper`, `SecureInput` (Secure Keyboard Entry, balanced across panes). |
 | `Shell/` | What the shell runs and tells us: `ShellIntegration` (the zsh, bash and fish hooks), `ShellContext` (the context report and its token). |
@@ -28,7 +28,7 @@ host (Carrier, TerminalLab)      block controls, input panel chrome, sidebar, se
   TerminalSession                the pty, the shell's lifecycle, the observable state, the configuration
   TerminalEngine                 libghostty-vt: parser, screen, scrollback, selection, encoders; blocks and phase
   GridRenderer + RowLayout       a snapshot of cells drawn with CoreText, rows placed with gaps
-  Configuration, Fonts, FixedStyle   every setting, the one font lookup, the values that are not settings
+  Configuration, Fonts, FixedStyle   every setting, the one font lookup, the values that are not settings (timings and limits)
 ```
 
 - **libghostty-vt** (`Vendor/`, fetched by `fetch-vt.sh`, sha256 checked) is Ghostty's terminal core as a C library: it parses the bytes and keeps the screen.

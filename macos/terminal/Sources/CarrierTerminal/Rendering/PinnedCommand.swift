@@ -11,14 +11,13 @@ struct PinnedCommand: Equatable {
     let controls: CGRect?
     let isFolded: Bool
 
-    static let inset = FixedStyle.pinnedInset
-    static let foldedTab = FixedStyle.pinnedFoldedTab
-
     /// The block at the top of the pane whose header is out of sight, if it still shows enough to need a pin.
     /// `headerHeight` is what the bar's text takes (the header line in the carrier style, and the command);
     /// `firstLineHeight` is its first line's.
     static func find(in layout: RowLayout, blocks: [BlockSpan], width: CGFloat, paddingTop: CGFloat, paddingRight: CGFloat,
-                     headerHeight: CGFloat, firstLineHeight: CGFloat, isFolded: Bool) -> PinnedCommand? {
+                     headerHeight: CGFloat, inset: CGFloat = TerminalConfiguration.Blocks().pinnedInset,
+                     foldedTab: CGSize = CGSize(width: TerminalConfiguration.Blocks().foldedTabWidth, height: TerminalConfiguration.Blocks().foldedTabHeight),
+                     firstLineHeight: CGFloat, isFolded: Bool) -> PinnedCommand? {
         let barHeight = paddingTop + inset * 2 + headerHeight
         // The topmost block still on screen below the top padding.
         guard let span = blocks.first(where: { span in layout.blocks[span.block.id].map { $0.bottom > paddingTop } ?? false }),

@@ -24,6 +24,7 @@ struct TerminalSafetyGroup: View {
             SettingsTabRow(id: "secure-keyboard-entry", title: Copy.terminalSettingsSecureKeyboard(), detail: Copy.terminalSettingsSecureKeyboardDetail()) {
                 SegmentedChoice(options: TerminalSecureKeyboardEntry.allCases.map { (value: $0, title: $0.title(), icon: nil) }, selection: $secureKeyboardEntry)
             }
+            TerminalLookRows(group: .safety)
         }
     }
 }

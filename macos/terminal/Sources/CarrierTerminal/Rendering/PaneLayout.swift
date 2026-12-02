@@ -59,11 +59,12 @@ enum PaneLayout {
                        renderer: GridRenderer, width: CGFloat, isAltScreen: Bool, isFolded: Bool) -> PinnedCommand? {
         guard configuration.blocks.pinCommand, isAltScreen == false else { return nil }
         let carrier = configuration.style == .carrier
-        let headerHeight = (carrier ? renderer.headerLineHeight + FixedStyle.headerGap : 0) + renderer.metrics.height
+        let headerHeight = (carrier ? renderer.headerLineHeight + renderer.header.gap : 0) + renderer.metrics.height
         return PinnedCommand.find(in: layout, blocks: snapshot.blocks, width: width,
                                   paddingTop: configuration.appearance.verticalPadding,
                                   paddingRight: configuration.appearance.horizontalPadding,
-                                  headerHeight: headerHeight,
+                                  headerHeight: headerHeight, inset: configuration.blocks.pinnedInset,
+                                  foldedTab: CGSize(width: configuration.blocks.foldedTabWidth, height: configuration.blocks.foldedTabHeight),
                                   firstLineHeight: carrier ? renderer.headerLineHeight : renderer.metrics.height, isFolded: isFolded)
     }
 }

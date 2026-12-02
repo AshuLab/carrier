@@ -29,8 +29,9 @@ struct TerminalBlocksGroup: View {
     @AppStorage(Preference.terminalBlocksTintFailures) private var tintFailures
     @AppStorage(Preference.terminalBlocksShowDuration) private var showDuration
     @AppStorage(Preference.terminalBlocksPinCommand) private var pinCommand
+    @AppStorage(Preference.terminalBlocksHoverTint) private var hoverTint
 
-    /// What following the theme gives: the palette's green, red and yellow, and the foreground at 5 % over the background for the hover.
+    /// What following the theme gives: the palette's green, red and yellow, and the foreground at the hover's strength over the background for the hover.
     private var profile: TerminalAppearanceProfile {
         TerminalAppearanceProfile(
             theme: appTheme,
@@ -64,7 +65,7 @@ struct TerminalBlocksGroup: View {
             TerminalColorPickRow(id: "running-bar-color", title: Copy.terminalSettingsBlocksColorRunning(), detail: Copy.terminalSettingsBlocksColorRunningDetail(), stored: $runningColor, theme: palette[3])
             TerminalColorPickRow(
                 id: "hover-fill-color", title: Copy.terminalSettingsBlocksHoverColor(), detail: Copy.terminalSettingsBlocksHoverColorDetail(), stored: $hoverColor,
-                theme: profile.background.blended(toward: profile.foreground, fraction: 0.05)
+                theme: profile.background.blended(toward: profile.foreground, fraction: TerminalBlocksSettings.clamp(hoverTint, 0...0.5))
             )
             toggleRow(id: "hover-border", Copy.terminalSettingsBlocksHoverBorder(), Copy.terminalSettingsBlocksHoverBorderDetail(), $hoverBorder)
             sliderRow(
@@ -79,6 +80,7 @@ struct TerminalBlocksGroup: View {
             toggleRow(id: "tint-failures", Copy.terminalSettingsBlocksTintFailures(), Copy.terminalSettingsBlocksTintFailuresDetail(), $tintFailures)
             toggleRow(id: "show-duration", Copy.terminalSettingsBlocksShowDuration(), Copy.terminalSettingsBlocksShowDurationDetail(), $showDuration)
             toggleRow(id: "pinned-command", Copy.terminalSettingsBlocksPinCommand(), Copy.terminalSettingsBlocksPinCommandDetail(), $pinCommand)
+            TerminalLookRows(group: .blocks)
         }
     }
 

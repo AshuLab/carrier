@@ -81,12 +81,23 @@ public struct CommandEditor: NSViewRepresentable {
         text.textColor = ink
         text.insertionPointColor = NSColor(cgColor: (config.appearance.theme.cursor ?? config.appearance.theme.foreground).cgColor) ?? ink
         text.selectedTextAttributes = [.backgroundColor: NSColor(cgColor: config.appearance.theme.selection.cgColor) ?? .selectedTextBackgroundColor]
+        // Thicken font: the same thin stroke the grid has, on what is typed and on what is already there.
+        let stroke: NSColor? = config.appearance.thickenFont ? ink : nil
         text.typingAttributes = [.font: font, .foregroundColor: ink]
+            .merging(stroke.map { [.strokeWidth: -FixedStyle.thickenStroke, .strokeColor: $0] } ?? [:]) { $1 }
+        text.thicken(stroke)
         text.isEditable = session.isNativeInputActive
         text.suggestion = session.suggestion
-        text.suggestionColor = ink.withAlphaComponent(FixedStyle.suggestionOpacity)
-        // Dimmed only once a command is visibly running: a quick one leaves the editor as it was.
-        text.alphaValue = session.isNativeInputActive || session.showsRunning == false ? 1 : FixedStyle.inactiveEditorOpacity
+        text.suggestionColor = Self.suggestionInk(ink, config.input)
+        text.alphaValue = Self.editorAlpha(config.input, isActive: session.isNativeInputActive, showsRunning: session.showsRunning)
+    }
+
+    /// The autosuggestion after the cursor: the text's colour at `suggestionOpacity`.
+    static func suggestionInk(_ ink: NSColor, _ input: TerminalConfiguration.Input) -> NSColor { ink.withAlphaComponent(input.suggestionOpacity) }
+
+    /// The editor's opacity: dimmed to `inactiveOpacity` only once a command is visibly running and the keys go to it; a quick command leaves it as it was.
+    static func editorAlpha(_ input: TerminalConfiguration.Input, isActive: Bool, showsRunning: Bool) -> CGFloat {
+        isActive || showsRunning == false ? 1 : input.inactiveOpacity
     }
 
     public final class Coordinator: NSObject, NSTextViewDelegate {
@@ -119,6 +130,20 @@ final class CommandTextView: NSTextView {
         didSet { if suggestion != oldValue { needsDisplay = true } }
     }
     var suggestionColor = NSColor.secondaryLabelColor
+
+    /// The colour of the stroke that thickens the text, nil for none; the text already in the editor follows.
+    private var strokeInk: NSColor?
+    func thicken(_ ink: NSColor?) {
+        guard ink != strokeInk, let storage = textStorage else { return }
+        strokeInk = ink
+        let all = NSRange(location: 0, length: storage.length)
+        if let ink {
+            storage.addAttributes([.strokeWidth: -FixedStyle.thickenStroke, .strokeColor: ink], range: all)
+        } else {
+            storage.removeAttribute(.strokeWidth, range: all)
+            storage.removeAttribute(.strokeColor, range: all)
+        }
+    }
 
     /// Puts `text` in, cursor at the end, as one undoable edit: assigning `string` would leave the undo stack
     /// pointing at text that is gone, and ⌘Z would throw.

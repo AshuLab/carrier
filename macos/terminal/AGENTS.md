@@ -5,7 +5,7 @@ Read [README.md](README.md) first, then [docs/status.md](docs/status.md) for whe
 
 ## Working rules
 
-- **One configuration**: every setting lives in `TerminalConfiguration` (`Sources/CarrierTerminal/Configuration/Configuration.swift`), decoded key by key and clamped in `validated()`. A value that is not a setting goes in `FixedStyle`, never inline. A new setting updates [docs/configuration.md](docs/configuration.md).
+- **One configuration**: every setting lives in `TerminalConfiguration` (`Sources/CarrierTerminal/Configuration/Configuration.swift`), decoded key by key and clamped in `validated()`. A value that changes how the pane looks is a setting, never a literal in a view or the renderer; one that is not (a timing, a limit) goes in `FixedStyle`, never inline. A new setting updates [docs/configuration.md](docs/configuration.md).
 - **One job per folder** under `Sources/CarrierTerminal` (the table is in the README).
 - **Native macOS pieces**: system controls, alerts, scrollers and text views, not drawn look-alikes.
 - **Two styles**: every change works in `carrier` and in `classic`.

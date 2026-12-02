@@ -30,6 +30,7 @@ struct TerminalCursorGroup: View {
                 range: TerminalSettings.cursorBlinkIntervalRange, clamp: TerminalSettings.clampCursorBlinkInterval,
                 spoken: Copy.terminalSecondsValue(seconds: seconds(blinkInterval)), step: 0.1
             )
+            TerminalLookRows(group: .cursor)
         }
     }
 }

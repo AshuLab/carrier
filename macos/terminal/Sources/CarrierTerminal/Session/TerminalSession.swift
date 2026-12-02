@@ -41,7 +41,7 @@ public final class TerminalSession {
     /// The rest of the newest command that starts with what is typed, for the editor to show dimmed after the cursor.
     /// nil while nothing matches, a list is open or `input.autosuggestions` is off.
     public private(set) var suggestion: String?
-    /// A command has been running long enough to show it (`FixedStyle.runningRevealDelay`): the grid draws its
+    /// A command has been running long enough to show it (`blocks.runningRevealDelay`): the grid draws its
     /// running bar and cursor row, and a host shows its running state (a Stop button, a dimmed editor) only now.
     /// A command that ends sooner never sets it, so a quick `cd` does not flicker.
     public private(set) var showsRunning = false
@@ -666,7 +666,7 @@ public final class TerminalSession {
             onOutput()
         }
         runningReveal = reveal
-        DispatchQueue.main.asyncAfter(deadline: .now() + FixedStyle.runningRevealDelay, execute: reveal)
+        DispatchQueue.main.asyncAfter(deadline: .now() + configuration.blocks.runningRevealDelay, execute: reveal)
     }
 
     private func writeStyle() {

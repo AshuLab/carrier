@@ -36,7 +36,7 @@ The fish tests run only where fish is installed (`brew install fish`).
 | Path | What |
 |---|---|
 | `Sources/CarrierTerminal/` | The library Carrier links. One job per folder: |
-| ├ `Configuration/` | Every setting (`TerminalConfiguration`), the values that are not settings (`FixedStyle`), font lookup. |
+| ├ `Configuration/` | Every setting (`TerminalConfiguration`), the values that are not settings, timings and limits (`FixedStyle`), font lookup. |
 | ├ `Engine/` | libghostty-vt and what we derive from it: blocks, links, selection, search, what programs signal. |
 | ├ `Session/` | `TerminalSession`: the shell on a pty, its state for a host, history, completion, focus, Secure Keyboard Entry. |
 | ├ `Shell/` | The zsh, bash and fish hooks and the token-checked reports they send. |

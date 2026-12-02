@@ -44,6 +44,7 @@ public struct TerminalAppearanceProfile: Equatable, Sendable {
     public let blocks: TerminalBlocksSettings
     public let input: TerminalInputSettings
     public let behavior: TerminalBehaviorSettings
+    public let look: TerminalLookSettings
 
     public init(
         theme: Theme,
@@ -146,6 +147,7 @@ public struct TerminalAppearanceProfile: Equatable, Sendable {
         self.blocks = terminalSettings.blocks
         self.input = terminalSettings.input
         self.behavior = terminalSettings.behavior
+        self.look = terminalSettings.look
     }
 
     /// Adjusts a terminal foreground color toward `foreground` until it meets `minimumContrast` against `background`.

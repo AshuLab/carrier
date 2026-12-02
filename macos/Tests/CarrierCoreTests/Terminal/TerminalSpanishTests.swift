@@ -317,3 +317,14 @@ private func ask(
     #expect(ProjectIconStoreError.unsupportedType.words(bundle: b, locale: l) == "Usa una imagen PNG, SVG, JPEG o WebP.")
     #expect(ProjectIconStoreError.tooLarge.words(bundle: b, locale: l) == "La imagen pesa más de 1 MB.")
 }
+
+@Test func theBlockControlsAndStopAreSaidInSpanish() {
+    #expect(Copy.terminalBlockCopyCommand(bundle: b, locale: l) == "Copiar comando")
+    #expect(Copy.terminalBlockCopyOutput(bundle: b, locale: l) == "Copiar salida")
+    #expect(Copy.terminalBlockSelectOutput(bundle: b, locale: l) == "Seleccionar salida")
+    #expect(Copy.terminalBlockRunAgain(bundle: b, locale: l) == "Ejecutar de nuevo")
+    #expect(Copy.terminalBlockMore(bundle: b, locale: l) == "Más")
+    #expect(Copy.terminalBlockFold(bundle: b, locale: l) == "Plegar el comando fijado")
+    #expect(Copy.terminalStop(bundle: b, locale: l) == "Detener")
+    #expect(Copy.terminalStopHelp(bundle: b, locale: l) == "Envía Ctrl+C para detener el comando")
+}

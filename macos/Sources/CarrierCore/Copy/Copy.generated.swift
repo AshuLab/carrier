@@ -7187,6 +7187,38 @@ public enum Copy {
         String(localized: "terminalPaneExited \(status)", bundle: bundle ?? carrierResources, locale: locale)
     }
 
+    public static func terminalBlockCopyCommand(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "terminalBlockCopyCommand", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func terminalBlockCopyOutput(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "terminalBlockCopyOutput", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func terminalBlockSelectOutput(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "terminalBlockSelectOutput", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func terminalBlockRunAgain(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "terminalBlockRunAgain", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func terminalBlockMore(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "terminalBlockMore", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func terminalBlockFold(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "terminalBlockFold", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func terminalStop(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "terminalStop", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func terminalStopHelp(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "terminalStopHelp", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
     public static func terminalPreviewTests(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "terminalPreviewTests", bundle: bundle ?? carrierResources, locale: locale)
     }

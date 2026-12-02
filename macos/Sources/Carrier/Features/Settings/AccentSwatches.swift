@@ -54,30 +54,57 @@ struct AccentSwatches: View {
         }
     }
 
-    /// A disc of every hue that opens the Mac's own color panel; once a color is picked, it fills the middle of the disc.
+        /// A disc of every hue that opens the Mac's own color panel; once a color is picked, it fills the middle of the disc.
     private var customSwatch: some View {
         let chosen = accent?.isCustom == true
-        return Button {
+        return ColorDisc(Copy.appearanceCustomAccent(), help: Copy.appearanceCustomColor(), chosen: chosen) {
+            MulticolorFace(picked: accent.flatMap { chosen ? Color($0.color) : nil })
+        } action: {
             ColorPanelOpener.shared.open(color: accent.map { NSColor(Color($0.color)) } ?? .controlAccentColor) { picked in
                 guard let rgb = picked.usingColorSpace(.sRGB) else { return }
                 accent = .own(RGBA(red: rgb.redComponent, green: rgb.greenComponent, blue: rgb.blueComponent))
             }
-        } label: {
-            ZStack {
-                Circle().fill(AngularGradient(colors: [.red, .yellow, .green, .cyan, .blue, .purple, .red], center: .center))
-                if let accent, chosen { Circle().fill(Color(accent.color)).padding(Tokens.Space.s4) }
-            }
-            .frame(width: 18, height: 18)
-            .padding(Tokens.Space.s3).overlay(Circle().strokeBorder(chosen ? Color.primary.opacity(0.7) : .clear, lineWidth: 2))
         }
-        .buttonStyle(.plain).help(Copy.appearanceCustomColor()).accessibilityLabel(Copy.appearanceCustomAccent()).accessibilityAddTraits(chosen ? .isSelected : [])
     }
 
     private func swatch(_ name: String, color: Color, chosen: Bool, choose: @escaping () -> Void) -> some View {
-        Button(action: choose) {
-            Circle().fill(color).frame(width: 18, height: 18)
+        ColorDisc(name, chosen: chosen, face: { Circle().fill(color) }, action: choose)
+    }
+}
+
+/// One 18 pt disc that is a button, the chosen one with a ring: the piece of the accent's swatches and of a terminal color that may follow the theme.
+struct ColorDisc<Face: View>: View {
+    let name: String
+    let help: String
+    let chosen: Bool
+    let face: Face
+    let action: () -> Void
+
+    init(_ name: String, help: String? = nil, chosen: Bool, @ViewBuilder face: () -> Face, action: @escaping () -> Void) {
+        self.name = name
+        self.help = help ?? name
+        self.chosen = chosen
+        self.face = face()
+        self.action = action
+    }
+
+    var body: some View {
+        Button(action: action) {
+            face.frame(width: 18, height: 18)
                 .padding(Tokens.Space.s3).overlay(Circle().strokeBorder(chosen ? Color.primary.opacity(0.7) : .clear, lineWidth: 2))
         }
-        .buttonStyle(.plain).help(name).accessibilityLabel(name).accessibilityAddTraits(chosen ? .isSelected : [])
+        .buttonStyle(.plain).help(help).accessibilityLabel(name).accessibilityAddTraits(chosen ? .isSelected : [])
+    }
+}
+
+/// The face of a `ColorDisc` that opens the color panel: every hue, and the picked color in the middle once there is one.
+struct MulticolorFace: View {
+    let picked: Color?
+
+    var body: some View {
+        ZStack {
+            Circle().fill(AngularGradient(colors: [.red, .yellow, .green, .cyan, .blue, .purple, .red], center: .center))
+            if let picked { Circle().fill(picked).padding(Tokens.Space.s4) }
+        }
     }
 }

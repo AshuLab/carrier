@@ -26,24 +26,29 @@ public func gitHubRepo(fromRemote remote: String, resolvingHost: (String) -> Str
 private let gitHubSshHosts = ["github.com", "ssh.github.com"]
 
 /// The host and the `owner/name` path of an ssh remote written `git@host:path` or `ssh://git@host[:port]/path`, for a host that could be one of an ssh config
-/// (letters, digits, dot, dash and underscore, starting with a letter or digit, so it never reads as an option of `ssh`); nil for any other shape.
-private func sshAliasedRemote(_ text: String) -> (host: String, path: String)? {
+/// (letters, digits, dot, dash and underscore, starting with a letter or digit, so it never reads as an option of `ssh`); nil for any other shape. The twin of
+/// `sshAliasOf` in src/chat/folder.ts; `ssh-alias.json` is the table both tests read. Only the URL form has a port: in `git@host:123/app.git` the `123` is the owner.
+func sshAliasedRemote(_ text: String) -> (host: String, path: String)? {
     var rest = Substring(text)
     let isUrl = rest.hasPrefix("ssh://")
     if isUrl { rest = rest.dropFirst("ssh://".count) }
     guard rest.hasPrefix("git@") else { return nil }
     rest = rest.dropFirst("git@".count)
-    func isHostCharacter(_ c: Character) -> Bool { c.isASCII && (c.isLetter || c.isNumber || c == "." || c == "-" || c == "_") }
-    guard let first = rest.first, isHostCharacter(first), first != ".", first != "-", first != "_" else { return nil }
-    let host = rest.prefix(while: isHostCharacter)
+    func isNameCharacter(_ c: Character) -> Bool { c.isASCII && (c.isLetter || c.isNumber || c == "." || c == "-" || c == "_") }
+    guard let first = rest.first, first.isASCII, first.isLetter || first.isNumber else { return nil }
+    let host = rest.prefix(while: isNameCharacter)
     rest = rest.dropFirst(host.count)
-    // only the URL form has a port: in `git@host:123/app.git` the `:` ends the host and `123` is the owner
     if isUrl, rest.first == ":" {
         let port = rest.dropFirst().prefix(while: { $0.isASCII && $0.isNumber })
-        if port.isEmpty == false, rest.dropFirst(1 + port.count).first == "/" { rest = rest.dropFirst(1 + port.count) }
+        guard port.isEmpty == false else { return nil }
+        rest = rest.dropFirst(1 + port.count)
     }
-    guard let separator = rest.first, separator == ":" || separator == "/" else { return nil }
-    return (String(host), String(rest.dropFirst()))
+    guard rest.first == (isUrl ? "/" : ":") else { return nil }
+    var path = rest.dropFirst()
+    if path.hasSuffix("/") { path = path.dropLast() }
+    let parts = path.split(separator: "/", omittingEmptySubsequences: false)
+    guard parts.count == 2, parts.allSatisfy({ $0.isEmpty == false && $0.allSatisfy(isNameCharacter) }) else { return nil }
+    return (String(host), String(path))
 }
 
 /// The GitHub `owner/name` of the `origin` remote of the repository at `folder`, read from its `.git/config`; nil when it is not a repository, has no

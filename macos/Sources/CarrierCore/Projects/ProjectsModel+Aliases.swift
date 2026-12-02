@@ -19,9 +19,11 @@ extension ProjectsModel {
 
     /// Reads the list and waits until `ssh` has said where the host of `folder`'s origin goes, and those of the projects', when it was not asked before: what Add and Locate
     /// decide from (the same repository, a worktree folder that is another project's) is then what the person has, not what the cache knew a moment ago.
+    /// It waits at most `aliases.patience`: an `ssh` that hangs (a `Match exec` in the config) must not hold Add, and the row catches up when it answers.
     func settleRemote(of folder: String) async {
         _ = remote(folder)
         reload()
-        await settleAliases()
+        let deadline = ContinuousClock.now + aliases.patience
+        while resolving != nil, ContinuousClock.now < deadline { try? await Task.sleep(for: .milliseconds(10)) }
     }
 }

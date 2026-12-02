@@ -41,6 +41,23 @@ private func temporaryFolder() throws -> String {
     #expect(asked.isEmpty)
 }
 
+private struct SshAliasFixture: Decodable {
+    struct Aliased: Decodable { let remote: String, host: String, path: String }
+    let aliased: [Aliased]
+    let notAliased: [String]
+}
+
+// The twin of `sshAliasOf` in src/chat/folder.test.ts: both run the one table, so the engine and the app read the same remotes as aliases.
+@Test func anSshRemoteIsReadAsAnAliasLikeTheEngineReadsItFromTheSharedTable() throws {
+    let table = try JSONDecoder().decode(SshAliasFixture.self, from: Data(contentsOf: testPaths().fixtures.appendingPathComponent("ssh-alias.json")))
+    #expect(table.aliased.count >= 6)
+    for row in table.aliased {
+        let found = sshAliasedRemote(row.remote)
+        #expect(found?.host == row.host && found?.path == row.path, Comment(rawValue: row.remote))
+    }
+    for remote in table.notAliased { #expect(sshAliasedRemote(remote) == nil, Comment(rawValue: remote)) }
+}
+
 @Test func theOriginOfARepositoryThatIsAnSshAliasOfGitHubIsItsRepository() throws {
     let folder = try temporaryFolder()
     defer { try? FileManager.default.removeItem(atPath: folder) }
@@ -105,6 +122,26 @@ private final class GatedRunner: ProcessRunner, @unchecked Sendable {
     #expect(Set(runner.ran.compactMap(\.arguments.last)) == ["alias-one", "alias-two"])
 }
 
+@MainActor @Test func addDecidesWithWhatItKnowsWhenSshDoesNotAnswerInTime() async throws {
+    let carrier = try temporaryFolder()
+    let work = try temporaryFolder()
+    defer {
+        try? FileManager.default.removeItem(atPath: carrier)
+        try? FileManager.default.removeItem(atPath: work)
+    }
+    try FileManager.default.createDirectory(atPath: work + "/app/.git", withIntermediateDirectories: true)
+    try Data("[remote \"origin\"]\n\turl = git@stuck-alias:acme/app.git\n".utf8).write(to: URL(fileURLWithPath: work + "/app/.git/config"))
+    let runner = GatedRunner() // ssh never answers until the test lets it
+    let model = ProjectsModel(host: CloneHost(writing: carrier), file: ProjectsFile(folder: carrier), bundle: english.bundle, locale: english.locale, aliases: SSHHostAliases(runner: runner, patience: .milliseconds(100)))
+    let started = ContinuousClock.now
+    #expect(await model.add(folder: work + "/app") == .added(work + "/app"))
+    #expect(ContinuousClock.now - started >= .milliseconds(100)) // it waited for ssh, up to its patience, and no longer
+    #expect(ContinuousClock.now - started < .seconds(5))
+    runner.open()
+    await model.settleAliases()
+    #expect(model.rows.first?.repo == "acme/app") // the row catches up when ssh answers
+}
+
 @MainActor @Test func anAliasMetWhileSshIsBeingAskedForAnotherIsAskedForToo() async throws {
     let carrier = try temporaryFolder()
     let work = try temporaryFolder()
@@ -120,7 +157,8 @@ private final class GatedRunner: ProcessRunner, @unchecked Sendable {
     let model = ProjectsModel(host: CloneHost(writing: carrier), file: ProjectsFile(folder: carrier), bundle: english.bundle, locale: english.locale, aliases: SSHHostAliases(runner: runner))
     try Data(#"{"projects":[{"path":"\#(work)/app","origin":"added"}]}"#.utf8).write(to: ProjectsFile(folder: carrier).url)
     model.reload()
-    while runner.asked.isEmpty { await Task.yield() }
+    for _ in 0..<5000 where runner.asked.isEmpty { await Task.yield() }
+    #expect(runner.asked.isEmpty == false)
     // a second project, written by someone else, is read while ssh is still being asked about the first host (Add would wait for ssh)
     let both = #"{"projects":[{"path":"\#(work)/app","origin":"added"},{"path":"\#(work)/tool","origin":"added"}]}"#
     try Data(both.utf8).write(to: ProjectsFile(folder: carrier).url)

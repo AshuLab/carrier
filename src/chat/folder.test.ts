@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { afterEach, beforeEach, expect, test } from 'vitest';
-import { checkFolder, checkProjectFolder, checkProjectsFolder, sameRepository } from './folder.ts';
+import { checkFolder, checkProjectFolder, checkProjectsFolder, sameRepository, sshAliasOf } from './folder.ts';
 
 let base: string;
 let home: string;
@@ -124,4 +124,16 @@ test('another owner, another name and a host that is not GitHub are other reposi
 
 test('an empty string and what is not an address match nothing, not even themselves', () => {
   for (const value of sameRepositoryTable.notAddresses) for (const other of [...sameRepositoryTable.one, value]) expect(sameRepository(value, other), `${value} ${other}`).toBe(false);
+});
+
+// The ssh remote function: one table, `ssh-alias.json`, which the app's `sshAliasedRemote` runs too, so the engine and the app read the same remotes as aliases.
+const sshAliasTable = JSON.parse(readFileSync(fileURLToPath(new URL('../../macos/Tests/Fixtures/ssh-alias.json', import.meta.url)), 'utf8')) as { aliased: { remote: string; host: string; path: string }[]; notAliased: string[] };
+
+test('an ssh remote is read as its host and path, and the port only in the URL form', () => {
+  expect(sshAliasTable.aliased.length).toBeGreaterThanOrEqual(6);
+  for (const { remote, host, path } of sshAliasTable.aliased) expect(sshAliasOf(remote), remote).toEqual({ host, path });
+});
+
+test('what is not an ssh remote of a host that could be one of an ssh config is not read as one', () => {
+  for (const remote of sshAliasTable.notAliased) expect(sshAliasOf(remote), remote).toBeNull();
 });

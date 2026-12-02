@@ -36,3 +36,39 @@ private func answer(_ hostname: String) -> Result<ProcessResult, Error> { .succe
     #expect(aliases.hasPending == false)
     #expect(await aliases.resolvePending() == false)
 }
+
+/// A clock the test moves.
+private final class Clock: @unchecked Sendable {
+    private let lock = NSLock()
+    private var current = Date(timeIntervalSince1970: 1_000_000)
+    var now: Date { lock.withLock { current } }
+    func advance(_ seconds: TimeInterval) { lock.withLock { current = current.addingTimeInterval(seconds) } }
+}
+
+@Test func aHostSshCouldNotSayIsAskedAgainAfterAMinuteAndAnAnswerIsKept() async {
+    let clock = Clock()
+    let runner = FakeProcessRunner(runs: [.success(ProcessResult(output: "", status: 255)), answer("github.com")])
+    let aliases = SSHHostAliases(runner: runner, now: { clock.now })
+    _ = aliases.known("flaky")
+    #expect(await aliases.resolvePending())
+    #expect(aliases.known("flaky") == "flaky") // it stands for itself for now
+    clock.advance(61)
+    #expect(aliases.known("flaky") == nil && aliases.hasPending) // and is asked again
+    #expect(await aliases.resolvePending())
+    #expect(aliases.known("flaky") == "github.com")
+    clock.advance(3600)
+    #expect(aliases.known("flaky") == "github.com" && aliases.hasPending == false) // an answer does not expire
+    #expect(runner.ran.count == 2)
+}
+
+@Test func anAnswerThatTimedOutOrNamesNoSingleHostIsNoAnswer() async {
+    let runner = FakeProcessRunner(runs: [
+        .success(ProcessResult(output: "hostname github.com\n", status: 0, timedOut: true)),
+        .success(ProcessResult(output: "hostname github.com extra\n", status: 0)),
+    ])
+    let aliases = SSHHostAliases(runner: runner)
+    _ = aliases.known("slow")
+    _ = aliases.known("odd")
+    #expect(await aliases.resolvePending())
+    #expect(aliases.known("slow") == "slow" && aliases.known("odd") == "odd")
+}

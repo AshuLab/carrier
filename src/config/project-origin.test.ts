@@ -1,8 +1,8 @@
 import { execFileSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { chmodSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { afterEach, beforeEach, expect, test } from 'vitest';
+import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { projectsPathOf } from './places.ts';
 import { aliasedRepo, cloneOf, projectClone, projectFinder } from './project-origin.ts';
 import { readProjectsFile } from './projects.ts';
@@ -94,4 +94,49 @@ test('the repository of an ssh alias of GitHub is `owner/name` as written, and n
   expect(aliasedRepo('git@github.com-emu:Acme/App.git', hostOf)).toBe('Acme/App');
   expect(aliasedRepo('ssh://git@work:443/acme/app', hostOf)).toBe('acme/app');
   for (const origin of ['git@gitlab-me:acme/app.git', 'git@unknown:acme/app.git', 'git@github.com-emu:acme', 'git@github.com-emu:../app', 'https://github.com-emu/acme/app', '']) expect(aliasedRepo(origin, hostOf), origin).toBeNull();
+});
+
+test('ssh is not asked for the host of GitHub\'s own address, whatever repository is looked for', () => {
+  const path = join(folder, 'plain');
+  mkdirSync(path, { recursive: true });
+  execFileSync('git', ['init', '--quiet', path]);
+  execFileSync('git', ['-C', path, 'config', 'remote.origin.url', 'git@github.com:acme/a.git']);
+  const asked: string[] = [];
+  const hostOf = (host: string) => (asked.push(host), host);
+  expect(aliasedRepo('git@github.com:acme/a.git', hostOf)).toBeNull();
+  expect(cloneOf([{ path, origin: 'added' as const }], 'acme/zzz', hostOf)).toBeUndefined(); // another repository: the origin is not looked up through ssh
+  expect(asked).toEqual([]);
+});
+
+test('an ssh that cannot say where a host goes is asked again after a minute, and one that answered is kept', () => {
+  const bin = join(folder, 'bin');
+  mkdirSync(bin);
+  const ssh = join(bin, 'ssh');
+  writeFileSync(ssh, '#!/bin/sh\necho "$@" >> "$SSH_LOG"\n[ -f "$SSH_OK" ] || exit 255\necho "hostname github.com"\n');
+  chmodSync(ssh, 0o755);
+  const log = join(folder, 'ssh.log');
+  const path = join(folder, 'flaky');
+  mkdirSync(path, { recursive: true });
+  execFileSync('git', ['init', '--quiet', path]);
+  execFileSync('git', ['-C', path, 'config', 'remote.origin.url', 'git@flaky-alias:acme/app.git']);
+  const projects = [{ path, origin: 'added' as const }];
+  const asked = () => (readFileSync(log, 'utf8').match(/-G -- flaky-alias/g) ?? []).length;
+  writeFileSync(log, '');
+  vi.stubEnv('PATH', `${bin}:${process.env.PATH}`);
+  vi.stubEnv('SSH_LOG', log);
+  vi.stubEnv('SSH_OK', join(folder, 'ok'));
+  vi.useFakeTimers({ toFake: ['Date'] });
+  try {
+    expect(cloneOf(projects, 'acme/app')).toBeUndefined(); // ssh fails: the host stands for itself, and the repository is not a project
+    expect(cloneOf(projects, 'acme/app')).toBeUndefined();
+    expect(asked()).toBe(1); // not asked again within the minute
+    writeFileSync(join(folder, 'ok'), '');
+    vi.setSystemTime(Date.now() + 61_000);
+    expect(cloneOf(projects, 'acme/app')).toBe(path); // asked again, and answered
+    expect(cloneOf(projects, 'acme/app')).toBe(path);
+    expect(asked()).toBe(2); // an answer is kept
+  } finally {
+    vi.useRealTimers();
+    vi.unstubAllEnvs();
+  }
 });

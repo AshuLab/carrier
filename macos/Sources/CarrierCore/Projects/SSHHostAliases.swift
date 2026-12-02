@@ -6,20 +6,29 @@ import Foundation
 /// app, so a change in the ssh config needs a restart, as in the host.
 public final class SSHHostAliases: @unchecked Sendable {
     private let runner: (any ProcessRunner)?
+    /// How long a caller that needs the answer (Add, Locate…) waits for `ssh` before it decides with what it knows.
+    public let patience: Duration
+    private let failureLifetime: TimeInterval
+    private let now: @Sendable () -> Date
     private let lock = NSLock()
-    private var reached: [String: String] = [:]
+    /// What each host reaches; `failedAt` is set when `ssh` could not say and the host stands for itself, until `failureLifetime` has passed.
+    private var reached: [String: (host: String, failedAt: Date?)] = [:]
     private var pending: Set<String> = []
     private var asking: Set<String> = []
 
     /// `runner` is what starts `ssh`; nil asks nothing, and every alias stays unknown.
-    public init(runner: (any ProcessRunner)?) {
+    public init(runner: (any ProcessRunner)?, patience: Duration = .seconds(6), failureLifetime: TimeInterval = 60, now: @escaping @Sendable () -> Date = Date.init) {
         self.runner = runner
+        self.patience = patience
+        self.failureLifetime = failureLifetime
+        self.now = now
     }
 
     /// The host `ssh` reaches for `host` when it was asked already; nil otherwise, and the host is noted to be asked for by `resolvePending`.
     public func known(_ host: String) -> String? {
         lock.withLock {
-            if let answer = reached[host] { return answer }
+            // an answer stands; so does a failure, until its lifetime is over
+            if let answer = reached[host], answer.failedAt.map({ now().timeIntervalSince($0) < failureLifetime }) ?? true { return answer.host }
             if runner != nil, asking.contains(host) == false { pending.insert(host) }
             return nil
         }
@@ -27,7 +36,7 @@ public final class SSHHostAliases: @unchecked Sendable {
 
     public var hasPending: Bool { lock.withLock { pending.isEmpty == false } }
 
-    /// Asks `ssh -G` for each host noted by `known`; true when it asked for any. A host `ssh` cannot say (it fails, is not there or takes too long) stands for itself, as in the chat host, and is not asked again.
+    /// Asks `ssh -G` for each host noted by `known`; true when it asked for any. A host `ssh` cannot say (it fails, is not there or takes too long) stands for itself, as in the chat host, and is asked again only after `failureLifetime`: otherwise one slow answer would keep a project from being recognised until the app restarts. An answer is kept.
     public func resolvePending() async -> Bool {
         let hosts = lock.withLock { () -> [String] in
             let taken = pending.sorted()
@@ -41,7 +50,7 @@ public final class SSHHostAliases: @unchecked Sendable {
             let command = ProcessCommand(program: "/usr/bin/ssh", arguments: ["-G", "--", host], environment: ProcessInfo.processInfo.environment, limit: 5)
             let answer = (try? await runner.run(command)).flatMap { $0.status == 0 && $0.timedOut == false ? hostname(in: $0.output) : nil }
             lock.withLock {
-                reached[host] = answer ?? host
+                reached[host] = (answer ?? host, answer == nil ? now() : nil)
                 asking.remove(host)
             }
         }

@@ -28,6 +28,8 @@ public struct TerminalAppearanceProfile: Equatable, Sendable {
     public let style: TerminalStyleChoice
     public let cursorStyle: TerminalCursorStyleChoice
     public let cursorBlink: Bool
+    public let cursorBlinkInterval: Double
+    public let fallbackFonts: [String]
     public let paddingX: Double
     public let paddingY: Double
     public let minimumContrast: Double
@@ -38,6 +40,7 @@ public struct TerminalAppearanceProfile: Equatable, Sendable {
     public let scrollbackLimit: TerminalScrollbackLimit
     public let blocks: TerminalBlocksSettings
     public let input: TerminalInputSettings
+    public let behavior: TerminalBehaviorSettings
 
     public init(
         theme: Theme,
@@ -122,6 +125,8 @@ public struct TerminalAppearanceProfile: Equatable, Sendable {
         self.style = terminalSettings.style
         self.cursorStyle = terminalSettings.cursorStyle
         self.cursorBlink = terminalSettings.cursorBlink
+        self.cursorBlinkInterval = terminalSettings.cursorBlinkInterval
+        self.fallbackFonts = terminalSettings.fallbackFonts
         self.paddingX = terminalSettings.paddingX
         self.paddingY = terminalSettings.paddingY
         self.minimumContrast = terminalSettings.minimumContrast
@@ -132,6 +137,7 @@ public struct TerminalAppearanceProfile: Equatable, Sendable {
         self.scrollbackLimit = terminalSettings.scrollbackLimit
         self.blocks = terminalSettings.blocks
         self.input = terminalSettings.input
+        self.behavior = terminalSettings.behavior
     }
 
     /// Adjusts a terminal foreground color toward `foreground` until it meets `minimumContrast` against `background`.

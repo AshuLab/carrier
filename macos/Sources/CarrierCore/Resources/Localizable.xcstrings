@@ -56317,6 +56317,23 @@
         }
       }
     },
+    "settingsIndexTerminalBlinkIntervalDetail": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Seconds the cursor stays on, then off"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Segundos que el cursor está encendido y luego apagado"
+          }
+        }
+      }
+    },
     "settingsIndexTerminalBlocksBarWidthDetail": {
       "extractionState": "manual",
       "localizations": {
@@ -60069,6 +60086,74 @@
         }
       }
     },
+    "terminalBell.both": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Both"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ambos"
+          }
+        }
+      }
+    },
+    "terminalBell.other": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Off"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ninguno"
+          }
+        }
+      }
+    },
+    "terminalBell.sound": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sound"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sonido"
+          }
+        }
+      }
+    },
+    "terminalBell.visual": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Visual"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Visual"
+          }
+        }
+      }
+    },
     "terminalCancel": {
       "extractionState": "manual",
       "localizations": {
@@ -60116,6 +60201,57 @@
           "stringUnit": {
             "state": "translated",
             "value": "Borrar la búsqueda"
+          }
+        }
+      }
+    },
+    "terminalClipboardWrite.allow": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Allow"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Permitir"
+          }
+        }
+      }
+    },
+    "terminalClipboardWrite.ask": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ask"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Preguntar"
+          }
+        }
+      }
+    },
+    "terminalClipboardWrite.other": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deny"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Denegar"
           }
         }
       }
@@ -63482,6 +63618,23 @@
         }
       }
     },
+    "terminalSecondsValue %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ seconds"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ segundos"
+          }
+        }
+      }
+    },
     "terminalSection": {
       "extractionState": "manual",
       "localizations": {
@@ -63529,6 +63682,57 @@
           "stringUnit": {
             "state": "translated",
             "value": "Terminales"
+          }
+        }
+      }
+    },
+    "terminalSecureKeyboardEntry.off": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Off"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Desactivada"
+          }
+        }
+      }
+    },
+    "terminalSecureKeyboardEntry.other": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Always"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Siempre"
+          }
+        }
+      }
+    },
+    "terminalSecureKeyboardEntry.passwords": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Passwords"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Contraseñas"
           }
         }
       }
@@ -63584,6 +63788,40 @@
         }
       }
     },
+    "terminalSettingsBell": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bell"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Campana"
+          }
+        }
+      }
+    },
+    "terminalSettingsBellDetail": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "What a program's bell does in a pane: the system alert sound, a short flash over the pane, both, or nothing"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Qué hace la campana de un programa en un panel: el sonido de alerta del sistema, un destello breve sobre el panel, ambos o nada"
+          }
+        }
+      }
+    },
     "terminalSettingsBlink": {
       "extractionState": "manual",
       "localizations": {
@@ -63614,6 +63852,40 @@
           "stringUnit": {
             "state": "translated",
             "value": "Anima el cursor cuando el panel tiene el foco"
+          }
+        }
+      }
+    },
+    "terminalSettingsBlinkInterval": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Blink interval"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Intervalo de parpadeo"
+          }
+        }
+      }
+    },
+    "terminalSettingsBlinkIntervalDetail %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Seconds the cursor stays on, then off · %1$@ s"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Segundos que el cursor está encendido y luego apagado · %1$@ s"
           }
         }
       }
@@ -64519,6 +64791,40 @@
         }
       }
     },
+    "terminalSettingsClipboardWrite": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Programs writing to the clipboard"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Programas que escriben en el portapapeles"
+          }
+        }
+      }
+    },
+    "terminalSettingsClipboardWriteDetail": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Whether a program may put text on the clipboard (nvim and tmux do, over ssh too). Ask shows what would be copied, and a pane in the background always asks. Reading the clipboard is never allowed"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Si un programa puede poner texto en el portapapeles (nvim y tmux lo hacen, también por ssh). Preguntar muestra lo que se copiaría, y un panel en segundo plano siempre pregunta. Leer el portapapeles nunca se permite"
+          }
+        }
+      }
+    },
     "terminalSettingsCommandLine": {
       "extractionState": "manual",
       "localizations": {
@@ -64770,6 +65076,142 @@
           "stringUnit": {
             "state": "translated",
             "value": "Suaviza los paneles divididos sin foco para que destaque el activo"
+          }
+        }
+      }
+    },
+    "terminalSettingsFallbackAdd": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Add a font"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Añadir una fuente"
+          }
+        }
+      }
+    },
+    "terminalSettingsFallbackFonts": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fallback fonts"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fuentes de respaldo"
+          }
+        }
+      }
+    },
+    "terminalSettingsFallbackFontsDetail": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tried in order, after the terminal's font, for a character it does not have: the icons of a Nerd Font prompt, for one. A font that is not installed is skipped"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Se prueban en orden, después de la fuente de la terminal, para un carácter que no tiene: los iconos de un prompt con Nerd Font, por ejemplo. Una fuente que no está instalada se salta"
+          }
+        }
+      }
+    },
+    "terminalSettingsFallbackFontsNone": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "None: a character the font does not have goes straight to the system's own fallback"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ninguna: un carácter que la fuente no tiene pasa directo al respaldo propio del sistema"
+          }
+        }
+      }
+    },
+    "terminalSettingsFallbackFontsRow": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fonts to try"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fuentes a probar"
+          }
+        }
+      }
+    },
+    "terminalSettingsFallbackMoveDown %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Move %1$@ down"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bajar %1$@"
+          }
+        }
+      }
+    },
+    "terminalSettingsFallbackMoveUp %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Move %1$@ up"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Subir %1$@"
+          }
+        }
+      }
+    },
+    "terminalSettingsFallbackRemove %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Remove %1$@"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quitar %1$@"
           }
         }
       }
@@ -65209,6 +65651,23 @@
         }
       }
     },
+    "terminalSettingsSafety": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bell and safety"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Campana y seguridad"
+          }
+        }
+      }
+    },
     "terminalSettingsScrollback": {
       "extractionState": "manual",
       "localizations": {
@@ -65239,6 +65698,40 @@
           "stringUnit": {
             "state": "translated",
             "value": "Memoria reservada por panel para el historial de salida"
+          }
+        }
+      }
+    },
+    "terminalSettingsSecureKeyboard": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Secure Keyboard Entry"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Entrada de teclado segura"
+          }
+        }
+      }
+    },
+    "terminalSettingsSecureKeyboardDetail": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keeps other apps from reading the keys you type in the pane. Passwords is only while a program reads a password, as sudo and ssh do"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Evita que otras apps lean las teclas que escribes en el panel. Contraseñas es solo mientras un programa lee una contraseña, como sudo y ssh"
           }
         }
       }
@@ -65477,6 +65970,40 @@
           "stringUnit": {
             "state": "translated",
             "value": "Tipografía"
+          }
+        }
+      }
+    },
+    "terminalSettingsUnsafePaste": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Confirm unsafe paste"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Confirmar pegado inseguro"
+          }
+        }
+      }
+    },
+    "terminalSettingsUnsafePasteDetail": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ask before pasting text with line breaks into a program that did not ask for it, since each line break would run what comes before it"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pregunta antes de pegar texto con saltos de línea en un programa que no lo pidió, porque cada salto de línea ejecutaría lo que va antes"
           }
         }
       }

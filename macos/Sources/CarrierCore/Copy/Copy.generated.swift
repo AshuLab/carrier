@@ -7019,6 +7019,10 @@ public enum Copy {
         String(localized: "terminalPointsValue \(count)", bundle: bundle ?? carrierResources, locale: locale)
     }
 
+    public static func terminalSecondsValue(seconds: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "terminalSecondsValue \(seconds)", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
     public static func terminalPercentValue(percent: Int, bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "terminalPercentValue \(percent)", bundle: bundle ?? carrierResources, locale: locale)
     }
@@ -7218,6 +7222,34 @@ public enum Copy {
         }
     }
 
+    public enum TerminalBell: Sendable { case sound; case visual; case both; case other }
+    public static func terminalBell(which: TerminalBell, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        switch which {
+        case .sound: return String(localized: "terminalBell.sound", bundle: bundle ?? carrierResources, locale: locale)
+        case .visual: return String(localized: "terminalBell.visual", bundle: bundle ?? carrierResources, locale: locale)
+        case .both: return String(localized: "terminalBell.both", bundle: bundle ?? carrierResources, locale: locale)
+        case .other: return String(localized: "terminalBell.other", bundle: bundle ?? carrierResources, locale: locale)
+        }
+    }
+
+    public enum TerminalClipboardWrite: Sendable { case allow; case ask; case other }
+    public static func terminalClipboardWrite(which: TerminalClipboardWrite, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        switch which {
+        case .allow: return String(localized: "terminalClipboardWrite.allow", bundle: bundle ?? carrierResources, locale: locale)
+        case .ask: return String(localized: "terminalClipboardWrite.ask", bundle: bundle ?? carrierResources, locale: locale)
+        case .other: return String(localized: "terminalClipboardWrite.other", bundle: bundle ?? carrierResources, locale: locale)
+        }
+    }
+
+    public enum TerminalSecureKeyboardEntry: Sendable { case off; case passwords; case other }
+    public static func terminalSecureKeyboardEntry(which: TerminalSecureKeyboardEntry, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        switch which {
+        case .off: return String(localized: "terminalSecureKeyboardEntry.off", bundle: bundle ?? carrierResources, locale: locale)
+        case .passwords: return String(localized: "terminalSecureKeyboardEntry.passwords", bundle: bundle ?? carrierResources, locale: locale)
+        case .other: return String(localized: "terminalSecureKeyboardEntry.other", bundle: bundle ?? carrierResources, locale: locale)
+        }
+    }
+
     public enum TerminalStyle: Sendable { case carrier; case other }
     public static func terminalStyle(style: TerminalStyle, bundle: Bundle? = nil, locale: Locale = .current) -> String {
         switch style {
@@ -7360,6 +7392,14 @@ public enum Copy {
 
     public static func terminalSettingsBlinkDetail(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "terminalSettingsBlinkDetail", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func terminalSettingsBlinkInterval(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "terminalSettingsBlinkInterval", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func terminalSettingsBlinkIntervalDetail(seconds: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "terminalSettingsBlinkIntervalDetail \(seconds)", bundle: bundle ?? carrierResources, locale: locale)
     }
 
     public static func terminalSettingsBlocks(bundle: Bundle? = nil, locale: Locale = .current) -> String {
@@ -7612,6 +7652,74 @@ public enum Copy {
 
     public static func terminalSettingsCompletionsDetail(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "terminalSettingsCompletionsDetail", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func terminalSettingsFallbackFonts(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "terminalSettingsFallbackFonts", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func terminalSettingsFallbackFontsRow(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "terminalSettingsFallbackFontsRow", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func terminalSettingsFallbackFontsDetail(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "terminalSettingsFallbackFontsDetail", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func terminalSettingsFallbackFontsNone(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "terminalSettingsFallbackFontsNone", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func terminalSettingsFallbackAdd(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "terminalSettingsFallbackAdd", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func terminalSettingsFallbackMoveUp(font: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "terminalSettingsFallbackMoveUp \(font)", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func terminalSettingsFallbackMoveDown(font: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "terminalSettingsFallbackMoveDown \(font)", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func terminalSettingsFallbackRemove(font: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "terminalSettingsFallbackRemove \(font)", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func terminalSettingsSafety(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "terminalSettingsSafety", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func terminalSettingsBell(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "terminalSettingsBell", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func terminalSettingsBellDetail(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "terminalSettingsBellDetail", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func terminalSettingsUnsafePaste(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "terminalSettingsUnsafePaste", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func terminalSettingsUnsafePasteDetail(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "terminalSettingsUnsafePasteDetail", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func terminalSettingsClipboardWrite(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "terminalSettingsClipboardWrite", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func terminalSettingsClipboardWriteDetail(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "terminalSettingsClipboardWriteDetail", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func terminalSettingsSecureKeyboard(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "terminalSettingsSecureKeyboard", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func terminalSettingsSecureKeyboardDetail(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "terminalSettingsSecureKeyboardDetail", bundle: bundle ?? carrierResources, locale: locale)
     }
 
     public enum TerminalListSize: Sendable { case large; case other }
@@ -12980,6 +13088,10 @@ public enum Copy {
 
     public static func settingsIndexTerminalBlocksBarWidthDetail(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "settingsIndexTerminalBlocksBarWidthDetail", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func settingsIndexTerminalBlinkIntervalDetail(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "settingsIndexTerminalBlinkIntervalDetail", bundle: bundle ?? carrierResources, locale: locale)
     }
 
     public static func settingsIndexTerminalBlocksHoverMarginDetail(bundle: Bundle? = nil, locale: Locale = .current) -> String {

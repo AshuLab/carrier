@@ -1388,3 +1388,34 @@ extension CarrierTerminalStoreTests {
         #expect(session.configuration.input.chips.isEmpty)
     }
 }
+
+// The bell, safety, fallback font and blink interval rows of Settings › Terminal, through the store.
+extension CarrierTerminalStoreTests {
+    @Test func theBellTheSafetyRowsTheFallbackFontsAndTheBlinkIntervalReachTheOpenPanesAtOnce() throws {
+        let (prefs, cleanup) = makeIsolatedPreferences()
+        defer { cleanup() }
+        let store = makeCommandStore(prefs)
+        defer { store.teardownAll() }
+        let tab = store.openTab(for: .terminal(UUID()), workingDirectory: "/tmp", command: "true")
+        let session = try #require(store.session(for: tab.activePaneId))
+        #expect(session.configuration.behavior == TerminalConfiguration().behavior)
+        #expect(session.configuration.appearance.fallbackFonts == TerminalConfiguration().appearance.fallbackFonts)
+
+        var terminal = prefs.terminal
+        terminal.behavior = TerminalBehaviorSettings(bell: .both, confirmUnsafePaste: false, clipboardWrite: .deny, secureKeyboardEntry: .always)
+        terminal.fallbackFonts = ["Menlo"]
+        terminal.cursorBlinkInterval = 1.5
+        prefs.terminal = terminal
+        store.syncAppearance(preferences: prefs, scheme: .dark)
+        let applied = session.configuration
+        #expect(applied.behavior.bell == .both && applied.behavior.confirmUnsafePaste == false)
+        #expect(applied.behavior.clipboardWrite == .deny && applied.behavior.secureKeyboardEntry == .always)
+        #expect(applied.appearance.fallbackFonts == ["Menlo"] && applied.appearance.cursorBlinkInterval == 1.5)
+
+        // no fallback font is an empty list in the pane, not the package's default
+        terminal.fallbackFonts = []
+        prefs.terminal = terminal
+        store.syncAppearance(preferences: prefs, scheme: .dark)
+        #expect(session.configuration.appearance.fallbackFonts.isEmpty)
+    }
+}

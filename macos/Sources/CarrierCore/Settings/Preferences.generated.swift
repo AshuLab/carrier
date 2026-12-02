@@ -50,6 +50,9 @@ extension TerminalCursorStyleChoice: PreferenceValue {}
 extension TerminalOptionAsAlt: PreferenceValue {}
 extension TerminalListSize: PreferenceValue {}
 extension TerminalGroupStyle: PreferenceValue {}
+extension TerminalBell: PreferenceValue {}
+extension TerminalClipboardWrite: PreferenceValue {}
+extension TerminalSecureKeyboardEntry: PreferenceValue {}
 extension GroupBy: PreferenceValue {}
 extension SessionSort: PreferenceValue {}
 extension ArchiveSort: PreferenceValue {}
@@ -162,6 +165,8 @@ public enum Preference {
     public static let terminalFontThicken = PreferenceKey<Bool>("terminal.font.thicken", default: false)
     public static let terminalCursorStyle = PreferenceKey<TerminalCursorStyleChoice>("terminal.cursor.style", default: TerminalCursorStyleChoice(rawValue: "block")!)
     public static let terminalCursorBlink = PreferenceKey<Bool>("terminal.cursor.blink", default: true)
+    public static let terminalCursorBlinkInterval = PreferenceKey<Double>("terminal.cursor.blinkInterval", default: 0.6)
+    public static let terminalFontFallbacks = PreferenceKey<String>("terminal.font.fallbacks", default: "Symbols Nerd Font Mono,Symbols Nerd Font")
     public static let terminalPaddingX = PreferenceKey<Double>("terminal.padding.x", default: 10)
     public static let terminalPaddingY = PreferenceKey<Double>("terminal.padding.y", default: 8)
     public static let terminalMinimumContrast = PreferenceKey<Double>("terminal.minimumContrast", default: 3)
@@ -196,6 +201,10 @@ public enum Preference {
     public static let terminalInputHistorySize = PreferenceKey<Int>("terminal.input.historySize", default: 10000)
     public static let terminalInputAutosuggestions = PreferenceKey<Bool>("terminal.input.autosuggestions", default: true)
     public static let terminalInputCompletions = PreferenceKey<Bool>("terminal.input.completions", default: true)
+    public static let terminalBehaviorBell = PreferenceKey<TerminalBell>("terminal.behavior.bell", default: TerminalBell(rawValue: "sound")!)
+    public static let terminalBehaviorConfirmUnsafePaste = PreferenceKey<Bool>("terminal.behavior.confirmUnsafePaste", default: true)
+    public static let terminalBehaviorClipboardWrite = PreferenceKey<TerminalClipboardWrite>("terminal.behavior.clipboardWrite", default: TerminalClipboardWrite(rawValue: "allow")!)
+    public static let terminalBehaviorSecureKeyboardEntry = PreferenceKey<TerminalSecureKeyboardEntry>("terminal.behavior.secureKeyboardEntry", default: TerminalSecureKeyboardEntry(rawValue: "passwords")!)
     public static let sidebarGroupBy = PreferenceKey<GroupBy>("sidebar.groupBy", default: GroupBy(rawValue: "status")!)
     public static let sidebarSessionSort = PreferenceKey<SessionSort>("sidebar.sessionSort", default: SessionSort(rawValue: "workspace")!)
     public static let sidebarArchiveSort = PreferenceKey<ArchiveSort>("sidebar.archiveSort", default: ArchiveSort(rawValue: "dateArchived")!)
@@ -225,7 +234,7 @@ public enum Preference {
         .chat: [appearanceMessageWidth.name, chatTextSize.name, chatLineSpacing.name, chatMessageSpacing.name, chatSurface.name, chatSendKey.name, chatWhileWorking.name, chatWritingTools.name, chatCheckSpelling.name, chatCorrectSpelling.name, chatShowsContextUsage.name, chatFollowOutput.name, chatMessageTimes.name, chatToolOutput.name, chatOpensFailedCalls.name, chatDiffStyle.name, chatOutputLength.name, chatShowReasoning.name],
         .sessions: [chatConfirmDelete.name, chatNewSessionAgent.name, chatNewSessionModel.name, chatNewSessionEffort.name, chatNewSessionAccess.name, chatNewSessionWorkIn.name],
         .sidebar: [sidebarGroupBy.name, sidebarSessionSort.name, sidebarArchiveSort.name, sidebarArchiveListSort.name, sidebarRowIcon.name, sidebarRowBranch.name, sidebarRowProviders.name, sidebarRowAge.name, sidebarRowPullRequest.name, sidebarRowDiff.name, sidebarWidth.name],
-        .terminal: [terminalStyle.name, terminalTheme.name, terminalFontFamily.name, terminalFontSize.name, terminalFontLigatures.name, terminalFontThicken.name, terminalCursorStyle.name, terminalCursorBlink.name, terminalPaddingX.name, terminalPaddingY.name, terminalMinimumContrast.name, terminalPanesDimInactive.name, terminalPanesFocusFollowsMouse.name, terminalInputOptionAsAlt.name, terminalInputCopyOnSelect.name, terminalScrollbackLimit.name, terminalShellPath.name, terminalConfirmCloseRunningProcess.name, terminalDrawerHeight.name, terminalListSize.name, terminalGroupStyle.name, terminalBlocksSpacing.name, terminalBlocksShowDividers.name, terminalBlocksDividerOpacity.name, terminalBlocksStatusBarsSucceeded.name, terminalBlocksStatusBarsFailed.name, terminalBlocksStatusBarsRunning.name, terminalBlocksStatusBarWidth.name, terminalBlocksColorsSucceeded.name, terminalBlocksColorsFailed.name, terminalBlocksColorsRunning.name, terminalBlocksHoverColor.name, terminalBlocksHoverBorder.name, terminalBlocksHoverMargin.name, terminalBlocksHoverCornerRadius.name, terminalBlocksTintFailures.name, terminalBlocksShowDuration.name, terminalBlocksPinCommand.name, terminalInputChips.name, terminalInputHistorySize.name, terminalInputAutosuggestions.name, terminalInputCompletions.name],
+        .terminal: [terminalStyle.name, terminalTheme.name, terminalFontFamily.name, terminalFontSize.name, terminalFontLigatures.name, terminalFontThicken.name, terminalCursorStyle.name, terminalCursorBlink.name, terminalCursorBlinkInterval.name, terminalFontFallbacks.name, terminalPaddingX.name, terminalPaddingY.name, terminalMinimumContrast.name, terminalPanesDimInactive.name, terminalPanesFocusFollowsMouse.name, terminalInputOptionAsAlt.name, terminalInputCopyOnSelect.name, terminalScrollbackLimit.name, terminalShellPath.name, terminalConfirmCloseRunningProcess.name, terminalDrawerHeight.name, terminalListSize.name, terminalGroupStyle.name, terminalBlocksSpacing.name, terminalBlocksShowDividers.name, terminalBlocksDividerOpacity.name, terminalBlocksStatusBarsSucceeded.name, terminalBlocksStatusBarsFailed.name, terminalBlocksStatusBarsRunning.name, terminalBlocksStatusBarWidth.name, terminalBlocksColorsSucceeded.name, terminalBlocksColorsFailed.name, terminalBlocksColorsRunning.name, terminalBlocksHoverColor.name, terminalBlocksHoverBorder.name, terminalBlocksHoverMargin.name, terminalBlocksHoverCornerRadius.name, terminalBlocksTintFailures.name, terminalBlocksShowDuration.name, terminalBlocksPinCommand.name, terminalInputChips.name, terminalInputHistorySize.name, terminalInputAutosuggestions.name, terminalInputCompletions.name, terminalBehaviorBell.name, terminalBehaviorConfirmUnsafePaste.name, terminalBehaviorClipboardWrite.name, terminalBehaviorSecureKeyboardEntry.name],
     ]
 
     /// Takes the preferences of one page out, and no other.

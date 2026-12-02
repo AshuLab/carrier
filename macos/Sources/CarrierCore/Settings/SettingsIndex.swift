@@ -247,7 +247,11 @@ private struct IndexBuilder {
             ]) + page(.terminal, "typography", "terminalSettingsTypography", [
                 ("font", "terminalSettingsFont", "terminalSettingsFontDetail"), ("size", "terminalSettingsSize", "terminalSettingsSizeDetail"),
                 ("ligatures", "terminalSettingsLigatures", "terminalSettingsLigaturesDetail"), ("thicken-font", "terminalSettingsThicken", "terminalSettingsThickenDetail"),
-            ]) + page(.terminal, "cursor", "terminalSettingsCursor", [("cursor-style", "terminalSettingsCursorStyle", "terminalSettingsCursorStyleDetail"), ("blink-cursor", "terminalSettingsBlink", "terminalSettingsBlinkDetail")])
+            ]) + page(.terminal, "fallback-fonts", "terminalSettingsFallbackFonts", [("fallback-font-list", "terminalSettingsFallbackFontsRow", "terminalSettingsFallbackFontsDetail")])
+                + page(.terminal, "cursor", "terminalSettingsCursor", [
+                    ("cursor-style", "terminalSettingsCursorStyle", "terminalSettingsCursorStyleDetail"), ("blink-cursor", "terminalSettingsBlink", "terminalSettingsBlinkDetail"),
+                    ("blink-interval", "terminalSettingsBlinkInterval", "settingsIndexTerminalBlinkIntervalDetail"),
+                ])
                 + page(.terminal, "blocks", "terminalSettingsBlocks", [
                     ("block-spacing", "terminalSettingsBlocksSpacing", "settingsIndexTerminalBlocksSpacingDetail"),
                     ("show-dividers", "terminalSettingsBlocksDividers", "terminalSettingsBlocksDividersDetail"),
@@ -285,6 +289,11 @@ private struct IndexBuilder {
                 ]) + page(.terminal, "input-and-scrollback", "terminalSettingsInput", [
                     ("option-as-alt", "terminalSettingsOptionAsAlt", "terminalSettingsOptionAsAltDetail"),
                     ("copy-on-select", "terminalSettingsCopyOnSelect", "terminalSettingsCopyOnSelectDetail"), ("scrollback-limit", "terminalSettingsScrollback", "terminalSettingsScrollbackDetail"),
+                ]) + page(.terminal, "bell-and-safety", "terminalSettingsSafety", [
+                    ("bell", "terminalSettingsBell", "terminalSettingsBellDetail"),
+                    ("confirm-unsafe-paste", "terminalSettingsUnsafePaste", "terminalSettingsUnsafePasteDetail"),
+                    ("clipboard-write", "terminalSettingsClipboardWrite", "terminalSettingsClipboardWriteDetail"),
+                    ("secure-keyboard-entry", "terminalSettingsSecureKeyboard", "terminalSettingsSecureKeyboardDetail"),
                 ]) + page(.terminal, "shell-and-closing", "terminalSettingsShell", [
                     ("shell-program", "terminalSettingsShellProgram", "terminalSettingsShellProgramDetail"),
                     ("confirm-before-closing-running-commands", "terminalSettingsConfirm", "terminalSettingsConfirmDetail"),

@@ -94,54 +94,18 @@ extension SessionPullRequest {
     }
 }
 
-/// Something the agent started and waits for after its turn ended: a command, a monitor, a subagent.
-public struct BackgroundTask: Equatable, Decodable, Sendable {
-    public var id: String
-    public var kind: String
-    public var description: String
-    /// When the host first saw it; nil from a host that does not say.
-    public var startedAt: Date?
-    /// Whether the model goes on working while it runs (a subagent, a workflow), as the host says; false is a background process (a command, a monitor).
-    /// A host that does not say reads as agent work, as the app did before the field.
-    public var agentWork: Bool
-
-    public init(id: String, kind: String, description: String, startedAt: Date? = nil, agentWork: Bool = true) {
-        (self.id, self.kind, self.description, self.startedAt, self.agentWork) = (id, kind, description, startedAt, agentWork)
-    }
-
-    private enum CodingKeys: String, CodingKey { case id, kind, description, startedAt, agentWork }
-
-    public init(from decoder: Decoder) throws {
-        let values = try decoder.container(keyedBy: CodingKeys.self)
-        id = try values.decode(String.self, forKey: .id)
-        kind = try values.decode(String.self, forKey: .kind)
-        description = try values.decode(String.self, forKey: .description)
-        startedAt = try values.decodeIfPresent(Double.self, forKey: .startedAt).map { Date(timeIntervalSince1970: $0 / 1000) }
-        agentWork = try values.decodeIfPresent(Bool.self, forKey: .agentWork) ?? true
-    }
-
-    /// What names it: what the agent said it was, else its kind.
-    public var name: String { description.isEmpty ? kind : description }
-}
-
-/// The tasks the card's line names, one at a time: they take their turn each `tick` (the line rolls from one to the next), and none is no line.
-public func backgroundWords(_ tasks: [BackgroundTask], tick: Int, bundle: Bundle? = nil, locale: Locale = .current) -> String? {
-    guard tasks.isEmpty == false else { return nil }
-    return Copy.sessionWaitingOn(name: tasks[abs(tick) % tasks.count].name, bundle: bundle, locale: locale)
-}
-
-/// How many they are, after the words, when there is more than one: "· 3 tasks".
-public func backgroundCount(_ tasks: [BackgroundTask], bundle: Bundle? = nil, locale: Locale = .current) -> String? {
-    tasks.count > 1 ? Copy.sessionBackgroundCount(count: tasks.count, bundle: bundle, locale: locale) : nil
-}
-
-/// What a session whose turn ended waits for, in a line: "Waiting on pnpm build", "Waiting on pnpm build and 2 more"; nil when it waits for nothing.
-public func waitingOnText(_ tasks: [BackgroundTask], bundle: Bundle? = nil, locale: Locale = .current) -> String? {
-    guard let first = tasks.first else { return nil }
-    let name = first.name
-    return tasks.count == 1
-        ? Copy.sessionWaitingOn(name: name, bundle: bundle, locale: locale)
-        : Copy.sessionWaitingOnMore(name: name, count: tasks.count - 1, bundle: bundle, locale: locale)
+/// What the line under a session's title on the Sessions home says.
+public enum SessionHomeStatus: Equatable {
+    case waitingForYou
+    /// A turn runs; `waitingOn` is the agent work it also waits for, as `waitingOnText` says it, nil with none.
+    case working(waitingOn: String?)
+    /// The turn ended and it waits for agent work.
+    case waitingOn(String)
+    /// What the agent last wrote.
+    case message(String)
+    case noReplyYet
+    /// A host that says nothing of how the session went.
+    case blank
 }
 
 public struct SessionRow: Equatable {
@@ -209,6 +173,24 @@ public struct SessionRow: Equatable {
     /// the model is on; nil when it does not work or waits for nothing of the agent's.
     public func waitingOn(bundle: Bundle? = nil, locale: Locale = .current) -> String? {
         isWorking ? waitingOnText(background.filter(\.agentWork), bundle: bundle, locale: locale) : nil
+    }
+
+    /// What the Sessions home's line under the title says: it keeps "Working" while a turn runs (what its icon's violet ring says) and names the agent
+    /// work it also waits for beside it; the cyan line of "Waiting on ..." is for a turn that ended (the cyan ring).
+    public func homeStatus(bundle: Bundle? = nil, locale: Locale = .current) -> SessionHomeStatus {
+        switch state {
+        case .waiting: .waitingForYou
+        case .working: .working(waitingOn: waitingOnText(background.filter(\.agentWork), bundle: bundle, locale: locale))
+        case .idle, .done:
+            if let waiting = waitingOn(bundle: bundle, locale: locale) { .waitingOn(waiting) }
+            else if let lastMessage { .message(lastMessage) }
+            else { reportsActivity ? .noReplyYet : .blank }
+        }
+    }
+
+    /// The names of its background processes for a mark that has room to say them: up to `shown`, then how many more ("pnpm dev, tsc +2 more"); nil with none.
+    public func processNames(shown: Int = 2, bundle: Bundle? = nil, locale: Locale = .current) -> String? {
+        processes.isEmpty ? nil : namesWithMore(processes, shown: shown, bundle: bundle, locale: locale)
     }
 
     /// What it is for the person; see `SessionStatus`.

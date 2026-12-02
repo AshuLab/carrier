@@ -215,10 +215,11 @@ extension SessionSort {
 }
 
 /// A wide row of the Sessions home: the project's icon (the session's state is on it, as in the sidebar: violet while it works, cyan while it waits
-/// for something it started), the title with the workspace as a tag outside the workspace order, what the agent last wrote under it (or what the
-/// session waits for), and a line of where it works, how many turns it took, the model and its pull request with the lines it changed. On the
-/// right what the sidebar's row has in the place of the time (`SessionTimeLabel`) over the providers; under the pointer they give way to Pin and
-/// Archive. An archived match is dimmed and tagged.
+/// for something it started), the title with the workspace as a tag outside the workspace order, what the agent last wrote under it in up to two
+/// lines (or "Working", with the agent work it waits for beside it, or what the session waits for once its turn ended), and a line of where it works,
+/// how many turns it took, the model and its pull request with the lines it changed. On the right what the sidebar's row has in the place of the
+/// time (`SessionTimeLabel`) over the mark of its background processes, with their names, and the providers; under the pointer they give way to Pin,
+/// Snooze and Archive. An archived match is dimmed and tagged.
 private struct SessionHomeRow: View {
     private let timeChanges = TimeFormatChanges()
     let row: SessionRow
@@ -227,14 +228,17 @@ private struct SessionHomeRow: View {
     let filterWorkspace: (String) -> Void
     let open: () -> Void
     @State private var hovered = false
+    /// The Snooze button's popover is open: its buttons stay while the pointer is in it, and not on the row.
+    @State private var snoozing = false
     @Environment(SessionActions.self) private var actions
+    @Environment(SnoozeStore.self) private var snoozes: SnoozeStore?
     @Environment(\.textScale) private var textScale
     @AppStorage(Preference.sidebarPinned) private var pinnedStored
 
     private var pinned: Bool { pinnedIds(pinnedStored).contains(row.id) }
 
     var body: some View {
-        let active = hovered || highlighted
+        let active = hovered || highlighted || snoozing
         HStack(alignment: .top, spacing: Tokens.Space.s12) {
             ProjectIcon(base: row.base, name: row.workspace, colorKey: projectColorKey(row.base), working: row.isWorking, background: row.isWorking && row.state != .working)
                 .environment(\.rowActive, active)
@@ -251,7 +255,16 @@ private struct SessionHomeRow: View {
             Spacer(minLength: 8)
             VStack(alignment: .trailing, spacing: Tokens.Space.s6) {
                 SessionTimeLabel(row: row, age: timeText(row.updatedAt, now: Date(), format: timeChanges.format)).scaledFont(12).monospacedDigit().lineLimit(1)
-                ProviderMarks(names: row.providers)
+                HStack(spacing: Tokens.Space.s6) {
+                    // the still mark of the background processes, as the sidebar's row has it, before the providers
+                    if row.processes.isEmpty == false {
+                        SessionProcessMark(
+                            count: row.processes.count, names: row.processNames(),
+                            spoken: Copy.sessionProcessesSpoken(count: row.processes.count)
+                        )
+                    }
+                    ProviderMarks(names: row.providers)
+                }
             }
             .opacity(active ? 0 : 1)
         }
@@ -271,21 +284,24 @@ private struct SessionHomeRow: View {
         .accessibilityAction(named: Copy.sessionOpen(), open)
     }
 
-    /// What the session is doing, or the last thing the agent said.
+    /// What the session is doing, or the last thing the agent said. "Working" keeps its violet while a turn runs, as its icon does, and the cyan
+    /// is for what it waits for: beside it during the turn, alone once the turn ended.
     @ViewBuilder private var status: some View {
-        if let waiting = row.waitingOn() {
-            Text(waiting).foregroundStyle(Color.backgroundWork).font(.callout).lineLimit(1).truncationMode(.tail)
-        } else {
-            switch row.state {
-            case .waiting: Text(Copy.sessionWaitingForYou()).fontWeight(.medium).foregroundStyle(SessionRowView.attention).font(.callout)
-            case .working: Text(Copy.sessionWorking()).foregroundStyle(Color.thought).font(.callout)
-            case .idle, .done:
-                if let message = row.lastMessage {
-                    Text(message).foregroundStyle(.secondary).font(.callout).lineLimit(1).truncationMode(.tail)
-                } else if row.reportsActivity {
-                    Text(Copy.sessionNoReplyYet()).foregroundStyle(.tertiary).font(.callout)
+        switch row.homeStatus() {
+        case .waitingForYou: Text(Copy.sessionWaitingForYou()).fontWeight(.medium).foregroundStyle(SessionRowView.attention).font(.callout)
+        case .working(let waiting):
+            HStack(spacing: Tokens.Space.s4) {
+                Text(Copy.sessionWorking()).foregroundStyle(Color.thought)
+                if let waiting {
+                    Text("·").foregroundStyle(.tertiary)
+                    Text(waiting).foregroundStyle(Color.backgroundWork).truncationMode(.tail)
                 }
             }
+            .font(.callout).lineLimit(1)
+        case .waitingOn(let waiting): Text(waiting).foregroundStyle(Color.backgroundWork).font(.callout).lineLimit(1).truncationMode(.tail)
+        case .message(let message): Text(message).foregroundStyle(.secondary).font(.callout).lineLimit(2).truncationMode(.tail)
+        case .noReplyYet: Text(Copy.sessionNoReplyYet()).foregroundStyle(.tertiary).font(.callout)
+        case .blank: EmptyView()
         }
     }
 
@@ -321,6 +337,17 @@ private struct SessionHomeRow: View {
             if row.archived {
                 RowIconButton(symbol: .undo, title: Copy.sessionRestore()) { Task { if let refusal = await actions.restore(row.id) { tell(refusal) } } }
             } else {
+                if row.snoozedUntil != nil {
+                    RowIconButton(symbol: .undo, title: Copy.sessionUnsnooze()) { snoozes?.wake(row.id) }
+                } else {
+                    RowIconButton(symbol: .clock, title: Copy.sessionSnooze(), why: snoozeBlock(row)) { snoozing = true }
+                        .popover(isPresented: $snoozing, arrowEdge: .bottom) {
+                            SnoozeMenu { date in
+                                snoozing = false
+                                snoozes?.snooze(row.id, until: date)
+                            }
+                        }
+                }
                 RowIconButton(symbol: .archive, title: Copy.sessionArchive(), why: archiveBlock(row)) { Task { if let refusal = await archiveAsking(row, actions) { tell(refusal) } } }
             }
         }

@@ -6,6 +6,14 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Added
+
+- On the Sessions home a session with background processes shows the still mark the sidebar has, naming them ("pnpm dev, tsc +2 more"), and VoiceOver reads how many; the row's hover has Snooze (and Bring back for a snoozed row) beside Pin and Archive.
+
+### Changed
+
+- On the Sessions home a session whose turn runs says "Working" in violet, as its icon does, with the subagent it waits for beside it in cyan, instead of a cyan "Waiting on ..." line next to a violet icon; the line under the title takes up to two lines of what the agent last wrote.
+
 ## [0.25.0] - 2026-12-01
 
 One project per repository on one clone shared with the engine, and a simpler Terminal list: its rows show what runs in each terminal by its icon, with groups tinted in their own colour.

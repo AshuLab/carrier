@@ -185,3 +185,10 @@ private func found(_ query: String, _ language: (bundle: Bundle, locale: Locale)
         #expect(found(guide, language).first?.anchor == "roles.skills.skills-guide")
     }
 }
+
+@Test func theSearchFindsTheRowsOfTheCommandLineGroup() {
+    #expect(found("autosuggestions").contains { $0.page == .terminal && $0.groupID == "command-line" && $0.rowID == "autosuggestions" })
+    #expect(found("history size").contains { $0.groupID == "command-line" && $0.rowID == "history-size" })
+    #expect(found("git branch").contains { $0.groupID == "command-line" && $0.rowID == "chip-git-branch" })
+    #expect(found("autosugerencias", spanish).contains { $0.groupID == "command-line" && $0.rowID == "autosuggestions" })
+}

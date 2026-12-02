@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, expect, test } from 'vitest';
 import { projectsPathOf } from './places.ts';
-import { cloneOf, projectClone, projectFinder } from './project-origin.ts';
+import { aliasedRepo, cloneOf, projectClone, projectFinder } from './project-origin.ts';
 import { readProjectsFile } from './projects.ts';
 import { addProjects } from './testing.ts';
 
@@ -87,4 +87,11 @@ test('a project whose origin is an ssh alias of GitHub is the clone of that repo
   origin('https://github.com/acme/app.git');
   expect(cloneOf(projects, 'acme/app', hostOf)).toBe(path);
   expect(asked).toEqual([]);
+});
+
+test('the repository of an ssh alias of GitHub is `owner/name` as written, and none for any other remote', () => {
+  const hostOf = (host: string) => ({ 'github.com-emu': 'github.com', work: 'ssh.github.com', 'gitlab-me': 'gitlab.com' }[host] ?? host);
+  expect(aliasedRepo('git@github.com-emu:Acme/App.git', hostOf)).toBe('Acme/App');
+  expect(aliasedRepo('ssh://git@work:443/acme/app', hostOf)).toBe('acme/app');
+  for (const origin of ['git@gitlab-me:acme/app.git', 'git@unknown:acme/app.git', 'git@github.com-emu:acme', 'git@github.com-emu:../app', 'https://github.com-emu/acme/app', '']) expect(aliasedRepo(origin, hostOf), origin).toBeNull();
 });

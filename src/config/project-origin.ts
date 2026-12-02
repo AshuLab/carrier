@@ -1,6 +1,7 @@
 import { execFileSync } from 'node:child_process';
 import { createScopedLogger } from '@ashulab/universal-logger';
 import { GITHUB_SSH_HOSTS, sameRepository, sshAliasOf } from '../chat/folder.ts';
+import { parseOrigin } from '../chat/workspace.ts';
 import { expandHome } from './places.ts';
 import { readProjectsFile, type ProjectEntry } from './projects.ts';
 
@@ -40,11 +41,19 @@ function sshHostOf(host: string): string {
   return reached;
 }
 
+/** `owner/name`, as written, of an ssh remote whose host is an alias that `hostOf` says reaches GitHub (`git@github.com-work:o/n.git`); null for any other remote, GitHub's own address included. */
+export function aliasedRepo(origin: string, hostOf: (host: string) => string = sshHostOf): string | null {
+  const aliased = sshAliasOf(origin);
+  if (aliased === null || GITHUB_SSH_HOSTS.includes(hostOf(aliased.host).toLowerCase()) === false) return null;
+  const repo = parseOrigin(`git@github.com:${aliased.path}`); // the same checks of the owner and the name as any other GitHub remote
+  return repo === null ? null : `${repo.owner}/${repo.name}`;
+}
+
 /** Whether `origin` is the repository `repo`: written as GitHub's address, or as an ssh alias that `hostOf` says reaches GitHub (asked only for an ssh remote that is not GitHub's own address). */
 function isRepository(origin: string, repo: string, hostOf: (host: string) => string): boolean {
   if (sameRepository(origin, repo)) return true;
-  const aliased = sshAliasOf(origin);
-  return aliased !== null && GITHUB_SSH_HOSTS.includes(hostOf(aliased.host).toLowerCase()) && sameRepository(`git@github.com:${aliased.path}`, repo);
+  const aliased = aliasedRepo(origin, hostOf);
+  return aliased !== null && sameRepository(aliased, repo);
 }
 
 /**

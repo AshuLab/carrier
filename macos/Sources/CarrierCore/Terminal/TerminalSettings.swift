@@ -156,6 +156,7 @@ public struct TerminalSettings: Equatable, Codable, Sendable {
     public var scrollbackLimit: TerminalScrollbackLimit
     public var confirmCloseRunningProcess: Bool
     public var blocks: TerminalBlocksSettings
+    public var input: TerminalInputSettings
 
     public init(
         themeOverride: Theme? = nil,
@@ -176,7 +177,8 @@ public struct TerminalSettings: Equatable, Codable, Sendable {
         copyOnSelect: Bool = Self.defaultCopyOnSelect,
         scrollbackLimit: TerminalScrollbackLimit = Self.defaultScrollbackLimit,
         confirmCloseRunningProcess: Bool = Self.defaultConfirmCloseRunningProcess,
-        blocks: TerminalBlocksSettings = TerminalBlocksSettings()
+        blocks: TerminalBlocksSettings = TerminalBlocksSettings(),
+        input: TerminalInputSettings = TerminalInputSettings()
     ) {
         self.themeOverride = themeOverride
         self.fontFamilyOverride = Self.cleanFontFamily(fontFamilyOverride)
@@ -197,6 +199,7 @@ public struct TerminalSettings: Equatable, Codable, Sendable {
         self.scrollbackLimit = scrollbackLimit
         self.confirmCloseRunningProcess = confirmCloseRunningProcess
         self.blocks = blocks
+        self.input = input
     }
 
     public static func cleanFontFamily(_ raw: String?) -> String? {

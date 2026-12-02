@@ -1359,3 +1359,32 @@ extension CarrierTerminalStoreTests {
         #expect(session.configuration.blocks.colors == nil && session.configuration.blocks.hover.color == nil)
     }
 }
+
+// The command line group of Settings › Terminal, through the store.
+extension CarrierTerminalStoreTests {
+    @Test func theCommandLineOfSettingsReachesTheOpenPanesAtOnce() throws {
+        let (prefs, cleanup) = makeIsolatedPreferences()
+        defer { cleanup() }
+        let store = makeCommandStore(prefs)
+        defer { store.teardownAll() }
+        let tab = store.openTab(for: .terminal(UUID()), workingDirectory: "/tmp", command: "true")
+        let session = try #require(store.session(for: tab.activePaneId))
+        #expect(session.configuration.input == TerminalConfiguration().input)
+
+        var terminal = prefs.terminal
+        terminal.input.chips = [.time, .directory]
+        terminal.input.historySize = 0
+        terminal.input.autosuggestions = false
+        terminal.input.completions = false
+        prefs.terminal = terminal
+        store.syncAppearance(preferences: prefs, scheme: .dark)
+        #expect(session.configuration.input.chips == [.time, .directory])
+        #expect(session.configuration.input.historySize == 0 && session.configuration.input.autosuggestions == false && session.configuration.input.completions == false)
+
+        // no chip at all is an empty list in the pane, not the package's default
+        terminal.input.chips = []
+        prefs.terminal = terminal
+        store.syncAppearance(preferences: prefs, scheme: .dark)
+        #expect(session.configuration.input.chips.isEmpty)
+    }
+}

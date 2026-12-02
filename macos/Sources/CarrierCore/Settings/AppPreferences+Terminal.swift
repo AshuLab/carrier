@@ -23,7 +23,8 @@ extension AppPreferences {
                 copyOnSelect: value(Preference.terminalInputCopyOnSelect),
                 scrollbackLimit: TerminalScrollbackLimit(rawValue: value(Preference.terminalScrollbackLimit)) ?? TerminalSettings.defaultScrollbackLimit,
                 confirmCloseRunningProcess: value(Preference.terminalConfirmCloseRunningProcess),
-                blocks: blocks
+                blocks: blocks,
+                input: input
             )
         }
         nonmutating set {
@@ -46,6 +47,7 @@ extension AppPreferences {
             store(newValue.scrollbackLimit.rawValue, for: Preference.terminalScrollbackLimit)
             store(newValue.confirmCloseRunningProcess, for: Preference.terminalConfirmCloseRunningProcess)
             storeBlocks(newValue.blocks)
+            storeInput(newValue.input)
         }
     }
 
@@ -70,6 +72,22 @@ extension AppPreferences {
             showDuration: value(Preference.terminalBlocksShowDuration),
             pinCommand: value(Preference.terminalBlocksPinCommand)
         )
+    }
+
+    private var input: TerminalInputSettings {
+        TerminalInputSettings(
+            chips: TerminalInputSettings.chips(from: value(Preference.terminalInputChips)),
+            historySize: value(Preference.terminalInputHistorySize),
+            autosuggestions: value(Preference.terminalInputAutosuggestions),
+            completions: value(Preference.terminalInputCompletions)
+        )
+    }
+
+    private func storeInput(_ input: TerminalInputSettings) {
+        store(TerminalInputSettings.stored(input.chips), for: Preference.terminalInputChips)
+        store(TerminalInputSettings.clampHistorySize(input.historySize), for: Preference.terminalInputHistorySize)
+        store(input.autosuggestions, for: Preference.terminalInputAutosuggestions)
+        store(input.completions, for: Preference.terminalInputCompletions)
     }
 
     private func storeBlocks(_ blocks: TerminalBlocksSettings) {

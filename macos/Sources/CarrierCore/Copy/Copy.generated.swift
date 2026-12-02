@@ -7514,6 +7514,106 @@ public enum Copy {
         String(localized: "terminalSettingsBlocksPinCommandDetail", bundle: bundle ?? carrierResources, locale: locale)
     }
 
+    public static func terminalSettingsCommandLine(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "terminalSettingsCommandLine", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func terminalSettingsCommandLineFooter(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "terminalSettingsCommandLineFooter", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func terminalSettingsChips(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "terminalSettingsChips", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func terminalSettingsChipsDetail(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "terminalSettingsChipsDetail", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func terminalSettingsChipNodeVersion(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "terminalSettingsChipNodeVersion", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func terminalSettingsChipNodeVersionDetail(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "terminalSettingsChipNodeVersionDetail", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func terminalSettingsChipDirectory(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "terminalSettingsChipDirectory", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func terminalSettingsChipDirectoryDetail(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "terminalSettingsChipDirectoryDetail", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func terminalSettingsChipGitBranch(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "terminalSettingsChipGitBranch", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func terminalSettingsChipGitBranchDetail(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "terminalSettingsChipGitBranchDetail", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func terminalSettingsChipGitChanges(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "terminalSettingsChipGitChanges", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func terminalSettingsChipGitChangesDetail(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "terminalSettingsChipGitChangesDetail", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func terminalSettingsChipTime(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "terminalSettingsChipTime", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func terminalSettingsChipTimeDetail(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "terminalSettingsChipTimeDetail", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func terminalSettingsChipMoveUp(chip: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "terminalSettingsChipMoveUp \(chip)", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func terminalSettingsChipMoveDown(chip: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "terminalSettingsChipMoveDown \(chip)", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func terminalSettingsChipMoveOff(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "terminalSettingsChipMoveOff", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func terminalSettingsHistory(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "terminalSettingsHistory", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func terminalSettingsHistoryDetail(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "terminalSettingsHistoryDetail", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func terminalSettingsHistoryUnit(count: Int, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "terminalSettingsHistoryUnit \(count)", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func terminalSettingsHistoryProblem(low: Int, high: Int, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "terminalSettingsHistoryProblem \(low) \(high)", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func terminalSettingsAutosuggestions(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "terminalSettingsAutosuggestions", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func terminalSettingsAutosuggestionsDetail(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "terminalSettingsAutosuggestionsDetail", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func terminalSettingsCompletions(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "terminalSettingsCompletions", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func terminalSettingsCompletionsDetail(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "terminalSettingsCompletionsDetail", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
     public enum TerminalListSize: Sendable { case large; case other }
     public static func terminalListSize(size: TerminalListSize, bundle: Bundle? = nil, locale: Locale = .current) -> String {
         switch size {

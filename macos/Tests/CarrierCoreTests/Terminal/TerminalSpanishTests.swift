@@ -107,6 +107,17 @@ private func ask(
     #expect(Copy.terminalSettingsBlocksPinCommand(bundle: b, locale: l) == "Comando fijado")
 }
 
+@Test func theCommandLineGroupOfSettingsIsSaidInSpanish() {
+    #expect(Copy.terminalSettingsCommandLine(bundle: b, locale: l) == "Línea de comandos")
+    #expect(Copy.terminalSettingsCommandLineFooter(bundle: b, locale: l).hasSuffix("ni donde el shell no tiene ganchos"))
+    #expect(TerminalContextChip.gitBranch.title(bundle: b, locale: l) == "Rama de git" && TerminalContextChip.time.title(bundle: b, locale: l) == "Hora")
+    #expect(TerminalContextChip.directory.detail(bundle: b, locale: l) == "La carpeta actual del shell")
+    #expect(Copy.terminalSettingsChipMoveUp(chip: "Hora", bundle: b, locale: l) == "Subir Hora")
+    #expect(Copy.terminalSettingsHistoryUnit(count: 1, bundle: b, locale: l) == "comando" && Copy.terminalSettingsHistoryUnit(count: 0, bundle: b, locale: l) == "comandos")
+    #expect(Copy.terminalSettingsHistoryProblem(low: 0, high: 100_000, bundle: b, locale: l).hasPrefix("Debe ser un número entero entre 0 y 100.000"))
+    #expect(Copy.terminalSettingsCompletions(bundle: b, locale: l) == "Completado con Tab")
+}
+
 // MARK: Continue in Terminal
 
 @Test func theCommandOfContinueInTerminalPrintsItsTwoSentencesInSpanish() {

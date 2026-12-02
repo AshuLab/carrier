@@ -63550,6 +63550,40 @@
         }
       }
     },
+    "terminalSettingsAutosuggestions": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Autosuggestions"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Autosugerencias"
+          }
+        }
+      }
+    },
+    "terminalSettingsAutosuggestionsDetail": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The rest of the newest command that starts with what you typed, dimmed after the cursor; → takes it, ⌥→ takes a word of it"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El resto del comando más reciente que empieza con lo que escribiste, atenuado tras el cursor; → lo toma, ⌥→ toma una palabra"
+          }
+        }
+      }
+    },
     "terminalSettingsBlink": {
       "extractionState": "manual",
       "localizations": {
@@ -64230,6 +64264,329 @@
         }
       }
     },
+    "terminalSettingsChipDirectory": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Directory"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Carpeta"
+          }
+        }
+      }
+    },
+    "terminalSettingsChipDirectoryDetail": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The shell's current folder"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La carpeta actual del shell"
+          }
+        }
+      }
+    },
+    "terminalSettingsChipGitBranch": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Git branch"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rama de git"
+          }
+        }
+      }
+    },
+    "terminalSettingsChipGitBranchDetail": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The branch, or the short commit when detached"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La rama, o el commit corto si está desacoplado"
+          }
+        }
+      }
+    },
+    "terminalSettingsChipGitChanges": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Git changes"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cambios de git"
+          }
+        }
+      }
+    },
+    "terminalSettingsChipGitChangesDetail": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "How many files git sees as changed or untracked"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cuántos archivos ve git como cambiados o sin seguimiento"
+          }
+        }
+      }
+    },
+    "terminalSettingsChipMoveDown %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Move %1$@ down"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bajar %1$@"
+          }
+        }
+      }
+    },
+    "terminalSettingsChipMoveOff": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Switch it on to move it"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Actívalo para moverlo"
+          }
+        }
+      }
+    },
+    "terminalSettingsChipMoveUp %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Move %1$@ up"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Subir %1$@"
+          }
+        }
+      }
+    },
+    "terminalSettingsChipNodeVersion": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Node version"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Versión de Node"
+          }
+        }
+      }
+    },
+    "terminalSettingsChipNodeVersionDetail": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The version of node the shell runs in this folder"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La versión de node que el shell ejecuta en esta carpeta"
+          }
+        }
+      }
+    },
+    "terminalSettingsChipTime": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Time"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hora"
+          }
+        }
+      }
+    },
+    "terminalSettingsChipTimeDetail": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The time, updated every minute"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La hora, actualizada cada minuto"
+          }
+        }
+      }
+    },
+    "terminalSettingsChips": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Context chips"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chips de contexto"
+          }
+        }
+      }
+    },
+    "terminalSettingsChipsDetail": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The ones switched on show above the command line and in each block's header, in the order listed. A chip with nothing to show hides itself"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Los que están activados se muestran sobre la línea de comandos y en el encabezado de cada bloque, en el orden de la lista. Un chip sin nada que mostrar se oculta"
+          }
+        }
+      }
+    },
+    "terminalSettingsCommandLine": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Command line"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Línea de comandos"
+          }
+        }
+      }
+    },
+    "terminalSettingsCommandLineFooter": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The command line is drawn only in the Carrier style, and only where the shell has Carrier's hooks (zsh, bash and fish). These settings have no effect in the Classic style or where the shell has no hooks"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La línea de comandos solo se dibuja en el estilo Carrier, y solo donde el shell tiene los ganchos de Carrier (zsh, bash y fish). Estos ajustes no tienen efecto en el estilo Clásico ni donde el shell no tiene ganchos"
+          }
+        }
+      }
+    },
+    "terminalSettingsCompletions": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tab completion"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Completado con Tab"
+          }
+        }
+      }
+    },
+    "terminalSettingsCompletionsDetail": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tab completes the word at the end of the line: programs, folders and files, git subcommands and branches"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tab completa la palabra al final de la línea: programas, carpetas y archivos, subcomandos y ramas de git"
+          }
+        }
+      }
+    },
     "terminalSettingsConfirm": {
       "extractionState": "manual",
       "localizations": {
@@ -64515,6 +64872,118 @@
           "stringUnit": {
             "state": "translated",
             "value": "Solo el título tiñe la fila del nombre de un grupo; Todo el grupo tiñe el nombre y cada terminal de abajo"
+          }
+        }
+      }
+    },
+    "terminalSettingsHistory": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "History size"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tamaño del historial"
+          }
+        }
+      }
+    },
+    "terminalSettingsHistoryDetail": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Commands the line remembers for ↑ and Ctrl+R, from the shell's history file and this session. 0 turns history off"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Comandos que la línea recuerda para ↑ y Ctrl+R, del archivo de historial del shell y de esta sesión. 0 desactiva el historial"
+          }
+        }
+      }
+    },
+    "terminalSettingsHistoryProblem %lld %lld": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Must be a whole number between %1$lld and %2$lld"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Debe ser un número entero entre %1$lld y %2$lld"
+          }
+        }
+      }
+    },
+    "terminalSettingsHistoryUnit %lld": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%#@count@"
+          },
+          "substitutions": {
+            "count": {
+              "argNum": 1,
+              "formatSpecifier": "lld",
+              "variations": {
+                "plural": {
+                  "one": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "command"
+                    }
+                  },
+                  "other": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "commands"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%#@count@"
+          },
+          "substitutions": {
+            "count": {
+              "argNum": 1,
+              "formatSpecifier": "lld",
+              "variations": {
+                "plural": {
+                  "one": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "comando"
+                    }
+                  },
+                  "other": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "comandos"
+                    }
+                  }
+                }
+              }
+            }
           }
         }
       }

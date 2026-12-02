@@ -96,17 +96,12 @@ License, is its [`NOTICES`](https://github.com/argmaxinc/argmax-oss-swift/blob/v
 
 This file ships inside the app as well, in `Contents/Resources/Licenses/THIRD-PARTY-NOTICES.md`.
 
-## Ghostty (`libghostty-spm` and `DisplayLink`)
+## libghostty-vt (Ghostty)
 
-The Carrier app (`macos/Package.swift`, the `Carrier` target only) links `GhosttyTerminal` from
-[libghostty-spm](https://github.com/Lakr233/libghostty-spm) (pinned to 2.2.2026111302, Copyright (c) 2026 @Lakr233, MIT
-License), which wraps [Ghostty](https://github.com/ghostty-org/ghostty)'s prebuilt `GhosttyKit.xcframework` (`libghostty`
-and `xterm-ghostty` terminfo, MIT License, Copyright (c) 2024 Mitchell Hashimoto, Ghostty contributors) and
-[DisplayLink](https://github.com/Lakr233/DisplayLink) (pinned to 3.0.1, Copyright (c) 2024 Lakr Aream, MIT License).
-Their bundled MIT licence texts ship inside the app in `Contents/Resources/Licenses/libghostty-spm/LICENSE` and
-`Contents/Resources/Licenses/DisplayLink/LICENSE`, `GhosttyKit_GhosttyTerminal.bundle` also includes the bundled
-[bash-preexec](https://github.com/rcaloras/bash-preexec) script (Copyright (c) 2017 Ryan Caloras and contributors, MIT
-License, whose licence text ships in `Contents/Resources/Ghostty/shell-integration/bash/LICENSE-bash-preexec.md`), and
+The Carrier app (`macos/Package.swift`, the `Carrier` target only) links `CarrierTerminal`, the repository's own terminal package (`macos/terminal`), which is built on
+[libghostty-vt](https://github.com/ghostty-org/ghostty), the terminal engine of Ghostty (pinned to 1.0.2, MIT License, Copyright (c) 2024 Mitchell Hashimoto, Ghostty contributors).
+`macos/terminal/fetch-vt.sh` downloads its prebuilt `ghostty-vt.xcframework`, which is linked statically, and checks it against the published sha256.
+The download carries no licence file, so the package keeps the MIT text in `macos/terminal/LICENSE-libghostty-vt`, and it ships inside the app in `Contents/Resources/Licenses/libghostty-vt/LICENSE`.
 Ghostty's upstream MIT notice is included below.
 
 ```text
@@ -129,8 +124,7 @@ IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
 FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
 AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR OTHERWISE, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN
-CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 

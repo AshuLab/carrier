@@ -13,6 +13,9 @@ on:
       - 'macos/update-key.pub'
       - 'macos/Package.swift'
       - 'macos/Package.resolved'
+      - 'macos/terminal/Package.swift'
+      - 'macos/terminal/fetch-vt.sh'
+      - 'macos/terminal/LICENSE-libghostty-vt'
       - 'macos/scripts/**'
       - 'macos/Resources/**'
       - 'macos/Tests/Fixtures/**'
@@ -36,6 +39,10 @@ jobs:
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      # libghostty-vt is not in git: fetch-vt.sh downloads it (sha256 checked); build-app.sh runs it too, and this step shows a failed download as its own.
+      - name: Fetch libghostty-vt
+        working-directory: macos/terminal
+        run: ./fetch-vt.sh
       - name: Bundle
         working-directory: macos
         # no CARRIER_ARCH: this runner's own architecture
@@ -50,6 +57,10 @@ jobs:
       CARRIER_ARCH: x86_64
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      # libghostty-vt is not in git: fetch-vt.sh downloads it (sha256 checked); build-app.sh runs it too, and this step shows a failed download as its own.
+      - name: Fetch libghostty-vt
+        working-directory: macos/terminal
+        run: ./fetch-vt.sh
       - name: Bundle
         working-directory: macos
         run: scripts/check-app.sh

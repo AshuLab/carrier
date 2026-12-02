@@ -138,7 +138,7 @@ Images used by the README: [assets](assets/) (`carrier-logo.png`, `app-overview.
 
 ### macOS app: terminal
 
-- [embedded-terminal-core](specs/embedded-terminal-core.md): native `GhosttyKit` terminal core with tabs, split panes, persistence, settings, and process close guards. Implemented (core only; UI unwired, unreleased).
+- [embedded-terminal-core](specs/embedded-terminal-core.md): native `GhosttyKit` terminal core with tabs, split panes, persistence, settings, and process close guards. Implemented (core only; UI unwired, unreleased), superseded in part by ADR 0064: the Ghostty surface is replaced by `CarrierTerminal`.
 
 ### macOS app: structure
 

@@ -14,7 +14,7 @@ A dependency points down only ([ADR 0052](../docs/adr/design/0052-the-macos-app-
 - `Carrier/Platform/`: the implementations of `CarrierCore/Platform/` and every framework import.
 - `CarrierUI/` (its own target, depends on `CarrierCore` only): the pieces of [ui](../docs/ui.md), which cannot name a type of `Carrier/Features/`, `Carrier/App/` or `Carrier/Platform/`: the compiler refuses it. A piece is `public` (its type, its initializer and what the app calls); the words it says come from `CarrierCore` through `Copy`, so it ships no resource bundle of its own.
   Text size and accent reach every view through the environment, never a static: `.scaledFont(...)` for a size, `.tint` or `pieceTheme.accent` for the accent, set by `.themed()` at each window's root; `Font.scaled` and the static accent are gone.
-- `terminal/`: Carrier's own terminal, a separate Swift package (`CarrierTerminal` library, `TerminalLab`, its tests) on libghostty-vt; the app does not link it yet. It has its own `AGENTS.md`, build (`./fetch-vt.sh`, `swift test`) and CI steps ([detail](terminal/AGENTS.md)), and the decision is [ADR 0064](../docs/adr/app/0064-the-embedded-terminal-is-carriers-own-on-libghostty-vt-and-ghostty-is-removed.md).
+- `terminal/`: Carrier's own terminal, a separate Swift package (`CarrierTerminal` library, `TerminalLab`, its tests) on libghostty-vt (not committed: `terminal/fetch-vt.sh` downloads it, and `build-app.sh` and `scripts/test-ci.sh` run it); the `Carrier` target links it and only `Carrier/Platform` imports it. It has its own `AGENTS.md`, build (`./fetch-vt.sh`, `swift test`) and CI steps ([detail](terminal/AGENTS.md)), and the decision is [ADR 0064](../docs/adr/app/0064-the-embedded-terminal-is-carriers-own-on-libghostty-vt-and-ghostty-is-removed.md).
 
 Where a file goes: a Settings page that changes one area lives in that area, one about Carrier's config or the app as a whole in `Features/Settings/`; a file that needs a platform framework and also draws is split in two; a test goes to the folder of what it tests.
 No view starts a process, reads or writes a file or opens a socket: it asks a model.
@@ -24,7 +24,7 @@ What each area does is in its doc under `docs/macos/` ([the list](README.md#what
 ## Tests
 
 The gated recognizer tests (`{Apple,FluidAudio,WhisperKit}RecognizerTests`) run only with `CARRIER_IT_DICTATION` naming a folder laid out as the app keeps its models ([layout](../docs/macos/dictation.md#speech-models)).
-The live shell test (`CarrierTerminalStoreTests`) spawns a real Ghostty surface offscreen, only with `CARRIER_IT_TERMINAL=1`.
+The live shell test (`CarrierTerminalStoreTests`) spawns a real shell in a `CarrierTerminal` session offscreen, only with `CARRIER_IT_TERMINAL=1`.
 A test finds `Tests/Fixtures`, `Sources` and the repository root with `testPaths()` (`Tests/CarrierCoreTests/TestPaths.swift` and `Tests/CarrierTests/TestPaths.swift`), never by climbing from `#filePath`, so a file can move to any depth.
 A test that scans the sources reads every subfolder and fails when it scans fewer files than a minimum (`swiftFiles(under:minimum:)`), and finds a source file by its name, not its path.
 
@@ -72,7 +72,7 @@ A subagent is `Subagent` (`Subagent.swift`), built by `chatFeed` from `task` eve
 
 ## Platform adapters
 
-Each thing only macOS can do is a protocol of `CarrierCore/Platform/` implemented in `Carrier/Platform/`, and `scripts/check-structure.sh` fails when a file outside `Carrier/Platform/` imports Ghostty, FluidAudio, WhisperKit, Speech, AVFoundation, IOKit, Carbon, ApplicationServices, UserNotifications, Sparkle, MetricKit or ServiceManagement, or calls a symbol with the prefix `AX`, `SPU`, `AVAudio`, `IOPM`, `UN`, `MX` or `CGEvent`.
+Each thing only macOS can do is a protocol of `CarrierCore/Platform/` implemented in `Carrier/Platform/`, and `scripts/check-structure.sh` fails when a file outside `Carrier/Platform/` imports CarrierTerminal, FluidAudio, WhisperKit, Speech, AVFoundation, IOKit, Carbon, ApplicationServices, UserNotifications, Sparkle, MetricKit or ServiceManagement, or calls a symbol with the prefix `AX`, `SPU`, `AVAudio`, `IOPM`, `UN`, `MX` or `CGEvent`.
 `KeepAwakeAssertion` (`SystemKeepAwakeAssertion`, IOKit), `GlobalShortcut` (`SystemGlobalShortcut`, Carbon), `Clipboard` (`SystemClipboard`), `Updater` (`AppUpdater`, Sparkle), `NotificationCentre` and `NotificationPermissionReader` (`SystemNotificationCentre`): the models over them take the protocol (`KeepAwakeControllerTests` and `GlobalDictationControllerTests` with a fake; one test of the real assertion, `SystemKeepAwakeAssertionTests`).
 The app's controllers are built where they are used: `KeepAwakeController.shared` in `KeepAwakeController+App.swift`, `GlobalDictationController.shared`, and the views take the protocol from `SettingsWindow` and `PanelView`.
 

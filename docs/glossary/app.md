@@ -69,7 +69,7 @@ _Avoid_: project workspace (in Carrier UI and docs, workspace means the project 
 **Terminal tab** - One named workspace item inside a terminal owner's strip that holds a binary split tree of one or more terminal panes, tracks its active and zoomed pane, and can be reordered, restored on launch, or closed as a unit.
 _Avoid_: terminal session (session already refers to an agent conversation).
 
-**Terminal pane** - One live shell surface and PTY inside a terminal tab, preserving its terminal state, scrollback, working directory, and running-process status while being split, resized, focused, moved across split edges or tabs, or closed.
+**Terminal pane** - One live shell and PTY inside a terminal tab, preserving its terminal state, scrollback, working directory, and running-process status while being split, resized, focused, moved across split edges or tabs, or closed.
 _Avoid_: surface, panel, split (when naming the leaf terminal itself).
 
 **Keep awake** - Holding the Mac from sleeping on its own, with the system's power assertions and no password, so a long job is not cut by sleep.

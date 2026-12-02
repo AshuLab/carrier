@@ -41,6 +41,22 @@ import Testing
         #expect(low.blocks.hover.margin == 0 && low.blocks.hover.cornerRadius == 0)
     }
 
+    @Test func aNumberThatIsNotFiniteIsTheLowerBoundAsInThePackage() {
+        for bad in [Double.nan, .infinity, -.infinity] {
+            let applied = configuration {
+                $0.spacing = bad; $0.dividerOpacity = bad; $0.statusBarWidth = bad; $0.hoverMargin = bad; $0.hoverCornerRadius = bad
+            }
+            #expect(applied.blocks.spacing == 0 && applied.blocks.dividerOpacity == 0 && applied.blocks.statusBarWidth == 1, "\(bad)")
+            #expect(applied.blocks.hover.margin == 0 && applied.blocks.hover.cornerRadius == 0, "\(bad)")
+            // the package, given the same number directly, says the same
+            var raw = TerminalConfiguration()
+            raw.blocks.spacing = CGFloat(bad)
+            raw.blocks.hover.cornerRadius = CGFloat(bad)
+            #expect(raw.validated().blocks.spacing == TerminalConfiguration.Blocks.spacingRange.lowerBound, "\(bad)")
+            #expect(raw.validated().blocks.hover.cornerRadius == BlockHover.cornerRadiusRange.lowerBound, "\(bad)")
+        }
+    }
+
     @Test func aStoredNumberOutsideItsRangeReachesThePaneClamped() {
         let suite = "carrier.terminal.blocks.\(UUID().uuidString)"
         let defaults = UserDefaults(suiteName: suite)!

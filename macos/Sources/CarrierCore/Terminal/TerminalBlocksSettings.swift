@@ -2,7 +2,7 @@ import Foundation
 
 /// How a terminal pane draws its blocks (Settings › Terminal › Blocks), as the preferences keep them.
 /// The ranges and defaults are the terminal package's (`TerminalConfiguration.Blocks` and `BlockHover`), which `CarrierCore` cannot import:
-/// `TerminalDefaultsTests` and `TerminalBlocksRangesTests` compare each with the package's, so they cannot drift apart.
+/// `TerminalDefaultsTests` and `TerminalBlocksMappingTests` compare each with the package's, so they cannot drift apart.
 /// A colour that is `nil` follows the theme, and reaches the terminal as `nil`.
 public struct TerminalBlocksSettings: Equatable, Codable, Sendable {
     public static let spacingRange: ClosedRange<Double> = 0...24
@@ -74,17 +74,16 @@ public struct TerminalBlocksSettings: Equatable, Codable, Sendable {
         self.pinCommand = pinCommand
     }
 
-    /// `value` inside `range`; a number that is not finite is `fallback`.
-    public static func clamp(_ value: Double, _ range: ClosedRange<Double>, else fallback: Double) -> Double {
-        guard value.isFinite else { return fallback }
-        return min(max(value, range.lowerBound), range.upperBound)
+    /// `value` inside `range`; a number that is not finite is the range's lower bound, as the package does.
+    public static func clamp(_ value: Double, _ range: ClosedRange<Double>) -> Double {
+        value.isFinite ? min(max(value, range.lowerBound), range.upperBound) : range.lowerBound
     }
 
-    public static func clampSpacing(_ value: Double) -> Double { clamp(value, spacingRange, else: defaultSpacing) }
-    public static func clampDividerOpacity(_ value: Double) -> Double { clamp(value, opacityRange, else: defaultDividerOpacity) }
-    public static func clampStatusBarWidth(_ value: Double) -> Double { clamp(value, statusBarWidthRange, else: defaultStatusBarWidth) }
-    public static func clampHoverMargin(_ value: Double) -> Double { clamp(value, hoverMarginRange, else: 0) }
-    public static func clampHoverCornerRadius(_ value: Double) -> Double { clamp(value, hoverCornerRadiusRange, else: defaultHoverCornerRadius) }
+    public static func clampSpacing(_ value: Double) -> Double { clamp(value, spacingRange) }
+    public static func clampDividerOpacity(_ value: Double) -> Double { clamp(value, opacityRange) }
+    public static func clampStatusBarWidth(_ value: Double) -> Double { clamp(value, statusBarWidthRange) }
+    public static func clampHoverMargin(_ value: Double) -> Double { clamp(value, hoverMarginRange) }
+    public static func clampHoverCornerRadius(_ value: Double) -> Double { clamp(value, hoverCornerRadiusRange) }
 }
 
 public extension RGBA {

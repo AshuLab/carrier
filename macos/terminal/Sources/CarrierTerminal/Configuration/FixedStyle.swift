@@ -27,4 +27,23 @@ enum FixedStyle {
     static let thickenStroke = 3.0
     /// Empty prompts remembered so their rows stay hidden; older ones have long scrolled away.
     static let emptyPromptsKept = 500
+    /// The block bar's buttons: each is this square, which is the bar's least height; the glyph inside is `blockBarGlyph` points.
+    static let blockBarButtonSide: CGFloat = 24
+    static let blockBarGlyph: CGFloat = 13
+    /// The fade under the bar's first button, so a long header goes out softly instead of being cut.
+    static let blockBarFade: CGFloat = 16
+    /// A button's corner radius and its fill under the pointer and while pressed, as a share of the pane's text colour.
+    static let blockBarButtonRadius: CGFloat = 6
+    static let blockBarHoverFill = 0.10
+    static let blockBarPressedFill = 0.20
+    /// The bar's glyphs at rest, under the pointer, and when disabled, as a share of the pane's text colour.
+    static let blockBarRestInk = 0.6
+    static let blockBarHoverInk = 0.95
+    static let blockBarDisabledInk = 0.3
+    /// The Stop button's text colour (a share of the pane's), its font size and its least size.
+    static let stopInk = 0.75
+    static let stopFont: CGFloat = 12
+    static let stopMinWidth: CGFloat = 26
+    static let stopMinHeight: CGFloat = 26
+    static let stopPadding: CGFloat = 10
 }

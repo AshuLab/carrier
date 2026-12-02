@@ -826,36 +826,18 @@ public struct BlockFrame: Equatable {
     public let surface: RGB
 }
 
-/// A session's grid in SwiftUI.
-public struct TerminalPane: NSViewRepresentable {
-    public let session: TerminalSession
-    public var onBlockHover: ((BlockFrame?) -> Void)?
-    public var onPinnedBlock: ((BlockFrame?) -> Void)?
-    public var blockMenu: ((CommandBlock) -> NSMenu?)?
-    public var onOpenLink: ((URL) -> Void)?
-    /// A paste that would run something; see `TerminalView.onConfirmPaste`.
-    public var onConfirmPaste: ((String, @escaping (Bool) -> Void) -> Void)?
-    /// A program copying to the clipboard; see `TerminalView.onConfirmClipboardWrite`.
-    public var onConfirmClipboardWrite: ((String, Bool, @escaping (Bool) -> Void) -> Void)?
-    /// The host's own bell; see `TerminalView.onBell`.
-    public var onBell: (() -> Void)?
+/// A session's grid in SwiftUI, with none of the block controls: `TerminalPane` draws them over it.
+struct TerminalGrid: NSViewRepresentable {
+    let session: TerminalSession
+    var onBlockHover: ((BlockFrame?) -> Void)?
+    var onPinnedBlock: ((BlockFrame?) -> Void)?
+    var blockMenu: ((CommandBlock) -> NSMenu?)?
+    var onOpenLink: ((URL) -> Void)?
+    var onConfirmPaste: ((String, @escaping (Bool) -> Void) -> Void)?
+    var onConfirmClipboardWrite: ((String, Bool, @escaping (Bool) -> Void) -> Void)?
+    var onBell: (() -> Void)?
 
-    public init(session: TerminalSession, onBlockHover: ((BlockFrame?) -> Void)? = nil,
-                onPinnedBlock: ((BlockFrame?) -> Void)? = nil, blockMenu: ((CommandBlock) -> NSMenu?)? = nil,
-                onOpenLink: ((URL) -> Void)? = nil, onConfirmPaste: ((String, @escaping (Bool) -> Void) -> Void)? = nil,
-                onConfirmClipboardWrite: ((String, Bool, @escaping (Bool) -> Void) -> Void)? = nil,
-                onBell: (() -> Void)? = nil) {
-        self.session = session
-        self.onBell = onBell
-        self.onConfirmPaste = onConfirmPaste
-        self.onConfirmClipboardWrite = onConfirmClipboardWrite
-        self.onBlockHover = onBlockHover
-        self.onPinnedBlock = onPinnedBlock
-        self.blockMenu = blockMenu
-        self.onOpenLink = onOpenLink
-    }
-
-    public func makeNSView(context: Context) -> TerminalView {
+    func makeNSView(context: Context) -> TerminalView {
         let view = TerminalView(session: session)
         updateNSView(view, context: context)
         if session.isStarted == false {
@@ -864,7 +846,7 @@ public struct TerminalPane: NSViewRepresentable {
         return view
     }
 
-    public func updateNSView(_ view: TerminalView, context: Context) {
+    func updateNSView(_ view: TerminalView, context: Context) {
         view.onBlockHover = onBlockHover
         view.onPinnedBlock = onPinnedBlock
         view.onOpenLink = onOpenLink

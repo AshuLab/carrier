@@ -43,7 +43,7 @@ The fish tests run only where fish is installed (`brew install fish`).
 | ├ `Input/` | The command line's history file readers and Tab completion. |
 | ├ `Context/` | The context chips' data (git, node) and how it is read. |
 | ├ `Rendering/` | Drawing the grid and laying out its rows and blocks. |
-| └ `Views/` | What a host puts on screen: `TerminalPane`, `TerminalView`, `CommandEditor`, `FindBar`, `InputMenuView`, `ContextChipsView`. |
+| └ `Views/` | What a host puts on screen: `TerminalPane` (with the block bar, the block menu), `TerminalView`, `CommandEditor`, `FindBar`, `InputMenuView`, `ContextChipsView`, `StopButton`. |
 | `Sources/CPty/` | The pty and the shell's start (C: fork with only async-signal-safe calls). |
 | `Sources/TerminalLab/` | The lab app (`LabApp.swift`) and the windowless self-test (`SelfTest.swift`). |
 | `Tests/CarrierTerminalTests/` | The tests, one file per area. |

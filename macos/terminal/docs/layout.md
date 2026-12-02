@@ -80,8 +80,8 @@ In the classic style a block is: top edge, `spacing`, its rows (the prompt row i
 - **What**: an opaque bar across the top with the block's header line (carrier style) and the first line of its command, in bold; its status bar and failure tint as the block has them; a divider under it (`blocks.dividerThickness`).
   The bar keeps `blocks.pinnedInset` above and below its text.
 - **A click on it** scrolls back so the block's first row is the top one (`engine.scroll(toTopOf:)`); its header then shows in place and the pin goes away.
-- **Its controls are the host's**, the same as on a hovered block's header, but always shown: `onPinnedBlock` gives the block and where they go (`BlockFrame.header`, its first line), and the block's own hover reports nothing while it is pinned, so the controls never show twice.
-  The host adds one that folds it into a small tab on the right (`blocks.foldedTabWidth`, `foldedTabHeight`, `foldedTabCornerRadius`, `foldedTabBorderWidth`, and the chevron's `chevronWidth`), for this pane only (`session.isPinnedCommandFolded`, not saved, as Warp's "toggle in active pane"); a click on the tab unfolds it.
+- **Its controls are the package's**, the same as on a hovered block's header (the [block bar](#the-block-bar)), but always shown: `onPinnedBlock` also gives the block and where they go (`BlockFrame.header`, its first line), and the block's own hover reports nothing while it is pinned, so the controls never show twice.
+  The bar adds one that folds it into a small tab on the right (`blocks.foldedTabWidth`, `foldedTabHeight`, `foldedTabCornerRadius`, `foldedTabBorderWidth`, and the chevron's `chevronWidth`), for this pane only (`session.isPinnedCommandFolded`, not saved, as Warp's "toggle in active pane"); a click on the tab unfolds it.
 - **The block under the pointer** has no hover while the pointer is on the bar.
 - **Scrolled into the history**, rows are read top-down instead of hanging from the bottom edge, so a block brought to the top shows its header.
   Back at the newest row, the carrier style hangs from the bottom again.
@@ -93,8 +93,22 @@ In the classic style a block is: top edge, `spacing`, its rows (the prompt row i
 - **`blocks.hover.margin`** insets it; above `0` it is a card with `blocks.hover.cornerRadius` corners.
 - **Its fill** is the foreground mixed `blocks.hover.tint` into the background (or `blocks.hover.color`), and its border (`blocks.hover.border`) is that fill darkened by `blocks.hover.borderDarkening`.
 - **Which block is under the pointer**: the one whose edges hold it; blocks touch, so moving down never falls through "no block".
-- The host receives the same rectangle (`BlockFrame.rect`), the header line (`BlockFrame.header`; the first row in the classic style) to place its own controls, and the colour under them (`BlockFrame.surface`).
+- The host receives the same rectangle (`BlockFrame.rect`), the header line (`BlockFrame.header`; the first row in the classic style) and the colour under the controls (`BlockFrame.surface`), which `TerminalPane` uses for its own bar.
   Everything comes from one computation, `RowLayout`, through `PaneLayout`, which the view and `renderPNG` share.
+
+## The block bar
+
+`TerminalPane` draws it over the header line of the block under the pointer and of the pinned command (`blocks.showBar`, the `carrier` style only).
+
+- **Place**: its leading edge is the header's, its trailing end the header's less what `reservedCorner` takes where it meets the host's controls.
+  It is as tall as its buttons (24 pt) or the header line if that is taller, centred on the line, and never above the top of what shows of the block.
+- **Width**: the header's less the inset.
+  When that is under the buttons (24 pt each: Copy Output and Run Again if offered, More, the fold on the pinned command) plus the 16 pt fade, there is no bar.
+- **Fade**: the pane's background fades in over the first part, hiding a long header under the buttons softly; over a translucent pane it has no colour.
+- **Colours**: the pane's text colour for the glyphs (0.6 at rest, 0.95 under the pointer, 0.3 disabled) and for the fill under a hovered or pressed button (0.1, 0.2).
+- **Stays while hovered**: the block reports the pointer gone once the bar is under it, so the pane keeps the last block shown while the pointer is on the bar, and forgets it when the bar goes, the style changes or the session does.
+- **Run Again** is enabled only at a prompt and for a block the shell reported.
+- **Stop** (`StopButton`) is the command line's: Ctrl+C while the last block has not finished and `session.showsRunning`.
 
 ## Every fixed value
 
@@ -153,6 +167,7 @@ These are in `Views/`, written in SwiftUI or AppKit, and are not settings yet; t
 | The pinned bar's divider and the folded tab's border never fainter than 0.12 (`max(blocks.dividerOpacity, 0.12)`) | A floor, not a look: the bar is opaque over the rows it hides, and its edge must stay visible when someone sets the block divider's opacity to 0 (to hide those). The block divider itself follows `blocks.dividerOpacity` to 0. |
 | The header line's least font size (`max(size - blocks.headerFontStep, 8)`) | A floor so a big step on a small font never makes the line unreadable; it only acts when the step would take the font below 8 pt, and the step is a setting. |
 | `rowHeight - 0.01` in `RowLayout` hit-testing | Not a size: it keeps a click on a row's lower edge in that row and not the next one (the half-open interval of a point on a boundary). |
+| The block bar's buttons (24 pt square, glyph 13 pt, 6 pt corners), its fade (16 pt), the colours above, and Stop's text (12 pt, 0.75 of the text colour, padding 10, least size 26) | The size of a button every host's bar shares and the strength of a hover; the bar's words, place and whether it shows are the settings and the host's. |
 | The editor's zero insets and the grid's cell size | The cell is the font's advance and height; the editor sits on the same baseline as the grid. |
 
 ### Line height

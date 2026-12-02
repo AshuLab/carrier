@@ -86,6 +86,8 @@ Where things land on screen, and which setting moves them, is in [layout](layout
 | `hover.cornerRadius` | `CGFloat` | `6` | 0–16 | The card's corners, when `margin` is above 0; never more than half its height. |
 | `tintFailures` | `Bool` | `true` | | A failed block gets a faint background in its `failed` colour. |
 | `showDuration` | `Bool` | `true` | | The block header (carrier style) ends with the duration, `(0.054s)`. |
+| `showBar` | `Bool` | `true` | | The bar on a block's header line while the pointer is on the block (Copy Output, Run Again, More), and the pinned command's bar with its fold. `carrier` style only. Off, the right-click menu still works. See [api](api.md#the-block-controls). |
+| `actions` | `Set<BlockAction>` | all four | `copyCommand`, `copyOutput`, `selectOutput`, `runAgain` | What a block offers in the bar and the menu; the order is fixed. The bar draws only Copy Output and Run Again, with More while any is on. Unknown names are skipped. |
 | `pinCommand` | `Bool` | `true` | | Pinned command: while a block's output fills the pane and its header scrolled away, the header stays at the top. A click there brings the block's start back; its chevron folds it for this pane (`session.isPinnedCommandFolded`). As Warp's sticky command header. See [layout](layout.md#the-pinned-command). |
 | `failureTintOpacity` | `Double` | `0.08` | 0–0.5 | A failed block's background: its `failed` colour at this opacity. |
 | `dividerThickness` | `CGFloat` | `1` | 1–4 | The divider's thickness in points; the pinned bar's divider too. |
@@ -117,6 +119,7 @@ Below a full `backgroundOpacity` those controls should not paint a solid surface
 | `historyMenuMatches` | `Int` | `200` | 10–1000 | The most matches Ctrl+R lists, the newest first. |
 | `completionLimit` | `Int` | `200` | 10–1000 | The most completions Tab lists. |
 | `menuRows` | `Int` | `8` | 3–20 | Rows the list above the editor shows before it scrolls. |
+| `showStop` | `Bool` | `true` | | `StopButton` shows while a command runs. See [api](api.md#stopbutton-swiftui). |
 | `historyFileMaxBytes` | `Int` | `4_000_000` | 100 KB – 64 MB | The most of the shell's history file that is read (its tail): a long-lived file can be many megabytes. A new value makes the pane read the file again at the next prompt. |
 
 The native input needs the shell to report its prompt, which our zsh, bash and fish hooks do (see `shell.integrationDirectory`).

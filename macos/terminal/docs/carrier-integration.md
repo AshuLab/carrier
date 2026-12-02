@@ -84,7 +84,7 @@ How settings apply (live, except `shell`) is in [configuration](configuration.md
 | ⌘-click on links | Built in; `onOpenLink` to decide for every link (only `http`, `https`, `mailto` open without it). |
 | Dropping a file | Built in: its path, escaped, into the editor or the program. |
 | ⌘F, ⌘G, ⇧⌘G | `isFindOpen`, `selectNextMatch()`, `selectPreviousMatch()`; `FindBar` over the pane, or Carrier's own bar over `search(_:)` and `searchState`. |
-| Scrollbar, right-click menu | Built in; Carrier's block actions come first in the menu through `blockMenu`. |
+| Scrollbar, right-click menu | Built in; the block actions (Copy Command, Copy Output, Select Output, Run Again) come first, the host's `blockMenu` items before them. |
 | Bell | `behavior.bell`, or `onBell` (on `TerminalPane` and `TerminalView`) for Carrier's own; the sidebar's `signals.bellAt` either way. |
 | Scrolling keys, selecting past the edge | Built in (⇧/⌘ Page Up/Down, ⌘Home/End, ⌘↑/↓ between commands); `scroll(_:)` for a menu. |
 | Paste protection | `behavior.confirmUnsafePaste`; `onConfirmPaste` for Carrier's own dialog. |
@@ -92,7 +92,8 @@ How settings apply (live, except `shell`) is in [configuration](configuration.md
 | Secure Keyboard Entry | `behavior.secureKeyboardEntry` (`.passwords` by default); `isSecureKeyboardEntryOn` for a lock. |
 | A program copying (OSC 52) | `behavior.clipboardWrite` (`allow`, `ask`, `deny`; background panes ask under `allow`); `onConfirmClipboardWrite` for Carrier's own question. |
 | Focus reports, synchronized output | Built in. |
-| Block controls, menus | `onBlockHover`, `onPinnedBlock`, `blockMenu` give the block and where to draw; the controls are Carrier's own pieces. |
+| Block controls, menus | `TerminalPane` draws the hover bar, the pinned command's bar with its fold and the block menu; `blocks.showBar` and `blocks.actions` choose them, `BlockActionStrings` is Carrier's words, `pasteboard` its clipboard and `reservedCorner` where its own pane controls float. |
+| Stop | `StopButton` in the command line's row; `input.showStop`. |
 | The command line | `CommandEditor`, `InputMenuView`, `ContextChipsView`, or Carrier's own views over `inputText`, `inputMenu`, `suggestion`, `context`. |
 
 ## Not here yet
@@ -107,4 +108,4 @@ What is open and what is next is in [status](status.md); the limits by design ar
 - Every shell has `shell.unsetEnvironment = ["CLAUDECODE", "CLAUDE_*"]`, and `CLAUDE_CONFIG_DIR` and `CODEX_HOME` of the app's environment given back in `shell.environment` unless the pane has its own.
 - When a session's shell ends the pane closes, except that a pane opened with `waitAfterCommand` holds a non-zero exit (status shown, Return closes it).
 - The keys the menu would take (⌘F, ⌘G, ⇧⌘G, ⌘K, and Return on a held pane) are read in the store's key monitor, for the pane with `hasFocus`.
-- The view is `TerminalPane` with `FindBar` over it and, while `showsInputPanel`, `InputMenuView`, `ContextChipsView` and `CommandEditor` under it, in the terminal's own colours.
+- The view is `TerminalPane` (given the words of Carrier's copy, its `SystemClipboard` and the corner its pane controls take) with `FindBar` over it and, while `showsInputPanel`, `InputMenuView`, `ContextChipsView`, `StopButton` and `CommandEditor` under it, in the terminal's own colours.

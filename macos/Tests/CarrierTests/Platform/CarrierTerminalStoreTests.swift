@@ -400,6 +400,58 @@ struct CarrierTerminalStoreTests {
         relative.teardownAll()
     }
 
+    @Test func theEnvironmentOfSettingsNeverReplacesWhatCarrierManagesOrSets() throws {
+        let (prefs, cleanup) = makeIsolatedPreferences()
+        defer { cleanup() }
+        var settings = prefs.terminal
+        // the stored text as a hand-edit could leave it: managed names, a control character and a prefix that would remove a managed name
+        settings.shell.environment = "FOO=bar\nTERM=dumb\nLANG=C\nTERM_PROGRAM=x\nCOLORTERM=no\nZDOTDIR=/z\nXDG_DATA_DIRS=/x\nCARRIER_TERM_TOKEN=t\nBAD=a\u{0}b\nCODEX_HOME=/theirs\nCLAUDE_CONFIG_DIR=/theirs"
+        settings.shell.unsetEnvironment = "AWS_*\nTERM*\nCARRIER_TERM_*\nLANG\nCODEX_HOME"
+        prefs.terminal = settings
+
+        // no CODEX_HOME or CLAUDE_CONFIG_DIR in the app's own environment: the person's passes through
+        let bare = CarrierTerminalStore(fileStore: TerminalWorkspaceFileStore(fileURL: nil), preferences: prefs, scheme: .dark, processEnvironment: ["SHELL": "/bin/bash"])
+        defer { bare.teardownAll() }
+        let freePane = try #require(bare.openTab(for: .terminal(UUID()), workingDirectory: "/tmp").activePane)
+        let free = bare.sessionConfiguration(for: freePane).shell
+        #expect(free.environment == ["FOO": "bar", "CODEX_HOME": "/theirs", "CLAUDE_CONFIG_DIR": "/theirs"])
+        #expect(free.unsetEnvironment == ["CLAUDECODE", "CLAUDE_*", "AWS_*", "CODEX_HOME"])
+
+        // the app's own win, and the person cannot remove them
+        let own = CarrierTerminalStore(
+            fileStore: TerminalWorkspaceFileStore(fileURL: nil), preferences: prefs, scheme: .dark,
+            processEnvironment: ["SHELL": "/bin/bash", "CODEX_HOME": "/mine/codex", "CLAUDE_CONFIG_DIR": "/mine/claude"]
+        )
+        defer { own.teardownAll() }
+        let tab = own.openTab(for: .terminal(UUID()), workingDirectory: "/tmp", envVars: ["CLAUDE_CONFIG_DIR": "/pane/claude"])
+        let shell = own.sessionConfiguration(for: try #require(tab.activePane)).shell
+        #expect(shell.environment == ["FOO": "bar", "CODEX_HOME": "/mine/codex", "CLAUDE_CONFIG_DIR": "/pane/claude"])
+    }
+
+    @Test func aNewTerminalOfTheDrawerStartsInTheStartFolderWhileItExists() throws {
+        let (prefs, cleanup) = makeIsolatedPreferences()
+        defer { cleanup() }
+        let store = CarrierTerminalStore(fileStore: TerminalWorkspaceFileStore(fileURL: nil), preferences: prefs, scheme: .dark, processEnvironment: ["SHELL": "/bin/bash"])
+        defer { store.teardownAll() }
+        #expect(store.startFolder == NSHomeDirectory())
+
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent("start-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        var settings = prefs.terminal
+        settings.shell.startFolder = folder.path
+        prefs.terminal = settings
+        #expect(store.startFolder == folder.path, "read when the drawer opens a terminal, not when the store was made")
+
+        settings.shell.startFolder = "relative/folder"
+        prefs.terminal = settings
+        #expect(store.startFolder == NSHomeDirectory(), "a stored relative path is ignored")
+        try FileManager.default.removeItem(at: folder)
+        settings.shell.startFolder = folder.path
+        prefs.terminal = settings
+        #expect(store.startFolder == NSHomeDirectory(), "a folder that is gone")
+    }
+
     @Test func syncsTerminalSettingsAndThemesIntoOpenPanesWithoutRestart() throws {
         let (prefs, cleanup) = makeIsolatedPreferences()
         defer { cleanup() }

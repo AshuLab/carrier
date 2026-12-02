@@ -2294,6 +2294,8 @@
   "terminalSettingsUnsetEnvironmentDetail": "Taken out of the environment of new terminals, one name or PREFIX* per line, besides CLAUDECODE and CLAUDE_*, which Carrier always removes. Applies to new terminals only",
   "terminalSettingsUnsetEnvironmentLabel": "Removed variables, one name or PREFIX* per line",
   "terminalShellNotAName": "Line {line, number} is not a variable name or a prefix ending in *, such as CLAUDE_*",
+  "terminalShellManaged": "Line {line, number} sets or removes {name}, which Carrier manages itself and does not let change. Managed: {managed}",
+  "terminalShellControlCharacter": "Line {line, number} has a control character in its value: only text and tabs are allowed",
   "terminalSettingsIntegration": "Shell integration",
   "terminalSettingsIntegrationDetail": "Blocks and the native command line need Carrier's hooks in the shell. Off, new terminals are classic, with the shell's own prompt, whatever the style. Applies to new terminals only",
   "terminalSettingsConfirm": "Confirm before closing running commands",

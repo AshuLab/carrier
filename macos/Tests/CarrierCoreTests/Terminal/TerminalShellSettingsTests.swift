@@ -50,6 +50,18 @@ import Testing
         #expect(TerminalSettings().startFolder(home: "/Users/me", isFolder: { _ in true }) == "/Users/me")
     }
 
+    @Test func aStoredStartFolderFollowsTheSameRulesAsTheOneTyped() {
+        // hand-edited values: a relative path, a path with spaces around it, a leading ~
+        func start(_ stored: String?, isFolder: @escaping (String) -> Bool = { _ in true }) -> String {
+            TerminalSettings(shell: TerminalShellSettings(startFolder: stored)).startFolder(home: "/Users/me", isFolder: isFolder)
+        }
+        #expect(start("relative/folder") == "/Users/me", "a relative path is ignored even when it would exist")
+        #expect(start("") == "/Users/me")
+        #expect(start("  /work/api \n") == "/work/api")
+        #expect(start("~/Projects", isFolder: { $0 == NSHomeDirectory() + "/Projects" }) == NSHomeDirectory() + "/Projects")
+        #expect(start("/work/api", isFolder: { _ in false }) == "/Users/me")
+    }
+
     // MARK: environment
 
     @Test func eachLineIsANameAndItsValueAndTheLastOfARepeatedNameWins() {
@@ -89,6 +101,48 @@ import Testing
         #expect(TerminalShellEnvironment.variables(in: "A=1\nnope\nB=2\nA=3") == ["A": "3", "B": "2"])
         #expect(TerminalShellEnvironment.removed(in: "A\n# no\nB*\nA") == ["A", "B*"])
         #expect(TerminalShellEnvironment.variables(in: "") == [:] && TerminalShellEnvironment.removed(in: "").isEmpty)
+    }
+
+    // MARK: managed variables
+
+    @Test func theNamesCarrierManagesAreRefusedInBothParsersWithTheirLine() {
+        let names = ["TERM", "COLORTERM", "TERM_PROGRAM", "LANG", "ZDOTDIR", "XDG_DATA_DIRS", "CARRIER_TERM_TOKEN", "CARRIER_TERM_USER_ZDOTDIR", "CARRIER_TERM_FISH_DIR", "CARRIER_TERM_"]
+        for name in names {
+            #expect(refusal("OK=1\n\(name)=x") == .managed(line: 2, name: name), "\(name)")
+            #expect(TerminalShellEnvironment.parseRemoved("OK\n\(name)") == .failure(.managed(line: 2, name: name)), "\(name)")
+            #expect(TerminalShellEnvironment.isManaged(name))
+        }
+        // near names are the person's own
+        for name in ["TERMINAL", "TERM2", "MY_TERM", "LANGUAGE", "LC_ALL", "COLORS", "CARRIER_TERMINAL", "CARRIER_TERM", "CLAUDE_CONFIG_DIR", "CODEX_HOME", "term"] {
+            #expect(environment("\(name)=x") == [name: "x"], "\(name)")
+            #expect(TerminalShellEnvironment.parseRemoved(name) == .success([name]), "\(name)")
+        }
+    }
+
+    @Test func aPrefixThatWouldRemoveAManagedNameIsRefused() {
+        for prefix in ["TERM*", "TERM_*", "T*", "L*", "LANG*", "COLOR*", "ZDOT*", "XDG_*", "XDG_DATA_DIRS*", "CARRIER_*", "CARRIER_TERM_*", "CARRIER_TERM_FISH_*", "CARRIER_TERM_X*"] {
+            #expect(TerminalShellEnvironment.parseRemoved(prefix) == .failure(.managed(line: 1, name: prefix)), "\(prefix)")
+        }
+        // a prefix that cannot reach one is fine
+        #expect(TerminalShellEnvironment.parseRemoved("AWS_*\nCARRIER_TERMINAL*\nLANGUAGE*\nTERMINAL*\nXDG_CONFIG_*") == .success(["AWS_*", "CARRIER_TERMINAL*", "LANGUAGE*", "TERMINAL*", "XDG_CONFIG_*"]))
+    }
+
+    @Test func aManagedNameInAStoredTextIsDroppedAndTheRestIsUsed() {
+        #expect(TerminalShellEnvironment.variables(in: "A=1\nTERM=dumb\nLANG=C\nZDOTDIR=/x\nXDG_DATA_DIRS=/y\nCARRIER_TERM_TOKEN=t\nCOLORTERM=no\nTERM_PROGRAM=x\nB=2") == ["A": "1", "B": "2"])
+        #expect(TerminalShellEnvironment.removed(in: "A\nTERM\nTERM*\nCARRIER_TERM_*\nCARRIER_*\nLANG\nB*\nTERMINAL*") == ["A", "B*", "TERMINAL*"])
+        #expect(TerminalShellEnvironment.merged(person: ["TERM": "dumb", "CARRIER_TERM_TOKEN": "t", "FOO": "bar"], app: [:]) == ["FOO": "bar"])
+        #expect(TerminalShellEnvironment.unset(app: ["CLAUDECODE"], person: ["TERM", "CARRIER_TERM_*", "X"]) == ["CLAUDECODE", "X"])
+    }
+
+    @Test func aControlCharacterInAValueIsRefusedAndDroppedButATabIsKept() {
+        for bad in ["a\u{0}b", "a\u{1}b", "a\u{1B}[0m", "a\u{7F}", "\u{0}", "a\u{9F}b"] {
+            #expect(refusal("OK=1\nFOO=\(bad)") == .controlCharacter(line: 2), "\(bad.unicodeScalars.map(\.value))")
+            #expect(TerminalShellEnvironment.variables(in: "FOO=\(bad)\nOK=1") == ["OK": "1"])
+        }
+        #expect(environment("FOO=a\tb") == ["FOO": "a\tb"], "a tab is text")
+        #expect(refusal("FOO\u{0}=x") == .notAssignment(line: 1), "a name has no control characters")
+        #expect(TerminalShellEnvironment.parseRemoved("FOO\u{0}") == .failure(.notAName(line: 1)))
+        #expect(TerminalShellEnvironment.removed(in: "FOO\u{0}\nBAR") == ["BAR"])
     }
 
     // MARK: removed variables
@@ -188,5 +242,13 @@ import Testing
         #expect(TerminalShellRefusal.notAssignment(line: 3).message(bundle: es.0, locale: es.1).hasPrefix("La línea 3 no es NOMBRE=valor"))
         #expect(TerminalShellRefusal.notAName(line: 2).message(bundle: en.0, locale: en.1) == "Line 2 is not a variable name or a prefix ending in *, such as CLAUDE_*")
         #expect(TerminalShellRefusal.notAName(line: 2).message(bundle: es.0, locale: es.1) == "La línea 2 no es un nombre de variable ni un prefijo que termine en *, como CLAUDE_*")
+        let managed = TerminalShellRefusal.managed(line: 4, name: "TERM*")
+        #expect(managed.message(bundle: en.0, locale: en.1).hasPrefix("Line 4 sets or removes TERM*, which Carrier manages itself"))
+        #expect(managed.message(bundle: es.0, locale: es.1).hasPrefix("La línea 4 cambia o quita TERM*, que Carrier gestiona por sí mismo"))
+        for name in TerminalShellEnvironment.managed {
+            #expect(managed.message(bundle: en.0, locale: en.1).contains(name) && managed.message(bundle: es.0, locale: es.1).contains(name), "the message lists \(name)")
+        }
+        #expect(TerminalShellRefusal.controlCharacter(line: 5).message(bundle: en.0, locale: en.1).hasPrefix("Line 5 has a control character"))
+        #expect(TerminalShellRefusal.controlCharacter(line: 5).message(bundle: es.0, locale: es.1).hasPrefix("La línea 5 tiene un carácter de control"))
     }
 }

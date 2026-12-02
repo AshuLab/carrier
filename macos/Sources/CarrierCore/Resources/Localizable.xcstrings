@@ -67028,6 +67028,40 @@
         }
       }
     },
+    "terminalShellControlCharacter %lld": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Line %1$lld has a control character in its value: only text and tabs are allowed"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La línea %1$lld tiene un carácter de control en su valor: solo se admiten texto y tabulaciones"
+          }
+        }
+      }
+    },
+    "terminalShellManaged %lld %@ %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Line %1$lld sets or removes %2$@, which Carrier manages itself and does not let change. Managed: %3$@"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La línea %1$lld cambia o quita %2$@, que Carrier gestiona por sí mismo y no deja cambiar. Gestionadas: %3$@"
+          }
+        }
+      }
+    },
     "terminalShellNotAFolder": {
       "extractionState": "manual",
       "localizations": {

@@ -8098,6 +8098,14 @@ public enum Copy {
         String(localized: "terminalShellNotAName \(line)", bundle: bundle ?? carrierResources, locale: locale)
     }
 
+    public static func terminalShellManaged(line: Int, name: String, managed: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "terminalShellManaged \(line) \(name) \(managed)", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func terminalShellControlCharacter(line: Int, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "terminalShellControlCharacter \(line)", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
     public static func terminalSettingsIntegration(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "terminalSettingsIntegration", bundle: bundle ?? carrierResources, locale: locale)
     }

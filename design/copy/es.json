@@ -2294,6 +2294,8 @@
   "terminalSettingsUnsetEnvironmentDetail": "Se quitan del entorno de las terminales nuevas, un nombre o PREFIJO* por línea, además de CLAUDECODE y CLAUDE_*, que Carrier siempre elimina. Se aplica solo a las terminales nuevas",
   "terminalSettingsUnsetEnvironmentLabel": "Variables eliminadas, un nombre o PREFIJO* por línea",
   "terminalShellNotAName": "La línea {line, number} no es un nombre de variable ni un prefijo que termine en *, como CLAUDE_*",
+  "terminalShellManaged": "La línea {line, number} cambia o quita {name}, que Carrier gestiona por sí mismo y no deja cambiar. Gestionadas: {managed}",
+  "terminalShellControlCharacter": "La línea {line, number} tiene un carácter de control en su valor: solo se admiten texto y tabulaciones",
   "terminalSettingsIntegration": "Integración con el shell",
   "terminalSettingsIntegrationDetail": "Los bloques y la línea de comandos nativa necesitan los ganchos de Carrier en el shell. Desactivada, las terminales nuevas son clásicas, con el prompt del propio shell, sea cual sea el estilo. Se aplica solo a las terminales nuevas",
   "terminalSettingsConfirm": "Confirmar antes de cerrar comandos en ejecución",

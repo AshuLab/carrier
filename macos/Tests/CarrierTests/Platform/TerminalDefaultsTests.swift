@@ -101,7 +101,7 @@ import Testing
     private static let notCompared: [String: String] = [
         "terminal.blocks.colors.failed": "the package keeps the three bar colours in one `blocks.colors`, compared by the row of terminal.blocks.colors.succeeded",
         "terminal.blocks.colors.running": "the package keeps the three bar colours in one `blocks.colors`, compared by the row of terminal.blocks.colors.succeeded",
-        "terminal.shell.integration": "it chooses whether the app gives the package its hooks folder (`shell.integrationDirectory`, named in the completeness test): there is no default to compare",
+        "terminal.shell.integration": "the package has no default to compare: its `shell.integrationDirectory` is nil because it cannot know a folder, and the app sets it per pane when the switch (on by default) is on (`CarrierTerminalStoreTests`)",
         "terminal.theme": "an override of the app's theme: the colours of the pane come from Carrier's twenty themes, not from a default",
         "terminal.font.thicken": "does nothing in the package's terminal yet",
         "terminal.panes.dimInactive": "the app's own, not a package setting",

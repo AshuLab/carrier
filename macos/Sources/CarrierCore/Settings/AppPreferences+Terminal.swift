@@ -158,11 +158,15 @@ extension AppPreferences {
     private var look: TerminalLookSettings {
         var look = TerminalLookSettings()
         for row in TerminalLookSettings.rows { look[keyPath: row.path] = value(row.key) }
+        look.chipWeight = value(Preference.terminalInputChipWeight)
+        look.findMaterial = value(Preference.terminalFindMaterial)
         return look
     }
 
     private func storeLook(_ look: TerminalLookSettings) {
         for row in TerminalLookSettings.rows { store(row.clamp(look[keyPath: row.path]), for: row.key) }
+        store(look.chipWeight, for: Preference.terminalInputChipWeight)
+        store(look.findMaterial, for: Preference.terminalFindMaterial)
     }
 
     private func storeBehavior(_ behavior: TerminalBehaviorSettings) {

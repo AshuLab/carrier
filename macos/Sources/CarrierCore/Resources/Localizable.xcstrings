@@ -60341,6 +60341,74 @@
         }
       }
     },
+    "terminalChipWeight.medium": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Medium"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Media"
+          }
+        }
+      }
+    },
+    "terminalChipWeight.other": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bold"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Negrita"
+          }
+        }
+      }
+    },
+    "terminalChipWeight.regular": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Regular"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Normal"
+          }
+        }
+      }
+    },
+    "terminalChipWeight.semibold": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Semibold"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Seminegrita"
+          }
+        }
+      }
+    },
     "terminalClearSearch": {
       "extractionState": "manual",
       "localizations": {
@@ -62094,6 +62162,108 @@
         }
       }
     },
+    "terminalFindMaterial.other": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bar"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Barra"
+          }
+        }
+      }
+    },
+    "terminalFindMaterial.regular": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Regular"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Normal"
+          }
+        }
+      }
+    },
+    "terminalFindMaterial.thick": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Thick"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Grueso"
+          }
+        }
+      }
+    },
+    "terminalFindMaterial.thin": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Thin"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fino"
+          }
+        }
+      }
+    },
+    "terminalFindMaterial.ultraThick": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ultra thick"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ultragrueso"
+          }
+        }
+      }
+    },
+    "terminalFindMaterial.ultraThin": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ultra thin"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ultrafino"
+          }
+        }
+      }
+    },
     "terminalGroupAddHelp %@": {
       "extractionState": "manual",
       "localizations": {
@@ -62952,6 +63122,346 @@
         }
       }
     },
+    "terminalLookChipBackgroundOpacity": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chip fill"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Relleno del chip"
+          }
+        }
+      }
+    },
+    "terminalLookChipBackgroundOpacityDetail": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "How strong the wash behind a chip is"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Qué tan marcado es el fondo tenue de un chip"
+          }
+        }
+      }
+    },
+    "terminalLookChipBorderOpacity": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chip border"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Borde del chip"
+          }
+        }
+      }
+    },
+    "terminalLookChipBorderOpacityDetail": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "How visible the line around a chip is; 0 has none"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Qué tan visible es la línea alrededor de un chip; 0 no tiene"
+          }
+        }
+      }
+    },
+    "terminalLookChipCornerRadius": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chip corners"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Esquinas del chip"
+          }
+        }
+      }
+    },
+    "terminalLookChipCornerRadiusDetail": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "How round the corners of a chip are"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Qué tan redondeadas son las esquinas de un chip"
+          }
+        }
+      }
+    },
+    "terminalLookChipDimmedOpacity": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quiet chip opacity"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Opacidad del chip callado"
+          }
+        }
+      }
+    },
+    "terminalLookChipDimmedOpacityDetail": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "How visible a chip with nothing to report, such as no changes, is"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cuánto se ve un chip sin nada que informar, como cuando no hay cambios"
+          }
+        }
+      }
+    },
+    "terminalLookChipFontStep": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chip text size"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tamaño del texto de los chips"
+          }
+        }
+      }
+    },
+    "terminalLookChipFontStepDetail": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "How many points smaller than the terminal's text the chips are"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cuántos puntos más chico que el texto del terminal es el de los chips"
+          }
+        }
+      }
+    },
+    "terminalLookChipGap": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chip gap"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Separación de los chips"
+          }
+        }
+      }
+    },
+    "terminalLookChipGapDetail": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Space between one context chip and the next"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Espacio entre un chip de contexto y el siguiente"
+          }
+        }
+      }
+    },
+    "terminalLookChipIconGap": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chip icon gap"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Separación del ícono del chip"
+          }
+        }
+      }
+    },
+    "terminalLookChipIconGapDetail": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Space between a chip's icon and its text"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Espacio entre el ícono de un chip y su texto"
+          }
+        }
+      }
+    },
+    "terminalLookChipPaddingX": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chip side padding"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Margen lateral del chip"
+          }
+        }
+      }
+    },
+    "terminalLookChipPaddingXDetail": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Space left and right of a chip's content"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Espacio a izquierda y derecha del contenido de un chip"
+          }
+        }
+      }
+    },
+    "terminalLookChipPaddingY": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chip vertical padding"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Margen vertical del chip"
+          }
+        }
+      }
+    },
+    "terminalLookChipPaddingYDetail": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Space above and below a chip's content"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Espacio arriba y abajo del contenido de un chip"
+          }
+        }
+      }
+    },
+    "terminalLookChipWeight": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chip text weight"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Grosor del texto de los chips"
+          }
+        }
+      }
+    },
+    "terminalLookChipWeightDetail": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "How heavy the text of the context chips is"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Qué tan gruesa es la letra de los chips de contexto"
+          }
+        }
+      }
+    },
     "terminalLookCompletionLimit": {
       "extractionState": "manual",
       "localizations": {
@@ -63071,6 +63581,40 @@
         }
       }
     },
+    "terminalLookEditorMaxLines": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Command line height"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Altura de la línea de comandos"
+          }
+        }
+      }
+    },
+    "terminalLookEditorMaxLinesDetail": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The most lines the command line grows to before it scrolls"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La mayor cantidad de líneas que crece la línea de comandos antes de desplazarse"
+          }
+        }
+      }
+    },
     "terminalLookFailureTintOpacity": {
       "extractionState": "manual",
       "localizations": {
@@ -63135,6 +63679,278 @@
           "stringUnit": {
             "state": "translated",
             "value": "Cuánto se ve el texto que un programa atenúa (SGR 2)"
+          }
+        }
+      }
+    },
+    "terminalLookFindCornerRadius": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Find bar corners"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Esquinas de la barra de búsqueda"
+          }
+        }
+      }
+    },
+    "terminalLookFindCornerRadiusDetail": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "How round the corners of the find bar are"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Qué tan redondeadas son las esquinas de la barra de búsqueda"
+          }
+        }
+      }
+    },
+    "terminalLookFindCountMinWidth": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Match count width"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ancho del contador de coincidencias"
+          }
+        }
+      }
+    },
+    "terminalLookFindCountMinWidthDetail": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The room kept for the count of matches, so the bar does not jump as it changes"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El lugar que se guarda para el contador de coincidencias, para que la barra no salte al cambiar"
+          }
+        }
+      }
+    },
+    "terminalLookFindFieldMaxWidth": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Search field widest"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ancho máximo del campo de búsqueda"
+          }
+        }
+      }
+    },
+    "terminalLookFindFieldMaxWidthDetail": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The most the search field grows to"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hasta cuánto crece el campo de búsqueda"
+          }
+        }
+      }
+    },
+    "terminalLookFindFieldMinWidth": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Search field least width"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ancho mínimo del campo de búsqueda"
+          }
+        }
+      }
+    },
+    "terminalLookFindFieldMinWidthDetail": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The least width of the search field"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El menor ancho del campo de búsqueda"
+          }
+        }
+      }
+    },
+    "terminalLookFindMargin": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Find bar margin"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Margen externo de la barra de búsqueda"
+          }
+        }
+      }
+    },
+    "terminalLookFindMarginDetail": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Space between the find bar and the edges of the pane"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Espacio entre la barra de búsqueda y los bordes del panel"
+          }
+        }
+      }
+    },
+    "terminalLookFindMaterial": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Find bar material"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Material de la barra de búsqueda"
+          }
+        }
+      }
+    },
+    "terminalLookFindMaterialDetail": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "What the find bar is drawn on, from the most see-through to the most solid"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sobre qué se dibuja la barra de búsqueda, de la más transparente a la más sólida"
+          }
+        }
+      }
+    },
+    "terminalLookFindPadding": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Find bar padding"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Margen interno de la barra de búsqueda"
+          }
+        }
+      }
+    },
+    "terminalLookFindPaddingDetail": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Space inside the find bar, around its controls"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Espacio dentro de la barra de búsqueda, alrededor de sus controles"
+          }
+        }
+      }
+    },
+    "terminalLookFindSpacing": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Find bar spacing"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Separación de la barra de búsqueda"
+          }
+        }
+      }
+    },
+    "terminalLookFindSpacingDetail": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Space between the controls of the find bar"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Espacio entre los controles de la barra de búsqueda"
           }
         }
       }
@@ -63615,6 +64431,380 @@
         }
       }
     },
+    "terminalLookMenuEmptyOpacity": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Empty list message opacity"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Opacidad del mensaje de lista vacía"
+          }
+        }
+      }
+    },
+    "terminalLookMenuEmptyOpacityDetail": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "How visible the message of a list with no matches is"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cuánto se ve el mensaje de una lista sin coincidencias"
+          }
+        }
+      }
+    },
+    "terminalLookMenuFooterFontStep": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "List footer size"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tamaño del pie de la lista"
+          }
+        }
+      }
+    },
+    "terminalLookMenuFooterFontStepDetail": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "How many points smaller than the terminal's text the line of keys is"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cuántos puntos más chica que el texto del terminal es la línea de teclas"
+          }
+        }
+      }
+    },
+    "terminalLookMenuFooterOpacity": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "List footer opacity"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Opacidad del pie de la lista"
+          }
+        }
+      }
+    },
+    "terminalLookMenuFooterOpacityDetail": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "How visible the line of keys under the list is"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cuánto se ve la línea de teclas bajo la lista"
+          }
+        }
+      }
+    },
+    "terminalLookMenuIconFontStep": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "List icon size"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tamaño del ícono de la lista"
+          }
+        }
+      }
+    },
+    "terminalLookMenuIconFontStepDetail": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "How many points smaller than the terminal's text the icons are"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cuántos puntos más chicos que el texto del terminal son los íconos"
+          }
+        }
+      }
+    },
+    "terminalLookMenuIconGap": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "List icon gap"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Separación del ícono de la lista"
+          }
+        }
+      }
+    },
+    "terminalLookMenuIconGapDetail": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Space between the icon of a row and its text"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Espacio entre el ícono de una fila y su texto"
+          }
+        }
+      }
+    },
+    "terminalLookMenuIconOpacity": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "List icon opacity"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Opacidad del ícono de la lista"
+          }
+        }
+      }
+    },
+    "terminalLookMenuIconOpacityDetail": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "How visible the icons of the completions are"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cuánto se ven los íconos de los completados"
+          }
+        }
+      }
+    },
+    "terminalLookMenuIconWidth": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "List icon width"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ancho del ícono de la lista"
+          }
+        }
+      }
+    },
+    "terminalLookMenuIconWidthDetail": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Room each icon takes, so the texts line up"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lugar que ocupa cada ícono, para que los textos queden alineados"
+          }
+        }
+      }
+    },
+    "terminalLookMenuPaddingX": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "List side padding"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Margen lateral de la lista"
+          }
+        }
+      }
+    },
+    "terminalLookMenuPaddingXDetail": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Space left and right of the rows, the footer and the message of an empty list"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Espacio a izquierda y derecha de las filas, del pie y del mensaje de lista vacía"
+          }
+        }
+      }
+    },
+    "terminalLookMenuRowCornerRadius": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "List row corners"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Esquinas de las filas de la lista"
+          }
+        }
+      }
+    },
+    "terminalLookMenuRowCornerRadiusDetail": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Corners of the row that is chosen"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Esquinas de la fila elegida"
+          }
+        }
+      }
+    },
+    "terminalLookMenuRowExtra": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "List row height"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Altura de las filas de la lista"
+          }
+        }
+      }
+    },
+    "terminalLookMenuRowExtraDetail": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Space a row of the history and completions list adds to the line of its text"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Espacio que una fila de la lista del historial y de los completados suma a la línea de su texto"
+          }
+        }
+      }
+    },
+    "terminalLookMenuRowGap": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "List footer gap"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Separación del pie de la lista"
+          }
+        }
+      }
+    },
+    "terminalLookMenuRowGapDetail": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Space between the rows and the line of keys under them"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Espacio entre las filas y la línea de teclas que va debajo"
+          }
+        }
+      }
+    },
     "terminalLookMenuRows": {
       "extractionState": "manual",
       "localizations": {
@@ -63645,6 +64835,40 @@
           "stringUnit": {
             "state": "translated",
             "value": "Filas que muestra la lista del historial y de los completados antes de desplazarse"
+          }
+        }
+      }
+    },
+    "terminalLookMenuTextOpacity": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "List row opacity"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Opacidad de las filas de la lista"
+          }
+        }
+      }
+    },
+    "terminalLookMenuTextOpacityDetail": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "How visible the rows that are not the chosen one are"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cuánto se ven las filas que no son la elegida"
           }
         }
       }
@@ -67575,6 +68799,40 @@
           "stringUnit": {
             "state": "translated",
             "value": "Quitar %1$@"
+          }
+        }
+      }
+    },
+    "terminalSettingsFind": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Find"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Búsqueda"
+          }
+        }
+      }
+    },
+    "terminalSettingsFindFooter": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The find bar that opens over a pane with ⌘F. Changes apply to the open panes at once"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La barra de búsqueda que se abre sobre un panel con ⌘F. Los cambios se aplican al instante a los paneles abiertos"
           }
         }
       }

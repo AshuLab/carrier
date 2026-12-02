@@ -55,7 +55,9 @@ extension IndexBuilder {
                 ("autosuggestions", "terminalSettingsAutosuggestions", "terminalSettingsAutosuggestionsDetail"),
                 ("tab-completion", "terminalSettingsCompletions", "terminalSettingsCompletionsDetail"),
                 ("stop-button", "terminalSettingsStop", "terminalSettingsStopDetail"),
-            ] + TerminalLookSettings.entries(in: .commandLine))
+                ("chip-weight", "terminalLookChipWeight", "terminalLookChipWeightDetail"),
+            ] + TerminalLookSettings.entries(in: .commandLine) + TerminalLookSettings.entries(in: .chips) + TerminalLookSettings.entries(in: .menu))
+            + page(.terminal, "find", "terminalSettingsFind", [("find-material", "terminalLookFindMaterial", "terminalLookFindMaterialDetail")] + TerminalLookSettings.entries(in: .find))
             + page(.terminal, "list", "terminalSettingsList", [("list-size", "terminalSettingsListSize", "terminalSettingsListSizeDetail"), ("group-style", "terminalSettingsGroupStyle", "terminalSettingsGroupStyleDetail")])
             + page(.terminal, "panes", "terminalSettingsPanes", [
                 ("dim-inactive-panes", "terminalSettingsDim", "terminalSettingsDimDetail"),

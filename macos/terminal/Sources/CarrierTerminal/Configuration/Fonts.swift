@@ -9,11 +9,17 @@ extension TerminalConfiguration.Appearance {
     /// `traits` picks the family's bold or italic face (bold italic falls back to bold, any other to regular); the
     /// ligature setting is applied to that face too, since making a face drops the features of the one it came from.
     public func resolvedFont(size: CGFloat? = nil, traits: CTFontSymbolicTraits = []) -> NSFont {
+        resolvedFont(size: size, traits: traits, weight: .regular)
+    }
+
+    /// The same lookup in a weight (`ContextChipsView`'s text): the system monospaced font has a face for each, a named family gives its nearest.
+    func resolvedFont(size: CGFloat? = nil, traits: CTFontSymbolicTraits = [], weight: ChipWeight) -> NSFont {
         let size = size ?? fontSize
         let named = fontName.flatMap { name in
-            NSFontManager.shared.font(withFamily: name, traits: [], weight: 5, size: size) ?? NSFont(name: name, size: size)
+            NSFontManager.shared.font(withFamily: name, traits: [], weight: weight.managerWeight, size: size)
+                ?? (weight == .regular ? NSFont(name: name, size: size) : nil)
         }
-        let regular = named.flatMap { Self.cellAdvance($0) > 0 ? $0 : nil } ?? NSFont.monospacedSystemFont(ofSize: size, weight: .regular)
+        let regular = named.flatMap { Self.cellAdvance($0) > 0 ? $0 : nil } ?? NSFont.monospacedSystemFont(ofSize: size, weight: weight.fontWeight)
         var base = regular as CTFont
         if traits.isEmpty == false {
             base = CTFontCreateCopyWithSymbolicTraits(base, size, nil, traits, traits)
@@ -50,5 +56,26 @@ extension TerminalConfiguration.Appearance {
         var advance = CGSize.zero
         CTFontGetAdvancesForGlyphs(font as CTFont, .horizontal, &glyph, &advance, 1)
         return advance.width
+    }
+}
+
+extension ChipWeight {
+    var fontWeight: NSFont.Weight {
+        switch self {
+        case .regular: .regular
+        case .medium: .medium
+        case .semibold: .semibold
+        case .bold: .bold
+        }
+    }
+
+    /// The font manager's own 0 to 15 scale (5 is regular, 9 bold).
+    var managerWeight: Int {
+        switch self {
+        case .regular: 5
+        case .medium: 6
+        case .semibold: 8
+        case .bold: 9
+        }
     }
 }

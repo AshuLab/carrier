@@ -110,9 +110,45 @@ enum TerminalAppearanceMapper {
         configuration.input.completionLimit = whole(look.completionLimit)
         configuration.input.menuRows = whole(look.menuRows)
         configuration.input.historyFileMaxBytes = whole(look.historyFileMaxBytes)
+        configuration.input.editorMaxLines = TerminalLookSettings.editorLines(look.editorMaxLines)
+        viewLook(look, into: &configuration)
         configuration.behavior.bellFlashOpacity = look.bellFlashOpacity
         configuration.behavior.bellFlashDuration = look.bellFlashDuration
         configuration.behavior.bellMinInterval = look.bellMinInterval
+    }
+
+    /// The look of the package's views: the context chips, the history and completions list and the find bar.
+    private static func viewLook(_ look: TerminalLookSettings, into configuration: inout TerminalConfiguration) {
+        configuration.input.chipGap = CGFloat(look.chipGap)
+        configuration.input.chipIconGap = CGFloat(look.chipIconGap)
+        configuration.input.chipFontStep = CGFloat(look.chipFontStep)
+        configuration.input.chipWeight = ChipWeight(rawValue: look.chipWeight.rawValue) ?? TerminalConfiguration.Input().chipWeight
+        configuration.input.chipPaddingX = CGFloat(look.chipPaddingX)
+        configuration.input.chipPaddingY = CGFloat(look.chipPaddingY)
+        configuration.input.chipBackgroundOpacity = look.chipBackgroundOpacity
+        configuration.input.chipCornerRadius = CGFloat(look.chipCornerRadius)
+        configuration.input.chipBorderOpacity = look.chipBorderOpacity
+        configuration.input.chipDimmedOpacity = look.chipDimmedOpacity
+        configuration.input.menuRowExtra = CGFloat(look.menuRowExtra)
+        configuration.input.menuRowGap = CGFloat(look.menuRowGap)
+        configuration.input.menuRowCornerRadius = CGFloat(look.menuRowCornerRadius)
+        configuration.input.menuPaddingX = CGFloat(look.menuPaddingX)
+        configuration.input.menuIconGap = CGFloat(look.menuIconGap)
+        configuration.input.menuIconWidth = CGFloat(look.menuIconWidth)
+        configuration.input.menuIconOpacity = look.menuIconOpacity
+        configuration.input.menuIconFontStep = CGFloat(look.menuIconFontStep)
+        configuration.input.menuTextOpacity = look.menuTextOpacity
+        configuration.input.menuEmptyOpacity = look.menuEmptyOpacity
+        configuration.input.menuFooterOpacity = look.menuFooterOpacity
+        configuration.input.menuFooterFontStep = CGFloat(look.menuFooterFontStep)
+        configuration.find.material = FindMaterial(rawValue: look.findMaterial.rawValue) ?? TerminalConfiguration.Find().material
+        configuration.find.padding = CGFloat(look.findPadding)
+        configuration.find.cornerRadius = CGFloat(look.findCornerRadius)
+        configuration.find.margin = CGFloat(look.findMargin)
+        configuration.find.spacing = CGFloat(look.findSpacing)
+        configuration.find.fieldMinWidth = CGFloat(look.findFieldMinWidth)
+        configuration.find.fieldMaxWidth = CGFloat(look.findFieldMaxWidth)
+        configuration.find.countMinWidth = CGFloat(look.findCountMinWidth)
     }
 
     private static func whole(_ value: Double) -> Int { value.isFinite ? Int(value.rounded()) : 0 }

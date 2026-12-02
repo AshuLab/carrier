@@ -994,6 +994,7 @@
   "chatContextTokens": "{count} de contexto",
   "chatContextIn": "{count} de entrada",
   "chatTokensOut": "{count} de salida",
+  "chatSwitchWorking": "El agente está cambiando de {from} a {to}…",
   "chatSwitchSpoken": "El agente cambió de {from} a {to}. {detail}",
   "chatAttachmentTakeOut": "Quitarlo",
   "chatAttachmentRemove": "Quitar {name}",

@@ -6,6 +6,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Changed
+
+- Switching provider in an open session shows it at once: your message appears in the conversation when you press Enter, and the divider between the two providers shows a spinner in place of its arrow until the switch is done, then turns into the arrow.
+
 ### Fixed
 
 - The session hover card stays open while the pointer is on it: it used to close as soon as the pointer left the row, and every move over it logged an "unrecognized selector" error.

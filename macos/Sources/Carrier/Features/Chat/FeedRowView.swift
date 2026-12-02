@@ -85,8 +85,9 @@ struct FeedRowView: View, Equatable {
             ApprovalDecidedView(text: text, allow: allow)
         case .line(_, let text):
             Text(text).codeFont(12).foregroundStyle(.secondary).lineLimit(2).textSelection(.enabled)
-        case .switched(_, let switched):
-            AgentSwitchDivider(switched: switched)
+        case .switched(_, let switched), .switching(_, let switched):
+            // one branch for both: the divider that was working is the same view when the host has recorded it, so its spinner turns into the arrow in place
+            AgentSwitchDivider(switched: switched, working: { if case .switching = row { true } else { false } }())
         case .cleared(_, let freed):
             ContextCutDivider(glyph: .brush, title: Copy.chatClearedTitle(), notes: [clearedFreedText(freed)].compactMap { $0 }, detail: clearedDetail(agent: ProviderIdentityStore.shared.shortName(of: agent)))
         case .compacted(_, let cut):

@@ -52,6 +52,16 @@ import Observation
     public internal(set) var pendingOffer: [ChatOption] = []
     public internal(set) var pendingOptions: [String: String] = [:]
     @ObservationIgnored var pendingRefresh: Task<Void, Never>?
+    /// The message that goes with a switch and the switch itself, shown in the feed from Enter, before the host has answered: the person's message at once and,
+    /// above it where the divider will be, the divider with a spinner in place of its arrow. Once the host records them they take these rows' places (`feed`).
+    public internal(set) var outgoing: Outgoing?
+
+    public struct Outgoing: Equatable {
+        /// What the person sent, and the last event the app had when they sent it: what the host records after it is this message's.
+        public let text: String
+        public let afterId: Int
+        public let switched: ChatEvent.Switched
+    }
     /// The session's agent, as the summary of the host's `events` names it (its list, for a host that does not say); what the app saw last until the first answer, empty for a session that was never seen.
     public internal(set) var agent = "" { didSet { if pendingAgent == agent { pendingAgent = nil } } }
     /// Whether the session's agent process runs; a session that is not live shows the closed notice and resumes when a message is sent.

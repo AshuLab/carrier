@@ -69,6 +69,9 @@ private final class OptionsHost: ChatHost, @unchecked Sendable {
     var refuseSwitch: Error?
     var switched: [String] = []
     var asked: [String] = []
+    /// Runs when a switch begins, before the host answers; and the events the host has recorded.
+    var beforeSwitch: (@MainActor () -> Void)?
+    var recorded: [ChatEvent] = []
 
     func agents() async throws -> [ChatAgent] { targets }
     func agentOptions(_ agent: String) async throws -> AgentOffer {
@@ -76,6 +79,7 @@ private final class OptionsHost: ChatHost, @unchecked Sendable {
         return AgentOffer(options: offers[agent] ?? [])
     }
     func switchAgent(_ id: String, to agent: String) async throws -> AgentSwitch {
+        await beforeSwitch?()
         if let refuseSwitch { throw refuseSwitch }
         switched.append(agent)
         options = offers[agent] ?? []
@@ -99,7 +103,7 @@ private final class OptionsHost: ChatHost, @unchecked Sendable {
     func githubRepos(page: Int) async throws -> GithubReposPage { throw ControlError.closed }
     func deletePreview(_ ids: [String]) async throws -> [SessionDeletePreview] { [] }
     func answer(_ id: String, approval: String, choice: String, answers: [String: String]?) async throws {}
-    func events(_ id: String, after: Int, limit: Int) async throws -> ChatEvents { ChatEvents(events: [], cursor: after, options: options, commands: commands) }
+    func events(_ id: String, after: Int, limit: Int) async throws -> ChatEvents { ChatEvents(events: recorded.filter { $0.id > after }, cursor: max(after, recorded.last?.id ?? after), options: options, commands: commands) }
     func setOption(_ id: String, option: String, value: String) async throws {
         changes.append("\(option)=\(value)")
         if let refuse { throw refuse }
@@ -421,4 +425,50 @@ private func keptKeys(_ defaults: UserDefaults, for id: String) -> Set<String> {
     model.draft = "go on"
     await model.submit()
     #expect(model.pendingAgent == "codex" && model.draft == "go on" && model.shownOptions == codex)
+}
+
+// MARK: the feed while a switch is under way
+
+@MainActor @Test func theMessageShowsAtOnceAndTheSwitchUnderItBeforeTheHostAnswers() async throws {
+    let host = OptionsHost()
+    let (model, _) = try await switching(host, kept: ["codex"])
+    model.agent = "claude"
+    model.chooseAgent("codex")
+    model.draft = "go on"
+    // the host holds the switch: what the feed shows meanwhile is read from inside it
+    var meanwhile: [FeedRow] = []
+    host.beforeSwitch = { meanwhile = model.rows }
+    await model.submit()
+    #expect(meanwhile.suffix(2) == [
+        .switching(id: "outgoing-switch", .init(from: "claude", to: "codex", fromModel: "sonnet", toModel: "gpt-5")),
+        .user(id: "outgoing", text: "go on"),
+    ])
+}
+
+@MainActor @Test func theSwitchRowAndTheMessageKeepTheirPlaceWhenTheHostRecordsThem() async throws {
+    let host = OptionsHost()
+    let (model, _) = try await switching(host, kept: ["codex"])
+    model.agent = "claude"
+    model.chooseAgent("codex")
+    model.draft = "go on"
+    await model.submit()
+    // recorded by the host as a notice and the person's message: the same rows, not new ones
+    host.recorded = [
+        ChatEvent(id: 1, at: 1, kind: "notice", text: "changed", switched: .init(from: "claude", to: "codex", toModel: "gpt-5")),
+        ChatEvent(id: 2, at: 2, kind: "user", text: "go on"),
+    ]
+    await model.poll()
+    #expect(model.rows.map(\.id) == ["outgoing-switch", "outgoing"])
+    if case .switched = model.rows.first {} else { Issue.record("the switch row is not the recorded one") }
+}
+
+@MainActor @Test func aRefusedSwitchTakesTheMessageAndTheSwitchRowBackOutOfTheFeed() async throws {
+    let host = OptionsHost()
+    host.refuseSwitch = ControlError.timeout
+    let (model, _) = try await switching(host, kept: ["codex"])
+    model.agent = "claude"
+    model.chooseAgent("codex")
+    model.draft = "go on"
+    await model.submit()
+    #expect(model.rows.isEmpty && model.draft == "go on" && model.pendingAgent == "codex")
 }

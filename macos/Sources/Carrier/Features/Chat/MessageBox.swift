@@ -59,6 +59,8 @@ struct MessageBox<Selects: View>: View {
     @AppStorage(Preference.chatWritingTools) private var writingTools
     @AppStorage(Preference.chatCheckSpelling) private var checksSpelling
     @AppStorage(Preference.chatCorrectSpelling) private var correctsSpelling
+    /// The terminal's setting for how tall its command line grows: this box grows to the same number of lines.
+    @AppStorage(Preference.terminalInputEditorMaxLines) private var editorMaxLines
 
     /// The message `fire` wrote into the box to send it, so that the box does not take its pasted blocks for a message that came back and turn
     /// them into cards again before the send has read it (the card stayed and nothing was sent).
@@ -112,7 +114,7 @@ struct MessageBox<Selects: View>: View {
                     .attachmentPreview(of: attachments, showing: $previewing)
                 }
                 CommandTextView(
-                    text: $text, cursor: $cursor, tentative: tentative, dictated: dictated, focus: focus, placeholder: placeholder, minLines: minLines, commands: commands, onKey: handle, onTyped: { dictation.stop(ownedBy: dictationOwner) }, onFiles: attach, onFileDrag: { dropping = $0 }, onLargePaste: keep,
+                    text: $text, cursor: $cursor, tentative: tentative, dictated: dictated, focus: focus, placeholder: placeholder, minLines: minLines, maxLines: TerminalLookSettings.editorLines(editorMaxLines), commands: commands, onKey: handle, onTyped: { dictation.stop(ownedBy: dictationOwner) }, onFiles: attach, onFileDrag: { dropping = $0 }, onLargePaste: keep,
                     sendKey: sendKey, writingTools: writingTools, checksSpelling: checksSpelling, correctsSpelling: correctsSpelling,
                     textSize: textScale.percent
                 )

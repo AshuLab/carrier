@@ -35,6 +35,8 @@ import Testing
 
     private typealias A = TerminalConfiguration.Appearance
     private typealias B = TerminalConfiguration.Blocks
+    private typealias I = TerminalConfiguration.Input
+    private typealias F = TerminalConfiguration.Find
 
     /// Each row of the page, by its identifier: the package's range and the package's setting.
     private static let table: [Pair] = [
@@ -69,6 +71,35 @@ import Testing
         pair("hover-border-darkening", BlockHover.borderDarkeningRange, \.blocks.hover.borderDarkening),
         pair("suggestion-opacity", TerminalConfiguration.Input.opacityRange, \.input.suggestionOpacity),
         pair("inactive-opacity", TerminalConfiguration.Input.opacityRange, \.input.inactiveOpacity),
+        pair("editor-max-lines", I.editorMaxLinesRange, \.input.editorMaxLines),
+        pair("chip-gap", I.chipGapRange, \.input.chipGap),
+        pair("chip-icon-gap", I.chipIconGapRange, \.input.chipIconGap),
+        pair("chip-font-step", I.chipFontStepRange, \.input.chipFontStep),
+        pair("chip-padding-x", I.chipPaddingXRange, \.input.chipPaddingX),
+        pair("chip-padding-y", I.chipPaddingYRange, \.input.chipPaddingY),
+        pair("chip-background-opacity", I.chipBackgroundOpacityRange, \.input.chipBackgroundOpacity),
+        pair("chip-corner-radius", I.chipCornerRadiusRange, \.input.chipCornerRadius),
+        pair("chip-border-opacity", I.chipBorderOpacityRange, \.input.chipBorderOpacity),
+        pair("chip-dimmed-opacity", I.chipDimmedOpacityRange, \.input.chipDimmedOpacity),
+        pair("menu-row-extra", I.menuRowExtraRange, \.input.menuRowExtra),
+        pair("menu-row-gap", I.menuRowGapRange, \.input.menuRowGap),
+        pair("menu-row-corner-radius", I.menuRowCornerRadiusRange, \.input.menuRowCornerRadius),
+        pair("menu-padding-x", I.menuPaddingXRange, \.input.menuPaddingX),
+        pair("menu-icon-gap", I.menuIconGapRange, \.input.menuIconGap),
+        pair("menu-icon-width", I.menuIconWidthRange, \.input.menuIconWidth),
+        pair("menu-icon-opacity", I.menuOpacityRange, \.input.menuIconOpacity),
+        pair("menu-icon-font-step", I.menuIconFontStepRange, \.input.menuIconFontStep),
+        pair("menu-text-opacity", I.menuOpacityRange, \.input.menuTextOpacity),
+        pair("menu-empty-opacity", I.menuOpacityRange, \.input.menuEmptyOpacity),
+        pair("menu-footer-opacity", I.menuOpacityRange, \.input.menuFooterOpacity),
+        pair("menu-footer-font-step", I.menuFooterFontStepRange, \.input.menuFooterFontStep),
+        pair("find-padding", F.paddingRange, \.find.padding),
+        pair("find-corner-radius", F.cornerRadiusRange, \.find.cornerRadius),
+        pair("find-margin", F.marginRange, \.find.margin),
+        pair("find-spacing", F.spacingRange, \.find.spacing),
+        pair("find-field-min-width", F.fieldMinWidthRange, \.find.fieldMinWidth),
+        pair("find-field-max-width", F.fieldMaxWidthRange, \.find.fieldMaxWidth),
+        pair("find-count-min-width", F.countMinWidthRange, \.find.countMinWidth),
         pair("bell-flash-opacity", TerminalConfiguration.Behavior.bellFlashOpacityRange, \.behavior.bellFlashOpacity),
         pair("bell-flash-duration", TerminalConfiguration.Behavior.bellFlashDurationRange, \.behavior.bellFlashDuration),
         pair("bell-min-interval", TerminalConfiguration.Behavior.bellMinIntervalRange, \.behavior.bellMinInterval),

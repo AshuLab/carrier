@@ -53,6 +53,20 @@ final class CommandTextViewTests: XCTestCase {
         XCTAssertEqual(try XCTUnwrap(view.textContainer).size.width, 600, accuracy: 1)
     }
 
+    /// The box grows to the lines it is given and then scrolls, and a number under its least lines never breaks it.
+    func testTheBoxGrowsToItsMostLinesAndNeverUnderItsLeast() throws {
+        func height(maxLines: Int) -> CGFloat {
+            let box = CommandTextView(
+                text: .constant(String(repeating: "line\n", count: 40)), cursor: .constant(0), focus: .constant(false),
+                placeholder: "", minLines: 3, maxLines: maxLines, commands: [], onKey: { _ in false }
+            )
+            return NSHostingView(rootView: box.frame(width: 600)).fittingSize.height
+        }
+        XCTAssertEqual(height(maxLines: 5), 5 * CommandTextView.lineHeight, accuracy: 0.5)
+        XCTAssertEqual(height(maxLines: 12), 12 * CommandTextView.lineHeight, accuracy: 0.5)
+        XCTAssertEqual(height(maxLines: 1), 3 * CommandTextView.lineHeight, accuracy: 0.5, "under the least lines is the least lines")
+    }
+
     /// Measuring at a trial width does not change how the box wraps: the same text is taller when narrower, and measured twice is the same.
     func testHeightIsMeasuredOnACopy() {
         let text = NSAttributedString(string: String(repeating: "word ", count: 40), attributes: CommandTextView.attributes)

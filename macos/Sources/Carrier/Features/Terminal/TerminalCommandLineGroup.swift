@@ -2,7 +2,7 @@ import CarrierCore
 import CarrierUI
 import SwiftUI
 
-/// Settings › Terminal › Command line: which context chips show and in what order, the history, the autosuggestions and Tab completion.
+/// Settings › Terminal › Command line: which context chips show and in what order, the history, the autosuggestions and Tab completion, the look of the chips and of the history and completions list, and how tall the command line grows.
 /// The command line exists only in the Carrier style and where the shell has our hooks, so the footer says the group has no effect elsewhere.
 /// Every change applies to the open panes at once.
 struct TerminalCommandLineGroup: View {
@@ -11,6 +11,7 @@ struct TerminalCommandLineGroup: View {
     @AppStorage(Preference.terminalInputAutosuggestions) private var autosuggestions
     @AppStorage(Preference.terminalInputCompletions) private var completions
     @AppStorage(Preference.terminalInputShowStop) private var showStop
+    @AppStorage(Preference.terminalInputChipWeight) private var chipWeight
     @State private var unparsable: Set<String> = []
 
     private var shown: [TerminalContextChip] { TerminalInputSettings.chips(from: storedChips) }
@@ -61,6 +62,11 @@ struct TerminalCommandLineGroup: View {
                 Toggle(Copy.terminalSettingsStop(), isOn: $showStop).labelsHidden().toggleStyle(.switch)
             }
             TerminalLookRows(group: .commandLine)
+            SettingsTabRow(id: "chip-weight", title: Copy.terminalLookChipWeight(), detail: Copy.terminalLookChipWeightDetail()) {
+                ChoicePopUp(label: Copy.terminalLookChipWeight(), options: TerminalChipWeight.allCases.map { (value: $0, title: $0.title()) }, selection: $chipWeight)
+            }
+            TerminalLookRows(group: .chips)
+            TerminalLookRows(group: .menu)
         }
     }
 

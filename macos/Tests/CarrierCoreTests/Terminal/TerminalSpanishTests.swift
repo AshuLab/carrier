@@ -404,6 +404,20 @@ private func ask(
     #expect(row("menu-rows").shown(8, bundle: b, locale: l) == "8")
 }
 
+@Test func theChipWeightTheFindMaterialAndTheFindGroupAreSaidInSpanish() throws {
+    #expect(TerminalChipWeight.allCases.map { $0.title(bundle: b, locale: l) } == ["Normal", "Media", "Seminegrita", "Negrita"])
+    #expect(TerminalFindMaterial.allCases.map { $0.title(bundle: b, locale: l) } == ["Ultrafino", "Fino", "Normal", "Grueso", "Ultragrueso", "Barra"])
+    #expect(TerminalChipWeight.allCases.map { $0.title(bundle: english.bundle, locale: english.locale) } == ["Regular", "Medium", "Semibold", "Bold"])
+    #expect(TerminalFindMaterial.allCases.map { $0.title(bundle: english.bundle, locale: english.locale) } == ["Ultra thin", "Thin", "Regular", "Thick", "Ultra thick", "Bar"])
+    for key in ["terminalLookChipWeight", "terminalLookChipWeightDetail", "terminalLookFindMaterial", "terminalLookFindMaterialDetail", "terminalSettingsFind", "terminalSettingsFindFooter"] {
+        let es = try #require(Copy.word(key, bundle: b), "\(key) has Spanish words")
+        #expect(es.isEmpty == false && es != Copy.word(key, bundle: english.bundle), "\(key) is not left in English")
+    }
+    let row = { (id: String) in TerminalLookSettings.rows.first { $0.id == id }! }
+    #expect(row("editor-max-lines").shown(8, bundle: b, locale: l) == "8" && row("chip-border-opacity").shown(0.12, bundle: b, locale: l) == "12 %")
+    #expect(row("find-margin").spoken(8, bundle: b, locale: l) == "8 puntos")
+}
+
 @Test func theMouseTheWordsTheBoldAndTheSelectedTextAreSaidInSpanish() throws {
     for key in ["terminalSettingsProgramsUseMouse", "terminalSettingsWordSeparators", "terminalSettingsBoldAsBright", "terminalSettingsColorsSelectionText"] {
         for suffix in ["", "Detail"] {

@@ -128,6 +128,8 @@ public final class TerminalSession {
     @ObservationIgnored private var styleFile: URL?
     /// What the last context read was asked with; a read runs only when this changes.
     @ObservationIgnored private var contextInput: ContextInput?
+    /// Set when the keys were asked for before the view was in a window.
+    @ObservationIgnored private var focusPending = false
     /// The grid and the native editor of this session, for moving focus between them as the phase changes.
     @ObservationIgnored weak var gridView: NSView?
     @ObservationIgnored weak var inputView: NSView?
@@ -403,6 +405,7 @@ public final class TerminalSession {
         DispatchQueue.main.async { [weak self] in
             guard let self else { return }
             let window = gridView?.window ?? inputView?.window
+            if focusPending, window != nil { focus() }
             let responder = window?.firstResponder
             let focused = window?.isKeyWindow == true && (responder === gridView || responder === inputView) && responder != nil
             guard focused != hasFocus else { return }
@@ -953,7 +956,9 @@ public final class TerminalSession {
     /// Gives this pane the keys: the editor while the shell waits, the grid while a program runs (after the find bar
     /// closes, or when the host switches panes).
     public func focus() {
-        guard let window = gridView?.window ?? inputView?.window else { return }
+        // asked before the view is in a window (a pane just made): the keys are given when it arrives
+        guard let window = gridView?.window ?? inputView?.window else { focusPending = true; return }
+        focusPending = false
         if isNativeInputActive, let inputView {
             window.makeFirstResponder(inputView)
         } else if let gridView {

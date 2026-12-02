@@ -1,8 +1,6 @@
 import AppKit
 import CarrierCore
-import Combine
 import Foundation
-import GhosttyTerminal
 
 /// The store's tab and split operations: opening, selecting, moving, splitting, renaming and pruning.
 extension CarrierTerminalStore {
@@ -58,6 +56,17 @@ extension CarrierTerminalStore {
                 focus(paneId: activePaneId)
             }
         }
+    }
+
+    /// Shows and focuses the pane of `owner` that already runs `command`, instead of a second one; false when none does.
+    @discardableResult
+    func focusPane(running command: String, for owner: TerminalOwner) -> Bool {
+        guard let tab = tabs(for: owner).first(where: { $0.orderedPanes.contains { $0.command == command } }),
+              let pane = tab.orderedPanes.first(where: { $0.command == command }) else { return false }
+        selectTab(tab.id, for: owner)
+        selectPane(pane.id)
+        focus(paneId: pane.id)
+        return true
     }
 
     @discardableResult
@@ -128,7 +137,7 @@ extension CarrierTerminalStore {
         customTitle: String? = nil,
         ratio: Double = 0.5,
         activate: Bool = true
-    ) -> TerminalPane? {
+    ) -> CarrierCore.TerminalPane? {
         let inheritedCwd = registry.pane(id: targetPaneId)?.workingDirectory ?? NSHomeDirectory()
         let resolvedCwd = resolveWorkingDirectory(workingDirectory ?? inheritedCwd, fallback: inheritedCwd)
         let spec = TerminalLaunchSpec(
@@ -150,7 +159,7 @@ extension CarrierTerminalStore {
 
     /// Opens another pane like `paneId` beside it in its tab, and focuses it.
     @discardableResult
-    func duplicatePane(_ paneId: UUID) -> TerminalPane? {
+    func duplicatePane(_ paneId: UUID) -> CarrierCore.TerminalPane? {
         guard let copy = registry.duplicatePane(paneId) else { return nil }
         return persistMutation {
             focus(paneId: copy.id)
@@ -172,7 +181,7 @@ extension CarrierTerminalStore {
 
     /// Resolves the currently focused pane in the key window, if any.
     func focusedPaneTarget() -> (tab: TerminalTab, paneId: UUID)? {
-        if let focusedId = focusedPaneResolverForTests?() ?? focusedPaneId(for: NSApp?.keyWindow?.firstResponder),
+        if let focusedId = focusedPaneResolverForTests?() ?? focusedPaneId(),
            let tab = registry.workspaces.lazy.flatMap(\.tabs).first(where: { $0.panes[focusedId] != nil }) {
             return (tab, focusedId)
         }

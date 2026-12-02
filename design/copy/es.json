@@ -2074,6 +2074,7 @@
   "terminalContinueGone": "La carpeta de la sesión ya no está disponible.",
   "terminalContinueExited": "Continuar en Terminal terminó con el estado {status}.",
   "terminalContinuePressReturn": " Pulsa Retorno para cerrar...",
+  "terminalPaneExited": "El comando terminó con el estado {status}. Pulsa Retorno para cerrar.",
   "terminalPreviewTests": "pruebas",
   "terminalPreviewDim": "· muestra de contraste tenue",
   "terminalPreviewSelected": "texto seleccionado",

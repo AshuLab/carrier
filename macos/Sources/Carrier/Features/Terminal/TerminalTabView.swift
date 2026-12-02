@@ -3,7 +3,7 @@ import CarrierCore
 import CarrierUI
 import SwiftUI
 
-/// Settings page for the embedded Ghostty terminal: theme, minimum contrast, padding, typography overrides, cursor and Zsh behavior.
+/// Settings page for the embedded terminal: theme, minimum contrast, padding, typography overrides, cursor and Zsh behavior.
 struct TerminalTabView: View {
     @AppStorage(Preference.appearanceColorScheme) private var colorScheme
     @AppStorage(Preference.appearanceTheme) private var appTheme

@@ -67,7 +67,7 @@ struct TerminalWorkspaceLayoutTests {
             let name = String(describing: type(of: v))
             let rect = v.convert(v.bounds, to: host.view)
             entries.append("\(String(repeating: " ", count: depth))\(name)=\(rect)")
-            if name == "AppTerminalView" {
+            if name == "TerminalView" {
                 terminalFrame = rect
             }
             if name.contains("HostingScrollView"), rect.width >= 400, rect.height >= 400 {
@@ -84,13 +84,14 @@ struct TerminalWorkspaceLayoutTests {
         walk(host.view)
 
         let msg = "safe=\(host.view.safeAreaInsets) entries=\(entries.joined(separator: " | "))"
-        let actual = try #require(terminalFrame, "Missing AppTerminalView: \(msg)")
+        let actual = try #require(terminalFrame, "Missing the terminal view: \(msg)")
         let container = try #require(scrollViewFrame, "Missing HostingScrollView: \(msg)")
         let column = try #require(detailColumnFrame, "Missing the detail column: \(msg)")
-        // The detail view draws the terminal as a card under the toolbar's buttons (not behind them), 8 pt above the bottom of its area, with the shared tab bar below it.
+        // The detail view draws the terminal as a card under the toolbar's buttons (not behind them), 8 pt above the bottom of its area (its command line is in it, under the screen), with the shared tab bar below it.
         let topInset = host.view.safeAreaInsets.top
         #expect(actual.minY > 4 && actual.minY <= topInset, "Expected the terminal card below the window's top edge and not past the toolbar: \(msg)")
-        #expect(abs(container.maxY - actual.maxY - Tokens.Space.s8) <= 1, "Expected the terminal card 8 pt above the bottom of the detail ScrollView: \(msg)")
+        // A shell has its command line under the screen (the input panel, whose height follows its text), so the screen ends at or above the card's bottom edge.
+        #expect(container.maxY - actual.maxY >= Tokens.Space.s8 - 1, "Expected the terminal screen to end at or above the card 8 pt over the bottom of the detail ScrollView: \(msg)")
         // The tab bar is not looked for as a view (how a scroll view is backed depends on the macOS version): the room under the terminal's scroll view is its height.
         #expect(abs(column.maxY - container.maxY - TerminalTabBarView<EmptyView>.height) <= 1, "Expected the bottom of the detail column to be the tab bar's height below the terminal: \(msg)")
         // Ensure macOS mounts a detail-column NSScrollPocket spanning the translucent top toolbar.

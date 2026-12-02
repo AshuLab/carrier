@@ -1,7 +1,7 @@
 import Foundation
 
 public extension RGBA {
-    /// Lowercase `#rrggbb` hex string accepted by Ghostty configuration fields.
+    /// Lowercase `#rrggbb` hex string for a colour in a configuration.
     var hexString: String {
         func byte(_ value: Double) -> Int {
             Int((min(max(value, 0), 1) * 255).rounded())
@@ -38,7 +38,7 @@ public extension RGBA {
     }
 }
 
-/// Shape of Ghostty's terminal cursor.
+/// Shape of the terminal's cursor.
 public enum TerminalCursorStyleChoice: String, CaseIterable, Codable, Sendable {
     case block
     case bar
@@ -73,7 +73,7 @@ public enum TerminalGroupStyle: String, CaseIterable, Codable, Sendable {
     }
 }
 
-/// How macOS Option keys map to Alt/Meta inside Ghostty.
+/// How macOS Option keys map to Alt/Meta inside the terminal.
 public enum TerminalOptionAsAlt: String, CaseIterable, Codable, Sendable {
     case off = "false"
     case left = "left"
@@ -90,7 +90,7 @@ public enum TerminalOptionAsAlt: String, CaseIterable, Codable, Sendable {
     }
 }
 
-/// Scrollback history limit passed to Ghostty (`scrollback-limit`, in bytes).
+/// Scrollback history limit given to the terminal (in bytes).
 public enum TerminalScrollbackLimit: Int, CaseIterable, Codable, Sendable {
     case mb1 = 1_000_000
     case mb10 = 10_000_000

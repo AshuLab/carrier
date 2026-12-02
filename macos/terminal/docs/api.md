@@ -68,7 +68,7 @@ A session runs one shell: after `hangUp()` or the shell's end, `start()` does no
 | `search(_ query:)`, `selectNextMatch()`, `selectPreviousMatch()`, `endSearch()` | Find, with Ghostty's search over the screen and the whole scrollback (ASCII letters ignore case). Every match in view is highlighted at once; the scrollback is read a few milliseconds at a time between frames (`searchState.isSearching` until done, the count growing), and the newest match is selected once found. Next goes to the next older match and scrolls it into view, previous to the next newer one; both wrap. |
 | `scroll(_ action:)` | The keyboard's scrolling: `.pageUp`, `.pageDown`, `.top`, `.bottom`, `.previousPrompt`, `.nextPrompt` (a command's prompt to the top of the view; past the newest, back to following the output). Nothing over a full-screen program. |
 | `pasteNeedsConfirmation(_ text:)` | The text has a line break and the program did not ask for bracketed paste, so it would run as pasted (and `behavior.confirmUnsafePaste` is on). |
-| `focus()` | Gives the pane the keys: its editor at the prompt, its grid while a program runs. |
+| `focus()` | Gives the pane the keys: its editor at the prompt, its grid while a program runs. Asked before the view is in a window (a pane just made), it is given when the view arrives. |
 | `redraw()` | Draws the pane again, after the host changed something through `engine` (scrolled, selected), which does not redraw by itself. |
 | `resize(cols:rows:cellWidth:cellHeight:)` | The grid's size; the view calls it on every resize. A host with its own view calls it too. |
 | `clearScreen()` | ⌘K: screen and history gone, prompt on top. Nothing over a full-screen program. |

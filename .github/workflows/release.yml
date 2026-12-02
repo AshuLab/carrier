@@ -244,6 +244,11 @@ jobs:
         with:
           node-version: 26
 
+      # libghostty-vt is not in git: fetch-vt.sh downloads it (sha256 checked); build-app.sh runs it too, and this step shows a failed download as its own.
+      - name: Fetch libghostty-vt
+        working-directory: macos/terminal
+        run: ./fetch-vt.sh
+
       # The check a pull request runs only when it touches the packaging (macos-bundle.yml): here it always runs.
       # It leaves the release binary in macos/.build and a dev bundle in macos/Carrier.app: the build below bundles that binary again, with the real version.
       - name: Check the app's bundle

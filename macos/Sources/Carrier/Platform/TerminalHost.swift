@@ -1,12 +1,11 @@
 import AppKit
 import CarrierCore
-import Combine
+import CarrierTerminal
 import Foundation
-import GhosttyTerminal
 import Observation
 
-/// Manages embedded Ghostty terminal tabs, split panes, pane-keyed platform view caching, search/selection,
-/// settings synchronization, workspace persistence, and process close confirmation.
+/// Manages the embedded terminal tabs and split panes, one `TerminalSession` per pane id (so reordering or moving a pane keeps its shell and
+/// scrollback), search, settings synchronization, workspace persistence, and process close confirmation.
 @MainActor
 @Observable
 final class CarrierTerminalStore {
@@ -22,8 +21,6 @@ final class CarrierTerminalStore {
         let signpost = Signposts.launch.beginInterval("terminal store")
         defer { Signposts.launch.endInterval("terminal store", signpost) }
         let isSelfTest = CommandLine.arguments.contains("--selftest")
-        // a shell that carries the variables of another Claude session starts a Claude that is never listed: the app started from one hands none on
-        scrubClaudeSessionVariables()
         let store = CarrierTerminalStore(
             observesSystemAppearance: true,
             knownSessionIds: lastKnownSessionIds
@@ -41,7 +38,8 @@ final class CarrierTerminalStore {
     /// The terminal whose name is open for typing in the list (F2, Rename, a double-click).
     var renamingTerminal: UUID?
     var appearanceProfile: TerminalAppearanceProfile
-    @ObservationIgnored let controller: TerminalController
+    /// What every pane is given for the current look (its `shell` group is the pane's own, see `configuration(for:)`).
+    @ObservationIgnored var configuration: TerminalConfiguration
     @ObservationIgnored let fileStore: TerminalWorkspaceFileStore
     @ObservationIgnored let sidebarFileStore: StateFile<TerminalSidebarLayout>
     /// What `terminal-sidebar.json` holds now, so a save that changes nothing writes nothing.
@@ -55,17 +53,17 @@ final class CarrierTerminalStore {
     @ObservationIgnored let processSampler: any ProcessSampler
     /// What runs on each pane's tty, sampled while the rows are on screen; `--fixture` swaps it for one that answers from made-up data.
     @ObservationIgnored lazy var process = TerminalProcessModel(sampler: processSampler) { [weak self] in self?.ttyName(of: $0) }
-    @ObservationIgnored let zshShimDirectory: URL
+    /// Where the shell hooks are written: `<Carrier folder>/app/cache/terminal-shell`.
+    @ObservationIgnored let integrationDirectory: URL
     @ObservationIgnored let processEnvironment: [String: String]
     @ObservationIgnored let persistDebounceNanoseconds: UInt64
 
-    /// Cached Ghostty surface state per `paneId` (reordering tabs or moving panes preserves live shells).
-    @ObservationIgnored var viewStates: [UUID: TerminalViewState] = [:]
-    /// Cached Ghostty AppKit views per `paneId`.
-    @ObservationIgnored var platformViews: [UUID: TerminalView] = [:]
-    /// Active SwiftUI mounts per `paneId` to avoid races during overlapping transitions.
-    @ObservationIgnored var visibleMountsByPane: [UUID: Set<UUID>] = [:]
-    @ObservationIgnored var cancellables: [UUID: Set<AnyCancellable>] = [:]
+    /// The sessions of the panes shown or shown once, by `paneId`.
+    @ObservationIgnored var sessions: [UUID: TerminalSession] = [:]
+    /// What the store last saw of each session, to tell what changed when one does.
+    @ObservationIgnored var observed: [UUID: PaneObservation] = [:]
+    /// The panes whose command failed, by exit status: they stay as they ended until Return closes them.
+    var held: [UUID: Int32] = [:]
     @ObservationIgnored var persistTask: Task<Void, Never>?
     @ObservationIgnored var defaultsObserver: NSObjectProtocol?
     @ObservationIgnored var accessibilityObserver: NSObjectProtocol?
@@ -77,11 +75,9 @@ final class CarrierTerminalStore {
     @ObservationIgnored var missingSessionsInPreviousPoll: Set<String> = []
     @ObservationIgnored var pendingCloseTargets: Set<TerminalCloseTarget> = []
     @ObservationIgnored var isTornDown = false
-    @ObservationIgnored var performClearScreenForTests: ((UUID) -> Bool)?
-    @ObservationIgnored var sendControlLForTests: ((UUID) -> Bool)?
     @ObservationIgnored var focusedPaneResolverForTests: (() -> UUID?)?
 
-    /// Hook invoked when Ghostty itself requests closing a live surface (e.g., `close_surface` keybinding).
+    /// Asks the person before a pane that a close would stop is closed.
     @ObservationIgnored var onCloseConfirmationNeeded: (@MainActor (TerminalCloseTarget, Question) -> Bool)?
 
     init(
@@ -91,7 +87,7 @@ final class CarrierTerminalStore {
         scheme: ThemeScheme? = nil,
         processSampler: any ProcessSampler = SystemProcessSampler(),
         processInspector: (any TerminalProcessInspecting)? = nil,
-        zshShimDirectory: URL? = nil,
+        integrationDirectory: URL? = nil,
         processEnvironment: [String: String] = ProcessInfo.processInfo.environment,
         persistDebounceNanoseconds: UInt64 = 250_000_000,
         observesSystemAppearance: Bool = false,
@@ -123,19 +119,14 @@ final class CarrierTerminalStore {
             let app = dir.deletingLastPathComponent() // the store is <folder>/app/state/terminals.json
             return dir.lastPathComponent == "state" && app.lastPathComponent == "app" ? app.deletingLastPathComponent() : dir
         }()
-        self.zshShimDirectory = zshShimDirectory ?? TerminalZshBottomPromptShim.defaultDirectory(
-            carrierFolder: derivedCarrierFolder
+        self.integrationDirectory = integrationDirectory ?? URL(
+            fileURLWithPath: CarrierPlaces(folder: derivedCarrierFolder.path).terminalShell, isDirectory: true
         )
         self.persistDebounceNanoseconds = persistDebounceNanoseconds
 
         let appearance = Self.makeAppearanceState(preferences: preferences, scheme: scheme)
         self.appearanceProfile = appearance.profile
-        self.controller = TerminalController(
-            configSource: .none,
-            theme: appearance.theme,
-            terminalConfiguration: appearance.configuration
-        )
-        self.controller.setColorScheme(TerminalAppearanceMapper.ghosttyColorScheme(appearance.scheme))
+        self.configuration = appearance.configuration
         self.lastAppliedAppearance = appearance.profile
 
         if let initialRegistry {
@@ -189,16 +180,16 @@ final class CarrierTerminalStore {
 
     // MARK: - Queries
 
-    var hasLiveSurfaces: Bool { viewStates.isEmpty == false || platformViews.isEmpty == false }
+    var hasLiveSurfaces: Bool { sessions.isEmpty == false }
     func tabs(for owner: TerminalOwner) -> [TerminalTab] { registry.tabs(for: owner) }
     func activeTabId(for owner: TerminalOwner) -> UUID? { registry.activeTabId(for: owner) }
     func activeTab(for owner: TerminalOwner) -> TerminalTab? { registry.activeTab(for: owner) }
-    func activePane(for owner: TerminalOwner) -> TerminalPane? { registry.activePane(for: owner) }
+    func activePane(for owner: TerminalOwner) -> CarrierCore.TerminalPane? { registry.activePane(for: owner) }
     func tab(id tabId: UUID) -> TerminalTab? { registry.tab(id: tabId) }
-    func pane(id paneId: UUID) -> TerminalPane? { registry.pane(id: paneId) }
-    /// The tty of a pane's shell as the sampler names it, nil while the pane has no surface.
+    func pane(id paneId: UUID) -> CarrierCore.TerminalPane? { registry.pane(id: paneId) }
+    /// The tty of a pane's shell as the sampler names it, nil while the pane has no session.
     func ttyName(of paneId: UUID) -> String? {
-        (platformViews[paneId]?.ttyName ?? viewStates[paneId]?.attachedPlatformView?.ttyName).flatMap(shortTTYName)
+        sessions[paneId]?.ttyName.flatMap(shortTTYName)
     }
     func standaloneTerminals() -> [StandaloneTerminalSummary] { registry.standaloneTerminals() }
     func standaloneTerminal(id: UUID) -> StandaloneTerminalSummary? { registry.standaloneTerminal(id: id) }

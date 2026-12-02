@@ -1,7 +1,8 @@
 # Replacing Ghostty in Carrier
 
-What `Carrier.app` takes from its Ghostty surface today (see `docs/macos/terminal.md` in the Carrier repository), and where each piece is in this package.
-It is a full replacement: `libghostty-spm` goes, `ghostty-vt` comes; they are not linked together.
+What `Carrier.app` took from its Ghostty surface, and where each piece is in this package.
+It is a full replacement, done: `libghostty-spm` is gone and `ghostty-vt` came; they cannot be linked together.
+What the app does with it today is in `docs/macos/terminal.md` in the Carrier repository (`CarrierTerminalStore` in `macos/Sources/Carrier/Platform`).
 
 ## Adding the package
 
@@ -95,3 +96,13 @@ How settings apply (live, except `shell`) is in [configuration](configuration.md
 ## Not here yet
 
 What is open and what is next is in [status](status.md); the limits by design are in [architecture](architecture.md#known-limits).
+
+## How the app uses it
+
+- `CarrierTerminalStore` keeps one `TerminalSession` per pane id, made the first time its view asks, and mirrors `title`, `workingDirectory`, the last finished block and `exitStatus` into its registry and status model by observing the session.
+- The configuration is `TerminalAppearanceMapper.configuration(for:)` (a pure function of the theme, scheme and Settings page) plus the pane's own `shell` group; every open session is assigned the new look when it changes.
+- A pane with a command runs it as `shell.arguments = ["-lc", command]` through the person's login shell (`$SHELL` when absolute, else `/bin/zsh`), with no hooks; any other pane runs that shell with `shell.integrationDirectory` at `<Carrier folder>/app/cache/terminal-shell`.
+- Every shell has `shell.unsetEnvironment = ["CLAUDECODE", "CLAUDE_*"]`, and `CLAUDE_CONFIG_DIR` and `CODEX_HOME` of the app's environment given back in `shell.environment` unless the pane has its own.
+- When a session's shell ends the pane closes, except that a pane opened with `waitAfterCommand` holds a non-zero exit (status shown, Return closes it).
+- The keys the menu would take (⌘F, ⌘G, ⇧⌘G, ⌘K, and Return on a held pane) are read in the store's key monitor, for the pane with `hasFocus`.
+- The view is `TerminalPane` with `FindBar` over it and, while `showsInputPanel`, `InputMenuView`, `ContextChipsView` and `CommandEditor` under it, in the terminal's own colours.

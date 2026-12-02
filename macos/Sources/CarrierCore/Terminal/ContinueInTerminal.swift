@@ -2,7 +2,7 @@ import Foundation
 
 // Continue in Terminal (docs/adr/0007, docs/research/interactive-resume.md): the engine's descriptor is validated against
 // allowlists and every value is single-quoted. Epic Continue in Terminal runs `cd '<folder>' && <harness> ...` inside Carrier's
-// embedded Ghostty drawer with failing closed on directory or exit errors; Health/Forge flows still open one-use 0700 scripts.
+// embedded terminal drawer with failing closed on directory or exit errors; Health/Forge flows still open one-use 0700 scripts.
 
 public enum ResumeRejection: Error, Equatable {
     case unknownHarness
@@ -82,7 +82,7 @@ private func resumeSteps(_ resume: ValidResume) -> (cd: String, run: String) {
     return ("cd \(shellQuote(resume.cwd))", environment + resumeRunCommand(resume))
 }
 
-/// Builds the folder and login-shell command for Carrier's embedded Ghostty drawer.
+/// Builds the folder and login-shell command for Carrier's embedded terminal drawer.
 /// The shell script `cd`s explicitly with inline scoped config variables so inaccessible folders fail closed
 /// and user shell startup files cannot override `CLAUDE_CONFIG_DIR` or `CODEX_HOME`, while holding
 /// non-zero failures open until the user presses Return so errors stay visible.

@@ -7179,6 +7179,10 @@ public enum Copy {
         String(localized: "terminalContinuePressReturn", bundle: bundle ?? carrierResources, locale: locale)
     }
 
+    public static func terminalPaneExited(status: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "terminalPaneExited \(status)", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
     public static func terminalPreviewTests(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "terminalPreviewTests", bundle: bundle ?? carrierResources, locale: locale)
     }

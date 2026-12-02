@@ -36,6 +36,7 @@ public struct TerminalAppearanceProfile: Equatable, Sendable {
     public let optionAsAlt: TerminalOptionAsAlt
     public let copyOnSelect: Bool
     public let scrollbackLimit: TerminalScrollbackLimit
+    public let blocks: TerminalBlocksSettings
 
     public init(
         theme: Theme,
@@ -128,6 +129,7 @@ public struct TerminalAppearanceProfile: Equatable, Sendable {
         self.optionAsAlt = terminalSettings.optionAsAlt
         self.copyOnSelect = terminalSettings.copyOnSelect
         self.scrollbackLimit = terminalSettings.scrollbackLimit
+        self.blocks = terminalSettings.blocks
     }
 
     /// Adjusts a terminal foreground color toward `foreground` until it meets `minimumContrast` against `background`.

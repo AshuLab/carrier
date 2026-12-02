@@ -46,6 +46,21 @@ import Testing
             "terminal.minimumContrast", \.appearance.minimumContrast,
             exception: (app: 3, package: 1, why: "Carrier's own default since before the package; the owner decides whether it becomes the package's 1")
         ),
+        row("terminal.blocks.spacing", \.blocks.spacing),
+        row("terminal.blocks.showDividers", \.blocks.showDividers),
+        row("terminal.blocks.dividerOpacity", \.blocks.dividerOpacity),
+        row("terminal.blocks.statusBars.succeeded", \.blocks.statusBars.succeeded),
+        row("terminal.blocks.statusBars.failed", \.blocks.statusBars.failed),
+        row("terminal.blocks.statusBars.running", \.blocks.statusBars.running),
+        row("terminal.blocks.statusBarWidth", \.blocks.statusBarWidth),
+        row("terminal.blocks.colors.succeeded", \.blocks.colors),
+        row("terminal.blocks.hover.color", \.blocks.hover.color),
+        row("terminal.blocks.hover.border", \.blocks.hover.border),
+        row("terminal.blocks.hover.margin", \.blocks.hover.margin),
+        row("terminal.blocks.hover.cornerRadius", \.blocks.hover.cornerRadius),
+        row("terminal.blocks.tintFailures", \.blocks.tintFailures),
+        row("terminal.blocks.showDuration", \.blocks.showDuration),
+        row("terminal.blocks.pinCommand", \.blocks.pinCommand),
         row("terminal.input.copyOnSelect", \.behavior.copyOnSelect),
         row("terminal.scrollback.limit", \.behavior.scrollbackBytes),
         row("terminal.input.optionAsAlt", \.behavior.optionAsAlt),
@@ -54,6 +69,8 @@ import Testing
 
     /// The Terminal preferences that are not compared, and why: they are the app's own, or they do not have a default of their own to compare.
     private static let notCompared: [String: String] = [
+        "terminal.blocks.colors.failed": "the package keeps the three bar colours in one `blocks.colors`, compared by the row of terminal.blocks.colors.succeeded",
+        "terminal.blocks.colors.running": "the package keeps the three bar colours in one `blocks.colors`, compared by the row of terminal.blocks.colors.succeeded",
         "terminal.theme": "an override of the app's theme: the colours of the pane come from Carrier's twenty themes, not from a default",
         "terminal.font.thicken": "does nothing in the package's terminal yet",
         "terminal.panes.dimInactive": "the app's own, not a package setting",

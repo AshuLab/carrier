@@ -40,6 +40,30 @@ import Testing
         #expect(TerminalBlockHost.reservedCorner(controlsSize: CGSize(width: 180, height: 28), topInset: 0, margin: 8)?.width == 196)
     }
 
+    @Test func stopFollowsThePersonsTextSize() {
+        #expect(TerminalBlockHost.stopFontSize(scale: TypeScale(percent: 100)) == 12)
+        #expect(TerminalBlockHost.stopFontSize(scale: TypeScale(percent: 130)) == 15.5)
+        #expect(TerminalBlockHost.stopFontSize(scale: TypeScale(percent: 90)) == 11)
+    }
+
+    @Test func theBarsRestInkReadsAtThreeToOneInEveryThemeOfTheApp() {
+        for theme in Theme.allCases {
+            for scheme in ThemeScheme.allCases {
+                let applied = TerminalAppearanceMapper.configuration(for: TerminalAppearanceProfile(theme: theme, scheme: scheme)).appearance.theme
+                // the pane's own surface, the hover card's and a failed block's tint, as the package draws them
+                let surfaces = [
+                    applied.background, applied.background.mixed(with: applied.foreground, by: 0.05),
+                    applied.background.mixed(with: applied.palette[1], by: 0.08),
+                ]
+                for surface in surfaces {
+                    let share = applied.foreground.inkShare(on: surface)
+                    let contrast = surface.mixed(with: applied.foreground, by: share).contrast(with: surface)
+                    #expect(share >= 0.6 && share <= 1 && contrast >= 3, "\(theme) \(scheme): \(share) gives \(contrast)")
+                }
+            }
+        }
+    }
+
     @Test func thereIsNoReservedCornerUntilTheControlsAreMeasured() {
         #expect(TerminalBlockHost.reservedCorner(controlsSize: .zero, topInset: 52, margin: 8) == nil)
         #expect(TerminalBlockHost.reservedCorner(controlsSize: CGSize(width: 0, height: 28), topInset: 0, margin: 8) == nil)

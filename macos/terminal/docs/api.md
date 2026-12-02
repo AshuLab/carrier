@@ -181,7 +181,7 @@ The bar is as tall as its buttons (24 pt; a header line is shorter), centred on 
 It is not drawn when its buttons and their 16 pt fade do not fit the header's width (a narrow pane has no bar: the buttons would spill left over the block's text).
 Over a translucent pane (`appearance.backgroundOpacity` under 1) the fade has no colour, since a solid one would show as a patch.
 
-The settings are in [configuration](configuration.md): `blocks.showBar` turns both bars off, `blocks.actions` says which actions the bar and the menu offer (the order is fixed, and the bar draws only Copy Output and Run Again, with More while any action is on), and `input.showStop` turns Stop off.
+The settings are in [configuration](configuration.md): `blocks.showBar` turns the hover bar off and the pinned command's bar down to its fold button, `blocks.actions` says which actions the bar and the menu offer (the order is fixed, and the bar draws only Copy Output and Run Again, with More while any action is on), and `input.showStop` turns Stop off.
 
 `BlockActionStrings` is the host's words: the title of each menu item, the tooltip and accessibility label of each button (`copyCommand`, `copyOutput`, `selectOutput`, `runAgain`, `more`, `foldPinnedCommand`), and `StopButton`'s `stop` and `stopHelp`.
 `pasteboard` is a `BlockPasteboard` (`copy(_:)`); the default puts the text on `NSPasteboard.general`.
@@ -197,8 +197,9 @@ Over a program that reads the mouse a right click is the program's (⇧ forces t
 
 ### StopButton (SwiftUI)
 
-`StopButton(session:strings:)`: while a command runs, a "Stop" button that sends Ctrl+C (`session.interrupt()`) with its help text.
+`StopButton(session:strings:fontSize:)`: while a command runs, a "Stop" button that sends Ctrl+C (`session.interrupt()`) with its help text.
 It shows nothing at a prompt and for a command that ends before `blocks.runningRevealDelay` (`session.showsRunning`), and nothing at all with `input.showStop` off.
+`fontSize` is the text's size in points (default 12): a host that scales its interface passes its scaled size, so Stop follows the person's text size.
 It belongs to the command line, so the host puts it in the row of `ContextChipsView`: `HStack { ContextChipsView(session: session); StopButton(session: session, strings: strings) }`.
 
 ### CommandEditor (SwiftUI)

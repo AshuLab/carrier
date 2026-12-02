@@ -30,7 +30,7 @@ struct BlockBar: View {
             if offering.isEmpty == false { button("ellipsis", strings.more, action: more) }
             if let fold { button("chevron.up", strings.foldPinnedCommand, action: fold) }
         }
-        .buttonStyle(BlockBarButtonStyle(tint: tint))
+        .buttonStyle(BlockBarButtonStyle(tint: tint, restInk: ink.inkShare(on: frame.surface)))
         .padding(.leading, FixedStyle.blockBarFade)
         .frame(height: height)
         .background(
@@ -58,21 +58,24 @@ struct BlockBar: View {
 }
 
 /// Icon buttons that sit back until hovered, each in the same square: a fill of the pane's text colour on hover and a stronger one while pressed.
+/// `restInk` is the glyph's share of the text colour at rest (the least that reads at 3:1 on its surface).
 struct BlockBarButtonStyle: ButtonStyle {
     let tint: Color
+    let restInk: Double
 
-    func makeBody(configuration: Configuration) -> some View { Face(configuration: configuration, tint: tint) }
+    func makeBody(configuration: Configuration) -> some View { Face(configuration: configuration, tint: tint, restInk: restInk) }
 
     private struct Face: View {
         let configuration: ButtonStyleConfiguration
         let tint: Color
+        let restInk: Double
         @State private var hovering = false
         @Environment(\.isEnabled) private var isEnabled
 
         var body: some View {
             let lit = hovering || configuration.isPressed
             configuration.label
-                .foregroundStyle(tint.opacity(isEnabled == false ? FixedStyle.blockBarDisabledInk : lit ? FixedStyle.blockBarHoverInk : FixedStyle.blockBarRestInk))
+                .foregroundStyle(tint.opacity(isEnabled == false ? FixedStyle.blockBarDisabledInk : lit ? max(FixedStyle.blockBarHoverInk, restInk) : restInk))
                 .background(
                     tint.opacity(isEnabled == false ? 0 : configuration.isPressed ? FixedStyle.blockBarPressedFill : hovering ? FixedStyle.blockBarHoverFill : 0),
                     in: RoundedRectangle(cornerRadius: FixedStyle.blockBarButtonRadius))

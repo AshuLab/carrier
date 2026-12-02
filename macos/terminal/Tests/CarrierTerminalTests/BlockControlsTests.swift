@@ -167,6 +167,32 @@ struct BlockControlsTests {
         #expect(BlockControls.showsBars(style: .classic, showBar: true) == false, "the shell's own prompt is the block's header there")
     }
 
+    @Test func theBarOffMeansOnlyTheFoldOnThePinnedCommandAndTheClassicStyleHasNone() {
+        let all = Set(BlockAction.allCases)
+        #expect(BlockControls.pinnedBarOffering(style: .carrier, showBar: true, actions: all) == all)
+        #expect(BlockControls.pinnedBarOffering(style: .carrier, showBar: false, actions: all) == [], "no actions: the bar is the fold button alone")
+        #expect(BlockControls.buttonCount(offering: [], hasFold: true) == 1)
+        #expect(BlockControls.pinnedBarOffering(style: .classic, showBar: true, actions: all) == nil)
+    }
+
+    @Test func theRestInkIsTheLeastShareThatReadsAtThreeToOneOnItsSurfaceAndNeverUnderTheFloor() {
+        let dark = TerminalTheme.dark, light = TerminalTheme.light
+        // plenty of contrast: the floor
+        #expect(dark.foreground.inkShare(on: dark.background) == 0.6)
+        #expect(light.foreground.inkShare(on: light.background) == 0.6)
+        // low-contrast pairs (a grey on a slightly darker grey, a pale text on a pale surface) need more, and the share found is the least one that reaches it
+        let pairs = [(RGB(hex: 0x8A8F98), RGB(hex: 0x3B4048)), (RGB(hex: 0xA0A8B8), RGB(hex: 0x4A5060)), (RGB(hex: 0x6B7280), RGB(hex: 0xE5E7EB)),
+                     (RGB(hex: 0x707070), RGB(hex: 0xFFFFFF))]
+        for (text, surface) in pairs {
+            let share = text.inkShare(on: surface)
+            #expect(share > 0.6 && share <= 1)
+            #expect(surface.mixed(with: text, by: share).contrast(with: surface) >= 3, "\(text) on \(surface) at \(share)")
+            #expect(surface.mixed(with: text, by: share - 0.01).contrast(with: surface) < 3, "the least")
+        }
+        // a pair that cannot reach it even at full ink gets full ink
+        #expect(RGB(hex: 0x808080).inkShare(on: RGB(hex: 0x888888)) == 1)
+    }
+
     private func frame(_ id: Int) -> BlockFrame {
         BlockFrame(block: CommandBlock(id: id, command: "ls", startedAt: Date(timeIntervalSince1970: 0)), rect: .zero, header: .zero, surface: RGB(0, 0, 0))
     }

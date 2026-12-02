@@ -367,8 +367,18 @@ public struct RGB: Equatable, Hashable, Codable, Sendable {
         return 0.2126 * channel(r) + 0.7152 * channel(g) + 0.0722 * channel(b)
     }
 
+    /// The lowest share of this colour, laid over `surface` as ink, whose result reaches `ratio` of contrast with `surface`, searched in hundredths from
+    /// `floor` and never above 1 (a colour that cannot reach it gets full ink).
+    public func inkShare(on surface: RGB, reaching ratio: Double = 3, from floor: Double = 0.6) -> Double {
+        for percent in Int((floor * 100).rounded())...100 {
+            let share = Double(percent) / 100
+            if surface.mixed(with: self, by: share).contrast(with: surface) >= ratio { return share }
+        }
+        return 1
+    }
+
     /// WCAG contrast ratio with `other`, 1 to 21.
-    func contrast(with other: RGB) -> Double {
+    public func contrast(with other: RGB) -> Double {
         let (a, b) = (luminance, other.luminance)
         return (max(a, b) + 0.05) / (min(a, b) + 0.05)
     }

@@ -20,7 +20,7 @@ Closing a pane, tab or terminal asks first when a program runs in the pane and t
 
 Each block has floating controls, and the package draws them (`TerminalPane`, `StopButton`: the rules and the drawing are in `macos/terminal/docs/api.md#the-block-controls` and `layout.md#the-block-bar`); the app gives them its words, its clipboard and the corner its pane controls take (`TerminalBlockHost.swift`).
 Hovering a block in the `carrier` style shows a bar on its header line with Copy Output, Run Again and More, and the bar stays while the pointer is on it so its buttons can be pressed.
-The pinned command's bar is always there and adds a fold button that folds it.
+The pinned command's bar adds a fold button that folds it; with the bar off (`terminal.blocks.showBar`) the pinned command keeps the fold button alone, so it can still be folded.
 The bars are the `carrier` style's: the package reports a hover in the `classic` style too (the block's first row), and draws no bar there.
 The bar is as tall as its buttons (a header line is shorter) and centred on the header line; a header that has scrolled out of view keeps the bar at the top of what is visible.
 A pane too narrow for the bar's buttons shows no bar, and the hover state is forgotten when the bars stop, so a bar that vanished under the pointer does not come back later.
@@ -29,7 +29,7 @@ The pane's own floating controls (split, zoom, close: `TerminalPaneHeaderView`) 
 A right click on a block opens its menu: Copy Command, Copy Output, Select Output and, after a separator, Run Again, then the package's own items (Copy, Paste, Select All, Clear); More opens the same menu.
 Run Again is on only at a prompt and for a block the shell reported, Copy Output and Select Output only when the block has output, and copying goes through `SystemClipboard`, which the app passes as the package's pasteboard.
 The words come from the app's copy (`terminalBlock*`, `terminalStop*`) through `TerminalBlockHost.strings()`, so they follow the app's language; the package's English defaults equal the app's English, and a test compares them.
-While a command runs (`session.showsRunning` and the last block unfinished) the command line shows Stop beside the context chips (the package's `StopButton`); it sends Ctrl+C (`session.interrupt()`) and goes away when the command ends.
+While a command runs (`session.showsRunning` and the last block unfinished) the command line shows Stop beside the context chips (the package's `StopButton`, at 12 points scaled by the text size: `TerminalBlockHost.stopFontSize`); it sends Ctrl+C (`session.interrupt()`) and goes away when the command ends.
 Settings › Terminal › Blocks turns the bar off (`terminal.blocks.showBar`) and chooses which actions a block offers in its menu and bar (`terminal.blocks.actions.copyCommand`, `copyOutput`, `selectOutput` and `runAgain`), and Command line turns Stop off (`terminal.input.showStop`); all four actions, the bar and Stop are on by default, as the package has them.
 
 `⌘F` opens find in the focused pane, `⌘G` and `⇧⌘G` step through the matches, and `⌘K` clears the screen and the history of the focused pane (`clearScreen()`).

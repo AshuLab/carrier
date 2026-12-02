@@ -36,13 +36,12 @@ enum FixedStyle {
     static let blockBarButtonRadius: CGFloat = 6
     static let blockBarHoverFill = 0.10
     static let blockBarPressedFill = 0.20
-    /// The bar's glyphs at rest, under the pointer, and when disabled, as a share of the pane's text colour.
-    static let blockBarRestInk = 0.6
+    /// The bar's glyphs under the pointer and when disabled, as a share of the pane's text colour; at rest they take `RGB.inkShare`: the least that is 3:1
+    /// against the surface under them (WCAG's for a control), and never under 0.6. Hovered is never fainter than rest.
     static let blockBarHoverInk = 0.95
     static let blockBarDisabledInk = 0.3
-    /// The Stop button's text colour (a share of the pane's), its font size and its least size.
+    /// The Stop button's text colour (a share of the pane's) and its least size (its font size is `StopButton.fontSize`).
     static let stopInk = 0.75
-    static let stopFont: CGFloat = 12
     static let stopMinWidth: CGFloat = 26
     static let stopMinHeight: CGFloat = 26
     static let stopPadding: CGFloat = 10

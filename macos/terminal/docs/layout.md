@@ -99,13 +99,16 @@ In the classic style a block is: top edge, `spacing`, its rows (the prompt row i
 ## The block bar
 
 `TerminalPane` draws it over the header line of the block under the pointer and of the pinned command (`blocks.showBar`, the `carrier` style only).
+With `blocks.showBar` off the block under the pointer has no bar, and the pinned command's bar is its fold button alone, so a pinned command can still be folded.
 
 - **Place**: its leading edge is the header's, its trailing end the header's less what `reservedCorner` takes where it meets the host's controls.
   It is as tall as its buttons (24 pt) or the header line if that is taller, centred on the line, and never above the top of what shows of the block.
 - **Width**: the header's less the inset.
   When that is under the buttons (24 pt each: Copy Output and Run Again if offered, More, the fold on the pinned command) plus the 16 pt fade, there is no bar.
 - **Fade**: the pane's background fades in over the first part, hiding a long header under the buttons softly; over a translucent pane it has no colour.
-- **Colours**: the pane's text colour for the glyphs (0.6 at rest, 0.95 under the pointer, 0.3 disabled) and for the fill under a hovered or pressed button (0.1, 0.2).
+- **Colours**: the pane's text colour for the glyphs and for the fill under a hovered or pressed button (0.1, 0.2).
+  The glyphs at rest take the least share of the text colour (`RGB.inkShare`, in hundredths) that is 3:1 against the surface under the bar (`BlockFrame.surface`), never under 0.6: a pane whose text is already 3:1 at 0.6 keeps 0.6, and a low-contrast theme gets more, up to full ink.
+  Under the pointer they take 0.95 or the rest ink if that is higher, and disabled ones 0.3 (a disabled control has no contrast to meet).
 - **Stays while hovered**: the block reports the pointer gone once the bar is under it, so the pane keeps the last block shown while the pointer is on the bar, and forgets it when the bar goes, the style changes or the session does.
 - **Run Again** is enabled only at a prompt and for a block the shell reported.
 - **Stop** (`StopButton`) is the command line's: Ctrl+C while the last block has not finished and `session.showsRunning`.
@@ -167,7 +170,7 @@ These are in `Views/`, written in SwiftUI or AppKit, and are not settings yet; t
 | The pinned bar's divider and the folded tab's border never fainter than 0.12 (`max(blocks.dividerOpacity, 0.12)`) | A floor, not a look: the bar is opaque over the rows it hides, and its edge must stay visible when someone sets the block divider's opacity to 0 (to hide those). The block divider itself follows `blocks.dividerOpacity` to 0. |
 | The header line's least font size (`max(size - blocks.headerFontStep, 8)`) | A floor so a big step on a small font never makes the line unreadable; it only acts when the step would take the font below 8 pt, and the step is a setting. |
 | `rowHeight - 0.01` in `RowLayout` hit-testing | Not a size: it keeps a click on a row's lower edge in that row and not the next one (the half-open interval of a point on a boundary). |
-| The block bar's buttons (24 pt square, glyph 13 pt, 6 pt corners), its fade (16 pt), the colours above, and Stop's text (12 pt, 0.75 of the text colour, padding 10, least size 26) | The size of a button every host's bar shares and the strength of a hover; the bar's words, place and whether it shows are the settings and the host's. |
+| The block bar's buttons (24 pt square, glyph 13 pt, 6 pt corners), its fade (16 pt), the colours above (and the 3:1 its rest ink reaches), and Stop's text (12 pt, 0.75 of the text colour, padding 10, least size 26) | The size of a button every host's bar shares and the strength of a hover; the bar's words, place and whether it shows are the settings and the host's. |
 | The editor's zero insets and the grid's cell size | The cell is the font's advance and height; the editor sits on the same baseline as the grid. |
 
 ### Line height

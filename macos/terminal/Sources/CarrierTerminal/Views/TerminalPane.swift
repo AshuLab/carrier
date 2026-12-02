@@ -53,6 +53,10 @@ public struct TerminalPane: View {
     }
 
     private var showsBars: Bool { BlockControls.showsBars(style: session.configuration.style, showBar: session.configuration.blocks.showBar) }
+    private var pinnedOffering: Set<BlockAction>? {
+        BlockControls.pinnedBarOffering(
+            style: session.configuration.style, showBar: session.configuration.blocks.showBar, actions: session.configuration.blocks.actions)
+    }
     private var shown: BlockFrame? { BlockControls.shownFrame(showsBars: showsBars, hovered: hovered, barHovered: barHovered, lastShown: lastShown) }
 
     public var body: some View {
@@ -74,10 +78,10 @@ public struct TerminalPane: View {
             onBell: onBell
         )
         .overlay(alignment: .topLeading) {
-            if let frame = shown { bar(on: frame) }
+            if let frame = shown { bar(on: frame, offering: session.configuration.blocks.actions) }
         }
         .overlay(alignment: .topLeading) {
-            if showsBars, let frame = pinned { bar(on: frame, fold: { session.isPinnedCommandFolded = true }) }
+            if let offering = pinnedOffering, let frame = pinned { bar(on: frame, offering: offering, fold: { session.isPinnedCommandFolded = true }) }
         }
         .onChange(of: showsBars) { if !showsBars { forgetHover() } }
         .onChange(of: ObjectIdentifier(session)) { forgetHover() }
@@ -91,9 +95,8 @@ public struct TerminalPane: View {
     }
 
     @ViewBuilder
-    private func bar(on frame: BlockFrame, fold: (() -> Void)? = nil) -> some View {
+    private func bar(on frame: BlockFrame, offering: Set<BlockAction>, fold: (() -> Void)? = nil) -> some View {
         let configuration = session.configuration
-        let offering = configuration.blocks.actions
         // the bar draws only Copy Output and Run Again, so it does not read the output to draw itself
         let runAgain = BlockControls.actions(
             offering: offering, hasOutput: true, isAtPrompt: session.isAtPrompt, isReportedByShell: frame.block.isReportedByShell

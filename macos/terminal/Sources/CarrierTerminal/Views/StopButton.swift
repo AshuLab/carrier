@@ -5,10 +5,13 @@ import SwiftUI
 public struct StopButton: View {
     public let session: TerminalSession
     public var strings = BlockActionStrings()
+    /// The text's size in points: 12 by default; a host that scales its interface passes its own size so Stop follows it.
+    public var fontSize: CGFloat = 12
 
-    public init(session: TerminalSession, strings: BlockActionStrings = BlockActionStrings()) {
+    public init(session: TerminalSession, strings: BlockActionStrings = BlockActionStrings(), fontSize: CGFloat = 12) {
         self.session = session
         self.strings = strings
+        self.fontSize = fontSize
     }
 
     public var body: some View {
@@ -17,7 +20,7 @@ public struct StopButton: View {
             lastBlockFinished: session.blocks.last.map { $0.finishedAt != nil })
         {
             Button(strings.stop, action: session.interrupt)
-                .buttonStyle(StopButtonStyle(tint: Color(rgb: session.configuration.appearance.theme.foreground).opacity(FixedStyle.stopInk)))
+                .buttonStyle(StopButtonStyle(tint: Color(rgb: session.configuration.appearance.theme.foreground).opacity(FixedStyle.stopInk), fontSize: fontSize))
                 .help(strings.stopHelp)
         }
     }
@@ -26,18 +29,20 @@ public struct StopButton: View {
 /// Only its text until the pointer is over it, when a pill of the same colour lights behind it.
 struct StopButtonStyle: ButtonStyle {
     let tint: Color
+    let fontSize: CGFloat
 
-    func makeBody(configuration: Configuration) -> some View { Face(configuration: configuration, tint: tint) }
+    func makeBody(configuration: Configuration) -> some View { Face(configuration: configuration, tint: tint, fontSize: fontSize) }
 
     private struct Face: View {
         let configuration: ButtonStyleConfiguration
         let tint: Color
+        let fontSize: CGFloat
         @State private var hovering = false
         @Environment(\.isEnabled) private var isEnabled
 
         var body: some View {
             configuration.label
-                .font(.system(size: FixedStyle.stopFont, weight: .medium))
+                .font(.system(size: fontSize, weight: .medium))
                 .foregroundStyle(tint)
                 .padding(.horizontal, FixedStyle.stopPadding)
                 .frame(minWidth: FixedStyle.stopMinWidth, minHeight: FixedStyle.stopMinHeight)

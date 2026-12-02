@@ -102,6 +102,7 @@ private struct HeldNotice: View {
 /// The command line under the grid in the `carrier` style: the context chips and the native editor, drawn in the terminal's own colours.
 private struct TerminalInputPanel: View {
     let session: TerminalSession
+    @Environment(\.textScale) private var textScale
 
     var body: some View {
         let look = session.configuration.appearance
@@ -109,7 +110,7 @@ private struct TerminalInputPanel: View {
             if session.inputMenu != nil { InputMenuView(session: session) }
             HStack(spacing: Tokens.Space.s6) {
                 ContextChipsView(session: session)
-                StopButton(session: session, strings: TerminalBlockHost.strings())
+                StopButton(session: session, strings: TerminalBlockHost.strings(), fontSize: TerminalBlockHost.stopFontSize(scale: textScale))
                 Spacer(minLength: 0)
             }
             CommandEditor(session: session)

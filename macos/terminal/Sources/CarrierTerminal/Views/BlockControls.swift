@@ -45,6 +45,12 @@ enum BlockControls {
     /// shell's own prompt is the block's header.
     static func showsBars(style: TerminalStyle, showBar: Bool) -> Bool { style == .carrier && showBar }
 
+    /// What the pinned command's bar offers: the `carrier` style's alone has it, with the block's actions while `blocks.showBar` is on, and with it off
+    /// no action, so the bar is only the fold button and a pinned command can still be folded. Nil is no bar.
+    static func pinnedBarOffering(style: TerminalStyle, showBar: Bool, actions: Set<BlockAction>) -> Set<BlockAction>? {
+        style == .carrier ? (showBar ? actions : []) : nil
+    }
+
     /// The block whose bar shows: the one under the pointer, and while the pointer is on the bar itself (the view reports it gone from the block as soon as
     /// the bar is under it) the last one shown, so its buttons can be pressed. No bars, none.
     static func shownFrame(showsBars: Bool, hovered: BlockFrame?, barHovered: Bool, lastShown: BlockFrame?) -> BlockFrame? {

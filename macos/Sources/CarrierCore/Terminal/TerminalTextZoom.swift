@@ -20,4 +20,10 @@ public enum TerminalTextZoom: Sendable, Equatable {
         case .actual: nil
         }
     }
+
+    /// Like `size(from:)`, but a step that lands on the preference's own size is no size of its own either (`nil`), so the pane follows the preference again.
+    public func size(from current: Double, preference: Double) -> Double? {
+        guard let size = size(from: current), size != preference else { return nil }
+        return size
+    }
 }

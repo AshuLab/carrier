@@ -28,6 +28,16 @@ import Testing
         #expect(TerminalTextZoom.actual.size(from: 20) == nil)
     }
 
+    @Test func aStepThatLandsOnThePreferenceIsNoSizeOfItsOwn() {
+        #expect(TerminalTextZoom.bigger.size(from: 13, preference: 14) == nil)
+        #expect(TerminalTextZoom.smaller.size(from: 15, preference: 14) == nil)
+        #expect(TerminalTextZoom.bigger.size(from: 14, preference: 14) == 15)
+        #expect(TerminalTextZoom.smaller.size(from: 14, preference: 14) == 13)
+        #expect(TerminalTextZoom.actual.size(from: 20, preference: 14) == nil)
+        // at the end of the range the size holds, and when that is the preference it is none of its own
+        #expect(TerminalTextZoom.bigger.size(from: 24, preference: 24) == nil)
+    }
+
     @Test func aSizeThatIsNotANumberLandsInsideTheRange() throws {
         for zoom in [TerminalTextZoom.bigger, .smaller] {
             for bad in [Double.nan, .infinity, -.infinity] {

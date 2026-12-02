@@ -47,6 +47,25 @@ struct CarrierTerminalStoreZoomTests {
         #expect(store.zoomText(.bigger, paneId: UUID()) == false)
     }
 
+    @Test func aStepBackOntoThePreferenceLeavesNoOwnSizeAndThePaneFollowsThePreferenceAgain() throws {
+        let (prefs, cleanup) = preferences()
+        defer { cleanup() }
+        let store = makeStore(prefs)
+        defer { store.teardownAll() }
+        let pane = store.openTab(for: .terminal(UUID()), workingDirectory: "/tmp", command: "true").activePaneId
+        let session = try #require(store.session(for: pane))
+        store.zoomText(.bigger, paneId: pane)
+        #expect(store.fontSizeOverrides[pane] == 15)
+        store.zoomText(.smaller, paneId: pane)
+        #expect(size(session) == 14 && store.fontSizeOverrides[pane] == nil)
+
+        var terminal = prefs.terminal
+        terminal.fontSizeOverride = 18
+        prefs.terminal = terminal
+        store.syncAppearance(preferences: prefs, scheme: .dark)
+        #expect(size(session) == 18)
+    }
+
     @Test func theSizeStopsAtTheEndsOfTheRangeOfThePreference() throws {
         let (prefs, cleanup) = preferences()
         defer { cleanup() }
@@ -102,5 +121,32 @@ struct CarrierTerminalStoreZoomTests {
         #expect(store.fontSizeOverrides[pane] == 15)
         store.tearDown(paneId: pane)
         #expect(store.fontSizeOverrides[pane] == nil)
+    }
+
+    @Test func theMonitorTakesCommandEqualsAndLeavesShiftCommandEqualsAndCommandMinusToTheMenuAndPassesThroughWithNoPaneFocused() throws {
+        let (prefs, cleanup) = preferences()
+        defer { cleanup() }
+        let store = makeStore(prefs)
+        defer { store.teardownAll() }
+        let pane = store.openTab(for: .terminal(UUID()), workingDirectory: "/tmp", command: "true").activePaneId
+        let session = try #require(store.session(for: pane))
+        func key(_ characters: String, _ flags: NSEvent.ModifierFlags, _ code: UInt16) throws -> NSEvent {
+            try #require(NSEvent.keyEvent(
+                with: .keyDown, location: .zero, modifierFlags: flags, timestamp: 0, windowNumber: 0, context: nil,
+                characters: characters, charactersIgnoringModifiers: characters, isARepeat: false, keyCode: code
+            ))
+        }
+        // no pane has the keyboard: nothing is taken
+        store.focusedPaneResolverForTests = nil
+        #expect(store.handleKeyDownEvent(try key("=", .command, 24)) != nil)
+        #expect(size(session) == 14)
+
+        store.focusedPaneResolverForTests = { pane }
+        // the menu's ⇧⌘= (and ⌘-) is not the monitor's: one press is one point
+        #expect(store.handleKeyDownEvent(try key("+", [.command, .shift], 24)) != nil)
+        #expect(store.handleKeyDownEvent(try key("-", .command, 27)) != nil)
+        #expect(size(session) == 14)
+        #expect(store.handleKeyDownEvent(try key("=", .command, 24)) == nil)
+        #expect(size(session) == 15)
     }
 }

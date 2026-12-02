@@ -63,7 +63,8 @@ extension CarrierTerminalStore {
     @discardableResult
     func zoomText(_ zoom: TerminalTextZoom, paneId: UUID) -> Bool {
         guard let session = sessions[paneId] else { return false }
-        fontSizeOverrides[paneId] = zoom.size(from: fontSizeOverrides[paneId] ?? Double(configuration.appearance.fontSize))
+        let preference = Double(configuration.appearance.fontSize)
+        fontSizeOverrides[paneId] = zoom.size(from: fontSizeOverrides[paneId] ?? preference, preference: preference)
         session.configuration = paneLook(for: paneId, shell: session.shell)
         return true
     }

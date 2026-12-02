@@ -132,6 +132,20 @@ private func ask(
     #expect(Copy.terminalSecondsValue(seconds: "0,6", bundle: b, locale: l) == "0,6 segundos")
 }
 
+@Test func theColorsOfSettingsAreSaidInSpanishAndEveryRowHasItsWords() {
+    #expect(Copy.terminalSettingsColors(bundle: b, locale: l) == "Colores")
+    #expect(Copy.terminalSettingsColorsAnsi(bundle: b, locale: l) == "Colores ANSI")
+    #expect(Copy.terminalSettingsColorsFooter(bundle: b, locale: l).hasPrefix("La vista previa de arriba"))
+    let rows = TerminalColorsSettings.rows + TerminalColorsSettings.paletteRows
+    #expect(rows.count == 24)
+    for row in rows {
+        #expect(Copy.word(row.title, bundle: b)?.isEmpty == false, "\(row.title) has no Spanish words")
+        #expect(Copy.word(row.detail, bundle: b)?.contains("sigue al tema hasta que elijas un color") == true, "\(row.detail)")
+    }
+    #expect(TerminalColorsSettings.paletteRows.prefix(2).map { Copy.word($0.title, bundle: b) } == ["Negro", "Rojo"])
+    #expect(Copy.word(TerminalColorsSettings.paletteRows[15].title, bundle: b) == "Blanco brillante")
+}
+
 // MARK: Continue in Terminal
 
 @Test func theCommandOfContinueInTerminalPrintsItsTwoSentencesInSpanish() {

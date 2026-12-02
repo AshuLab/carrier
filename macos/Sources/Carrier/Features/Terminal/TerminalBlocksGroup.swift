@@ -59,11 +59,11 @@ struct TerminalBlocksGroup: View {
                 id: "status-bar-width", Copy.terminalSettingsBlocksBarWidth(), Copy.terminalSettingsBlocksBarWidthDetail(size: Int(barWidth.rounded())),
                 $barWidth, TerminalBlocksSettings.statusBarWidthRange, TerminalBlocksSettings.clampStatusBarWidth, spoken: Copy.terminalPointsValue(count: Int(barWidth.rounded()))
             )
-            colorRow(id: "succeeded-bar-color", Copy.terminalSettingsBlocksColorSucceeded(), Copy.terminalSettingsBlocksColorSucceededDetail(), $succeededColor, theme: palette[2])
-            colorRow(id: "failed-bar-color", Copy.terminalSettingsBlocksColorFailed(), Copy.terminalSettingsBlocksColorFailedDetail(), $failedColor, theme: palette[1])
-            colorRow(id: "running-bar-color", Copy.terminalSettingsBlocksColorRunning(), Copy.terminalSettingsBlocksColorRunningDetail(), $runningColor, theme: palette[3])
-            colorRow(
-                id: "hover-fill-color", Copy.terminalSettingsBlocksHoverColor(), Copy.terminalSettingsBlocksHoverColorDetail(), $hoverColor,
+            TerminalColorPickRow(id: "succeeded-bar-color", title: Copy.terminalSettingsBlocksColorSucceeded(), detail: Copy.terminalSettingsBlocksColorSucceededDetail(), stored: $succeededColor, theme: palette[2])
+            TerminalColorPickRow(id: "failed-bar-color", title: Copy.terminalSettingsBlocksColorFailed(), detail: Copy.terminalSettingsBlocksColorFailedDetail(), stored: $failedColor, theme: palette[1])
+            TerminalColorPickRow(id: "running-bar-color", title: Copy.terminalSettingsBlocksColorRunning(), detail: Copy.terminalSettingsBlocksColorRunningDetail(), stored: $runningColor, theme: palette[3])
+            TerminalColorPickRow(
+                id: "hover-fill-color", title: Copy.terminalSettingsBlocksHoverColor(), detail: Copy.terminalSettingsBlocksHoverColorDetail(), stored: $hoverColor,
                 theme: profile.background.blended(toward: profile.foreground, fraction: 0.05)
             )
             toggleRow(id: "hover-border", Copy.terminalSettingsBlocksHoverBorder(), Copy.terminalSettingsBlocksHoverBorderDetail(), $hoverBorder)
@@ -93,28 +93,5 @@ struct TerminalBlocksGroup: View {
         spoken: String, step: Double = 1, first: Bool = false
     ) -> some View {
         TerminalSliderRow(id: id, title: title, detail: detail, value: value, range: range, clamp: clamp, spoken: spoken, step: step, first: first)
-    }
-
-    private func colorRow(id: String, _ title: String, _ detail: String, _ stored: Binding<String?>, theme: RGBA) -> some View {
-        let color = Binding<RGBA?>(
-            get: { stored.wrappedValue.flatMap(RGBA.init(hexString:)) },
-            set: { stored.wrappedValue = $0?.hexString }
-        )
-        return SettingsTabRow(id: id, title: title, detail: detail) {
-            HStack(spacing: Tokens.Space.s8) {
-                ColorDisc(Copy.terminalSettingsBlocksFollowTheme(), chosen: color.wrappedValue == nil) {
-                    Circle().fill(Color(theme)).overlay(Circle().strokeBorder(Color.primary.opacity(0.2), lineWidth: 1))
-                } action: { color.wrappedValue = nil }
-                ColorDisc(Copy.terminalSettingsBlocksPickColor(), chosen: color.wrappedValue != nil) {
-                    MulticolorFace(picked: color.wrappedValue.map { Color($0) })
-                } action: {
-                    ColorPanelOpener.shared.open(color: NSColor(Color(color.wrappedValue ?? theme))) { picked in
-                        guard let rgb = picked.usingColorSpace(.sRGB) else { return }
-                        color.wrappedValue = RGBA(red: rgb.redComponent, green: rgb.greenComponent, blue: rgb.blueComponent)
-                    }
-                }
-            }
-            .accessibilityElement(children: .contain).accessibilityLabel(title)
-        }
     }
 }

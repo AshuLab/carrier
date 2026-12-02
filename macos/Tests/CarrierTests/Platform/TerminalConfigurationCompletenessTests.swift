@@ -10,7 +10,6 @@ import Testing
 @Suite struct TerminalConfigurationCompletenessTests {
     /// The settings the app sets itself, by their path in `TerminalConfiguration`, and why none is a preference.
     static let setByTheApp: [String: String] = [
-        "appearance.theme": "the colours come from Carrier's twenty themes (the app's, or the terminal's own override), not from a setting of its own",
         "appearance.backgroundOpacity": "it follows Translucent windows: the pane paints no background of its own over the glass",
         "shell.arguments": "a pane that runs a command is started with `-lc` and the command; a shell has none (`CarrierTerminalStore.sessionConfiguration`)",
         "shell.workingDirectory": "the tab's own folder",
@@ -19,15 +18,15 @@ import Testing
         "shell.unsetEnvironment": "the Claude session variables a shell started from the app must not inherit",
     ]
 
-    /// Values of the package that hold several numbers or colours but are one setting.
-    private static let wholeValues: Set<String> = ["CarrierTerminal.TerminalTheme"]
-
     /// The path of every setting in a value, found by reflection: the package's own structs are groups (walked into), anything else is one setting.
-    /// An optional is one setting, whether it is set or not, and so is a list, an enum or a number.
+    /// A colour is one setting (not its three numbers), the theme is walked into, and a list of colours (the palette) is one setting per colour.
+    /// An optional is one setting, whether it is set or not, and so is any other list, an enum or a number.
     static func settingPaths(of value: Any, prefix: String = "") -> [String] {
         let typeName = String(reflecting: type(of: value))
         let mirror = Mirror(reflecting: value)
-        guard mirror.displayStyle == .struct, typeName.hasPrefix("CarrierTerminal."), wholeValues.contains(typeName) == false else { return [prefix] }
+        // by the type and not by a cast: an empty list of anything else would cast to a list of colours too
+        if type(of: value) == [RGB].self, let colours = value as? [RGB] { return colours.indices.map { "\(prefix).\($0)" } }
+        guard mirror.displayStyle == .struct, typeName.hasPrefix("CarrierTerminal."), typeName != String(reflecting: RGB.self) else { return [prefix] }
         return mirror.children.flatMap { child in
             settingPaths(of: child.value, prefix: prefix.isEmpty ? (child.label ?? "?") : prefix + "." + (child.label ?? "?"))
         }
@@ -54,15 +53,18 @@ import Testing
         #expect(Self.setByTheApp.values.allSatisfy { $0.isEmpty == false })
     }
 
-    @Test func theWalkFindsTheNestedSettingsAndTreatsAnOptionalAndAThemeAsOne() {
+    @Test func theWalkFindsTheNestedSettingsAndTreatsAnOptionalAsOne() {
         let settings = Self.settingPaths(of: TerminalConfiguration())
         #expect(settings.contains("style") && settings.contains("blocks.statusBars.succeeded") && settings.contains("blocks.hover.cornerRadius"))
         #expect(settings.contains("blocks.colors") && settings.contains("blocks.hover.color"), "an optional is one setting, set or not")
-        #expect(settings.contains("appearance.theme") && settings.contains { $0.hasPrefix("appearance.theme.") } == false)
+        let theme = ["foreground", "background", "cursor", "cursorText", "bold", "selection", "searchMatch", "searchCurrent"].map { "appearance.theme.\($0)" }
+        #expect(theme.allSatisfy(settings.contains), "each colour of the theme is a setting of its own")
+        #expect((0..<16).allSatisfy { settings.contains("appearance.theme.palette.\($0)") } && settings.contains("appearance.theme") == false)
+        #expect(settings.contains { $0.hasPrefix("appearance.theme.foreground.") } == false, "a colour is one setting, not its three numbers")
         var configuration = TerminalConfiguration()
         configuration.blocks.colors = BlockColors(theme: .dark)
         #expect(Self.settingPaths(of: configuration).contains("blocks.colors"), "a set optional is still one setting")
-        #expect(settings.count > 40, "about forty settings and the app's own: \(settings.count)")
+        #expect(settings.count > 60, "about sixty settings and the app's own: \(settings.count)")
     }
 
     /// The check is not vacuous: a setting nobody listed is reported, and one that is listed is not.

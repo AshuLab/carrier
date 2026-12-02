@@ -25,6 +25,7 @@ extension AppPreferences {
                 copyOnSelect: value(Preference.terminalInputCopyOnSelect),
                 scrollbackLimit: TerminalScrollbackLimit(rawValue: value(Preference.terminalScrollbackLimit)) ?? TerminalSettings.defaultScrollbackLimit,
                 confirmCloseRunningProcess: value(Preference.terminalConfirmCloseRunningProcess),
+                colors: colors,
                 blocks: blocks,
                 input: input,
                 behavior: behavior
@@ -51,15 +52,39 @@ extension AppPreferences {
             store(newValue.copyOnSelect, for: Preference.terminalInputCopyOnSelect)
             store(newValue.scrollbackLimit.rawValue, for: Preference.terminalScrollbackLimit)
             store(newValue.confirmCloseRunningProcess, for: Preference.terminalConfirmCloseRunningProcess)
+            storeColors(newValue.colors)
             storeBlocks(newValue.blocks)
             storeInput(newValue.input)
             storeBehavior(newValue.behavior)
         }
     }
 
+    /// A colour stored as `#rrggbb`; nothing stored, or a value that is not a colour, follows the theme.
+    private func color(_ key: OptionalPreferenceKey<String>) -> RGBA? { value(key).flatMap(RGBA.init(hexString:)) }
+
+    private var colors: TerminalColorsSettings {
+        TerminalColorsSettings(
+            foreground: color(Preference.terminalColorsForeground), background: color(Preference.terminalColorsBackground),
+            cursor: color(Preference.terminalColorsCursor), cursorText: color(Preference.terminalColorsCursorText), bold: color(Preference.terminalColorsBold),
+            selection: color(Preference.terminalColorsSelection), searchMatch: color(Preference.terminalColorsSearchMatch),
+            searchCurrent: color(Preference.terminalColorsSearchCurrent), palette: TerminalColorsSettings.paletteRows.map { color($0.key) }
+        )
+    }
+
+    private func storeColors(_ colors: TerminalColorsSettings) {
+        store(colors.foreground?.hexString, for: Preference.terminalColorsForeground)
+        store(colors.background?.hexString, for: Preference.terminalColorsBackground)
+        store(colors.cursor?.hexString, for: Preference.terminalColorsCursor)
+        store(colors.cursorText?.hexString, for: Preference.terminalColorsCursorText)
+        store(colors.bold?.hexString, for: Preference.terminalColorsBold)
+        store(colors.selection?.hexString, for: Preference.terminalColorsSelection)
+        store(colors.searchMatch?.hexString, for: Preference.terminalColorsSearchMatch)
+        store(colors.searchCurrent?.hexString, for: Preference.terminalColorsSearchCurrent)
+        for (row, picked) in zip(TerminalColorsSettings.paletteRows, colors.palette) { store(picked?.hexString, for: row.key) }
+    }
+
     private var blocks: TerminalBlocksSettings {
-        func color(_ key: OptionalPreferenceKey<String>) -> RGBA? { value(key).flatMap(RGBA.init(hexString:)) }
-        return TerminalBlocksSettings(
+        TerminalBlocksSettings(
             spacing: value(Preference.terminalBlocksSpacing),
             showDividers: value(Preference.terminalBlocksShowDividers),
             dividerOpacity: value(Preference.terminalBlocksDividerOpacity),

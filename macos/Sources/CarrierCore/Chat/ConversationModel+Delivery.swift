@@ -53,7 +53,7 @@ extension ConversationModel {
         // the box empties on Enter and not when the host has answered; a refusal puts the text back
         if refill, draft.trimmingCharacters(in: .whitespacesAndNewlines) == text { draft = "" }
         do {
-            try await switchToPendingAgent()
+            try await switchToPendingAgent(message: text)
             if try await host.list(archived: false).first(where: { $0.id == sessionId })?.live != true {
                 try await host.resume(sessionId)
                 await applyWakeOptions()

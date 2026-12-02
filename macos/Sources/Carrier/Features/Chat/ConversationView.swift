@@ -59,7 +59,7 @@ struct ConversationView: View {
         self.cancelled = cancelled
         // a model made at every pass over the parent's body is wasted work: the events count them
         Signposts.render.emitEvent("ConversationModel init")
-        let model = ConversationModel(host: SocketChatHost(), sessionId: sessionId, memory: .userDefaults)
+        let model = ConversationModel(host: SocketChatHost(), sessionId: sessionId, memory: .userDefaults, offers: .shared)
         model.onQuotaError = { AppUsage.refresher.limitHit() }
         _model = State(initialValue: model)
     }
@@ -218,6 +218,8 @@ struct ConversationView: View {
         // the card of the agent's work is there from the first moment (see the card drawn while the agent starts), so it comes in with nothing to see
         switch row {
         case .agent, .tools: return .identity
+        // the divider of a switch comes in by itself (its capsule is born at the middle, then its lines grow), so the row does not slide
+        case .switched, .switching: return .identity
         default: break
         }
         return .asymmetric(insertion: .move(edge: .bottom).combined(with: .opacity), removal: .opacity)

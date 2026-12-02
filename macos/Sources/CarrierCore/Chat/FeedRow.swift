@@ -19,6 +19,8 @@ public enum FeedRow: Equatable, Identifiable {
     case line(id: String, text: String)
     /// The point where the session changed agent: who it was and who it is, drawn as a divider with both agents and a line of what carried over.
     case switched(id: String, ChatEvent.Switched)
+    /// The same divider while the host is still changing the agent (`ConversationModel.outgoing`): a spinner stands where the arrow will be.
+    case switching(id: String, ChatEvent.Switched)
     /// An error event: the provider's text, in the banner of a failed turn.
     case error(id: String, text: String)
     /// A turn the person stopped: the mark with Continue.
@@ -32,7 +34,7 @@ public enum FeedRow: Equatable, Identifiable {
     public var id: String {
         switch self {
         case .user(let id, _), .agent(let id, _, _), .turnEnd(let id, _), .tools(let id, _), .approval(let id, _), .decided(let id, _, _),
-            .line(let id, _), .switched(let id, _), .error(let id, _), .stopped(let id), .cleared(let id, _), .compacted(let id, _): id
+            .line(let id, _), .switched(let id, _), .switching(let id, _), .error(let id, _), .stopped(let id), .cleared(let id, _), .compacted(let id, _): id
         }
     }
 }

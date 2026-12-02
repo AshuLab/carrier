@@ -79,7 +79,7 @@ private struct HoverCardPopover<Card: View>: NSViewRepresentable {
     func makeNSView(context: Context) -> AnchorView { AnchorView() }
 
     func updateNSView(_ view: AnchorView, context: Context) {
-        context.coordinator.onCard = onCard
+        context.coordinator.owner.onCard = onCard
         context.coordinator.dismissed = dismissed
         if shown { context.coordinator.open(from: view, card: card) } else { context.coordinator.close() }
     }
@@ -94,7 +94,7 @@ private struct HoverCardPopover<Card: View>: NSViewRepresentable {
     }
 
     @MainActor final class Coordinator: NSObject, NSPopoverDelegate {
-        var onCard: (Bool) -> Void = { _ in }
+        let owner = NSTrackingArea.CardOwner()
         var dismissed: () -> Void = {}
         private var popover: NSPopover?
         private var monitor: Any?
@@ -109,7 +109,7 @@ private struct HoverCardPopover<Card: View>: NSViewRepresentable {
             popover.contentViewController = controller
             popover.delegate = self
             // the pointer on the card keeps it open: a tracking area of its own, which works while the window is not the key one
-            controller.view.addTrackingArea(NSTrackingArea(rect: .zero, options: [.mouseEnteredAndExited, .activeAlways, .inVisibleRect], owner: self, userInfo: nil))
+            controller.view.addTrackingArea(NSTrackingArea(rect: .zero, options: [.mouseEnteredAndExited, .activeAlways, .inVisibleRect], owner: owner, userInfo: nil))
             popover.show(relativeTo: anchor.bounds, of: anchor, preferredEdge: .maxX)
             self.popover = popover
             // a click or a scroll anywhere in the window but the card ends it; the click is not taken, it goes on to what is under it
@@ -141,15 +141,21 @@ private struct HoverCardPopover<Card: View>: NSViewRepresentable {
             dismissed()
         }
 
-        // MARK: the pointer on the card
-
-        @objc func mouseEntered(with event: NSEvent) { onCard(true) }
-        @objc func mouseExited(with event: NSEvent) { onCard(false) }
-
         // The window of the popover went away without being asked (the window closed): the card is over.
         func popoverDidClose(_ notification: Notification) {
             guard popover != nil else { return }
             closeFromOutside()
         }
+    }
+}
+
+extension NSTrackingArea {
+    /// The owner of the hover card's tracking area. It is not an `NSResponder`, so Swift would name its handlers `mouseEnteredWith:` and `mouseExitedWith:`;
+    /// AppKit sends a tracking area's owner `mouseEntered:` and `mouseExited:`, and a message nobody answers raises on every move of the pointer.
+    @MainActor final class CardOwner: NSObject {
+        var onCard: (Bool) -> Void = { _ in }
+
+        @objc(mouseEntered:) func mouseEntered(_ event: NSEvent) { onCard(true) }
+        @objc(mouseExited:) func mouseExited(_ event: NSEvent) { onCard(false) }
     }
 }

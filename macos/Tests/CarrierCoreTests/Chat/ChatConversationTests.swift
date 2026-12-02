@@ -21,6 +21,7 @@ private func texts(_ rows: [FeedRow]) -> [String] {
         case .decided(_, let text, let allow): "\(allow ? "allowed" : "declined"): \(text)"
         case .line(_, let text): "line: \(text)"
         case .switched(_, let switched): "switched: \(switched.from) -> \(switched.to)"
+        case .switching(_, let switched): "switching: \(switched.from) -> \(switched.to)"
         case .error(_, let text): "error: \(text)"
         case .stopped: "stopped"
         case .cleared(_, let freed): "cleared: \(clearedFreedText(freed, bundle: english.bundle, locale: english.locale) ?? "")"

@@ -91,11 +91,12 @@ A status that names a later record means that record changed part or all of this
 
 - [0005](app/0005-engine-independent-of-the-macos-app.md) - The engine runs on its own and the macOS app is a client of its control socket (accepted)
 - [0007](app/0007-continue-in-terminal-through-a-validated-descriptor.md) - Continue in Terminal: the engine sends a descriptor, the app builds and launches the command (accepted; epic execution is superseded by [0028](app/0028-epic-continue-in-terminal-runs-in-embedded-ghostty-drawer.md))
-- [0027](app/0027-embedded-terminal-runs-in-process-with-ghosttykit.md) - The embedded terminal runs in-process with GhosttyKit and restores layout across launches (accepted; owner types and epic integration updated in [0028](app/0028-epic-continue-in-terminal-runs-in-embedded-ghostty-drawer.md))
+- [0027](app/0027-embedded-terminal-runs-in-process-with-ghosttykit.md) - The embedded terminal runs in-process with GhosttyKit and restores layout across launches (superseded by [0064](app/0064-the-embedded-terminal-is-carriers-own-on-libghostty-vt-and-ghostty-is-removed.md); owner types and epic integration updated in [0028](app/0028-epic-continue-in-terminal-runs-in-embedded-ghostty-drawer.md))
 - [0028](app/0028-epic-continue-in-terminal-runs-in-embedded-ghostty-drawer.md) - Epic Continue in Terminal runs inside an ephemeral embedded Ghostty drawer (accepted)
 - [0058](app/0058-settings-splits-roles-from-identities-and-a-role-holds-everything-it-runs-with.md) - Settings splits roles from identities, and a role holds everything it runs with (proposed)
 - [0059](app/0059-subagents-live-in-the-window-header-and-a-conversation-keeps-only-the-run-line.md) - Subagents live in the window header, and a conversation keeps only the run line (accepted; replaces the subagent row of [the chat spec](../specs/subagents-in-the-chat.md))
 - [0061](app/0061-the-terminal-sidebar-keeps-its-own-state-in-a-file-beside-the-terminal-layout.md) - The terminal sidebar keeps its own state in a file beside the terminal layout (accepted)
+- [0064](app/0064-the-embedded-terminal-is-carriers-own-on-libghostty-vt-and-ghostty-is-removed.md) - The embedded terminal is Carrier's own, on libghostty-vt, and Ghostty's surface is removed (accepted; supersedes [0027](app/0027-embedded-terminal-runs-in-process-with-ghosttykit.md))
 
 ## design
 

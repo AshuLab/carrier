@@ -83,3 +83,16 @@ _Avoid_: workspace (the project folder), sidebar group (the Carrier section's st
 
 **Terminal template** - A saved, named list of terminals (each with its splits, folders and commands) with a colour and an icon, that starts a terminal group in one step; a group becomes one with Save as Template.
 _Avoid_: preset, layout, workspace.
+
+**Terminal style** - How a terminal pane works, one setting of the terminal: `carrier`, where each command is a block and the person types in a native command line at the bottom, or `classic`, the shell's own prompt in a plain grid.
+A pane that runs a command is always classic.
+_Avoid_: mode, theme (that is the colours), skin.
+
+**Block** - One command in a `carrier`-style terminal: a header (folder, git, node), the command, its output and a status bar with the exit code and duration, drawn as a unit and known to the app through the shell's own signed reports.
+_Avoid_: card (a pane is the card), cell, entry.
+
+**Command line** - The native text field at the bottom of a `carrier`-style terminal where the person types a command, with history, suggestions, Tab completion and the context chips above it; the shell receives the line when it is sent.
+_Avoid_: prompt (that is the shell's own, drawn only in `classic`), input box.
+
+**Command pane** - A terminal pane started with a program to run (`claude`, `pnpm dev`, Continue in Terminal) instead of the person's shell; it is a classic terminal, closes on a clean exit and holds on a failure.
+_Avoid_: run pane, task terminal.

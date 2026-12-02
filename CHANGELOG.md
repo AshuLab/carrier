@@ -6,6 +6,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Fixed
+
+- The session hover card stays open while the pointer is on it: it used to close as soon as the pointer left the row, and every move over it logged an "unrecognized selector" error.
+- Choosing another provider in the panel of an open session lists that provider's models, reasoning and access at once, with what you choose there applied when the session switches. The list used to stay empty until a message was sent, and for good if the switch failed.
+
 ## [0.25.0] - 2026-12-01
 
 One project per repository on one clone shared with the engine, and a simpler Terminal list: its rows show what runs in each terminal by its icon, with groups tinted in their own colour.

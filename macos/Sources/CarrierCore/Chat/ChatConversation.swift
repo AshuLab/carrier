@@ -47,6 +47,11 @@ import Observation
     /// The agent the person picked in the panel: the session changes to it when the next message is sent (`deliver`), not when it is picked, so
     /// choosing and changing one's mind costs nothing and the handoff goes out with the message it is for. nil is the session's own.
     public internal(set) var pendingAgent: String?
+    /// What the picked agent offers (models, reasoning, access), from what the app kept of it and then from the host's answer: the panel lists it while the
+    /// agent is only picked, and `pendingOptions` are the values chosen in it, applied right after the switch. Both are empty with no agent picked.
+    public internal(set) var pendingOffer: [ChatOption] = []
+    public internal(set) var pendingOptions: [String: String] = [:]
+    @ObservationIgnored var pendingRefresh: Task<Void, Never>?
     /// The session's agent, as the summary of the host's `events` names it (its list, for a host that does not say); what the app saw last until the first answer, empty for a session that was never seen.
     public internal(set) var agent = "" { didSet { if pendingAgent == agent { pendingAgent = nil } } }
     /// Whether the session's agent process runs; a session that is not live shows the closed notice and resumes when a message is sent.
@@ -106,12 +111,16 @@ import Observation
     /// What the box lists: what the provider offers while the agent runs, else what it offered last with the choices made since; that too
     /// until the first answer, so the selects are there from the first frame of a session the app has seen.
     public var shownOptions: [ChatOption] {
-        // the picked agent lists its options once it has taken over, with the message
-        if pendingAgent != nil { return [] }
+        // the picked agent has not taken over: the panel lists what it offers, with what was chosen in it
+        if pendingAgent != nil { return Self.choosing(pendingOptions, in: pendingOffer) }
         if options.isEmpty == false { return options }
-        return remembered.map { option in
-            guard let chosen = wakeOptions[option.id] else { return option }
-            return ChatOption(id: option.id, label: option.label, values: option.values, current: chosen)
+        return Self.choosing(wakeOptions, in: remembered)
+    }
+
+    private static func choosing(_ chosen: [String: String], in options: [ChatOption]) -> [ChatOption] {
+        options.map { option in
+            guard let value = chosen[option.id] else { return option }
+            return ChatOption(id: option.id, label: option.label, values: option.values, current: value)
         }
     }
     /// The steps of the session's preparation, from its `step` events, while the host prepares it; empty once the agent answers.
@@ -130,6 +139,8 @@ import Observation
     @ObservationIgnored var sends = 0
 
     @ObservationIgnored let host: ChatHost
+    /// What each agent offers, kept by the app: the panel lists the picked agent's from it.
+    @ObservationIgnored let offers: AgentOfferStore
     /// Replaces the wait between two rounds (the tests'); without it the model waits in `nap`, which a change of who looks and a send cut short.
     @ObservationIgnored private let sleep: ((Duration) async throws -> Void)?
     @ObservationIgnored let nap = PollNap()
@@ -153,8 +164,10 @@ import Observation
     public init(
         host: ChatHost, sessionId: String, sleep: ((Duration) async throws -> Void)? = nil,
         log: @escaping (String) -> Void = { FileHandle.standardError.write(Data("carrier: \($0)\n".utf8)) },
-        memory: OptionsMemory = .none, viewing: Viewing? = nil, folderExists: @escaping (String) -> Bool = projectFolderExists
+        memory: OptionsMemory = .none, viewing: Viewing? = nil, folderExists: @escaping (String) -> Bool = projectFolderExists,
+        offers: AgentOfferStore? = nil
     ) {
+        self.offers = offers ?? AgentOfferStore()
         self.folderExists = folderExists
         self.host = host
         self.sessionId = sessionId

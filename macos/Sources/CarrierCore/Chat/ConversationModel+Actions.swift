@@ -38,6 +38,13 @@ extension ConversationModel {
     /// Chooses a value in the options panel: asks the host and reads the session again, so the pill shows what the host says. A
     /// refusal is kept in words for the panel and nothing changes here.
     public func setOption(_ option: String, _ value: String) async {
+        // an agent only picked has not taken over: the choice waits for the switch, and the host still runs the old agent
+        if pendingAgent != nil {
+            guard switching == false, pendingOffer.contains(where: { $0.id == option && $0.values.contains { $0.id == value } }) else { return }
+            pendingOptions[option] = value
+            optionRefusal = nil
+            return
+        }
         // a closed session cannot change anything: the choice waits for the message that wakes it
         if options.isEmpty, loaded, remembered.contains(where: { $0.id == option && $0.values.contains { $0.id == value } }) {
             wakeOptions[option] = value
@@ -64,7 +71,22 @@ extension ConversationModel {
         guard canSwitchNow else { return }
         pendingAgent = name == agent ? nil : name
         wakeOptions = [:]
+        pendingOptions = [:]
         optionRefusal = nil
+        pendingRefresh?.cancel()
+        pendingRefresh = nil
+        guard let target = pendingAgent else { return pendingOffer = [] }
+        // what the app kept of the agent shows at once; the host is asked meanwhile, since the accounts may offer other models by now
+        pendingOffer = offers.offer(target)?.options ?? []
+        pendingRefresh = Task {
+            do {
+                let fresh = try await offers.refresh(target, host: host)
+                if pendingAgent == target { pendingOffer = fresh.options }
+            } catch is CancellationError {
+            } catch {
+                log("session \(sessionId): could not list what \(target) offers: \(Self.refusal(error).text)")
+            }
+        }
     }
 
     /// The switch a picked agent asks for, before its message: a refusal stops the message and says why in words, and the agent stays picked.
@@ -73,8 +95,21 @@ extension ConversationModel {
         switching = true
         defer { switching = false }
         _ = try await host.switchAgent(sessionId, to: target)
+        let chosen = pendingOptions
         pendingAgent = nil
+        pendingOffer = []
+        pendingOptions = [:]
         wakeOptions = [:]
+        // the model first, as the others may depend on it; the switch is done and the message goes on: a choice the new agent refuses is said in the panel and does not stop it
+        for (option, value) in chosen.sorted(by: { ($0.key == "model" ? "" : $0.key) < ($1.key == "model" ? "" : $1.key) }) {
+            do {
+                try await host.setOption(sessionId, option: option, value: value)
+            } catch {
+                optionRefusal = report(error, "change the option").text
+                break
+            }
+        }
+        if chosen.isEmpty == false { await poll() }
     }
 
     /// Continue on the mark of a stopped turn.

@@ -62,7 +62,26 @@ private final class OptionsHost: ChatHost, @unchecked Sendable {
     var commands: [ChatCommand] = []
     var sent: [(text: String, command: String?)] = []
 
-    func agents() async throws -> [ChatAgent] { [] }
+    /// What the hello lists, the agents the panel offers, what each offers before a session and what a switch does: for the panel of a session that changes agent.
+    var listed: Set<ControlClient.Capability> = []
+    var targets: [ChatAgent] = []
+    var offers: [String: [ChatOption]] = [:]
+    var refuseSwitch: Error?
+    var switched: [String] = []
+    var asked: [String] = []
+
+    func agents() async throws -> [ChatAgent] { targets }
+    func agentOptions(_ agent: String) async throws -> AgentOffer {
+        asked.append(agent)
+        return AgentOffer(options: offers[agent] ?? [])
+    }
+    func switchAgent(_ id: String, to agent: String) async throws -> AgentSwitch {
+        if let refuseSwitch { throw refuseSwitch }
+        switched.append(agent)
+        options = offers[agent] ?? []
+        let reply = #"{"session":{"id":"s","agent":"\#(agent)","harness":"codex","state":"idle"},"options":[]}"#
+        return try JSONDecoder().decode(AgentSwitch.self, from: Data(reply.utf8))
+    }
     func open(plan: SessionPlan) async throws -> String { "" }
     func workspace(_ folder: String) async throws -> WorkspaceInfo { WorkspaceInfo(folder: folder, git: false) }
     func fetch(_ folder: String, ifStale: Bool) async throws -> WorkspaceInfo { WorkspaceInfo(folder: folder, git: false) }
@@ -76,7 +95,7 @@ private final class OptionsHost: ChatHost, @unchecked Sendable {
     func interrupt(_ id: String) async throws {}
     func archive(_ id: String, _ archived: Bool) async throws {}
     func delete(_ id: String) async throws {}
-    func capabilities() async throws -> Set<ControlClient.Capability> { [] }
+    func capabilities() async throws -> Set<ControlClient.Capability> { listed }
     func githubRepos(page: Int) async throws -> GithubReposPage { throw ControlError.closed }
     func deletePreview(_ ids: [String]) async throws -> [SessionDeletePreview] { [] }
     func answer(_ id: String, approval: String, choice: String, answers: [String: String]?) async throws {}
@@ -329,4 +348,77 @@ private func keptKeys(_ defaults: UserDefaults, for id: String) -> Set<String> {
     _ = await actions.delete("deleted")
     #expect(memory.loadAgent("deleted") == "")
     #expect(memory.loadAgent("archived") == "claude")
+}
+
+// MARK: the panel of a session that changes agent
+
+@MainActor private func switching(_ host: OptionsHost, kept: [String] = []) async throws -> (ConversationModel, AgentOfferStore) {
+    host.listed = [.switchAgent]
+    host.targets = [ChatAgent(name: "claude", harness: "claude", found: true), ChatAgent(name: "codex", harness: "codex", found: true)]
+    host.offers = ["claude": claude, "codex": codex]
+    let store = AgentOfferStore()
+    for agent in kept { try await store.refresh(agent, host: host) }
+    host.asked = []
+    let model = ConversationModel(host: host, sessionId: "s", log: { _ in }, offers: store)
+    await model.poll()
+    return (model, store)
+}
+
+@MainActor @Test func aPickedAgentShowsItsOwnOptionsAtOnceFromWhatWasKeptAndAsksTheHostMeanwhile() async throws {
+    let host = OptionsHost()
+    let (model, _) = try await switching(host, kept: ["codex"])
+    model.agent = "claude"
+    model.chooseAgent("codex")
+    #expect(model.shownOptions == codex)
+    await model.pendingRefresh?.value
+    #expect(host.asked == ["codex"] && model.shownOptions == codex)
+    // back to the session's own: its options, not the other's
+    model.chooseAgent("claude")
+    #expect(model.pendingAgent == nil && model.shownOptions == claude)
+}
+
+@MainActor @Test func aPickedAgentWithNothingKeptListsItsOptionsWhenTheHostAnswers() async throws {
+    let host = OptionsHost()
+    let (model, _) = try await switching(host)
+    model.chooseAgent("codex")
+    #expect(model.shownOptions.isEmpty)
+    await model.pendingRefresh?.value
+    #expect(model.shownOptions == codex)
+}
+
+@MainActor @Test func anAnswerForAnAgentThePersonLeftIsNotShown() async throws {
+    let host = OptionsHost()
+    let (model, _) = try await switching(host)
+    model.chooseAgent("codex")
+    let late = model.pendingRefresh
+    model.chooseAgent("claude")
+    await late?.value
+    #expect(model.shownOptions == claude)
+}
+
+@MainActor @Test func aChoiceInThePanelOfAPickedAgentWaitsForTheSwitchAndIsAppliedAfterIt() async throws {
+    let host = OptionsHost()
+    let (model, _) = try await switching(host, kept: ["codex"])
+    model.chooseAgent("codex")
+    await model.setOption("reasoning", "high")
+    // nothing is asked of the host that still runs the old agent; the panel shows the choice
+    #expect(host.changes.isEmpty && model.optionRefusal == nil)
+    #expect(model.shownOptions.first { $0.id == "reasoning" }?.current == "high")
+    // a value the target does not list is no choice
+    await model.setOption("reasoning", "ultra")
+    #expect(model.shownOptions.first { $0.id == "reasoning" }?.current == "high")
+    model.draft = "go on"
+    await model.submit()
+    #expect(host.switched == ["codex"] && host.changes == ["reasoning=high"] && host.sent.map(\.text) == ["go on"])
+    #expect(model.pendingAgent == nil && model.optionRefusal == nil)
+}
+
+@MainActor @Test func aRefusedSwitchLeavesTheTargetsOptionsInThePanel() async throws {
+    let host = OptionsHost()
+    host.refuseSwitch = ControlError.timeout
+    let (model, _) = try await switching(host, kept: ["codex"])
+    model.chooseAgent("codex")
+    model.draft = "go on"
+    await model.submit()
+    #expect(model.pendingAgent == "codex" && model.draft == "go on" && model.shownOptions == codex)
 }

@@ -7,7 +7,8 @@ import SwiftUI
 /// written whole and followed by a space, is a pill with its icon and the colour of its kind, that the caret crosses and Delete removes
 /// as one. A `/` starts a command anywhere in the text, and `cursor` says where the caret is so the box can list what it leads to.
 struct CommandTextView: NSViewRepresentable {
-    enum Key { case send, tab, up, down, escape }
+    /// `older` and `newer` are Up and Down with the caret on the first or the last line as drawn and no list of commands open: the box may take them to walk the messages sent.
+    enum Key { case send, tab, up, down, escape, older, newer }
 
     @Binding var text: String
     /// Where the caret is, in UTF-16 units of `text`.
@@ -237,6 +238,22 @@ struct CommandTextView: NSViewRepresentable {
             return true
         }
 
+        /// Whether the caret is on the first line and on the last line of the text as it is drawn (a line that wraps is more than one), with nothing selected.
+        func caretIsOnEdge(of view: NSTextView) -> (first: Bool, last: Bool) {
+            let selection = view.selectedRange()
+            guard selection.length == 0 else { return (false, false) }
+            guard let layout = view.layoutManager, let container = view.textContainer, let length = view.textStorage?.length, length > 0 else { return (true, true) }
+            layout.ensureLayout(for: container)
+            var firstGlyphs = NSRange(), lastGlyphs = NSRange()
+            layout.lineFragmentRect(forGlyphAt: 0, effectiveRange: &firstGlyphs)
+            layout.lineFragmentRect(forGlyphAt: layout.numberOfGlyphs - 1, effectiveRange: &lastGlyphs)
+            let firstEnd = NSMaxRange(layout.characterRange(forGlyphRange: firstGlyphs, actualGlyphRange: nil))
+            let lastStart = layout.characterRange(forGlyphRange: lastGlyphs, actualGlyphRange: nil).location
+            // after a closing line break the caret is on a line of its own, which the layout draws as an extra fragment
+            let last = view.string.hasSuffix("\n") ? selection.location >= length : selection.location >= lastStart
+            return (selection.location < firstEnd || firstEnd >= length, last)
+        }
+
         func textView(_ textView: NSTextView, doCommandBy selector: Selector) -> Bool {
             switch selector {
             case #selector(NSResponder.insertNewline(_:)): return pressedReturn(in: textView, modifiers: NSApp.currentEvent?.modifierFlags ?? [])
@@ -250,8 +267,8 @@ struct CommandTextView: NSViewRepresentable {
             case #selector(NSResponder.insertBacktab(_:)):
                 textView.window?.selectPreviousKeyView(textView)
                 return true
-            case #selector(NSResponder.moveUp(_:)): return parent.onKey(.up)
-            case #selector(NSResponder.moveDown(_:)): return parent.onKey(.down)
+            case #selector(NSResponder.moveUp(_:)): return parent.onKey(.up) || (caretIsOnEdge(of: textView).first && parent.onKey(.older))
+            case #selector(NSResponder.moveDown(_:)): return parent.onKey(.down) || (caretIsOnEdge(of: textView).last && parent.onKey(.newer))
             case #selector(NSResponder.cancelOperation(_:)): return parent.onKey(.escape)
             // Home and End only scroll in a text view; in the message box they take the caret to the start and the end of the text
             case #selector(NSResponder.scrollToBeginningOfDocument(_:)):

@@ -58,6 +58,22 @@
         "added": 104,
         "removed": 4
       }
+    },
+    {
+      "id": "b4000000-0000-4000-8000-000000000003",
+      "agent": "claude",
+      "harness": "claude",
+      "folder": "/Users/dev/carrier",
+      "workspace": {
+        "kind": "folder"
+      },
+      "title": "Forty messages sent",
+      "nativeId": "n-history",
+      "state": "idle",
+      "createdAgo": 3600000,
+      "lastActiveAgo": 60000,
+      "archived": false,
+      "live": true
     }
   ]
 }

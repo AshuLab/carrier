@@ -25,6 +25,8 @@ Its footer has Open a folder… (the system's folder panel), New project… (onl
 The old chooser (a popover with the projects folder's contents, From a GitHub URL…, My GitHub repositories… and a Projects folder footer with Change…) is gone; the projects folder is changed on the Projects page of Settings.
 Choosing only fills the plan, and nothing is cloned, made or written until the first message is sent: a project or a folder fills it with a folder, a repository to clone with a repository (its card says "Cloned into <projects folder>/<owner>/<name> when you send the first message", with no Change…, since the host clones into the projects folder), New project with a new project.
 
+Up in the box walks the first messages sent from this page, newest first, as it does in a session's (`NewSessionPrompts`: the last 50, once each, kept in the user defaults between runs; a message is kept when the session opened).
+
 ## A GitHub repository
 
 A pasted address in the sheet's field takes `owner/repo` or a github.com address (`repoReference`), and a listed repository is a row; either only fills the plan (`NewSessionModel.choose(_:)` for a row, then `choose(repo:)`): nothing is cloned, `cloneRepo` is no longer called and nothing is written to the engine's config.

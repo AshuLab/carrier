@@ -1,0 +1,534 @@
+{
+  "sessionId": "b4000000-0000-4000-8000-000000000003",
+  "cursor": 80,
+  "streaming": "",
+  "options": [
+    {
+      "id": "model",
+      "label": "Model",
+      "values": [
+        {
+          "id": "sonnet",
+          "label": "Sonnet"
+        },
+        {
+          "id": "opus",
+          "label": "Opus"
+        }
+      ],
+      "current": "sonnet"
+    },
+    {
+      "id": "effort",
+      "label": "Effort",
+      "values": [
+        {
+          "id": "medium",
+          "label": "Medium"
+        },
+        {
+          "id": "high",
+          "label": "High"
+        }
+      ],
+      "current": "high"
+    },
+    {
+      "id": "permissionMode",
+      "label": "Permissions",
+      "values": [
+        {
+          "id": "default",
+          "label": "Ask first"
+        },
+        {
+          "id": "acceptEdits",
+          "label": "Accept edits"
+        }
+      ],
+      "current": "default"
+    }
+  ],
+  "events": [
+    {
+      "at": 1792000000000,
+      "kind": "user",
+      "text": "Review the PR #100 and tell me if anything is risky",
+      "id": 1
+    },
+    {
+      "at": 1792000001000,
+      "kind": "assistant",
+      "text": "Done. Anything else?",
+      "id": 2
+    },
+    {
+      "at": 1792000004000,
+      "kind": "user",
+      "text": "Run the integration tests for module 101",
+      "id": 3
+    },
+    {
+      "at": 1792000005000,
+      "kind": "assistant",
+      "text": "Done.",
+      "id": 4
+    },
+    {
+      "at": 1792000008000,
+      "kind": "user",
+      "text": "Deploy to staging, attempt 102\nand tell me when it finishes",
+      "id": 5
+    },
+    {
+      "at": 1792000009000,
+      "kind": "assistant",
+      "text": "Done.",
+      "id": 6
+    },
+    {
+      "at": 1792000012000,
+      "kind": "user",
+      "text": "DEPLOY to production, version 1.103",
+      "id": 7
+    },
+    {
+      "at": 1792000013000,
+      "kind": "assistant",
+      "text": "Done. Anything else?",
+      "id": 8
+    },
+    {
+      "at": 1792000016000,
+      "kind": "user",
+      "text": "Explain the error in the log 104",
+      "id": 9
+    },
+    {
+      "at": 1792000017000,
+      "kind": "assistant",
+      "text": "Done.",
+      "id": 10
+    },
+    {
+      "at": 1792000020000,
+      "kind": "user",
+      "text": "Refactor the function number 105",
+      "id": 11
+    },
+    {
+      "at": 1792000021000,
+      "kind": "assistant",
+      "text": "Done.",
+      "id": 12
+    },
+    {
+      "at": 1792000024000,
+      "kind": "user",
+      "text": "Summarize today's changes in 3 lines",
+      "id": 13
+    },
+    {
+      "at": 1792000025000,
+      "kind": "assistant",
+      "text": "Done. Anything else?",
+      "id": 14
+    },
+    {
+      "at": 1792000028000,
+      "kind": "user",
+      "text": "Review the PR #107 and tell me if anything is risky",
+      "id": 15
+    },
+    {
+      "at": 1792000029000,
+      "kind": "assistant",
+      "text": "Done.",
+      "id": 16
+    },
+    {
+      "at": 1792000032000,
+      "kind": "user",
+      "text": "Run the integration tests for module 108",
+      "id": 17
+    },
+    {
+      "at": 1792000033000,
+      "kind": "assistant",
+      "text": "Done.",
+      "id": 18
+    },
+    {
+      "at": 1792000036000,
+      "kind": "user",
+      "text": "Deploy to staging, attempt 109\nand tell me when it finishes",
+      "id": 19
+    },
+    {
+      "at": 1792000037000,
+      "kind": "assistant",
+      "text": "Done. Anything else?",
+      "id": 20
+    },
+    {
+      "at": 1792000040000,
+      "kind": "user",
+      "text": "DEPLOY to production, version 1.110",
+      "id": 21
+    },
+    {
+      "at": 1792000041000,
+      "kind": "assistant",
+      "text": "Done.",
+      "id": 22
+    },
+    {
+      "at": 1792000044000,
+      "kind": "user",
+      "text": "Explain the error in the log 111",
+      "id": 23
+    },
+    {
+      "at": 1792000045000,
+      "kind": "assistant",
+      "text": "Done.",
+      "id": 24
+    },
+    {
+      "at": 1792000048000,
+      "kind": "user",
+      "text": "Refactor the function number 112",
+      "id": 25
+    },
+    {
+      "at": 1792000049000,
+      "kind": "assistant",
+      "text": "Done. Anything else?",
+      "id": 26
+    },
+    {
+      "at": 1792000052000,
+      "kind": "user",
+      "text": "Summarize today's changes in 3 lines",
+      "id": 27
+    },
+    {
+      "at": 1792000053000,
+      "kind": "assistant",
+      "text": "Done.",
+      "id": 28
+    },
+    {
+      "at": 1792000056000,
+      "kind": "user",
+      "text": "Review the PR #114 and tell me if anything is risky",
+      "id": 29
+    },
+    {
+      "at": 1792000057000,
+      "kind": "assistant",
+      "text": "Done.",
+      "id": 30
+    },
+    {
+      "at": 1792000060000,
+      "kind": "user",
+      "text": "Run the integration tests for module 115",
+      "id": 31
+    },
+    {
+      "at": 1792000061000,
+      "kind": "assistant",
+      "text": "Done. Anything else?",
+      "id": 32
+    },
+    {
+      "at": 1792000064000,
+      "kind": "user",
+      "text": "Deploy to staging, attempt 116\nand tell me when it finishes",
+      "id": 33
+    },
+    {
+      "at": 1792000065000,
+      "kind": "assistant",
+      "text": "Done.",
+      "id": 34
+    },
+    {
+      "at": 1792000068000,
+      "kind": "user",
+      "text": "DEPLOY to production, version 1.117",
+      "id": 35
+    },
+    {
+      "at": 1792000069000,
+      "kind": "assistant",
+      "text": "Done.",
+      "id": 36
+    },
+    {
+      "at": 1792000072000,
+      "kind": "user",
+      "text": "Explain the error in the log 118",
+      "id": 37
+    },
+    {
+      "at": 1792000073000,
+      "kind": "assistant",
+      "text": "Done. Anything else?",
+      "id": 38
+    },
+    {
+      "at": 1792000076000,
+      "kind": "user",
+      "text": "Refactor the function number 119",
+      "id": 39
+    },
+    {
+      "at": 1792000077000,
+      "kind": "assistant",
+      "text": "Done.",
+      "id": 40
+    },
+    {
+      "at": 1792000080000,
+      "kind": "user",
+      "text": "Summarize today's changes in 3 lines",
+      "id": 41
+    },
+    {
+      "at": 1792000081000,
+      "kind": "assistant",
+      "text": "Done.",
+      "id": 42
+    },
+    {
+      "at": 1792000084000,
+      "kind": "user",
+      "text": "Review the PR #121 and tell me if anything is risky",
+      "id": 43
+    },
+    {
+      "at": 1792000085000,
+      "kind": "assistant",
+      "text": "Done. Anything else?",
+      "id": 44
+    },
+    {
+      "at": 1792000088000,
+      "kind": "user",
+      "text": "Run the integration tests for module 122",
+      "id": 45
+    },
+    {
+      "at": 1792000089000,
+      "kind": "assistant",
+      "text": "Done.",
+      "id": 46
+    },
+    {
+      "at": 1792000092000,
+      "kind": "user",
+      "text": "Deploy to staging, attempt 123\nand tell me when it finishes",
+      "id": 47
+    },
+    {
+      "at": 1792000093000,
+      "kind": "assistant",
+      "text": "Done.",
+      "id": 48
+    },
+    {
+      "at": 1792000096000,
+      "kind": "user",
+      "text": "DEPLOY to production, version 1.124",
+      "id": 49
+    },
+    {
+      "at": 1792000097000,
+      "kind": "assistant",
+      "text": "Done. Anything else?",
+      "id": 50
+    },
+    {
+      "at": 1792000100000,
+      "kind": "user",
+      "text": "Explain the error in the log 125",
+      "id": 51
+    },
+    {
+      "at": 1792000101000,
+      "kind": "assistant",
+      "text": "Done.",
+      "id": 52
+    },
+    {
+      "at": 1792000104000,
+      "kind": "user",
+      "text": "Refactor the function number 126",
+      "id": 53
+    },
+    {
+      "at": 1792000105000,
+      "kind": "assistant",
+      "text": "Done.",
+      "id": 54
+    },
+    {
+      "at": 1792000108000,
+      "kind": "user",
+      "text": "Summarize today's changes in 3 lines",
+      "id": 55
+    },
+    {
+      "at": 1792000109000,
+      "kind": "assistant",
+      "text": "Done. Anything else?",
+      "id": 56
+    },
+    {
+      "at": 1792000112000,
+      "kind": "user",
+      "text": "Review the PR #128 and tell me if anything is risky",
+      "id": 57
+    },
+    {
+      "at": 1792000113000,
+      "kind": "assistant",
+      "text": "Done.",
+      "id": 58
+    },
+    {
+      "at": 1792000116000,
+      "kind": "user",
+      "text": "Run the integration tests for module 129",
+      "id": 59
+    },
+    {
+      "at": 1792000117000,
+      "kind": "assistant",
+      "text": "Done.",
+      "id": 60
+    },
+    {
+      "at": 1792000120000,
+      "kind": "user",
+      "text": "Deploy to staging, attempt 130\nand tell me when it finishes",
+      "id": 61
+    },
+    {
+      "at": 1792000121000,
+      "kind": "assistant",
+      "text": "Done. Anything else?",
+      "id": 62
+    },
+    {
+      "at": 1792000124000,
+      "kind": "user",
+      "text": "DEPLOY to production, version 1.131",
+      "id": 63
+    },
+    {
+      "at": 1792000125000,
+      "kind": "assistant",
+      "text": "Done.",
+      "id": 64
+    },
+    {
+      "at": 1792000128000,
+      "kind": "user",
+      "text": "Explain the error in the log 132",
+      "id": 65
+    },
+    {
+      "at": 1792000129000,
+      "kind": "assistant",
+      "text": "Done.",
+      "id": 66
+    },
+    {
+      "at": 1792000132000,
+      "kind": "user",
+      "text": "Refactor the function number 133",
+      "id": 67
+    },
+    {
+      "at": 1792000133000,
+      "kind": "assistant",
+      "text": "Done. Anything else?",
+      "id": 68
+    },
+    {
+      "at": 1792000136000,
+      "kind": "user",
+      "text": "Summarize today's changes in 3 lines",
+      "id": 69
+    },
+    {
+      "at": 1792000137000,
+      "kind": "assistant",
+      "text": "Done.",
+      "id": 70
+    },
+    {
+      "at": 1792000140000,
+      "kind": "user",
+      "text": "Review the PR #135 and tell me if anything is risky",
+      "id": 71
+    },
+    {
+      "at": 1792000141000,
+      "kind": "assistant",
+      "text": "Done.",
+      "id": 72
+    },
+    {
+      "at": 1792000144000,
+      "kind": "user",
+      "text": "Run the integration tests for module 136",
+      "id": 73
+    },
+    {
+      "at": 1792000145000,
+      "kind": "assistant",
+      "text": "Done. Anything else?",
+      "id": 74
+    },
+    {
+      "at": 1792000148000,
+      "kind": "user",
+      "text": "Deploy to staging, attempt 137\nand tell me when it finishes",
+      "id": 75
+    },
+    {
+      "at": 1792000149000,
+      "kind": "assistant",
+      "text": "Done.",
+      "id": 76
+    },
+    {
+      "at": 1792000152000,
+      "kind": "user",
+      "text": "DEPLOY to production, version 1.138",
+      "id": 77
+    },
+    {
+      "at": 1792000153000,
+      "kind": "assistant",
+      "text": "Done.",
+      "id": 78
+    },
+    {
+      "at": 1792000156000,
+      "kind": "user",
+      "text": "Explain the error in the log 139",
+      "id": 79
+    },
+    {
+      "at": 1792000157000,
+      "kind": "assistant",
+      "text": "Done. Anything else?",
+      "id": 80
+    }
+  ]
+}

@@ -32,6 +32,8 @@ struct MessageBox<Selects: View>: View {
     var dictation = DictationController.shared
     /// Counts the times the global shortcut asked this box to dictate: each change focuses the box and starts the dictation or stops the one that listens.
     var dictateRequest = 0
+    /// The messages the person sent in this session, oldest first, read when Up starts a walk back through them; none when there is nothing to walk (the draft).
+    var history: () -> [String] = { [] }
     /// What goes beside the microphone: the ring of the context and the limits in an open session; nothing in the draft, which has neither yet.
     var meter: AnyView?
     var send: () -> Void
@@ -44,7 +46,7 @@ struct MessageBox<Selects: View>: View {
     /// The word for which the list was closed with Escape: it opens again as soon as the word is another.
     @State private var closedFor: CommandToken?
     /// Where the caret is in the text.
-    @State private var cursor = 0
+    @State var cursor = 0
     /// The attachment being looked at in the preview.
     @State private var previewing: AttachedFile?
     /// Whether files are being dragged over the box.
@@ -59,6 +61,17 @@ struct MessageBox<Selects: View>: View {
     @AppStorage(Preference.chatWritingTools) private var writingTools
     @AppStorage(Preference.chatCheckSpelling) private var checksSpelling
     @AppStorage(Preference.chatCorrectSpelling) private var correctsSpelling
+
+    /// The walk back through the messages sent with Up and Down.
+    @State var walk = PromptRecall()
+    /// What the box held when the walk began: the walk puts the files and pasted texts of each message in their place and brings these back.
+    @State var held: HeldDraft?
+    /// Counts the Ups that found no older message, so the rail gives a nudge, and the Ups that found no message that starts as the text does, so a note says so.
+    @State var nudges = 0
+    @State var misses = 0
+    /// How much room there is at the left of the box, in the pane that holds it: the word that says how far back the walk is hangs there when it fits.
+    @State private var roomAtLeft: CGFloat = .infinity
+
 
     /// The message `fire` wrote into the box to send it, so that the box does not take its pasted blocks for a message that came back and turn
     /// them into cards again before the send has read it (the card stayed and nothing was sent).
@@ -118,6 +131,7 @@ struct MessageBox<Selects: View>: View {
                 )
                 .onChange(of: text) { _, now in
                     highlighted = 0
+                    walk.changed(to: now)
                     // the message this box just put together to send is not one that came back: it goes, and its blocks stay blocks
                     if now == fired {
                         fired = nil
@@ -128,6 +142,7 @@ struct MessageBox<Selects: View>: View {
                     let split = splitPastes(now)
                     guard split.pastes.isEmpty == false else { return }
                     withAnimation(.smooth(duration: 0.2)) { pastes += split.pastes.map { PastedEntry(text: $0) } }
+                    walk.rewritten(as: split.text)
                     text = split.text
                 }
                 HStack(spacing: Tokens.Space.s8) {
@@ -163,6 +178,16 @@ struct MessageBox<Selects: View>: View {
             // flat: a notch darker than the window (a lighter fill read as flat against it), so the box is where the eye goes
             .chatSurface(flat: scheme == .dark ? Color.black.opacity(0.22) : Color.primary.opacity(0.07), in: RoundedRectangle(cornerRadius: Tokens.Radius.panel))
             .overlay { if dropping { dropVeil } }
+            // while the person walks back through what they sent: where they are, outside the box at its left, where the text starts
+            .overlay(alignment: .leading) {
+                if let place = walk.place {
+                    PromptRecallRail(back: place.back, count: place.of, nudges: nudges, wordFits: roomAtLeft >= PromptRecallRail.roomForWord)
+                        .offset(x: -(PromptRecallRail.width + 10)).transition(.opacity)
+                }
+                if misses > 0 { PromptRecallNote().id(misses).offset(x: -10) }
+            }
+            .animation(.easeOut(duration: 0.15), value: walk.walking)
+            .onGeometryChange(for: CGFloat.self) { $0.frame(in: .named(PromptPane.space)).minX } action: { roomAtLeft = $0 }
             .offset(y: dropping ? -3 : 0)
             .animation(.smooth(duration: 0.2), value: dropping)
             .onDrop(of: [.fileURL, .image], isTargeted: $dropping) { drop($0) }
@@ -170,6 +195,8 @@ struct MessageBox<Selects: View>: View {
                 ProblemNotice(title: Copy.chatDictationFailed(), detail: failure.cause, failed: true)
             }
         }
+        // a walk that ends by typing keeps the files and texts of the message being edited: what the box held before is let go
+        .onChange(of: walk.walking) { _, walking in if walking == false { held = nil } }
         // switching session: the box of the one left stops listening and keeps what it heard
         .onDisappear { dictation.stop(ownedBy: dictationOwner) }
         .onChange(of: dictateRequest) {
@@ -226,7 +253,7 @@ struct MessageBox<Selects: View>: View {
         return true
     }
 
-    private var carrier: String { carrierFolder(environment: ProcessInfo.processInfo.environment, home: NSHomeDirectory()) }
+    var carrier: String { carrierFolder(environment: ProcessInfo.processInfo.environment, home: NSHomeDirectory()) }
 
     /// What was dragged onto the box: files go as they are; a picture that comes only as data (a screenshot's thumbnail) is written to a file first.
     private func drop(_ providers: [NSItemProvider]) -> Bool {
@@ -287,10 +314,17 @@ struct MessageBox<Selects: View>: View {
         case .down:
             guard marked != nil else { return false }
             highlighted = min(matches.count - 1, highlighted + 1)
+        case .older: return walkOlder()
+        case .newer: return walkNewer()
         case .escape:
             // Escape first cancels a dictation, keeping the text that is there; with none, it closes the list of commands
             if dictation.cancel(ownedBy: dictationOwner) { return true }
-            guard marked != nil else { return false }
+            if marked == nil {
+                // with no list to close, Escape ends a walk and puts back what was typed
+                guard let draft = walk.cancel() else { return false }
+                leaveWalk(with: draft)
+                return true
+            }
             closedFor = token
         }
         return true
@@ -308,6 +342,8 @@ struct MessageBox<Selects: View>: View {
     /// Enter and the button: sends, and makes the arrow bounce when there is something to send.
     private func fire() {
         guard sendAllowed || busy else { return }
+        walk.reset()
+        held = nil
         // a copy the host swept after a day is made again first; the chips take the new ones, and a file that cannot be had any more stops the send so its chip says so
         if ready, attachments.isEmpty == false {
             let fresh = refreshedCopies(attachments, carrierFolder: carrier)

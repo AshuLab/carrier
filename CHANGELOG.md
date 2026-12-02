@@ -6,6 +6,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Added
+
+- Up and Down in the message box walk back through the messages you sent in the session, as a terminal does: Up brings the one before and Down the next, past the newest Down (or Escape) puts back what you were writing, and with some text typed Up finds only the messages that begin with it, capitals ignored. A message comes back with its pasted texts and files, and a column of ticks at the left of the box shows how far back you are, with a word that fades out. The new session page walks the last first messages you sent from it.
+
 ## [0.25.0] - 2026-12-01
 
 One project per repository on one clone shared with the engine, and a simpler Terminal list: its rows show what runs in each terminal by its icon, with groups tinted in their own colour.

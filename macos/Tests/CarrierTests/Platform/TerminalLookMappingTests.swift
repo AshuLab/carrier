@@ -259,7 +259,7 @@ import Testing
         #expect(TerminalWordSeparators.defaultText == WordSeparators.defaultText)
         #expect(TerminalWordSeparators.maxCount == WordSeparators.maxCount)
         let long = String(String.UnicodeScalarView((0x21..<0x300).compactMap { Unicode.Scalar($0) }))
-        let samples: [String] = ["", "  \t ", "aab/ba/", "a b\u{0}c\u{7F}d", "xxxxx\u{4E00}││", long, "😀😀a"]
+        let samples: [String] = ["", "  \t ", "aab/ba/", "a b\u{0}c\u{7F}d", "xxxxx\u{4E00}││", long, "😀😀a", "e\u{301}\u{301}x"]
         for sample in samples {
             #expect(TerminalWordSeparators.normalized(sample) == WordSeparators.normalized(sample), Comment(rawValue: sample.debugDescription))
         }

@@ -222,8 +222,8 @@ public struct TerminalConfiguration: Equatable, Codable, Sendable {
         public var programsUseMouse = true
         /// How far the wheel and the trackpad scroll, as a multiple of the system's own amount: 1 is as before.
         public var scrollSpeed: Double = 1
-        /// The characters that end a word when a double click selects one.
-        /// Space and tab always do, and are not part of the text; a character listed twice counts once; control characters are dropped; at most `wordSeparatorsMaxCount` are kept.
+        /// The Unicode scalars (code points) that end a word when a double click selects one.
+        /// Space and tab always do, and are not part of the text; a scalar listed twice counts once; control characters are dropped; at most `wordSeparatorsMaxCount` scalars are kept.
         /// Empty means only blanks end a word.
         /// The default is the library's own rule.
         public var wordSeparators = WordSeparators.defaultText

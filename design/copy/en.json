@@ -2117,7 +2117,7 @@
   "terminalSettingsProgramsUseMouse": "Let programs use the mouse",
   "terminalSettingsProgramsUseMouseDetail": "Programs like vim, tmux and htop can read the mouse. Off, the mouse always selects and scrolls the terminal; hold Shift to do that with it on",
   "terminalSettingsWordSeparators": "Word separators",
-  "terminalSettingsWordSeparatorsDetail": "Characters that end a word when you double-click. Space and tab always do; a character listed twice counts once, and up to 64 are kept",
+  "terminalSettingsWordSeparatorsDetail": "Characters (Unicode code points) that end a word when you double-click. Space and tab always do; a code point listed twice counts once, and up to 64 are kept",
   "terminalSettingsColorsSelectionText": "Selected text",
   "terminalSettingsColorsSelectionTextDetail": "Replaces the color of text inside a selection; follows the theme until you pick a color",
   "terminalSettingsBoldAsBright": "Bold as bright",

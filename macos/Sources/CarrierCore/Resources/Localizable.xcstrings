@@ -68009,7 +68009,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Programas como vim, tmux y htop pueden leer el mouse. Desactivado, el mouse siempre selecciona y desplaza la terminal; mantené Shift para hacerlo con esto activado"
+            "value": "Programas como vim, tmux y htop pueden leer el mouse. Desactivado, el mouse siempre selecciona y desplaza la terminal; mantén Shift para hacerlo con esto activado"
           }
         }
       }
@@ -68496,13 +68496,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Characters that end a word when you double-click. Space and tab always do; a character listed twice counts once, and up to 64 are kept"
+            "value": "Characters (Unicode code points) that end a word when you double-click. Space and tab always do; a code point listed twice counts once, and up to 64 are kept"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Caracteres que terminan una palabra al hacer doble clic. El espacio y el tabulador siempre lo hacen; un carácter repetido cuenta una vez y se guardan hasta 64"
+            "value": "Caracteres (puntos de código Unicode) que terminan una palabra al hacer doble clic. El espacio y el tabulador siempre lo hacen; un punto de código repetido cuenta una vez y se guardan hasta 64"
           }
         }
       }

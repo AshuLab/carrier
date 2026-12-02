@@ -49,7 +49,7 @@ public struct TerminalBehaviorSettings: Equatable, Codable, Sendable {
     public var secureKeyboardEntry: TerminalSecureKeyboardEntry
     /// Whether a program that asks for the mouse gets it; off, the mouse always selects and scrolls the terminal.
     public var programsUseMouse: Bool
-    /// The characters that end a word on a double click, as `TerminalWordSeparators.normalized` keeps them.
+    /// The Unicode scalars that end a word on a double click, as `TerminalWordSeparators.normalized` keeps them.
     public var wordSeparators: String
 
     public init(

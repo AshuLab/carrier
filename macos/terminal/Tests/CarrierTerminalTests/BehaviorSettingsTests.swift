@@ -184,12 +184,20 @@ struct BehaviorSettingsTests {
         #expect(WordSeparators.normalized("│é│é") == "│é")
         #expect(WordSeparators.normalized(String(repeating: "x", count: 100)) == "x")
         let many = String((0x100..<0x200).compactMap(Unicode.Scalar.init).map(Character.init))
-        #expect(WordSeparators.normalized(many).unicodeScalars.count == WordSeparators.maxCount, "at most 64 characters, the first ones")
+        #expect(WordSeparators.normalized(many).unicodeScalars.count == WordSeparators.maxCount, "at most 64 scalars, the first ones")
         #expect(WordSeparators.normalized(many) == String(many.prefix(WordSeparators.maxCount)))
         #expect(try word("usr/local", at: 5, separators: "////") == "local")
         var configuration = TerminalConfiguration()
         configuration.behavior.wordSeparators = " //\t"
         #expect(configuration.validated().behavior.wordSeparators == "/")
+    }
+
+    @Test func theRuleWorksOnUnicodeScalarsNotOnCharacters() {
+        let decomposed = "e\u{301}"
+        #expect(decomposed.count == 1 && WordSeparators.normalized(decomposed).unicodeScalars.map(\.value) == [0x65, 0x301], "a combining sequence yields its scalars")
+        let marks = "e" + String(String.UnicodeScalarView((0x300..<0x370).compactMap(Unicode.Scalar.init)))
+        #expect(marks.count == 1, "one character of 113 scalars")
+        #expect(WordSeparators.normalized(marks).unicodeScalars.count == WordSeparators.maxCount, "the cap counts scalars")
     }
 
     @Test func aChangeOfSeparatorsReachesTheEngineAlreadyRunning() throws {

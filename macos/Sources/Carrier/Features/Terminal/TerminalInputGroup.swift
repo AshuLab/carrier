@@ -73,7 +73,7 @@ struct TerminalInputGroup: View {
         .onChange(of: wordSeparators) { _, now in if focused == false { draft = now } }
     }
 
-    /// Keeps what was typed by the rule (`TerminalWordSeparators.normalized`): each character once, no blanks, at most 64; an empty text is kept, and means only blanks end a word.
+    /// Keeps what was typed by the rule (`TerminalWordSeparators.normalized`): each Unicode scalar once, no blanks, at most 64 scalars; an empty text is kept, and means only blanks end a word.
     private func save() {
         let kept = TerminalWordSeparators.normalized(draft)
         wordSeparators = kept

@@ -38,6 +38,13 @@ extension ConversationModel {
     /// Chooses a value in the options panel: asks the host and reads the session again, so the pill shows what the host says. A
     /// refusal is kept in words for the panel and nothing changes here.
     public func setOption(_ option: String, _ value: String) async {
+        // an agent only picked has not taken over: the choice waits for the switch, and the host still runs the old agent
+        if pendingAgent != nil {
+            guard switching == false, pendingOffer.contains(where: { $0.id == option && $0.values.contains { $0.id == value } }) else { return }
+            pendingOptions[option] = value
+            optionRefusal = nil
+            return
+        }
         // a closed session cannot change anything: the choice waits for the message that wakes it
         if options.isEmpty, loaded, remembered.contains(where: { $0.id == option && $0.values.contains { $0.id == value } }) {
             wakeOptions[option] = value
@@ -64,17 +71,57 @@ extension ConversationModel {
         guard canSwitchNow else { return }
         pendingAgent = name == agent ? nil : name
         wakeOptions = [:]
+        pendingOptions = [:]
         optionRefusal = nil
+        pendingRefresh?.cancel()
+        pendingRefresh = nil
+        guard let target = pendingAgent else { return pendingOffer = [] }
+        // what the app kept of the agent shows at once; the host is asked meanwhile, since the accounts may offer other models by now
+        pendingOffer = offers.offer(target)?.options ?? []
+        pendingRefresh = Task {
+            do {
+                let fresh = try await offers.refresh(target, host: host)
+                if pendingAgent == target { pendingOffer = fresh.options }
+            } catch is CancellationError {
+            } catch {
+                log("session \(sessionId): could not list what \(target) offers: \(Self.refusal(error).text)")
+            }
+        }
     }
 
     /// The switch a picked agent asks for, before its message: a refusal stops the message and says why in words, and the agent stays picked.
-    func switchToPendingAgent() async throws {
+    func switchToPendingAgent(message text: String) async throws {
         guard let target = pendingAgent else { return }
         switching = true
         defer { switching = false }
-        _ = try await host.switchAgent(sessionId, to: target)
+        outgoing = Outgoing(
+            text: text, afterId: events.last?.id ?? 0,
+            switched: .init(from: agent, to: target, fromModel: options.first { $0.id == "model" }?.current, toModel: pendingModel)
+        )
+        rows = feed()
+        do {
+            _ = try await host.switchAgent(sessionId, to: target)
+        } catch {
+            // nothing happened: the message and the switch leave the feed, and the text goes back to the box (`deliver`)
+            outgoing = nil
+            rows = feed()
+            throw error
+        }
+        let chosen = pendingOptions
         pendingAgent = nil
+        pendingOffer = []
+        pendingOptions = [:]
         wakeOptions = [:]
+        // the model first, as the others may depend on it; the switch is done and the message goes on: a choice the new agent refuses is said in the panel and does not stop it
+        for (option, value) in chosen.sorted(by: { ($0.key == "model" ? "" : $0.key) < ($1.key == "model" ? "" : $1.key) }) {
+            do {
+                try await host.setOption(sessionId, option: option, value: value)
+            } catch {
+                optionRefusal = report(error, "change the option").text
+                break
+            }
+        }
+        if chosen.isEmpty == false { await poll() }
     }
 
     /// Continue on the mark of a stopped turn.
@@ -122,10 +169,31 @@ extension ConversationModel {
         let signpost = Signposts.feed.beginInterval("chat feed")
         defer { Signposts.feed.endInterval("chat feed", signpost, "\(self.events.count) events") }
         feedWork += events.count
-        let rows = chatFeed(events, streaming: streaming, pending: pending, working: busy)
+        let rows = showing(outgoing, in: chatFeed(events, streaming: streaming, pending: pending, working: busy))
         guard let firstMessage, events.contains(where: { $0.kind == "user" }) == false else { return rows }
         return [.user(id: "first-message", text: firstMessage)] + rows
     }
+
+    /// The message of a switch and the switch itself in the feed: before the host records them they are drawn from what the person did; once it does, its own
+    /// rows take the same ids, so nothing is drawn twice and nothing moves, and the divider's spinner turns back into its arrow where it stands.
+    private func showing(_ outgoing: Outgoing?, in rows: [FeedRow]) -> [FeedRow] {
+        guard let outgoing else { return rows }
+        let recordedSwitch = events.first { $0.id > outgoing.afterId && $0.switched != nil }
+        let recordedMessage = events.first { $0.id > outgoing.afterId && $0.kind == "user" }
+        var shown = rows.map { row -> FeedRow in
+            switch row {
+            case .switched(let id, let switched) where id == recordedSwitch.map({ "e\($0.id)" }): .switched(id: "outgoing-switch", switched)
+            case .user(let id, let text) where id == recordedMessage.map({ "e\($0.id)" }): .user(id: "outgoing", text: text)
+            default: row
+            }
+        }
+        if recordedSwitch == nil { shown.append(.switching(id: "outgoing-switch", outgoing.switched)) }
+        if recordedMessage == nil { shown.append(.user(id: "outgoing", text: outgoing.text)) }
+        return shown
+    }
+
+    /// The model the picked agent will run: what the panel shows for it, the choice made there or what it offers.
+    private var pendingModel: String? { shownOptions.first { $0.id == "model" }?.current }
 
     /// The subagent view the person opened (the call that launched it), nil for the conversation itself.
     public func show(subagent call: String?) {

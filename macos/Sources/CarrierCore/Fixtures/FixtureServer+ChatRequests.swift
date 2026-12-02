@@ -71,6 +71,8 @@ extension FixtureServer {
         guard let chosen = ((try? JSONSerialization.jsonObject(with: chatAgents)) as? [[String: Any]])?.first(where: { $0["name"] as? String == agent }) else {
             return Self.refused(id, "agent.unknown", "There is no chat agent named \"\(agent)\"", ["agent": .string(agent)])
         }
+        // a real switch can take long (a worktree coming back, an agent starting): this one takes as long as the run asks, to look at the feed meanwhile
+        if let seconds = ProcessInfo.processInfo.environment["CARRIER_FIXTURE_SWITCH_SECONDS"].flatMap(Double.init) { Thread.sleep(forTimeInterval: seconds) }
         return locked {
             guard let at = chatSessions.firstIndex(where: { $0["id"] as? String == session }) else { return Self.refused(id, "session.unknown", "There is no such session") }
             let from = chatSessions[at]["agent"] as? String ?? ""

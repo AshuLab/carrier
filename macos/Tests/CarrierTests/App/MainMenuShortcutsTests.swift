@@ -251,10 +251,15 @@ private let spanish = (bundle: Copy.bundle("es"), locale: Locale(identifier: "es
         #expect(terminalControls.validateMenuItem(moveRightItem) == false)
         #expect(terminalControls.validateMenuItem(closeItem) == true)
         #expect(closeItem.title == "Close Tab")
-        #expect([biggerItem, smallerItem, actualItem].allSatisfy { terminalControls.validateMenuItem($0) == true })
         let activePane = try #require(store.activeTab(for: owner)?.activePaneId)
         let paneSession = try #require(store.session(for: activePane))
         let preference = paneSession.configuration.appearance.fontSize
+        // the text size needs a pane that has the keyboard: the fallback to the active pane does not enable it nor act
+        #expect([biggerItem, smallerItem, actualItem].allSatisfy { terminalControls.validateMenuItem($0) == false })
+        run(biggerItem)
+        #expect(paneSession.configuration.appearance.fontSize == preference)
+        store.focusedPaneResolverForTests = { activePane }
+        #expect([biggerItem, smallerItem, actualItem].allSatisfy { terminalControls.validateMenuItem($0) == true })
         run(biggerItem)
         #expect(paneSession.configuration.appearance.fontSize == preference + 1)
         run(smallerItem)
@@ -262,6 +267,7 @@ private let spanish = (bundle: Copy.bundle("es"), locale: Locale(identifier: "es
         #expect(paneSession.configuration.appearance.fontSize == preference - 1)
         run(actualItem)
         #expect(paneSession.configuration.appearance.fontSize == preference)
+        store.focusedPaneResolverForTests = nil
 
         // Blocked fallback (e.g. text field / popover / secondary window) refuses preferred-owner actions.
         allowFallback = false

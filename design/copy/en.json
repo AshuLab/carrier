@@ -2137,8 +2137,6 @@
   "terminalSettingsScrollback": "Scrollback limit",
   "terminalSettingsScrollbackDetail": "Memory reserved per pane for scrollback output history",
   "terminalSettingsShell": "Shell and closing",
-  "terminalSettingsPinPrompt": "Pin Zsh prompt to bottom",
-  "terminalSettingsPinPromptDetail": "Keeps new interactive prompts at the bottom row without changing dotfiles",
   "terminalSettingsConfirm": "Confirm before closing running commands",
   "terminalSettingsConfirmDetail": "Asks before closing a tab, split, or drawer with an active process",
   "terminalConfirmSummaryOne": "A command is still running: {command}.",

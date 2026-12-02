@@ -114,7 +114,6 @@ public struct TerminalSettings: Equatable, Codable, Sendable {
     public static let defaultPaddingY: Double = 8
     public static let defaultMinimumContrast: Double = 3.0
     public static let defaultConfirmCloseRunningProcess = true
-    public static let defaultPinPromptToBottom = false
     public static let defaultFontThicken = false
     public static let defaultDimInactivePanes = false
     public static let defaultFocusFollowsMouse = false
@@ -142,8 +141,6 @@ public struct TerminalSettings: Equatable, Codable, Sendable {
     public var copyOnSelect: Bool
     public var scrollbackLimit: TerminalScrollbackLimit
     public var confirmCloseRunningProcess: Bool
-    /// Anchors new interactive Zsh prompts at the bottom row of the viewport (Warp-style) without touching user dotfiles.
-    public var pinPromptToBottom: Bool
 
     public init(
         themeOverride: Theme? = nil,
@@ -161,8 +158,7 @@ public struct TerminalSettings: Equatable, Codable, Sendable {
         optionAsAlt: TerminalOptionAsAlt = Self.defaultOptionAsAlt,
         copyOnSelect: Bool = Self.defaultCopyOnSelect,
         scrollbackLimit: TerminalScrollbackLimit = Self.defaultScrollbackLimit,
-        confirmCloseRunningProcess: Bool = Self.defaultConfirmCloseRunningProcess,
-        pinPromptToBottom: Bool = Self.defaultPinPromptToBottom
+        confirmCloseRunningProcess: Bool = Self.defaultConfirmCloseRunningProcess
     ) {
         self.themeOverride = themeOverride
         self.fontFamilyOverride = Self.cleanFontFamily(fontFamilyOverride)
@@ -180,7 +176,6 @@ public struct TerminalSettings: Equatable, Codable, Sendable {
         self.copyOnSelect = copyOnSelect
         self.scrollbackLimit = scrollbackLimit
         self.confirmCloseRunningProcess = confirmCloseRunningProcess
-        self.pinPromptToBottom = pinPromptToBottom
     }
 
     public static func cleanFontFamily(_ raw: String?) -> String? {

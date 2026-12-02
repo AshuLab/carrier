@@ -19,7 +19,6 @@ private enum PreviewOutput {
 /// Live preview of the terminal surface inside Settings > Terminal reflecting theme, ANSI colors, padding, typography and cursor style.
 struct TerminalSettingsPreview: View {
     let profile: TerminalAppearanceProfile
-    let pinPromptToBottom: Bool
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
@@ -115,10 +114,6 @@ struct TerminalSettingsPreview: View {
             }
             .padding(.top, Tokens.Space.s2)
 
-            if pinPromptToBottom {
-                Spacer(minLength: 6)
-            }
-
             HStack(spacing: Tokens.Space.s6) {
                 Text(PreviewOutput.folder)
                     .font(previewBoldFont)
@@ -135,7 +130,7 @@ struct TerminalSettingsPreview: View {
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .frame(minHeight: 164, alignment: pinPromptToBottom ? .bottomLeading : .topLeading)
+        .frame(minHeight: 164, alignment: .topLeading)
         .padding(.horizontal, CGFloat(profile.paddingX))
         .padding(.vertical, CGFloat(profile.paddingY))
         .background {

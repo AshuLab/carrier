@@ -516,10 +516,6 @@ struct CarrierTerminalStoreTests {
         let (prefs, cleanup) = makeIsolatedPreferences()
         defer { cleanup() }
 
-        // whatever the old bottom-prompt setting says, ⌘K is clearScreen
-        var terminal = prefs.terminal
-        terminal.pinPromptToBottom = false
-        prefs.terminal = terminal
         let store = makeCommandStore(prefs)
         defer { store.teardownAll() }
         let (paneId, session) = try startCommandPane(store, #"/bin/sh -c "echo hello-clear; sleep 30""#)

@@ -64009,40 +64009,6 @@
         }
       }
     },
-    "terminalSettingsPinPrompt": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Pin Zsh prompt to bottom"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Fijar el prompt de Zsh abajo"
-          }
-        }
-      }
-    },
-    "terminalSettingsPinPromptDetail": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Keeps new interactive prompts at the bottom row without changing dotfiles"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Mantiene los prompts interactivos nuevos en la fila de abajo sin tocar los dotfiles"
-          }
-        }
-      }
-    },
     "terminalSettingsScrollback": {
       "extractionState": "manual",
       "localizations": {

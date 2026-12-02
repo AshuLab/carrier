@@ -31,7 +31,6 @@ struct TerminalTabView: View {
     @AppStorage(Preference.terminalInputCopyOnSelect) private var copyOnSelect
     @AppStorage(Preference.terminalScrollbackLimit) private var scrollbackLimitRaw
     @AppStorage(Preference.terminalConfirmCloseRunningProcess) private var confirmCloseRunningProcess
-    @AppStorage(Preference.terminalPinPromptToBottom) private var pinPromptToBottom
 
     @State private var fontSizeOverride = AppPreferences().value(Preference.terminalFontSize)
 
@@ -115,8 +114,7 @@ struct TerminalTabView: View {
             optionAsAlt: optionAsAlt,
             copyOnSelect: copyOnSelect,
             scrollbackLimit: scrollbackLimitSelection.wrappedValue,
-            confirmCloseRunningProcess: confirmCloseRunningProcess,
-            pinPromptToBottom: pinPromptToBottom
+            confirmCloseRunningProcess: confirmCloseRunningProcess
         )
     }
 
@@ -221,7 +219,7 @@ struct TerminalTabView: View {
                         .accessibilityValue(Copy.terminalPointsValue(count: Int(paddingY.rounded())))
                 }
                 SettingsPreview {
-                    TerminalSettingsPreview(profile: previewProfile, pinPromptToBottom: pinPromptToBottom)
+                    TerminalSettingsPreview(profile: previewProfile)
                 }
             }
 
@@ -302,15 +300,9 @@ struct TerminalTabView: View {
 
             SettingsGroup(id: "shell-and-closing", title: Copy.terminalSettingsShell()) {
                 SettingsTabRow(
-                    id: "pin-zsh-prompt-to-bottom", title: Copy.terminalSettingsPinPrompt(),
-                    detail: Copy.terminalSettingsPinPromptDetail(),
-                    first: true
-                ) {
-                    Toggle(Copy.terminalSettingsPinPrompt(), isOn: $pinPromptToBottom).labelsHidden().toggleStyle(.switch)
-                }
-                SettingsTabRow(
                     id: "confirm-before-closing-running-commands", title: Copy.terminalSettingsConfirm(),
-                    detail: Copy.terminalSettingsConfirmDetail()
+                    detail: Copy.terminalSettingsConfirmDetail(),
+                    first: true
                 ) {
                     Toggle(Copy.terminalSettingsConfirm(), isOn: $confirmCloseRunningProcess)
                         .labelsHidden().toggleStyle(.switch)

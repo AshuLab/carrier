@@ -169,7 +169,6 @@ public enum Preference {
     public static let terminalInputCopyOnSelect = PreferenceKey<Bool>("terminal.input.copyOnSelect", default: false)
     public static let terminalScrollbackLimit = PreferenceKey<Int>("terminal.scrollback.limit", default: 10000000)
     public static let terminalConfirmCloseRunningProcess = PreferenceKey<Bool>("terminal.confirmCloseRunningProcess", default: true)
-    public static let terminalPinPromptToBottom = PreferenceKey<Bool>("terminal.pinPromptToBottom", default: false)
     public static let terminalDrawerHeight = PreferenceKey<Double>("terminal.drawerHeight", default: 260)
     public static let terminalListSize = PreferenceKey<TerminalListSize>("terminal.listSize", default: TerminalListSize(rawValue: "large")!)
     public static let terminalGroupStyle = PreferenceKey<TerminalGroupStyle>("terminal.groupStyle", default: TerminalGroupStyle(rawValue: "header")!)
@@ -202,7 +201,7 @@ public enum Preference {
         .chat: [appearanceMessageWidth.name, chatTextSize.name, chatLineSpacing.name, chatMessageSpacing.name, chatSurface.name, chatSendKey.name, chatWhileWorking.name, chatWritingTools.name, chatCheckSpelling.name, chatCorrectSpelling.name, chatShowsContextUsage.name, chatFollowOutput.name, chatMessageTimes.name, chatToolOutput.name, chatOpensFailedCalls.name, chatDiffStyle.name, chatOutputLength.name, chatShowReasoning.name],
         .sessions: [chatConfirmDelete.name, chatNewSessionAgent.name, chatNewSessionModel.name, chatNewSessionEffort.name, chatNewSessionAccess.name, chatNewSessionWorkIn.name],
         .sidebar: [sidebarGroupBy.name, sidebarSessionSort.name, sidebarArchiveSort.name, sidebarArchiveListSort.name, sidebarRowIcon.name, sidebarRowBranch.name, sidebarRowProviders.name, sidebarRowAge.name, sidebarRowPullRequest.name, sidebarRowDiff.name, sidebarWidth.name],
-        .terminal: [terminalTheme.name, terminalFontFamily.name, terminalFontSize.name, terminalFontLigatures.name, terminalFontThicken.name, terminalCursorStyle.name, terminalCursorBlink.name, terminalPaddingX.name, terminalPaddingY.name, terminalMinimumContrast.name, terminalPanesDimInactive.name, terminalPanesFocusFollowsMouse.name, terminalInputOptionAsAlt.name, terminalInputCopyOnSelect.name, terminalScrollbackLimit.name, terminalConfirmCloseRunningProcess.name, terminalPinPromptToBottom.name, terminalDrawerHeight.name, terminalListSize.name, terminalGroupStyle.name],
+        .terminal: [terminalTheme.name, terminalFontFamily.name, terminalFontSize.name, terminalFontLigatures.name, terminalFontThicken.name, terminalCursorStyle.name, terminalCursorBlink.name, terminalPaddingX.name, terminalPaddingY.name, terminalMinimumContrast.name, terminalPanesDimInactive.name, terminalPanesFocusFollowsMouse.name, terminalInputOptionAsAlt.name, terminalInputCopyOnSelect.name, terminalScrollbackLimit.name, terminalConfirmCloseRunningProcess.name, terminalDrawerHeight.name, terminalListSize.name, terminalGroupStyle.name],
     ]
 
     /// Takes the preferences of one page out, and no other.

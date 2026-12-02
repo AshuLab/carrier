@@ -93,4 +93,4 @@ Typography inherits `Appearance > Code and output` by default ("Same as Appearan
 Cursor sets `cursorStyle` (`Block`, `Bar`, `Underline` via `SegmentedChoice`) and `cursorBlink`.
 Panes toggles `dimInactivePanes` (dimming unfocused panes in a split) and `focusFollowsMouse` (moving active focus as the pointer hovers across split panes).
 Input and scrollback sets `optionAsAlt` (`Off`, `Left Option`, `Right Option`, `Both`), `copyOnSelect` (automatically copying highlighted text to the clipboard) and `scrollbackLimit` (`1 MB`, `10 MB`, `50 MB`, `100 MB`).
-Shell and closing controls `pinPromptToBottom` (for new Zsh tabs) and `confirmCloseRunningProcess`.
+Shell and closing controls `confirmCloseRunningProcess`.

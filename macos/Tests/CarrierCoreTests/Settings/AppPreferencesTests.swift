@@ -919,7 +919,6 @@ private let todaysKeys: [KeyRow] = [
     row(Preference.terminalInputCopyOnSelect, "terminal.input.copyOnSelect", false, .terminal),
     row(Preference.terminalScrollbackLimit, "terminal.scrollback.limit", 10000000, .terminal),
     row(Preference.terminalConfirmCloseRunningProcess, "terminal.confirmCloseRunningProcess", true, .terminal),
-    row(Preference.terminalPinPromptToBottom, "terminal.pinPromptToBottom", false, .terminal),
     row(Preference.terminalDrawerHeight, "terminal.drawerHeight", 260, .terminal),
     row(Preference.terminalListSize, "terminal.listSize", TerminalListSize(rawValue: "large")!, .terminal),
     row(Preference.sidebarGroupBy, "sidebar.groupBy", GroupBy(rawValue: "status")!, .sidebar),

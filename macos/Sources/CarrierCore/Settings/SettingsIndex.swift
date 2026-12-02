@@ -255,7 +255,6 @@ private struct IndexBuilder {
                     ("option-as-alt", "terminalSettingsOptionAsAlt", "terminalSettingsOptionAsAltDetail"),
                     ("copy-on-select", "terminalSettingsCopyOnSelect", "terminalSettingsCopyOnSelectDetail"), ("scrollback-limit", "terminalSettingsScrollback", "terminalSettingsScrollbackDetail"),
                 ]) + page(.terminal, "shell-and-closing", "terminalSettingsShell", [
-                    ("pin-zsh-prompt-to-bottom", "terminalSettingsPinPrompt", "terminalSettingsPinPromptDetail"),
                     ("confirm-before-closing-running-commands", "terminalSettingsConfirm", "terminalSettingsConfirmDetail"),
                 ])
         case .roles:

@@ -62952,6 +62952,57 @@
         }
       }
     },
+    "terminalLookCompletionLimit": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Completions listed"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Completados listados"
+          }
+        }
+      }
+    },
+    "terminalLookCompletionLimitDetail": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The most completions Tab lists"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La mayor cantidad de completados que lista Tab"
+          }
+        }
+      }
+    },
+    "terminalLookCount %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@"
+          }
+        }
+      }
+    },
     "terminalLookCursorThickness": {
       "extractionState": "manual",
       "localizations": {
@@ -63326,6 +63377,74 @@
         }
       }
     },
+    "terminalLookHistoryFileMaxBytes": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "History file read"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Historial leído del archivo"
+          }
+        }
+      }
+    },
+    "terminalLookHistoryFileMaxBytesDetail": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "How much of the end of the shell's history file is read for the history and the suggestions"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cuánto del final del archivo de historial del shell se lee para el historial y las sugerencias"
+          }
+        }
+      }
+    },
+    "terminalLookHistoryMenuMatches": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "History matches"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Coincidencias del historial"
+          }
+        }
+      }
+    },
+    "terminalLookHistoryMenuMatchesDetail": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The most commands the history list (Ctrl+R) shows"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La mayor cantidad de comandos que muestra la lista del historial (Ctrl+R)"
+          }
+        }
+      }
+    },
     "terminalLookHoverBorderDarkening": {
       "extractionState": "manual",
       "localizations": {
@@ -63424,6 +63543,142 @@
           "stringUnit": {
             "state": "translated",
             "value": "Cuánto se ve la línea de comandos mientras corre un comando y las teclas van al programa"
+          }
+        }
+      }
+    },
+    "terminalLookLineHeight": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Line height"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Altura de línea"
+          }
+        }
+      }
+    },
+    "terminalLookLineHeightDetail": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "How tall each row is, as a multiple of the font's own line; the text stays in the middle of its row"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Qué alta es cada fila, como múltiplo de la línea propia de la fuente; el texto queda en el medio de su fila"
+          }
+        }
+      }
+    },
+    "terminalLookMegabytes %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ MB"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ MB"
+          }
+        }
+      }
+    },
+    "terminalLookMegabytesSpoken %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ megabytes"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ megabytes"
+          }
+        }
+      }
+    },
+    "terminalLookMenuRows": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "List rows"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Filas de la lista"
+          }
+        }
+      }
+    },
+    "terminalLookMenuRowsDetail": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rows the history and completions list shows before it scrolls"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Filas que muestra la lista del historial y de los completados antes de desplazarse"
+          }
+        }
+      }
+    },
+    "terminalLookMultiplier %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ ×"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ ×"
+          }
+        }
+      }
+    },
+    "terminalLookMultiplierSpoken %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ times"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ veces"
           }
         }
       }
@@ -63543,6 +63798,40 @@
           "stringUnit": {
             "state": "translated",
             "value": "Cuánto corre un comando antes de mostrarse en ejecución, para que los rápidos no parpadeen"
+          }
+        }
+      }
+    },
+    "terminalLookScrollSpeed": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Scroll speed"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Velocidad de desplazamiento"
+          }
+        }
+      }
+    },
+    "terminalLookScrollSpeedDetail": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "How far the wheel and the trackpad scroll, as a multiple of the system's own amount"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cuánto avanzan la rueda y el trackpad, como múltiplo de lo que hace el sistema"
           }
         }
       }
@@ -65709,6 +65998,40 @@
         }
       }
     },
+    "terminalSettingsBoldAsBright": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bold as bright"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Negrita como brillante"
+          }
+        }
+      }
+    },
+    "terminalSettingsBoldAsBrightDetail": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Draws bold text in the bright color of the palette (ANSI 8 to 15) when it is in one of the first eight"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dibuja el texto en negrita con el color brillante de la paleta (ANSI 8 a 15) cuando está en uno de los primeros ocho"
+          }
+        }
+      }
+    },
     "terminalSettingsChipDirectory": {
       "extractionState": "manual",
       "localizations": {
@@ -66606,6 +66929,40 @@
           "stringUnit": {
             "state": "translated",
             "value": "Detrás del texto seleccionado; sigue al tema hasta que elijas un color"
+          }
+        }
+      }
+    },
+    "terminalSettingsColorsSelectionText": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Selected text"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Texto seleccionado"
+          }
+        }
+      }
+    },
+    "terminalSettingsColorsSelectionTextDetail": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Replaces the color of text inside a selection; follows the theme until you pick a color"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reemplaza el color del texto dentro de una selección; sigue al tema hasta que elijas un color"
           }
         }
       }
@@ -67623,6 +67980,40 @@
         }
       }
     },
+    "terminalSettingsProgramsUseMouse": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Let programs use the mouse"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dejar que los programas usen el mouse"
+          }
+        }
+      }
+    },
+    "terminalSettingsProgramsUseMouseDetail": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Programs like vim, tmux and htop can read the mouse. Off, the mouse always selects and scrolls the terminal; hold Shift to do that with it on"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Programas como vim, tmux y htop pueden leer el mouse. Desactivado, el mouse siempre selecciona y desplaza la terminal; mantén Shift para hacerlo con esto activado"
+          }
+        }
+      }
+    },
     "terminalSettingsSafety": {
       "extractionState": "manual",
       "localizations": {
@@ -68078,6 +68469,40 @@
           "stringUnit": {
             "state": "translated",
             "value": "Variables eliminadas, un nombre o PREFIJO* por línea"
+          }
+        }
+      }
+    },
+    "terminalSettingsWordSeparators": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Word separators"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Separadores de palabra"
+          }
+        }
+      }
+    },
+    "terminalSettingsWordSeparatorsDetail": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Characters (Unicode code points) that end a word when you double-click. Space and tab always do; a code point listed twice counts once, and up to 64 are kept"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Caracteres (puntos de código Unicode) que terminan una palabra al hacer doble clic. El espacio y el tabulador siempre lo hacen; un punto de código repetido cuenta una vez y se guardan hasta 64"
           }
         }
       }

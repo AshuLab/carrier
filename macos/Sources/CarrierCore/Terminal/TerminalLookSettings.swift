@@ -1,11 +1,14 @@
 import Foundation
 
-/// The numbers that tune how a terminal pane looks (Settings › Terminal › Typography, Cursor, Colors, Blocks, Command line and Bell and safety), as the preferences keep them.
+/// The numbers that tune how a terminal pane looks and scrolls (Settings › Terminal › Input and scrollback, Typography, Cursor, Colors, Blocks, Command line and Bell and safety), as the preferences keep them.
 /// Each is a slider row, and `rows` is the one table the page, the search, the preferences and the mapper read, so they cannot disagree.
 /// The ranges and the defaults are the terminal package's (`TerminalConfiguration`), which `CarrierCore` cannot import:
 /// `TerminalLookMappingTests` and `TerminalDefaultsTests` compare each with the package's, so they cannot drift apart.
 public struct TerminalLookSettings: Equatable, Codable, Sendable {
+    // Input and scrollback
+    public var scrollSpeed = 1.0
     // Typography
+    public var lineHeight = 1.0
     public var faintOpacity = 0.5
     public var underlineThickness = 1.0
     public var strikethroughThickness = 1.0
@@ -35,6 +38,11 @@ public struct TerminalLookSettings: Equatable, Codable, Sendable {
     // Command line
     public var suggestionOpacity = 0.4
     public var inactiveOpacity = 0.45
+    /// The four limits are whole numbers in the package; they are kept as numbers here so one table serves every row, and are rounded when a pane is given them.
+    public var historyMenuMatches = 200.0
+    public var completionLimit = 200.0
+    public var menuRows = 8.0
+    public var historyFileMaxBytes = 4_000_000.0
     // Bell and safety
     public var bellFlashOpacity = 0.12
     public var bellFlashDuration = 0.15
@@ -43,10 +51,10 @@ public struct TerminalLookSettings: Equatable, Codable, Sendable {
     public init() {}
 
     /// The group of Settings › Terminal a row sits in.
-    public enum Group: Sendable { case typography, cursor, colors, blocks, commandLine, safety }
+    public enum Group: Sendable { case input, typography, cursor, colors, blocks, commandLine, safety }
 
     /// What a number is measured in, which decides how its value is written.
-    public enum Unit: Sendable { case points, percent, seconds, ratio }
+    public enum Unit: Sendable { case points, percent, seconds, ratio, multiplier, count, megabytes }
 
     /// A row of the page: what it draws, the search finds and the preference keeps. `title` and `detail` are keys of the copy, read through `Copy.word`.
     public struct Row {
@@ -89,6 +97,9 @@ public struct TerminalLookSettings: Equatable, Codable, Sendable {
             case .percent: return Copy.terminalLookPercent(percent: Self.number(value * 100, 0, locale), bundle: bundle, locale: locale)
             case .seconds: return Copy.terminalLookSeconds(seconds: Self.number(value, 2, locale), bundle: bundle, locale: locale)
             case .ratio: return Copy.terminalContrastRatio(ratio: Self.number(value, 1, locale), bundle: bundle, locale: locale)
+            case .multiplier: return Copy.terminalLookMultiplier(value: Self.number(value, 2, locale), bundle: bundle, locale: locale)
+            case .count: return Copy.terminalLookCount(count: Self.number(value, 0, locale), bundle: bundle, locale: locale)
+            case .megabytes: return Copy.terminalLookMegabytes(size: Self.number(value / 1_000_000, 1, locale), bundle: bundle, locale: locale)
             }
         }
 
@@ -100,6 +111,9 @@ public struct TerminalLookSettings: Equatable, Codable, Sendable {
             case .percent: return Copy.terminalPercentValue(percent: Int((value * 100).rounded()), bundle: bundle, locale: locale)
             case .seconds: return Copy.terminalSecondsValue(seconds: Self.number(value, 2, locale), bundle: bundle, locale: locale)
             case .ratio: return Copy.terminalContrastRatio(ratio: Self.number(value, 1, locale), bundle: bundle, locale: locale)
+            case .multiplier: return Copy.terminalLookMultiplierSpoken(value: Self.number(value, 2, locale), bundle: bundle, locale: locale)
+            case .count: return Copy.terminalLookCount(count: Self.number(value, 0, locale), bundle: bundle, locale: locale)
+            case .megabytes: return Copy.terminalLookMegabytesSpoken(size: Self.number(value / 1_000_000, 1, locale), bundle: bundle, locale: locale)
             }
         }
 
@@ -114,6 +128,8 @@ public struct TerminalLookSettings: Equatable, Codable, Sendable {
     public static func entries(in group: Group) -> [(id: String, title: String, detail: String)] { rows(in: group).map { ($0.id, $0.title, $0.detail) } }
 
     public static let rows: [Row] = [
+        Row("scroll-speed", .input, "ScrollSpeed", Preference.terminalInputScrollSpeed, 0.25...4, step: 0.05, .multiplier, \.scrollSpeed),
+        Row("line-height", .typography, "LineHeight", Preference.terminalFontLineHeight, 1...1.6, step: 0.05, .multiplier, \.lineHeight),
         Row("faint-text-opacity", .typography, "FaintOpacity", Preference.terminalFontFaintOpacity, 0.1...1, step: 0.01, .percent, \.faintOpacity),
         Row("underline-thickness", .typography, "UnderlineThickness", Preference.terminalFontUnderlineThickness, 1...4, step: 1, .points, \.underlineThickness),
         Row("strikethrough-thickness", .typography, "StrikethroughThickness", Preference.terminalFontStrikethroughThickness, 1...4, step: 1, .points, \.strikethroughThickness),
@@ -139,6 +155,10 @@ public struct TerminalLookSettings: Equatable, Codable, Sendable {
         Row("hover-border-darkening", .blocks, "HoverBorderDarkening", Preference.terminalBlocksHoverBorderDarkening, 0...1, step: 0.01, .percent, \.hoverBorderDarkening),
         Row("suggestion-opacity", .commandLine, "SuggestionOpacity", Preference.terminalInputSuggestionOpacity, 0.1...1, step: 0.01, .percent, \.suggestionOpacity),
         Row("inactive-opacity", .commandLine, "InactiveOpacity", Preference.terminalInputInactiveOpacity, 0.1...1, step: 0.01, .percent, \.inactiveOpacity),
+        Row("history-menu-matches", .commandLine, "HistoryMenuMatches", Preference.terminalInputHistoryMenuMatches, 10...1_000, step: 10, .count, \.historyMenuMatches),
+        Row("completion-limit", .commandLine, "CompletionLimit", Preference.terminalInputCompletionLimit, 10...1_000, step: 10, .count, \.completionLimit),
+        Row("menu-rows", .commandLine, "MenuRows", Preference.terminalInputMenuRows, 3...20, step: 1, .count, \.menuRows),
+        Row("history-file-size", .commandLine, "HistoryFileMaxBytes", Preference.terminalInputHistoryFileMaxBytes, 100_000...64_000_000, step: 100_000, .megabytes, \.historyFileMaxBytes),
         Row("bell-flash-opacity", .safety, "BellFlashOpacity", Preference.terminalBehaviorBellFlashOpacity, 0.02...0.5, step: 0.01, .percent, \.bellFlashOpacity),
         Row("bell-flash-duration", .safety, "BellFlashDuration", Preference.terminalBehaviorBellFlashDuration, 0.05...1, step: 0.05, .seconds, \.bellFlashDuration),
         Row("bell-min-interval", .safety, "BellMinInterval", Preference.terminalBehaviorBellMinInterval, 0...2, step: 0.05, .seconds, \.bellMinInterval),

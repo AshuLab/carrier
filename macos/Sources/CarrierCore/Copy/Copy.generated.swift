@@ -7267,6 +7267,106 @@ public enum Copy {
         String(localized: "terminalLookPercent \(percent)", bundle: bundle ?? carrierResources, locale: locale)
     }
 
+    public static func terminalLookLineHeight(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "terminalLookLineHeight", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func terminalLookLineHeightDetail(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "terminalLookLineHeightDetail", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func terminalLookScrollSpeed(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "terminalLookScrollSpeed", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func terminalLookScrollSpeedDetail(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "terminalLookScrollSpeedDetail", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func terminalLookHistoryMenuMatches(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "terminalLookHistoryMenuMatches", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func terminalLookHistoryMenuMatchesDetail(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "terminalLookHistoryMenuMatchesDetail", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func terminalLookCompletionLimit(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "terminalLookCompletionLimit", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func terminalLookCompletionLimitDetail(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "terminalLookCompletionLimitDetail", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func terminalLookMenuRows(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "terminalLookMenuRows", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func terminalLookMenuRowsDetail(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "terminalLookMenuRowsDetail", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func terminalLookHistoryFileMaxBytes(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "terminalLookHistoryFileMaxBytes", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func terminalLookHistoryFileMaxBytesDetail(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "terminalLookHistoryFileMaxBytesDetail", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func terminalLookMultiplier(value: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "terminalLookMultiplier \(value)", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func terminalLookMultiplierSpoken(value: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "terminalLookMultiplierSpoken \(value)", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func terminalLookCount(count: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "terminalLookCount \(count)", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func terminalLookMegabytes(size: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "terminalLookMegabytes \(size)", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func terminalLookMegabytesSpoken(size: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "terminalLookMegabytesSpoken \(size)", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func terminalSettingsProgramsUseMouse(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "terminalSettingsProgramsUseMouse", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func terminalSettingsProgramsUseMouseDetail(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "terminalSettingsProgramsUseMouseDetail", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func terminalSettingsWordSeparators(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "terminalSettingsWordSeparators", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func terminalSettingsWordSeparatorsDetail(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "terminalSettingsWordSeparatorsDetail", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func terminalSettingsColorsSelectionText(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "terminalSettingsColorsSelectionText", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func terminalSettingsColorsSelectionTextDetail(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "terminalSettingsColorsSelectionTextDetail", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func terminalSettingsBoldAsBright(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "terminalSettingsBoldAsBright", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func terminalSettingsBoldAsBrightDetail(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "terminalSettingsBoldAsBrightDetail", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
     public static func terminalDividerVertical(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "terminalDividerVertical", bundle: bundle ?? carrierResources, locale: locale)
     }

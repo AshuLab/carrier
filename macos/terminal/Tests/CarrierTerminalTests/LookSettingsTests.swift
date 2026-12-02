@@ -183,7 +183,7 @@ struct LookSettingsTests {
         #expect(try stroke(3) == 6)
     }
 
-    @Test func thickenGrowsTheStrokeOfTheGlyphsByLessThanAPixel() throws {
+    @Test func thickenGrowsTheStrokeOfTheGlyphsByLessThanAPoint() throws {
         let text = "Carrier terminal 0123"
         let rect = CGRect(x: 0, y: 0, width: 400, height: 40)
         let plain = try pane(text)
@@ -191,10 +191,39 @@ struct LookSettingsTests {
         let before = plain.probe.ink(rect, over: plain.background), after = thick.probe.ink(rect, over: thick.background)
         #expect(after > before * 1.1, "more ink: \(before) -> \(after)")
         #expect(after < before * 2, "a thin stroke, not a blur: \(before) -> \(after)")
-        // the text grows by under a pixel (two at scale 2) on each side
+        // the text grows by under a point (two pixels at scale 2) on each side
         let spread = inkBounds(thick.probe, thick.background), base = inkBounds(plain.probe, plain.background)
         #expect(spread.minX >= base.minX - 2 && spread.maxX <= base.maxX + 2 && spread.minY >= base.minY - 2 && spread.maxY <= base.maxY + 2,
                 "\(base) -> \(spread)")
+    }
+
+    @Test func thickenDoesNotDarkenFaintText() throws {
+        let faint = "\u{1b}[2mWWWWWW"
+        let plain = try pane(faint), thick = try pane(faint) { $0.appearance.thickenFont = true }
+        let rect = CGRect(x: 0, y: 0, width: 200, height: 40)
+        func darkest(_ pane: Pane) -> Int {
+            var most = 0
+            for y in Int(rect.minY * 2)..<Int(rect.maxY * 2) {
+                for x in Int(rect.minX * 2)..<Int(rect.maxX * 2) { most = max(most, Self.distance(pane.probe.pixel(x, y), pane.background)) }
+            }
+            return most
+        }
+        let full = Self.distance(pane(foreground: plain), plain.background)
+        // half the colour at most: a second layer of the same translucent colour would reach three quarters of it
+        #expect(Double(darkest(thick)) <= Double(full) * 0.5 + 6, "\(darkest(thick)) of \(full)")
+        #expect(thick.probe.ink(rect, over: thick.background) > plain.probe.ink(rect, over: plain.background), "still thicker")
+    }
+
+    private func pane(foreground pane: Pane) -> RGB { pane.snapshot.foreground }
+
+    @Test func thickenLeavesTheHollowCursorsCornersSquare() throws {
+        func corner(thicken: Bool) throws -> RGB {
+            let pane = try pane("ab", cursor: true, focused: false) { $0.appearance.thickenFont = thicken; $0.appearance.unfocusedCursorStroke = 3 }
+            let width = pane.renderer.metrics.width
+            return pane.probe.pixel(Int((pane.left + 2 * width).rounded() * 2), Int(pane.top * 2))
+        }
+        #expect(try corner(thicken: true) == corner(thicken: false), "the cursor's join is the one it had")
+        #expect(try corner(thicken: true) == pane("", cursor: true).snapshot.foreground)
     }
 
     private static func distance(_ a: RGB, _ b: RGB) -> Int { abs(Int(a.r) - Int(b.r)) + abs(Int(a.g) - Int(b.g)) + abs(Int(a.b) - Int(b.b)) }

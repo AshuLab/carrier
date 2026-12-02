@@ -11,9 +11,11 @@ struct TerminalColorsGroup: View {
     @AppStorage(Preference.appearanceAccent) private var accentName
     @AppStorage(Preference.appearanceTint) private var tint
     @AppStorage(Preference.terminalTheme) private var themeOverride
+    @AppStorage(Preference.terminalColorsBoldAsBright) private var boldAsBright
     @Environment(\.colorScheme) private var systemColorScheme
 
-    /// What each row's disc shows, in the order of `TerminalColorsSettings.rows` and then its palette: the theme's colours with nothing picked.
+    /// What each row's disc shows, in the order of `TerminalColorsSettings.rows` and then its palette: the theme's colours with nothing picked
+    /// (the selected text's is the text colour, which each character keeps until one is picked).
     private var followed: (single: [RGBA], palette: [RGBA]) {
         let profile = TerminalAppearanceProfile(
             theme: appTheme,
@@ -25,6 +27,7 @@ struct TerminalColorsGroup: View {
         let search = TerminalAppearanceMapper.followedSearchColors(of: profile)
         let single = [
             profile.foreground, profile.background, profile.cursorColor, profile.cursorText, profile.boldColor, profile.selectionBackground,
+            profile.foreground,
             search.match, search.current,
         ]
         return (single, profile.palette)
@@ -35,6 +38,9 @@ struct TerminalColorsGroup: View {
         SettingsGroup(id: "colors", title: Copy.terminalSettingsColors(), footer: Copy.terminalSettingsColorsFooter()) {
             ForEach(Array(TerminalColorsSettings.rows.enumerated()), id: \.element.id) { index, row in
                 TerminalColorKeyRow(row: row, theme: theme.single[index], first: index == 0)
+            }
+            SettingsTabRow(id: "bold-as-bright", title: Copy.terminalSettingsBoldAsBright(), detail: Copy.terminalSettingsBoldAsBrightDetail()) {
+                Toggle(Copy.terminalSettingsBoldAsBright(), isOn: $boldAsBright).labelsHidden().toggleStyle(.switch)
             }
             TerminalLookRows(group: .colors)
         }

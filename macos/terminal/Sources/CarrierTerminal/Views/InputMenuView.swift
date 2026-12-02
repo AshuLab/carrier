@@ -44,12 +44,15 @@ public struct InputMenuView: View {
                     }
                 }
             }
-            .frame(height: rowHeight * CGFloat(min(menu.items.count, FixedStyle.menuRows)))
+            .frame(height: rowHeight * CGFloat(Self.visibleRows(of: menu.items.count, in: session.configuration.input)))
             .defaultScrollAnchor(menu.kind == .history ? .bottom : .top)
             .onChange(of: menu.selected) { proxy.scrollTo(menu.selected) }
             .onChange(of: menu.items) { proxy.scrollTo(menu.selected) }
         }
     }
+
+    /// Rows the list shows before it scrolls: all of them, up to `input.menuRows`.
+    static func visibleRows(of count: Int, in input: TerminalConfiguration.Input) -> Int { min(count, input.menuRows) }
 
     private func row(_ item: InputMenu.Item, query: String, selected: Bool) -> some View {
         HStack(spacing: 8) {

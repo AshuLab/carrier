@@ -40,6 +40,7 @@ enum TerminalAppearanceMapper {
             cursorText: RGB(profile.cursorText),
             bold: RGB(profile.boldColor),
             selection: RGB(profile.selectionBackground),
+            selectionText: profile.selectionText.map(RGB.init),
             palette: profile.palette.map(RGB.init),
             searchMatch: profile.searchMatch.map(RGB.init),
             searchCurrent: profile.searchCurrent.map(RGB.init)
@@ -68,12 +69,17 @@ enum TerminalAppearanceMapper {
         configuration.blocks = blocks(profile.blocks, theme: configuration.appearance.theme)
         configuration.input = input(profile.input)
         configuration.appearance.thickenFont = profile.fontThicken
+        configuration.appearance.boldAsBright = profile.boldAsBright
+        configuration.behavior.programsUseMouse = profile.behavior.programsUseMouse
+        configuration.behavior.wordSeparators = profile.behavior.wordSeparators
         look(profile.look, into: &configuration)
         return configuration
     }
 
     /// The numbers that tune the look, each into its package setting; they are inside their ranges already (`TerminalSettings` clamps them) and the package clamps again.
     static func look(_ look: TerminalLookSettings, into configuration: inout TerminalConfiguration) {
+        configuration.appearance.lineHeight = look.lineHeight
+        configuration.behavior.scrollSpeed = look.scrollSpeed
         configuration.appearance.faintOpacity = look.faintOpacity
         configuration.appearance.underlineThickness = CGFloat(look.underlineThickness)
         configuration.appearance.strikethroughThickness = CGFloat(look.strikethroughThickness)
@@ -99,10 +105,17 @@ enum TerminalAppearanceMapper {
         configuration.blocks.hover.borderDarkening = look.hoverBorderDarkening
         configuration.input.suggestionOpacity = look.suggestionOpacity
         configuration.input.inactiveOpacity = look.inactiveOpacity
+        // whole numbers in the package, kept as numbers by the table of rows; the package clamps
+        configuration.input.historyMenuMatches = whole(look.historyMenuMatches)
+        configuration.input.completionLimit = whole(look.completionLimit)
+        configuration.input.menuRows = whole(look.menuRows)
+        configuration.input.historyFileMaxBytes = whole(look.historyFileMaxBytes)
         configuration.behavior.bellFlashOpacity = look.bellFlashOpacity
         configuration.behavior.bellFlashDuration = look.bellFlashDuration
         configuration.behavior.bellMinInterval = look.bellMinInterval
     }
+
+    private static func whole(_ value: Double) -> Int { value.isFinite ? Int(value.rounded()) : 0 }
 
     /// The command line's group: the chips by name and in order (none is an empty list, which shows none) and a history size inside the package's range.
     static func input(_ settings: TerminalInputSettings) -> TerminalConfiguration.Input {

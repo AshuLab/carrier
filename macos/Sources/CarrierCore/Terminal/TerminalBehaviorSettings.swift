@@ -47,16 +47,24 @@ public struct TerminalBehaviorSettings: Equatable, Codable, Sendable {
     public var confirmUnsafePaste: Bool
     public var clipboardWrite: TerminalClipboardWrite
     public var secureKeyboardEntry: TerminalSecureKeyboardEntry
+    /// Whether a program that asks for the mouse gets it; off, the mouse always selects and scrolls the terminal.
+    public var programsUseMouse: Bool
+    /// The Unicode scalars that end a word on a double click, as `TerminalWordSeparators.normalized` keeps them.
+    public var wordSeparators: String
 
     public init(
         bell: TerminalBell = .sound,
         confirmUnsafePaste: Bool = true,
         clipboardWrite: TerminalClipboardWrite = .allow,
-        secureKeyboardEntry: TerminalSecureKeyboardEntry = .passwords
+        secureKeyboardEntry: TerminalSecureKeyboardEntry = .passwords,
+        programsUseMouse: Bool = true,
+        wordSeparators: String = TerminalWordSeparators.defaultText
     ) {
         self.bell = bell
         self.confirmUnsafePaste = confirmUnsafePaste
         self.clipboardWrite = clipboardWrite
         self.secureKeyboardEntry = secureKeyboardEntry
+        self.programsUseMouse = programsUseMouse
+        self.wordSeparators = TerminalWordSeparators.normalized(wordSeparators)
     }
 }

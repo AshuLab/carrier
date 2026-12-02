@@ -29,11 +29,21 @@ import Testing
         Pair(id: id, range: cg(range), read: { Double($0[keyPath: path]) }, write: { $0[keyPath: path] = CGFloat($1) })
     }
 
+    private static func pair(_ id: String, _ range: ClosedRange<Int>, _ path: WritableKeyPath<TerminalConfiguration, Int>) -> Pair {
+        Pair(id: id, range: Double(range.lowerBound)...Double(range.upperBound), read: { Double($0[keyPath: path]) }, write: { $0[keyPath: path] = Int($1) })
+    }
+
     private typealias A = TerminalConfiguration.Appearance
     private typealias B = TerminalConfiguration.Blocks
 
     /// Each row of the page, by its identifier: the package's range and the package's setting.
     private static let table: [Pair] = [
+        pair("scroll-speed", TerminalConfiguration.Behavior.scrollSpeedRange, \.behavior.scrollSpeed),
+        pair("line-height", A.lineHeightRange, \.appearance.lineHeight),
+        pair("history-menu-matches", TerminalConfiguration.Input.historyMenuMatchesRange, \.input.historyMenuMatches),
+        pair("completion-limit", TerminalConfiguration.Input.completionLimitRange, \.input.completionLimit),
+        pair("menu-rows", TerminalConfiguration.Input.menuRowsRange, \.input.menuRows),
+        pair("history-file-size", TerminalConfiguration.Input.historyFileMaxBytesRange, \.input.historyFileMaxBytes),
         pair("faint-text-opacity", A.faintOpacityRange, \.appearance.faintOpacity),
         pair("underline-thickness", A.decorationThicknessRange, \.appearance.underlineThickness),
         pair("strikethrough-thickness", A.decorationThicknessRange, \.appearance.strikethroughThickness),
@@ -161,6 +171,12 @@ import Testing
         #expect(try row("header-opacity").spoken(0.5, bundle: en.bundle, locale: en.locale) == "50 percent")
         #expect(try row("bell-min-interval").shown(0.2, bundle: Copy.bundle("es"), locale: Locale(identifier: "es_AR")) == "0,2 s")
         #expect(try row("header-gap").shown(.nan, bundle: en.bundle, locale: en.locale) == "0 pt", "not finite is the lower bound")
+        #expect(try row("line-height").shown(1.25, bundle: en.bundle, locale: en.locale) == "1.25 ×")
+        #expect(try row("scroll-speed").spoken(2, bundle: en.bundle, locale: en.locale) == "2 times")
+        #expect(try row("menu-rows").shown(8, bundle: en.bundle, locale: en.locale) == "8")
+        #expect(try row("history-file-size").shown(4_000_000, bundle: en.bundle, locale: en.locale) == "4 MB")
+        #expect(try row("history-file-size").shown(1_500_000, bundle: Copy.bundle("es"), locale: Locale(identifier: "es_AR")) == "1,5 MB")
+        #expect(try row("history-file-size").spoken(100_000, bundle: en.bundle, locale: en.locale) == "0.1 megabytes")
     }
 
     // MARK: Open panes
@@ -212,6 +228,41 @@ import Testing
         preferences.terminal = terminal
         store.syncAppearance(preferences: preferences, scheme: .dark)
         #expect(first.configuration.appearance.thickenFont == false && second.configuration.appearance.thickenFont == false)
+    }
+
+    @Test func theMouseTheWordsTheBoldAndTheSelectedTextReachOpenPanes() throws {
+        let (preferences, _, cleanup) = isolated()
+        defer { cleanup() }
+        let store = store(preferences)
+        defer { store.teardownAll() }
+        let session = try #require(store.session(for: store.openTab(for: .terminal(UUID()), workingDirectory: "/tmp", command: "true").activePaneId))
+        let usual = TerminalConfiguration()
+        #expect(session.configuration.behavior.programsUseMouse == usual.behavior.programsUseMouse)
+        #expect(session.configuration.behavior.wordSeparators == usual.behavior.wordSeparators)
+        #expect(session.configuration.appearance.boldAsBright == usual.appearance.boldAsBright)
+        #expect(session.configuration.appearance.theme.selectionText == nil)
+
+        var terminal = preferences.terminal
+        terminal.behavior.programsUseMouse = false
+        terminal.behavior.wordSeparators = "/ /ab-"
+        terminal.boldAsBright = true
+        terminal.colors.selectionText = RGBA(red: 1, green: 0, blue: 0)
+        preferences.terminal = terminal
+        store.syncAppearance(preferences: preferences, scheme: .dark)
+        #expect(session.configuration.behavior.programsUseMouse == false)
+        #expect(session.configuration.behavior.wordSeparators == "/ab-", "kept by the package's rule: once each, no blanks")
+        #expect(session.configuration.appearance.boldAsBright)
+        #expect(session.configuration.appearance.theme.selectionText == RGB(255, 0, 0))
+    }
+
+    @Test func theWordSeparatorsRuleIsThePackages() {
+        #expect(TerminalWordSeparators.defaultText == WordSeparators.defaultText)
+        #expect(TerminalWordSeparators.maxCount == WordSeparators.maxCount)
+        let long = String(String.UnicodeScalarView((0x21..<0x300).compactMap { Unicode.Scalar($0) }))
+        let samples: [String] = ["", "  \t ", "aab/ba/", "a b\u{0}c\u{7F}d", "xxxxx\u{4E00}││", long, "😀😀a", "e\u{301}\u{301}x"]
+        for sample in samples {
+            #expect(TerminalWordSeparators.normalized(sample) == WordSeparators.normalized(sample), Comment(rawValue: sample.debugDescription))
+        }
     }
 
     @Test func theSearchTintOfSettingsIsTheOneTheColorsPageShows() {

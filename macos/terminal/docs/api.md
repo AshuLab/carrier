@@ -128,7 +128,7 @@ These are the members a host may use; changing something through them does not r
 | `snapshot()` | Every visible cell with its colours; `lines` gives plain text, `lastContentRow` the lowest written row. |
 | `link(atColumn:row:)` | The link at a cell: an OSC 8 hyperlink, else a URL in the row. `TerminalEngine.openableSchemes` are the schemes opened without `onOpenLink`. |
 | `shellVariables` | The variables the hooks reported (`PATH`, `HISTFILE`…), token-checked. |
-| `mode(_:)`, `isMouseTracking` | A terminal mode the program set (2004 bracketed paste, say), and whether it reads the mouse. |
+| `mode(_:)`, `isMouseTracking` | A terminal mode the program set (2004 bracketed paste, say), and whether it asked for the mouse. Whether it gets it is `behavior.programsUseMouse`. |
 
 `CommandBlock` has an `id` (an `Int`, its place in `blocks`) and `context`, a `CommandContext` (`directory`, `prompt`: the chips' values when it started).
 The rest of `engine` (`feed`, `apply`, `pasteBytes`, `stepSearch`, `livePromptRow`…) is the session's: calling it from a host goes around the session's state.
@@ -156,7 +156,7 @@ Give the pane `.id(session.id)`, so SwiftUI makes a new view when the session ch
 The package draws the grid and the block decorations (status bar, dividers, hover).
 Controls on a block (a chip with the duration, buttons) are the host's: `onBlockHover` says which block is under the pointer and where (`rect` is the whole hover, `header` its header line in the carrier style or its first row in the classic one, inside the right padding), so the host can float its own native views there.
 `onPinnedBlock` does the same for the block held in the pinned command bar, where the controls stay shown and include its fold (`session.isPinnedCommandFolded`); that block's hover reports nil meanwhile.
-`blockMenu` lets the host put its own items first in the right-click menu; return a new `NSMenu` each time, since the view appends its standard items to it. Over a program that reads the mouse a right click is the program's (⇧ forces the menu).
+`blockMenu` lets the host put its own items first in the right-click menu; return a new `NSMenu` each time, since the view appends its standard items to it. Over a program that reads the mouse a right click is the program's (⇧ forces the menu); with `behavior.programsUseMouse` off the menu is always ours.
 [Layout](layout.md#the-hover) says exactly what `rect` covers.
 
 ### CommandEditor (SwiftUI)

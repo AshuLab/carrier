@@ -8,7 +8,7 @@ public final class TerminalView: NSView {
     private var renderer: GridRenderer
     private var blinkTimer: Timer?
     private var cursorOn = true
-    private var scrollRemainder: CGFloat = 0
+    private var wheelRows = WheelRows()
 
     /// The block under the pointer and where it is drawn, so the host can float its own controls over it.
     /// The pinned command's block is not reported here: its controls belong on the bar (`onPinnedBlock`).
@@ -372,7 +372,7 @@ public final class TerminalView: NSView {
 
     public override func mouseMoved(with event: NSEvent) {
         updateLinkCursor(event)
-        if session.engine.isMouseTracking {
+        if session.engine.programReadsMouse {
             // Any-event tracking (htop, some TUIs) wants plain motion; the encoder drops it otherwise.
             report(GHOSTTY_MOUSE_ACTION_MOTION, nil, event)
         }
@@ -604,7 +604,7 @@ public final class TerminalView: NSView {
 
     /// Shift always selects, even when the program reports the mouse, as in every terminal.
     private func programWantsMouse(_ event: NSEvent) -> Bool {
-        session.engine.isMouseTracking && event.modifierFlags.contains(.shift) == false
+        session.engine.programReadsMouse && event.modifierFlags.contains(.shift) == false
     }
 
     private func report(_ action: GhosttyMouseAction, _ button: GhosttyMouseButton?, _ event: NSEvent) {
@@ -728,10 +728,8 @@ public final class TerminalView: NSView {
     public override func scrollWheel(with event: NSEvent) {
         // Trackpads send points, wheels send lines.
         let lines = event.hasPreciseScrollingDeltas ? event.scrollingDeltaY / renderer.metrics.height : event.scrollingDeltaY
-        scrollRemainder += lines
-        let whole = Int(scrollRemainder)
+        let whole = wheelRows.take(lines: lines, speed: session.configuration.behavior.scrollSpeed)
         guard whole != 0 else { return }
-        scrollRemainder -= CGFloat(whole)
 
         switch session.engine.wheelRoute {
         case .scrollback:

@@ -64,6 +64,12 @@ public final class TerminalEngine {
     let formatter: GhosttyFormatter
     /// Painted under selected cells.
     var selectionColor = TerminalTheme.dark.selection
+    /// Selected text's own colour, nil keeps each character's.
+    var selectionText: RGB?
+    /// Bold text in ANSI 0-7 takes the same colour of 8-15 (`brightPalette`).
+    var boldAsBright = false
+    var programsUseMouse = true
+    var brightPalette = TerminalTheme.dark.palette
     var searchColors = TerminalTheme.dark.searchColors
     /// The open search (⌘F), nil when none is.
     var searchHandle: GhosttySearch?
@@ -227,11 +233,15 @@ public final class TerminalEngine {
         return screen == GHOSTTY_TERMINAL_SCREEN_ALTERNATE
     }
 
+    /// The program asked for the mouse (whether or not the configuration lets it have it).
     public var isMouseTracking: Bool {
         var on = false
         _ = ghostty_terminal_get(terminal, GHOSTTY_TERMINAL_DATA_MOUSE_TRACKING, &on)
         return on
     }
+
+    /// The program asked for the mouse and `behavior.programsUseMouse` lets it have it: the mouse goes to it, not to the selection.
+    var programReadsMouse: Bool { programsUseMouse && isMouseTracking }
 
     /// A DEC private mode (`ansi: false`) or an ANSI mode.
     public func mode(_ value: UInt16, ansi: Bool = false) -> Bool {
@@ -357,6 +367,11 @@ public final class TerminalEngine {
         _ = ghostty_terminal_set(terminal, GHOSTTY_TERMINAL_OPT_SCROLLBACK_MAX_BYTES, &scrollback)
         optionAsAlt = configuration.behavior.optionAsAlt
         selectionColor = theme.selection
+        selectionText = theme.selectionText
+        boldAsBright = appearance.boldAsBright
+        programsUseMouse = configuration.behavior.programsUseMouse
+        brightPalette = theme.repaired().palette
+        setWordBoundaries(WordSeparators.codepoints(configuration.behavior.wordSeparators))
         searchColors = configuration.searchColors
         blockColors = configuration.blockColors
     }
@@ -480,7 +495,7 @@ public final class TerminalEngine {
             searchMatches: highlights.matches, searchCurrent: highlights.current, searchColors: searchColors,
             foreground: RGB(colors.foreground), background: RGB(colors.background),
             cursorColor: colors.cursor_has_value ? RGB(colors.cursor) : nil,
-            selectionColor: selectionColor,
+            selectionColor: selectionColor, selectionText: selectionText,
             cursor: cursorState,
             blocks: visibleBlocks(), blockColors: blockColors, emptyPrompts: emptyPromptRows(),
             isScrolledBack: isFollowingOutput == false
@@ -518,14 +533,23 @@ public final class TerminalEngine {
             var style = GhosttyStyle()
             _ = ghostty_render_state_row_cells_get(rowCells, GHOSTTY_RENDER_STATE_ROW_CELLS_DATA_STYLE, &style)
             flags = style.flags
+            // Bold as bright: a palette colour of 0-7 in bold text is the bright one, 8-15.
+            if boldAsBright, hasFg, flags & GridCell.bold != 0, style.fg_color.tag == UInt8(GHOSTTY_STYLE_COLOR_PALETTE.rawValue),
+               style.fg_color.value.palette < 8 {
+                return GridCell(text: text, fg: brightPalette[Int(style.fg_color.value.palette) + 8], bg: hasBg ? RGB(bg) : nil,
+                                flags: flags, width: width(of: wide))
+            }
         }
 
-        let width: UInt8 = switch wide {
+        return GridCell(text: text, fg: hasFg ? RGB(fg) : nil, bg: hasBg ? RGB(bg) : nil, flags: flags, width: width(of: wide))
+    }
+
+    private func width(of wide: GhosttyCellWide) -> UInt8 {
+        switch wide {
         case GHOSTTY_CELL_WIDE_WIDE: 2
         case GHOSTTY_CELL_WIDE_SPACER_TAIL, GHOSTTY_CELL_WIDE_SPACER_HEAD: 0
         default: 1
         }
-        return GridCell(text: text, fg: hasFg ? RGB(fg) : nil, bg: hasBg ? RGB(bg) : nil, flags: flags, width: width)
     }
 
     // MARK: Events

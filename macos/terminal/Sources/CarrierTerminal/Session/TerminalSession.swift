@@ -79,7 +79,8 @@ public final class TerminalSession {
             updateSecureInput()
             if configuration.input.chips != oldValue.input.chips { refreshContext() }
             if configuration.style != oldValue.style { writeStyle() }
-            if configuration.input.historySize != oldValue.input.historySize { resizeHistory() }
+            if configuration.input.historySize != oldValue.input.historySize
+                || configuration.input.historyFileMaxBytes != oldValue.input.historyFileMaxBytes { resizeHistory() }
             if configuration.input.autosuggestions != oldValue.input.autosuggestions { updateSuggestion() }
             onAppearance()
         }
@@ -115,7 +116,7 @@ public final class TerminalSession {
     @ObservationIgnored private var shellKind: ShellKind?
     @ObservationIgnored private let contextProbe = ContextProbe()
     @ObservationIgnored private var runningReveal: DispatchWorkItem?
-    @ObservationIgnored private var history: CommandHistory
+    @ObservationIgnored var history: CommandHistory
     /// The history file read so far; another one is read when the shell reports a new `HISTFILE`.
     @ObservationIgnored private var historyFile: String?
     /// The last block whose command went into the history.
@@ -738,7 +739,8 @@ public final class TerminalSession {
         guard isNativeInputActive, configuration.input.completions else { return }
         if inputMenu?.kind == .completion { return moveMenuSelection(by: 1) }
         let line = inputText
-        let request = Completer.Request(line: line, directory: workingDirectory, path: engine.shellVariables["PATH"])
+        let request = Completer.Request(line: line, directory: workingDirectory, path: engine.shellVariables["PATH"],
+                                        limit: configuration.input.completionLimit)
         Self.completionQueue.async { [weak self] in
             let (word, items) = Completer.complete(request)
             DispatchQueue.main.async {
@@ -856,8 +858,8 @@ public final class TerminalSession {
         if suggestion != found { suggestion = found }
     }
 
-    private func historyMatches() -> [InputMenu.Item] {
-        history.search(inputText, limit: FixedStyle.historyMenuMatches)
+    func historyMatches() -> [InputMenu.Item] {
+        history.search(inputText, limit: configuration.input.historyMenuMatches)
             .map { InputMenu.Item(display: $0, kind: .history, replacement: $0) }
     }
 
@@ -879,8 +881,9 @@ public final class TerminalSession {
               path != historyFile else { return }
         historyFile = path
         let kind = shellKind ?? .zsh
+        let maxBytes = configuration.input.historyFileMaxBytes
         DispatchQueue.global(qos: .utility).async { [weak self] in
-            let commands = CommandHistory.read(at: path, shell: kind, maxBytes: FixedStyle.historyFileMaxBytes)
+            let commands = CommandHistory.read(at: path, shell: kind, maxBytes: maxBytes)
             DispatchQueue.main.async {
                 guard let self, self.historyFile == path else { return }
                 self.history.prepend(commands)

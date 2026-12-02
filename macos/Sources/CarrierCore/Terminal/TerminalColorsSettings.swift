@@ -12,6 +12,8 @@ public struct TerminalColorsSettings: Equatable, Codable, Sendable {
     public var cursorText: RGBA?
     public var bold: RGBA?
     public var selection: RGBA?
+    /// The text inside a selection; `nil` leaves each character its own colour.
+    public var selectionText: RGBA?
     public var searchMatch: RGBA?
     public var searchCurrent: RGBA?
     /// The ANSI colours, black to bright white: always sixteen entries, each `nil` while it follows the theme.
@@ -19,7 +21,7 @@ public struct TerminalColorsSettings: Equatable, Codable, Sendable {
 
     public init(
         foreground: RGBA? = nil, background: RGBA? = nil, cursor: RGBA? = nil, cursorText: RGBA? = nil, bold: RGBA? = nil,
-        selection: RGBA? = nil, searchMatch: RGBA? = nil, searchCurrent: RGBA? = nil, palette: [RGBA?] = []
+        selection: RGBA? = nil, selectionText: RGBA? = nil, searchMatch: RGBA? = nil, searchCurrent: RGBA? = nil, palette: [RGBA?] = []
     ) {
         self.foreground = foreground
         self.background = background
@@ -27,6 +29,7 @@ public struct TerminalColorsSettings: Equatable, Codable, Sendable {
         self.cursorText = cursorText
         self.bold = bold
         self.selection = selection
+        self.selectionText = selectionText
         self.searchMatch = searchMatch
         self.searchCurrent = searchCurrent
         self.palette = (0..<Self.paletteSize).map { palette.indices.contains($0) ? palette[$0] : nil }
@@ -50,7 +53,7 @@ public struct TerminalColorRow {
 }
 
 extension TerminalColorsSettings {
-    /// The eight colours that are not the palette's, in the order the page lists them.
+    /// The nine colours that are not the palette's, in the order the page lists them.
     public static let rows: [TerminalColorRow] = [
         TerminalColorRow("foreground-color", "terminalSettingsColorsForeground", "terminalSettingsColorsForegroundDetail", Preference.terminalColorsForeground),
         TerminalColorRow("background-color", "terminalSettingsColorsBackground", "terminalSettingsColorsBackgroundDetail", Preference.terminalColorsBackground),
@@ -58,6 +61,7 @@ extension TerminalColorsSettings {
         TerminalColorRow("cursor-text-color", "terminalSettingsColorsCursorText", "terminalSettingsColorsCursorTextDetail", Preference.terminalColorsCursorText),
         TerminalColorRow("bold-text-color", "terminalSettingsColorsBold", "terminalSettingsColorsBoldDetail", Preference.terminalColorsBold),
         TerminalColorRow("selection-color", "terminalSettingsColorsSelection", "terminalSettingsColorsSelectionDetail", Preference.terminalColorsSelection),
+        TerminalColorRow("selection-text-color", "terminalSettingsColorsSelectionText", "terminalSettingsColorsSelectionTextDetail", Preference.terminalColorsSelectionText),
         TerminalColorRow("search-match-color", "terminalSettingsColorsSearchMatch", "terminalSettingsColorsSearchMatchDetail", Preference.terminalColorsSearchMatch),
         TerminalColorRow("current-search-match-color", "terminalSettingsColorsSearchCurrent", "terminalSettingsColorsSearchCurrentDetail", Preference.terminalColorsSearchCurrent),
     ]

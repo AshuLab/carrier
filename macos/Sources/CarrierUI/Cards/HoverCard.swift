@@ -70,7 +70,7 @@ private struct HoverCard<Card: View>: ViewModifier {
 
 /// The view the popover points at, behind the row, and the popover itself: one that does not close for a click outside it (`applicationDefined`)
 /// and so neither takes that click nor the window's focus; it ends with the first click or scroll of the window, and the event goes on.
-private struct HoverCardPopover<Card: View>: NSViewRepresentable {
+struct HoverCardPopover<Card: View>: NSViewRepresentable {
     let shown: Bool
     let card: () -> Card
     let onCard: (Bool) -> Void
@@ -143,8 +143,9 @@ private struct HoverCardPopover<Card: View>: NSViewRepresentable {
 
         // MARK: the pointer on the card
 
-        @objc func mouseEntered(with event: NSEvent) { onCard(true) }
-        @objc func mouseExited(with event: NSEvent) { onCard(false) }
+        // Not an `NSResponder`, so Swift would name these `mouseEnteredWith:`; AppKit sends a tracking area's owner `mouseEntered:` and `mouseExited:`.
+        @objc(mouseEntered:) func mouseEntered(_ event: NSEvent) { onCard(true) }
+        @objc(mouseExited:) func mouseExited(_ event: NSEvent) { onCard(false) }
 
         // The window of the popover went away without being asked (the window closed): the card is over.
         func popoverDidClose(_ notification: Notification) {

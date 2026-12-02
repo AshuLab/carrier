@@ -128,8 +128,9 @@ public final class TerminalSession {
     @ObservationIgnored private var styleFile: URL?
     /// What the last context read was asked with; a read runs only when this changes.
     @ObservationIgnored private var contextInput: ContextInput?
-    /// The grid and the native editor of this session, for moving focus between them as the phase changes.
+    /// Set when the keys were asked for before the view was in a window.
     @ObservationIgnored private var focusPending = false
+    /// The grid and the native editor of this session, for moving focus between them as the phase changes.
     @ObservationIgnored weak var gridView: NSView?
     @ObservationIgnored weak var inputView: NSView?
 

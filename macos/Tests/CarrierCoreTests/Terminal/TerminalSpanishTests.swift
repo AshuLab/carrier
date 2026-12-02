@@ -223,6 +223,7 @@ private func ask(
     #expect(Copy.terminalPaneValue(which: .other, bundle: b, locale: l) == "Panel")
     #expect(Copy.terminalContinueHelp(agent: "Claude", command: "cd x", bundle: b, locale: l).hasPrefix("Abre el panel de la terminal de abajo en la carpeta donde empezó y reanuda Claude"))
     #expect(Copy.terminalCursorStyle(style: .other, bundle: b, locale: l) == "Subrayado")
+    #expect(Copy.terminalPaneExited(status: "3", bundle: b, locale: l) == "El comando terminó con el estado 3. Pulsa Retorno para cerrar.")
 }
 
 @Test func theGroupMenusAndTheCloseGroupQuestionAreSaidInSpanishWithTheirPlurals() {

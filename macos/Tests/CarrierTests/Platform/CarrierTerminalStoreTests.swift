@@ -844,6 +844,27 @@ struct CarrierTerminalStoreTests {
         store.teardownAll()
     }
 
+    @Test func continuingASessionThatAlreadyRunsInTheDrawerFocusesItsTabAndPaneInsteadOfOpeningASecondOne() {
+        let (prefs, cleanup) = makeIsolatedPreferences()
+        defer { cleanup() }
+        let store = CarrierTerminalStore(
+            preferences: prefs, scheme: .dark, processInspector: FakeProcessInspector(), processEnvironment: ["SHELL": "/bin/sh"]
+        )
+        defer { store.teardownAll() }
+        let owner = TerminalOwner.epic(repo: "AshuLab/carrier", issue: 42)
+        let resumed = store.openTab(for: owner, workingDirectory: "/tmp", command: "claude --resume a")
+        let other = store.openTab(for: owner, workingDirectory: "/tmp", command: "claude --resume b")
+        #expect(store.activeTab(for: owner)?.id == other.id)
+
+        #expect(store.focusPane(running: "claude --resume a", for: owner))
+        #expect(store.tabs(for: owner).count == 2)
+        #expect(store.activeTab(for: owner)?.id == resumed.id)
+        #expect(store.activeTab(for: owner)?.activePaneId == resumed.activePaneId)
+
+        #expect(store.focusPane(running: "claude --resume c", for: owner) == false)
+        #expect(store.tabs(for: owner).count == 2)
+    }
+
     @Test func epicContinueInTerminalSkipsPersistenceAndClosesOnAProcessExit() async throws {
         let (prefs, cleanup) = makeIsolatedPreferences()
         defer { cleanup() }

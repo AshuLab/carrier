@@ -58,6 +58,17 @@ extension CarrierTerminalStore {
         }
     }
 
+    /// Shows and focuses the pane of `owner` that already runs `command`, instead of a second one; false when none does.
+    @discardableResult
+    func focusPane(running command: String, for owner: TerminalOwner) -> Bool {
+        guard let tab = tabs(for: owner).first(where: { $0.orderedPanes.contains { $0.command == command } }),
+              let pane = tab.orderedPanes.first(where: { $0.command == command }) else { return false }
+        selectTab(tab.id, for: owner)
+        selectPane(pane.id)
+        focus(paneId: pane.id)
+        return true
+    }
+
     @discardableResult
     func selectAdjacentTab(offset: Int, for owner: TerminalOwner) -> Bool {
         guard let nextTabId = registry.adjacentTabId(offset: offset, for: owner) else { return false }

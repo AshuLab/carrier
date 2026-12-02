@@ -398,7 +398,16 @@ final class GridRenderer {
         draw(text, font: font, color: faint ? color.cgColor.copy(alpha: look.faintOpacity)! : color.cgColor, ctx: ctx, at: point)
     }
 
-    private func draw(_ text: String, font: CTFont, color cg: CGColor, ctx: CGContext, at point: CGPoint) {
+    private func draw(_ text: String, font: CTFont, color: CGColor, ctx: CGContext, at point: CGPoint) {
+        // Translucent text (faint, the header) thickened is two passes of the same colour, which comes out darker;
+        // so both go into one opaque layer that is laid down once at the colour's alpha.
+        let layered = look.thickenFont && color.alpha < 1
+        let cg = layered ? color.copy(alpha: 1)! : color
+        if layered {
+            ctx.saveGState()
+            ctx.setAlpha(color.alpha)
+            ctx.beginTransparencyLayer(auxiliaryInfo: nil)
+        }
         let attributes: [CFString: Any] = [
             kCTFontAttributeName: font,
             kCTForegroundColorAttributeName: cg,
@@ -408,17 +417,24 @@ final class GridRenderer {
         let line = CTLineCreateWithAttributedString(string)
         ctx.textPosition = point
         CTLineDraw(line, ctx)
-        // Thicken: the same glyphs again, stroked along their outline in the same colour, so each grows by half the stroke on every side.
-        // A second pass over the normal fill (and not one fill-and-stroke pass) keeps the text exactly as it was under the stroke: the system's own
-        // glyph rendering is heavier than a drawn path, so a single path pass could come out thinner than plain text.
-        guard look.thickenFont else { return }
-        ctx.setTextDrawingMode(.stroke)
-        ctx.setStrokeColor(cg)
-        ctx.setLineWidth(CTFontGetSize(font) * FixedStyle.thickenStroke / 100)
-        ctx.setLineJoin(.round)
-        ctx.textPosition = point
-        CTLineDraw(line, ctx)
-        ctx.setTextDrawingMode(.fill)
+        if look.thickenFont {
+            // Thicken: the same glyphs again, stroked along their outline in the same colour, so each grows by half the stroke on every side.
+            // A second pass over the normal fill (and not one fill-and-stroke pass) keeps the text exactly as it was under the stroke: the system's own
+            // glyph rendering is heavier than a drawn path, so a single path pass could come out thinner than the plain text.
+            // The state is saved around it, so the line join and the drawing mode do not leak into what is drawn next (the cursor).
+            ctx.saveGState()
+            ctx.setTextDrawingMode(.stroke)
+            ctx.setStrokeColor(cg)
+            ctx.setLineWidth(CTFontGetSize(font) * FixedStyle.thickenStroke / 100)
+            ctx.setLineJoin(.round)
+            ctx.textPosition = point
+            CTLineDraw(line, ctx)
+            ctx.restoreGState()
+        }
+        if layered {
+            ctx.endTransparencyLayer()
+            ctx.restoreGState()
+        }
     }
 
     private func font(_ flags: UInt16) -> CTFont {

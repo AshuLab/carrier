@@ -143,6 +143,9 @@ These are in `Views/`, written in SwiftUI or AppKit, and are not settings yet; t
 | `historyFileMaxBytes` (4 MB), `historyMenuMatches` (200), `completionLimit` (200), `emptyPromptsKept` (500) | Limits on what is read or remembered, not on what is drawn. |
 | `thickenStroke` (3 % of the font size) | The amount "Thicken font" means: one toggle, one strength, so every pane thickens the same. A strength slider is not asked for. |
 | The chevron's shape (4 pt half-width, 2 pt rise, drawn at 0.6), the folded tab's border (never fainter than 0.12), the hover border's hairline (1 pt), the underline's offset (1 pt under the baseline), the strikethrough's height (0.65 of the ascent) | The geometry of a drawn mark or a typographic position, not a size someone chooses; the thickness of each is a setting. |
+| The pinned bar's divider and the folded tab's border never fainter than 0.12 (`max(blocks.dividerOpacity, 0.12)`) | A floor, not a look: the bar is opaque over the rows it hides, and its edge must stay visible when someone sets the block divider's opacity to 0 (to hide those). The block divider itself follows `blocks.dividerOpacity` to 0. |
+| The header line's least font size (`max(size - blocks.headerFontStep, 8)`) | A floor so a big step on a small font never makes the line unreadable; it only acts when the step would take the font below 8 pt, and the step is a setting. |
+| `rowHeight - 0.01` in `RowLayout` hit-testing | Not a size: it keeps a click on a row's lower edge in that row and not the next one (the half-open interval of a point on a boundary). |
 | The editor's zero insets and the grid's cell size | The cell is the font's advance and height; the editor sits on the same baseline as the grid. |
 
 ### How "Thicken font" is drawn
@@ -150,6 +153,6 @@ These are in `Views/`, written in SwiftUI or AppKit, and are not settings yet; t
 The renderer draws each run of text as before, then once more with its outline stroked in the same colour, `FixedStyle.thickenStroke` per cent of the font size wide (a fifth of a point on each side at 14 pt).
 A second pass over the normal fill, not one fill-and-stroke pass, leaves the text exactly as it was under the stroke: the system's glyph rendering is heavier than a drawn path, so a single pass could come out thinner than the plain text.
 It applies to every face (bold too), to the faint and the header text, and to the native editor, whose text takes a negative `strokeWidth` (fill and stroke) in the same size.
-The package test draws a sample with and without it and measures the ink: more by at least a tenth and under double, and the box around the text grows by less than a pixel on each side, so it thickens without blurring.
+The package test draws a sample with and without it and measures the ink: more by at least a tenth and under double, and the box around the text grows by under a point on each side (two pixels at scale 2), so it thickens without blurring.
 
 Making another value configurable is a field in its group in `TerminalConfiguration`, its range, a line in `validated()` and the use here replaced; it leaves this audit.

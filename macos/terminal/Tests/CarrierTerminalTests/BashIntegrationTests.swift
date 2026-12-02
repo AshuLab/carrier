@@ -16,7 +16,7 @@ struct BashIntegrationTests {
         try FileManager.default.createDirectory(at: home, withIntermediateDirectories: true)
     }
 
-    private func session(profile: String = "", style: TerminalStyle = .carrier) throws -> TerminalSession {
+    private func session(profile: String = "", style: TerminalStyle = .carrier, edit: (inout TerminalConfiguration) -> Void = { _ in }) throws -> TerminalSession {
         try profile.write(to: home.appendingPathComponent(".bash_profile"), atomically: true, encoding: .utf8)
         var configuration = TerminalConfiguration()
         configuration.style = style
@@ -24,6 +24,7 @@ struct BashIntegrationTests {
         configuration.shell.integrationDirectory = integration.path
         configuration.shell.workingDirectory = home.path
         configuration.shell.environment = ["HOME": home.path, "BASH_SILENCE_DEPRECATION_WARNING": "1", "HISTFILE": home.appendingPathComponent(".bash_history").path]
+        edit(&configuration)
         let session = try TerminalSession(configuration: configuration)
         session.resize(cols: 80, rows: 24, cellWidth: 8, cellHeight: 16)
         try session.start()
@@ -57,6 +58,28 @@ struct BashIntegrationTests {
         #expect(session.engine.outputText(of: session.blocks[0]) == "yes", "the profile was loaded")
         #expect(["/tmp", "/private/tmp"].contains(session.workingDirectory ?? ""))
         #expect(session.engine.shellVariables["HISTFILE"]?.hasSuffix(".bash_history") == true)
+    }
+
+    /// The shell's history file is read from its end, up to `input.historyFileMaxBytes`.
+    @Test func theHistoryFileIsReadUpToItsLimit() async throws {
+        let file = home.appendingPathComponent(".bash_history")
+        let text = (1...3000).map { "echo entry-\($0) " + String(repeating: "x", count: 80) }.joined(separator: "\n") + "\n"
+        func entries(limit: Int?) async throws -> [String] {
+            // bash trims the file when it exits, so each shell gets it whole
+            try text.write(to: file, atomically: true, encoding: .utf8)
+            let session = try session {
+                $0.shell.environment["HISTFILESIZE"] = "100000"  // bash cuts its own file to 500 lines otherwise
+                if let limit { $0.input.historyFileMaxBytes = limit }
+            }
+            defer { session.hangUp() }
+            try await wait { session.history.entries.count > 100 }
+            return session.history.entries
+        }
+        let all = try await entries(limit: nil)
+        #expect(all.count == 3000, "the default (4 MB) holds the whole file")
+        let tail = try await entries(limit: 100_000)
+        #expect((1000...1200).contains(tail.count), "100 KB of 90-byte lines: \(tail.count)")
+        #expect(tail.last == all.last, "the newest commands are the ones kept")
     }
 
     /// The lines go in as one edit (not run as each is typed), and are one block, as in zsh: bash runs its

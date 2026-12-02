@@ -121,6 +121,13 @@ Ranges are in [configuration](configuration.md); each default is the value the s
 | The autosuggestion's opacity (0.4), the editor's while a command runs (0.45) | `input.suggestionOpacity`, `input.inactiveOpacity` |
 | Visual bell's opacity (0.12), duration (0.15 s) and minimum interval (0.2 s) | `behavior.bellFlashOpacity`, `bellFlashDuration`, `bellMinInterval` |
 | "Thicken font" did nothing | `appearance.thickenFont`, drawn by the renderer and the editor (below) |
+| The row's height (the font's own line) | `appearance.lineHeight` ([below](#line-height)) |
+| Bold text in the default palette (never bright) | `appearance.boldAsBright` |
+| The text inside a selection (always its own colour) | `theme.selectionText` |
+| Programs always read the mouse (⇧ forces it off) | `behavior.programsUseMouse` |
+| The wheel's speed (the system's) | `behavior.scrollSpeed` |
+| The library's word rule for a double click | `behavior.wordSeparators` |
+| History file read (4 MB), history menu matches (200), completions (200), menu rows (8) | `input.historyFileMaxBytes`, `historyMenuMatches`, `completionLimit`, `menuRows` |
 
 ### Next slice: the literals inside the views
 
@@ -129,7 +136,7 @@ These are in `Views/`, written in SwiftUI or AppKit, and are not settings yet; t
 | Where | What |
 |---|---|
 | `ContextChipsView` | The chips' gap (6), their icon-to-text gap (4), font step (2, least size 9), weight (semibold), padding (6 × 3), corner radius (4), fill opacity (0.04), border opacity (0.12), dimmed opacity (0.55) |
-| `InputMenuView` (history and completions) | Row gap (4), row padding (8), row height (font + 8), corner radius (4), font step (3, least size 9), icon width (14) and opacity (0.5), the opacity of a row that is not chosen (0.75), of the "no matches" text (0.45) and of the footer (0.4), and `FixedStyle.menuRows` (8 rows before it scrolls) |
+| `InputMenuView` (history and completions) | Row gap (4), row padding (8), row height (font + 8), corner radius (4), font step (3, least size 9), icon width (14) and opacity (0.5), the opacity of a row that is not chosen (0.75), of the "no matches" text (0.45) and of the footer (0.4) (the rows it shows before it scrolls are `input.menuRows`) |
 | `FindBar` | Field width (120–240), count's least width (56), gaps and padding (6, 8), corner radius (8), material |
 | `CommandEditor` | The most lines (`maxLines`, 8), the font size when the host gives none (14, 13 for the suggestion), the selection and insertion colours (the theme's) |
 
@@ -140,13 +147,22 @@ These are in `Views/`, written in SwiftUI or AppKit, and are not settings yet; t
 | `renderHoldTimeout` (1 s), `redrawWait` (0.5 s), `lineEditorWait` (1 s), `lineEditorPoll` (0.02 s), `searchStep` (4 ms), `autoscrollInterval` (0.05 s), `autoscrollMaxRows` (8) | Internal timings and limits of the pipeline, not a look; a wrong one makes the terminal hang or burn the CPU, not look different. |
 | `scrollerFadeDelay` (1 s) and the scroller's 0.3 s fade | The system owns the scrollbar: its style and its fade follow System Settings. |
 | `clipboardPreviewLength` (300), `clipboardPreviewLines` (6) | How much of what a program wants to copy the question shows: a safety limit, so a program cannot fill the alert. |
-| `historyFileMaxBytes` (4 MB), `historyMenuMatches` (200), `completionLimit` (200), `emptyPromptsKept` (500) | Limits on what is read or remembered, not on what is drawn. |
+| `emptyPromptsKept` (500) | A limit on what is remembered, not on what is drawn or listed. |
 | `thickenStroke` (3 % of the font size) | The amount "Thicken font" means: one toggle, one strength, so every pane thickens the same. A strength slider is not asked for. |
 | The chevron's shape (4 pt half-width, 2 pt rise, drawn at 0.6), the folded tab's border (never fainter than 0.12), the hover border's hairline (1 pt), the underline's offset (1 pt under the baseline), the strikethrough's height (0.65 of the ascent) | The geometry of a drawn mark or a typographic position, not a size someone chooses; the thickness of each is a setting. |
 | The pinned bar's divider and the folded tab's border never fainter than 0.12 (`max(blocks.dividerOpacity, 0.12)`) | A floor, not a look: the bar is opaque over the rows it hides, and its edge must stay visible when someone sets the block divider's opacity to 0 (to hide those). The block divider itself follows `blocks.dividerOpacity` to 0. |
 | The header line's least font size (`max(size - blocks.headerFontStep, 8)`) | A floor so a big step on a small font never makes the line unreadable; it only acts when the step would take the font below 8 pt, and the step is a setting. |
 | `rowHeight - 0.01` in `RowLayout` hit-testing | Not a size: it keeps a click on a row's lower edge in that row and not the next one (the half-open interval of a point on a boundary). |
 | The editor's zero insets and the grid's cell size | The cell is the font's advance and height; the editor sits on the same baseline as the grid. |
+
+### Line height
+
+A row is the font's own line (ascent, descent and leading, rounded up) times `appearance.lineHeight`, rounded up to a whole point and never less than the font's.
+The room that adds goes half above the text and half below (the half above rounded down), so the text sits in the middle of its row and a row of 1 is drawn as it always was.
+Everything is laid out from that one height (`CellMetrics.height`): `RowLayout`, so the blocks, their dividers, the status bars, the hover and the pinned bar; the cursor, the selection and the cell backgrounds, which fill the whole row; the grid's size in rows and the cell size the shell is told; and the pointer's hits (a click is mapped to a row through the same layout).
+The underline sits just under the baseline and the strikethrough at the same place of the glyph, both moved with the text.
+The native command line takes the same row height as the paragraph's minimum and maximum line height, with its baseline raised by the half that belongs below, so it keeps the rhythm of the rows above it.
+The package tests measure the row, the baseline, a click on each row's edges, the cursor and selection heights, a block's length and the editor's line fragment.
 
 ### How "Thicken font" is drawn
 

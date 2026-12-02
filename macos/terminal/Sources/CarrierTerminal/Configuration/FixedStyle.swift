@@ -25,13 +25,6 @@ enum FixedStyle {
     static let scrollerFadeDelay: TimeInterval = 1
     /// The stroke "Thicken font" adds along each glyph's outline, as a share of the font size (`kCTStrokeWidthAttributeName`).
     static let thickenStroke = 3.0
-    /// The most of the shell's history file read (its tail): a long-lived file can be many megabytes.
-    static let historyFileMaxBytes = 4_000_000
-    /// The list above the editor: the most history matches (Ctrl+R) and completions (Tab) listed, and how many rows
-    /// show before it scrolls.
-    static let historyMenuMatches = 200
-    static let completionLimit = 200
-    static let menuRows = 8
     /// Empty prompts remembered so their rows stay hidden; older ones have long scrolled away.
     static let emptyPromptsKept = 500
 }

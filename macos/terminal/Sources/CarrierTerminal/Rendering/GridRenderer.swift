@@ -41,6 +41,8 @@ public struct GridSnapshot: Sendable {
     public var background: RGB
     public var cursorColor: RGB?
     public var selectionColor: RGB
+    /// The colour of the text inside the selection; nil leaves each character its own.
+    public var selectionText: RGB?
     public var cursor: Cursor?
     public var blocks: [BlockSpan]
     public var blockColors: BlockColors
@@ -83,6 +85,8 @@ struct SearchRow {
         return matches.contains(where: { $0.contains(x) }) ? colors.match : nil
     }
 
+    func isSelected(_ x: Int) -> Bool { selected?.contains(x) == true }
+
     func excluding(_ selection: ClosedRange<Int>?) -> SearchRow {
         var row = self
         row.selected = selection
@@ -120,8 +124,15 @@ struct HoverPaint {
 
 struct CellMetrics: Equatable {
     var width: CGFloat
+    /// The row's height: the font's own line height times `appearance.lineHeight`, rounded up to a whole point.
     var height: CGFloat
+    /// The font's ascent.
     var ascent: CGFloat
+    /// The room above the text (and as much below it) that `lineHeight` adds to the font's own line: the text sits in the middle of its row.
+    var topInset: CGFloat = 0
+
+    /// Where the baseline is, from the row's top.
+    var baseline: CGFloat { topInset + ascent }
 }
 
 /// Draws a `GridSnapshot` with CoreText.
@@ -160,7 +171,9 @@ final class GridRenderer {
         // The cell is exactly one advance wide, so a run of narrow glyphs lands on the grid by itself.
         let width = max(TerminalConfiguration.Appearance.cellAdvance(font as NSFont), 1)
         let ascent = CTFontGetAscent(font), descent = CTFontGetDescent(font), leading = CTFontGetLeading(font)
-        metrics = CellMetrics(width: width, height: max(ceil(ascent + descent + leading), 1), ascent: ascent)
+        let natural = max(ceil(ascent + descent + leading), 1)
+        let height = TerminalConfiguration.Appearance.rowHeight(natural: natural, multiplier: appearance.lineHeight)
+        metrics = CellMetrics(width: width, height: height, ascent: ascent, topInset: ((height - natural) / 2).rounded(.down))
     }
 
     /// The header band for `RowLayout` in the carrier style.
@@ -229,7 +242,7 @@ final class GridRenderer {
             y += headerLineHeight + headerGap
         }
         let firstLine = pinned.block.command.split(separator: "\n", omittingEmptySubsequences: false).first.map(String.init) ?? ""
-        draw(firstLine, font: bold, color: snapshot.foreground, faint: false, ctx: ctx, at: CGPoint(x: originX, y: y + metrics.ascent))
+        draw(firstLine, font: bold, color: snapshot.foreground, faint: false, ctx: ctx, at: CGPoint(x: originX, y: y + metrics.baseline))
         let span = BlockSpan(block: pinned.block, top: 0, bottom: 0, outputTop: nil)
         if style.statusBars.shows(span) {
             ctx.setFillColor(snapshot.blockColors.color(for: span).cgColor)
@@ -309,7 +322,7 @@ final class GridRenderer {
                 let lines = span.block.command.split(separator: "\n", omittingEmptySubsequences: false)
                 for (index, line) in lines.enumerated() {
                     draw(String(line), font: bold, color: snapshot.foreground, faint: false, ctx: ctx,
-                         at: CGPoint(x: originX, y: top + CGFloat(index) * metrics.height + metrics.ascent))
+                         at: CGPoint(x: originX, y: top + CGFloat(index) * metrics.height + metrics.baseline))
                 }
             }
         }
@@ -330,15 +343,19 @@ final class GridRenderer {
         while x < row.count {
             let cell = row[x]
             guard cell.width != 0, cell.flags & GridCell.invisible == 0 else { x += 1; continue }
-            if cell.text.isEmpty { decorate(cell, snapshot: snapshot, ctx: ctx, x: x, originX: originX, top: top); x += 1; continue }
+            if cell.text.isEmpty {
+                decorate(cell, snapshot: snapshot, ctx: ctx, x: x, originX: originX, top: top, selectionText: found.isSelected(x) ? snapshot.selectionText : nil)
+                x += 1
+                continue
+            }
 
             // Narrow ASCII cells of one style go out as one line, so ligatures can form across them.
             var text = cell.text
             var end = x + 1
             if cell.width == 1, cell.text.utf8.count == 1 {
-                // A run stops where a search highlight starts or ends, since the text colour changes there.
+                // A run stops where a search highlight or the selection starts or ends, since the text colour changes there.
                 while end < row.count, row[end].width == 1, sameRun(row[end], cell, snapshot), row[end].text.utf8.count <= 1,
-                      found.color(at: end) == found.color(at: x) {
+                      found.color(at: end) == found.color(at: x), found.isSelected(end) == found.isSelected(x) {
                     text += row[end].text.isEmpty ? " " : row[end].text
                     end += 1
                 }
@@ -347,22 +364,27 @@ final class GridRenderer {
             }
             let colors = resolve(cell, snapshot)
             // Over a highlight the text keeps enough contrast to read, whatever its own colour.
-            let ink = found.color(at: x).map { colors.fg.readable(on: $0, ratio: look.searchTextContrast) } ?? colors.fg
+            var ink = found.color(at: x).map { colors.fg.readable(on: $0, ratio: look.searchTextContrast) } ?? colors.fg
+            // Inside the selection the text takes its own colour when the theme sets one.
+            let selectionText = found.isSelected(x) ? snapshot.selectionText : nil
+            if let selectionText { ink = selectionText }
             draw(text, font: font(cell.flags), color: ink, faint: cell.flags & GridCell.faint != 0,
-                 ctx: ctx, at: CGPoint(x: originX + CGFloat(x) * metrics.width, y: top + metrics.ascent))
-            for i in x..<min(end, row.count) { decorate(row[i], snapshot: snapshot, ctx: ctx, x: i, originX: originX, top: top) }
+                 ctx: ctx, at: CGPoint(x: originX + CGFloat(x) * metrics.width, y: top + metrics.baseline))
+            for i in x..<min(end, row.count) {
+                decorate(row[i], snapshot: snapshot, ctx: ctx, x: i, originX: originX, top: top, selectionText: selectionText)
+            }
             x = end
         }
     }
 
-    private func decorate(_ cell: GridCell, snapshot: GridSnapshot, ctx: CGContext, x: Int, originX: CGFloat, top: CGFloat) {
+    private func decorate(_ cell: GridCell, snapshot: GridSnapshot, ctx: CGContext, x: Int, originX: CGFloat, top: CGFloat, selectionText: RGB?) {
         let underline = cell.flags & GridCell.underlineMask != 0
         let strike = cell.flags & GridCell.strikethrough != 0
         guard underline || strike else { return }
         let rect = cellRect(x: x, span: max(Int(cell.width), 1), originX: originX, top: top)
-        ctx.setFillColor(resolve(cell, snapshot).fg.cgColor)
-        if underline { ctx.fill(CGRect(x: rect.minX, y: top + metrics.ascent + 1, width: rect.width, height: look.underlineThickness)) }
-        if strike { ctx.fill(CGRect(x: rect.minX, y: top + metrics.ascent * 0.65, width: rect.width, height: look.strikethroughThickness)) }
+        ctx.setFillColor((selectionText ?? resolve(cell, snapshot).fg).cgColor)
+        if underline { ctx.fill(CGRect(x: rect.minX, y: top + metrics.baseline + 1, width: rect.width, height: look.underlineThickness)) }
+        if strike { ctx.fill(CGRect(x: rect.minX, y: top + metrics.topInset + metrics.ascent * 0.65, width: rect.width, height: look.strikethroughThickness)) }
     }
 
     private func drawCursor(_ cursor: GridSnapshot.Cursor, snapshot: GridSnapshot, ctx: CGContext, originX: CGFloat, top: CGFloat, focused: Bool) {
@@ -387,7 +409,7 @@ final class GridRenderer {
             ctx.fill(rect)
             if let cell, cell.text.isEmpty == false {
                 draw(cell.text, font: font(cell.flags), color: cursorText ?? snapshot.background, faint: false,
-                     ctx: ctx, at: CGPoint(x: rect.minX, y: top + metrics.ascent))
+                     ctx: ctx, at: CGPoint(x: rect.minX, y: top + metrics.baseline))
             }
         }
     }

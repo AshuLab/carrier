@@ -68,12 +68,29 @@ public struct CommandEditor: NSViewRepresentable {
         return CGSize(width: width, height: min(used, line * CGFloat(maxLines)).rounded(.up))
     }
 
+    /// A line of the editor: the grid's row height for the same font and `appearance.lineHeight`, so the editor and the rows above it keep one rhythm.
     private func lineHeight(_ text: NSTextView) -> CGFloat {
         let font = text.font ?? .monospacedSystemFont(ofSize: 14, weight: .regular)
-        return ceil(font.ascender - font.descender + font.leading)
+        return TerminalConfiguration.Appearance.rowHeight(natural: Self.naturalLineHeight(font), multiplier: session.configuration.appearance.lineHeight)
     }
 
-    private func apply(to text: CommandTextView) {
+    static func naturalLineHeight(_ font: NSFont) -> CGFloat { ceil(font.ascender - font.descender + font.leading) }
+
+    /// The paragraph style and baseline offset that make a line `appearance.lineHeight` times the font's own, with the text in the middle of it:
+    /// the text view puts the extra room above the text, so the baseline is raised by the half that belongs below.
+    /// nil, nil at 1: the editor is drawn as it always was.
+    static func lineStyle(_ font: NSFont, _ appearance: TerminalConfiguration.Appearance) -> (style: NSParagraphStyle?, offset: CGFloat, topInset: CGFloat) {
+        let natural = naturalLineHeight(font)
+        let row = TerminalConfiguration.Appearance.rowHeight(natural: natural, multiplier: appearance.lineHeight)
+        guard row > natural else { return (nil, 0, 0) }
+        let style = NSMutableParagraphStyle()
+        style.minimumLineHeight = row
+        style.maximumLineHeight = row
+        let topInset = ((row - natural) / 2).rounded(.down)
+        return (style, row - natural - topInset, topInset)
+    }
+
+    func apply(to text: CommandTextView) {
         let config = session.configuration
         let font = config.appearance.resolvedFont()
         if text.font != font { text.font = font }
@@ -83,8 +100,12 @@ public struct CommandEditor: NSViewRepresentable {
         text.selectedTextAttributes = [.backgroundColor: NSColor(cgColor: config.appearance.theme.selection.cgColor) ?? .selectedTextBackgroundColor]
         // Thicken font: the same thin stroke the grid has, on what is typed and on what is already there.
         let stroke: NSColor? = config.appearance.thickenFont ? ink : nil
-        text.typingAttributes = [.font: font, .foregroundColor: ink]
-            .merging(stroke.map { [.strokeWidth: -FixedStyle.thickenStroke, .strokeColor: $0] } ?? [:]) { $1 }
+        let line = Self.lineStyle(font, config.appearance)
+        var typing: [NSAttributedString.Key: Any] = [.font: font, .foregroundColor: ink]
+        if let style = line.style { typing[.paragraphStyle] = style; typing[.baselineOffset] = line.offset }
+        text.typingAttributes = typing.merging(stroke.map { [.strokeWidth: -FixedStyle.thickenStroke, .strokeColor: $0] } ?? [:]) { $1 }
+        text.defaultParagraphStyle = line.style
+        text.restyle(line.style, offset: line.offset, topInset: line.topInset)
         text.thicken(stroke)
         text.isEditable = session.isNativeInputActive
         text.suggestion = session.suggestion
@@ -130,6 +151,24 @@ final class CommandTextView: NSTextView {
         didSet { if suggestion != oldValue { needsDisplay = true } }
     }
     var suggestionColor = NSColor.secondaryLabelColor
+
+    /// The line height's style and offset on the text already in the editor, and the room it leaves above the text (for the suggestion).
+    private var lineStyle: NSParagraphStyle?
+    private var lineOffset: CGFloat = 0
+    private(set) var lineTopInset: CGFloat = 0
+    func restyle(_ style: NSParagraphStyle?, offset: CGFloat, topInset: CGFloat) {
+        lineTopInset = topInset
+        guard style != lineStyle || offset != lineOffset, let storage = textStorage else { return }
+        lineStyle = style
+        lineOffset = offset
+        let all = NSRange(location: 0, length: storage.length)
+        if let style {
+            storage.addAttributes([.paragraphStyle: style, .baselineOffset: offset], range: all)
+        } else {
+            storage.removeAttribute(.paragraphStyle, range: all)
+            storage.removeAttribute(.baselineOffset, range: all)
+        }
+    }
 
     /// The colour of the stroke that thickens the text, nil for none; the text already in the editor follows.
     private var strokeInk: NSColor?
@@ -248,7 +287,7 @@ final class CommandTextView: NSTextView {
         let shown = suggestion.contains("\n") ? text + " …" : text
         NSAttributedString(string: shown, attributes: [.font: font ?? .monospacedSystemFont(ofSize: 13, weight: .regular),
                                                          .foregroundColor: suggestionColor])
-            .draw(at: CGPoint(x: origin.x + glyph.maxX, y: origin.y + line.minY))
+            .draw(at: CGPoint(x: origin.x + glyph.maxX, y: origin.y + line.minY + lineTopInset))
     }
 
     override func keyDown(with event: NSEvent) {

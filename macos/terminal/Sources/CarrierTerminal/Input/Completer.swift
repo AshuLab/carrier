@@ -14,6 +14,8 @@ enum Completer {
         /// The shell's PATH.
         var path: String?
         var home = NSHomeDirectory()
+        /// The most items returned (`input.completionLimit`).
+        var limit = TerminalConfiguration.Input().completionLimit
     }
 
     /// The word being completed and what comes before it.
@@ -52,7 +54,7 @@ enum Completer {
         default:
             items = word.value.hasPrefix("-") ? [] : paths(word, request)
         }
-        return (word, Array(items.prefix(FixedStyle.completionLimit)))
+        return (word, Array(items.prefix(request.limit)))
     }
 
     /// git's subcommand: its first argument that is not one of git's own options (`-C <dir>`, `-c <key=value>`, `--…`).

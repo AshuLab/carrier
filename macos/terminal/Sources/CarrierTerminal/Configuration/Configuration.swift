@@ -61,7 +61,17 @@ public struct TerminalConfiguration: Equatable, Codable, Sendable {
         public var searchMatchTint: Double = 0.35
         /// The least contrast text keeps over a search highlight (WCAG ratio, 1 to 21).
         public var searchTextContrast: Double = 4.5
+        /// The height of a row as a multiple of the font's own line height: 1 is as tall as the font, above it adds room between rows
+        /// (half above each row's text and half below).
+        /// The cursor, the selection, the blocks, the status bars, the pointer's hits and the command line follow it.
+        public var lineHeight: Double = 1
+        /// Bold text in one of the palette's first eight colours (ANSI 0-7) is drawn in the bright one (8-15), as many terminals do.
+        /// A colour a program gave in full RGB, the default colour and the 256-colour cube stay as they are.
+        public var boldAsBright = false
 
+        public static let lineHeightRange: ClosedRange<Double> = 1...1.6
+        /// A row's height: the font's own line height times `lineHeight`, rounded up to a whole point; never less than the font's own.
+        static func rowHeight(natural: CGFloat, multiplier: Double) -> CGFloat { max(ceil(natural * CGFloat(multiplier)), natural) }
         public static let opacityRange: ClosedRange<Double> = 0...1
         public static let minimumContrastRange: ClosedRange<Double> = 1...21
         public static let fontSizeRange: ClosedRange<CGFloat> = 9...24
@@ -165,7 +175,19 @@ public struct TerminalConfiguration: Equatable, Codable, Sendable {
         public var suggestionOpacity: Double = 0.4
         /// The editor while a command runs and the keys go to the program: at this opacity.
         public var inactiveOpacity: Double = 0.45
+        /// The most history matches Ctrl+R lists (the newest first).
+        public var historyMenuMatches = 200
+        /// The most completions Tab lists.
+        public var completionLimit = 200
+        /// Rows the list above the editor shows before it scrolls.
+        public var menuRows = 8
+        /// The most of the shell's history file that is read (its tail), in bytes: a long-lived file can be many megabytes.
+        public var historyFileMaxBytes = 4_000_000
 
+        public static let historyMenuMatchesRange: ClosedRange<Int> = 10...1_000
+        public static let completionLimitRange: ClosedRange<Int> = 10...1_000
+        public static let menuRowsRange: ClosedRange<Int> = 3...20
+        public static let historyFileMaxBytesRange: ClosedRange<Int> = 100_000...64_000_000
         public static let historySizeRange: ClosedRange<Int> = 0...100_000
         /// For `suggestionOpacity` and `inactiveOpacity`.
         public static let opacityRange: ClosedRange<Double> = 0.1...1
@@ -195,7 +217,19 @@ public struct TerminalConfiguration: Equatable, Codable, Sendable {
         public var bellFlashDuration: Double = 0.15
         /// Bells closer together than this many seconds are one (a program printing BEL in a loop beeps once).
         public var bellMinInterval: Double = 0.2
+        /// Whether a program that asks for the mouse (vim with `mouse=a`, tmux, htop) gets it. Off, the mouse always selects and scrolls the terminal
+        /// (holding Shift does that with it on).
+        public var programsUseMouse = true
+        /// How far the wheel and the trackpad scroll, as a multiple of the system's own amount: 1 is as before.
+        public var scrollSpeed: Double = 1
+        /// The characters that end a word when a double click selects one.
+        /// Space and tab always do, and are not part of the text; a character listed twice counts once; control characters are dropped; at most `wordSeparatorsMaxCount` are kept.
+        /// Empty means only blanks end a word.
+        /// The default is the library's own rule.
+        public var wordSeparators = WordSeparators.defaultText
 
+        public static let scrollSpeedRange: ClosedRange<Double> = 0.25...4
+        public static let wordSeparatorsMaxCount = WordSeparators.maxCount
         public static let scrollbackRange: ClosedRange<Int> = 100_000...1_000_000_000
         public static let bellFlashOpacityRange: ClosedRange<Double> = 0.02...0.5
         public static let bellFlashDurationRange: ClosedRange<Double> = 0.05...1
@@ -274,6 +308,13 @@ public struct TerminalConfiguration: Equatable, Codable, Sendable {
         value.blocks.foldedTabCornerRadius = clamp(blocks.foldedTabCornerRadius, Blocks.foldedTabCornerRadiusRange)
         value.blocks.foldedTabBorderWidth = clamp(blocks.foldedTabBorderWidth, Blocks.foldedTabBorderWidthRange)
         value.blocks.chevronWidth = clamp(blocks.chevronWidth, Blocks.chevronWidthRange)
+        value.appearance.lineHeight = clamp(appearance.lineHeight, Appearance.lineHeightRange)
+        value.behavior.scrollSpeed = clamp(behavior.scrollSpeed, Behavior.scrollSpeedRange)
+        value.behavior.wordSeparators = WordSeparators.normalized(behavior.wordSeparators)
+        value.input.historyMenuMatches = min(max(input.historyMenuMatches, Input.historyMenuMatchesRange.lowerBound), Input.historyMenuMatchesRange.upperBound)
+        value.input.completionLimit = min(max(input.completionLimit, Input.completionLimitRange.lowerBound), Input.completionLimitRange.upperBound)
+        value.input.menuRows = min(max(input.menuRows, Input.menuRowsRange.lowerBound), Input.menuRowsRange.upperBound)
+        value.input.historyFileMaxBytes = min(max(input.historyFileMaxBytes, Input.historyFileMaxBytesRange.lowerBound), Input.historyFileMaxBytesRange.upperBound)
         value.input.suggestionOpacity = clamp(input.suggestionOpacity, Input.opacityRange)
         value.input.inactiveOpacity = clamp(input.inactiveOpacity, Input.opacityRange)
         value.behavior.bellFlashOpacity = clamp(behavior.bellFlashOpacity, Behavior.bellFlashOpacityRange)
@@ -348,6 +389,8 @@ public struct TerminalTheme: Equatable, Hashable, Codable, Sendable {
     /// Bold text in the default colour; nil keeps it the foreground. A colour a program gave stays its own.
     public var bold: RGB?
     public var selection: RGB
+    /// The text inside a selection; nil keeps each character's own colour.
+    public var selectionText: RGB?
     /// ANSI 0–15.
     public var palette: [RGB]
     /// The matches of a search; nil is the palette's yellow over the background.
@@ -356,10 +399,10 @@ public struct TerminalTheme: Equatable, Hashable, Codable, Sendable {
     public var searchCurrent: RGB?
 
     public init(foreground: RGB, background: RGB, cursor: RGB? = nil, cursorText: RGB? = nil, bold: RGB? = nil,
-                selection: RGB, palette: [RGB], searchMatch: RGB? = nil, searchCurrent: RGB? = nil) {
+                selection: RGB, selectionText: RGB? = nil, palette: [RGB], searchMatch: RGB? = nil, searchCurrent: RGB? = nil) {
         self.foreground = foreground; self.background = background; self.cursor = cursor
         self.cursorText = cursorText; self.bold = bold
-        self.selection = selection; self.palette = palette
+        self.selection = selection; self.selectionText = selectionText; self.palette = palette
         self.searchMatch = searchMatch; self.searchCurrent = searchCurrent
     }
 
@@ -503,7 +546,7 @@ extension KeyedDecodingContainer {
 
 extension TerminalTheme {
     private enum CodingKeys: String, CodingKey {
-        case foreground, background, cursor, cursorText, bold, selection, palette, searchMatch, searchCurrent
+        case foreground, background, cursor, cursorText, bold, selection, selectionText, palette, searchMatch, searchCurrent
     }
 
     /// A colour missing or unreadable takes the dark theme's; a palette of the wrong length is completed by `validated()`.
@@ -517,6 +560,7 @@ extension TerminalTheme {
             cursorText: values.lenient(RGB.self, .cursorText),
             bold: values.lenient(RGB.self, .bold),
             selection: values.lenient(RGB.self, .selection) ?? base.selection,
+            selectionText: values.lenient(RGB.self, .selectionText),
             palette: values.lenient([RGB].self, .palette) ?? base.palette,
             searchMatch: values.lenient(RGB.self, .searchMatch),
             searchCurrent: values.lenient(RGB.self, .searchCurrent)
@@ -558,6 +602,7 @@ extension TerminalConfiguration.Appearance {
         case theme, fontName, fontSize, ligatures, cursorShape, cursorBlink, cursorBlinkInterval, horizontalPadding, verticalPadding
         case backgroundOpacity, minimumContrast, fallbackFonts
         case thickenFont, faintOpacity, cursorThickness, unfocusedCursorStroke, underlineThickness, strikethroughThickness, searchMatchTint, searchTextContrast
+        case lineHeight, boldAsBright
     }
 
     public init(from decoder: Decoder) throws {
@@ -583,6 +628,8 @@ extension TerminalConfiguration.Appearance {
         strikethroughThickness = values.lenient(CGFloat.self, .strikethroughThickness) ?? strikethroughThickness
         searchMatchTint = values.lenient(Double.self, .searchMatchTint) ?? searchMatchTint
         searchTextContrast = values.lenient(Double.self, .searchTextContrast) ?? searchTextContrast
+        lineHeight = values.lenient(Double.self, .lineHeight) ?? lineHeight
+        boldAsBright = values.lenient(Bool.self, .boldAsBright) ?? boldAsBright
     }
 }
 
@@ -624,7 +671,10 @@ extension TerminalConfiguration.Blocks {
 }
 
 extension TerminalConfiguration.Input {
-    private enum CodingKeys: String, CodingKey { case chips, historySize, autosuggestions, completions, suggestionOpacity, inactiveOpacity }
+    private enum CodingKeys: String, CodingKey {
+        case chips, historySize, autosuggestions, completions, suggestionOpacity, inactiveOpacity
+        case historyMenuMatches, completionLimit, menuRows, historyFileMaxBytes
+    }
 
     public init(from decoder: Decoder) throws {
         self.init()
@@ -638,13 +688,17 @@ extension TerminalConfiguration.Input {
         completions = values.lenient(Bool.self, .completions) ?? completions
         suggestionOpacity = values.lenient(Double.self, .suggestionOpacity) ?? suggestionOpacity
         inactiveOpacity = values.lenient(Double.self, .inactiveOpacity) ?? inactiveOpacity
+        historyMenuMatches = values.lenient(Int.self, .historyMenuMatches) ?? historyMenuMatches
+        completionLimit = values.lenient(Int.self, .completionLimit) ?? completionLimit
+        menuRows = values.lenient(Int.self, .menuRows) ?? menuRows
+        historyFileMaxBytes = values.lenient(Int.self, .historyFileMaxBytes) ?? historyFileMaxBytes
     }
 }
 
 extension TerminalConfiguration.Behavior {
     private enum CodingKeys: String, CodingKey {
         case scrollbackBytes, optionAsAlt, copyOnSelect, clipboardWrite, secureKeyboardEntry, confirmUnsafePaste, bell
-        case bellFlashOpacity, bellFlashDuration, bellMinInterval
+        case bellFlashOpacity, bellFlashDuration, bellMinInterval, programsUseMouse, scrollSpeed, wordSeparators
     }
 
     public init(from decoder: Decoder) throws {
@@ -660,6 +714,9 @@ extension TerminalConfiguration.Behavior {
         bellFlashOpacity = values.lenient(Double.self, .bellFlashOpacity) ?? bellFlashOpacity
         bellFlashDuration = values.lenient(Double.self, .bellFlashDuration) ?? bellFlashDuration
         bellMinInterval = values.lenient(Double.self, .bellMinInterval) ?? bellMinInterval
+        programsUseMouse = values.lenient(Bool.self, .programsUseMouse) ?? programsUseMouse
+        scrollSpeed = values.lenient(Double.self, .scrollSpeed) ?? scrollSpeed
+        wordSeparators = values.lenient(String.self, .wordSeparators) ?? wordSeparators
     }
 }
 

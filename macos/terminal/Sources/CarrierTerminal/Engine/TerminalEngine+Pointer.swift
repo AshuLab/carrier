@@ -30,12 +30,25 @@ enum WheelRoute: Equatable {
     case arrows
 }
 
+/// Wheel and trackpad movement as whole rows: `lines` times `speed` (`behavior.scrollSpeed`), with what is left over carried to the next event
+/// so a slow trackpad swipe still adds up to rows.
+struct WheelRows: Equatable {
+    private var remainder: CGFloat = 0
+
+    mutating func take(lines: CGFloat, speed: Double) -> Int {
+        remainder += lines * CGFloat(speed)
+        let whole = Int(remainder)
+        remainder -= CGFloat(whole)
+        return whole
+    }
+}
+
 extension TerminalEngine {
     /// The library takes whole numbers for positions and sizes; scaling points keeps fractional cell widths exact.
     static let units: CGFloat = 64
 
     var wheelRoute: WheelRoute {
-        Self.wheelRoute(mouseTracking: isMouseTracking, altScreen: isAltScreen, alternateScroll: mode(1007))
+        Self.wheelRoute(mouseTracking: programReadsMouse, altScreen: isAltScreen, alternateScroll: mode(1007))
     }
 
     static func wheelRoute(mouseTracking: Bool, altScreen: Bool, alternateScroll: Bool) -> WheelRoute {
@@ -81,6 +94,16 @@ extension TerminalEngine {
     }
 
     // MARK: Selection
+
+    /// The characters a double click's word ends at, for the press and for the drag that extends it.
+    func setWordBoundaries(_ codepoints: [UInt32]) {
+        codepoints.withUnsafeBufferPointer { buffer in
+            var value = GhosttyCodepoints(ptr: buffer.baseAddress, len: buffer.count)
+            for event in [pressEvent, dragEvent] {
+                _ = ghostty_selection_gesture_event_set(event, GHOSTTY_SELECTION_GESTURE_EVENT_OPT_WORD_BOUNDARY_CODEPOINTS, &value)
+            }
+        }
+    }
 
     /// A press starts a selection gesture: one click places the anchor, two pick a word, three a line.
     func selectionPress(at point: CGPoint, geometry: GridGeometry, time: TimeInterval, repeatInterval: TimeInterval) {

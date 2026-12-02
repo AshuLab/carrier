@@ -914,6 +914,23 @@ private let todaysKeys: [KeyRow] = [
     row(Preference.terminalCursorBlink, "terminal.cursor.blink", true, .terminal),
     row(Preference.terminalPaddingX, "terminal.padding.x", 10, .terminal),
     row(Preference.terminalPaddingY, "terminal.padding.y", 8, .terminal),
+    row(Preference.terminalBlocksSpacing, "terminal.blocks.spacing", 8, .terminal),
+    row(Preference.terminalBlocksShowDividers, "terminal.blocks.showDividers", true, .terminal),
+    row(Preference.terminalBlocksDividerOpacity, "terminal.blocks.dividerOpacity", 0.12, .terminal),
+    row(Preference.terminalBlocksStatusBarsSucceeded, "terminal.blocks.statusBars.succeeded", false, .terminal),
+    row(Preference.terminalBlocksStatusBarsFailed, "terminal.blocks.statusBars.failed", true, .terminal),
+    row(Preference.terminalBlocksStatusBarsRunning, "terminal.blocks.statusBars.running", true, .terminal),
+    row(Preference.terminalBlocksStatusBarWidth, "terminal.blocks.statusBarWidth", 3, .terminal),
+    optionalRow(Preference.terminalBlocksColorsSucceeded, "terminal.blocks.colors.succeeded", .terminal, sample: "#33aa55"),
+    optionalRow(Preference.terminalBlocksColorsFailed, "terminal.blocks.colors.failed", .terminal, sample: "#cc3344"),
+    optionalRow(Preference.terminalBlocksColorsRunning, "terminal.blocks.colors.running", .terminal, sample: "#ddaa22"),
+    optionalRow(Preference.terminalBlocksHoverColor, "terminal.blocks.hover.color", .terminal, sample: "#223344"),
+    row(Preference.terminalBlocksHoverBorder, "terminal.blocks.hover.border", false, .terminal),
+    row(Preference.terminalBlocksHoverMargin, "terminal.blocks.hover.margin", 0, .terminal),
+    row(Preference.terminalBlocksHoverCornerRadius, "terminal.blocks.hover.cornerRadius", 6, .terminal),
+    row(Preference.terminalBlocksTintFailures, "terminal.blocks.tintFailures", true, .terminal),
+    row(Preference.terminalBlocksShowDuration, "terminal.blocks.showDuration", true, .terminal),
+    row(Preference.terminalBlocksPinCommand, "terminal.blocks.pinCommand", true, .terminal),
     row(Preference.terminalMinimumContrast, "terminal.minimumContrast", 3, .terminal),
     row(Preference.terminalPanesDimInactive, "terminal.panes.dimInactive", false, .terminal),
     row(Preference.terminalPanesFocusFollowsMouse, "terminal.panes.focusFollowsMouse", false, .terminal),
@@ -984,7 +1001,7 @@ private func scratchDefaults() -> UserDefaults { UserDefaults(suiteName: "prefer
 
 @Test func anOptionalPreferenceIsAbsentUntilSetAndRemovedByItsAccessor() {
     let optionals = todaysKeys.compactMap(\.behavesAsOptional)
-    #expect(optionals.count == 15)
+    #expect(optionals.count == 19)
     for behaves in optionals { #expect(behaves(scratchDefaults())) }
     let store = AppPreferences(defaults: scratchDefaults())
     #expect(store.value(Preference.terminalFontSize) == nil)

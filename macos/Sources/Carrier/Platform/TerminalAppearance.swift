@@ -55,7 +55,34 @@ enum TerminalAppearanceMapper {
         configuration.behavior.copyOnSelect = profile.copyOnSelect
         configuration.behavior.scrollbackBytes = profile.scrollbackLimit.rawValue
         configuration.behavior.optionAsAlt = optionAsAlt(profile.optionAsAlt)
+        configuration.blocks = blocks(profile.blocks, theme: configuration.appearance.theme)
         return configuration
+    }
+
+    /// The blocks group. A colour that follows the theme is `nil` for the package, which then follows its own theme: when only some of the three bar colours
+    /// are the person's, the others are the theme's own and the package still gets a whole `BlockColors`.
+    static func blocks(_ settings: TerminalBlocksSettings, theme: TerminalTheme) -> TerminalConfiguration.Blocks {
+        var blocks = TerminalConfiguration.Blocks()
+        blocks.spacing = CGFloat(TerminalBlocksSettings.clampSpacing(settings.spacing))
+        blocks.showDividers = settings.showDividers
+        blocks.dividerOpacity = TerminalBlocksSettings.clampDividerOpacity(settings.dividerOpacity)
+        blocks.statusBars = StatusBars(succeeded: settings.statusBarSucceeded, failed: settings.statusBarFailed, running: settings.statusBarRunning)
+        blocks.statusBarWidth = CGFloat(TerminalBlocksSettings.clampStatusBarWidth(settings.statusBarWidth))
+        if [settings.succeededColor, settings.failedColor, settings.runningColor].contains(where: { $0 != nil }) {
+            var colors = BlockColors(theme: theme)
+            if let color = settings.succeededColor { colors.succeeded = RGB(color) }
+            if let color = settings.failedColor { colors.failed = RGB(color) }
+            if let color = settings.runningColor { colors.running = RGB(color) }
+            blocks.colors = colors
+        }
+        blocks.hover.color = settings.hoverColor.map(RGB.init)
+        blocks.hover.border = settings.hoverBorder
+        blocks.hover.margin = CGFloat(TerminalBlocksSettings.clampHoverMargin(settings.hoverMargin))
+        blocks.hover.cornerRadius = CGFloat(TerminalBlocksSettings.clampHoverCornerRadius(settings.hoverCornerRadius))
+        blocks.tintFailures = settings.tintFailures
+        blocks.showDuration = settings.showDuration
+        blocks.pinCommand = settings.pinCommand
+        return blocks
     }
 
     @MainActor

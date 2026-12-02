@@ -94,6 +94,19 @@ private func ask(
     #expect(Copy.terminalPercentValue(percent: 50, bundle: b, locale: l) == "50 por ciento")
 }
 
+@Test func theBlocksGroupOfSettingsIsSaidInSpanish() {
+    #expect(Copy.terminalSettingsBlocks(bundle: b, locale: l) == "Bloques")
+    #expect(Copy.terminalSettingsBlocksClassic(bundle: b, locale: l).hasSuffix("no tienen efecto en el estilo Clásico"))
+    #expect(Copy.terminalSettingsBlocksSpacingDetail(size: 8, bundle: b, locale: l) == "Espacio sobre el encabezado de cada bloque y bajo su salida · 8 pt")
+    #expect(Copy.terminalSettingsBlocksDividerOpacityDetail(percent: 12, bundle: b, locale: l) == "Qué tan marcada es la línea entre bloques · 12 %")
+    #expect(Copy.terminalSettingsBlocksBarWidthDetail(size: 3, bundle: b, locale: l) == "Grosor de la barra · 3 pt")
+    #expect(Copy.terminalSettingsBlocksHoverMarginDetail(size: 0, bundle: b, locale: l).hasSuffix("0 va de borde a borde · 0 pt"))
+    #expect(Copy.terminalSettingsBlocksHoverRadiusDetail(size: 6, bundle: b, locale: l) == "Esquinas del resaltado cuando tiene margen · 6 pt")
+    #expect(Copy.terminalSettingsBlocksFollowTheme(bundle: b, locale: l) == "Seguir el tema" && Copy.terminalSettingsBlocksPickColor(bundle: b, locale: l) == "Elegir un color")
+    #expect(Copy.terminalSettingsBlocksColorSucceededDetail(bundle: b, locale: l).hasPrefix("Sigue el verde del tema"))
+    #expect(Copy.terminalSettingsBlocksPinCommand(bundle: b, locale: l) == "Comando fijado")
+}
+
 // MARK: Continue in Terminal
 
 @Test func theCommandOfContinueInTerminalPrintsItsTwoSentencesInSpanish() {

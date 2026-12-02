@@ -7362,6 +7362,158 @@ public enum Copy {
         String(localized: "terminalSettingsBlinkDetail", bundle: bundle ?? carrierResources, locale: locale)
     }
 
+    public static func terminalSettingsBlocks(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "terminalSettingsBlocks", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func terminalSettingsBlocksClassic(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "terminalSettingsBlocksClassic", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func terminalSettingsBlocksSpacing(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "terminalSettingsBlocksSpacing", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func terminalSettingsBlocksSpacingDetail(size: Int, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "terminalSettingsBlocksSpacingDetail \(size)", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func terminalSettingsBlocksDividers(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "terminalSettingsBlocksDividers", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func terminalSettingsBlocksDividersDetail(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "terminalSettingsBlocksDividersDetail", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func terminalSettingsBlocksDividerOpacity(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "terminalSettingsBlocksDividerOpacity", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func terminalSettingsBlocksDividerOpacityDetail(percent: Int, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "terminalSettingsBlocksDividerOpacityDetail \(percent)", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func terminalSettingsBlocksBarSucceeded(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "terminalSettingsBlocksBarSucceeded", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func terminalSettingsBlocksBarSucceededDetail(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "terminalSettingsBlocksBarSucceededDetail", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func terminalSettingsBlocksBarFailed(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "terminalSettingsBlocksBarFailed", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func terminalSettingsBlocksBarFailedDetail(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "terminalSettingsBlocksBarFailedDetail", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func terminalSettingsBlocksBarRunning(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "terminalSettingsBlocksBarRunning", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func terminalSettingsBlocksBarRunningDetail(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "terminalSettingsBlocksBarRunningDetail", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func terminalSettingsBlocksBarWidth(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "terminalSettingsBlocksBarWidth", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func terminalSettingsBlocksBarWidthDetail(size: Int, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "terminalSettingsBlocksBarWidthDetail \(size)", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func terminalSettingsBlocksColorSucceeded(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "terminalSettingsBlocksColorSucceeded", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func terminalSettingsBlocksColorSucceededDetail(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "terminalSettingsBlocksColorSucceededDetail", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func terminalSettingsBlocksColorFailed(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "terminalSettingsBlocksColorFailed", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func terminalSettingsBlocksColorFailedDetail(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "terminalSettingsBlocksColorFailedDetail", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func terminalSettingsBlocksColorRunning(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "terminalSettingsBlocksColorRunning", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func terminalSettingsBlocksColorRunningDetail(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "terminalSettingsBlocksColorRunningDetail", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func terminalSettingsBlocksHoverColor(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "terminalSettingsBlocksHoverColor", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func terminalSettingsBlocksHoverColorDetail(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "terminalSettingsBlocksHoverColorDetail", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func terminalSettingsBlocksFollowTheme(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "terminalSettingsBlocksFollowTheme", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func terminalSettingsBlocksPickColor(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "terminalSettingsBlocksPickColor", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func terminalSettingsBlocksHoverBorder(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "terminalSettingsBlocksHoverBorder", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func terminalSettingsBlocksHoverBorderDetail(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "terminalSettingsBlocksHoverBorderDetail", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func terminalSettingsBlocksHoverMargin(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "terminalSettingsBlocksHoverMargin", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func terminalSettingsBlocksHoverMarginDetail(size: Int, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "terminalSettingsBlocksHoverMarginDetail \(size)", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func terminalSettingsBlocksHoverRadius(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "terminalSettingsBlocksHoverRadius", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func terminalSettingsBlocksHoverRadiusDetail(size: Int, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "terminalSettingsBlocksHoverRadiusDetail \(size)", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func terminalSettingsBlocksTintFailures(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "terminalSettingsBlocksTintFailures", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func terminalSettingsBlocksTintFailuresDetail(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "terminalSettingsBlocksTintFailuresDetail", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func terminalSettingsBlocksShowDuration(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "terminalSettingsBlocksShowDuration", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func terminalSettingsBlocksShowDurationDetail(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "terminalSettingsBlocksShowDurationDetail", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func terminalSettingsBlocksPinCommand(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "terminalSettingsBlocksPinCommand", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func terminalSettingsBlocksPinCommandDetail(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "terminalSettingsBlocksPinCommandDetail", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
     public enum TerminalListSize: Sendable { case large; case other }
     public static func terminalListSize(size: TerminalListSize, bundle: Bundle? = nil, locale: Locale = .current) -> String {
         switch size {
@@ -12716,6 +12868,26 @@ public enum Copy {
 
     public static func settingsIndexTerminalVerticalPaddingDetail(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "settingsIndexTerminalVerticalPaddingDetail", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func settingsIndexTerminalBlocksSpacingDetail(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "settingsIndexTerminalBlocksSpacingDetail", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func settingsIndexTerminalBlocksDividerOpacityDetail(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "settingsIndexTerminalBlocksDividerOpacityDetail", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func settingsIndexTerminalBlocksBarWidthDetail(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "settingsIndexTerminalBlocksBarWidthDetail", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func settingsIndexTerminalBlocksHoverMarginDetail(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "settingsIndexTerminalBlocksHoverMarginDetail", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func settingsIndexTerminalBlocksHoverRadiusDetail(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "settingsIndexTerminalBlocksHoverRadiusDetail", bundle: bundle ?? carrierResources, locale: locale)
     }
 
     public static func settingsIndexIdentitiesCreateABotDetail(bundle: Bundle? = nil, locale: Locale = .current) -> String {

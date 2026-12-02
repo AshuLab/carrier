@@ -4,7 +4,7 @@ import CarrierUI
 import SwiftUI
 
 /// Opens the Mac's color panel and tells what the person picks in it, until another place opens it.
-@MainActor private final class ColorPanelOpener: NSObject {
+@MainActor final class ColorPanelOpener: NSObject {
     static let shared = ColorPanelOpener()
     private var picked: ((NSColor) -> Void)?
 

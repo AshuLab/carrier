@@ -175,6 +175,23 @@ public enum Preference {
     public static let terminalDrawerHeight = PreferenceKey<Double>("terminal.drawerHeight", default: 260)
     public static let terminalListSize = PreferenceKey<TerminalListSize>("terminal.listSize", default: TerminalListSize(rawValue: "large")!)
     public static let terminalGroupStyle = PreferenceKey<TerminalGroupStyle>("terminal.groupStyle", default: TerminalGroupStyle(rawValue: "header")!)
+    public static let terminalBlocksSpacing = PreferenceKey<Double>("terminal.blocks.spacing", default: 8)
+    public static let terminalBlocksShowDividers = PreferenceKey<Bool>("terminal.blocks.showDividers", default: true)
+    public static let terminalBlocksDividerOpacity = PreferenceKey<Double>("terminal.blocks.dividerOpacity", default: 0.12)
+    public static let terminalBlocksStatusBarsSucceeded = PreferenceKey<Bool>("terminal.blocks.statusBars.succeeded", default: false)
+    public static let terminalBlocksStatusBarsFailed = PreferenceKey<Bool>("terminal.blocks.statusBars.failed", default: true)
+    public static let terminalBlocksStatusBarsRunning = PreferenceKey<Bool>("terminal.blocks.statusBars.running", default: true)
+    public static let terminalBlocksStatusBarWidth = PreferenceKey<Double>("terminal.blocks.statusBarWidth", default: 3)
+    public static let terminalBlocksColorsSucceeded = OptionalPreferenceKey<String>("terminal.blocks.colors.succeeded")
+    public static let terminalBlocksColorsFailed = OptionalPreferenceKey<String>("terminal.blocks.colors.failed")
+    public static let terminalBlocksColorsRunning = OptionalPreferenceKey<String>("terminal.blocks.colors.running")
+    public static let terminalBlocksHoverColor = OptionalPreferenceKey<String>("terminal.blocks.hover.color")
+    public static let terminalBlocksHoverBorder = PreferenceKey<Bool>("terminal.blocks.hover.border", default: false)
+    public static let terminalBlocksHoverMargin = PreferenceKey<Double>("terminal.blocks.hover.margin", default: 0)
+    public static let terminalBlocksHoverCornerRadius = PreferenceKey<Double>("terminal.blocks.hover.cornerRadius", default: 6)
+    public static let terminalBlocksTintFailures = PreferenceKey<Bool>("terminal.blocks.tintFailures", default: true)
+    public static let terminalBlocksShowDuration = PreferenceKey<Bool>("terminal.blocks.showDuration", default: true)
+    public static let terminalBlocksPinCommand = PreferenceKey<Bool>("terminal.blocks.pinCommand", default: true)
     public static let sidebarGroupBy = PreferenceKey<GroupBy>("sidebar.groupBy", default: GroupBy(rawValue: "status")!)
     public static let sidebarSessionSort = PreferenceKey<SessionSort>("sidebar.sessionSort", default: SessionSort(rawValue: "workspace")!)
     public static let sidebarArchiveSort = PreferenceKey<ArchiveSort>("sidebar.archiveSort", default: ArchiveSort(rawValue: "dateArchived")!)
@@ -204,7 +221,7 @@ public enum Preference {
         .chat: [appearanceMessageWidth.name, chatTextSize.name, chatLineSpacing.name, chatMessageSpacing.name, chatSurface.name, chatSendKey.name, chatWhileWorking.name, chatWritingTools.name, chatCheckSpelling.name, chatCorrectSpelling.name, chatShowsContextUsage.name, chatFollowOutput.name, chatMessageTimes.name, chatToolOutput.name, chatOpensFailedCalls.name, chatDiffStyle.name, chatOutputLength.name, chatShowReasoning.name],
         .sessions: [chatConfirmDelete.name, chatNewSessionAgent.name, chatNewSessionModel.name, chatNewSessionEffort.name, chatNewSessionAccess.name, chatNewSessionWorkIn.name],
         .sidebar: [sidebarGroupBy.name, sidebarSessionSort.name, sidebarArchiveSort.name, sidebarArchiveListSort.name, sidebarRowIcon.name, sidebarRowBranch.name, sidebarRowProviders.name, sidebarRowAge.name, sidebarRowPullRequest.name, sidebarRowDiff.name, sidebarWidth.name],
-        .terminal: [terminalStyle.name, terminalTheme.name, terminalFontFamily.name, terminalFontSize.name, terminalFontLigatures.name, terminalFontThicken.name, terminalCursorStyle.name, terminalCursorBlink.name, terminalPaddingX.name, terminalPaddingY.name, terminalMinimumContrast.name, terminalPanesDimInactive.name, terminalPanesFocusFollowsMouse.name, terminalInputOptionAsAlt.name, terminalInputCopyOnSelect.name, terminalScrollbackLimit.name, terminalShellPath.name, terminalConfirmCloseRunningProcess.name, terminalDrawerHeight.name, terminalListSize.name, terminalGroupStyle.name],
+        .terminal: [terminalStyle.name, terminalTheme.name, terminalFontFamily.name, terminalFontSize.name, terminalFontLigatures.name, terminalFontThicken.name, terminalCursorStyle.name, terminalCursorBlink.name, terminalPaddingX.name, terminalPaddingY.name, terminalMinimumContrast.name, terminalPanesDimInactive.name, terminalPanesFocusFollowsMouse.name, terminalInputOptionAsAlt.name, terminalInputCopyOnSelect.name, terminalScrollbackLimit.name, terminalShellPath.name, terminalConfirmCloseRunningProcess.name, terminalDrawerHeight.name, terminalListSize.name, terminalGroupStyle.name, terminalBlocksSpacing.name, terminalBlocksShowDividers.name, terminalBlocksDividerOpacity.name, terminalBlocksStatusBarsSucceeded.name, terminalBlocksStatusBarsFailed.name, terminalBlocksStatusBarsRunning.name, terminalBlocksStatusBarWidth.name, terminalBlocksColorsSucceeded.name, terminalBlocksColorsFailed.name, terminalBlocksColorsRunning.name, terminalBlocksHoverColor.name, terminalBlocksHoverBorder.name, terminalBlocksHoverMargin.name, terminalBlocksHoverCornerRadius.name, terminalBlocksTintFailures.name, terminalBlocksShowDuration.name, terminalBlocksPinCommand.name],
     ]
 
     /// Takes the preferences of one page out, and no other.

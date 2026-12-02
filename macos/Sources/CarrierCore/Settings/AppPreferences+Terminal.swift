@@ -22,7 +22,8 @@ extension AppPreferences {
                 optionAsAlt: value(Preference.terminalInputOptionAsAlt),
                 copyOnSelect: value(Preference.terminalInputCopyOnSelect),
                 scrollbackLimit: TerminalScrollbackLimit(rawValue: value(Preference.terminalScrollbackLimit)) ?? TerminalSettings.defaultScrollbackLimit,
-                confirmCloseRunningProcess: value(Preference.terminalConfirmCloseRunningProcess)
+                confirmCloseRunningProcess: value(Preference.terminalConfirmCloseRunningProcess),
+                blocks: blocks
             )
         }
         nonmutating set {
@@ -44,7 +45,51 @@ extension AppPreferences {
             store(newValue.copyOnSelect, for: Preference.terminalInputCopyOnSelect)
             store(newValue.scrollbackLimit.rawValue, for: Preference.terminalScrollbackLimit)
             store(newValue.confirmCloseRunningProcess, for: Preference.terminalConfirmCloseRunningProcess)
+            storeBlocks(newValue.blocks)
         }
+    }
+
+    private var blocks: TerminalBlocksSettings {
+        func color(_ key: OptionalPreferenceKey<String>) -> RGBA? { value(key).flatMap(RGBA.init(hexString:)) }
+        return TerminalBlocksSettings(
+            spacing: value(Preference.terminalBlocksSpacing),
+            showDividers: value(Preference.terminalBlocksShowDividers),
+            dividerOpacity: value(Preference.terminalBlocksDividerOpacity),
+            statusBarSucceeded: value(Preference.terminalBlocksStatusBarsSucceeded),
+            statusBarFailed: value(Preference.terminalBlocksStatusBarsFailed),
+            statusBarRunning: value(Preference.terminalBlocksStatusBarsRunning),
+            statusBarWidth: value(Preference.terminalBlocksStatusBarWidth),
+            succeededColor: color(Preference.terminalBlocksColorsSucceeded),
+            failedColor: color(Preference.terminalBlocksColorsFailed),
+            runningColor: color(Preference.terminalBlocksColorsRunning),
+            hoverColor: color(Preference.terminalBlocksHoverColor),
+            hoverBorder: value(Preference.terminalBlocksHoverBorder),
+            hoverMargin: value(Preference.terminalBlocksHoverMargin),
+            hoverCornerRadius: value(Preference.terminalBlocksHoverCornerRadius),
+            tintFailures: value(Preference.terminalBlocksTintFailures),
+            showDuration: value(Preference.terminalBlocksShowDuration),
+            pinCommand: value(Preference.terminalBlocksPinCommand)
+        )
+    }
+
+    private func storeBlocks(_ blocks: TerminalBlocksSettings) {
+        store(TerminalBlocksSettings.clampSpacing(blocks.spacing), for: Preference.terminalBlocksSpacing)
+        store(blocks.showDividers, for: Preference.terminalBlocksShowDividers)
+        store(TerminalBlocksSettings.clampDividerOpacity(blocks.dividerOpacity), for: Preference.terminalBlocksDividerOpacity)
+        store(blocks.statusBarSucceeded, for: Preference.terminalBlocksStatusBarsSucceeded)
+        store(blocks.statusBarFailed, for: Preference.terminalBlocksStatusBarsFailed)
+        store(blocks.statusBarRunning, for: Preference.terminalBlocksStatusBarsRunning)
+        store(TerminalBlocksSettings.clampStatusBarWidth(blocks.statusBarWidth), for: Preference.terminalBlocksStatusBarWidth)
+        store(blocks.succeededColor?.hexString, for: Preference.terminalBlocksColorsSucceeded)
+        store(blocks.failedColor?.hexString, for: Preference.terminalBlocksColorsFailed)
+        store(blocks.runningColor?.hexString, for: Preference.terminalBlocksColorsRunning)
+        store(blocks.hoverColor?.hexString, for: Preference.terminalBlocksHoverColor)
+        store(blocks.hoverBorder, for: Preference.terminalBlocksHoverBorder)
+        store(TerminalBlocksSettings.clampHoverMargin(blocks.hoverMargin), for: Preference.terminalBlocksHoverMargin)
+        store(TerminalBlocksSettings.clampHoverCornerRadius(blocks.hoverCornerRadius), for: Preference.terminalBlocksHoverCornerRadius)
+        store(blocks.tintFailures, for: Preference.terminalBlocksTintFailures)
+        store(blocks.showDuration, for: Preference.terminalBlocksShowDuration)
+        store(blocks.pinCommand, for: Preference.terminalBlocksPinCommand)
     }
 
     /// Clears only embedded terminal settings back to defaults.

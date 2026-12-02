@@ -1324,3 +1324,38 @@ extension CarrierTerminalStoreTests {
         #expect(try #require(store.session(for: third.activePaneId)).shell.path == "/bin/sh")
     }
 }
+
+// The blocks group of Settings › Terminal, through the store.
+extension CarrierTerminalStoreTests {
+    @Test func theBlocksOfSettingsReachTheOpenPanesAtOnce() throws {
+        let (prefs, cleanup) = makeIsolatedPreferences()
+        defer { cleanup() }
+        let store = makeCommandStore(prefs)
+        defer { store.teardownAll() }
+        let tab = store.openTab(for: .terminal(UUID()), workingDirectory: "/tmp", command: "true")
+        let session = try #require(store.session(for: tab.activePaneId))
+        #expect(session.configuration.blocks == TerminalConfiguration().blocks)
+
+        var terminal = prefs.terminal
+        terminal.blocks.spacing = 0
+        terminal.blocks.showDividers = false
+        terminal.blocks.statusBarSucceeded = true
+        terminal.blocks.failedColor = RGBA(hex: 0xff00ff)
+        terminal.blocks.hoverColor = RGBA(hex: 0x102030)
+        terminal.blocks.hoverMargin = 4
+        terminal.blocks.pinCommand = false
+        prefs.terminal = terminal
+        store.syncAppearance(preferences: prefs, scheme: .dark)
+        let blocks = session.configuration.blocks
+        #expect(blocks.spacing == 0 && blocks.showDividers == false && blocks.statusBars.succeeded && blocks.pinCommand == false)
+        #expect(blocks.colors?.failed == RGB(0xff, 0x00, 0xff))
+        #expect(blocks.hover.color == RGB(0x10, 0x20, 0x30) && blocks.hover.margin == 4)
+
+        // back to following the theme: the package is given nothing, not the theme's colours
+        terminal.blocks.failedColor = nil
+        terminal.blocks.hoverColor = nil
+        prefs.terminal = terminal
+        store.syncAppearance(preferences: prefs, scheme: .dark)
+        #expect(session.configuration.blocks.colors == nil && session.configuration.blocks.hover.color == nil)
+    }
+}

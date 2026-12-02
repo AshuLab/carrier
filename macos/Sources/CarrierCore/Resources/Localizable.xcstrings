@@ -56317,6 +56317,91 @@
         }
       }
     },
+    "settingsIndexTerminalBlocksBarWidthDetail": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Thickness of the bar"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Grosor de la barra"
+          }
+        }
+      }
+    },
+    "settingsIndexTerminalBlocksDividerOpacityDetail": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "How strong the line between blocks is"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Qué tan marcada es la línea entre bloques"
+          }
+        }
+      }
+    },
+    "settingsIndexTerminalBlocksHoverMarginDetail": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Inset from the pane's edges and the blocks around it; 0 runs edge to edge"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Distancia a los bordes del panel y a los bloques vecinos; 0 va de borde a borde"
+          }
+        }
+      }
+    },
+    "settingsIndexTerminalBlocksHoverRadiusDetail": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Corners of the hover when it has a margin"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Esquinas del resaltado cuando tiene margen"
+          }
+        }
+      }
+    },
+    "settingsIndexTerminalBlocksSpacingDetail": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Room above each block's header and below its output"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Espacio sobre el encabezado de cada bloque y bajo su salida"
+          }
+        }
+      }
+    },
     "settingsIndexTerminalHorizontalPaddingDetail": {
       "extractionState": "manual",
       "localizations": {
@@ -63495,6 +63580,652 @@
           "stringUnit": {
             "state": "translated",
             "value": "Anima el cursor cuando el panel tiene el foco"
+          }
+        }
+      }
+    },
+    "terminalSettingsBlocks": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Blocks"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bloques"
+          }
+        }
+      }
+    },
+    "terminalSettingsBlocksBarFailed": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Status bar on failed blocks"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Barra de estado en bloques fallidos"
+          }
+        }
+      }
+    },
+    "terminalSettingsBlocksBarFailedDetail": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A colored bar at the left edge of a block whose command failed"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Una barra de color en el borde izquierdo de un bloque cuyo comando falló"
+          }
+        }
+      }
+    },
+    "terminalSettingsBlocksBarRunning": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Status bar on running blocks"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Barra de estado en bloques en ejecución"
+          }
+        }
+      }
+    },
+    "terminalSettingsBlocksBarRunningDetail": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A colored bar at the left edge of the block that is running"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Una barra de color en el borde izquierdo del bloque que se está ejecutando"
+          }
+        }
+      }
+    },
+    "terminalSettingsBlocksBarSucceeded": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Status bar on succeeded blocks"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Barra de estado en bloques exitosos"
+          }
+        }
+      }
+    },
+    "terminalSettingsBlocksBarSucceededDetail": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A colored bar at the left edge of a block that ended well"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Una barra de color en el borde izquierdo de un bloque que terminó bien"
+          }
+        }
+      }
+    },
+    "terminalSettingsBlocksBarWidth": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Status bar width"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ancho de la barra de estado"
+          }
+        }
+      }
+    },
+    "terminalSettingsBlocksBarWidthDetail %lld": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Thickness of the bar · %1$lld pt"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Grosor de la barra · %1$lld pt"
+          }
+        }
+      }
+    },
+    "terminalSettingsBlocksClassic": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Blocks are drawn only in the Carrier style. These settings have no effect in the Classic style"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Los bloques solo se dibujan en el estilo Carrier. Estos ajustes no tienen efecto en el estilo Clásico"
+          }
+        }
+      }
+    },
+    "terminalSettingsBlocksColorFailed": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Failed bar color"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Color de la barra de fallo"
+          }
+        }
+      }
+    },
+    "terminalSettingsBlocksColorFailedDetail": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Follows the theme's red until you pick a color"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sigue el rojo del tema hasta que elijas un color"
+          }
+        }
+      }
+    },
+    "terminalSettingsBlocksColorRunning": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Running bar color"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Color de la barra en ejecución"
+          }
+        }
+      }
+    },
+    "terminalSettingsBlocksColorRunningDetail": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Follows the theme's yellow until you pick a color"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sigue el amarillo del tema hasta que elijas un color"
+          }
+        }
+      }
+    },
+    "terminalSettingsBlocksColorSucceeded": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Succeeded bar color"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Color de la barra de éxito"
+          }
+        }
+      }
+    },
+    "terminalSettingsBlocksColorSucceededDetail": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Follows the theme's green until you pick a color"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sigue el verde del tema hasta que elijas un color"
+          }
+        }
+      }
+    },
+    "terminalSettingsBlocksDividerOpacity": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Divider opacity"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Opacidad del divisor"
+          }
+        }
+      }
+    },
+    "terminalSettingsBlocksDividerOpacityDetail %lld": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "How strong the line between blocks is · %1$lld %%"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Qué tan marcada es la línea entre bloques · %1$lld %%"
+          }
+        }
+      }
+    },
+    "terminalSettingsBlocksDividers": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dividers"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Divisores"
+          }
+        }
+      }
+    },
+    "terminalSettingsBlocksDividersDetail": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A fine line on the top edge of each block"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Una línea fina en el borde superior de cada bloque"
+          }
+        }
+      }
+    },
+    "terminalSettingsBlocksFollowTheme": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Follow the theme"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Seguir el tema"
+          }
+        }
+      }
+    },
+    "terminalSettingsBlocksHoverBorder": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hover border"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Borde al pasar el puntero"
+          }
+        }
+      }
+    },
+    "terminalSettingsBlocksHoverBorderDetail": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A fine line around the block under the pointer"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Una línea fina alrededor del bloque bajo el puntero"
+          }
+        }
+      }
+    },
+    "terminalSettingsBlocksHoverColor": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hover fill color"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Color de relleno al pasar el puntero"
+          }
+        }
+      }
+    },
+    "terminalSettingsBlocksHoverColorDetail": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fills the block under the pointer; follows the theme until you pick a color"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rellena el bloque bajo el puntero; sigue al tema hasta que elijas un color"
+          }
+        }
+      }
+    },
+    "terminalSettingsBlocksHoverMargin": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hover margin"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Margen al pasar el puntero"
+          }
+        }
+      }
+    },
+    "terminalSettingsBlocksHoverMarginDetail %lld": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Inset from the pane's edges and the blocks around it; 0 runs edge to edge · %1$lld pt"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Distancia a los bordes del panel y a los bloques vecinos; 0 va de borde a borde · %1$lld pt"
+          }
+        }
+      }
+    },
+    "terminalSettingsBlocksHoverRadius": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hover corner radius"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Radio de las esquinas al pasar el puntero"
+          }
+        }
+      }
+    },
+    "terminalSettingsBlocksHoverRadiusDetail %lld": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Corners of the hover when it has a margin · %1$lld pt"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Esquinas del resaltado cuando tiene margen · %1$lld pt"
+          }
+        }
+      }
+    },
+    "terminalSettingsBlocksPickColor": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pick a color"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Elegir un color"
+          }
+        }
+      }
+    },
+    "terminalSettingsBlocksPinCommand": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pinned command"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Comando fijado"
+          }
+        }
+      }
+    },
+    "terminalSettingsBlocksPinCommandDetail": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "While a block's output fills the pane, its command stays at the top; click it to go back to the block's start"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mientras la salida de un bloque llena el panel, su comando queda arriba; haz clic para volver al inicio del bloque"
+          }
+        }
+      }
+    },
+    "terminalSettingsBlocksShowDuration": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Show duration"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mostrar duración"
+          }
+        }
+      }
+    },
+    "terminalSettingsBlocksShowDurationDetail": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A block's header ends with how long its command took"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El encabezado de un bloque termina con lo que tardó su comando"
+          }
+        }
+      }
+    },
+    "terminalSettingsBlocksSpacing": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Spacing"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Espaciado"
+          }
+        }
+      }
+    },
+    "terminalSettingsBlocksSpacingDetail %lld": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Room above each block's header and below its output · %1$lld pt"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Espacio sobre el encabezado de cada bloque y bajo su salida · %1$lld pt"
+          }
+        }
+      }
+    },
+    "terminalSettingsBlocksTintFailures": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tint failures"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Teñir fallos"
+          }
+        }
+      }
+    },
+    "terminalSettingsBlocksTintFailuresDetail": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A failed block gets a faint background in its bar color"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Un bloque fallido recibe un fondo tenue del color de su barra"
           }
         }
       }

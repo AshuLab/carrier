@@ -141,6 +141,21 @@ final class TerminalMenuControls: NSObject, NSMenuItemValidation {
         _ = target.store.moveTabRelative(target.tab.id, offset: 1)
     }
 
+    @MainActor @objc func biggerText() {
+        guard let target = resolveTarget() else { return }
+        target.store.zoomText(.bigger, paneId: target.paneId)
+    }
+
+    @MainActor @objc func smallerText() {
+        guard let target = resolveTarget() else { return }
+        target.store.zoomText(.smaller, paneId: target.paneId)
+    }
+
+    @MainActor @objc func actualSize() {
+        guard let target = resolveTarget() else { return }
+        target.store.zoomText(.actual, paneId: target.paneId)
+    }
+
     @MainActor @objc func closePane() {
         guard let target = resolveTarget() else { return }
         let isSplit = target.tab.panes.count > 1
@@ -186,7 +201,7 @@ final class TerminalMenuControls: NSObject, NSMenuItemValidation {
                 return target.store.registry.canMoveTab(id: target.tab.id, offset: -1)
             case #selector(moveTabRight):
                 return target.store.registry.canMoveTab(id: target.tab.id, offset: 1)
-            case #selector(newTab), #selector(splitRight), #selector(splitDown):
+            case #selector(newTab), #selector(splitRight), #selector(splitDown), #selector(biggerText), #selector(smallerText), #selector(actualSize):
                 return true
             case #selector(closePane):
                 item.title = isSplit ? Copy.terminalClosePane(bundle: bundle, locale: locale) : Copy.terminalCloseTab(bundle: bundle, locale: locale)

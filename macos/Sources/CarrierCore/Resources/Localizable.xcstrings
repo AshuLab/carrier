@@ -60052,6 +60052,23 @@
         }
       }
     },
+    "terminalActualSize": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Actual Size"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tamaño real"
+          }
+        }
+      }
+    },
     "terminalAddHelp": {
       "extractionState": "manual",
       "localizations": {
@@ -60167,6 +60184,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Visual"
+          }
+        }
+      }
+    },
+    "terminalBiggerText": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bigger Text"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Texto más grande"
           }
         }
       }
@@ -67177,6 +67211,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Mostrar pestañas"
+          }
+        }
+      }
+    },
+    "terminalSmallerText": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Smaller Text"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Texto más pequeño"
           }
         }
       }

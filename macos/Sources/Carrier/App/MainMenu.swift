@@ -109,7 +109,7 @@ extension AppDelegate {
         item(engine, ShortcutCommand.pauseOrResume.title(bundle: bundle, locale: locale), #selector(MenuControls.pauseOrResume), shortcut: .pauseOrResume, in: shortcuts, target: controls)
         item(engine, ShortcutCommand.checkNow.title(bundle: bundle, locale: locale), #selector(MenuControls.checkNow), shortcut: .checkNow, in: shortcuts, target: controls)
 
-        // Terminal: global creation, drawer toggle, tab, split, focus, zoom, equalize, detach and close controls for keyboard-only and VoiceOver access
+        // Terminal: global creation, drawer toggle, tab, split, focus, zoom, equalize, detach, text size and close controls for keyboard-only and VoiceOver access
         let terminal = submenu(of: main, title: Copy.terminalSection(bundle: bundle, locale: locale))
         item(terminal, Copy.terminalNewButton(bundle: bundle, locale: locale), #selector(TerminalMenuControls.newTerminal), key: "t", modifiers: [.command, .option], target: terminalControls)
         item(terminal, Copy.terminalNewTab(bundle: bundle, locale: locale), #selector(TerminalMenuControls.newTab), key: "t", target: terminalControls)
@@ -128,6 +128,11 @@ extension AppDelegate {
         item(terminal, t(.selectNextTab), #selector(TerminalMenuControls.selectNextTab), key: "]", modifiers: [.command, .shift], target: terminalControls)
         item(terminal, Copy.terminalMoveTabLeft(bundle: bundle, locale: locale), #selector(TerminalMenuControls.moveTabLeft), target: terminalControls)
         item(terminal, Copy.terminalMoveTabRight(bundle: bundle, locale: locale), #selector(TerminalMenuControls.moveTabRight), target: terminalControls)
+        terminal.addItem(.separator())
+        // ⌘= is the same Bigger Text: the key monitor of the store takes it (`handleKeyDownEvent`), as it does ⌘K
+        item(terminal, Copy.terminalBiggerText(bundle: bundle, locale: locale), #selector(TerminalMenuControls.biggerText), key: "+", target: terminalControls)
+        item(terminal, Copy.terminalSmallerText(bundle: bundle, locale: locale), #selector(TerminalMenuControls.smallerText), key: "-", target: terminalControls)
+        item(terminal, Copy.terminalActualSize(bundle: bundle, locale: locale), #selector(TerminalMenuControls.actualSize), key: "0", target: terminalControls)
         terminal.addItem(.separator())
         item(terminal, Copy.terminalClosePane(bundle: bundle, locale: locale), #selector(TerminalMenuControls.closePane), key: "w", modifiers: [.command, .shift], target: terminalControls)
 

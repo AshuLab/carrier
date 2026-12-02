@@ -70,6 +70,7 @@ extension CarrierTerminalStore {
     func tearDown(paneId: UUID) {
         status.forget(pane: paneId)
         held.removeValue(forKey: paneId)
+        fontSizeOverrides.removeValue(forKey: paneId)
         observed.removeValue(forKey: paneId)
         // dropping the session hangs its shell up
         if let session = sessions.removeValue(forKey: paneId) { session.hangUp() }

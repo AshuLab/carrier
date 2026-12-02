@@ -60,6 +60,8 @@ final class CarrierTerminalStore {
 
     /// The sessions of the panes shown or shown once, by `paneId`.
     @ObservationIgnored var sessions: [UUID: TerminalSession] = [:]
+    /// The text size a pane was zoomed to (⌘+, ⌘-), by `paneId`: in memory, forgotten when the pane closes, kept when the font size preference changes.
+    @ObservationIgnored var fontSizeOverrides: [UUID: Double] = [:]
     /// What the store last saw of each session, to tell what changed when one does.
     @ObservationIgnored var observed: [UUID: PaneObservation] = [:]
     /// The panes whose command failed, by exit status: they stay as they ended until Return closes them.

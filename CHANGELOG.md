@@ -12,6 +12,14 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - Settings › Terminal has a Shell row to run a program other than your login shell in new terminals.
 - Settings › Terminal has a Blocks group (spacing, dividers, status bars, hover, tinted failures, the duration and the pinned command) and a Command line group (the context chips and their order, history size, autosuggestions and Tab completion).
 - Settings › Terminal has a Fallback fonts list, a cursor blink interval and a Bell and safety group (the bell's sound or flash, confirming an unsafe paste, a program writing to the clipboard, Secure Keyboard Entry).
+- Hovering a command's block in the `Carrier` style shows a bar with Copy Output, Run Again and More, the pinned command has a button that folds it, and a right click on a block opens a menu with Copy Command, Copy Output, Select Output and Run Again.
+- A Stop button sits in the command line while a command runs and sends it Ctrl+C.
+- Settings › Terminal turns the block bar, each of the four block actions and the Stop button on or off.
+- `⌘+` (also `⌘=`), `⌘-` and `⌘0` in the Terminal menu make the text of the terminal pane that has the keyboard bigger, smaller or back to Settings › Terminal › Size, for that pane only and until it closes.
+- Settings › Terminal can change every colour of the theme in use (foreground, background, cursor, cursor text, bold text, selection, selected text, the two search matches and the 16 ANSI colours), and has the terminal's opacity, a Bold as bright switch, a line height, a scroll speed, the word separators of a double click and a switch to keep the mouse from programs that ask for it.
+- Settings › Terminal has a Start folder for new terminals, extra and removed environment variables for their shell (a name Carrier manages itself is refused) and a Shell integration switch, where off gives a classic terminal with no blocks or command line.
+- About sixty values of how the terminal looks are sliders in Settings › Terminal (spacing, opacities, thicknesses, the header and pinned command, the hover, the search highlight, the bell flash, the chips, the history and completion list, the find bar and the command line's height), and the limits of the history and completion lists are settings.
+- Thicken font in Settings › Terminal › Typography now thickens the text of the terminal; it did nothing before.
 
 ### Removed
 

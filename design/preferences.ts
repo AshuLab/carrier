@@ -32,7 +32,7 @@ export interface Preference {
   page: (typeof PAGES)[number];
 }
 
-const KEY = /^[a-z][A-Za-z0-9]*(\.[a-z][A-Za-z0-9]*)*$/;
+const KEY = /^[a-z][A-Za-z0-9]*(\.([a-z][A-Za-z0-9]*|[0-9]+))*$/;
 const SWIFT_NAME = /^[A-Z][A-Za-z0-9]*$/;
 
 function isObject(value: unknown): value is Record<string, unknown> {
@@ -58,7 +58,7 @@ export function compilePreferences(source: unknown): Preference[] {
     const refuse = (message: string): never => {
       throw new PreferenceError(`preference "${key}": ${message}`);
     };
-    if (KEY.test(key) === false) refuse('the name is not dotted camelCase words');
+    if (KEY.test(key) === false) refuse('the name is not dotted camelCase words (a word may be a number)');
     if (isObject(entry) === false) return refuse('is not an object');
     const table = entry as Record<string, unknown>;
     for (const field of Object.keys(table)) if (FIELDS.includes(field) === false) refuse(`unknown field "${field}"`);

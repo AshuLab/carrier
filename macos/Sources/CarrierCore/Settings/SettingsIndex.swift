@@ -244,7 +244,9 @@ private struct IndexBuilder {
                 + page(.terminal, "appearance", "terminalSettingsAppearance", [
                 ("theme", "terminalSettingsTheme", "terminalSettingsThemeDetail"), ("minimum-contrast", "terminalSettingsContrast", "settingsIndexTerminalMinimumContrastDetail"),
                 ("horizontal-padding", "terminalSettingsPaddingX", "settingsIndexTerminalHorizontalPaddingDetail"), ("vertical-padding", "terminalSettingsPaddingY", "settingsIndexTerminalVerticalPaddingDetail"),
-            ]) + page(.terminal, "typography", "terminalSettingsTypography", [
+            ]) + page(.terminal, "colors", "terminalSettingsColors", TerminalColorsSettings.rows.map { ($0.id, $0.title, $0.detail) })
+                + page(.terminal, "ansi-colors", "terminalSettingsColorsAnsi", TerminalColorsSettings.paletteRows.map { ($0.id, $0.title, $0.detail) })
+                + page(.terminal, "typography", "terminalSettingsTypography", [
                 ("font", "terminalSettingsFont", "terminalSettingsFontDetail"), ("size", "terminalSettingsSize", "terminalSettingsSizeDetail"),
                 ("ligatures", "terminalSettingsLigatures", "terminalSettingsLigaturesDetail"), ("thicken-font", "terminalSettingsThicken", "terminalSettingsThickenDetail"),
             ]) + page(.terminal, "fallback-fonts", "terminalSettingsFallbackFonts", [("fallback-font-list", "terminalSettingsFallbackFontsRow", "terminalSettingsFallbackFontsDetail")])

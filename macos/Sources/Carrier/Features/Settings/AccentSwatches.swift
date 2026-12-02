@@ -12,7 +12,8 @@ import SwiftUI
         let panel = NSColorPanel.shared
         panel.showsAlpha = false
         panel.isFloatingPanel = true
-        // set before the target, so showing the current color does not count as a pick
+        // the old row forgotten first: the panel still points at it, and showing the new color would send it that color as a pick
+        self.picked = nil
         panel.color = color
         self.picked = picked
         panel.setTarget(self)

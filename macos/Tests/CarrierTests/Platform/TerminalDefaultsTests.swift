@@ -92,8 +92,9 @@ import Testing
     ]
 
     /// The setting each row compares, as its path in `TerminalConfiguration` (`appearance.fontSize`): what the completeness test counts as mapped to a preference.
+    /// The colours of the theme are rows of their own (`colourRows`): their default is the theme's, which is not a number the package has.
     static var mappedSettings: Set<String> {
-        Set(rows.map { $0.setting.replacingOccurrences(of: "\\TerminalConfiguration.", with: "") })
+        Set(rows.map { $0.setting.replacingOccurrences(of: "\\TerminalConfiguration.", with: "") }).union(TerminalColorsMappingTests.colours.map(\.path))
     }
 
     /// What a pane is given when nothing was ever stored: the mapper's configuration and the settings it was made from.
@@ -126,10 +127,23 @@ import Testing
     }
 
     @Test func everyTerminalPreferenceIsInTheTableOrSaysWhyItIsNot() {
-        let named = Set(Self.rows.map(\.preference)).union(Self.notCompared.keys)
+        let named = Set(Self.rows.map(\.preference)).union(Self.notCompared.keys).union(TerminalColorsMappingTests.colours.map(\.row.key.name))
         let all = Set(Preference.resetNames[.terminal] ?? [])
         #expect(all.subtracting(named).isEmpty, "a Terminal preference with no row in the defaults table: \(all.subtracting(named).sorted())")
         #expect(named.subtracting(all).isEmpty, "named in the defaults table but not a Terminal preference: \(named.subtracting(all).sorted())")
         #expect(Set(Self.rows.map(\.preference)).isDisjoint(with: Self.notCompared.keys))
+    }
+
+    /// A colour of the theme left on following it stores nothing and reaches the pane as the theme's own: the package's default is the theme the app gives it.
+    @Test func aColourLeftOnTheThemeIsTheThemesOwnAndStoresNothing() throws {
+        let suite = "carrier.terminal.defaults.colours.\(UUID().uuidString)"
+        let defaults = try #require(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let preferences = AppPreferences(defaults: defaults)
+        #expect(preferences.terminal.colors == TerminalColorsSettings())
+        for colour in TerminalColorsMappingTests.colours { #expect(defaults.object(forKey: colour.row.key.name) == nil, "\(colour.row.key.name) has a default") }
+        let profile = TerminalAppearanceMapper.makeProfile(theme: preferences.theme, scheme: .dark, preferences: preferences, translucent: false)
+        let themeOnly = TerminalAppearanceProfile(theme: preferences.theme, scheme: .dark, accent: preferences.accent, tint: preferences.tint, monospace: preferences.monospace)
+        #expect(TerminalAppearanceMapper.configuration(for: profile).appearance.theme == TerminalAppearanceMapper.configuration(for: themeOnly).appearance.theme)
     }
 }

@@ -7538,6 +7538,150 @@ public enum Copy {
         String(localized: "terminalSettingsBlocksPickColor", bundle: bundle ?? carrierResources, locale: locale)
     }
 
+    public static func terminalSettingsColors(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "terminalSettingsColors", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func terminalSettingsColorsFooter(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "terminalSettingsColorsFooter", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func terminalSettingsColorsAnsi(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "terminalSettingsColorsAnsi", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func terminalSettingsColorsForeground(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "terminalSettingsColorsForeground", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func terminalSettingsColorsForegroundDetail(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "terminalSettingsColorsForegroundDetail", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func terminalSettingsColorsBackground(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "terminalSettingsColorsBackground", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func terminalSettingsColorsBackgroundDetail(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "terminalSettingsColorsBackgroundDetail", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func terminalSettingsColorsCursor(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "terminalSettingsColorsCursor", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func terminalSettingsColorsCursorDetail(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "terminalSettingsColorsCursorDetail", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func terminalSettingsColorsCursorText(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "terminalSettingsColorsCursorText", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func terminalSettingsColorsCursorTextDetail(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "terminalSettingsColorsCursorTextDetail", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func terminalSettingsColorsBold(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "terminalSettingsColorsBold", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func terminalSettingsColorsBoldDetail(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "terminalSettingsColorsBoldDetail", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func terminalSettingsColorsSelection(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "terminalSettingsColorsSelection", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func terminalSettingsColorsSelectionDetail(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "terminalSettingsColorsSelectionDetail", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func terminalSettingsColorsSearchMatch(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "terminalSettingsColorsSearchMatch", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func terminalSettingsColorsSearchMatchDetail(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "terminalSettingsColorsSearchMatchDetail", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func terminalSettingsColorsSearchCurrent(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "terminalSettingsColorsSearchCurrent", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func terminalSettingsColorsSearchCurrentDetail(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "terminalSettingsColorsSearchCurrentDetail", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func terminalSettingsColorsAnsiDetail(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "terminalSettingsColorsAnsiDetail", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func terminalSettingsColorsAnsi0(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "terminalSettingsColorsAnsi0", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func terminalSettingsColorsAnsi1(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "terminalSettingsColorsAnsi1", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func terminalSettingsColorsAnsi2(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "terminalSettingsColorsAnsi2", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func terminalSettingsColorsAnsi3(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "terminalSettingsColorsAnsi3", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func terminalSettingsColorsAnsi4(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "terminalSettingsColorsAnsi4", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func terminalSettingsColorsAnsi5(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "terminalSettingsColorsAnsi5", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func terminalSettingsColorsAnsi6(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "terminalSettingsColorsAnsi6", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func terminalSettingsColorsAnsi7(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "terminalSettingsColorsAnsi7", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func terminalSettingsColorsAnsi8(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "terminalSettingsColorsAnsi8", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func terminalSettingsColorsAnsi9(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "terminalSettingsColorsAnsi9", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func terminalSettingsColorsAnsi10(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "terminalSettingsColorsAnsi10", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func terminalSettingsColorsAnsi11(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "terminalSettingsColorsAnsi11", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func terminalSettingsColorsAnsi12(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "terminalSettingsColorsAnsi12", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func terminalSettingsColorsAnsi13(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "terminalSettingsColorsAnsi13", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func terminalSettingsColorsAnsi14(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "terminalSettingsColorsAnsi14", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func terminalSettingsColorsAnsi15(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "terminalSettingsColorsAnsi15", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
     public static func terminalSettingsBlocksHoverBorder(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "terminalSettingsBlocksHoverBorder", bundle: bundle ?? carrierResources, locale: locale)
     }

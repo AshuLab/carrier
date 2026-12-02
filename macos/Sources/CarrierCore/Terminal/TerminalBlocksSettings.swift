@@ -89,7 +89,9 @@ public struct TerminalBlocksSettings: Equatable, Codable, Sendable {
 public extension RGBA {
     /// A colour from `#rrggbb`; `nil` for anything else, so a stored value that is not a colour follows the theme.
     init?(hexString: String) {
-        guard hexString.count == 7, hexString.hasPrefix("#"), let value = UInt32(hexString.dropFirst(), radix: 16) else { return nil }
+        let digits = hexString.dropFirst()
+        // `UInt32(_, radix:)` takes a sign, so the digits are checked one by one
+        guard hexString.count == 7, hexString.hasPrefix("#"), digits.allSatisfy(\.isHexDigit), let value = UInt32(digits, radix: 16) else { return nil }
         self.init(hex: value)
     }
 }

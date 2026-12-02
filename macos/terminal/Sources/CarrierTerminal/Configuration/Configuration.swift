@@ -257,8 +257,8 @@ public struct TerminalTheme: Equatable, Hashable, Codable, Sendable {
         self.searchMatch = searchMatch; self.searchCurrent = searchCurrent
     }
 
-    /// The search's colours, resolved.
-    var searchColors: (match: RGB, current: RGB) {
+    /// The search's colours, resolved: the theme's own when it sets none, so a host can show what a theme that follows them gives.
+    public var searchColors: (match: RGB, current: RGB) {
         (searchMatch ?? background.mixed(with: palette[3], by: FixedStyle.searchMatchTint), searchCurrent ?? palette[11])
     }
 

@@ -19,6 +19,9 @@ public struct TerminalAppearanceProfile: Equatable, Sendable {
     public let selectionForeground: RGBA
     public let cursorColor: RGBA
     public let cursorText: RGBA
+    /// The colours of a search; `nil` is the terminal's own (the palette's yellow over the background, and its bright yellow), which only the person can replace.
+    public let searchMatch: RGBA?
+    public let searchCurrent: RGBA?
     /// 16-color ANSI palette (0...15) tailored for the active Carrier theme and light/dark scheme.
     public let palette: [RGBA]
     public let fontFamily: String?
@@ -108,16 +111,20 @@ public struct TerminalAppearanceProfile: Equatable, Sendable {
         self.tint = tint
         self.translucent = translucent
         self.isSurfaceTranslucent = isSurfaceTranslucent
-        self.background = background
+        // a colour the person picked (Settings › Terminal › Colors) replaces that colour of the theme in use, and nothing derived from it
+        let colors = terminalSettings.colors
+        self.background = colors.background ?? background
         self.chromeBackground = chromeSurfaces.window
         self.backgroundOpacity = isSurfaceTranslucent ? 0.0 : 1.0
-        self.foreground = bestInk
-        self.boldColor = boldColor
-        self.selectionBackground = selectionBackground
+        self.foreground = colors.foreground ?? bestInk
+        self.boldColor = colors.bold ?? boldColor
+        self.selectionBackground = colors.selection ?? selectionBackground
         self.selectionForeground = selectionForeground
-        self.cursorColor = cursorColor
-        self.cursorText = cursorText
-        self.palette = themeTerminalPalette(for: resolvedTheme, scheme: scheme)
+        self.cursorColor = colors.cursor ?? cursorColor
+        self.cursorText = colors.cursorText ?? cursorText
+        self.searchMatch = colors.searchMatch
+        self.searchCurrent = colors.searchCurrent
+        self.palette = themeTerminalPalette(for: resolvedTheme, scheme: scheme).enumerated().map { colors.palette[$0] ?? $1 }
         self.fontFamily = terminalSettings.effectiveFontFamily(appMonospace: monospace)
         self.fontSize = terminalSettings.effectiveFontSize(appMonospace: monospace)
         self.ligatures = terminalSettings.effectiveLigatures(appMonospace: monospace)

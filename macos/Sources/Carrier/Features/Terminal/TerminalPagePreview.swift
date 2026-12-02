@@ -29,6 +29,8 @@ struct TerminalPagePreview: View {
     @AppStorage(Preference.terminalScrollbackLimit) private var scrollbackLimitRaw
 
     @State private var fontSizeOverride = AppPreferences().value(Preference.terminalFontSize)
+    /// Twenty-four preferences, read together as the person picks and not one `@AppStorage` each.
+    @State private var colors = AppPreferences().terminal.colors
 
     @Environment(\.colorScheme) private var systemColorScheme
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
@@ -49,7 +51,8 @@ struct TerminalPagePreview: View {
             focusFollowsMouse: focusFollowsMouse,
             optionAsAlt: optionAsAlt,
             copyOnSelect: copyOnSelect,
-            scrollbackLimit: TerminalScrollbackLimit(rawValue: scrollbackLimitRaw) ?? TerminalSettings.defaultScrollbackLimit
+            scrollbackLimit: TerminalScrollbackLimit(rawValue: scrollbackLimitRaw) ?? TerminalSettings.defaultScrollbackLimit,
+            colors: colors
         )
     }
 
@@ -74,6 +77,7 @@ struct TerminalPagePreview: View {
         TerminalSettingsPreview(profile: previewProfile)
             .onReceive(NotificationCenter.default.publisher(for: UserDefaults.didChangeNotification)) { _ in
                 fontSizeOverride = AppPreferences().value(Preference.terminalFontSize)
+                colors = AppPreferences().terminal.colors
             }
     }
 }

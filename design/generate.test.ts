@@ -694,6 +694,14 @@ describe('the preferences', () => {
     `);
   });
 
+  it('takes a numeric segment after a dot, and refuses a key that starts with a digit or is only digits', () => {
+    const preference = { type: 'string', optional: true, page: 'terminal' };
+    expect(compilePreferences({ 'terminal.colors.palette.0': preference }).map((p) => p.key)).toEqual(['terminal.colors.palette.0']);
+    for (const key of ['0palette', '0', '12']) {
+      expect(() => compilePreferences({ [key]: preference })).toThrow(`preference "${key}"`);
+    }
+  });
+
   const refused: Record<string, [Record<string, unknown>, string]> = {
     'an unknown type': [{ a: { type: 'float', default: 1, page: 'general' } }, 'preference "a": unknown type "float"'],
     'a default of the wrong type': [{ a: { type: 'int', default: 'x', page: 'general' } }, 'preference "a": default "x" is not a int'],

@@ -28,7 +28,7 @@ enum TerminalAppearanceMapper {
         )
     }
 
-    /// What every pane is given for a look: the theme's colours and palette, type, cursor, padding, contrast and the Settings page's behaviour.
+    /// What every pane is given for a look: the theme's colours and palette (with the ones the person picked in place of the theme's own), type, cursor, padding, contrast and the Settings page's behaviour.
     /// The `shell` group is not here: it is the pane's own (`CarrierTerminalStore.sessionConfiguration(for:)`).
     static func configuration(for profile: TerminalAppearanceProfile) -> TerminalConfiguration {
         var configuration = TerminalConfiguration()
@@ -40,7 +40,9 @@ enum TerminalAppearanceMapper {
             cursorText: RGB(profile.cursorText),
             bold: RGB(profile.boldColor),
             selection: RGB(profile.selectionBackground),
-            palette: profile.palette.map(RGB.init)
+            palette: profile.palette.map(RGB.init),
+            searchMatch: profile.searchMatch.map(RGB.init),
+            searchCurrent: profile.searchCurrent.map(RGB.init)
         )
         // glass behind the pane when translucent: the package draws no background then and the card behind it is the theme's colour over glass
         configuration.appearance.backgroundOpacity = profile.backgroundOpacity
@@ -104,6 +106,12 @@ enum TerminalAppearanceMapper {
         return blocks
     }
 
+    /// What a theme that picks none of the two search colours gives for them: the terminal derives them from the palette, so the answer is the terminal's.
+    static func followedSearchColors(of profile: TerminalAppearanceProfile) -> (match: RGBA, current: RGBA) {
+        let colors = configuration(for: profile).appearance.theme.searchColors
+        return (RGBA(colors.match), RGBA(colors.current))
+    }
+
     @MainActor
     static func resolveScheme(_ choice: ColorSchemeChoice) -> ThemeScheme {
         switch choice {
@@ -152,5 +160,12 @@ extension RGB {
     init(_ color: RGBA) {
         func byte(_ value: Double) -> UInt8 { UInt8((min(max(value, 0), 1) * 255).rounded()) }
         self.init(byte(color.red), byte(color.green), byte(color.blue))
+    }
+}
+
+extension RGBA {
+    /// The theme's colour as the app's: a colour the package derived (the search's) shown in a row of Settings.
+    init(_ color: RGB) {
+        self.init(red: Double(color.r) / 255, green: Double(color.g) / 255, blue: Double(color.b) / 255)
     }
 }

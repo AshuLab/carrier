@@ -1419,3 +1419,43 @@ extension CarrierTerminalStoreTests {
         #expect(session.configuration.appearance.fallbackFonts.isEmpty)
     }
 }
+
+// The colors of Settings › Terminal, through the store.
+extension CarrierTerminalStoreTests {
+    @Test func aPickedColourReachesTheOpenPanesAtOnceAndFollowingTheThemeTakesItBack() throws {
+        let (prefs, cleanup) = makeIsolatedPreferences()
+        defer { cleanup() }
+        let store = makeCommandStore(prefs)
+        defer { store.teardownAll() }
+        let tab = store.openTab(for: .terminal(UUID()), workingDirectory: "/tmp", command: "true")
+        let session = try #require(store.session(for: tab.activePaneId))
+        let own = session.configuration.appearance.theme
+        #expect(own.searchMatch == nil && own.searchCurrent == nil)
+
+        let picked = RGBA(hex: 0x123456)
+        var terminal = prefs.terminal
+        terminal.colors.foreground = picked
+        terminal.colors.palette[4] = picked
+        terminal.colors.searchMatch = picked
+        prefs.terminal = terminal
+        store.syncAppearance(preferences: prefs, scheme: .dark)
+        let applied = session.configuration.appearance.theme
+        #expect(applied.foreground == RGB(picked) && applied.palette[4] == RGB(picked) && applied.searchMatch == RGB(picked))
+        #expect(applied.background == own.background && applied.palette[5] == own.palette[5] && applied.searchCurrent == nil, "only the picked colours changed")
+        #expect(store.appearanceProfile.foreground == picked, "the card and the preview that read the profile follow it too")
+
+        // the chosen theme changes, and the picked colours stay while the rest follows the new theme
+        terminal.themeOverride = .dracula
+        prefs.terminal = terminal
+        store.syncAppearance(preferences: prefs, scheme: .dark)
+        let dracula = session.configuration.appearance.theme
+        #expect(dracula.foreground == RGB(picked) && dracula.palette[4] == RGB(picked) && dracula.background != own.background)
+
+        // each colour goes back to following the theme
+        terminal.colors = TerminalColorsSettings()
+        prefs.terminal = terminal
+        store.syncAppearance(preferences: prefs, scheme: .dark)
+        let followed = session.configuration.appearance.theme
+        #expect(followed.foreground != RGB(picked) && followed.searchMatch == nil && followed.palette[4] != RGB(picked))
+    }
+}

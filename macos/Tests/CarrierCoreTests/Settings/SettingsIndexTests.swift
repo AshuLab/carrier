@@ -194,6 +194,15 @@ private func found(_ query: String, _ language: (bundle: Bundle, locale: Locale)
     #expect(found("campana", spanish).contains { $0.groupID == "bell-and-safety" && $0.rowID == "bell" })
 }
 
+@Test func theSearchFindsTheColorsOfTheTerminalByTheirNames() {
+    #expect(found("cursor text").contains { $0.page == .terminal && $0.groupID == "colors" && $0.rowID == "cursor-text-color" })
+    #expect(found("current search match").contains { $0.groupID == "colors" && $0.rowID == "current-search-match-color" })
+    #expect(found("bright magenta").contains { $0.page == .terminal && $0.groupID == "ansi-colors" && $0.rowID == "ansi-color-13" })
+    #expect(found("selection").contains { $0.groupID == "colors" && $0.rowID == "selection-color" })
+    #expect(found("cian brillante", spanish).contains { $0.groupID == "ansi-colors" && $0.rowID == "ansi-color-14" })
+    #expect(found("fondo", spanish).contains { $0.groupID == "colors" && $0.rowID == "background-color" })
+}
+
 @Test func theSearchFindsTheRowsOfTheCommandLineGroup() {
     #expect(found("autosuggestions").contains { $0.page == .terminal && $0.groupID == "command-line" && $0.rowID == "autosuggestions" })
     #expect(found("history size").contains { $0.groupID == "command-line" && $0.rowID == "history-size" })

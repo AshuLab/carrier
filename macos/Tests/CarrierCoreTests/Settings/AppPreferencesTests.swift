@@ -920,6 +920,30 @@ private let todaysKeys: [KeyRow] = [
     row(Preference.terminalBehaviorSecureKeyboardEntry, "terminal.behavior.secureKeyboardEntry", TerminalSecureKeyboardEntry.passwords, .terminal),
     row(Preference.terminalPaddingX, "terminal.padding.x", 10, .terminal),
     row(Preference.terminalPaddingY, "terminal.padding.y", 8, .terminal),
+    optionalRow(Preference.terminalColorsForeground, "terminal.colors.foreground", .terminal, sample: "#123456"),
+    optionalRow(Preference.terminalColorsBackground, "terminal.colors.background", .terminal, sample: "#123456"),
+    optionalRow(Preference.terminalColorsCursor, "terminal.colors.cursor", .terminal, sample: "#123456"),
+    optionalRow(Preference.terminalColorsCursorText, "terminal.colors.cursorText", .terminal, sample: "#123456"),
+    optionalRow(Preference.terminalColorsBold, "terminal.colors.bold", .terminal, sample: "#123456"),
+    optionalRow(Preference.terminalColorsSelection, "terminal.colors.selection", .terminal, sample: "#123456"),
+    optionalRow(Preference.terminalColorsSearchMatch, "terminal.colors.searchMatch", .terminal, sample: "#123456"),
+    optionalRow(Preference.terminalColorsSearchCurrent, "terminal.colors.searchCurrent", .terminal, sample: "#123456"),
+    optionalRow(Preference.terminalColorsPalette0, "terminal.colors.palette.0", .terminal, sample: "#654321"),
+    optionalRow(Preference.terminalColorsPalette1, "terminal.colors.palette.1", .terminal, sample: "#654321"),
+    optionalRow(Preference.terminalColorsPalette2, "terminal.colors.palette.2", .terminal, sample: "#654321"),
+    optionalRow(Preference.terminalColorsPalette3, "terminal.colors.palette.3", .terminal, sample: "#654321"),
+    optionalRow(Preference.terminalColorsPalette4, "terminal.colors.palette.4", .terminal, sample: "#654321"),
+    optionalRow(Preference.terminalColorsPalette5, "terminal.colors.palette.5", .terminal, sample: "#654321"),
+    optionalRow(Preference.terminalColorsPalette6, "terminal.colors.palette.6", .terminal, sample: "#654321"),
+    optionalRow(Preference.terminalColorsPalette7, "terminal.colors.palette.7", .terminal, sample: "#654321"),
+    optionalRow(Preference.terminalColorsPalette8, "terminal.colors.palette.8", .terminal, sample: "#654321"),
+    optionalRow(Preference.terminalColorsPalette9, "terminal.colors.palette.9", .terminal, sample: "#654321"),
+    optionalRow(Preference.terminalColorsPalette10, "terminal.colors.palette.10", .terminal, sample: "#654321"),
+    optionalRow(Preference.terminalColorsPalette11, "terminal.colors.palette.11", .terminal, sample: "#654321"),
+    optionalRow(Preference.terminalColorsPalette12, "terminal.colors.palette.12", .terminal, sample: "#654321"),
+    optionalRow(Preference.terminalColorsPalette13, "terminal.colors.palette.13", .terminal, sample: "#654321"),
+    optionalRow(Preference.terminalColorsPalette14, "terminal.colors.palette.14", .terminal, sample: "#654321"),
+    optionalRow(Preference.terminalColorsPalette15, "terminal.colors.palette.15", .terminal, sample: "#654321"),
     row(Preference.terminalBlocksSpacing, "terminal.blocks.spacing", 8, .terminal),
     row(Preference.terminalBlocksShowDividers, "terminal.blocks.showDividers", true, .terminal),
     row(Preference.terminalBlocksDividerOpacity, "terminal.blocks.dividerOpacity", 0.12, .terminal),
@@ -1011,7 +1035,7 @@ private func scratchDefaults() -> UserDefaults { UserDefaults(suiteName: "prefer
 
 @Test func anOptionalPreferenceIsAbsentUntilSetAndRemovedByItsAccessor() {
     let optionals = todaysKeys.compactMap(\.behavesAsOptional)
-    #expect(optionals.count == 19)
+    #expect(optionals.count == 43)
     for behaves in optionals { #expect(behaves(scratchDefaults())) }
     let store = AppPreferences(defaults: scratchDefaults())
     #expect(store.value(Preference.terminalFontSize) == nil)

@@ -161,6 +161,7 @@ public struct TerminalSettings: Equatable, Codable, Sendable {
     public var copyOnSelect: Bool
     public var scrollbackLimit: TerminalScrollbackLimit
     public var confirmCloseRunningProcess: Bool
+    public var colors: TerminalColorsSettings
     public var blocks: TerminalBlocksSettings
     public var input: TerminalInputSettings
     public var behavior: TerminalBehaviorSettings
@@ -186,6 +187,7 @@ public struct TerminalSettings: Equatable, Codable, Sendable {
         copyOnSelect: Bool = Self.defaultCopyOnSelect,
         scrollbackLimit: TerminalScrollbackLimit = Self.defaultScrollbackLimit,
         confirmCloseRunningProcess: Bool = Self.defaultConfirmCloseRunningProcess,
+        colors: TerminalColorsSettings = TerminalColorsSettings(),
         blocks: TerminalBlocksSettings = TerminalBlocksSettings(),
         input: TerminalInputSettings = TerminalInputSettings(),
         behavior: TerminalBehaviorSettings = TerminalBehaviorSettings()
@@ -210,6 +212,7 @@ public struct TerminalSettings: Equatable, Codable, Sendable {
         self.copyOnSelect = copyOnSelect
         self.scrollbackLimit = scrollbackLimit
         self.confirmCloseRunningProcess = confirmCloseRunningProcess
+        self.colors = colors
         self.blocks = blocks
         self.input = input
         self.behavior = behavior

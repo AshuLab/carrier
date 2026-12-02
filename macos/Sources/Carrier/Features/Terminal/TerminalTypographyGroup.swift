@@ -84,6 +84,7 @@ struct TerminalTypographyGroup: View {
             SettingsTabRow(id: "thicken-font", title: Copy.terminalSettingsThicken(), detail: Copy.terminalSettingsThickenDetail()) {
                 Toggle(Copy.terminalSettingsThicken(), isOn: $fontThicken).labelsHidden().toggleStyle(.switch)
             }
+            TerminalLookRows(group: .typography)
         }
         .onReceive(NotificationCenter.default.publisher(for: UserDefaults.didChangeNotification)) { _ in
             fontSizeOverride = AppPreferences().value(Preference.terminalFontSize)

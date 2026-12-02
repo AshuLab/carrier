@@ -370,3 +370,21 @@ private func ask(
     #expect(Copy.terminalSmallerText(bundle: b, locale: l) == "Texto más pequeño")
     #expect(Copy.terminalActualSize(bundle: b, locale: l) == "Tamaño real")
 }
+
+// MARK: the rows that tune the look
+
+@Test func theLookRowsOfSettingsAreSaidInSpanishWithTheirUnits() throws {
+    for row in TerminalLookSettings.rows {
+        for key in [row.title, row.detail] {
+            let es = try #require(Copy.word(key, bundle: b), "\(key) has Spanish words")
+            #expect(es.isEmpty == false && es != Copy.word(key, bundle: english.bundle), "\(key) is not left in English")
+        }
+    }
+    let row = { (id: String) in TerminalLookSettings.rows.first { $0.id == id }! }
+    #expect(Copy.word(row("divider-thickness").title, bundle: b) == "Grosor del divisor")
+    #expect(row("divider-thickness").shown(2, bundle: b, locale: l) == "2 pt" && row("divider-thickness").spoken(2, bundle: b, locale: l) == "2 puntos")
+    #expect(row("folded-tab-arrow").shown(1.5, bundle: b, locale: l) == "1,5 pt")
+    #expect(row("failure-tint-opacity").shown(0.08, bundle: b, locale: l) == "8 %" && row("failure-tint-opacity").spoken(0.08, bundle: b, locale: l) == "8 por ciento")
+    #expect(row("running-reveal-delay").shown(0.25, bundle: b, locale: l) == "0,25 s" && row("bell-flash-duration").spoken(0.15, bundle: b, locale: l) == "0,15 segundos")
+    #expect(row("search-text-contrast").shown(4.5, bundle: b, locale: l) == "4,5 : 1")
+}

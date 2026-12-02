@@ -30,7 +30,8 @@ extension AppPreferences {
                 colors: colors,
                 blocks: blocks,
                 input: input,
-                behavior: behavior
+                behavior: behavior,
+                look: look
             )
         }
         nonmutating set {
@@ -60,6 +61,7 @@ extension AppPreferences {
             storeBlocks(newValue.blocks)
             storeInput(newValue.input)
             storeBehavior(newValue.behavior)
+            storeLook(newValue.look)
         }
     }
 
@@ -140,6 +142,16 @@ extension AppPreferences {
             clipboardWrite: value(Preference.terminalBehaviorClipboardWrite),
             secureKeyboardEntry: value(Preference.terminalBehaviorSecureKeyboardEntry)
         )
+    }
+
+    private var look: TerminalLookSettings {
+        var look = TerminalLookSettings()
+        for row in TerminalLookSettings.rows { look[keyPath: row.path] = value(row.key) }
+        return look
+    }
+
+    private func storeLook(_ look: TerminalLookSettings) {
+        for row in TerminalLookSettings.rows { store(row.clamp(look[keyPath: row.path]), for: row.key) }
     }
 
     private func storeBehavior(_ behavior: TerminalBehaviorSettings) {

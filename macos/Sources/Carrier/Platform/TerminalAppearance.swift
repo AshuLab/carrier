@@ -67,7 +67,41 @@ enum TerminalAppearanceMapper {
             SecureKeyboardEntry(rawValue: profile.behavior.secureKeyboardEntry.rawValue) ?? TerminalConfiguration.Behavior().secureKeyboardEntry
         configuration.blocks = blocks(profile.blocks, theme: configuration.appearance.theme)
         configuration.input = input(profile.input)
+        configuration.appearance.thickenFont = profile.fontThicken
+        look(profile.look, into: &configuration)
         return configuration
+    }
+
+    /// The numbers that tune the look, each into its package setting; they are inside their ranges already (`TerminalSettings` clamps them) and the package clamps again.
+    static func look(_ look: TerminalLookSettings, into configuration: inout TerminalConfiguration) {
+        configuration.appearance.faintOpacity = look.faintOpacity
+        configuration.appearance.underlineThickness = CGFloat(look.underlineThickness)
+        configuration.appearance.strikethroughThickness = CGFloat(look.strikethroughThickness)
+        configuration.appearance.cursorThickness = CGFloat(look.cursorThickness)
+        configuration.appearance.unfocusedCursorStroke = CGFloat(look.unfocusedCursorStroke)
+        configuration.appearance.searchMatchTint = look.searchMatchTint
+        configuration.appearance.searchTextContrast = look.searchTextContrast
+        configuration.blocks.failureTintOpacity = look.failureTintOpacity
+        configuration.blocks.dividerThickness = CGFloat(look.dividerThickness)
+        configuration.blocks.statusBarGap = CGFloat(look.statusBarGap)
+        configuration.blocks.statusBarInset = CGFloat(look.statusBarInset)
+        configuration.blocks.headerFontStep = CGFloat(look.headerFontStep)
+        configuration.blocks.headerGap = CGFloat(look.headerGap)
+        configuration.blocks.headerOpacity = look.headerOpacity
+        configuration.blocks.runningRevealDelay = look.runningRevealDelay
+        configuration.blocks.pinnedInset = CGFloat(look.pinnedInset)
+        configuration.blocks.foldedTabWidth = CGFloat(look.foldedTabWidth)
+        configuration.blocks.foldedTabHeight = CGFloat(look.foldedTabHeight)
+        configuration.blocks.foldedTabCornerRadius = CGFloat(look.foldedTabCornerRadius)
+        configuration.blocks.foldedTabBorderWidth = CGFloat(look.foldedTabBorderWidth)
+        configuration.blocks.chevronWidth = CGFloat(look.chevronWidth)
+        configuration.blocks.hover.tint = look.hoverTint
+        configuration.blocks.hover.borderDarkening = look.hoverBorderDarkening
+        configuration.input.suggestionOpacity = look.suggestionOpacity
+        configuration.input.inactiveOpacity = look.inactiveOpacity
+        configuration.behavior.bellFlashOpacity = look.bellFlashOpacity
+        configuration.behavior.bellFlashDuration = look.bellFlashDuration
+        configuration.behavior.bellMinInterval = look.bellMinInterval
     }
 
     /// The command line's group: the chips by name and in order (none is an empty list, which shows none) and a history size inside the package's range.
@@ -108,7 +142,7 @@ enum TerminalAppearanceMapper {
 
     /// What a theme that picks none of the two search colours gives for them: the terminal derives them from the palette, so the answer is the terminal's.
     static func followedSearchColors(of profile: TerminalAppearanceProfile) -> (match: RGBA, current: RGBA) {
-        let colors = configuration(for: profile).appearance.theme.searchColors
+        let colors = configuration(for: profile).searchColors
         return (RGBA(colors.match), RGBA(colors.current))
     }
 

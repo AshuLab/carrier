@@ -36,6 +36,7 @@ struct TerminalColorsGroup: View {
             ForEach(Array(TerminalColorsSettings.rows.enumerated()), id: \.element.id) { index, row in
                 TerminalColorKeyRow(row: row, theme: theme.single[index], first: index == 0)
             }
+            TerminalLookRows(group: .colors)
         }
         SettingsGroup(id: "ansi-colors", title: Copy.terminalSettingsColorsAnsi()) {
             ForEach(Array(TerminalColorsSettings.paletteRows.enumerated()), id: \.element.id) { index, row in

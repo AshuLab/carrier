@@ -56,6 +56,7 @@ struct TerminalCommandLineGroup: View {
             SettingsTabRow(id: "tab-completion", title: Copy.terminalSettingsCompletions(), detail: Copy.terminalSettingsCompletionsDetail()) {
                 Toggle(Copy.terminalSettingsCompletions(), isOn: $completions).labelsHidden().toggleStyle(.switch)
             }
+            TerminalLookRows(group: .commandLine)
         }
     }
 

@@ -54,8 +54,6 @@ import Testing
         row("terminal.blocks.statusBars.running", \.blocks.statusBars.running),
         row("terminal.blocks.statusBarWidth", \.blocks.statusBarWidth),
         row("terminal.blocks.colors.succeeded", \.blocks.colors),
-        row("terminal.blocks.colors.failed", \.blocks.colors),
-        row("terminal.blocks.colors.running", \.blocks.colors),
         row("terminal.blocks.hover.color", \.blocks.hover.color),
         row("terminal.blocks.hover.border", \.blocks.hover.border),
         row("terminal.blocks.hover.margin", \.blocks.hover.margin),
@@ -71,6 +69,8 @@ import Testing
 
     /// The Terminal preferences that are not compared, and why: they are the app's own, or they do not have a default of their own to compare.
     private static let notCompared: [String: String] = [
+        "terminal.blocks.colors.failed": "the package keeps the three bar colours in one `blocks.colors`, compared by the row of terminal.blocks.colors.succeeded",
+        "terminal.blocks.colors.running": "the package keeps the three bar colours in one `blocks.colors`, compared by the row of terminal.blocks.colors.succeeded",
         "terminal.theme": "an override of the app's theme: the colours of the pane come from Carrier's twenty themes, not from a default",
         "terminal.font.thicken": "does nothing in the package's terminal yet",
         "terminal.panes.dimInactive": "the app's own, not a package setting",

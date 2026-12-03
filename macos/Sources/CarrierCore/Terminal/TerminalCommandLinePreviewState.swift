@@ -16,7 +16,7 @@ public struct TerminalCommandLinePreviewState: Equatable, Sendable {
 
     public init() {}
 
-    /// The mode a row's setting shows in: Lists for the rows of its subsection and Tab completion, Line for the rest of the subsections that are drawn, and none for a row that
+    /// The mode a row's setting shows in: Lists for the rows of History and completion lists and for Tab completion, Line for the rest of the subsections that are drawn, and none for a row that
     /// shows in no preview (the history's size and the part of its file that is read) or that another mode owns (the find bar's).
     public static func mode(ofRow id: String, in rows: [TerminalSettingsRow] = TerminalSettingsTable.rows) -> Mode? {
         guard let row = rows.first(where: { $0.id == id }), id != "history-size", id != "history-file-size" else { return nil }

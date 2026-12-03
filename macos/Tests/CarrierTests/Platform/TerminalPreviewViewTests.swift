@@ -156,7 +156,7 @@ import Testing
         }
     }
 
-    /// Every control of Command line reaches the configuration the command line scenes are drawn from, and its restore takes it back: the chips, the four switches and the pop-up, the
+    /// Every control of Command line reaches the configuration the command line scenes are drawn from, and its restore takes it back: the chips, the three switches (autosuggestions, Tab completion, Stop) and the chip weight pop-up, the
     /// history size, and the 28 sliders of the look table.
     @Test func everyControlOfTheCommandLineChangesWhatItsScenesAreDrawnFrom() {
         let (preferences, cleanup) = isolated()

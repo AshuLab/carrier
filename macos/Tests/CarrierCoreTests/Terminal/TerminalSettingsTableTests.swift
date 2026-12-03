@@ -135,8 +135,6 @@ private var terminalNames: Set<String> {
     #expect(store.value(Preference.terminalCursorBlink) == (Preference.terminalCursorBlink.defaultValue == false))
 }
 
-// MARK: what hides Blocks and Command line
-
 // MARK: The command line preview
 
 @Test func aRowOfTheCommandLineSendsThePreviewToItsModeAndTurnsOnWhatItNeeds() {
@@ -176,6 +174,8 @@ private var terminalNames: Set<String> {
         #expect(touched(id) == TerminalCommandLinePreviewState(), "\(id)")
     }
 }
+
+// MARK: what hides Blocks and Command line
 
 @Test func theHiddenRuleSaysWhatIsHiddenAndWhyInTheFourCombinations() {
     func rule(_ style: TerminalStyleChoice, _ integration: Bool) -> [TerminalHiddenCause] { terminalHiddenCauses(style: style, integration: integration) }

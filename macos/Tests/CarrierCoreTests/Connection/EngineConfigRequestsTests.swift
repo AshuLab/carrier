@@ -335,6 +335,21 @@ private func launcher(_ runner: FakeRunner) -> CarrierConfigLauncher { CarrierCo
     #expect(runner2.ran.isEmpty)
 }
 
+@Test func aChangePendingAtQuitGoesThroughCarrierConfigOnlyWhenNoHostAnswers() throws {
+    let change = goldenRepos
+    let none = { "/tmp/cc-none-\(UUID().uuidString.prefix(8)).sock" }
+    let runner = FakeRunner(.success(ProcessResult(output: "", status: 0)))
+    // no host answers: the change is left to `carrier config`, with the request on its input
+    let command = try #require(EngineConfigSender(socketPath: none, hostSocketPath: none, launcher: launcher(runner)).commandBeforeQuit(change))
+    #expect(command.program == launched.program && command.input == change.request)
+
+    // a host that is older than the app answers: nothing is written through `carrier config` beside it
+    let older = TestServer { $0.send(hello("\"config\"")) }
+    defer { older.stop() }
+    #expect(EngineConfigSender(socketPath: none, hostSocketPath: { older.path }, launcher: launcher(runner)).commandBeforeQuit(change) == nil)
+    #expect(runner.ran.isEmpty)
+}
+
 @Test func anExtraReviewerRequestGoesToTheHostAsItsGoldenSaysAndAHostThatDoesNotListExtraReviewersIsRefusedInTheWordsThatSayToRestartIt() async throws {
     for (name, change) in goldenRoleChanges where change.capability == .extraReviewers {
         let (request, reply) = try golden(name)

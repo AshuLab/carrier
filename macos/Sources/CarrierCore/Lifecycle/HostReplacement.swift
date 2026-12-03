@@ -65,3 +65,8 @@ public func engineReplacement(running: String, installed: String, executionsInFl
 public func chatHostRestartNotice(bundle: Bundle? = nil, locale: Locale = .current) -> ChatHostNotice {
     ChatHostNotice(title: Copy.lifecycleChatHostOlderTitle(bundle: bundle, locale: locale), line: Copy.lifecycleChatHostOlderLine(bundle: bundle, locale: locale))
 }
+
+/// What Settings shows above every page: the older-host notice while the app advises a restart, nothing otherwise.
+public func settingsRestartNotice(restartAdvised: Bool, bundle: Bundle? = nil, locale: Locale = .current) -> ChatHostNotice? {
+    restartAdvised ? chatHostRestartNotice(bundle: bundle, locale: locale) : nil
+}

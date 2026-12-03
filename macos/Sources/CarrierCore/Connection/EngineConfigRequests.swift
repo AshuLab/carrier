@@ -286,6 +286,20 @@ public struct EngineConfigSender {
             throw ControlError.remote(.configNeedsNewerHost)
         }
     }
+
+    /// What a change still waiting when the app quits runs through `carrier config`: nil when a host answered it (sent, or refused because it is older than the app, or failed), and the command only when no host answers.
+    /// A host that answered is the writer of the file, so `carrier config` never runs beside it.
+    public func commandBeforeQuit(_ change: EngineConfigChange) -> ProcessCommand? {
+        do {
+            if try sendToSocket(change) != nil { return nil }
+        } catch {
+            FileHandle.standardError.write(Data("carrier: the setting pending at quit was not saved: \(error)\n".utf8))
+            return nil
+        }
+        guard var command = launcher?.command() else { return nil }
+        command.input = change.request
+        return command
+    }
 }
 
 /// What a page or a model sends a change with: the app's sender, or a test's fake.

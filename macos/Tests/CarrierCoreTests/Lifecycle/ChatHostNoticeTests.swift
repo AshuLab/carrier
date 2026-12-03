@@ -36,3 +36,8 @@ import Testing
     #expect(chatHostRestartNotice(bundle: english.bundle, locale: english.locale).line.contains("Restart the chat host"))
     #expect(chatHostRestartNotice(bundle: spanish.bundle, locale: spanish.locale).line.contains("Reinicia el host de chat"))
 }
+
+@Test func settingsShowsTheOlderHostNoticeWhileARestartIsAdvisedAndNotOtherwise() {
+    #expect(settingsRestartNotice(restartAdvised: true, bundle: english.bundle, locale: english.locale) == chatHostRestartNotice(bundle: english.bundle, locale: english.locale))
+    #expect(settingsRestartNotice(restartAdvised: false, bundle: english.bundle, locale: english.locale) == nil)
+}

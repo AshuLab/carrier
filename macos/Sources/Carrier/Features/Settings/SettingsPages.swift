@@ -83,15 +83,15 @@ struct SettingsPages: View {
     /// The readiness banner and what detecting said belong to the pages where it is fixed, not to every page.
     private var showsReadiness: Bool { (page == .engine || page == .health) && (banner.state != .ready || setup.message != nil) }
     /// An older host left running because a session is working is said on every page: what it cannot answer is refused with the same words.
-    private var advisesRestart: Bool { ChatHostStarter.shared.restartAdvised }
-    private var showsNotices: Bool { advisesRestart || showsReadiness }
+    private var restartNotice: ChatHostNotice? { settingsRestartNotice(restartAdvised: ChatHostStarter.shared.restartAdvised) }
+    private var showsNotices: Bool { restartNotice != nil || showsReadiness }
     private var banner: ReadinessBanner { readinessBanner(missing: setup.missing, detecting: setup.detecting) }
 
     @ViewBuilder private var notices: some View {
         if showsNotices {
             VStack(alignment: .leading, spacing: Tokens.Space.s8) {
-                if advisesRestart {
-                    ProblemNotice(title: chatHostRestartNotice().title, detail: chatHostRestartNotice().line, symbol: .refresh)
+                if let restartNotice {
+                    ProblemNotice(title: restartNotice.title, detail: restartNotice.line, symbol: .refresh)
                 }
                 if showsReadiness {
                     if banner.state != .ready {

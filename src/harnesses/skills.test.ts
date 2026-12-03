@@ -258,8 +258,6 @@ test('the process is stopped when the reader is told to give up', async () => {
 
 // --- Codex answers ---
 
-// --- Codex answers ---
-
 type CodexSkill = { name: string; description: string; enabled?: boolean; scope?: string; pluginId?: string | null };
 const reply = (...skills: CodexSkill[]) => ({ data: [{ cwd: '/the/carrier/folder', skills, errors: [] }] });
 const listedBy = (skills: unknown | ((configDir: string | undefined) => unknown), over: Partial<SkillsDeps> = {}) => {

@@ -703,8 +703,9 @@ export function createEngine({ db, github, clock, repos, settings, runner, works
   };
   const launchStage = (epic: Epic, stage: 'review' | 'fix' | 'lead') => (stage === 'review' ? launchRound(epic) : execute(epic, stage));
 
-  // The reason to stop for the first skill the person named and the role's harness does not find, none when every one is found, default or cannot be told.
-  async function missingSkill(epic: Epic, slot: Slot | null, folder: string): Promise<CodedText | undefined> {
+  // The reason to stop for the first skill the person named and the role's harness does not list for its account, none when every one is listed, default or cannot be told.
+  // The list is the global one, the same the Roles page offers: a skill that exists only inside a repo is not on it.
+  async function missingSkill(epic: Epic, slot: Slot | null): Promise<CodedText | undefined> {
     const { ship, review, fix, lead } = skillsOfSlot(epic.config!, slot);
     const agent = agentOfSlot(epic.config!, slot)!;
     const role = slot ?? 'author';
@@ -713,19 +714,11 @@ export function createEngine({ db, github, clock, repos, settings, runner, works
       : [['review.review', review.review], ['review.publish', review.publish]] as const;
     for (const [key, skill] of invoked) {
       if (skill === null || !skill.named) continue;
-      if ((await skills.has(agent.harness, agent.configDir, folder, skill.name)) !== 'absent') continue;
-      const account = agent.configDir ?? `the default folder of ${agent.harness}`;
-      // The places each reader looks in (`src/harnesses/skills.ts`): Antigravity has no account folder, and Codex reads its plugin cache instead of listing plugins.
-      const where = {
-        claude: `in the account folder (${account}), the repo (${folder}) and the plugins it lists`,
-        codex: `in the account folder (${account}), ~/.agents/skills, the repo (${folder}), /etc/codex/skills and its plugin cache`,
-        agy: `in the repo (${folder}), ~/.gemini and the plugins it lists`,
-      }[agent.harness];
+      if ((await skills.has(agent.harness, agent.configDir, skill.name)) !== 'absent') continue;
       return {
         code: 'epic.stop.skillMissing',
-        text: `the skill ${skill.name} (skills.${key}) is not installed for the ${role}: ${agent.harness} looked where it finds skills, ${where} · install it, or name another in skills.${key}, then resume the epic`,
-        // `account` is empty for the harness's default folder
-        params: { skill: skill.name, key, role, harness: agent.harness, account: agent.configDir ?? '', folder },
+        text: `the skill ${skill.name} (skills.${key}) is not installed for the ${role}: ${agent.harness} lists the skills of the account it runs on and does not list it · install it, or name another in skills.${key}, then resume the epic`,
+        params: { skill: skill.name, key, role, harness: agent.harness },
       };
     }
     return undefined;
@@ -778,7 +771,7 @@ export function createEngine({ db, github, clock, repos, settings, runner, works
     }
     // A skill the person named that the role's harness does not find stops the epic here, before an execution exists or a run is spent. Every launch, resume,
     // wake-up, failover and `restart --author|--reviewer` comes through here; Solve's defaults and an answer that cannot tell never stop it.
-    const missing = await missingSkill(epic, slot, workspace);
+    const missing = await missingSkill(epic, slot);
     if (missing) {
       if (!unchanged(epic.id, epoch)) return;
       if (await settleWithoutVerdict(epic.id, { slot, kind: 'skill_missing', why: missing.text }, reviewedCommit ?? null)) return; // an extra reviewer's: no verdict, no run

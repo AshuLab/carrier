@@ -204,12 +204,11 @@ const runInitWithStubs = (folder: string, ...args: string[]) =>
 
 test('init --yes puts no JSON log line on the screen: the checks log to the Carrier folder instead', () => {
   const folder = join(dir, 'init-logs');
-  addProjects(folder, ['AshuLab/carrier']); // the doctor looks for skills from the project's clone
   const result = runInitWithStubs(folder, '--yes', '--out', join(dir, 'init-logs.json'));
   const lines = `${result.stdout}\n${result.stderr}`.split('\n');
   expect(lines.filter((line) => line.trimStart().startsWith('{'))).toEqual([]);
   expect(result.stdout).toContain('This is what will be saved'); // it did run the checks, and printed what it chose before
-  expect(readFileSync(join(folder, 'engine', 'logs', 'orchestrator.log'), 'utf8')).toContain('could not read everywhere Claude Code looks for a skill');
+  expect(readFileSync(join(folder, 'engine', 'logs', 'orchestrator.log'), 'utf8')).toContain('Claude Code did not list its skills');
 }, 30_000);
 
 test('init that stops before Save, on a flag the machine refuses or a tool it lacks, leaves no Carrier folder behind: the log starts with the checks', () => {

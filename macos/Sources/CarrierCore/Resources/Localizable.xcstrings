@@ -67293,19 +67293,19 @@
         }
       }
     },
-    "text.epic.stop.skillMissing": {
+    "text.epic.stop.skillMissing %@ %@ %@ %@": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "a skill the epic needs is not installed for this role · install it, or name another one in skills of engine.json, then resume the epic"
+            "value": "the skill %1$@ (skills.%2$@) is not installed for the %3$@: %4$@ lists the skills of the account it runs on and does not list it · install it, or name another in skills.%2$@, then resume the epic"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "falta instalar una skill que el epic necesita para este rol · instálala, o nombra otra en skills de engine.json, y reanuda el epic"
+            "value": "la skill %1$@ (skills.%2$@) no está instalada para el %3$@: %4$@ lista las skills de la cuenta en la que corre y no la lista · instálala, o nombra otra en skills.%2$@, y reanuda el epic"
           }
         }
       }

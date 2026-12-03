@@ -1,0 +1,2 @@
+# The palette's list of sources is one line per group: keep the lines both sides added.
+macos/Sources/CarrierCore/Palette/PaletteSources.swift merge=union

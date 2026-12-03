@@ -3,7 +3,7 @@
 A box over the window, opened by ⌘P, to go to places and run actions from the keyboard.
 Why it exists, the whole list it will hold and what was left out: the [spec](../specs/command-palette.md); the term is in the [glossary](../glossary/app.md).
 This page says what is built.
-The field and the list frame are there; the list has nothing in it yet, so it says "Nothing to go to yet."
+The list holds the seven views so far; the rest of what the spec lists is added a group at a time.
 
 ## What the person sees
 
@@ -11,6 +11,15 @@ The field and the list frame are there; the list has nothing in it yet, so it sa
   The box is centred over a dimmed window, 640 pt wide and 92 pt under the top, with a field (a magnifier and "Go to something or run an action…") that has the keyboard at once, the list under it and a footer that says "esc to close".
 - **Closing**: ⌘P again, esc, or a click on the dimmed window.
   The keyboard goes back to where it was: the terminal pane or the message box that had it when the palette opened; when neither had it, nothing is restored.
+- **The list**: with the box empty, the seven views in order: Home ⌘1, Sessions ⌘2, Terminal ⌘3, Carrier ⌘4, Archive ⌘5, Usage and Settings ⌘,.
+  Each row has its icon, its name and, at the right, the key it has today.
+  The key is the one the person has set in Settings > Keybindings (none when they cleared it); Settings keeps the system's ⌘, and Usage has none.
+  The names are in the app's language (Inicio, Sesiones, Terminal, Carrier, Archivadas, Uso and Ajustes in Spanish).
+- **Typing** narrows the list; a row stays when every word of the box matches its name, ignoring case and accents, and the best match goes first (the start of the name, then the start of one of its words, then inside it).
+  A word also matches a name by its letters in order, but only when the word has at least three letters and its first and last matched letters are no further apart than twice its length: "home" finds Home and not "Switch to the light theme".
+  With no match it says "Nothing matches" and the words.
+- **Moving and going**: ↑ and ↓ move the picked row (the first one when the box changes), Return or a click goes to it, and the palette closes first, so the keyboard is back where it was before the view takes it.
+  Going to Settings opens the Settings window.
 - **While it is open** every other key of the shortcut table does nothing (⌘2 typed in the field does not change the view, and the menu does not take it either); ⌘A, ⌘C, ⌘V, ⌘X and ⌘Z reach the field as always.
 - **The key** is one more entry of the table, in the Go to group of Settings > Keybindings, with ⌘P as its default; the person can move it.
   The menu item shows whatever key it has.
@@ -21,5 +30,9 @@ The field and the list frame are there; the list has nothing in it yet, so it sa
 - The window's key monitor (`WindowController.makeWindow`) takes ⌘P before the menu and the terminal; while `WindowShell.paletteOpen` it swallows every other table key.
   The terminal store's own monitor takes only ⌘K, ⌘F, ⌘=, ⌘G and ⇧⌘G, so ⌘P reaches the window's (`CarrierTerminalStoreTests`).
 - The box is a SwiftUI overlay of the main window (`Carrier/Features/Palette/CommandPaletteView.swift`), shown by `PanelView` when `paletteOpen`; `Carrier/Features/Epics/PanelPalette.swift` records who had the keyboard (`CarrierTerminalStore.focusedPaneId()` or the `PillTextView` of the message box) and gives it back through `CarrierTerminalStore.focus(paneId:)` or `ConversationAction.focusBox`.
-- The words are copy keys (`shortcutPalette`, `menuItem` `commandPalette`, `paletteField`, `paletteEmpty`, `paletteCloseHint`) in English and Spanish; the menu item is in `MainMenu.swift` (`MainMenuShortcutsTests`).
+- The logic is a pure model in `CarrierCore/Palette/`: `paletteRows(query, input:)` merges the rows of the sources and narrows them (`PaletteModel.swift`, the matching rule in `PaletteMatch.swift`), and the view only draws it and runs the row picked.
+  A source is a group of rows (`PaletteSource`, with an `order` that puts the group in the list), each in a file of its own (`PaletteViews.swift` makes the views), and `PaletteSources.swift` lists them one line each; `.gitattributes` keeps the lines both sides add when two branches add a source.
+  A row has a stable `id`, an icon, its name, its key and what it does with a `PaletteContext` (the window's shell and the Settings opener); the keys come from `ShortcutTable`, so a moved one shows moved.
+  Tested in `Tests/CarrierCoreTests/Palette/` with fixture groups, in both languages.
+- The words are copy keys (`shortcutPalette`, `menuItem` `commandPalette`, `paletteField`, `paletteNoMatch`, `paletteCloseHint`) plus the names of the views (`shortcutHome` and its siblings, `sidebarUsage`, `sidebarSettings`) in English and Spanish; the menu item is in `MainMenu.swift` (`MainMenuShortcutsTests`).
 - The overlay and the focus return have no automated test: the repo has no view tests, and the focus between the window's monitor, the terminal and SwiftUI cannot be seen from a unit test.

@@ -3,11 +3,26 @@ import CarrierUI
 import SwiftUI
 
 /// The command palette ([palette](../../../../../docs/macos/palette.md)): a box over the window with a field and the list under it, over a dimmed
-/// window. It draws only; ⌘P is the window's and closes it as esc does.
+/// window. It draws `paletteRows` and runs the row picked; ⌘P is the window's and closes it as esc does.
 struct CommandPaletteView: View {
+    let shell: WindowShell
     let close: () -> Void
     @State private var query = ""
+    @State private var selected = 0
     @FocusState private var focused: Bool
+
+    private var rows: [PaletteRow] { paletteRows(query) }
+
+    /// The box closes first, so the keyboard is back where it was before the row goes to its place, which takes the focus if it has a use for it.
+    private func pick(_ row: PaletteRow) {
+        close()
+        row.run(PaletteContext(shell: shell, showSettings: { WindowController.shared.showSettings($0, place: $1) }))
+    }
+
+    private func move(_ step: Int) -> KeyPress.Result {
+        selected = min(max(selected + step, 0), max(rows.count - 1, 0))
+        return .handled
+    }
 
     var body: some View {
         ZStack(alignment: .top) {
@@ -20,11 +35,9 @@ struct CommandPaletteView: View {
                     .settingsField(icon: .search, focused: $focused)
                     .scaledFont(15)
                     .padding(Tokens.Space.s12)
+                    .onSubmit { if rows.indices.contains(selected) { pick(rows[selected]) } }
                 Divider()
-                Text(Copy.paletteEmpty())
-                    .scaledFont(13)
-                    .foregroundStyle(.secondary)
-                    .frame(maxWidth: .infinity, minHeight: 120)
+                list
                 Divider()
                 Text(Copy.paletteCloseHint())
                     .scaledFont(11.5)
@@ -41,10 +54,58 @@ struct CommandPaletteView: View {
                 close()
                 return .handled
             }
+            .onKeyPress(.downArrow) { move(1) }
+            .onKeyPress(.upArrow) { move(-1) }
+            .onChange(of: query) { selected = 0 }
             .accessibilityElement(children: .contain)
             .accessibilityLabel(Copy.shortcutPalette())
             .accessibilityAddTraits(.isModal)
         }
         .onAppear { focused = true }
+    }
+
+    @ViewBuilder private var list: some View {
+        let rows = rows
+        if rows.isEmpty {
+            Text(Copy.paletteNoMatch(query: query.trimmingCharacters(in: .whitespaces)))
+                .scaledFont(13)
+                .foregroundStyle(.secondary)
+                .frame(maxWidth: .infinity, minHeight: 120)
+        } else {
+            ScrollViewReader { proxy in
+                ScrollView {
+                    VStack(spacing: Tokens.Space.none) {
+                        ForEach(Array(rows.enumerated()), id: \.element.id) { index, row in
+                            PaletteRowView(row: row, selected: index == selected) { pick(row) }.id(row.id)
+                        }
+                    }
+                    .padding(Tokens.Space.s6)
+                }
+                .frame(maxHeight: 340)
+                .onChange(of: selected) { if rows.indices.contains(selected) { proxy.scrollTo(rows[selected].id) } }
+            }
+        }
+    }
+}
+
+/// One line of the list: its icon, its name and its key at the right.
+private struct PaletteRowView: View {
+    let row: PaletteRow
+    let selected: Bool
+    let action: () -> Void
+    @Environment(\.pieceTheme) private var theme
+
+    var body: some View {
+        HoverRow(action: action, fill: selected ? theme.accent.opacity(0.18) : nil) { _ in
+            HStack(spacing: Tokens.Space.s10) {
+                Glyph(row.icon, size: 15).foregroundStyle(.secondary)
+                Text(row.title).scaledFont(13.5)
+                Spacer(minLength: Tokens.Space.s12)
+                if let key = row.key { Text(key).scaledFont(12, weight: .semibold, design: .monospaced).foregroundStyle(.secondary) }
+            }
+            .padding(.horizontal, Tokens.Space.s10)
+            .padding(.vertical, Tokens.Space.s8)
+        }
+        .accessibilityAddTraits(selected ? .isSelected : [])
     }
 }

@@ -4003,7 +4003,7 @@
   "shortcutForward": "Forward",
   "shortcutPalette": "Command palette",
   "paletteField": "Go to something or run an action…",
-  "paletteEmpty": "Nothing to go to yet.",
+  "paletteNoMatch": "Nothing matches “{query}”.",
   "paletteCloseHint": "esc to close",
   "shortcutNewSession": "New session",
   "shortcutSearch": "Search",

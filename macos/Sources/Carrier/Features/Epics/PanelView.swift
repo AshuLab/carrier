@@ -310,7 +310,7 @@ struct PanelView: View {
         }
         .onGeometryChange(for: CGSize.self) { $0.size } action: { windowSize = $0 }
         .environment(\.windowSize, windowSize)
-        .overlay { if shell.paletteOpen { CommandPaletteView(close: closePalette) } }
+        .overlay { if shell.paletteOpen { CommandPaletteView(shell: shell, close: closePalette) } }
         .onChange(of: shell.paletteRequest) { shell.paletteOpen ? closePalette() : openPalette() }
     }
 }

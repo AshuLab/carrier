@@ -3,7 +3,7 @@
 A box over the window, opened by ⌘P, to go to places and run actions from the keyboard.
 Why it exists, the whole list it will hold and what was left out: the [spec](../specs/command-palette.md); the term is in the [glossary](../glossary/app.md).
 This page says what is built.
-The list holds the seven views, the Settings pages, the projects, every open session and terminal, New session and New terminal so far; the rest of what the spec lists is added a group at a time.
+The list holds the seven views, the Settings pages, the projects, every open session and terminal, New session, New terminal, and the Carrier controls and App actions so far; the rest of what the spec lists is added a group at a time.
 
 ## What the person sees
 
@@ -84,3 +84,17 @@ The list holds the seven views, the Settings pages, the projects, every open ses
   `PaletteContext.startNewSession` is `WindowController.startNewSession(in:branch:)`.
   The words are the copy keys `paletteProjectField`, `paletteLastUsed`, `paletteBackHint`, `paletteMessage…` and `paletteLine…`.
   Tested in `PaletteNewSessionTests` (project order and tag, the plan each project gives, the folder the draft opens with, both languages); the overlay is looked at in the app, not unit tested.
+
+## Carrier controls and App actions
+
+- **The rows**: Pause intake (Resume intake while it is paused), Check GitHub now and Stop Carrier while Carrier runs, or Start Carrier while it does not; then Keep the Mac awake for one hour, Dictate now and Switch light and dark theme.
+  The Carrier titles are the menu bar item's, so they follow the engine's state; Pause, Check and Stop are not listed while it is stopped, as the menu bar item hides them.
+- **Keys**: Pause, Check now and Start or stop show the key the person set in Settings > Keybindings, and none by default; the App actions have no key.
+- **Return runs what the menu bar item runs**: the palette closes first, then the same call the item makes.
+  Stop Carrier asks first when epics are running, as the menu does; Keep the Mac awake starts one hour of manual keep awake; Dictate now starts dictation into the message box.
+- **Switch light and dark theme** writes the Appearance preference Settings > Appearance reads: light becomes dark, dark becomes light, and System becomes the opposite of what the Mac shows now.
+  The Appearance page shows the new choice without reopening it.
+- **In the code**: `carrierAppSource`, `PaletteCarrier`, `PaletteAppAction` and `flippedColorScheme` (`CarrierCore/Palette/PaletteCarrierApp.swift`); `PaletteInput.carrier` is read from `MenuControls.paletteState`, and `PaletteApp` (`Carrier/Features/Palette/PaletteApp.swift`) runs each action through `MenuControls`, `KeepAwakeController` and `GlobalDictationController`.
+  The theme row writes through `PaletteContext.preferences`.
+  The words are the copy keys `paletteActionKeepAwake` and `paletteActionSwitchTheme` plus the menu bar item's own keys, in English and Spanish.
+  Tested in `PaletteCarrierAppTests` (the rows by engine state, both languages, the keys, what a row asks for, the theme flip against the preference).

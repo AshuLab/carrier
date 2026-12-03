@@ -15551,6 +15551,14 @@ public enum Copy {
         String(localized: "shortcutCheckNow", bundle: bundle ?? carrierResources, locale: locale)
     }
 
+    public static func paletteActionKeepAwake(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "paletteActionKeepAwake", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func paletteActionSwitchTheme(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "paletteActionSwitchTheme", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
     public static func paletteActionStopAgent(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "paletteActionStopAgent", bundle: bundle ?? carrierResources, locale: locale)
     }

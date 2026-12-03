@@ -37580,6 +37580,23 @@
         }
       }
     },
+    "paletteActionKeepAwake": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keep the Mac awake for one hour"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mantener el Mac despierto durante una hora"
+          }
+        }
+      }
+    },
     "paletteActionNewTerminal": {
       "extractionState": "manual",
       "localizations": {
@@ -37695,6 +37712,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Detener al agente"
+          }
+        }
+      }
+    },
+    "paletteActionSwitchTheme": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Switch light and dark theme"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cambiar entre el tema claro y el oscuro"
           }
         }
       }

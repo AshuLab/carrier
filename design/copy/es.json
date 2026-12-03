@@ -4030,6 +4030,8 @@
   "shortcutStartOrStop": "Iniciar o detener Carrier",
   "shortcutPauseOrResume": "Pausar o reanudar la admisión",
   "shortcutCheckNow": "Buscar epics listos ahora",
+  "paletteActionKeepAwake": "Mantener el Mac despierto durante una hora",
+  "paletteActionSwitchTheme": "Cambiar entre el tema claro y el oscuro",
   "paletteActionStopAgent": "Detener al agente",
   "paletteActionArchiveSession": "Archivar la sesión",
   "paletteActionSearchSessions": "Buscar sesiones",

@@ -25,6 +25,7 @@ struct CommandPaletteView: View {
         }
         let listed = sessions()
         var input = PaletteInput(selection: shell.selection, sessions: listed, terminals: terminals())
+        input.carrier = PaletteApp.carrier
         input.projects = ProjectsModel.shared.rows.map { PaletteProject($0, sessions: listed) }
         input.lastTerminalGroup = UUID(uuidString: lastTerminalGroup)
         let preferences = AppPreferences()
@@ -36,7 +37,7 @@ struct CommandPaletteView: View {
     private var context: PaletteContext {
         PaletteContext(
             shell: shell, showSettings: { WindowController.shared.showSettings($0, place: $1) }, perform: { WindowController.shared.perform($0) },
-            terminal: { TerminalMenuControls.shared.run($0) },
+            terminal: { TerminalMenuControls.shared.run($0) }, app: { PaletteApp.run($0) }, systemIsDark: PaletteApp.systemIsDark,
             newTerminal: { group in
                 if let group { lastTerminalGroup = group.uuidString }
                 WindowController.shared.openNewTerminal(group: group)

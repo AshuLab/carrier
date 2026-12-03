@@ -21783,6 +21783,23 @@
         }
       }
     },
+    "engineReloadStopped": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Saved. Carrier is stopped, so it uses the change when it starts."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Guardado. Carrier está detenido, así que usa el cambio cuando arranque."
+          }
+        }
+      }
+    },
     "engineSaveFailed %@": {
       "extractionState": "manual",
       "localizations": {
@@ -53166,6 +53183,23 @@
         }
       }
     },
+    "rolesSkillsFooterStopped": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Carrier is stopped. A change is used when it starts."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Carrier está detenido. Un cambio se usa cuando arranque."
+          }
+        }
+      }
+    },
     "rolesSkillsNewDetail": {
       "extractionState": "manual",
       "localizations": {
@@ -59413,6 +59447,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Sin usar: Carrier conservó su configuración anterior"
+          }
+        }
+      }
+    },
+    "settingsNoteStopped %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Carrier is stopped. It reads %1$@ when it starts."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Carrier está detenido. Lee %1$@ cuando arranca."
           }
         }
       }

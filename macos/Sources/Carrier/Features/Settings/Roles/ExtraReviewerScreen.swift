@@ -8,6 +8,8 @@ import SwiftUI
 struct ExtraReviewerScreen: View {
     let row: RoleRow
     let page: RolesPage
+    /// the Skills group's footer (`skillsFooter`)
+    let skillsFooter: String
     let icons: [String: String]
     /// the skill list of the reviewer's account, and whether the engine can list it at all (without it there is no dot)
     let skillList: SkillListState?
@@ -36,7 +38,7 @@ struct ExtraReviewerScreen: View {
                 }
             }
             SettingsGroup(title: Copy.rolesGroupTokens()) { steps }
-            SettingsGroup(id: "skills", title: Copy.rolesGroupSkills(), footer: Copy.rolesSkillsFooter()) {
+            SettingsGroup(id: "skills", title: Copy.rolesGroupSkills(), footer: skillsFooter) {
                 ForEach(Array(zip(row.guides(), row.resolvedStages())), id: \.1.id) { guide, resolved in
                     SettingsTabRow(
                         id: resolved.id, title: resolved.stage.title, detail: resolved.stage.detail,

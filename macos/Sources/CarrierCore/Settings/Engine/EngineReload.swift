@@ -69,7 +69,7 @@ public func reloadOffMain(_ reload: @escaping Reload) async -> ReloadOutcome {
 
     public init(reload: @escaping Reload = { reloadEngine() }) { self.reload = reload }
 
-    /// What the page says when the engine did not apply what was saved; nil when it did, or there was no one to ask.
+    /// What the page says of what the engine answered to the last save (`reloadWords`); nil when it applied it.
     public func words(bundle: Bundle? = nil, locale: Locale = .current) -> String? { outcome.flatMap { reloadWords($0, bundle: bundle, locale: locale) } }
 
     /// `words` is a problem (the engine refused or did not answer), not a plain fact.
@@ -120,11 +120,12 @@ public func reloadOffMain(_ reload: @escaping Reload) async -> ReloadOutcome {
     }
 }
 
-/// What the page says when the file is saved and the engine did not apply it: nil when it did, there was no one to ask, or the answer is on its way.
+/// What the page says of the answer to a save: that Carrier is stopped and reads the change when it starts, that it refused or did not answer; nil when it applied it, or the answer is on its way.
 public func reloadWords(_ outcome: ReloadOutcome, bundle: Bundle? = nil, locale: Locale = .current) -> String? {
     switch outcome {
+    case .nobody: Copy.engineReloadStopped(bundle: bundle, locale: locale)
     // an older Carrier that cannot reload reads the file when it starts: nothing to tell, the next Carrier applies it live
-    case .applied, .nobody, .unsupported: nil
+    case .applied, .unsupported: nil
     case .refused(let problem): Copy.engineReloadRefused(reason: problem.shown(bundle: bundle, locale: locale), bundle: bundle, locale: locale)
     case .noAnswer: Copy.engineReloadNoAnswer(bundle: bundle, locale: locale)
     }

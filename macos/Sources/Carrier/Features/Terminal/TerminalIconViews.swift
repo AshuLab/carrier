@@ -115,7 +115,7 @@ private struct TerminalIconPicker: View {
 }
 
 extension View {
-    /// The Change Icon… popover of `target`, open while `picking` is that target.
+    /// The Change Icon & Color… popover of `target`, open while `picking` is that target.
     func terminalIconPopover(_ target: TerminalIconTarget, picking: Binding<TerminalIconTarget?>, store: CarrierTerminalStore) -> some View {
         popover(
             isPresented: Binding(

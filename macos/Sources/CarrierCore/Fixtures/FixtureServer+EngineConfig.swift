@@ -1,7 +1,7 @@
 import Foundation
 
-// `setWatchedRepos` and `editBehavior` (and, below, the role requests) as the real engine answers them (src/config/engine-edit.ts), against the fixture home's `engine.json`: the file is read again, the change applied to its raw
-// JSON (every other key and every other repo's fields stay), checked with the words and kinds Node gives, and written only when all hold. The reply is `engine: "applied"`: there is no engine to
+// `setWatchedRepos` and `editBehavior` as the real chat host answers them on its socket (src/chat/engine-requests.ts) and, below, the role requests as the engine does (src/config/engine-edit.ts), against the fixture home's `engine.json`: the file is read again, the change applied to its raw
+// JSON (every other key and every other repo's fields stay), checked with the words and kinds Node gives, and written only when all hold. The reply is `engine: "applied"`, or `"notRunning"` when the fixture's engine is off (`engineRunning`): there is no engine to
 // run on the file. A change that would make the whole file invalid in a way only the engine's full schema sees is not refused here. This is the only Swift code that writes an `engine.json`.
 
 extension FixtureServer {
@@ -72,7 +72,7 @@ extension FixtureServer {
         guard let data = try? JSONSerialization.data(withJSONObject: file, options: [.prettyPrinted, .sortedKeys, .withoutEscapingSlashes]), (try? data.write(to: url, options: .atomic)) != nil else {
             return Self.refused(id, "request.internal", "internal error")
         }
-        return Self.answer(id, ["saved": saved, "engine": "applied"])
+        return Self.answer(id, ["saved": saved, "engine": engineRunning ? "applied" : "notRunning"])
     }
 }
 

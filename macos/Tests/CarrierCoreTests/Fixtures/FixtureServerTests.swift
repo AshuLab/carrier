@@ -280,12 +280,12 @@ private func sameJSON(_ a: Data, _ b: Data) throws -> Bool {
     #expect(try Data(contentsOf: URL(fileURLWithPath: file)) == Data("[1]".utf8))
 }
 
-@Test func theFixtureEngineAnswersSetWatchedReposAndEditBehaviorLikeTheRealEngineAgainstItsScratchFolder() async throws {
+@Test func theFixtureHostAnswersSetWatchedReposAndEditBehaviorLikeTheRealHostAgainstItsScratchFolder() async throws {
     let server = try FixtureServer(fixtures: testPaths().fixtures.path)
     defer { server.stop() }
     let file = CarrierPlaces(folder: server.home).engineConfig
     func written() throws -> [String: Any] { try #require(JSONSerialization.jsonObject(with: Data(contentsOf: URL(fileURLWithPath: file))) as? [String: Any]) }
-    let sender = EngineConfigSender(socketPath: { server.socketPath })
+    let sender = EngineConfigSender(hostSocketPath: { server.chatSocketPath })
 
     // the golden request of the Watching page: a repo that stays keeps its fields, a new one is only its name, every other key stays
     let kept = try written()["repos"] as? [[String: Any]]
@@ -333,6 +333,22 @@ private func sameJSON(_ a: Data, _ b: Data) throws -> Bool {
         }
     }
     #expect(try Data(contentsOf: URL(fileURLWithPath: file)) == before)
+}
+
+@Test func withTheFixtureEngineOffTheHostStillWritesWatchingAndBehaviorAndSaysNobodyWasAskedWhileNothingListensOnTheEnginesSocket() async throws {
+    let server = try FixtureServer(fixtures: testPaths().fixtures.path, engineRunning: false)
+    defer { server.stop() }
+    #expect(ControlClient.connect(path: server.socketPath, timeout: 1) == nil)
+    let file = CarrierPlaces(folder: server.home).engineConfig
+    let sender = EngineConfigSender(socketPath: { server.socketPath }, hostSocketPath: { server.chatSocketPath })
+    #expect(try await sender.send(.watchedRepos(["acme/api", "new/one"])).outcome == .nobody)
+    var config = EngineConfig()
+    config.logLevel = "debug"
+    #expect(try await sender.send(.behavior(config)).outcome == .nobody)
+    #expect(try EngineConfig(json: Data(contentsOf: URL(fileURLWithPath: file))) == config)
+    let names = try #require((JSONSerialization.jsonObject(with: Data(contentsOf: URL(fileURLWithPath: file))) as? [String: Any])?["repos"] as? [[String: Any]]).compactMap { $0["name"] as? String }
+    #expect(names == ["acme/api", "new/one"])
+    #expect(server.chatRequests["setWatchedRepos"] == 1 && server.chatRequests["editBehavior"] == 1 && server.engineRequests.isEmpty)
 }
 
 /// The fixture engine's `engine.json`, read again after each request, and a sender to its socket.

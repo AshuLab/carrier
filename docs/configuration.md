@@ -27,9 +27,10 @@ Still read only at start: the Carrier folder, the `--config` path and the one-in
 
 One process writes each of the four config files, and a front-end (the Mac app) changes one through that process, a request at a time ([ADR 0053](adr/config/0053-a-carrier-config-file-has-one-owner-process-and-a-front-end-writes-it-through-that-process.md)).
 
-| File | Written by | Requests (the `config` capability of its socket) |
+| File | Written by | Requests (the `config` capability of its socket, `engineConfig` for the first row) |
 |---|---|---|
-| `engine.json` | the engine | `setWatchedRepos`, `editBehavior`, `editRole`, `editRepoRole`, `editPersona`, `editFailover`, `editSkills`, `setLeadReviewer`, `setOrchestratorProfile`, `addExtraReviewer`, `removeExtraReviewer`, `setRepoExtraReviewers` |
+| `engine.json` | the chat host (`engineConfig`, with the engine stopped or running) | `setWatchedRepos`, `editBehavior` |
+| `engine.json` | the engine, until the rest moves to the host | `editRole`, `editRepoRole`, `editPersona`, `editFailover`, `editSkills`, `setLeadReviewer`, `setOrchestratorProfile`, `addExtraReviewer`, `removeExtraReviewer`, `setRepoExtraReviewers` |
 | `providers.json` | the chat host | `setAccounts`, `addAccount`, `editAccount`, `removeAccount`, `setTextGenerator` |
 | `projects.json` | the chat host | `addProject`, `removeProject`, `editProject`, `moveProject`, `editProjectIcon`, `editProjectDefaults`, `editProjectTags`, `setProjectActions` |
 | `chat.json` | the chat host | `editChatSettings`, `setProjectsFolder` |
@@ -37,6 +38,7 @@ One process writes each of the four config files, and a front-end (the Mac app) 
 The chat host also adds a project to `projects.json` by itself when a session or a clone starts in a folder it does not list.
 `carrier init` writes `engine.json` and `providers.json` through the same code.
 When the owner is not running, [`carrier config`](cli.md#carrier-config) runs that code itself, so a change never waits for a process to start.
+After the host writes `engine.json` it asks the engine to reload, and answers `applied`, `refused` with the engine's reason (the file is saved) or `notRunning`; `carrier config` does the same when it writes in-process.
 
 Whoever writes, the code does the same:
 

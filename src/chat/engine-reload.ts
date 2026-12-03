@@ -1,4 +1,5 @@
 import { carrierHome, enginePlacesOf } from '../config/places.ts';
+import type { EngineOutcome } from '../control/config.ts';
 import type { TextParams } from '../orchestration/text-params.ts';
 import { connectControl, ControlRefused, ControlUnreachable } from '../terminal/cli/control-client.ts';
 
@@ -32,3 +33,11 @@ export async function reloadEngine(folder = carrierHome()): Promise<EngineAnswer
 
 /** What a request that wrote `providers.json` answers: the part it saved, and what the engine did with the file. */
 export const withEngine = async <T extends object>(written: T, folder = carrierHome()) => ({ ...written, ...(await reloadEngine(folder)) });
+
+/** What a request that wrote `engine.json` answers: the part it saved and what the engine did, as the engine's own socket answered it (`ConfigReply`). */
+export async function withEngineOutcome<T extends object>(written: T, folder = carrierHome()): Promise<T & EngineOutcome> {
+  const answer = await reloadEngine(folder);
+  if (answer.engine !== 'refused') return { ...written, engine: answer.engine };
+  const { error, code = 'request.refused', params } = answer.engineReason;
+  return { ...written, engine: 'refused', reason: { code, params, error } };
+}

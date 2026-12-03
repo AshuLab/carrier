@@ -67,6 +67,7 @@ The worktree choice is `CarrierCore/Projects/WorktreeChoice.swift` (pure values 
 What the person sees: [sessions](../docs/macos/chat.md#conversation).
 
 The words are tested; the Finder and pasteboard calls not.
+Watching and Behavior save through the chat host (`EngineConfigSender`, `engineConfig`), engine stopped or running.
 `CarrierCore/Connection/ChatLink.swift` reads the chat host ([how](../docs/macos/sessions.md#how-the-app-reads-the-chat-host); `ChatLinkTests`).
 A subagent is `Subagent` (`Subagent.swift`), built by `chatFeed` from `task` events and listed by `subagentsList` (`SubagentsListTests`, `SubagentsListViewTests`, `SubagentViewTests`).
 

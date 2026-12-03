@@ -12,22 +12,45 @@ struct CommandPaletteView: View {
     let close: () -> Void
     @State private var query = ""
     @State private var selected = 0
+    /// The row whose choices are listed (its second step); nil on the first.
+    @State private var step: String?
+    @AppStorage("paletteLastTerminalGroup") private var lastTerminalGroup = ""
     @FocusState private var focused: Bool
 
-    private var rows: [PaletteRow] {
+    private var input: PaletteInput {
         let listed = sessions()
         var input = PaletteInput(selection: shell.selection, sessions: listed, terminals: terminals())
         input.projects = ProjectsModel.shared.rows.map { PaletteProject($0, sessions: listed) }
-        return paletteRows(query, input: input)
+        input.lastTerminalGroup = UUID(uuidString: lastTerminalGroup)
+        return input
     }
+
+    /// The row whose choices are listed, read again each time so they follow the groups.
+    private var parent: PaletteRow? { step.flatMap { id in paletteRows("", input: input).first { $0.id == id } } }
+
+    private var rows: [PaletteRow] { parent?.choices.map { paletteNarrow(query, $0) } ?? paletteRows(query, input: input) }
 
     /// The box closes first, so the keyboard is back where it was before the row goes to its place, which takes the focus if it has a use for it.
     private func pick(_ row: PaletteRow) {
+        if row.choices != nil {
+            (step, query, selected) = (row.id, "", 0)
+            return
+        }
         close()
         row.run(
             PaletteContext(
                 shell: shell, showSettings: { WindowController.shared.showSettings($0, place: $1) }, perform: { WindowController.shared.perform($0) },
-                terminal: { TerminalMenuControls.shared.run($0) }))
+                terminal: { TerminalMenuControls.shared.run($0) },
+                newTerminal: { group in
+                    if let group { lastTerminalGroup = group.uuidString }
+                    WindowController.shared.openNewTerminal(group: group)
+                }))
+    }
+
+    /// Esc goes back to the first step before it closes.
+    private func back() {
+        guard step != nil else { return close() }
+        (step, query, selected) = (nil, "", 0)
     }
 
     private func move(_ step: Int) -> KeyPress.Result {
@@ -42,7 +65,7 @@ struct CommandPaletteView: View {
                 .onTapGesture(perform: close)
                 .accessibilityHidden(true)
             VStack(spacing: Tokens.Space.none) {
-                TextField(Copy.paletteField(), text: $query)
+                TextField(parent?.choicesPrompt ?? Copy.paletteField(), text: $query)
                     .settingsField(icon: .search, focused: $focused)
                     .scaledFont(15)
                     .padding(Tokens.Space.s12)
@@ -62,7 +85,7 @@ struct CommandPaletteView: View {
             .shadow(color: .black.opacity(0.25), radius: 20, y: 8)
             .offset(y: 92)
             .onKeyPress(.escape) {
-                close()
+                back()
                 return .handled
             }
             .onKeyPress(.downArrow) { move(1) }

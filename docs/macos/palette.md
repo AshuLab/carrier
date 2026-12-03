@@ -3,7 +3,7 @@
 A box over the window, opened by ⌘P, to go to places and run actions from the keyboard.
 Why it exists, the whole list it will hold and what was left out: the [spec](../specs/command-palette.md); the term is in the [glossary](../glossary/app.md).
 This page says what is built.
-The list holds the seven views, the Settings pages, the projects and every open session and terminal so far; the rest of what the spec lists is added a group at a time.
+The list holds the seven views, the Settings pages, the projects, every open session and terminal and New terminal so far; the rest of what the spec lists is added a group at a time.
 
 ## What the person sees
 
@@ -24,6 +24,10 @@ The list holds the seven views, the Settings pages, the projects and every open 
   A terminal comes in the order of the sidebar's Terminal list (those in no group, then each group): its name, its folder (and its group when it has one) under it and "Terminal" at the right.
   Typing a session's title or project, or a terminal's name or folder, finds it; Return or a click opens it as the sidebar does.
   The rows are read from the lists the sidebar draws each time the box draws, so a session or terminal that opens, closes or is renamed with the palette open shows at once.
+- **New terminal ⌥⌘T** is listed after the things.
+  With no terminal groups Return opens a standalone terminal at once and the palette closes, asking nothing.
+  With groups Return shows a second step in the same box, its field saying "Where should the terminal open?": Standalone, then each group in the order of the sidebar's list, the last one a terminal was opened in from the palette first and tagged "Last used" at the right.
+  Return or a click on a choice opens the terminal there (in a group, it lands in that group of the sidebar's Terminal list, and a folded group opens) and the palette closes; typing narrows the choices; esc goes back to the first step, and esc again closes.
 - **Typing** narrows the list; a row stays when every word of the box matches its name, ignoring case and accents, and the best match goes first (the start of the name, then the start of one of its words, then inside it).
   A word also matches a name by its letters in order, but only when the word has at least three letters and its first and last matched letters are no further apart than twice its length: "home" finds Home and not "Switch to the light theme".
   With no match it says "Nothing matches" and the words.
@@ -44,8 +48,10 @@ The list holds the seven views, the Settings pages, the projects and every open 
   A row has a stable `id`, an icon, its name, its key and what it does with a `PaletteContext` (the window's shell and the Settings opener); the keys come from `ShortcutTable`, so a moved one shows moved.
   `PaletteSettings.swift` makes the Settings pages and the projects (`PaletteInput.projects`, which the view fills from `ProjectsModel` and the sessions of the panel; `PaletteProject` counts the sessions of a folder); a row may have a `subtitle`, shown after its title and never searched.
   `PaletteThings.swift` makes the open sessions and terminals from `PaletteInput.sessions` and `PaletteInput.terminals`, which `PanelView` hands the view as closures over the sidebar's lists; a row can also have a `detail` line, a `kind` word and `keywords` (found by, not drawn).
+  `PaletteNewTerminal.swift` makes New terminal; a row with `choices` is a step: Return lists them (`CommandPaletteView` keeps the row's id as its `step`, so the choices follow the groups, and `paletteNarrow` narrows them), and `PaletteContext.newTerminal` opens the terminal through `WindowController.openNewTerminal(group:)`.
+  The last group is kept by the view in the `paletteLastTerminalGroup` default and read as `PaletteInput.lastTerminalGroup`.
   Tested in `Tests/CarrierCoreTests/Palette/` with fixture groups, Settings pages, projects, sessions and terminals, in both languages.
-- The words are copy keys (`shortcutPalette`, `menuItem` `commandPalette`, `paletteField`, `paletteNoMatch`, `paletteCloseHint`, `paletteThingSession`, `paletteThingTerminal`) plus the names of the views (`shortcutHome` and its siblings, `sidebarUsage`, `sidebarSettings`) in English and Spanish; the menu item is in `MainMenu.swift` (`MainMenuShortcutsTests`).
+- The words are copy keys (`shortcutPalette`, `menuItem` `commandPalette`, `paletteField`, `paletteNoMatch`, `paletteCloseHint`, `paletteThingSession`, `paletteThingTerminal`, `paletteActionNewTerminal`, `paletteNewTerminalStandalone`, `paletteNewTerminalWhere`, `paletteLastUsed`) plus the names of the views (`shortcutHome` and its siblings, `sidebarUsage`, `sidebarSettings`) in English and Spanish; the menu item is in `MainMenu.swift` (`MainMenuShortcutsTests`).
 - The overlay and the focus return have no automated test: the repo has no view tests, and the focus between the window's monitor, the terminal and SwiftUI cannot be seen from a unit test.
 
 ## Actions on the open session or terminal

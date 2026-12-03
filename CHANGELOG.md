@@ -20,10 +20,26 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - Settings › Terminal has a Start folder for new terminals, extra and removed environment variables for their shell (a name Carrier manages itself is refused) and a Shell integration switch, where off gives a classic terminal with no blocks or command line.
 - About sixty values of how the terminal looks are sliders in Settings › Terminal (spacing, opacities, thicknesses, the header and pinned command, the hover, the search highlight, the bell flash, the chips, the history and completion list, the find bar and the command line's height), and the limits of the history and completion lists are settings.
 - Thicken font in Settings › Terminal › Typography now thickens the text of the terminal; it did nothing before.
+- On the Sessions home a session with background processes shows the still mark the sidebar has, naming them ("pnpm dev, tsc +2 more"), and VoiceOver reads how many; the row's hover has Snooze (and Bring back for a snoozed row) beside Pin and Archive.
+- Up and Down in the message box walk back through the messages you sent in the session, as a terminal does: Up brings the one before and Down the next, past the newest Down (or Escape) puts back what you were writing, and with some text typed Up finds only the messages that begin with it, capitals ignored. A message comes back with its pasted texts and files, and a column of ticks at the left of the box shows how far back you are, with a word that fades out. The new session page walks the last 50 first messages you sent from it.
+
+### Changed
+
+- Switching provider in an open session shows it at once: your message appears in the conversation when you press Enter, and the divider between the two providers shows a spinner in place of its arrow until the switch is done, then turns into the arrow.
+- - On the Sessions home a session whose turn runs says "Working" in violet, as its icon does, with the subagent it waits for beside it in cyan, instead of a cyan "Waiting on ..." line next to a violet icon; the line under the title takes up to two lines of what the agent last wrote.
+
+### Fixed
+
+- The session hover card stays open while the pointer is on it: it used to close as soon as the pointer left the row, and every move over it logged an "unrecognized selector" error.
+- Choosing another provider in the panel of an open session lists that provider's models, reasoning and access at once, with what you choose there applied when the session switches. The list used to stay empty until a message was sent, and for good if the switch failed.
+- A project whose `origin` is an ssh alias of GitHub (`git@github.com-work:owner/repo.git`) is now recognised as that repository on the Projects page, so its "Let Carrier watch this project" switch is no longer disabled with "No GitHub origin". Carrier asks `ssh -G` once for each host, in the background, as the chat already did.
+- Watching a repository whose project is cloned through an ssh alias now works: the engine finds that project as the clone, `carrier init` offers it as the repository to watch, and cloning a repository into a folder already cloned through the alias fetches it instead of refusing it.
+- Add, Locate… and choosing a folder in a new session wait up to six seconds for `ssh` to say where an alias goes, so a second clone through another alias of a repository that is already a project is that project and not a second one. A host `ssh` cannot say is asked again after a minute; a change in your ssh config is read when the app or the engine restarts.
 
 ### Removed
 
 - The Ghostty-based terminal, and the setting "Pin zsh prompt to bottom": the native command line of the `Carrier` style stays at the bottom, and a value stored for the old setting is ignored.
+
 
 ## [0.25.0] - 2026-12-01
 

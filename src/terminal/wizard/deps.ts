@@ -12,7 +12,7 @@ import { defaults } from '../../config/load.ts';
 import { realMachine, type Machine } from '../../doctor/detect.ts';
 import { cliLoggedIn, runDoctor } from '../../doctor/doctor.ts';
 import { listAvailableRepos } from '../../integrations/available-repos.ts';
-import { projectClone } from '../../config/project-origin.ts';
+import { aliasedRepo, projectClone } from '../../config/project-origin.ts';
 import { forgeCwd } from '../../integrations/forge-cwd.ts';
 import { GhGitHub } from '../../integrations/github.ts';
 import { hasLabel } from '../../orchestration/github.ts';
@@ -75,7 +75,7 @@ export const realDeps: InitDeps = {
   },
   originRepo: () => {
     const url = spawnSync('git', ['remote', 'get-url', 'origin'], { encoding: 'utf8' }).stdout.trim();
-    const repo = /github\.com[:/]([\w.-]+\/[\w.-]+?)(?:\.git)?$/.exec(url)?.[1];
+    const repo = /github\.com[:/]([\w.-]+\/[\w.-]+?)(?:\.git)?$/.exec(url)?.[1] ?? aliasedRepo(url) ?? undefined; // an ssh alias of GitHub counts, as for a project
     return repo !== undefined && repoNamePattern.test(repo) ? repo : undefined;
   },
   codexModel: () => {

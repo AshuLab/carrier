@@ -3,7 +3,7 @@ import { resolve } from 'node:path';
 import { createScopedLogger } from '@ashulab/universal-logger';
 import { expandHome } from '../config/places.ts';
 import { LOCK_WORDS } from '../execution/git-lock.ts';
-import { sameRepository } from './folder.ts';
+import { GITHUB_SSH_HOSTS, parseOrigin, sameRepository, sshAliasOf } from './folder.ts';
 import type { Git, GitResult } from './git.ts';
 import { ChatRefused } from './runner.ts';
 
@@ -26,23 +26,13 @@ export type WorkspaceInfo = {
 
 const lines = (out: string) => out.split('\n').filter((line) => line !== '');
 
-/** `owner/name` of a GitHub remote in its https or ssh form (with or without `.git`, a trailing slash or credentials); null for any other remote. */
-export function parseOrigin(url: string): { owner: string; name: string } | null {
-  const found = /^(?:https:\/\/(?:[^@/\s]+@)?github\.com\/|(?:ssh:\/\/)?git@github\.com[:/])([\w.-]+)\/([\w.-]+?)(?:\.git)?\/?$/i.exec(url.trim());
-  if (found === null || [found[1], found[2]].some((part) => part === '.' || part === '..')) return null;
-  return { owner: found[1]!, name: found[2]! };
-}
-
-const ALIASED = /^(?:ssh:\/\/)?git@(\w[\w.-]*)(?::\d+)?[:/]([\w.-]+\/[\w.-]+)\/?$/;
-const GITHUB_SSH_HOSTS = ['github.com', 'ssh.github.com'];
-
 /** `parseOrigin`, and also an ssh remote whose host is an alias in the person's ssh config (`github.com-work`) that `ssh` resolves to GitHub, as `gh` does. */
 export async function resolveOrigin(git: Git, url: string): Promise<{ owner: string; name: string } | null> {
   const plain = parseOrigin(url);
   if (plain !== null) return plain;
-  const aliased = ALIASED.exec(url.trim());
-  if (aliased === null || GITHUB_SSH_HOSTS.includes((await git.sshHost(aliased[1]!)).toLowerCase()) === false) return null;
-  return parseOrigin(`git@github.com:${aliased[2]}`); // the same checks of the owner and the name as any other GitHub remote
+  const aliased = sshAliasOf(url);
+  if (aliased === null || GITHUB_SSH_HOSTS.includes((await git.sshHost(aliased.host)).toLowerCase()) === false) return null;
+  return parseOrigin(`git@github.com:${aliased.path}`); // the same checks of the owner and the name as any other GitHub remote
 }
 
 /**

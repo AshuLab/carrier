@@ -50,6 +50,7 @@ struct NewSessionView: View {
         }
         .padding(.horizontal, Tokens.Space.s40)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .promptPane()
         // a workspace's + while the draft is open asks again, for another folder
         .task(id: model.starts) {
             await model.load()
@@ -217,7 +218,7 @@ struct NewSessionView: View {
         MessageBox(
             text: $model.text, attachments: $model.files, pastes: $model.pastes, placeholder: model.folder == nil ? Copy.newSessionPlaceholderNone() : Copy.newSessionPlaceholderWrite(),
             canSend: model.canSend, canSendWithText: model.canSendWithText, sendHelp: model.canSend ? Copy.newSessionSend() : model.hostOlder ? model.olderHostNotice : model.noAgentReason ?? Copy.newSessionSendHelp(),
-            focus: $boxFocused, commands: model.agentCommands, dictationOwner: "new-session", dictateRequest: dictations, send: send
+            focus: $boxFocused, commands: model.agentCommands, dictationOwner: "new-session", dictateRequest: dictations, history: { NewSessionPrompts.standard.recent }, send: send
         ) {
             ComposerMenuButton(
                 providers: model.agents.map { ProviderTab(name: $0.name, icon: $0.harness, available: $0.available, note: $0.note()) }, agent: model.agent ?? "",
@@ -235,7 +236,14 @@ struct NewSessionView: View {
     }
 
     private func send() {
-        Task { if let id = await model.send() { opened(id) } }
+        // the box has put the files and pasted texts into the message by now: what is kept is what was sent
+        let message = model.text
+        Task {
+            if let id = await model.send() {
+                NewSessionPrompts.standard.remember(message)
+                opened(id)
+            }
+        }
     }
 }
 

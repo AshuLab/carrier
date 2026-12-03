@@ -2821,6 +2821,10 @@ public enum Copy {
         String(localized: "chatTokensOut \(count)", bundle: bundle ?? carrierResources, locale: locale)
     }
 
+    public static func chatSwitchWorking(from: String, to: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "chatSwitchWorking \(from) \(to)", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
     public static func chatSwitchSpoken(from: String, to: String, detail: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "chatSwitchSpoken \(from) \(to) \(detail)", bundle: bundle ?? carrierResources, locale: locale)
     }
@@ -3607,6 +3611,22 @@ public enum Copy {
 
     public static func chatTimelineLabel(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "chatTimelineLabel", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func chatRecallLatest(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "chatRecallLatest", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func chatRecallBack(count: Int, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "chatRecallBack \(count)", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func chatRecallNoMatch(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "chatRecallNoMatch", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func chatRecallOldest(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "chatRecallOldest", bundle: bundle ?? carrierResources, locale: locale)
     }
 
     public static func chatDiffShowLess(bundle: Bundle? = nil, locale: Locale = .current) -> String {

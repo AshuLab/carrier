@@ -2,7 +2,7 @@ import Foundation
 
 /// A row of Settings › Terminal: the identifier its view carries (`SettingsTabRow(id:)`), the preference keys it edits (none for a row that only lists, as each chip's),
 /// the subsection it is drawn in, and whether it is fine tuning, which a screen folds behind its "Fine tuning" disclosure (the search tuning rows of Colors,
-/// the styles of Text, the thicknesses of Cursor and the finer rows of each subsection of Blocks and Command line).
+/// the styles of Text, the thicknesses of Cursor and the finer rows of each subsection of Blocks and Command line and of the find bar).
 public struct TerminalSettingsRow: Equatable, Sendable {
     public let subsection: TerminalSubsection
     public let id: String
@@ -107,7 +107,8 @@ public enum TerminalSettingsTable {
             looks(
                 .historyAndCompletionLists, "menu-row-extra", "menu-row-gap", "menu-row-corner-radius", "menu-padding-x", "menu-icon-gap", "menu-icon-width", "menu-icon-opacity",
                 "menu-icon-font-step", "menu-text-opacity", "menu-empty-opacity", "menu-footer-opacity", "menu-footer-font-step"),
-            [row(.find, "find-material", Preference.terminalFindMaterial.name)], sliders(.find, .find),
+            // the find bar: its material, the link row to Colors (no key of its own), and its seven finer rows
+            [row(.find, "find-material", Preference.terminalFindMaterial.name), row(.find, "find-colors")], sliders(.find, .find, fine: true),
             [row(.panes, "dim-inactive-panes", Preference.terminalPanesDimInactive.name), row(.panes, "focus-follows-mouse", Preference.terminalPanesFocusFollowsMouse.name)],
             [
                 row(.inputAndScrollback, "option-as-alt", Preference.terminalInputOptionAsAlt.name), row(.inputAndScrollback, "copy-on-select", Preference.terminalInputCopyOnSelect.name),

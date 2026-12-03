@@ -111,7 +111,13 @@ private var terminalNames: Set<String> {
     ])
     // the spec's 34 settings: the 39 rows are those and the five chips of the list, which have no key of their own
     #expect(command.flatMap(\.keys).count == 34 && command.filter(\.keys.isEmpty).count == 5)
-    #expect(TerminalSettingsTable.rows(of: .commandLine).filter { $0.subsection == .find }.count == 8 && TerminalSettingsTable.rows(of: .commandLine).count == 47)
+    // the find bar's subsection: the material, the link row to Colors (no key) and the seven finer rows behind Fine tuning
+    let find = TerminalSettingsTable.rows(of: .commandLine).filter { $0.subsection == .find }
+    #expect(find.map { "\($0.id)/\($0.fine)" } == [
+        "find-material/false", "find-colors/false", "find-padding/true", "find-corner-radius/true", "find-margin/true", "find-spacing/true", "find-field-min-width/true",
+        "find-field-max-width/true", "find-count-min-width/true",
+    ])
+    #expect(find.flatMap(\.keys).count == 8 && find.filter(\.keys.isEmpty).map(\.id) == ["find-colors"] && TerminalSettingsTable.rows(of: .commandLine).count == 48)
     // the other groups of the old page move whole
     #expect(TerminalScreen.inputAndPanes.subsections == [.panes, .inputAndScrollback] && TerminalScreen.shellAndNewTerminals.subsections == [.shellAndClosing, .newTerminals])
 }
@@ -145,9 +151,9 @@ private var terminalNames: Set<String> {
     }
     var inLists = TerminalCommandLinePreviewState()
     inLists.mode = .lists
-    // every row of Content, Size, Chips and Suggestions and busy line is Line (except Tab completion, Lists), and every row of the lists is Lists, from either mode
-    for row in TerminalSettingsTable.rows(of: .commandLine) where row.subsection != .find && ["history-size", "history-file-size"].contains(row.id) == false {
-        let expected: TerminalCommandLinePreviewState.Mode = row.subsection == .historyAndCompletionLists || row.id == "tab-completion" ? .lists : .line
+    // every row of Content, Size, Chips and Suggestions and busy line is Line (except Tab completion, Lists), every row of the lists is Lists and every row of the find bar is Search, from either mode
+    for row in TerminalSettingsTable.rows(of: .commandLine) where ["history-size", "history-file-size"].contains(row.id) == false {
+        let expected: TerminalCommandLinePreviewState.Mode = row.subsection == .find ? .search : row.subsection == .historyAndCompletionLists || row.id == "tab-completion" ? .lists : .line
         #expect(touched(row.id).mode == expected && touched(row.id, from: inLists).mode == expected, "\(row.id)")
     }
     // Tab completion and its limit pick the completion list; the history's matches the history; the rows of both leave the choice
@@ -168,10 +174,43 @@ private var terminalNames: Set<String> {
     #expect(state.mode == .lists && state.runningCommand)
     state.runningCommand = false
     #expect(state.runningCommand == false)
-    // the rows that show in no preview, those of another mode and an unknown one change nothing
-    for id in ["history-size", "history-file-size", "find-material", "find-padding", "nothing"] {
+    // the rows that show in no preview and an unknown one change nothing
+    for id in ["history-size", "history-file-size", "nothing"] {
         #expect(touched(id, from: inLists) == inLists, "\(id)")
         #expect(touched(id) == TerminalCommandLinePreviewState(), "\(id)")
+    }
+}
+
+@Test func theSearchModeIsAllThePreviewHasWhileTheScreenIsHiddenAndItsPaneWidthIsAPersonsChoice() {
+    var state = TerminalCommandLinePreviewState()
+    #expect(state.mode == .line && state.paneWidth == 640 && TerminalCommandLinePreviewState.paneWidthRange == 280...640)
+    state.touch(rowID: "find-padding")
+    state.paneWidth = 460
+    state.touch(rowID: "find-material")
+    #expect(state.mode == .search && state.paneWidth == 460, "a find row moves the mode and leaves the width")
+    state.touch(rowID: "autosuggestions")
+    #expect(state.mode == .line && state.paneWidth == 460, "the width is kept when the person goes to another mode")
+    // hidden by either cause or both, the preview draws Search whatever the mode was; shown again, it is the person's mode, which was kept
+    for causes in [[TerminalHiddenCause.classic], [.noIntegration], [.classic, .noIntegration]] {
+        #expect(state.shownMode(hidden: causes) == .search)
+    }
+    #expect(state.shownMode(hidden: []) == .line)
+    state.mode = .lists
+    #expect(state.shownMode(hidden: []) == .lists && state.shownMode(hidden: [.classic]) == .search && state.mode == .lists)
+}
+
+@Test func theFindBarsRowsAreTheOnesThatShowAndRestoreWhileCommandLineIsHiddenInEveryCombination() {
+    let find = TerminalSettingsTable.rows(of: .commandLine).filter { $0.subsection == .find }
+    #expect(find.count == 9)
+    for style in TerminalStyleChoice.allCases {
+        for integration in [true, false] {
+            let causes = terminalHiddenCauses(style: style, integration: integration)
+            let visible = TerminalRestore.visibleRows(of: .commandLine, hidden: causes)
+            // every find row shows, with the link row to Colors and the finer ones; the other rows of Command line show only when nothing hides it
+            #expect(find.allSatisfy { terminalRowIsVisible($0, hidden: causes) })
+            #expect(visible.map(\.id) == (causes.isEmpty ? TerminalSettingsTable.rows(of: .commandLine) : find).map(\.id))
+            #expect(terminalScreenIsHidden(.commandLine, hidden: causes) == (causes.isEmpty == false))
+        }
     }
 }
 
@@ -218,6 +257,9 @@ private var terminalNames: Set<String> {
     for causes in [[TerminalHiddenCause.classic], [.noIntegration], [.classic, .noIntegration]] {
         let shown = listed(causes)
         #expect(shown.contains { $0.rowID == "find-material" } && shown.contains { $0.rowID == "find-padding" } && shown.contains { $0.rowID == TerminalSubsection.find.rawValue })
+        // the eight find rows and the link row are all listed, each on the Command line screen
+        let findRows = TerminalSettingsTable.rows(of: .commandLine).filter { $0.subsection == .find }.map(\.id)
+        #expect(findRows.allSatisfy { id in shown.contains { $0.rowID == id && $0.path == TerminalScreen.commandLine.path } })
         #expect(shown.contains { $0.rowID == TerminalScreen.blocks.rawValue } && shown.contains { $0.rowID == TerminalScreen.commandLine.rawValue })
         #expect(shown.contains { $0.rowID == "block-spacing" || $0.rowID == "autosuggestions" || $0.rowID == "chip-gap" } == false)
         #expect(shown.contains { $0.rowID == "cursor-style" } && shown.contains { $0.rowID == "bell" })
@@ -227,14 +269,15 @@ private var terminalNames: Set<String> {
 // MARK: Fine tuning
 
 @Test func aResultForAFineRowOpensItsDisclosureAndOneThatIsNotFineLeavesItAlone() {
-    // the fine rows are the two search tuning rows of Colors, the three styles of Text, the two thicknesses of Cursor and the 17 finer rows of Blocks and the 20 of Command line: a result for one opens its
+    // the fine rows are the two search tuning rows of Colors, the three styles of Text, the two thicknesses of Cursor and the 17 finer rows of Blocks and the 27 of Command line (20 of its five subsections and the find bar's seven): a result for one opens its
     // subsection, and one for a colour or for an everyday row leaves it shut
     #expect(TerminalSettingsTable.rows.filter(\.fine).filter { $0.screen != .blocks && $0.screen != .commandLine }.map { "\($0.subsection.rawValue)/\($0.id)" } == [
         "search/search-match-tint", "search/search-text-contrast", "line-height-and-styles/faint-text-opacity", "line-height-and-styles/underline-thickness",
         "line-height-and-styles/strikethrough-thickness", "cursor-shape/cursor-thickness", "cursor-shape/unfocused-cursor-stroke",
     ])
     #expect(TerminalSettingsTable.rows.filter(\.fine).filter { $0.screen == .blocks }.count == 17)
-    #expect(TerminalSettingsTable.rows.filter(\.fine).filter { $0.screen == .commandLine }.count == 20)
+    #expect(TerminalSettingsTable.rows.filter(\.fine).filter { $0.screen == .commandLine }.count == 27)
+    #expect(TerminalSettingsTable.rows.filter(\.fine).filter { $0.subsection == .find }.map(\.id).allSatisfy { $0.hasPrefix("find-") })
     var state = FineTuningState()
     state.reveal(rowID: "line-height")
     state.reveal(rowID: "search-match-color")

@@ -1,6 +1,6 @@
 import Foundation
 
-/// The numbers that tune how a terminal pane looks and scrolls (Settings › Terminal: Input and scrollback, Text, Cursor, Colors, Blocks, Command line, Find and Bell and safety), as the preferences keep them.
+/// The numbers that tune how a terminal pane looks and scrolls (Settings › Terminal: Input and scrollback, Text, Cursor, Colors, Blocks, Command line with its find bar, and Bell and safety), as the preferences keep them.
 /// Each is a slider row, and `rows` is the one table the page, the search, the preferences and the mapper read, so they cannot disagree.
 /// The ranges and the defaults are the terminal package's (`TerminalConfiguration`), which `CarrierCore` cannot import:
 /// `TerminalLookMappingTests` and `TerminalDefaultsTests` compare each with the package's, so they cannot drift apart.
@@ -45,7 +45,7 @@ public struct TerminalLookSettings: Equatable, Codable, Sendable {
     public var historyFileMaxBytes = 4_000_000.0
     /// The lines the command line grows to before it scrolls: a whole number in the package.
     public var editorMaxLines = 8.0
-    // Context chips (a group of the Command line page)
+    // Context chips (Command line › Chips)
     public var chipGap = 6.0
     public var chipIconGap = 4.0
     public var chipFontStep = 2.0
@@ -57,7 +57,7 @@ public struct TerminalLookSettings: Equatable, Codable, Sendable {
     public var chipDimmedOpacity = 0.55
     /// The weight of the chips' text: a choice, not a slider, so it is not in `rows`.
     public var chipWeight = TerminalChipWeight.regular
-    // The history and completions list (a group of the Command line page)
+    // The history and completions list (Command line › History and completion lists)
     public var menuRowExtra = 8.0
     public var menuRowGap = 4.0
     public var menuRowCornerRadius = 4.0
@@ -70,7 +70,7 @@ public struct TerminalLookSettings: Equatable, Codable, Sendable {
     public var menuEmptyOpacity = 0.45
     public var menuFooterOpacity = 0.4
     public var menuFooterFontStep = 3.0
-    // Find
+    // The find bar (Command line › Find bar (⌘F))
     public var findPadding = 6.0
     public var findCornerRadius = 8.0
     public var findMargin = 8.0

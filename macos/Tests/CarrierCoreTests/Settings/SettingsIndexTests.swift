@@ -280,3 +280,25 @@ private func found(_ query: String, _ language: (bundle: Bundle, locale: Locale)
     let listed = found("a").filter { terminalResultIsListed($0, hidden: [.classic]) && $0.path == TerminalScreen.commandLine.path }
     #expect(listed.contains { $0.rowID == TerminalScreen.commandLine.rawValue } && listed.allSatisfy { $0.rowID == TerminalScreen.commandLine.rawValue || $0.groupID == "find" })
 }
+
+@Test func theSearchFindsTheEightFindRowsAndTheLinkRowOnTheCommandLineScreenAndOpensTheDisclosureOfTheSeven() {
+    for (query, language, row) in [
+        ("find bar material", english, "find-material"), ("colors of matches", english, "find-colors"), ("find bar padding", english, "find-padding"),
+        ("find bar corners", english, "find-corner-radius"), ("find bar margin", english, "find-margin"), ("find bar spacing", english, "find-spacing"),
+        ("search field least width", english, "find-field-min-width"), ("search field widest", english, "find-field-max-width"), ("match count width", english, "find-count-min-width"),
+        ("colores de coincidencias", spanish, "find-colors"), ("margen interno de la barra", spanish, "find-padding"),
+    ] {
+        let hit = found(query, language).first { $0.rowID == row }
+        #expect(hit?.groupID == "find" && hit?.path == TerminalScreen.commandLine.path && hit?.anchor == "terminal.find.\(row)", "\(query)")
+    }
+    // the seven finer rows open the disclosure of the find bar's subsection, and the material and the link row leave it shut
+    var fine = FineTuningState()
+    fine.reveal(rowID: "find-material")
+    fine.reveal(rowID: "find-colors")
+    #expect(fine.open.isEmpty)
+    fine.reveal(rowID: "find-count-min-width")
+    #expect(fine.open == [.find])
+    // the subsection's own title is the words "Find bar (⌘F)" in both languages
+    #expect(found("find bar", english).contains { $0.groupID == "find" && $0.title == "Find bar (⌘F)" })
+    #expect(found("barra de búsqueda", spanish).contains { $0.groupID == "find" && $0.title == "Barra de búsqueda (⌘F)" })
+}

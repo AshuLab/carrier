@@ -101,34 +101,56 @@ struct TerminalBlocksPreview: View {
     }
 }
 
-/// The preview of Command line: its Line mode (output, chips, a multi-line editor and Stop) or its Lists mode (the history or the completion list over a one-line editor), switched by the
-/// header's control, with the simulation of each mode: a running command, or an empty list. The page moves the state when a row is changed or focused (`TerminalCommandLinePreviewState`).
+/// The preview of Command line: its Line mode (output, chips, a multi-line editor and Stop), its Lists mode (the history or the completion list over a one-line editor) or its Search mode
+/// (a pane with highlighted matches and the ⌘F find bar), switched by the header's control, with the simulation of each mode: a running command, an empty list, or the pane's width. The page
+/// moves the state when a row is changed or focused (`TerminalCommandLinePreviewState`). While `hidden` says the screen is hidden the find bar is all it has, so it draws Search alone, with no switch.
 struct TerminalCommandLinePreview: View {
     @Binding var state: TerminalCommandLinePreviewState
     @Binding var collapsed: Bool
+    var hidden: [TerminalHiddenCause] = []
 
     private var simulation: PreviewSimulation {
         var simulation = PreviewSimulation()
         simulation.runningCommand = state.runningCommand
         simulation.emptyList = state.emptyList
         simulation.list = state.list == .history ? .history : .completion
+        simulation.paneWidth = state.paneWidth
         return simulation
     }
 
     var body: some View {
-        TerminalScenePreview(screen: .commandLine, scene: state.mode == .line ? .commandLine : .lists, simulation: simulation, collapsed: $collapsed) {
+        let mode = state.shownMode(hidden: hidden)
+        TerminalScenePreview(screen: .commandLine, scene: scene(mode), simulation: simulation, collapsed: $collapsed) {
             HStack(spacing: Tokens.Space.s12) {
-                switch state.mode {
+                switch mode {
                 case .line: Toggle(Copy.terminalSimRunningCommand(), isOn: $state.runningCommand).toggleStyle(.switch)
                 case .lists:
                     SegmentedChoice(
                         options: [(.history, Copy.terminalListHistory(), nil), (.completion, Copy.terminalListCompletion(), nil)], selection: $state.list)
                     Toggle(Copy.terminalSimEmptyList(), isOn: $state.emptyList).toggleStyle(.switch)
+                case .search:
+                    Text(Copy.terminalSimPaneWidth())
+                    Slider(value: $state.paneWidth, in: TerminalCommandLinePreviewState.paneWidthRange, step: 10)
+                        .labelsHidden().frame(width: settingsSliderWidth).accessibilityLabel(Copy.terminalSimPaneWidth())
+                        .accessibilityValue(Copy.terminalLookPointsSpoken(points: "\(Int(state.paneWidth))"))
+                    Text(Copy.terminalLookPoints(points: "\(Int(state.paneWidth))")).foregroundStyle(.secondary).monospacedDigit()
                 }
             }
         } header: {
-            SegmentedChoice(options: [(.line, Copy.terminalPreviewLine(), nil), (.lists, Copy.terminalPreviewLists(), nil)], selection: $state.mode)
+            if hidden.isEmpty {
+                SegmentedChoice(
+                    options: [(.line, Copy.terminalPreviewLine(), nil), (.lists, Copy.terminalPreviewLists(), nil), (.search, Copy.terminalPreviewSearch(), nil)], selection: $state.mode
+                )
                 .accessibilityLabel(Copy.terminalPreviewMode())
+            }
+        }
+    }
+
+    private func scene(_ mode: TerminalCommandLinePreviewState.Mode) -> PreviewScene {
+        switch mode {
+        case .line: .commandLine
+        case .lists: .lists
+        case .search: .search
         }
     }
 }

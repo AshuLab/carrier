@@ -16,9 +16,9 @@ private func input(_ language: Language, table: ShortcutTable = freshTable()) ->
     PaletteInput(table: table, bundle: language.bundle, locale: language.locale)
 }
 
-/// What the palette lists for `query` from the groups the app has.
+/// What the palette lists for `query` from the views (the other groups have tests of their own).
 private func listed(_ query: String, _ language: Language = english, table: ShortcutTable = freshTable()) -> [PaletteRow] {
-    paletteRows(query, input: input(language, table: table))
+    paletteRows(query, input: input(language, table: table), sources: [viewsSource])
 }
 
 /// A group of the fixtures, to see how the model merges and how a word matches rows the views do not have.
@@ -105,7 +105,7 @@ private func source(_ order: Int, _ titles: [String]) -> PaletteSource {
     #expect(paletteRows("", input: input(english), sources: [late, early, middle]).map(\.title) == ["Early", "Middle one", "Middle two", "Late"])
     #expect(paletteRows("", input: input(english), sources: []).isEmpty)
     // the views are one of them, so another group is added without touching it
-    let both = paletteRows("", input: input(english), sources: paletteSources + [source(20, ["Other"])]).map(\.title)
+    let both = paletteRows("", input: input(english), sources: [viewsSource, source(20, ["Other"])]).map(\.title)
     #expect(both == ["Home", "Sessions", "Terminal", "Carrier", "Archive", "Usage", "Settings", "Other"])
 }
 

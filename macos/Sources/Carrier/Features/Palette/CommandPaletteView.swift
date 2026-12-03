@@ -6,12 +6,17 @@ import SwiftUI
 /// window. It draws `paletteRows` and runs the row picked; ⌘P is the window's and closes it as esc does.
 struct CommandPaletteView: View {
     let shell: WindowShell
+    let sessions: [SessionRow]
     let close: () -> Void
     @State private var query = ""
     @State private var selected = 0
     @FocusState private var focused: Bool
 
-    private var rows: [PaletteRow] { paletteRows(query) }
+    private var rows: [PaletteRow] {
+        var input = PaletteInput()
+        input.projects = ProjectsModel.shared.rows.map { PaletteProject($0, sessions: sessions) }
+        return paletteRows(query, input: input)
+    }
 
     /// The box closes first, so the keyboard is back where it was before the row goes to its place, which takes the focus if it has a use for it.
     private func pick(_ row: PaletteRow) {
@@ -100,6 +105,9 @@ private struct PaletteRowView: View {
             HStack(spacing: Tokens.Space.s10) {
                 Glyph(row.icon, size: 15).foregroundStyle(.secondary)
                 Text(row.title).scaledFont(13.5)
+                if let subtitle = row.subtitle {
+                    Text(subtitle).scaledFont(12).foregroundStyle(.secondary).lineLimit(1).truncationMode(.head)
+                }
                 Spacer(minLength: Tokens.Space.s12)
                 if let key = row.key { Text(key).scaledFont(12, weight: .semibold, design: .monospaced).foregroundStyle(.secondary) }
             }

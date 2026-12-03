@@ -24,13 +24,16 @@ public struct PaletteRow: Identifiable {
     public let title: String
     /// The keys the row has today, as the menus write them; nil when it has none.
     public let key: String?
+    /// What the row says after its title, never searched: a project's folder and sessions.
+    public let subtitle: String?
     public let run: (PaletteContext) -> Void
 
-    public init(id: String, icon: AppIcon, title: String, key: String? = nil, run: @escaping (PaletteContext) -> Void) {
+    public init(id: String, icon: AppIcon, title: String, key: String? = nil, subtitle: String? = nil, run: @escaping (PaletteContext) -> Void) {
         self.id = id
         self.icon = icon
         self.title = title
         self.key = key
+        self.subtitle = subtitle
         self.run = run
     }
 }
@@ -40,6 +43,8 @@ public struct PaletteInput {
     public let table: ShortcutTable
     public let bundle: Bundle?
     public let locale: Locale
+    /// The projects of the Projects list, for the source of Settings pages and projects.
+    public var projects: [PaletteProject] = []
 
     public init(table: ShortcutTable = ShortcutTable(), bundle: Bundle? = nil, locale: Locale = .current) {
         self.table = table

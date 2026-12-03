@@ -54,11 +54,14 @@ private func listed(_ carrier: PaletteCarrier, _ language: (bundle: Bundle, loca
 }
 
 @Test func theThemeRowFlipsTheSchemeSettingsAppearanceReads() {
-    let preferences = AppPreferences(defaults: freshDefaults())
+    let defaults = freshDefaults()
+    let preferences = AppPreferences(defaults: defaults)
     let flip = listed(.stopped).first { $0.id == "appAction.switchTheme" }!
     func run(systemIsDark: Bool = false) { flip.run(PaletteContext(shell: WindowShell(), showSettings: { _, _ in }, preferences: preferences, systemIsDark: systemIsDark)) }
     run(systemIsDark: true)
     #expect(preferences.colorScheme == .light)
+    // The key the page's `@AppStorage(Preference.appearanceColorScheme)` reads, so the page follows the flip.
+    #expect(defaults.string(forKey: Preference.appearanceColorScheme.name) == "light")
     run()
     #expect(preferences.colorScheme == .dark)
     run()

@@ -1,8 +1,9 @@
 import AppKit
 import CarrierCore
 
-/// What the Carrier controls and the App actions of the palette run: the same calls as their menu bar items (`MenuControls`, `KeepAwakeMenu`,
-/// `StatusMenuGroups`), so the confirmation before stopping and the rest come with them.
+/// What the Carrier controls and the App actions of the palette run: the calls their menu bar items make (`MenuControls` for the controls,
+/// `KeepAwakeController` as `KeepAwakeMenu` calls it, `GlobalDictationController.dictateFromMenu` as `StatusMenuGroups` calls it), so the
+/// confirmation before stopping and the rest come with them.
 @MainActor enum PaletteApp {
     static func run(_ action: PaletteAppAction) {
         switch action {

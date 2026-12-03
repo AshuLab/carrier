@@ -74,7 +74,7 @@ private func source(_ order: Int, _ titles: [String]) -> PaletteSource {
 }
 
 @Test func theLettersOfAWordInOrderMatchOnlyFromThreeLettersAndWhenTheyStayClose() {
-    // the first and last letters are 4 apart for a word of 4 letters: inside twice its length
+    // three letters in order in "Home": the first and last are 3 apart, inside twice the word length (6)
     #expect(paletteScore("hme", in: "Home") == 0)
     #expect(paletteScore("hoe", in: "Home") == 0)
     // a three-letter word is enough

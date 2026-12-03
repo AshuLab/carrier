@@ -40,7 +40,7 @@ A session snoozed from the list flies to the Snoozed exactly as an archived one 
 
 A row is drawn so that it moves as one piece when the list moves (a session archived, one that changes group when its state changes): its second line, where it works, is an icon and a text side by side (`SessionRowView.place`, `meta` of the Sessions home), never one `Text` with the icon inside it (`Image(inline:)`), which SwiftUI draws apart from the row and animates on its own time, so that line crossed over the title while the rows moved.
 The Archive section's rows bring Restore (`restores`, the `undo` glyph) in the same place, and it puts the session back in the sidebar's list (`SessionActions.restore`; a refusal is told in an alert); they are not inside a button, so the hover can carry it, and choosing the row still opens the session read only.
-The Archive row has no chevron: pressing the row unfolds and folds its list, and the page of the Archive is opened from the View menu's Archive (⌘4).
+The Archive row has no chevron: pressing the row unfolds and folds its list, and the page of the Archive is opened from the View menu's Archive (⌘5).
 VoiceOver reaches the same through the row's Fold / Unfold action.
 The Archive is only in the sidebar while something is archived: the first archived session brings the section in (it reveals over 0.3 s, and the row waits for it, then flies), and restoring or deleting the last one takes it out, folded for the next time.
 When a row is archived from the sidebar's list (`SessionFlights`, `FlightsLayer`; a snoozed row goes the same way to the Snoozed) it goes in two moves, and nothing crosses it.

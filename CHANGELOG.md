@@ -17,10 +17,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 - The Skills group shows a dot beside each skill (found, cannot tell or checking) instead of a sentence under it, a sentence above the group only when a name you typed is missing from a list that is not approximate, and a one-line footer.
 - A skill that lives only inside one repo is no longer found, and an epic that names one now stops with `skill_missing`: skills are global, so Carrier asks the harness for those of the account and never looks in a repo's folders. The stop now names the skill, its role and the harness.
-
+- The icon picker (Terminal list and project page) draws its colours and the cells of the marks in brighter hues, and its menu line says Change Icon & Color… (Change Icon… for a terminal in a group, which has no colour of its own).
+- The window's section shortcuts follow the sidebar: ⌘1 Home, ⌘2 Sessions, ⌘3 Terminal (it had none), ⌘4 Carrier and ⌘5 Archive; they were ⌘3 Carrier and ⌘4 Archive. The View menu and the row tooltips say the new keys.
 - The context menus and the ⋯ and + buttons of the Terminal list, the tabs and the split header are drawn like the Sessions' menu, with grey icons and not the accent's blue.
 - Switching provider in an open session shows it at once: your message appears in the conversation when you press Enter, and the divider between the two providers shows a spinner in place of its arrow until the switch is done, then turns into the arrow.
-- - On the Sessions home a session whose turn runs says "Working" in violet, as its icon does, with the subagent it waits for beside it in cyan, instead of a cyan "Waiting on ..." line next to a violet icon; the line under the title takes up to two lines of what the agent last wrote.
+- On the Sessions home a session whose turn runs says "Working" in violet, as its icon does, with the subagent it waits for beside it in cyan, instead of a cyan "Waiting on ..." line next to a violet icon; the line under the title takes up to two lines of what the agent last wrote.
 
 ### Fixed
 

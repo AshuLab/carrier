@@ -16,7 +16,7 @@ struct TerminalsHomeView: View {
     @State private var renaming: UUID?
     /// The terminal whose name is open for typing here. It is this view's own: the sidebar beside it has its own, so two fields never open for one rename.
     @State private var renamingTerminal: UUID?
-    /// The terminal or group whose Change Icon… picker is open.
+    /// The terminal or group whose Change Icon & Color… picker is open.
     @State private var picking: TerminalIconTarget?
     @FocusState private var searching: Bool
     @FocusState private var listFocused: Bool

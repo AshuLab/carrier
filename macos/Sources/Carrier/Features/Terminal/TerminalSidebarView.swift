@@ -22,7 +22,7 @@ struct TerminalRows: View {
     @State private var query: String?
     /// The group whose name is open for typing.
     @State private var renaming: UUID?
-    /// The terminal or group whose Change Icon… picker is open.
+    /// The terminal or group whose Change Icon & Color… picker is open.
     @State private var picking: TerminalIconTarget?
     /// The terminals opened on their tabs (or, with one tab, on their splits), and the tabs opened on their splits.
     @State private var expanded: Set<UUID> = []
@@ -89,7 +89,7 @@ struct TerminalRows: View {
                 addMenu
             }
         )
-        .help(Copy.terminalSection())
+        .help(Copy.sidebarTerminalHelp())
         .onChange(of: open) { if open == false { query = nil } }
         .onChange(of: searchRequest) { if searchRequest?.section == .terminal { openSearch() } }
         // F2 asks for a name to type: the section opens so the field is there (the list is rebuilt in the open slot, so the ask must survive a mount)

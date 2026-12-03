@@ -60342,6 +60342,23 @@
         }
       }
     },
+    "shortcutTerminal": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Terminal"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Terminal"
+          }
+        }
+      }
+    },
     "sidebarCancelled": {
       "extractionState": "manual",
       "localizations": {
@@ -60365,13 +60382,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Carrier (⌘3)"
+            "value": "Carrier (⌘4)"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Carrier (⌘3)"
+            "value": "Carrier (⌘4)"
           }
         }
       }
@@ -61515,6 +61532,23 @@
         }
       }
     },
+    "sidebarTerminalHelp": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Terminal (⌘3)"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Terminal (⌘3)"
+          }
+        }
+      }
+    },
     "sidebarUnfoldGroup": {
       "extractionState": "manual",
       "localizations": {
@@ -62509,6 +62543,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Cambiar icono…"
+          }
+        }
+      }
+    },
+    "terminalChangeIconColor": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Change Icon & Color…"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cambiar icono y color…"
           }
         }
       }

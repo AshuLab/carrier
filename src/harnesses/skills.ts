@@ -2,22 +2,54 @@ import { execFile } from 'node:child_process';
 import { existsSync } from 'node:fs';
 import { readdir, readFile, stat } from 'node:fs/promises';
 import { homedir } from 'node:os';
-import { dirname, isAbsolute, join, relative, resolve } from 'node:path';
+import { join, resolve } from 'node:path';
+import { query as sdkQuery } from '@anthropic-ai/claude-agent-sdk';
 import { createScopedLogger } from '@ashulab/universal-logger';
+import { carrierHome } from '../config/places.ts';
+import { resolveBinary } from './common.ts';
 import { configDirVariable, type HarnessName } from './names.ts';
 
-/** `cannot-tell` is never a reason to stop anything: it means the check could not read somewhere the skill might be. */
+/** `cannot-tell` is never a reason to stop anything: it means the list is approximate and does not hold the name. */
 export type SkillAnswer = 'present' | 'absent' | 'cannot-tell';
 
+/** Where a listed skill comes from: Solve's plugin, the person's own, any other plugin, or claude.ai (synced to the account). */
+export type SkillOrigin = 'solve' | 'own' | 'plugin' | 'claude.ai';
+
+export interface ListedSkill {
+  /** The full name the harness lists: `plugin:name` for a plugin's skill. */
+  name: string;
+  description: string;
+  origin: SkillOrigin;
+  /** False for a skill the harness lists and has turned off. Claude Code's initialization never lists an off skill (a disabled plugin's are left out), so only the harnesses that do (Codex's `enabled: false`, #1755) will set it. */
+  on: boolean;
+}
+
+export interface SkillList {
+  skills: ListedSkill[];
+  /** True when the list was read from folders and not given by the harness: a name that is not on it may still exist. */
+  approximate: boolean;
+  /** When it was read (epoch ms). */
+  at: number;
+}
+
 export interface Skills {
-  /** Whether the harness, run as the account of `configDir`, finds the skill `name`. `folder` is the repo folder the role will work in, or the repo's clone while its worktree does not exist. */
-  has(harness: HarnessName, configDir: string | undefined, folder: string, name: string): Promise<SkillAnswer>;
+  /** The skills the harness runs as the account of `configDir`, asked from the Carrier folder and never from a repo. Kept for 60 seconds per harness, account and folder; `fresh` asks again. Never rejects: a harness that does not answer gives the approximate list read from folders. */
+  list(harness: HarnessName, configDir: string | undefined, options?: { fresh?: boolean }): Promise<SkillList>;
+  /** Whether the list of the account holds `name` (a bare name matches a `plugin:name`); a name it does not hold is absent on a list that is not approximate and cannot-tell on one that is. */
+  has(harness: HarnessName, configDir: string | undefined, name: string): Promise<SkillAnswer>;
 }
 
 /** What the readers need from the machine, replaceable by a test. */
 export interface SkillsDeps {
   /** The user's home; `~/.claude` and `~/.codex` are the account's folder when it has no `configDir`. */
   home: string;
+  /** The Carrier folder: the folder the harness is asked from. */
+  folder: string;
+  now: () => number;
+  /** How long the harness has to answer before the list is read from folders. */
+  timeoutMs: number;
+  /** The `commands` of Claude Code's initialization, started as the account of `configDir` from `folder`, with no turn, hooks off and no MCP servers; rejects when it fails, and stops what it started when `signal` aborts. */
+  claudeCommands: (configDir: string | undefined, folder: string, signal: AbortSignal) => Promise<unknown>;
   /** The output of `claude plugin list --json` run with `CLAUDE_CONFIG_DIR` set to `configDir` (the process environment when none); rejects when it fails. */
   pluginList: (configDir: string | undefined, folder: string) => Promise<string>;
   /** The output of `agy plugin list --json` run in `folder`; rejects when it fails. */
@@ -27,6 +59,8 @@ export interface SkillsDeps {
 }
 
 const log = createScopedLogger('skills');
+
+const cacheMs = 60_000;
 
 /** A file or folder that is not there is a no; any other failure (permissions, for one) means the place was not read. */
 async function exists(path: string): Promise<boolean> {
@@ -40,10 +74,10 @@ async function exists(path: string): Promise<boolean> {
   }
 }
 
-/** The names in a folder; a folder that is not there has none. */
+/** The names in a folder, in order; a folder that is not there has none. */
 async function entriesOf(dir: string): Promise<string[]> {
   try {
-    return await readdir(dir);
+    return (await readdir(dir)).sort();
   } catch (error) {
     const code = (error as NodeJS.ErrnoException).code;
     if (code === 'ENOENT' || code === 'ENOTDIR') return [];
@@ -57,151 +91,228 @@ function splitName(name: string): { plugin: string | undefined; skill: string } 
   return colon < 0 ? { plugin: undefined, skill: name } : { plugin: name.slice(0, colon), skill: name.slice(colon + 1) };
 }
 
-/** The folder and each parent up to the first one that holds `.git` (a folder, or the file of a linked worktree); only the folder itself when none does. */
-function folderAndParents(folder: string): string[] {
-  const found: string[] = [];
-  for (let dir = folder; ; dir = dirname(dir)) {
-    found.push(dir);
-    if (existsSync(join(dir, '.git'))) return found;
-    if (dirname(dir) === dir) return [folder];
+/** The ending Claude Code adds to a description tells where a skill comes from; a plugin's skill has none and a `plugin:` in its name. */
+function originOf(name: string, ending: string | undefined): SkillOrigin {
+  if (ending?.includes('claude.ai sync')) return 'claude.ai';
+  if (name.startsWith('solve:')) return 'solve';
+  return name.includes(':') ? 'plugin' : 'own';
+}
+
+/** The skills of `reply`, the `commands` of Claude Code's initialization, without its built-in commands. Throws on a reply that is not what it should be. */
+function claudeSkillsOf(reply: unknown): ListedSkill[] {
+  if (!Array.isArray(reply)) throw new Error('the commands are not an array');
+  const listed = new Map<string, ListedSkill>();
+  for (const entry of reply as { name?: unknown; description?: unknown; builtin?: unknown; descriptionEnding?: unknown }[]) {
+    if (typeof entry !== 'object' || entry === null || typeof entry.name !== 'string' || typeof entry.description !== 'string') throw new Error('a command has no name or no description');
+    if (entry.builtin === true || listed.has(entry.name)) continue;
+    const ending = typeof entry.descriptionEnding === 'string' ? entry.descriptionEnding : undefined;
+    const description = ending && entry.description.endsWith(ending) ? entry.description.slice(0, -ending.length) : entry.description;
+    listed.set(entry.name, { name: entry.name, description, origin: originOf(entry.name, ending), on: true });
+  }
+  return [...listed.values()];
+}
+
+/** The `description:` of the front matter of a SKILL.md; empty when there is none or the file cannot be read. */
+async function descriptionOf(file: string): Promise<string> {
+  try {
+    const front = /^---\r?\n([\s\S]*?)\r?\n---/.exec(await readFile(file, 'utf8'))?.[1] ?? '';
+    return /^description:\s*(.*)$/m.exec(front)?.[1]?.trim().replace(/^(["'])(.*)\1$/, '$2') ?? '';
+  } catch {
+    return '';
   }
 }
 
-/** The plugins `claude plugin list --json` reports as available: enabled ones, or enabled by the repo. Throws on anything it cannot read. */
-function pluginsOf(output: string): { plugin: string; installPath: string }[] {
+/** The folders of `dir` that hold a SKILL.md, as skills of `plugin` (the person's own when none). A place that cannot be read is logged and has none. */
+async function skillsIn(dir: string, plugin?: string): Promise<ListedSkill[]> {
+  try {
+    const found: ListedSkill[] = [];
+    for (const entry of await entriesOf(dir)) {
+      const file = join(dir, entry, 'SKILL.md');
+      if (!(await exists(file))) continue;
+      const name = plugin === undefined ? entry : `${plugin}:${entry}`;
+      found.push({ name, description: await descriptionOf(file), origin: plugin === undefined ? 'own' : plugin === 'solve' ? 'solve' : 'plugin', on: true });
+    }
+    return found;
+  } catch (error) {
+    log.warn('could not read a folder where a skill may be', { folder: dir, error: error instanceof Error ? error.message : String(error) });
+    return [];
+  }
+}
+
+/** The enabled plugins `claude plugin list --json` reports. Throws on anything it cannot read. */
+function claudePluginsOf(output: string): { plugin: string; installPath: string }[] {
   const list: unknown = JSON.parse(output);
   if (!Array.isArray(list)) throw new Error('the plugin list is not an array');
-  return list.flatMap((entry: { id?: unknown; installPath?: unknown; enabled?: unknown; projectEnabled?: unknown }) => {
-    if (entry.enabled === false && entry.projectEnabled !== true) return [];
+  return list.flatMap((entry: { id?: unknown; installPath?: unknown; enabled?: unknown }) => {
+    if (entry.enabled === false) return [];
     if (typeof entry.id !== 'string' || typeof entry.installPath !== 'string') throw new Error('a plugin has no id or no install path');
     return [{ plugin: entry.id.split('@')[0]!, installPath: entry.installPath }];
   });
 }
 
-async function claudeHas(deps: SkillsDeps, configDir: string | undefined, folder: string, name: string): Promise<SkillAnswer> {
+const attempt = async <T>(what: string, read: () => Promise<T[]>): Promise<T[]> => {
   try {
-    const user = configDir ?? join(deps.home, '.claude');
-    const places = [join(user, 'skills', name, 'SKILL.md'), join(user, 'commands', `${name}.md`), ...folderAndParents(folder).map((dir) => join(dir, '.claude', 'skills', name, 'SKILL.md'))];
-    for (const place of places) if (await exists(place)) return 'present';
-    const { plugin, skill } = splitName(name);
-    for (const found of pluginsOf(await deps.pluginList(configDir, folder))) {
-      if (plugin !== undefined && plugin !== found.plugin) continue;
-      if (await exists(join(found.installPath, 'skills', skill, 'SKILL.md'))) return 'present';
-    }
-    return 'absent';
+    return await read();
   } catch (error) {
-    log.warn('could not read everywhere Claude Code looks for a skill', { skill: name, error: error instanceof Error ? error.message : String(error) });
-    return 'cannot-tell';
+    log.warn('could not read where a harness keeps skills', { where: what, error: error instanceof Error ? error.message : String(error) });
+    return [];
   }
+};
+
+async function claudeFolders(deps: SkillsDeps, configDir: string | undefined): Promise<ListedSkill[]> {
+  const user = configDir ?? join(deps.home, '.claude');
+  const commands = await attempt('the commands folder', async () => {
+    const found: ListedSkill[] = [];
+    for (const entry of await entriesOf(join(user, 'commands'))) if (entry.endsWith('.md')) found.push({ name: entry.slice(0, -3), description: await descriptionOf(join(user, 'commands', entry)), origin: 'own', on: true });
+    return found;
+  });
+  const plugins = await attempt('the plugin list', async () => {
+    const found: ListedSkill[] = [];
+    for (const { plugin, installPath } of claudePluginsOf(await deps.pluginList(configDir, deps.folder))) found.push(...(await skillsIn(join(installPath, 'skills'), plugin)));
+    return found;
+  });
+  return [...(await skillsIn(join(user, 'skills'))), ...commands, ...plugins];
 }
 
-async function codexHas(deps: SkillsDeps, configDir: string | undefined, folder: string, name: string): Promise<SkillAnswer> {
-  try {
-    // It does not run `codex debug prompt-input`: that is a debug command that may change, so only the folders are read.
-    const user = configDir ?? join(deps.home, '.codex');
-    const skills = [join(user, 'skills'), join(user, 'skills', '.system'), join(deps.home, '.agents', 'skills'), ...folderAndParents(folder).map((dir) => join(dir, '.agents', 'skills')), deps.codexSystemSkills];
-    for (const place of skills) if (await exists(join(place, name, 'SKILL.md'))) return 'present';
-    // <marketplace>/<plugin>/<version>/skills/<name>/SKILL.md
-    const { plugin, skill } = splitName(name);
-    const cache = join(user, 'plugins', 'cache');
+async function codexFolders(deps: SkillsDeps, configDir: string | undefined): Promise<ListedSkill[]> {
+  const user = configDir ?? join(deps.home, '.codex');
+  const own: ListedSkill[] = [];
+  for (const dir of [join(user, 'skills'), join(user, 'skills', '.system'), join(deps.home, '.agents', 'skills'), deps.codexSystemSkills]) own.push(...(await skillsIn(dir)));
+  // <marketplace>/<plugin>/<version>/skills/<name>/SKILL.md
+  const cache = join(user, 'plugins', 'cache');
+  const plugins = await attempt('the plugin cache', async () => {
+    const found: ListedSkill[] = [];
     for (const market of await entriesOf(cache)) {
-      for (const found of await entriesOf(join(cache, market))) {
-        if (plugin !== undefined && plugin !== found) continue;
-        for (const version of await entriesOf(join(cache, market, found))) {
-          if (await exists(join(cache, market, found, version, 'skills', skill, 'SKILL.md'))) return 'present';
-        }
+      for (const plugin of await entriesOf(join(cache, market))) {
+        for (const version of await entriesOf(join(cache, market, plugin))) found.push(...(await skillsIn(join(cache, market, plugin, version, 'skills'), plugin)));
       }
     }
-    return 'absent';
-  } catch (error) {
-    log.warn('could not read everywhere Codex looks for a skill', { skill: name, error: error instanceof Error ? error.message : String(error) });
-    return 'cannot-tell';
-  }
+    return found;
+  });
+  return [...own, ...plugins];
 }
 
-/** The `entries` of a `skills.json` that point inside `inside` (anywhere when none), and whether it filters skills with `include_only` or `exclude`. Throws when it cannot be read; a manifest that is not there has none. */
-async function manifestOf(file: string, base: string, inside?: string): Promise<{ places: string[]; filters: boolean }> {
-  let text: string;
-  try {
-    text = await readFile(file, 'utf8');
-  } catch (error) {
-    if ((error as NodeJS.ErrnoException).code === 'ENOENT') return { places: [], filters: false };
-    throw error;
-  }
-  const manifest: { entries?: unknown; include_only?: unknown; exclude?: unknown } = JSON.parse(text);
-  const entries = manifest.entries ?? [];
-  if (!Array.isArray(entries)) throw new Error(`${file} has no list of entries`);
-  const places: string[] = [];
-  let filters = manifest.include_only !== undefined || manifest.exclude !== undefined;
-  for (const entry of entries as { path?: unknown; include_only?: unknown; exclude?: unknown }[]) {
-    if (typeof entry.path !== 'string') throw new Error(`an entry of ${file} has no path`);
-    filters ||= entry.include_only !== undefined || entry.exclude !== undefined;
-    const place = resolve(base, entry.path);
-    const path = inside === undefined ? '' : relative(inside, place);
-    if (!path.startsWith('..') && !isAbsolute(path)) places.push(place);
-  }
-  return { places, filters };
-}
-
-async function agyHas(deps: SkillsDeps, folder: string, name: string): Promise<SkillAnswer> {
-  let sure = true;
-  // A place that cannot be read leaves the answer open, but a later place may still have the skill.
-  const attempt = async (what: string, read: () => Promise<boolean>) => {
-    try {
-      return await read();
-    } catch (error) {
-      sure = false;
-      log.warn('could not read where Antigravity looks for a skill', { skill: name, where: what, error: error instanceof Error ? error.message : String(error) });
-      return false;
-    }
-  };
+async function agyFolders(deps: SkillsDeps): Promise<ListedSkill[]> {
   const gemini = join(deps.home, '.gemini');
-  const inFolders = async (places: string[]) => {
-    for (const place of places) if (await exists(join(place, name, 'SKILL.md'))) return true;
-    return false;
-  };
-  const inManifest = (file: string, base: string, inside?: string) => async () => {
-    const { places, filters } = await manifestOf(file, base, inside);
-    // A filter may hide a skill that is on disk, so what the manifest points at proves nothing: the answer stays open unless another place has it.
-    if (filters) {
-      sure = false;
-      return false;
+  const own: ListedSkill[] = [];
+  for (const dir of [join(gemini, 'config', 'skills'), join(gemini, 'antigravity-cli', 'skills'), join(gemini, 'skills'), join(gemini, 'antigravity', 'builtin', 'skills')]) own.push(...(await skillsIn(dir)));
+  // The filters of a manifest may hide what it points at; the list is approximate anyway.
+  const manifest = await attempt('the manifest of the user', async () => {
+    let text: string;
+    try {
+      text = await readFile(join(gemini, 'config', 'skills.json'), 'utf8');
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException).code === 'ENOENT') return [];
+      throw error;
     }
-    return inFolders(places);
-  };
-  const folders = [join(folder, '.agents', 'skills'), join(folder, '.agent', 'skills'), join(gemini, 'config', 'skills'), join(gemini, 'antigravity-cli', 'skills'), join(gemini, 'skills'), join(gemini, 'antigravity', 'builtin', 'skills')];
-  if (await attempt('folders', () => inFolders(folders))) return 'present';
-  if (await attempt('the manifest of the folder', inManifest(join(folder, '.agents', 'skills.json'), folder, folder))) return 'present';
-  if (await attempt('the manifest of the user', inManifest(join(gemini, 'config', 'skills.json'), gemini))) return 'present';
-  const { plugin, skill } = splitName(name);
-  const inPlugins = async () => {
-    const list: unknown = JSON.parse(await deps.agyPluginList(folder));
+    const entries = (JSON.parse(text) as { entries?: unknown }).entries ?? [];
+    if (!Array.isArray(entries)) throw new Error('the manifest has no list of entries');
+    const found: ListedSkill[] = [];
+    for (const entry of entries as { path?: unknown }[]) {
+      if (typeof entry.path !== 'string') throw new Error('an entry of the manifest has no path');
+      found.push(...(await skillsIn(resolve(gemini, 'config', entry.path))));
+    }
+    return found;
+  });
+  const plugins = await attempt('the plugin list', async () => {
+    const list: unknown = JSON.parse(await deps.agyPluginList(deps.folder));
     if (!Array.isArray(list)) throw new Error('the plugin list is not an array');
+    const found: ListedSkill[] = [];
     for (const entry of list as { name?: unknown; path?: unknown; enabled?: unknown }[]) {
       if (entry.enabled === false) continue;
       if (typeof entry.name !== 'string' || typeof entry.path !== 'string') throw new Error('a plugin has no name or no path');
-      if (plugin !== undefined && plugin !== entry.name) continue;
-      if (await exists(join(entry.path, 'skills', skill, 'SKILL.md'))) return true;
+      found.push(...(await skillsIn(join(entry.path, 'skills'), entry.name)));
     }
-    return false;
-  };
-  if (await attempt('the plugin list', inPlugins)) return 'present';
-  return sure ? 'absent' : 'cannot-tell';
+    return found;
+  });
+  return [...own, ...manifest, ...plugins];
 }
 
-/** The readers of the three harnesses; each answers absent only when it read every place its harness reads. */
-export function createSkills(deps: SkillsDeps = realDeps): Skills {
+/** The list read from folders, which is approximate: a place the harness reads may not be one of them. */
+async function listFromFolders(deps: SkillsDeps, harness: HarnessName, configDir: string | undefined): Promise<ListedSkill[]> {
+  const found = harness === 'claude' ? await claudeFolders(deps, configDir) : harness === 'codex' ? await codexFolders(deps, configDir) : await agyFolders(deps);
+  return [...new Map(found.map((skill) => [skill.name, skill])).values()];
+}
+
+/** The list the harness gives, or null when it is not asked (only Claude Code is for now), does not answer in time or answers what cannot be read. */
+async function listFromHarness(deps: SkillsDeps, harness: HarnessName, configDir: string | undefined): Promise<ListedSkill[] | null> {
+  if (harness !== 'claude') return null;
+  const controller = new AbortController();
+  let timer: NodeJS.Timeout | undefined;
+  try {
+    const timeout = new Promise<never>((_, reject) => {
+      timer = setTimeout(() => reject(new Error(`no answer in ${deps.timeoutMs} ms`)), deps.timeoutMs);
+    });
+    return claudeSkillsOf(await Promise.race([deps.claudeCommands(configDir, deps.folder, controller.signal), timeout]));
+  } catch (error) {
+    controller.abort();
+    log.warn('Claude Code did not list its skills; they are read from folders', { account: configDir ?? '', error: error instanceof Error ? error.message : String(error) });
+    return null;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+/** The lists of the three harnesses, asked once a minute at most for each harness, account and folder. */
+export function createSkills(deps: SkillsDeps = realDeps()): Skills {
+  const kept = new Map<string, { at: number; list: Promise<SkillList> }>();
+  const list: Skills['list'] = (harness, configDir, { fresh = false } = {}) => {
+    const key = JSON.stringify([harness, configDir ?? null, deps.folder]);
+    const now = deps.now();
+    const old = kept.get(key);
+    if (!fresh && old && now - old.at < cacheMs) return old.list;
+    const read = (async (): Promise<SkillList> => {
+      const given = await listFromHarness(deps, harness, configDir);
+      if (given) return { skills: given, approximate: false, at: now };
+      return { skills: await listFromFolders(deps, harness, configDir), approximate: true, at: now };
+    })();
+    kept.set(key, { at: now, list: read });
+    return read;
+  };
   return {
-    has: async (harness, configDir, folder, name) => {
-      if (harness === 'claude') return claudeHas(deps, configDir, folder, name);
-      if (harness === 'codex') return codexHas(deps, configDir, folder, name);
-      return agyHas(deps, folder, name);
+    list,
+    has: async (harness, configDir, name) => {
+      const { skills, approximate } = await list(harness, configDir);
+      const { plugin, skill } = splitName(name);
+      const held = skills.some((listed) => (plugin === undefined ? splitName(listed.name).skill === skill : listed.name === name));
+      return held ? 'present' : approximate ? 'cannot-tell' : 'absent';
     },
   };
 }
 
-const realDeps: SkillsDeps = {
+/** The reader of Claude Code's `commands`, over the SDK's `query` (replaceable by a test). It starts Claude Code with a prompt that never yields, so no turn and no model call, with the account's `CLAUDE_CONFIG_DIR`, hooks off and `--strict-mcp-config` so neither a `SessionStart` hook nor an MCP server of the account or the folder runs. */
+export function claudeCommandsOver(query: typeof sdkQuery): SkillsDeps['claudeCommands'] {
+  return async (configDir, folder, signal) => {
+    const abortController = new AbortController();
+    signal.addEventListener('abort', () => abortController.abort(), { once: true });
+    async function* neverYields(): AsyncGenerator<never> {
+      await new Promise<never>(() => {});
+    }
+    const started = query({
+      prompt: neverYields(),
+      options: {
+        cwd: existsSync(folder) ? folder : undefined,
+        env: configDir ? { ...process.env, [configDirVariable.claude]: configDir } : process.env,
+        pathToClaudeCodeExecutable: resolveBinary('claude'),
+        settings: { disableAllHooks: true },
+        strictMcpConfig: true,
+        abortController,
+      },
+    });
+    try {
+      return (await started.initializationResult()).commands;
+    } finally {
+      started.close();
+    }
+  };
+}
+
+const realDeps = (): SkillsDeps => ({
   home: homedir(),
+  folder: carrierHome(),
+  now: Date.now,
+  timeoutMs: 20_000,
+  claudeCommands: claudeCommandsOver(sdkQuery),
   codexSystemSkills: '/etc/codex/skills',
   agyPluginList: (folder) =>
     new Promise((resolve, reject) => {
@@ -211,8 +322,7 @@ const realDeps: SkillsDeps = {
   pluginList: (configDir, folder) =>
     new Promise((resolve, reject) => {
       const env = configDir ? { ...process.env, [configDirVariable.claude]: configDir } : process.env;
-      // The folder decides which plugins the repo enables; the clone may not exist yet, and then the process runs where it is.
       const cwd = existsSync(folder) ? folder : undefined;
       execFile('claude', ['plugin', 'list', '--json'], { env, cwd, timeout: 20_000, maxBuffer: 10 * 1024 * 1024 }, (error, stdout) => (error ? reject(error) : resolve(stdout)));
     }),
-};
+});

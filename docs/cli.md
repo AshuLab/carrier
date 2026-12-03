@@ -158,14 +158,14 @@ Without `--author` and `--reviewer`, `--yes` gives the author the first account 
 It checks a config of yours or a hand-written one at any time.
 `carrier schema` prints the JSON Schema of the config for your editor.
 
-For each role of each repo it also asks whether each skill the role invokes exists for the account the role runs on: the author's `ship` and `fix`, the reviewer's `review` and `publish` (none when `publish` is `null`), as `skills` in the config names them.
+For each role of each repo it also asks whether the skills the harness lists for the account the role runs on hold each skill the role invokes: the author's `ship` and `fix`, the reviewer's `review` and `publish` (none when `publish` is `null`), as `skills` in the config names them.
 Each skill gets one check with one of three answers.
 Present is ok.
-Absent means Carrier read every place the harness looks and none had the skill: it fails when you named the skill, and only warns when it is Solve's default, because an epic runs without it today.
-Cannot tell is a warning: a place the harness may read could not be read (the plugin list failed or was unreadable, a manifest could not be parsed, or a manifest filters skills with `include_only` or `exclude`).
-For Claude Code the places are the account's `skills/<name>/SKILL.md` and `commands/<name>.md` (its `configDir`, or `~/.claude`), `.claude/skills/<name>` in the repo and its parent folders up to the repo root, and the skills of each plugin `claude plugin list --json` reports for that account.
+Absent means the harness listed its skills and this one is not among them: it fails when you named the skill, and only warns when it is Solve's default, because an epic runs without it today.
+Cannot tell is a warning: the harness could not be asked, or did not answer in 20 seconds, so the list was read from folders and a skill it does not hold may still exist.
+Claude Code is asked for its skills as that account (its `configDir`, or `~/.claude`) from the Carrier folder, never from a repo: a skill that exists only inside a repo is not on the list.
 A bare name matches `<name>` or `<plugin>:<name>`.
-Codex and Antigravity are read the same way, in their own places; [troubleshooting](troubleshooting.md) lists them.
+Codex and Antigravity are read from folders for now; [troubleshooting](troubleshooting.md) lists them.
 
 `carrier doctor --json` prints the checks as a JSON array (`{ name, status, detail?, fix?, repo?, profiles?, role?, skill? }`, `status` `ok`, `warn` or `fail`; `repo` and `profiles`, the names under `config.profiles` the check stands for, are set together on the checks about one repo; the check of a skill a role invokes also carries `role` (`author`, `reviewer`, an extra reviewer's key or `lead`) and `skill`, its name, beside the `repo` it is about) and nothing else, with the same exit code (1 when any fails); the macOS app's Health tab reads it.
 

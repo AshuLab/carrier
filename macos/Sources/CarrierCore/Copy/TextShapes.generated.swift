@@ -105,7 +105,7 @@ epic.stop.retriesExhausted||=stage:s attempts:n failure:s idle:n
 epic.stop.reviewLimit||=round:s cap:s
 epic.stop.reviewersFailed||=round:s detail:s
 epic.stop.reviewersNotAgreed||=round:s detail:s
-epic.stop.skillMissing||=
+epic.stop.skillMissing||=skill:s key:s role:s harness:s
 epic.stop.timeout||=stage:s limit:s
 epic.stop.usageLimit||=
 epic.stop.usageLimitWakeRefused|cause|serverError=runs:n stage:s option:s repo:s issue:s flag:s detail:s why:s|other=runs:n stage:s option:s repo:s issue:s flag:s detail:s why:s

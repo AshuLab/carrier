@@ -2356,17 +2356,16 @@ const resumeStopping = async (engine: Awaited<ReturnType<typeof start>>, options
 // The requeue freezes the repo's configuration again, so the skills must be in the one the engine runs with.
 const watching = (skillsOf: ReturnType<typeof resolveSkills>) => { watched = watched.map((repo) => ({ ...repo, skills: skillsOf })); };
 
-test.each([
-  ['codex', /^the skill my-ship \(skills\.ship\) is not installed for the author: codex looked where it finds skills, in the account folder .*~\/\.agents\/skills.*\/etc\/codex\/skills and its plugin cache/],
-  ['agy', /^the skill my-ship \(skills\.ship\) is not installed for the author: agy looked where it finds skills, in the repo \(.*\), ~\/\.gemini and the plugins it lists/],
-] as const)('the stop of a %s author names the places that harness reads', async (harness, reason) => {
+test.each(['claude', 'codex', 'agy'] as const)('the stop of a %s author says the harness does not list the skill for the account, and names no folder of a repo', async (harness) => {
   skills.answers['my-ship'] = 'absent';
   github.ready = { 'AshuLab/a': ready(1) };
   const author = { ...agents.author, harness };
   const engine = await start(1, [{ ...repos[0]!, agents: { ...agents, author }, skills: namedShip }, repos[1]!]);
   await clock.advance(5 * MIN);
   await engine.idle();
-  expect(skillStop(engine).needsHumanReason).toMatch(reason);
+  const stop = skillStop(engine);
+  expect(stop.needsHumanReason).toBe(`the skill my-ship (skills.ship) is not installed for the author: ${harness} lists the skills of the account it runs on and does not list it · install it, or name another in skills.ship, then resume the epic`);
+  expect(stop.needsHumanParams).toEqual({ skill: 'my-ship', key: 'ship', role: 'author', harness });
 });
 
 test('an epic whose named ship skill is absent stops with skill_missing before any execution, naming the skill, the role and where it looked', async () => {
@@ -2380,7 +2379,7 @@ test('an epic whose named ship skill is absent stops with skill_missing before a
   expect(executionsOf(engine.db)).toEqual([]);
   expect(retriesOf(engine.db)).toEqual([]);
   expect(skillStop(engine)).toMatchObject({ status: 'needs_human', needsHumanKind: 'skill_missing' });
-  expect(skillStop(engine).needsHumanReason).toMatch(/^the skill my-ship \(skills\.ship\) is not installed for the author: claude looked where it finds skills, in the account folder .*the repo \(/);
+  expect(skillStop(engine).needsHumanReason).toMatch(/^the skill my-ship \(skills\.ship\) is not installed for the author: claude lists the skills of the account it runs on and does not list it/);
   expect(skillStop(engine)).toMatchObject({ needsHumanCode: 'epic.stop.skillMissing', needsHumanParams: { skill: 'my-ship', key: 'ship', role: 'author', harness: 'claude' } });
   expect(skills.asked[0]).toMatchObject({ harness: 'claude', name: 'my-ship' });
   expect(labelsOf(1)).toEqual(['carrier:status:needs-human']);
@@ -2461,7 +2460,7 @@ test('a failover onto an option whose harness lacks a named skill stops the epic
 
   expect(runner.tasks.map((t) => t.option)).toEqual(['claude']);
   expect(skillStop(engine)).toMatchObject({ status: 'needs_human', needsHumanKind: 'skill_missing' });
-  expect(skillStop(engine).needsHumanReason).toContain('agy looked where it finds skills');
+  expect(skillStop(engine).needsHumanReason).toContain('agy lists the skills of the account it runs on');
   expect(executionsOf(engine.db)).toHaveLength(1);
 });
 
@@ -7943,7 +7942,7 @@ test('a skill the person named for the lead that is absent stops the epic with t
 
   const reason = rows(engine.db)[0]!.needsHumanReason!;
   expect(reason).toContain('the skill my-lead (skills.lead.review) is not installed for the lead');
-  expect(reason).toContain('claude looked where it finds skills');
+  expect(reason).toContain('claude lists the skills of the account it runs on');
   expect(executionsOf(engine.db).filter((e) => e.stage === 'lead')).toEqual([]);
   expect(rows(engine.db)[0]).toMatchObject({ needsHumanKind: 'skill_missing', recoveries: 0 });
 });
@@ -7954,7 +7953,7 @@ test('a failover of the lead onto an option whose harness lacks the named skill 
 
   expect(leadTasks().map((t) => t.option)).toEqual(['claude']);
   expect(rows(engine.db)[0]).toMatchObject({ status: 'needs_human', needsHumanKind: 'skill_missing' });
-  expect(rows(engine.db)[0]!.needsHumanReason).toContain('is not installed for the lead: codex looked');
+  expect(rows(engine.db)[0]!.needsHumanReason).toContain('is not installed for the lead: codex lists');
 });
 
 test('a wake-up of the lead stops with skill_missing when its named skill is absent now, and starts no run', async () => {

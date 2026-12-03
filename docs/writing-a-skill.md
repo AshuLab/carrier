@@ -143,7 +143,7 @@ The names live in the `skills` block of `engine.json` (`~/.carrier/engine.json`)
 Run `carrier reload` to make a running Carrier read the file.
 It applies to epics that start from then on; an epic that is running keeps the skills it started with.
 
-A skill you named that the harness cannot find stops the epic in needs-human with the kind `skill_missing`, naming the skill, the role and where it looked, before any agent run is spent.
+A skill you named that the harness does not list for the role's account stops the epic in needs-human with the kind `skill_missing`, naming the skill and the role, before any agent run is spent.
 Solve's defaults never stop an epic, and neither does an answer of "cannot tell".
 `carrier doctor` shows the same answer for each role before you queue an epic.
 What to do when it stops is in [troubleshooting](troubleshooting.md).
@@ -151,10 +151,10 @@ What to do when it stops is in [troubleshooting](troubleshooting.md).
 ## Installing it
 
 In this version a skill of yours has to be installed globally, for the account of each role that runs it, as Solve's is.
-A skill that lives only inside one repo may work for the engine, which looks in the clone, but this guide only promises the global install.
+Carrier asks the harness for the skills of the account from its own folder, never from a repo, so a skill that lives only inside one repo is not on the list and an epic that names it stops with `skill_missing`.
 
 The account of a role is its `configDir` (or the harness's default folder when it has none), so a role on another account needs the skill in that account.
-[Troubleshooting](troubleshooting.md#start-up-errors) lists every place each harness is read.
+[Troubleshooting](troubleshooting.md#start-up-errors) says where Carrier reads each harness's list.
 The usual ones:
 
 - **Claude Code.**
@@ -167,7 +167,7 @@ The usual ones:
   A folder under `~/.gemini/config/skills`, `~/.gemini/antigravity-cli/skills` or `~/.gemini/skills`, or an entry in `~/.gemini/config/skills.json` whose `path` points to a `skills/` folder.
   Antigravity has to see it globally, not through a file inside the repo ([preparing a repo](preparing-a-repo.md#antigravity-agy-as-a-harness)).
 
-Then run `carrier doctor`: it says for each role whether its harness finds each skill.
+Then run `carrier doctor`: it says for each role whether its harness lists each skill (a skill you just installed can take a minute to show).
 
 ## Minimal skills
 

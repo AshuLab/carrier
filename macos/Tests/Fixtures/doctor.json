@@ -259,12 +259,12 @@
   {
     "name": "acme/web reviewer can use the skill my-review",
     "status": "warn",
-    "detail": "could not tell whether Codex finds it: some place it looks could not be read",
+    "detail": "could not tell whether Codex finds it: it did not give its list of skills, so they were read from folders, which may miss some",
     "detailCode": "doctor.skillUnreadable",
     "detailParams": {
       "harness": "Codex"
     },
-    "fix": "check the output of the harness's plugin list, the permissions of the folders it reads and any skills manifest (include_only and exclude hide skills from the check); troubleshooting.md lists where each harness is read",
+    "fix": "check that the harness starts and answers (run it by hand as the account of the role) and look again; Codex and Antigravity are read from folders until their own list lands, so a name they do not show may still exist",
     "fixCode": "doctor.fix.skillUnread",
     "fixParams": {},
     "repo": "acme/web",
@@ -349,12 +349,12 @@
   {
     "name": "acme/api reviewer can use the skill my-review",
     "status": "warn",
-    "detail": "could not tell whether Codex finds it: some place it looks could not be read",
+    "detail": "could not tell whether Codex finds it: it did not give its list of skills, so they were read from folders, which may miss some",
     "detailCode": "doctor.skillUnreadable",
     "detailParams": {
       "harness": "Codex"
     },
-    "fix": "check the output of the harness's plugin list, the permissions of the folders it reads and any skills manifest (include_only and exclude hide skills from the check); troubleshooting.md lists where each harness is read",
+    "fix": "check that the harness starts and answers (run it by hand as the account of the role) and look again; Codex and Antigravity are read from folders until their own list lands, so a name they do not show may still exist",
     "fixCode": "doctor.fix.skillUnread",
     "fixParams": {},
     "repo": "acme/api",
@@ -439,12 +439,12 @@
   {
     "name": "acme/a-really-long-repository-name-for-the-sidebar reviewer can use the skill my-review",
     "status": "warn",
-    "detail": "could not tell whether Codex finds it: some place it looks could not be read",
+    "detail": "could not tell whether Codex finds it: it did not give its list of skills, so they were read from folders, which may miss some",
     "detailCode": "doctor.skillUnreadable",
     "detailParams": {
       "harness": "Codex"
     },
-    "fix": "check the output of the harness's plugin list, the permissions of the folders it reads and any skills manifest (include_only and exclude hide skills from the check); troubleshooting.md lists where each harness is read",
+    "fix": "check that the harness starts and answers (run it by hand as the account of the role) and look again; Codex and Antigravity are read from folders until their own list lands, so a name they do not show may still exist",
     "fixCode": "doctor.fix.skillUnread",
     "fixParams": {},
     "repo": "acme/a-really-long-repository-name-for-the-sidebar",

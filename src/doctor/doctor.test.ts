@@ -542,24 +542,24 @@ test('without --json the report is the summary line, not an array', async () => 
 
 const skillChecks = (checks: Check[]) => checks.filter((check) => / can use the skill /.test(check.name));
 
-test('each skill a role invokes is asked of its harness, for its account and the repo clone', async () => {
+test('each skill a role invokes is asked of its harness, for its account', async () => {
   const skills = new FakeSkills();
   const cfg = config({ providers: { claude: { harness: 'claude', configDir: '/tmp/acct' }, codex: { harness: 'codex' } } });
   const checks = await runDoctor(cfg, folder, deps({ skills }));
   expect(skillChecks(checks).map((check) => [check.status, check.repo, check.profiles])).toEqual(Array(4).fill(['ok', 'AshuLab/carrier', expect.any(Array)]));
   expect(skills.asked).toEqual([
-    { harness: 'claude', configDir: '/tmp/acct', folder: '/projects/AshuLab/carrier', name: 'ship' },
-    { harness: 'claude', configDir: '/tmp/acct', folder: '/projects/AshuLab/carrier', name: 'code-resolve' },
-    { harness: 'codex', configDir: undefined, folder: '/projects/AshuLab/carrier', name: 'code-review' },
-    { harness: 'codex', configDir: undefined, folder: '/projects/AshuLab/carrier', name: 'code-post' },
+    { harness: 'claude', configDir: '/tmp/acct', name: 'ship' },
+    { harness: 'claude', configDir: '/tmp/acct', name: 'code-resolve' },
+    { harness: 'codex', configDir: undefined, name: 'code-review' },
+    { harness: 'codex', configDir: undefined, name: 'code-post' },
   ]);
 });
 
-test('skills are looked for from the project\'s folder, and a repo with no project has no clone to look from, so none is asked', async () => {
+test('every repo\'s roles are checked on the list of their account, whether or not the repo is a project', async () => {
   const skills = new FakeSkills();
   const cfg = config({ repos: [{ name: 'AshuLab/one' }, { name: 'AshuLab/two' }] });
-  await runDoctor(cfg, folder, deps({ skills, projects: () => ({ ok: true, has: (repo) => repo === 'AshuLab/one', clone: (repo) => (repo === 'AshuLab/one' ? '/elsewhere/one' : undefined) }) }));
-  expect(new Set(skills.asked.map((asked) => asked.folder))).toEqual(new Set(['/elsewhere/one']));
+  const checks = await runDoctor(cfg, folder, deps({ skills, projects: () => ({ ok: true, has: (repo) => repo === 'AshuLab/one', clone: (repo) => (repo === 'AshuLab/one' ? '/elsewhere/one' : undefined) }) }));
+  expect(skillChecks(checks).map((check) => check.repo)).toEqual(['AshuLab/one', 'AshuLab/one', 'AshuLab/one', 'AshuLab/one', 'AshuLab/two', 'AshuLab/two', 'AshuLab/two', 'AshuLab/two']);
 });
 
 test('a skill the person named that is absent is a failure with a remedy', async () => {
@@ -600,8 +600,8 @@ test.each([['codex', 'Codex'], ['agy', 'Antigravity']] as const)('the three answ
     ['AshuLab/carrier reviewer can use the skill code-post', 'warn'],
   ]);
   expect(checks[2]!.detail).toBe(`${label} does not find it for the account of the reviewer (it is Solve's default, so the epic runs anyway)`);
-  expect(checks[3]!.detail).toBe(`could not tell whether ${label} finds it: some place it looks could not be read`);
-  expect(checks[3]!.fix).toContain('plugin list');
+  expect(checks[3]!.detail).toBe(`could not tell whether ${label} finds it: it did not give its list of skills, so they were read from folders, which may miss some`);
+  expect(checks[3]!.fix).toContain('check that the harness starts and answers');
 });
 
 test('a review that does not publish with another skill has no check for it', async () => {

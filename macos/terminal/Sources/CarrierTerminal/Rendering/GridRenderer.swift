@@ -211,7 +211,7 @@ final class GridRenderer {
 
     /// The pinned command over everything else: a bar (the rows under it are not drawn) with the block's header line and command, its status
     /// bar and a divider under it (its controls are the host's); folded, a small tab with a chevron.
-    private func drawPinned(_ pinned: PinnedCommand, snapshot: GridSnapshot, ctx: CGContext, originX: CGFloat,
+    func drawPinned(_ pinned: PinnedCommand, snapshot: GridSnapshot, ctx: CGContext, originX: CGFloat,
                             paddingTop: CGFloat, style: TerminalConfiguration.Blocks, header: String?) {
         let ink = snapshot.foreground.cgColor
         if pinned.isFolded {
@@ -518,19 +518,27 @@ extension GridRenderer {
             width: CGFloat(snapshot.cols) * renderer.metrics.width + 2 * config.appearance.horizontalPadding,
             height: layout.contentBottom + config.appearance.verticalPadding
         )
+        return try bitmap(size: size, scale: scale, background: snapshot.background.cgColor) { ctx in
+            renderer.draw(snapshot, in: ctx, originX: config.appearance.horizontalPadding, layout: layout, canvas: size,
+                          blocks: config.blocks, headers: PaneLayout.headers(snapshot, configuration: config),
+                          cursorOn: true, focused: focused,
+                          hover: block.map { HoverPaint(block: $0, configuration: config) })
+        }
+    }
+
+    /// A picture of `size` points at `scale`, filled with `background` (nil leaves it clear) and drawn by `body` in a flipped context, y growing down as in the view.
+    static func bitmap(size: CGSize, scale: CGFloat, background: CGColor?, _ body: (CGContext) -> Void) throws -> CGImage {
         let width = Int(size.width * scale), height = Int(size.height * scale)
         guard let ctx = CGContext(data: nil, width: width, height: height, bitsPerComponent: 8, bytesPerRow: 0,
                                   space: CGColorSpace(name: CGColorSpace.sRGB)!,
                                   bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) else { throw VtError(call: "CGContext", code: -1) }
-        // Flip so y grows down, as in the view.
         ctx.translateBy(x: 0, y: CGFloat(height))
         ctx.scaleBy(x: scale, y: -scale)
-        ctx.setFillColor(snapshot.background.cgColor)
-        ctx.fill(CGRect(origin: .zero, size: size))
-        renderer.draw(snapshot, in: ctx, originX: config.appearance.horizontalPadding, layout: layout, canvas: size,
-                      blocks: config.blocks, headers: PaneLayout.headers(snapshot, configuration: config),
-                      cursorOn: true, focused: focused,
-                      hover: block.map { HoverPaint(block: $0, configuration: config) })
+        if let background {
+            ctx.setFillColor(background)
+            ctx.fill(CGRect(origin: .zero, size: size))
+        }
+        body(ctx)
         guard let image = ctx.makeImage() else { throw VtError(call: "image", code: -1) }
         return image
     }

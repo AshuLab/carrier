@@ -56,6 +56,15 @@ extension TerminalConfiguration.Find {
 
     /// The search field's widths as drawn: the largest is never under the least (each has its own range, which overlap).
     public var fieldWidths: (min: CGFloat, max: CGFloat) { (fieldMinWidth, max(fieldMaxWidth, fieldMinWidth)) }
+
+    /// The search field's width and the whole bar's (margins excluded) in a pane `paneWidth` wide: the field takes the room the margins, the padding, the count,
+    /// the system controls and the gaps leave, between its two widths.
+    /// ponytail: the controls' width is a measured constant (`FixedStyle.findControlsWidth`), not read from the system; it moves with a control size change.
+    public func barWidths(paneWidth: CGFloat) -> (field: CGFloat, bar: CGFloat) {
+        let others = 2 * padding + countMinWidth + FixedStyle.findControlsWidth + 3 * spacing
+        let field = min(max(paneWidth - 2 * margin - others, fieldWidths.min), fieldWidths.max)
+        return (field, field + others)
+    }
 }
 
 extension TerminalConfiguration {

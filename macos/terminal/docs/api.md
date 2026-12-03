@@ -259,6 +259,39 @@ Their gaps, text size and weight, padding, fill, border and corners are the `chi
 A host that wants its own look draws from `session.context`, `session.workingDirectory` and the same list.
 `abbreviatedPath(_:)` and `Color(rgb:)` are there for that.
 
+### TerminalPreview (SwiftUI)
+
+```swift
+TerminalPreview(configuration: configuration, scene: .blocks)
+TerminalPreview(configuration: configuration, scene: .lists, simulation: simulation, size: CGSize(width: 160, height: 100))
+```
+
+A picture of the look for a settings screen, drawn from a `TerminalConfiguration` with no session, shell, pty or input: nothing in it takes a click or a key.
+It draws a static fake transcript (program output, so it stays English) with the package's own renderer for the grid and its own views for the block bars, the chips, the command line, the list and the find bar, so it cannot drift from a pane.
+A host builds the configuration the way it builds a pane's.
+
+`PreviewScene` says what is drawn, each at a fixed `height` (a changed value never moves what is around it) and 640 pt wide:
+
+| Scene | What it shows |
+|---|---|
+| `carrierStyle` | The carrier style: a block that succeeded and one that failed over the command line, with the chips and an autosuggestion. |
+| `classicStyle` | The classic style: the shell's own prompt in a plain grid. |
+| `colors` | Foreground, bold, the selection, the search matches, the cursor and the 16 ANSI colours as 8 by 2. |
+| `text` | Bold, faint, underline, strikethrough, italic, ligature pairs, icon glyphs, CJK and box drawing. |
+| `cursor` | A prompt line with the cursor, and the same cursor magnified. |
+| `blocks` | Four blocks: one that succeeded, one that failed, one running and a long one with its pinned command and its fold tab. |
+| `commandLine` | The command line: output, chips, a multi-line editor with its autosuggestion, and Stop. |
+| `lists` | The command line with the history list (Ctrl+R) or the completion list (Tab) over a one-line editor. |
+| `search` | A pane with highlighted matches and the find bar, at `simulation.paneWidth` (280 to 640). |
+
+`PreviewSimulation` is the states a preview can be put in: `pointerOverBlock` (the hover and the bar of its controls), `runningCommand` (chips dimmed, the editor inactive, Stop), `emptyList` (the list's message), `windowWithoutFocus` (the hollow cursor), `translucentWindow` (a backdrop behind the pane, drawn at `appearance.backgroundOpacity`), `list` (`PreviewList.history` or `.completion`) and `paneWidth`.
+Each reaches the drawing and the layout.
+
+`TerminalPreviewLayout.make(scene:configuration:simulation:)` says what is on screen without drawing it, as a value: the grid's size and cell, its rows, the blocks (command, header, state, duration, output, status bar, divider, tint, pinned), the hover and the bar's actions, the fold tab, the chips, the editor's lines and suggestion, the list's rows (`total` and how many `fitting` the fixed height), the find bar's field width, bar width and whether it `overflows` the pane, and whether the cursor is hollow or magnified.
+It is nil when the terminal could not start (logged).
+A host's tests read it; `size` passed to the view draws the same content smaller, to fit a thumbnail.
+The settings a preview never shows (`behavior.*`, `shell.*`, the cursor's blink, the history's sizes, `blocks.runningRevealDelay`) and why are named in `TerminalPreviewSettingsTests`; the test fails for a new setting that is neither drawn by a scene nor named there.
+
 ### TerminalView (AppKit)
 
 What `TerminalPane` wraps, for an AppKit host.

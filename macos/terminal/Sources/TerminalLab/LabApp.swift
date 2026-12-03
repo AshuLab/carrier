@@ -15,6 +15,7 @@ final class Lab {
         }
     }
     var showsSettings = false
+    var showsPreviews = false
 
     init() {
         configuration = Self.load()
@@ -134,7 +135,9 @@ struct LabView: View {
             .navigationSplitViewColumnWidth(min: 220, ideal: 260)
         } detail: {
             Group {
-                if lab.sessions.isEmpty {
+                if lab.showsPreviews {
+                    PreviewsView(configuration: lab.configuration)
+                } else if lab.sessions.isEmpty {
                     ContentUnavailableView {
                         Label("No panes", systemImage: "terminal")
                     } actions: {
@@ -156,6 +159,7 @@ struct LabView: View {
                 SettingsPanel(configuration: $lab.configuration).inspectorColumnWidth(min: 260, ideal: 300)
             }
             .toolbar {
+                Button { lab.showsPreviews.toggle() } label: { Label("Previews", systemImage: "rectangle.on.rectangle") }
                 Button { lab.showsSettings.toggle() } label: { Label("Settings", systemImage: "slider.horizontal.3") }
             }
         }

@@ -101,25 +101,16 @@ public struct TerminalPane: View {
         let runAgain = BlockControls.actions(
             offering: offering, hasOutput: true, isAtPrompt: session.isAtPrompt, isReportedByShell: frame.block.isReportedByShell
         ).first { $0.action == .runAgain }
-        let side = FixedStyle.blockBarButtonSide
-        let span = BlockControls.barSpan(header: frame.header, rect: frame.rect, buttons: side)
-        let inset = BlockControls.barTrailingInset(top: span.top, height: span.height, corner: reservedCorner)
-        if let width = BlockControls.barWidth(
-            header: frame.header.width, inset: inset, buttons: BlockControls.buttonCount(offering: offering, hasFold: fold != nil),
-            buttonSide: side, fade: FixedStyle.blockBarFade)
-        {
-            BlockBar(
-                frame: frame, offering: offering, canRerun: runAgain?.enabled ?? false, strings: strings,
-                surfaceOpacity: configuration.appearance.backgroundOpacity >= 1 ? 1 : 0, ink: configuration.appearance.theme.foreground,
-                width: width, height: span.height, onHover: { barHovered = $0 },
-                copyOutput: { copy(session.engine.outputText(of: frame.block)) },
-                rerun: { session.rerun(frame.block) },
-                more: { menu(for: frame.block).popUp(positioning: nil, at: NSEvent.mouseLocation, in: nil) },
-                fold: fold
-            )
-            .offset(x: frame.header.minX, y: span.top)
-            .onDisappear { barHovered = false }
-        }
+        BlockBar.placed(
+            frame: frame, offering: offering, canRerun: runAgain?.enabled ?? false, strings: strings,
+            surfaceOpacity: configuration.appearance.backgroundOpacity >= 1 ? 1 : 0, ink: configuration.appearance.theme.foreground,
+            corner: reservedCorner, onHover: { barHovered = $0 },
+            copyOutput: { copy(session.engine.outputText(of: frame.block)) },
+            rerun: { session.rerun(frame.block) },
+            more: { menu(for: frame.block).popUp(positioning: nil, at: NSEvent.mouseLocation, in: nil) },
+            fold: fold
+        )
+        .onDisappear { barHovered = false }
     }
 
     /// A fresh menu each time: the host's items, then the block's actions; the view adds its own (Copy, Paste, Select All, Clear) after.

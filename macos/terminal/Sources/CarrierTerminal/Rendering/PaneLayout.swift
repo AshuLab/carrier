@@ -67,4 +67,22 @@ enum PaneLayout {
                                   foldedTab: CGSize(width: configuration.blocks.foldedTabWidth, height: configuration.blocks.foldedTabHeight),
                                   firstLineHeight: carrier ? renderer.headerLineHeight : renderer.metrics.height, isFolded: isFolded)
     }
+
+    /// A block's hover rectangle and header line, for the view's pointer and a preview's bar: the header line (carrier), else the block's first drawn row,
+    /// is where the host puts its controls.
+    static func blockFrame(of span: BlockSpan, layout: RowLayout, configuration config: TerminalConfiguration, width: CGFloat,
+                           rowHeight: CGFloat) -> BlockFrame? {
+        guard let rect = layout.hoverRect(of: span, width: width, margin: config.blocks.hover.margin),
+              let frame = layout.blocks[span.block.id] else { return nil }
+        let headerWidth = width - config.appearance.horizontalPadding
+        let header: CGRect
+        if let line = frame.headerLine {
+            header = CGRect(x: 0, y: line.lowerBound, width: headerWidth, height: line.upperBound - line.lowerBound)
+        } else if let rows = layout.drawnRows(of: span) {
+            header = CGRect(x: 0, y: layout.tops[rows.lowerBound], width: headerWidth, height: rowHeight)
+        } else {
+            header = CGRect(x: 0, y: frame.contentTop, width: headerWidth, height: rowHeight)
+        }
+        return BlockFrame(block: span.block, rect: rect, header: header, surface: config.hoverColor)
+    }
 }

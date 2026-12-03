@@ -15,6 +15,7 @@ Each folder of `Sources/CarrierTerminal` has one job:
 | `Input/` | The native editor's data: `CommandHistory` (the shell's history file and this session's commands, ↑/↓, the suggestion and Ctrl+R's search), `Completer` (Tab) and `InputMenu` (the list either one opens, in `CommandHistory.swift`). |
 | `Context/` | The context chips' data: which chips exist, their values, the sources that read them and the probe that runs them; `BlockHeaderText` (a block header's line). |
 | `Rendering/` | `GridRenderer` (CoreText), `RowLayout` (where rows and blocks go), `PaneLayout` (the configuration turned into a layout, shared by the view and `renderPNG`) and `PinnedCommand` (the bar on top). |
+| `Preview/` | `TerminalPreview` and `TerminalPreviewLayout`: the look drawn from a configuration over a fake transcript (`PreviewTranscript`), with the package's own renderer and views and no session; `PreviewScene` and `PreviewSimulation` say what and in which state. |
 | `Views/` | What a host puts on screen: `TerminalView`/`TerminalPane` (and its block bar and menu), `CommandEditor`, `InputMenuView`, `ContextChipsView`, `StopButton`, `FindBar`; `KeyMapping`. |
 
 Next to it, `Sources/CPty` is the C part: the pseudo-terminal and the shell's start (see [the shell's lifecycle](#the-shells-lifecycle)).

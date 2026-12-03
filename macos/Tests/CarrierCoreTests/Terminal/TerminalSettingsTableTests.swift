@@ -25,7 +25,7 @@ private var terminalNames: Set<String> {
     let withoutCursorStyle = rows.filter { $0.id != "cursor-style" }
     #expect(TerminalSettingsTable.coverage(of: terminalNames, in: withoutCursorStyle).unplaced == [Preference.terminalCursorStyle.name])
     // one row on two screens
-    let twice = rows + [TerminalSettingsRow(subsection: .bellAndSafety, id: "copy-of-cursor-style", keys: [Preference.terminalCursorStyle.name])]
+    let twice = rows + [TerminalSettingsRow(subsection: .safety, id: "copy-of-cursor-style", keys: [Preference.terminalCursorStyle.name])]
     #expect(TerminalSettingsTable.coverage(of: terminalNames, in: twice).repeated == [Preference.terminalCursorStyle.name])
     // a key the schema does not have
     let stray = rows + [TerminalSettingsRow(subsection: .cursorShape, id: "stray", keys: ["terminal.stray"])]
@@ -118,8 +118,27 @@ private var terminalNames: Set<String> {
         "find-field-max-width/true", "find-count-min-width/true",
     ])
     #expect(find.flatMap(\.keys).count == 8 && find.filter(\.keys.isEmpty).map(\.id) == ["find-colors"] && TerminalSettingsTable.rows(of: .commandLine).count == 48)
-    // the other groups of the old page move whole
-    #expect(TerminalScreen.inputAndPanes.subsections == [.panes, .inputAndScrollback] && TerminalScreen.shellAndNewTerminals.subsections == [.shellAndClosing, .newTerminals])
+    // Input and panes, Alerts and safety, and Shell and new terminals: the spec's subsections and rows in its order, 21 keys (20 everyday and 1 fine), and every key once
+    #expect(TerminalScreen.inputAndPanes.subsections == [.keyboardAndMouse, .memory, .panes])
+    #expect(TerminalScreen.alertsAndSafety.subsections == [.bell, .safety] && TerminalScreen.shellAndNewTerminals.subsections == [.shell, .whenOpens, .onClosing])
+    let behavior = TerminalFamily.behavior.screens.flatMap { TerminalSettingsTable.rows(of: $0) }
+    #expect(behavior.map { "\($0.subsection.rawValue)/\($0.id)/\($0.keys.joined())/\($0.fine)" } == [
+        "keyboard-and-mouse/option-as-alt/terminal.input.optionAsAlt/false", "keyboard-and-mouse/copy-on-select/terminal.input.copyOnSelect/false",
+        "keyboard-and-mouse/programs-use-mouse/terminal.input.programsUseMouse/false", "keyboard-and-mouse/word-separators/terminal.input.wordSeparators/false",
+        "keyboard-and-mouse/scroll-speed/terminal.input.scrollSpeed/false", "memory/scrollback-limit/terminal.scrollback.limit/false",
+        "panes/dim-inactive-panes/terminal.panes.dimInactive/false", "panes/focus-follows-mouse/terminal.panes.focusFollowsMouse/false",
+        "bell-group/bell/terminal.behavior.bell/false", "bell-group/bell-flash-opacity/terminal.behavior.bellFlashOpacity/false",
+        "bell-group/bell-flash-duration/terminal.behavior.bellFlashDuration/false", "bell-group/bell-min-interval/terminal.behavior.bellMinInterval/true",
+        "safety/confirm-unsafe-paste/terminal.behavior.confirmUnsafePaste/false", "safety/clipboard-write/terminal.behavior.clipboardWrite/false",
+        "safety/secure-keyboard-entry/terminal.behavior.secureKeyboardEntry/false",
+        "shell/shell-program/terminal.shell.path/false", "shell/shell-integration/terminal.shell.integration/false",
+        "when-a-terminal-opens/start-folder/terminal.shell.startFolder/false", "when-a-terminal-opens/environment/terminal.shell.environment/false",
+        "when-a-terminal-opens/removed-variables/terminal.shell.unsetEnvironment/false",
+        "on-closing/confirm-before-closing-running-commands/terminal.confirmCloseRunningProcess/false",
+    ])
+    #expect(behavior.flatMap(\.keys).count == 21 && behavior.filter(\.fine).count == 1)
+    // Shell integration is the cause the button of the hidden screens sets: the row and the button write the same key
+    #expect(behavior.first { $0.id == "shell-integration" }?.keys == [Preference.terminalShellIntegration.name])
 }
 
 @Test func theListOfTheSidebarIsOnTheSidebarPageAndItsResetRestoresIt() {
@@ -269,11 +288,11 @@ private var terminalNames: Set<String> {
 // MARK: Fine tuning
 
 @Test func aResultForAFineRowOpensItsDisclosureAndOneThatIsNotFineLeavesItAlone() {
-    // the fine rows are the two search tuning rows of Colors, the three styles of Text, the two thicknesses of Cursor and the 17 finer rows of Blocks and the 27 of Command line (20 of its five subsections and the find bar's seven): a result for one opens its
+    // the fine rows are the two search tuning rows of Colors, the three styles of Text, the two thicknesses of Cursor, the bell's least interval and the 17 finer rows of Blocks and the 27 of Command line (20 of its five subsections and the find bar's seven): a result for one opens its
     // subsection, and one for a colour or for an everyday row leaves it shut
     #expect(TerminalSettingsTable.rows.filter(\.fine).filter { $0.screen != .blocks && $0.screen != .commandLine }.map { "\($0.subsection.rawValue)/\($0.id)" } == [
         "search/search-match-tint", "search/search-text-contrast", "line-height-and-styles/faint-text-opacity", "line-height-and-styles/underline-thickness",
-        "line-height-and-styles/strikethrough-thickness", "cursor-shape/cursor-thickness", "cursor-shape/unfocused-cursor-stroke",
+        "line-height-and-styles/strikethrough-thickness", "cursor-shape/cursor-thickness", "cursor-shape/unfocused-cursor-stroke", "bell-group/bell-min-interval",
     ])
     #expect(TerminalSettingsTable.rows.filter(\.fine).filter { $0.screen == .blocks }.count == 17)
     #expect(TerminalSettingsTable.rows.filter(\.fine).filter { $0.screen == .commandLine }.count == 27)
@@ -286,6 +305,12 @@ private var terminalNames: Set<String> {
     state.reveal(rowID: "underline-thickness")
     state.reveal(rowID: "unfocused-cursor-stroke")
     #expect(state.open == [.search, .lineHeightAndStyles, .cursorShape])
+    // the bell's least interval opens the Fine tuning of Bell and leaves Safety shut; the flash and the other rows of the screen do not open it
+    var alerts = FineTuningState()
+    for id in ["bell", "bell-flash-opacity", "bell-flash-duration", "confirm-unsafe-paste", "shell-integration"] { alerts.reveal(rowID: id) }
+    #expect(alerts.open.isEmpty)
+    alerts.reveal(rowID: "bell-min-interval")
+    #expect(alerts.open == [.bell])
     state = FineTuningState()
     // with a row marked fine, the result opens the subsection it is in, and only that one
     let rows = TerminalSettingsTable.rows.map { row in

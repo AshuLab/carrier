@@ -92,8 +92,8 @@ public enum TerminalSubsection: String, CaseIterable, Sendable {
     case spacingAndDividers = "spacing-and-dividers", blockHeader = "block-header", statusBars = "status-bars", failedBlock = "failed-block", pointerOverBlock = "pointer-over-block"
     case pinnedAndFolded = "pinned-and-folded-command", barAndActions = "bar-and-actions"
     case commandContent = "command-content", commandSize = "command-size", commandChips = "command-chips", suggestionsAndBusyLine = "suggestions-and-busy-line"
-    case historyAndCompletionLists = "history-and-completion-lists", find, panes, inputAndScrollback = "input-and-scrollback", bellAndSafety = "bell-and-safety"
-    case shellAndClosing = "shell-and-closing", newTerminals = "new-terminals"
+    case historyAndCompletionLists = "history-and-completion-lists", find
+    case keyboardAndMouse = "keyboard-and-mouse", memory, panes, bell = "bell-group", safety, shell, whenOpens = "when-a-terminal-opens", onClosing = "on-closing"
 
     public var screen: TerminalScreen {
         switch self {
@@ -103,9 +103,9 @@ public enum TerminalSubsection: String, CaseIterable, Sendable {
         case .cursorShape, .blinking: .cursor
         case .spacingAndDividers, .blockHeader, .statusBars, .failedBlock, .pointerOverBlock, .pinnedAndFolded, .barAndActions: .blocks
         case .commandContent, .commandSize, .commandChips, .suggestionsAndBusyLine, .historyAndCompletionLists, .find: .commandLine
-        case .panes, .inputAndScrollback: .inputAndPanes
-        case .bellAndSafety: .alertsAndSafety
-        case .shellAndClosing, .newTerminals: .shellAndNewTerminals
+        case .keyboardAndMouse, .memory, .panes: .inputAndPanes
+        case .bell, .safety: .alertsAndSafety
+        case .shell, .whenOpens, .onClosing: .shellAndNewTerminals
         }
     }
 
@@ -138,11 +138,14 @@ public enum TerminalSubsection: String, CaseIterable, Sendable {
         case .suggestionsAndBusyLine: "terminalSettingsCommandSuggestions"
         case .historyAndCompletionLists: "terminalSettingsCommandLists"
         case .find: "terminalSettingsFind"
+        case .keyboardAndMouse: "terminalSettingsKeyboardAndMouse"
+        case .memory: "terminalSettingsMemory"
         case .panes: "terminalSettingsPanes"
-        case .inputAndScrollback: "terminalSettingsInput"
-        case .bellAndSafety: "terminalSettingsSafety"
-        case .shellAndClosing: "terminalSettingsShell"
-        case .newTerminals: "terminalSettingsNewTerminals"
+        case .bell: "terminalSettingsBellGroup"
+        case .safety: "terminalSettingsSafetyGroup"
+        case .shell: "terminalSettingsShellGroup"
+        case .whenOpens: "terminalSettingsWhenOpens"
+        case .onClosing: "terminalSettingsOnClosing"
         }
     }
 }

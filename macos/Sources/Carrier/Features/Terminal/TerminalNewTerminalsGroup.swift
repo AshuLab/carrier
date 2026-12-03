@@ -2,20 +2,19 @@ import CarrierCore
 import CarrierUI
 import SwiftUI
 
-/// Settings › Terminal › New terminals: the folder a terminal starts in, the variables added to and taken out of its environment, and the shell integration.
+/// Settings › Terminal › Shell and new terminals › When a terminal opens: the folder a terminal starts in and the variables added to and taken out of its environment.
 /// A shell is fixed when its pane starts, so every row here is for the panes opened after the change.
 /// What is typed is checked when the person leaves the field: a value that is not valid is refused with a message in the row and is not stored.
 struct TerminalNewTerminalsGroup: View {
     @AppStorage(Preference.terminalShellStartFolder) private var startFolder
     @AppStorage(Preference.terminalShellEnvironment) private var environment
     @AppStorage(Preference.terminalShellUnsetEnvironment) private var unsetEnvironment
-    @AppStorage(Preference.terminalShellIntegration) private var integration
     @State private var folderDraft = ""
     @State private var folderRefusal: TerminalShellRefusal?
     @FocusState private var folderFocused: Bool
 
     var body: some View {
-        SettingsGroup(id: "new-terminals", title: Copy.terminalSettingsNewTerminals()) {
+        SettingsGroup(id: "when-a-terminal-opens", title: Copy.terminalSettingsWhenOpens()) {
             SettingsTabRow(
                 id: "start-folder", title: Copy.terminalSettingsStartFolder(), detail: Copy.terminalSettingsStartFolderDetail(),
                 first: true, problem: folderRefusal?.message(), wrapsDetail: true
@@ -39,9 +38,6 @@ struct TerminalNewTerminalsGroup: View {
                 label: Copy.terminalSettingsUnsetEnvironmentLabel(), stored: $unsetEnvironment,
                 check: { if case .failure(let why) = TerminalShellEnvironment.parseRemoved($0) { why } else { nil } }
             )
-            SettingsTabRow(id: "shell-integration", title: Copy.terminalSettingsIntegration(), detail: Copy.terminalSettingsIntegrationDetail()) {
-                Toggle(Copy.terminalSettingsIntegration(), isOn: $integration).labelsHidden().toggleStyle(.switch)
-            }
         }
         .onAppear { folderDraft = startFolder ?? "" }
         .onChange(of: startFolder) { _, now in if folderFocused == false { folderDraft = now ?? "" } }

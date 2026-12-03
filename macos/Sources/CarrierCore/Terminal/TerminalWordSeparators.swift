@@ -1,6 +1,6 @@
 import Foundation
 
-/// The rule for the Unicode scalars (code points) that end a word on a double click (Settings › Terminal › Input and scrollback), as the preference keeps them.
+/// The rule for the Unicode scalars (code points) that end a word on a double click (Settings › Terminal › Input and panes › Keyboard and mouse), as the preference keeps them.
 /// The default, the limit and the rule are the terminal package's `WordSeparators` (`theWordSeparatorsRuleIsThePackages` in `TerminalLookMappingTests` compares them), which `CarrierCore` cannot import.
 public enum TerminalWordSeparators {
     /// The terminal library's own rule: quotes, brackets, `| : ; , $ < >`, the backtick and the box bar.

@@ -67232,6 +67232,23 @@
         }
       }
     },
+    "terminalSettingsBellGroup": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bell"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Campana"
+          }
+        }
+      }
+    },
     "terminalSettingsBlink": {
       "extractionState": "manual",
       "localizations": {
@@ -70030,23 +70047,6 @@
         }
       }
     },
-    "terminalSettingsInput": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Input and scrollback"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Entrada y desplazamiento"
-          }
-        }
-      }
-    },
     "terminalSettingsIntegration": {
       "extractionState": "manual",
       "localizations": {
@@ -70077,6 +70077,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Los bloques y la línea de comandos nativa necesitan los ganchos de Carrier en el shell. Desactivada, las terminales nuevas son clásicas, con el prompt del propio shell, sea cual sea el estilo. Se aplica solo a las terminales nuevas"
+          }
+        }
+      }
+    },
+    "terminalSettingsKeyboardAndMouse": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keyboard and mouse"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Teclado y ratón"
           }
         }
       }
@@ -70200,19 +70217,36 @@
         }
       }
     },
-    "terminalSettingsNewTerminals": {
+    "terminalSettingsMemory": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "New terminals"
+            "value": "Memory"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Terminales nuevas"
+            "value": "Memoria"
+          }
+        }
+      }
+    },
+    "terminalSettingsOnClosing": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "On closing"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Al cerrar"
           }
         }
       }
@@ -70404,19 +70438,19 @@
         }
       }
     },
-    "terminalSettingsSafety": {
+    "terminalSettingsSafetyGroup": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Bell and safety"
+            "value": "Safety"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Campana y seguridad"
+            "value": "Seguridad"
           }
         }
       }
@@ -70489,23 +70523,6 @@
         }
       }
     },
-    "terminalSettingsShell": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Shell and closing"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Shell y cierre"
-          }
-        }
-      }
-    },
     "terminalSettingsShellDefault": {
       "extractionState": "manual",
       "localizations": {
@@ -70519,6 +70536,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Predeterminado"
+          }
+        }
+      }
+    },
+    "terminalSettingsShellGroup": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Shell"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Shell"
           }
         }
       }
@@ -70893,6 +70927,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Variables eliminadas, un nombre o PREFIJO* por línea"
+          }
+        }
+      }
+    },
+    "terminalSettingsWhenOpens": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "When a terminal opens"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Al abrir una terminal"
           }
         }
       }

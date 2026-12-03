@@ -166,13 +166,14 @@ struct TerminalTabView: View {
                         fineOpen: fineBinding(.find), openColors: { go(SettingsPlace(.terminal, path: TerminalScreen.colors.path)) }, touched: { commandLine.touch(rowID: $0) })
                 }
             case .inputAndPanes:
-                TerminalPanesGroup()
                 TerminalInputGroup()
+                TerminalPanesGroup()
             case .alertsAndSafety:
-                TerminalSafetyGroup()
+                TerminalSafetyGroup(fineOpen: fineBinding(.bell))
             case .shellAndNewTerminals:
                 TerminalShellGroup()
                 TerminalNewTerminalsGroup()
+                TerminalClosingGroup()
             }
         }
     }

@@ -8672,8 +8672,12 @@ public enum Copy {
         String(localized: "terminalSettingsFallbackRemove \(font)", bundle: bundle ?? carrierResources, locale: locale)
     }
 
-    public static func terminalSettingsSafety(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "terminalSettingsSafety", bundle: bundle ?? carrierResources, locale: locale)
+    public static func terminalSettingsBellGroup(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "terminalSettingsBellGroup", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func terminalSettingsSafetyGroup(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "terminalSettingsSafetyGroup", bundle: bundle ?? carrierResources, locale: locale)
     }
 
     public static func terminalSettingsBell(bundle: Bundle? = nil, locale: Locale = .current) -> String {
@@ -8784,8 +8788,12 @@ public enum Copy {
         String(localized: "terminalSettingsFocusFollowsDetail", bundle: bundle ?? carrierResources, locale: locale)
     }
 
-    public static func terminalSettingsInput(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "terminalSettingsInput", bundle: bundle ?? carrierResources, locale: locale)
+    public static func terminalSettingsKeyboardAndMouse(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "terminalSettingsKeyboardAndMouse", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func terminalSettingsMemory(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "terminalSettingsMemory", bundle: bundle ?? carrierResources, locale: locale)
     }
 
     public static func terminalSettingsOptionAsAlt(bundle: Bundle? = nil, locale: Locale = .current) -> String {
@@ -8812,8 +8820,16 @@ public enum Copy {
         String(localized: "terminalSettingsScrollbackDetail", bundle: bundle ?? carrierResources, locale: locale)
     }
 
-    public static func terminalSettingsShell(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "terminalSettingsShell", bundle: bundle ?? carrierResources, locale: locale)
+    public static func terminalSettingsShellGroup(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "terminalSettingsShellGroup", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func terminalSettingsWhenOpens(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "terminalSettingsWhenOpens", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func terminalSettingsOnClosing(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "terminalSettingsOnClosing", bundle: bundle ?? carrierResources, locale: locale)
     }
 
     public static func terminalSettingsShellProgram(bundle: Bundle? = nil, locale: Locale = .current) -> String {
@@ -8834,10 +8850,6 @@ public enum Copy {
 
     public static func terminalShellNotExecutable(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "terminalShellNotExecutable", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
-    public static func terminalSettingsNewTerminals(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "terminalSettingsNewTerminals", bundle: bundle ?? carrierResources, locale: locale)
     }
 
     public enum TerminalFamily: Sendable { case appearance; case blocksAndCommandLine; case behavior }

@@ -1,11 +1,11 @@
 import Foundation
 
-/// The numbers that tune how a terminal pane looks and scrolls (Settings › Terminal: Input and scrollback, Text, Cursor, Colors, Blocks, Command line with its find bar, and Bell and safety), as the preferences keep them.
+/// The numbers that tune how a terminal pane looks and scrolls (Settings › Terminal: Input and panes, Text, Cursor, Colors, Blocks, Command line with its find bar, and Alerts and safety), as the preferences keep them.
 /// Each is a slider row, and `rows` is the one table the page, the search, the preferences and the mapper read, so they cannot disagree.
 /// The ranges and the defaults are the terminal package's (`TerminalConfiguration`), which `CarrierCore` cannot import:
 /// `TerminalLookMappingTests` and `TerminalDefaultsTests` compare each with the package's, so they cannot drift apart.
 public struct TerminalLookSettings: Equatable, Codable, Sendable {
-    // Input and scrollback
+    // Input and panes › Keyboard and mouse
     public var scrollSpeed = 1.0
     // Text (line height and styles)
     public var lineHeight = 1.0
@@ -80,7 +80,7 @@ public struct TerminalLookSettings: Equatable, Codable, Sendable {
     public var findCountMinWidth = 56.0
     /// What the find bar is drawn on: a choice, so it is not in `rows`.
     public var findMaterial = TerminalFindMaterial.regular
-    // Bell and safety
+    // Alerts and safety › Bell
     public var bellFlashOpacity = 0.12
     public var bellFlashDuration = 0.15
     public var bellMinInterval = 0.2

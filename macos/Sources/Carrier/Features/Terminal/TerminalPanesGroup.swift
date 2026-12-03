@@ -2,7 +2,7 @@ import CarrierCore
 import CarrierUI
 import SwiftUI
 
-/// Settings › Terminal › Panes: how the split panes show which one is in use.
+/// Settings › Terminal › Input and panes › Panes: how the split panes show which one is in use.
 struct TerminalPanesGroup: View {
     @AppStorage(Preference.terminalPanesDimInactive) private var dimInactivePanes
     @AppStorage(Preference.terminalPanesFocusFollowsMouse) private var focusFollowsMouse

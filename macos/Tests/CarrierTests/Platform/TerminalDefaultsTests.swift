@@ -231,7 +231,8 @@ import Testing
 
     @Test func everyTerminalPreferenceIsInTheTableOrSaysWhyItIsNot() {
         let named = Set(Self.rows.map(\.preference)).union(Self.notCompared.keys).union(TerminalColorsMappingTests.colours.map(\.row.key.name))
-        let all = Set(Preference.resetNames[.terminal] ?? [])
+        // the two keys of Sidebar list are `terminal.*` preferences on the Sidebar page now, and still have their lines in `notCompared`
+        let all = Set(Preference.resetNames[.terminal] ?? []).union(TerminalSettingsTable.onSidebarPage)
         #expect(all.subtracting(named).isEmpty, "a Terminal preference with no row in the defaults table: \(all.subtracting(named).sorted())")
         #expect(named.subtracting(all).isEmpty, "named in the defaults table but not a Terminal preference: \(named.subtracting(all).sorted())")
         #expect(Set(Self.rows.map(\.preference)).isDisjoint(with: Self.notCompared.keys))

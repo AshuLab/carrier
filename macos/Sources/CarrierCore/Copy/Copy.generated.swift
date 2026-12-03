@@ -8080,10 +8080,6 @@ public enum Copy {
         String(localized: "terminalSettingsBlocks", bundle: bundle ?? carrierResources, locale: locale)
     }
 
-    public static func terminalSettingsBlocksClassic(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "terminalSettingsBlocksClassic", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
     public static func terminalSettingsBlocksSpacing(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "terminalSettingsBlocksSpacing", bundle: bundle ?? carrierResources, locale: locale)
     }
@@ -8726,6 +8722,69 @@ public enum Copy {
 
     public static func terminalSettingsNewTerminals(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "terminalSettingsNewTerminals", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public enum TerminalFamily: Sendable { case appearance; case blocksAndCommandLine; case behavior }
+    public static func terminalFamily(which: TerminalFamily, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        switch which {
+        case .appearance: return String(localized: "terminalFamily.appearance", bundle: bundle ?? carrierResources, locale: locale)
+        case .blocksAndCommandLine: return String(localized: "terminalFamily.blocksAndCommandLine", bundle: bundle ?? carrierResources, locale: locale)
+        case .behavior: return String(localized: "terminalFamily.behavior", bundle: bundle ?? carrierResources, locale: locale)
+        }
+    }
+
+    public enum TerminalScreen: Sendable { case styleAndTheme; case colors; case text; case cursor; case blocks; case commandLine; case inputAndPanes; case alertsAndSafety; case shellAndNewTerminals }
+    public static func terminalScreen(which: TerminalScreen, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        switch which {
+        case .styleAndTheme: return String(localized: "terminalScreen.styleAndTheme", bundle: bundle ?? carrierResources, locale: locale)
+        case .colors: return String(localized: "terminalScreen.colors", bundle: bundle ?? carrierResources, locale: locale)
+        case .text: return String(localized: "terminalScreen.text", bundle: bundle ?? carrierResources, locale: locale)
+        case .cursor: return String(localized: "terminalScreen.cursor", bundle: bundle ?? carrierResources, locale: locale)
+        case .blocks: return String(localized: "terminalScreen.blocks", bundle: bundle ?? carrierResources, locale: locale)
+        case .commandLine: return String(localized: "terminalScreen.commandLine", bundle: bundle ?? carrierResources, locale: locale)
+        case .inputAndPanes: return String(localized: "terminalScreen.inputAndPanes", bundle: bundle ?? carrierResources, locale: locale)
+        case .alertsAndSafety: return String(localized: "terminalScreen.alertsAndSafety", bundle: bundle ?? carrierResources, locale: locale)
+        case .shellAndNewTerminals: return String(localized: "terminalScreen.shellAndNewTerminals", bundle: bundle ?? carrierResources, locale: locale)
+        }
+    }
+
+    public enum TerminalScreenDetail: Sendable { case styleAndTheme; case colors; case text; case cursor; case blocks; case commandLine; case inputAndPanes; case alertsAndSafety; case shellAndNewTerminals }
+    public static func terminalScreenDetail(which: TerminalScreenDetail, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        switch which {
+        case .styleAndTheme: return String(localized: "terminalScreenDetail.styleAndTheme", bundle: bundle ?? carrierResources, locale: locale)
+        case .colors: return String(localized: "terminalScreenDetail.colors", bundle: bundle ?? carrierResources, locale: locale)
+        case .text: return String(localized: "terminalScreenDetail.text", bundle: bundle ?? carrierResources, locale: locale)
+        case .cursor: return String(localized: "terminalScreenDetail.cursor", bundle: bundle ?? carrierResources, locale: locale)
+        case .blocks: return String(localized: "terminalScreenDetail.blocks", bundle: bundle ?? carrierResources, locale: locale)
+        case .commandLine: return String(localized: "terminalScreenDetail.commandLine", bundle: bundle ?? carrierResources, locale: locale)
+        case .inputAndPanes: return String(localized: "terminalScreenDetail.inputAndPanes", bundle: bundle ?? carrierResources, locale: locale)
+        case .alertsAndSafety: return String(localized: "terminalScreenDetail.alertsAndSafety", bundle: bundle ?? carrierResources, locale: locale)
+        case .shellAndNewTerminals: return String(localized: "terminalScreenDetail.shellAndNewTerminals", bundle: bundle ?? carrierResources, locale: locale)
+        }
+    }
+
+    public static func terminalOnlyCarrierStyle(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "terminalOnlyCarrierStyle", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func terminalNeedsShellIntegration(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "terminalNeedsShellIntegration", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func terminalSwitchToCarrierStyle(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "terminalSwitchToCarrierStyle", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func terminalTurnOnShellIntegration(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "terminalTurnOnShellIntegration", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func terminalFindStaysAvailable(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "terminalFindStaysAvailable", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func terminalResultsHidden(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "terminalResultsHidden", bundle: bundle ?? carrierResources, locale: locale)
     }
 
     public static func terminalSettingsStartFolder(bundle: Bundle? = nil, locale: Locale = .current) -> String {
@@ -14490,6 +14549,18 @@ public enum Copy {
 
     public static func piecePreview(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "piecePreview", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func pieceFineTuning(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "pieceFineTuning", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func pieceExpanded(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "pieceExpanded", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func pieceCollapsed(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "pieceCollapsed", bundle: bundle ?? carrierResources, locale: locale)
     }
 
     public static func pieceProgress(done: Int, total: Int, bundle: Bundle? = nil, locale: Locale = .current) -> String {

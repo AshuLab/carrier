@@ -252,6 +252,18 @@ Takes: Its rows as content.
 States: normal (drawn inside `SettingsGroup`, and alone under Rows).
 Use for: the card every group of rows sits on, rounded 14. Not for: a card in the feed (that is `WorkCard`).
 
+### SectionCard
+Kind: Cards · File: `macos/Sources/CarrierUI/Cards/SectionCard.swift` · Web: `<SectionCard>`
+Takes: `title`, `detail`, `icon`, `tint` (the tile's colour), `compact`, `action`, `status` (a slot under the button, outside it).
+States: normal; small (`compact`, for a screen with no preview); with actions (a `SectionNotice` in `status`).
+Use for: a card of the home of a page that has screens (Settings › Terminal): a coloured tile, the screen's name and one line, opening the screen. Not for: a row that opens a screen inside a card of rows (that is `NavigationRow`).
+
+### SectionNotice
+Kind: Cards · File: `macos/Sources/CarrierUI/Cards/SectionNotice.swift` · Web: `<SectionNotice>`
+Takes: `icon`, `text`, `buttons` (a title and an action each), `compact` (the buttons under the text).
+States: normal; with actions (one button for each cause); small (`compact`, in a `SectionCard`).
+Use for: what a screen, a card or a list of results says when what it would show is hidden, with the button that brings it back. Not for: a notice about the whole page or conversation (that is `NoticeCard`).
+
 ### CardFactsGrid
 Kind: Cards · File: `macos/Sources/CarrierUI/Cards/CardFactsGrid.swift` · Web: `<CardFactsGrid>`
 Takes: `facts` (label, value, kind: text, path, branch or account, and a detail line), `extra` (more rows, a slot).
@@ -491,6 +503,18 @@ Kind: Layout · File: `macos/Sources/CarrierUI/Layout/SettingsPreview.swift` · 
 Takes: Its sample as content.
 States: normal.
 Use for: a sample of what the rows around it change, inside their group. Not for: a card on its own.
+
+### SectionScreen
+Kind: Layout · File: `macos/Sources/CarrierUI/Layout/SectionScreen.swift` · Web: `<SectionScreen>`
+Takes: `title`, `detail` (the window's toolbar shows them in place of the page's), `reset`, its groups as content.
+States: normal.
+Use for: the screen a `SectionCard` opens: the page's body under the screen's own name; its way back, "‹ Terminal", is the toolbar's action the screen sets. Not for: a page's first screen (that is `SettingsPageBody`).
+
+### FineTuning
+Kind: Layout · File: `macos/Sources/CarrierUI/Layout/FineTuning.swift` · Web: `<FineTuning>`
+Takes: `isOpen` (a binding: the page keeps it per subsection while it lives, `FineTuningState`), its rows as content.
+States: closed (the default); open. VoiceOver reads the line as expanded or collapsed.
+Use for: the rows of a subsection that most people never touch, folded at its end and opened in place. Not for: a group of rows that opens a screen (that is `NavigationRow`).
 
 ### UnderlineTabs
 Kind: Layout · File: `macos/Sources/CarrierUI/Layout/UnderlineTabs.swift` · Web: `<Tabs>`

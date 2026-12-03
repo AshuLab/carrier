@@ -1,0 +1,137 @@
+import Foundation
+
+/// A row of Settings › Terminal: the identifier its view carries (`SettingsTabRow(id:)`), the preference keys it edits (none for a row that only lists, as each chip's),
+/// the subsection it is drawn in, and whether it is fine tuning, which a screen folds behind its "Fine tuning" disclosure (no row is yet).
+public struct TerminalSettingsRow: Equatable, Sendable {
+    public let subsection: TerminalSubsection
+    public let id: String
+    public let keys: [String]
+    public var fine = false
+
+    public var screen: TerminalScreen { subsection.screen }
+}
+
+/// The one table of Settings › Terminal: every row of the page, in the order its screen draws it, with the screen it is on. A row that has a number to tune is
+/// listed from `TerminalLookSettings.rows` and a colour from `TerminalColorsSettings`, the tables the views and the preferences read, so none is written twice.
+public enum TerminalSettingsTable {
+    /// What has a `terminal.*` preference and no row: the drawer is resized by dragging it.
+    public static let noRow: Set<String> = [Preference.terminalDrawerHeight.name]
+    /// What is a `terminal.*` preference and has its row on the Sidebar page.
+    public static let onSidebarPage: Set<String> = [Preference.terminalListSize.name, Preference.terminalGroupStyle.name]
+
+    public static let rows: [TerminalSettingsRow] = {
+        func row(_ subsection: TerminalSubsection, _ id: String, _ keys: String...) -> TerminalSettingsRow { TerminalSettingsRow(subsection: subsection, id: id, keys: keys) }
+        func sliders(_ subsection: TerminalSubsection, _ group: TerminalLookSettings.Group) -> [TerminalSettingsRow] {
+            TerminalLookSettings.rows(in: group).map { TerminalSettingsRow(subsection: subsection, id: $0.id, keys: [$0.key.name]) }
+        }
+        func colors(_ subsection: TerminalSubsection, _ rows: [TerminalColorRow]) -> [TerminalSettingsRow] {
+            rows.map { TerminalSettingsRow(subsection: subsection, id: $0.id, keys: [$0.key.name]) }
+        }
+        return [
+            [row(.style, "terminal-style", Preference.terminalStyle.name)],
+            [
+                row(.appearance, "theme", Preference.terminalTheme.name), row(.appearance, "minimum-contrast", Preference.terminalMinimumContrast.name),
+                row(.appearance, "horizontal-padding", Preference.terminalPaddingX.name), row(.appearance, "vertical-padding", Preference.terminalPaddingY.name),
+                row(.appearance, "terminal-opacity", Preference.terminalOpacity.name),
+            ],
+            colors(.colors, TerminalColorsSettings.rows), [row(.colors, "bold-as-bright", Preference.terminalColorsBoldAsBright.name)], sliders(.colors, .colors),
+            colors(.ansiColors, TerminalColorsSettings.paletteRows),
+            [
+                row(.typography, "font", Preference.terminalFontFamily.name), row(.typography, "size", Preference.terminalFontSize.name),
+                row(.typography, "ligatures", Preference.terminalFontLigatures.name), row(.typography, "thicken-font", Preference.terminalFontThicken.name),
+            ],
+            sliders(.typography, .typography), [row(.fallbackFonts, "fallback-font-list", Preference.terminalFontFallbacks.name)],
+            [
+                row(.cursor, "cursor-style", Preference.terminalCursorStyle.name), row(.cursor, "blink-cursor", Preference.terminalCursorBlink.name),
+                row(.cursor, "blink-interval", Preference.terminalCursorBlinkInterval.name),
+            ],
+            sliders(.cursor, .cursor),
+            [
+                row(.blocks, "block-spacing", Preference.terminalBlocksSpacing.name), row(.blocks, "show-dividers", Preference.terminalBlocksShowDividers.name),
+                row(.blocks, "divider-opacity", Preference.terminalBlocksDividerOpacity.name),
+                row(.blocks, "status-bar-succeeded", Preference.terminalBlocksStatusBarsSucceeded.name), row(.blocks, "status-bar-failed", Preference.terminalBlocksStatusBarsFailed.name),
+                row(.blocks, "status-bar-running", Preference.terminalBlocksStatusBarsRunning.name), row(.blocks, "status-bar-width", Preference.terminalBlocksStatusBarWidth.name),
+                row(.blocks, "succeeded-bar-color", Preference.terminalBlocksColorsSucceeded.name), row(.blocks, "failed-bar-color", Preference.terminalBlocksColorsFailed.name),
+                row(.blocks, "running-bar-color", Preference.terminalBlocksColorsRunning.name), row(.blocks, "hover-fill-color", Preference.terminalBlocksHoverColor.name),
+                row(.blocks, "hover-border", Preference.terminalBlocksHoverBorder.name), row(.blocks, "hover-margin", Preference.terminalBlocksHoverMargin.name),
+                row(.blocks, "hover-corner-radius", Preference.terminalBlocksHoverCornerRadius.name), row(.blocks, "tint-failures", Preference.terminalBlocksTintFailures.name),
+                row(.blocks, "show-duration", Preference.terminalBlocksShowDuration.name), row(.blocks, "pinned-command", Preference.terminalBlocksPinCommand.name),
+                row(.blocks, "block-controls", Preference.terminalBlocksShowBar.name), row(.blocks, "block-action-copy-command", Preference.terminalBlocksActionsCopyCommand.name),
+                row(.blocks, "block-action-copy-output", Preference.terminalBlocksActionsCopyOutput.name),
+                row(.blocks, "block-action-select-output", Preference.terminalBlocksActionsSelectOutput.name),
+                row(.blocks, "block-action-run-again", Preference.terminalBlocksActionsRunAgain.name),
+            ],
+            sliders(.blocks, .blocks),
+            [
+                row(.commandLine, "context-chips", Preference.terminalInputChips.name), row(.commandLine, "chip-node-version"), row(.commandLine, "chip-directory"),
+                row(.commandLine, "chip-git-branch"), row(.commandLine, "chip-git-changes"), row(.commandLine, "chip-time"),
+                row(.commandLine, "history-size", Preference.terminalInputHistorySize.name), row(.commandLine, "autosuggestions", Preference.terminalInputAutosuggestions.name),
+                row(.commandLine, "tab-completion", Preference.terminalInputCompletions.name), row(.commandLine, "stop-button", Preference.terminalInputShowStop.name),
+            ],
+            sliders(.commandLine, .commandLine), [row(.commandLine, "chip-weight", Preference.terminalInputChipWeight.name)],
+            sliders(.commandLine, .chips), sliders(.commandLine, .menu),
+            [row(.find, "find-material", Preference.terminalFindMaterial.name)], sliders(.find, .find),
+            [row(.panes, "dim-inactive-panes", Preference.terminalPanesDimInactive.name), row(.panes, "focus-follows-mouse", Preference.terminalPanesFocusFollowsMouse.name)],
+            [
+                row(.inputAndScrollback, "option-as-alt", Preference.terminalInputOptionAsAlt.name), row(.inputAndScrollback, "copy-on-select", Preference.terminalInputCopyOnSelect.name),
+                row(.inputAndScrollback, "programs-use-mouse", Preference.terminalInputProgramsUseMouse.name),
+                row(.inputAndScrollback, "word-separators", Preference.terminalInputWordSeparators.name), row(.inputAndScrollback, "scrollback-limit", Preference.terminalScrollbackLimit.name),
+            ],
+            sliders(.inputAndScrollback, .input),
+            [
+                row(.bellAndSafety, "bell", Preference.terminalBehaviorBell.name), row(.bellAndSafety, "confirm-unsafe-paste", Preference.terminalBehaviorConfirmUnsafePaste.name),
+                row(.bellAndSafety, "clipboard-write", Preference.terminalBehaviorClipboardWrite.name),
+                row(.bellAndSafety, "secure-keyboard-entry", Preference.terminalBehaviorSecureKeyboardEntry.name),
+            ],
+            sliders(.bellAndSafety, .safety),
+            [
+                row(.shellAndClosing, "shell-program", Preference.terminalShellPath.name),
+                row(.shellAndClosing, "confirm-before-closing-running-commands", Preference.terminalConfirmCloseRunningProcess.name),
+                row(.newTerminals, "start-folder", Preference.terminalShellStartFolder.name), row(.newTerminals, "environment", Preference.terminalShellEnvironment.name),
+                row(.newTerminals, "removed-variables", Preference.terminalShellUnsetEnvironment.name), row(.newTerminals, "shell-integration", Preference.terminalShellIntegration.name),
+            ],
+        ].flatMap { $0 }
+    }()
+
+    public static func rows(of screen: TerminalScreen) -> [TerminalSettingsRow] { rows.filter { $0.screen == screen } }
+
+    /// The screen that draws the group with this identifier; nil for a group of another page.
+    public static func screen(ofGroup id: String) -> TerminalScreen? { TerminalSubsection(rawValue: id)?.screen }
+
+    /// What is wrong with how the screens place the `terminal.*` preferences in `names`: the ones with a row that no screen draws, the ones two rows claim, and the keys
+    /// a row names that are not preferences. A name in `allowed` needs no row.
+    public struct Coverage: Equatable, Sendable {
+        public let unplaced: [String]
+        public let repeated: [String]
+        public let unknown: [String]
+        public var isComplete: Bool { unplaced.isEmpty && repeated.isEmpty && unknown.isEmpty }
+    }
+
+    public static func coverage(of names: Set<String>, allowed: Set<String> = noRow.union(onSidebarPage), in rows: [TerminalSettingsRow] = rows) -> Coverage {
+        let claimed = rows.flatMap(\.keys)
+        let counts = Dictionary(claimed.map { ($0, 1) }, uniquingKeysWith: +)
+        return Coverage(
+            unplaced: names.subtracting(allowed).subtracting(claimed).sorted(),
+            repeated: counts.filter { $0.value > 1 }.map(\.key).sorted(),
+            unknown: Set(claimed).subtracting(names).sorted())
+    }
+}
+
+/// Which subsections of a screen are open in their "Fine tuning" disclosure while the page lives: closed until opened, and opened for a row a search chose when that row is
+/// fine (`TerminalSettingsRow.fine`).
+public struct FineTuningState: Equatable, Sendable {
+    public private(set) var open: Set<TerminalSubsection> = []
+
+    public init() {}
+
+    public func isOpen(_ subsection: TerminalSubsection) -> Bool { open.contains(subsection) }
+
+    public mutating func set(_ subsection: TerminalSubsection, open isOpen: Bool) {
+        if isOpen { open.insert(subsection) } else { open.remove(subsection) }
+    }
+
+    /// A search result for the row `id` opens the disclosure it is folded in; a row that is not fine leaves it as it was.
+    public mutating func reveal(rowID id: String, in rows: [TerminalSettingsRow] = TerminalSettingsTable.rows) {
+        if let row = rows.first(where: { $0.id == id }), row.fine { open.insert(row.subsection) }
+    }
+}

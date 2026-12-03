@@ -21,6 +21,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - About sixty values of how the terminal looks are sliders in Settings › Terminal (spacing, opacities, thicknesses, the header and pinned command, the hover, the search highlight, the bell flash, the chips, the history and completion list, the find bar and the command line's height), and the limits of the history and completion lists are settings.
 - Thicken font in Settings › Terminal › Typography now thickens the text of the terminal; it did nothing before.
 
+### Changed
+
+- Settings › Terminal opens on a home of nine cards in three families (Appearance, Blocks and command line, Behavior), each opening a screen with the rows it had; Blocks and Command line say so, with a button that turns it on, while the style is Classic or Shell integration is off, and Sidebar list moved to Settings › Sidebar.
+
 ### Removed
 
 - The Ghostty-based terminal, and the setting "Pin zsh prompt to bottom": the native command line of the `Carrier` style stays at the bottom, and a value stored for the old setting is ignored.

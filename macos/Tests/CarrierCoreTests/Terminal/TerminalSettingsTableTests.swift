@@ -1,0 +1,180 @@
+import Foundation
+import Testing
+
+@testable import CarrierCore
+
+// Settings › Terminal by type: the one table of screens and rows, the rule that hides Blocks and Command line, and what the search lists
+// (docs/specs/terminal-settings-by-type.md).
+
+/// Every `terminal.*` name a page's Reset takes out, from the schema: the Terminal page's and the Sidebar page's.
+private var terminalNames: Set<String> {
+    Set(Preference.resetNames.values.flatMap { $0 }.filter { $0.hasPrefix("terminal.") })
+}
+
+@Test func everyTerminalPreferenceWithARowIsOnOneScreenOnce() {
+    let coverage = TerminalSettingsTable.coverage(of: terminalNames)
+    #expect(coverage.isComplete, "\(coverage)")
+    // 149 keys have a row: the schema's 152 `terminal.*` keys but the drawer's height and the two of the Sidebar list
+    #expect(Set(TerminalSettingsTable.rows.flatMap(\.keys)).count == 149)
+    #expect(terminalNames.count == 152)
+}
+
+@Test func aPreferenceOnNoScreenOrOnTwoIsCaught() {
+    let rows = TerminalSettingsTable.rows
+    // one row taken out: its key has a row in the page and no screen
+    let withoutCursorStyle = rows.filter { $0.id != "cursor-style" }
+    #expect(TerminalSettingsTable.coverage(of: terminalNames, in: withoutCursorStyle).unplaced == [Preference.terminalCursorStyle.name])
+    // one row on two screens
+    let twice = rows + [TerminalSettingsRow(subsection: .bellAndSafety, id: "copy-of-cursor-style", keys: [Preference.terminalCursorStyle.name])]
+    #expect(TerminalSettingsTable.coverage(of: terminalNames, in: twice).repeated == [Preference.terminalCursorStyle.name])
+    // a key the schema does not have
+    let stray = rows + [TerminalSettingsRow(subsection: .cursor, id: "stray", keys: ["terminal.stray"])]
+    #expect(TerminalSettingsTable.coverage(of: terminalNames, in: stray).unknown == ["terminal.stray"])
+    // the drawer's height and the Sidebar list's keys are the only names that need no screen
+    #expect(TerminalSettingsTable.noRow.union(TerminalSettingsTable.onSidebarPage) == [
+        Preference.terminalDrawerHeight.name, Preference.terminalListSize.name, Preference.terminalGroupStyle.name,
+    ])
+    #expect(TerminalSettingsTable.coverage(of: terminalNames.union(["terminal.extra"])).unplaced == ["terminal.extra"])
+}
+
+@Test func theRowIdentifiersAreUniqueAndEachSubsectionBelongsToOneScreen() {
+    let ids = TerminalSettingsTable.rows.map(\.id)
+    #expect(Set(ids).count == ids.count)
+    for screen in TerminalScreen.allCases { #expect(screen.subsections.isEmpty == false && TerminalSettingsTable.rows(of: screen).isEmpty == false, "\(screen)") }
+    // a subsection is the group a view carries, so each has rows
+    for subsection in TerminalSubsection.allCases { #expect(TerminalSettingsTable.rows.contains { $0.subsection == subsection }, "\(subsection)") }
+    #expect(TerminalScreen.allCases.count == 9 && TerminalFamily.allCases.flatMap(\.screens).count == 9)
+    #expect(TerminalScreen.allCases.filter { $0.hasPreview == false } == [.inputAndPanes, .alertsAndSafety, .shellAndNewTerminals])
+    // the groups of today's page move whole: Style and theme holds Style and Appearance, and so on
+    #expect(TerminalScreen.styleAndTheme.subsections == [.style, .appearance] && TerminalScreen.commandLine.subsections == [.commandLine, .find])
+    #expect(TerminalScreen.inputAndPanes.subsections == [.panes, .inputAndScrollback] && TerminalScreen.shellAndNewTerminals.subsections == [.shellAndClosing, .newTerminals])
+}
+
+@Test func theListOfTheSidebarIsOnTheSidebarPageAndItsResetRestoresIt() {
+    #expect(Preference.resetNames[.sidebar]?.contains(Preference.terminalListSize.name) == true)
+    #expect(Preference.resetNames[.sidebar]?.contains(Preference.terminalGroupStyle.name) == true)
+    #expect(Preference.resetNames[.terminal]?.contains(Preference.terminalListSize.name) == false)
+    #expect(Preference.resetNames[.terminal]?.contains(Preference.terminalGroupStyle.name) == false)
+    let store = AppPreferences(defaults: UserDefaults(suiteName: "terminal-reset-\(UUID().uuidString)")!)
+    store.store(.small, for: Preference.terminalListSize)
+    store.store(.box, for: Preference.terminalGroupStyle)
+    store.store(Preference.terminalCursorBlink.defaultValue == false, for: Preference.terminalCursorBlink)
+    store.reset(.terminal)
+    // the Terminal page's Reset leaves the list, and the Sidebar page's takes it and leaves the terminal
+    #expect(store.value(Preference.terminalListSize) == .small && store.value(Preference.terminalGroupStyle) == .box)
+    #expect(store.value(Preference.terminalCursorBlink) == Preference.terminalCursorBlink.defaultValue)
+    store.store(Preference.terminalCursorBlink.defaultValue == false, for: Preference.terminalCursorBlink)
+    store.reset(.sidebar)
+    #expect(store.value(Preference.terminalListSize) == .large && store.value(Preference.terminalGroupStyle) == .header)
+    #expect(store.value(Preference.terminalCursorBlink) == (Preference.terminalCursorBlink.defaultValue == false))
+}
+
+// MARK: what hides Blocks and Command line
+
+@Test func theHiddenRuleSaysWhatIsHiddenAndWhyInTheFourCombinations() {
+    func rule(_ style: TerminalStyleChoice, _ integration: Bool) -> [TerminalHiddenCause] { terminalHiddenCauses(style: style, integration: integration) }
+    #expect(rule(.carrier, true).isEmpty)
+    #expect(rule(.classic, true) == [.classic])
+    #expect(rule(.carrier, false) == [.noIntegration])
+    #expect(rule(.classic, false) == [.classic, .noIntegration])
+    for causes in [rule(.carrier, true), rule(.classic, true), rule(.carrier, false), rule(.classic, false)] {
+        let hidden = causes.isEmpty == false
+        for screen in TerminalScreen.allCases { #expect(terminalScreenIsHidden(screen, hidden: causes) == (hidden && (screen == .blocks || screen == .commandLine)), "\(screen) \(causes)") }
+        for row in TerminalSettingsTable.rows {
+            // only the rows of Blocks and Command line go, and the find bar's stay with the screen it is in
+            let goes = hidden && (row.screen == .blocks || row.screen == .commandLine) && row.subsection != .find
+            #expect(terminalRowIsVisible(row, hidden: causes) == (goes == false), "\(row.id) \(causes)")
+        }
+        #expect(terminalSubsectionIsVisible(.find, hidden: causes) && terminalSubsectionIsVisible(.blocks, hidden: causes) == (hidden == false))
+    }
+}
+
+@Test func theButtonOfACauseSetsTheSettingThatIsTheCause() {
+    let store = AppPreferences(defaults: UserDefaults(suiteName: "terminal-hidden-\(UUID().uuidString)")!)
+    store.store(.classic, for: Preference.terminalStyle)
+    store.store(false, for: Preference.terminalShellIntegration)
+    #expect(terminalHiddenCauses(style: store.value(Preference.terminalStyle), integration: store.value(Preference.terminalShellIntegration)) == [.classic, .noIntegration])
+    TerminalHiddenCause.classic.fix(in: store)
+    #expect(store.value(Preference.terminalStyle) == .carrier && store.value(Preference.terminalShellIntegration) == false)
+    TerminalHiddenCause.noIntegration.fix(in: store)
+    #expect(store.value(Preference.terminalShellIntegration))
+    // the notices and their buttons, in both languages
+    #expect(TerminalHiddenCause.classic.notice(bundle: english.bundle, locale: english.locale) == "Only in the Carrier style")
+    #expect(TerminalHiddenCause.noIntegration.notice(bundle: english.bundle, locale: english.locale) == "Needs shell integration")
+    #expect(TerminalHiddenCause.classic.button(bundle: english.bundle, locale: english.locale) == "Switch to Carrier style")
+    #expect(TerminalHiddenCause.noIntegration.button(bundle: english.bundle, locale: english.locale) == "Turn on shell integration")
+}
+
+@Test func theSearchDoesNotListTheRowsOfAHiddenScreenButListsTheFindBarsAndTheScreens() {
+    let index = buildSettingsIndex(bundle: english.bundle, locale: english.locale).filter { $0.page == .terminal }
+    func listed(_ causes: [TerminalHiddenCause]) -> [SettingsEntry] { index.filter { terminalResultIsListed($0, hidden: causes) } }
+    #expect(listed([]).count == index.count)
+    for causes in [[TerminalHiddenCause.classic], [.noIntegration], [.classic, .noIntegration]] {
+        let shown = listed(causes)
+        #expect(shown.contains { $0.rowID == "find-material" } && shown.contains { $0.rowID == "find-padding" } && shown.contains { $0.rowID == TerminalSubsection.find.rawValue })
+        #expect(shown.contains { $0.rowID == TerminalScreen.blocks.rawValue } && shown.contains { $0.rowID == TerminalScreen.commandLine.rawValue })
+        #expect(shown.contains { $0.rowID == "block-spacing" || $0.rowID == "autosuggestions" || $0.rowID == "chip-gap" } == false)
+        #expect(shown.contains { $0.rowID == "cursor-style" } && shown.contains { $0.rowID == "bell" })
+    }
+}
+
+// MARK: Fine tuning
+
+@Test func aResultForAFineRowOpensItsDisclosureAndOneThatIsNotFineLeavesItAlone() {
+    // nothing is fine yet: the table says so, and a result for any row leaves every disclosure shut
+    #expect(TerminalSettingsTable.rows.contains(where: \.fine) == false)
+    var state = FineTuningState()
+    state.reveal(rowID: "cursor-thickness")
+    #expect(state.open.isEmpty)
+    // with a row marked fine, the result opens the subsection it is in, and only that one
+    let rows = TerminalSettingsTable.rows.map { row in
+        var row = row
+        row.fine = row.id == "cursor-thickness"
+        return row
+    }
+    state.reveal(rowID: "cursor-style", in: rows)
+    #expect(state.open.isEmpty)
+    state.reveal(rowID: "cursor-thickness", in: rows)
+    #expect(state.isOpen(.cursor) && state.isOpen(.appearance) == false)
+    // it is closed until opened, and opened and closed by hand
+    var other = FineTuningState()
+    #expect(other.isOpen(.cursor) == false)
+    other.set(.colors, open: true)
+    #expect(other.isOpen(.colors))
+    other.set(.colors, open: false)
+    #expect(other.open.isEmpty)
+}
+
+// MARK: the search and the index
+
+@Test func everyRowOfTheTableIsInTheIndexOnItsScreenAndTheListOfTheSidebarIsOnItsPage() {
+    let index = buildSettingsIndex(bundle: english.bundle, locale: english.locale)
+    let terminal = index.filter { $0.page == .terminal }
+    for row in TerminalSettingsTable.rows {
+        let entries = terminal.filter { $0.rowID == row.id && $0.groupID == row.subsection.rawValue }
+        #expect(entries.count == 1, "\(row.id)")
+        #expect(entries.first?.path == row.screen.path, "\(row.id)")
+    }
+    // the rows the table lists are the rows the index lists, and the screens and subsections are entries too
+    #expect(terminal.filter { $0.groupID != "screens" && $0.rowID != $0.groupID }.count == TerminalSettingsTable.rows.count)
+    #expect(terminal.filter { $0.groupID == "screens" }.map(\.rowID) == TerminalScreen.allCases.map(\.rawValue))
+    #expect(TerminalSubsection.allCases.allSatisfy { sub in terminal.contains { $0.groupID == sub.rawValue && $0.rowID == sub.rawValue && $0.path == sub.screen.path } })
+    #expect(terminal.filter { $0.isPage == false }.allSatisfy { $0.path.count == 1 && TerminalScreen(rawValue: $0.path[0]) != nil })
+    #expect(terminal.contains { $0.rowID == "list-size" || $0.rowID == "group-style" } == false)
+    let list = index.filter { $0.page == .sidebar && $0.groupID == "list" }
+    #expect(list.map(\.rowID) == ["list-size", "group-style"] && list.map(\.title) == ["List size", "Group color"])
+    #expect(list.allSatisfy { $0.group == "Sidebar list" })
+    // and the search finds both rows under the Sidebar page, and no longer under Terminal
+    let found = settingsResults("sidebar list", in: index, bundle: english.bundle, locale: english.locale)
+    #expect(found.contains { $0.page == .sidebar && $0.rowID == "list-size" } && found.contains { $0.page == .sidebar && $0.rowID == "group-style" })
+    #expect(found.contains { $0.page == .terminal && ($0.rowID == "list-size" || $0.rowID == "group-style") } == false)
+}
+
+@Test func theSearchFindsTheScreensAndTheSubsectionsByTheirWords() {
+    let index = buildSettingsIndex(bundle: english.bundle, locale: english.locale)
+    let screens = settingsResults("alerts and safety", in: index, bundle: english.bundle, locale: english.locale)
+    #expect(screens.first.map { $0.page == .terminal && $0.rowID == "alertsAndSafety" && $0.path == ["alertsAndSafety"] } == true)
+    #expect(settingsResults("fallback fonts", in: index, bundle: english.bundle, locale: english.locale).contains { $0.rowID == "fallback-fonts" && $0.path == ["text"] })
+    let spanishIndex = buildSettingsIndex(bundle: spanish.bundle, locale: spanish.locale)
+    #expect(settingsResults("alertas y seguridad", in: spanishIndex, bundle: spanish.bundle, locale: spanish.locale).first?.rowID == "alertsAndSafety")
+}

@@ -418,7 +418,7 @@ struct TerminalCoreTests {
         }
     }
 
-    @Test func theTerminalListIsLargeUntilChosenOtherwiseAndResetPutsItBack() {
+    @Test func theTerminalListIsLargeUntilChosenOtherwiseAndTheSidebarPagesResetPutsItBack() {
         let suiteName = "carrier.terminal.tests.\(UUID().uuidString)"
         let defaults = UserDefaults(suiteName: suiteName)!
         defer { defaults.removePersistentDomain(forName: suiteName) }
@@ -426,7 +426,10 @@ struct TerminalCoreTests {
         #expect(prefs.value(Preference.terminalListSize) == .large)
         prefs.store(.small, for: Preference.terminalListSize)
         #expect(prefs.value(Preference.terminalListSize) == .small)
+        // the list is a row of the Sidebar page now: the Terminal page's Reset leaves it
         prefs.resetTerminal()
+        #expect(prefs.value(Preference.terminalListSize) == .small)
+        prefs.reset(.sidebar)
         #expect(prefs.value(Preference.terminalListSize) == .large)
         #expect(TerminalListSize.allCases.map { $0.title(bundle: english.bundle, locale: english.locale) } == ["Large", "Small"])
     }

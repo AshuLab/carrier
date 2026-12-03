@@ -2,7 +2,7 @@ import CarrierCore
 import CarrierUI
 import SwiftUI
 
-/// Settings › Terminal › Sidebar list: how the terminals are listed and how their groups are coloured.
+/// Settings › Sidebar › Sidebar list: how the terminals are listed and how their groups are coloured.
 struct TerminalListGroup: View {
     @AppStorage(Preference.terminalListSize) private var listSize
     @AppStorage(Preference.terminalGroupStyle) private var groupStyle

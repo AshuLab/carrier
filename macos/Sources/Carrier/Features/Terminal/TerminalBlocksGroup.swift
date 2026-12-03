@@ -4,9 +4,8 @@ import CarrierUI
 import SwiftUI
 
 /// Settings › Terminal › Blocks: how each command's block is drawn (spacing, dividers, status bars and their colours, the hover, the header).
-/// Blocks exist only in the Carrier style, so the group says it has no effect in Classic. Every change applies to the open panes at once.
+/// Blocks exist only in the Carrier style, which is why the page hides this group in Classic (`terminalSubsectionIsVisible`). Every change applies to the open panes at once.
 struct TerminalBlocksGroup: View {
-    @AppStorage(Preference.terminalStyle) private var style
     @AppStorage(Preference.appearanceColorScheme) private var colorScheme
     @AppStorage(Preference.appearanceTheme) private var appTheme
     @AppStorage(Preference.terminalTheme) private var themeOverride
@@ -47,7 +46,7 @@ struct TerminalBlocksGroup: View {
 
     var body: some View {
         let palette = profile.palette
-        SettingsGroup(id: "blocks", title: Copy.terminalSettingsBlocks(), footer: style == .classic ? Copy.terminalSettingsBlocksClassic() : nil) {
+        SettingsGroup(id: "blocks", title: Copy.terminalSettingsBlocks()) {
             sliderRow(
                 id: "block-spacing", Copy.terminalSettingsBlocksSpacing(), Copy.terminalSettingsBlocksSpacingDetail(size: Int(spacing.rounded())),
                 $spacing, TerminalBlocksSettings.spacingRange, TerminalBlocksSettings.clampSpacing, spoken: Copy.terminalPointsValue(count: Int(spacing.rounded())), first: true

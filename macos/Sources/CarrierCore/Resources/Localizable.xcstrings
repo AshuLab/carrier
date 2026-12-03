@@ -37699,6 +37699,23 @@
         }
       }
     },
+    "pieceCollapsed": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Collapsed"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Contraído"
+          }
+        }
+      }
+    },
     "pieceCopied": {
       "extractionState": "manual",
       "localizations": {
@@ -37767,6 +37784,23 @@
         }
       }
     },
+    "pieceExpanded": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Expanded"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Expandido"
+          }
+        }
+      }
+    },
     "pieceFiltersApplied %lld": {
       "extractionState": "manual",
       "localizations": {
@@ -37824,6 +37858,23 @@
                 }
               }
             }
+          }
+        }
+      }
+    },
+    "pieceFineTuning": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fine tuning"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ajuste fino"
           }
         }
       }
@@ -62162,6 +62213,57 @@
         }
       }
     },
+    "terminalFamily.appearance": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Appearance"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apariencia"
+          }
+        }
+      }
+    },
+    "terminalFamily.behavior": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Behavior"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Comportamiento"
+          }
+        }
+      }
+    },
+    "terminalFamily.blocksAndCommandLine": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Blocks and command line"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bloques y línea de comandos"
+          }
+        }
+      }
+    },
     "terminalFindMaterial.other": {
       "extractionState": "manual",
       "localizations": {
@@ -62260,6 +62362,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Ultrafino"
+          }
+        }
+      }
+    },
+    "terminalFindStaysAvailable": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "⌘F stays available"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "⌘F sigue disponible"
           }
         }
       }
@@ -65468,6 +65587,23 @@
         }
       }
     },
+    "terminalNeedsShellIntegration": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Needs shell integration"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Necesita la integración con el shell"
+          }
+        }
+      }
+    },
     "terminalNewButton": {
       "extractionState": "manual",
       "localizations": {
@@ -65600,6 +65736,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Activado"
+          }
+        }
+      }
+    },
+    "terminalOnlyCarrierStyle": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Only in the Carrier style"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Solo en el estilo Carrier"
           }
         }
       }
@@ -66185,6 +66338,23 @@
         }
       }
     },
+    "terminalResultsHidden": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Some results are hidden"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hay resultados ocultos"
+          }
+        }
+      }
+    },
     "terminalRowHelp %@ %@": {
       "extractionState": "manual",
       "localizations": {
@@ -66266,6 +66436,312 @@
           "stringUnit": {
             "state": "translated",
             "value": "Guardar"
+          }
+        }
+      }
+    },
+    "terminalScreen.alertsAndSafety": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Alerts and safety"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Alertas y seguridad"
+          }
+        }
+      }
+    },
+    "terminalScreen.blocks": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Blocks"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bloques"
+          }
+        }
+      }
+    },
+    "terminalScreen.colors": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Colors"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Colores"
+          }
+        }
+      }
+    },
+    "terminalScreen.commandLine": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Command line"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Línea de comandos"
+          }
+        }
+      }
+    },
+    "terminalScreen.cursor": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cursor"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cursor"
+          }
+        }
+      }
+    },
+    "terminalScreen.inputAndPanes": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Input and panes"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Entrada y paneles"
+          }
+        }
+      }
+    },
+    "terminalScreen.shellAndNewTerminals": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Shell and new terminals"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Shell y terminales nuevas"
+          }
+        }
+      }
+    },
+    "terminalScreen.styleAndTheme": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Style and theme"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Estilo y tema"
+          }
+        }
+      }
+    },
+    "terminalScreen.text": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Text"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Texto"
+          }
+        }
+      }
+    },
+    "terminalScreenDetail.alertsAndSafety": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The bell, pasting and the clipboard"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La campana, el pegado y el portapapeles"
+          }
+        }
+      }
+    },
+    "terminalScreenDetail.blocks": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Spacing, status bars, pointer and pinned command"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Separación, barras de estado, puntero y comando fijado"
+          }
+        }
+      }
+    },
+    "terminalScreenDetail.colors": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Text, background, cursor, selection, search and the ANSI palette"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Texto, fondo, cursor, selección, búsqueda y la paleta ANSI"
+          }
+        }
+      }
+    },
+    "terminalScreenDetail.commandLine": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chips, suggestions, lists and the ⌘F search"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chips, sugerencias, listas y la búsqueda ⌘F"
+          }
+        }
+      }
+    },
+    "terminalScreenDetail.cursor": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Shape, thickness and blinking of the cursor"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Forma, grosor y parpadeo del cursor"
+          }
+        }
+      }
+    },
+    "terminalScreenDetail.inputAndPanes": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keyboard, mouse, memory and panes"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Teclado, ratón, memoria y paneles"
+          }
+        }
+      }
+    },
+    "terminalScreenDetail.shellAndNewTerminals": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Which shell opens, with what environment, and on closing"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Qué shell se abre, con qué entorno y al cerrar"
+          }
+        }
+      }
+    },
+    "terminalScreenDetail.styleAndTheme": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Carrier or Classic, the theme, the window and the margins"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Carrier o Clásico, el tema, la ventana y los márgenes"
+          }
+        }
+      }
+    },
+    "terminalScreenDetail.text": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Font, size, line height and fallback fonts"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fuente, tamaño, interlineado y fuentes de respaldo"
           }
         }
       }
@@ -66861,23 +67337,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Grosor de la barra · %1$lld pt"
-          }
-        }
-      }
-    },
-    "terminalSettingsBlocksClassic": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Blocks are drawn only in the Carrier style. These settings have no effect in the Classic style"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Los bloques solo se dibujan en el estilo Carrier. Estos ajustes no tienen efecto en el estilo Clásico"
           }
         }
       }
@@ -70292,6 +70751,23 @@
         }
       }
     },
+    "terminalSwitchToCarrierStyle": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Switch to Carrier style"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cambiar al estilo Carrier"
+          }
+        }
+      }
+    },
     "terminalTabHelpWithPanes %@ %lld %@": {
       "extractionState": "manual",
       "localizations": {
@@ -70848,6 +71324,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "lleva %1$@"
+          }
+        }
+      }
+    },
+    "terminalTurnOnShellIntegration": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Turn on shell integration"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Activar la integración con el shell"
           }
         }
       }

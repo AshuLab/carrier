@@ -133,6 +133,12 @@ extension AppDelegate {
                     WindowController.shared.showSettings(place: SettingsPlace(.dictation, path: [screen.rawValue])); return WindowController.shared.settingsStatus
                 })
             }
+            // and every screen of the Terminal page, in the style the fixture has and with the two that hide Blocks and Command line
+            let terminal: [(String, () -> String)] = TerminalScreen.allCases.map { screen in
+                ("settings terminal \(screen.rawValue)", {
+                    WindowController.shared.showSettings(place: SettingsPlace(.terminal, path: screen.path)); return WindowController.shared.settingsStatus
+                })
+            }
             // and the screen of each role of the Roles page, the extra reviewers of the file included (a fixture has two)
             let extraKeys = (currentConfig().map { rolesSearchEntries(config: $0) } ?? []).map(\.rowID)
             let roles: [(String, () -> String)] = (AgentRole.allCases.map(\.rawValue) + extraKeys).map { name in
@@ -151,7 +157,7 @@ extension AppDelegate {
                     }),
                 ]
             }
-            steps.insert(contentsOf: pages + screens + roles + projects, at: opened + 1)
+            steps.insert(contentsOf: pages + screens + terminal + roles + projects, at: opened + 1)
         }
         write("start")
         for (index, step) in steps.enumerated() {

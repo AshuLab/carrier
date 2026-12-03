@@ -7,6 +7,10 @@ Method: the real `codex app-server` in throwaway `CODEX_HOME` folders, and the r
 The real `~/.codex` and `~/.carrier` were not touched.
 The probes are in [the folder of this note](skill-listing-hooks-and-antigravity/).
 
+- `codex-list-probe.mjs`: starts `codex app-server` on a throwaway `CODEX_HOME`, sends `initialize` and `skills/list` (with `HOOKS_LIST=1`, also `hooks/list`) and writes the replies (and stderr) to the output file; the hook's own log is checked separately.
+- `codex-thread-control.mjs`: the positive control, same account, but it also opens a thread and starts a turn (`NO_TURN=1` skips the turn), to show the hook does run when a turn does.
+- `agy-list-skills.sh`: runs `agy -p "/skills" --output-format json` in a cwd and prints the count and each skill's name and path; an optional second argument filters by name prefix (used for the scratch repo's test skills).
+
 ## Findings
 
 - Codex: a hook declared in the account's config did **not** run while only `initialize` and `skills/list` were sent, so there is no setting to turn off and nothing to compare.

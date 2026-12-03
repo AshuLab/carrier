@@ -38154,6 +38154,40 @@
         }
       }
     },
+    "piecePreviewHide": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hide preview"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ocultar vista previa"
+          }
+        }
+      }
+    },
+    "piecePreviewShow": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Show preview"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mostrar vista previa"
+          }
+        }
+      }
+    },
     "pieceProgress %lld %lld": {
       "extractionState": "manual",
       "localizations": {
@@ -66314,74 +66348,6 @@
         }
       }
     },
-    "terminalPreviewAnsi": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "ANSI 0–15"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "ANSI 0–15"
-          }
-        }
-      }
-    },
-    "terminalPreviewDim": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "· dim contrast sample"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "· muestra de contraste tenue"
-          }
-        }
-      }
-    },
-    "terminalPreviewSelected": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "selected text"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "texto seleccionado"
-          }
-        }
-      }
-    },
-    "terminalPreviewTests": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "tests"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "pruebas"
-          }
-        }
-      }
-    },
     "terminalRemoveFromGroup": {
       "extractionState": "manual",
       "localizations": {
@@ -67075,23 +67041,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Contraseñas"
-          }
-        }
-      }
-    },
-    "terminalSettingsAppearance": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Appearance"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Apariencia"
           }
         }
       }
@@ -68813,23 +68762,6 @@
         }
       }
     },
-    "terminalSettingsColorsFooter": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "The preview above shows these colors, except the two for searches."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "La vista previa de arriba muestra estos colores, salvo los dos de las búsquedas."
-          }
-        }
-      }
-    },
     "terminalSettingsColorsForeground": {
       "extractionState": "manual",
       "localizations": {
@@ -69741,6 +69673,23 @@
         }
       }
     },
+    "terminalSettingsLegibility": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Legibility"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Legibilidad"
+          }
+        }
+      }
+    },
     "terminalSettingsLigatures": {
       "extractionState": "manual",
       "localizations": {
@@ -70387,6 +70336,23 @@
         }
       }
     },
+    "terminalSettingsThemeGroup": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Theme"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tema"
+          }
+        }
+      }
+    },
     "terminalSettingsThicken": {
       "extractionState": "manual",
       "localizations": {
@@ -70519,6 +70485,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Variables eliminadas, un nombre o PREFIJO* por línea"
+          }
+        }
+      }
+    },
+    "terminalSettingsWindowAndMargins": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Window and margins"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ventana y márgenes"
           }
         }
       }
@@ -70706,6 +70689,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Mostrar pestañas"
+          }
+        }
+      }
+    },
+    "terminalSimTranslucentWindow": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Translucent window"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ventana translúcida"
           }
         }
       }

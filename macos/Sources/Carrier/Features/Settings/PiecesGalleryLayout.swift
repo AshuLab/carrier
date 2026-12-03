@@ -69,6 +69,10 @@ struct PiecesGalleryLayout: View {
                     .frame(width: 420)
                 }
             }
+            GalleryEntry("PinnedPreview") {
+                GalleryState(.open) { PinnedPreviewSample(collapsed: false).frame(width: 420) }
+                GalleryState(.closed) { PinnedPreviewSample(collapsed: true).frame(width: 420) }
+            }
             GalleryEntry("FineTuning") {
                 GalleryState(.closed) { FineTuningSample(open: false).frame(width: 320) }
                 GalleryState(.open) { FineTuningSample(open: true).frame(width: 320) }
@@ -80,6 +84,21 @@ struct PiecesGalleryLayout: View {
             }
         }
     }
+}
+
+private struct PinnedPreviewSample: View {
+    @State var collapsed: Bool
+    @State private var simulated = false
+
+    var body: some View {
+        PinnedPreview(name: sample(.title), collapsed: $collapsed, height: 80) {
+            RoundedRectangle(cornerRadius: Tokens.Radius.control).fill(LinearGradient(colors: [.blue, .purple], startPoint: .topLeading, endPoint: .bottomTrailing)).frame(width: 240)
+        } controls: {
+            Toggle(sample(.row), isOn: $simulated)
+        }
+    }
+
+    init(collapsed: Bool) { _collapsed = State(initialValue: collapsed) }
 }
 
 private struct FineTuningSample: View {

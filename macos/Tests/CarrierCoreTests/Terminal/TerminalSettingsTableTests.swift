@@ -45,8 +45,15 @@ private var terminalNames: Set<String> {
     for subsection in TerminalSubsection.allCases { #expect(TerminalSettingsTable.rows.contains { $0.subsection == subsection }, "\(subsection)") }
     #expect(TerminalScreen.allCases.count == 9 && TerminalFamily.allCases.flatMap(\.screens).count == 9)
     #expect(TerminalScreen.allCases.filter { $0.hasPreview == false } == [.inputAndPanes, .alertsAndSafety, .shellAndNewTerminals])
-    // the groups of today's page move whole: Style and theme holds Style and Appearance, and so on
-    #expect(TerminalScreen.styleAndTheme.subsections == [.style, .appearance] && TerminalScreen.commandLine.subsections == [.commandLine, .find])
+    // Style and theme has its four subsections in the spec's order, each row in its own: Window and margins holds the opacity and the two paddings
+    #expect(TerminalScreen.styleAndTheme.subsections == [.style, .theme, .windowAndMargins, .legibility])
+    #expect(TerminalSettingsTable.rows(of: .styleAndTheme).map { "\($0.subsection.rawValue)/\($0.id)" } == [
+        "style/terminal-style", "pane-theme/theme", "window-and-margins/terminal-opacity", "window-and-margins/horizontal-padding", "window-and-margins/vertical-padding",
+        "legibility/minimum-contrast",
+    ])
+    #expect(TerminalSettingsTable.rows(of: .styleAndTheme).allSatisfy { $0.fine == false })
+    // the other groups of the old page move whole
+    #expect(TerminalScreen.commandLine.subsections == [.commandLine, .find])
     #expect(TerminalScreen.inputAndPanes.subsections == [.panes, .inputAndScrollback] && TerminalScreen.shellAndNewTerminals.subsections == [.shellAndClosing, .newTerminals])
 }
 
@@ -135,7 +142,7 @@ private var terminalNames: Set<String> {
     state.reveal(rowID: "cursor-style", in: rows)
     #expect(state.open.isEmpty)
     state.reveal(rowID: "cursor-thickness", in: rows)
-    #expect(state.isOpen(.cursor) && state.isOpen(.appearance) == false)
+    #expect(state.isOpen(.cursor) && state.isOpen(.theme) == false)
     // it is closed until opened, and opened and closed by hand
     var other = FineTuningState()
     #expect(other.isOpen(.cursor) == false)
@@ -175,6 +182,13 @@ private var terminalNames: Set<String> {
     let screens = settingsResults("alerts and safety", in: index, bundle: english.bundle, locale: english.locale)
     #expect(screens.first.map { $0.page == .terminal && $0.rowID == "alertsAndSafety" && $0.path == ["alertsAndSafety"] } == true)
     #expect(settingsResults("fallback fonts", in: index, bundle: english.bundle, locale: english.locale).contains { $0.rowID == "fallback-fonts" && $0.path == ["text"] })
+    // Style and theme: each row is found in its subsection, and the result opens the screen
+    for (query, group, row) in [("opacity", "Window and margins", "terminal-opacity"), ("horizontal padding", "Window and margins", "horizontal-padding"),
+                                ("minimum contrast", "Legibility", "minimum-contrast"), ("terminal style", "Style", "terminal-style")] {
+        let hit = settingsResults(query, in: index, bundle: english.bundle, locale: english.locale).first { $0.rowID == row }
+        #expect(hit?.group == group && hit?.path == ["styleAndTheme"], "\(query)")
+    }
+    #expect(settingsResults("legibility", in: index, bundle: english.bundle, locale: english.locale).contains { $0.rowID == "legibility" && $0.path == ["styleAndTheme"] })
     let spanishIndex = buildSettingsIndex(bundle: spanish.bundle, locale: spanish.locale)
     #expect(settingsResults("alertas y seguridad", in: spanishIndex, bundle: spanish.bundle, locale: spanish.locale).first?.rowID == "alertsAndSafety")
 }

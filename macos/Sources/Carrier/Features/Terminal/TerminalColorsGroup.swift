@@ -35,7 +35,7 @@ struct TerminalColorsGroup: View {
 
     var body: some View {
         let theme = followed
-        SettingsGroup(id: "colors", title: Copy.terminalSettingsColors(), footer: Copy.terminalSettingsColorsFooter()) {
+        SettingsGroup(id: "colors", title: Copy.terminalSettingsColors()) {
             ForEach(Array(TerminalColorsSettings.rows.enumerated()), id: \.element.id) { index, row in
                 TerminalColorKeyRow(row: row, theme: theme.single[index], first: index == 0)
             }

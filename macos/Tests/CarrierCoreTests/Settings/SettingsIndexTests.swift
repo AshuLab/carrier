@@ -204,12 +204,12 @@ private func found(_ query: String, _ language: (bundle: Bundle, locale: Locale)
 }
 
 @Test func theSearchFindsTheOpacityAndTheRowsOfNewTerminals() {
-    #expect(found("opacity").contains { $0.page == .terminal && $0.groupID == "appearance" && $0.rowID == "terminal-opacity" })
+    #expect(found("opacity").contains { $0.page == .terminal && $0.groupID == "window-and-margins" && $0.rowID == "terminal-opacity" })
     #expect(found("start folder").contains { $0.page == .terminal && $0.groupID == "new-terminals" && $0.rowID == "start-folder" })
     #expect(found("environment").contains { $0.groupID == "new-terminals" && $0.rowID == "environment" })
     #expect(found("removed variables").contains { $0.groupID == "new-terminals" && $0.rowID == "removed-variables" })
     #expect(found("shell integration").contains { $0.groupID == "new-terminals" && $0.rowID == "shell-integration" })
-    #expect(found("opacidad", spanish).contains { $0.groupID == "appearance" && $0.rowID == "terminal-opacity" })
+    #expect(found("opacidad", spanish).contains { $0.groupID == "window-and-margins" && $0.rowID == "terminal-opacity" })
     #expect(found("carpeta de inicio", spanish).contains { $0.groupID == "new-terminals" && $0.rowID == "start-folder" })
     #expect(found("integración", spanish).contains { $0.groupID == "new-terminals" && $0.rowID == "shell-integration" })
 }

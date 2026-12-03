@@ -255,8 +255,8 @@ Use for: the card every group of rows sits on, rounded 14. Not for: a card in th
 
 ### SectionCard
 Kind: Cards · File: `macos/Sources/CarrierUI/Cards/SectionCard.swift` · Web: `<SectionCard>`
-Takes: `title`, `detail`, `icon`, `tint` (the tile's colour), `compact`, `changes`, `action`, `status` (a slot under the button, outside it).
-States: normal; small (`compact`, for a screen with no preview); with changes (`changes` above 0: a blue "N changes" pill at the bottom left, nothing at 0); with actions (a `SectionNotice` in `status`, also at the bottom).
+Takes: `title`, `detail`, `icon`, `tint` (the tile's colour), `compact`, `changes`, `action`, `status` (a slot under the button, outside it), `thumbnail` (a slot at the right of the title and line: the screen's preview drawn small).
+States: normal; small (`compact`, for a screen with no preview); with changes (`changes` above 0: a blue "N changes" pill at the bottom left, nothing at 0); with actions (a `SectionNotice` in `status`, also at the bottom); with an image (`thumbnail`).
 Use for: a card of the home of a page that has screens (Settings › Terminal): a coloured tile, the screen's name and one line, opening the screen. Not for: a row that opens a screen inside a card of rows (that is `NavigationRow`).
 
 ### SectionNotice
@@ -507,9 +507,15 @@ Use for: a sample of what the rows around it change, inside their group. Not for
 
 ### SectionScreen
 Kind: Layout · File: `macos/Sources/CarrierUI/Layout/SectionScreen.swift` · Web: `<SectionScreen>`
-Takes: `title`, `detail` (the window's toolbar shows them in place of the page's), `reset`, `restore` (whether the section differs from its defaults, and what takes it back), its groups as content.
+Takes: `title`, `detail` (the window's toolbar shows them in place of the page's), `reset`, `restore` (whether the section differs from its defaults, and what takes it back), `pinned` (a `PinnedPreview`, or nothing, above the groups and outside what scrolls), its groups as content.
 States: normal; with actions (`restore`: a quiet "Restore section" button at the top right); disabled (`restore` with nothing to restore: the button stays, dimmed).
 Use for: the screen a `SectionCard` opens: the page's body under the screen's own name; its way back, "‹ Terminal", is the toolbar's action the screen sets. Not for: a page's first screen (that is `SettingsPageBody`).
+
+### PinnedPreview
+Kind: Layout · File: `macos/Sources/CarrierUI/Layout/PinnedPreview.swift` · Web: `<PinnedPreview>`
+Takes: `name` (the screen's name), `collapsed` (a binding: view state of the page, one for every screen that has a preview, never a preference), `height` (the body's, fixed for the screen), the sample as content, `controls` (plain small controls under it that put the sample in a state).
+States: open (a "Preview" header with "Hide preview", the sample at its fixed height, the controls under it); closed (a thin bar with "Preview", the screen's name and "Show preview").
+Use for: the sample of what a screen's rows change, under the screen's title and over its rows, which stay scrolling beneath it (`SectionScreen`'s `pinned`; the page must be a form, which scrolls by itself). Not for: a sample inside a group of rows (that is `SettingsPreview`). It draws no highlight, callout, chip or helper text and has no pointer effect, and it is a view above the form, never an `.inspector` of the `NavigationSplitView`.
 
 ### FineTuning
 Kind: Layout · File: `macos/Sources/CarrierUI/Layout/FineTuning.swift` · Web: `<FineTuning>`
@@ -688,7 +694,7 @@ Settings is a window of its own with a native sidebar (`List` in `.sidebar` styl
 | `SettingsDivider` | The line between two rows: 1 pt, `primary` at 7 %. `SettingsDivider(vertical: true)` is the line between two columns (Usage's four figures); give their `HStack` `.fixedSize(horizontal: false, vertical: true)` so the line takes the height of the tallest. |
 | `EmptyStateView` | Icon, title and one line, centred. For nothing to show: not installed, not running, no model. Give it `.frame(minHeight: 260)` inside a page, or the height of what it stands for inside a card (Usage's chart, 220, so the card does not jump). Its `action` is the way out (Clear filters), a `SecondaryCapsuleButtonStyle` capsule by default or an `AccentGlassPillButton` (`actionStyle: .accentGlass`) with `actionIcon` before its words. `LoadingStateView` is its twin while something loads. |
 | `ShortcutRecorderRow` | A row to record a global shortcut (`GlobalDictationGroup.swift`, used by Dictation's and Keep awake's pages): the keys in a cap, Record (Esc cancels) and, with `emptyText`, Clear. Every parameter that belongs to a consumer is required (`current`, `save`, `taken`, its words), so a new consumer cannot write over Dictation's by leaving one out; `problem` is why a recorded shortcut is not registered and `taken` refuses keys another feature has. While it listens it lets go of both global shortcuts, or pressing the old keys would run them instead of recording. |
-| `SettingsPreview` | A sample of what the rows around it change, inside their group (the terminal's, the time format's, Dictation's widget style). |
+| `SettingsPreview` | A sample of what the rows around it change, inside their group (the time format's, Dictation's widget style). |
 
 Spacing: **14 between blocks, 4 inside a block** (a name and its version), 12 between a tile and its text. A row's line is one line: what does not fit goes to the group's `footer`.
 A page of full-width lists (Health, the Projects list) has `isColumn` false, and a screen of its own that such a page opens (a project's) is a column all the same: `SettingsPlace.isColumn` says which, so the list takes the window and the screen is read as a line.

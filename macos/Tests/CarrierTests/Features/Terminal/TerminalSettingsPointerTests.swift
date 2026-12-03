@@ -9,9 +9,9 @@ import Testing
 @Suite struct TerminalSettingsPointerTests {
     /// The files of the Terminal page's screens: its tab, its groups and the rows only they use.
     private static let screens = [
-        "TerminalTabView", "TerminalStyleGroup", "TerminalAppearanceGroup", "TerminalColorsGroup", "TerminalColorPickRow", "TerminalTypographyGroup", "TerminalFallbackFontsGroup",
+        "TerminalTabView", "TerminalStyleGroup", "TerminalThemeGroup", "TerminalWindowGroup", "TerminalLegibilityGroup", "TerminalColorsGroup", "TerminalColorPickRow", "TerminalTypographyGroup", "TerminalFallbackFontsGroup",
         "TerminalCursorGroup", "TerminalBlocksGroup", "TerminalCommandLineGroup", "TerminalFindGroup", "TerminalPanesGroup", "TerminalInputGroup", "TerminalSafetyGroup",
-        "TerminalShellGroup", "TerminalNewTerminalsGroup", "TerminalSliderRow", "TerminalLookRows", "TerminalPagePreview", "TerminalSettingsPreview",
+        "TerminalShellGroup", "TerminalNewTerminalsGroup", "TerminalSliderRow", "TerminalLookRows",
     ]
 
     @Test func theScreensOwnFilesDeclareNoTooltipAndNoPointerOverState() throws {

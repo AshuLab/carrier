@@ -45,4 +45,18 @@ import Testing
         preferences.terminal = terminal
         #expect(TerminalPreviewView.configuration(preferences: preferences, scheme: .dark) != before)
     }
+
+    /// The Opacity row shows the person's value, or what Translucent windows gives while it is unset; the preview's pane is drawn at the same value.
+    @Test func theOpacityThePreviewDrawsIsTheOneTheRowShows() {
+        let (preferences, cleanup) = isolated()
+        defer { cleanup() }
+        for translucent in [true, false] {
+            preferences.store(translucent, for: Preference.appearanceTranslucent)
+            for stored in [nil, 0.4, 1.0] as [Double?] {
+                preferences.store(stored, for: Preference.terminalOpacity)
+                let row = TerminalWindowGroup.shownOpacity(stored, translucent: TerminalAppearanceMapper.resolveTranslucent(preferences))
+                #expect(TerminalPreviewView.configuration(preferences: preferences, scheme: .dark).appearance.backgroundOpacity == row, "\(translucent) \(String(describing: stored))")
+            }
+        }
+    }
 }

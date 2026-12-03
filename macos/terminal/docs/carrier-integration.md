@@ -68,6 +68,8 @@ In the tables below, the left column is what the Ghostty surface gave the app an
 
 How settings apply (live, except `shell`) is in [configuration](configuration.md#rules).
 
+The pages of Settings › Terminal draw their previews with `TerminalPreview` (see [api](api.md#terminalpreview-swiftui)): the same mapper's configuration, no session.
+
 ## Starting a shell
 
 | Ghostty surface | Here |
@@ -108,4 +110,5 @@ What is open and what is next is in [status](status.md); the limits by design ar
 - Every shell has `shell.unsetEnvironment = ["CLAUDECODE", "CLAUDE_*"]`, and `CLAUDE_CONFIG_DIR` and `CODEX_HOME` of the app's environment given back in `shell.environment` unless the pane has its own.
 - When a session's shell ends the pane closes, except that a pane opened with `waitAfterCommand` holds a non-zero exit (status shown, Return closes it).
 - The keys the menu would take (⌘F, ⌘G, ⇧⌘G, ⌘K, and Return on a held pane) are read in the store's key monitor, for the pane with `hasFocus`.
+- `TerminalPreviewView` (in `Platform`) is `TerminalPreview` given the configuration `CarrierTerminalStore.makeAppearanceState` builds, the one the panes are given, so a preview cannot show a look no pane has; a test shows it equals a pane's for the same preferences.
 - The view is `TerminalPane` (given the words of Carrier's copy, its `SystemClipboard` and the corner its pane controls take) with `FindBar` over it and, while `showsInputPanel`, `InputMenuView`, `ContextChipsView`, `StopButton` and `CommandEditor` under it, in the terminal's own colours.

@@ -45,4 +45,7 @@ enum FixedStyle {
     static let stopMinWidth: CGFloat = 26
     static let stopMinHeight: CGFloat = 26
     static let stopPadding: CGFloat = 10
+    /// What the find bar's system controls take besides the field and the count: the previous and next group and Done, at the small control size.
+    /// Only a preview reads it, to say how wide the bar is at a pane width (`Find.barWidths`); the bar itself lets the system size them.
+    static let findControlsWidth: CGFloat = 104
 }

@@ -212,6 +212,11 @@ Fixed when the session is created; see the rules above.
 Every value that changes how a pane looks is a setting above.
 What is left (internal timings, limits, the scrollbar's fade the system owns, the strength "Thicken font" means) is listed with its reason in [layout](layout.md#every-fixed-value), and nothing is left listed as a later slice: the literals inside the context chips, the history and completions list, the find bar and the command editor are settings (`input` and `find`).
 
+## The preview
+
+`TerminalPreview` draws every look setting in at least one of its scenes, and a changed value changes that scene (`TerminalPreviewSettingsTests`, one test per setting); the settings it never shows are named there with their reason (the behaviour and shell groups, the cursor's blink, the history's sizes, `blocks.runningRevealDelay`, and `style`, which chooses the scene).
+A new setting is drawn by a scene or named there, or that test fails.
+
 ## Adding a setting
 
 1. A field with its default in its group in `Sources/CarrierTerminal/Configuration/Configuration.swift`.

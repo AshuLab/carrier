@@ -113,6 +113,13 @@ With `blocks.showBar` off the block under the pointer has no bar, and the pinned
 - **Run Again** is enabled only at a prompt and for a block the shell reported.
 - **Stop** (`StopButton`) is the command line's: Ctrl+C while the last block has not finished and `session.showsRunning`.
 
+## What a preview draws
+
+`TerminalPreview` (see [api](api.md#terminalpreview-swiftui)) draws nine scenes from a configuration, with the grid through `PaneLayout` and `GridRenderer` and the rest through the views above, over a fake transcript.
+`TerminalPreviewLayout` says what is on screen for a scene and a simulation: which blocks and rows, the chips, the lines of the editor, which list rows fit the scene's fixed height, what a hover shows and the find bar's width at a given pane width.
+The find bar is `FindBarRow` drawn with a plain field; its width is `find.barWidths(paneWidth:)`: the field takes what the pane leaves after the margins, the padding, the count, the buttons (`FixedStyle.findControlsWidth`, 104, an estimate of the system's small controls) and the gaps, between `fieldMinWidth` and `fieldMaxWidth`; a pane too narrow for the least field is `overflows`.
+A thumbnail is the same content scaled to fit.
+
 ## Every fixed value
 
 The audit: each fixed visual value of the package (`Configuration/FixedStyle.swift`, `Rendering/GridRenderer.swift` and every file under `Views/`), and what became of it.
@@ -182,6 +189,7 @@ How these are tested is in `Tests/CarrierTerminalTests/ViewLookTests.swift`: Swi
 | The find bar's control size (`.small`) and the count's text style (`.caption`) | The system's: they follow the user's settings for the size of controls and text, as every other native bar. |
 | The chip's `imageScale(.small)` and the icon's `.medium` weight in the list | The glyph's own proportion to its text, as the system draws a symbol next to a label: the size follows the text size, which is a setting. |
 | The list's scroll anchor, the 0 spacing between its rows and the row's `minHeight` (the row height) | Geometry that makes the list read as one column of equal rows; the row height and the room around are the settings. |
+| `FixedStyle.findControlsWidth` (104) | The width of the find bar's previous, next and Done controls, which the system sizes: used only to say how wide the bar is at a pane width in the preview's layout. The bar itself draws them at the system's size. |
 | The editor's zero insets and the grid's cell size | The cell is the font's advance and height; the editor sits on the same baseline as the grid. |
 
 ### Line height

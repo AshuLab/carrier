@@ -289,20 +289,7 @@ public final class TerminalView: NSView {
     private var layout = RowLayout.plain(rows: 0, rowHeight: 1, paddingTop: 0)
 
     private func frame(of span: BlockSpan) -> BlockFrame? {
-        let config = session.configuration
-        guard let rect = layout.hoverRect(of: span, width: bounds.width, margin: config.blocks.hover.margin),
-              let frame = layout.blocks[span.block.id] else { return nil }
-        // The header line (carrier), else the block's first drawn row: where the host puts its controls.
-        let width = bounds.width - config.appearance.horizontalPadding
-        let header: CGRect
-        if let line = frame.headerLine {
-            header = CGRect(x: 0, y: line.lowerBound, width: width, height: line.upperBound - line.lowerBound)
-        } else if let rows = layout.drawnRows(of: span) {
-            header = CGRect(x: 0, y: layout.tops[rows.lowerBound], width: width, height: renderer.metrics.height)
-        } else {
-            header = CGRect(x: 0, y: frame.contentTop, width: width, height: renderer.metrics.height)
-        }
-        return BlockFrame(block: span.block, rect: rect, header: header, surface: config.hoverColor)
+        PaneLayout.blockFrame(of: span, layout: layout, configuration: session.configuration, width: bounds.width, rowHeight: renderer.metrics.height)
     }
 
     private func updatePinned(background: RGB, failed: RGB) {

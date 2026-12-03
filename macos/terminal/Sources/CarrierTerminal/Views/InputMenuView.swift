@@ -66,20 +66,26 @@ struct InputMenuContent: View {
 
     private var list: some View {
         let order = menu.kind == .history ? Array(menu.items.indices.reversed()) : Array(menu.items.indices)
-        return ScrollViewReader { proxy in
-            ScrollView {
-                LazyVStack(alignment: .leading, spacing: 0) {
-                    ForEach(order, id: \.self) { index in
-                        MenuRow(item: menu.items[index], query: menu.query, selected: index == menu.selected, configuration: configuration)
-                            .id(index)
-                            .onTapGesture { accept(index) }
+        let rows = ForEach(order, id: \.self) { index in
+            MenuRow(item: menu.items[index], query: menu.query, selected: index == menu.selected, configuration: configuration)
+                .id(index)
+                .onTapGesture { accept(index) }
+        }
+        // Rows that all fit need no scroller: the same pixels, and a picture of the list (a preview's) can draw them.
+        return Group {
+            if menu.items.count <= input.menuRows {
+                VStack(alignment: .leading, spacing: 0) { rows }
+            } else {
+                ScrollViewReader { proxy in
+                    ScrollView {
+                        LazyVStack(alignment: .leading, spacing: 0) { rows }
                     }
+                    .frame(height: InputMenuView.rowHeight(look, input) * CGFloat(InputMenuView.visibleRows(of: menu.items.count, in: input)))
+                    .defaultScrollAnchor(menu.kind == .history ? .bottom : .top)
+                    .onChange(of: menu.selected) { proxy.scrollTo(menu.selected) }
+                    .onChange(of: menu.items) { proxy.scrollTo(menu.selected) }
                 }
             }
-            .frame(height: InputMenuView.rowHeight(look, input) * CGFloat(InputMenuView.visibleRows(of: menu.items.count, in: input)))
-            .defaultScrollAnchor(menu.kind == .history ? .bottom : .top)
-            .onChange(of: menu.selected) { proxy.scrollTo(menu.selected) }
-            .onChange(of: menu.items) { proxy.scrollTo(menu.selected) }
         }
     }
 }

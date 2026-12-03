@@ -79,6 +79,13 @@ fish drops what arrives before it draws its prompt (it is reading the terminal's
 **History is recorded when a command finishes, and only the shell's.**
 A command of several lines grows a line at a time while it runs (bash); one recorded at its start would be cut.
 
+## Preview
+
+**The preview is the package's own renderer over a real engine, not a copy of the look.**
+A preview that redrew the look separately would drift from a pane; this one feeds a fake transcript (with the shell's own marks, so blocks exist) to a `TerminalEngine` and draws it with `GridRenderer`, `PaneLayout` and the views a pane uses, extracted where they were private (`FindBarRow`, `BlockBar.placed`, `ChipContent`, `PaneLayout.blockFrame`).
+The layout is a value so tests prove what is on screen without a window; the drawing itself is checked by looking at the lab's Previews.
+Each scene is drawn in its own style, so `style` is never a look setting of a scene; the cursor is a still picture, so the blink is never shown.
+
 ## Safety
 
 **Programs may write the clipboard, never read it; a pane in the background asks.**

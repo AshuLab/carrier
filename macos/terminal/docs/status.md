@@ -14,9 +14,10 @@ Written for whoever changes the package or the way Carrier uses it.
 | Command line | Native editor, history (↑/↓, Ctrl+R), autosuggestions, Tab completion, context chips | `CommandHistoryTests`, `CompleterTests`, self-test |
 | Basics | Find (⌘F, incremental), scrollbar, right-click menu, keyboard scrolling, selecting past the edge, zoom, bell, file drops | `TerminalBasicsTests`, `ViewChromeTests` |
 | Safety | Token-signed reports, clipboard policy, paste protection, Secure Keyboard Entry | `TrustTests`, `TerminalBasicsTests` |
+| Previews | `TerminalPreview`: nine scenes and the simulations drawn from a configuration with no session, the layout as a value, one test per look setting | `TerminalPreviewLayoutTests`, `TerminalPreviewSettingsTests`; the lab's Previews button for the drawing |
 | For Carrier | Sidebar signals, settings mapped, command panes, every callback a host needs | [carrier-integration](carrier-integration.md) |
 
-Automated: `swift test` (159 tests) and `TerminalLab --selftest` in zsh, bash and fish (48 checks each) all pass.
+Automated: `swift test` (288 tests) and `TerminalLab --selftest` in zsh, bash and fish (48 checks each) all pass.
 Two reviews by a separate agent were run over the code; what they found is fixed, except what is listed under Open below.
 
 ## Try by hand

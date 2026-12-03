@@ -79,3 +79,5 @@ The app's controllers are built where they are used: `KeepAwakeController.shared
 ## Embedded terminal
 
 Where it lives in the code and what is tested: [terminal](../docs/macos/terminal.md#where-it-lives-in-the-code).
+
+The package draws previews of its look from a configuration with no session (`terminal/Sources/CarrierTerminal/Preview/`: `TerminalPreview`, `TerminalPreviewLayout`, `PreviewScene`, `PreviewSimulation`; the lab's Previews button shows them), and the app's wrapper is `Carrier/Platform/TerminalPreviewView.swift`, which gives it the configuration the panes get (`TerminalPreviewViewTests` shows they are equal); no screen uses it yet.

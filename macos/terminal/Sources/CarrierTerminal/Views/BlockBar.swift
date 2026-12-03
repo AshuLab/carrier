@@ -57,6 +57,31 @@ struct BlockBar: View {
     }
 }
 
+extension BlockBar {
+    /// The bar over `frame`'s header line, where `TerminalPane` puts it and a preview does: as tall as its buttons, centred on the header, as wide as the header
+    /// less the host's `corner`; nothing when the buttons and their fade do not fit.
+    @ViewBuilder
+    static func placed(
+        frame: BlockFrame, offering: Set<BlockAction>, canRerun: Bool, strings: BlockActionStrings, surfaceOpacity: Double, ink: RGB,
+        corner: BlockReservedCorner? = nil, onHover: @escaping (Bool) -> Void = { _ in },
+        copyOutput: @escaping () -> Void = {}, rerun: @escaping () -> Void = {}, more: @escaping () -> Void = {}, fold: (() -> Void)? = nil
+    ) -> some View {
+        let side = FixedStyle.blockBarButtonSide
+        let span = BlockControls.barSpan(header: frame.header, rect: frame.rect, buttons: side)
+        let inset = BlockControls.barTrailingInset(top: span.top, height: span.height, corner: corner)
+        if let width = BlockControls.barWidth(
+            header: frame.header.width, inset: inset, buttons: BlockControls.buttonCount(offering: offering, hasFold: fold != nil),
+            buttonSide: side, fade: FixedStyle.blockBarFade)
+        {
+            BlockBar(
+                frame: frame, offering: offering, canRerun: canRerun, strings: strings, surfaceOpacity: surfaceOpacity, ink: ink,
+                width: width, height: span.height, onHover: onHover, copyOutput: copyOutput, rerun: rerun, more: more, fold: fold
+            )
+            .offset(x: frame.header.minX, y: span.top)
+        }
+    }
+}
+
 /// Icon buttons that sit back until hovered, each in the same square: a fill of the pane's text colour on hover and a stronger one while pressed.
 /// `restInk` is the glyph's share of the text colour at rest (the least that reads at 3:1 on its surface).
 struct BlockBarButtonStyle: ButtonStyle {

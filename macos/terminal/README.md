@@ -22,7 +22,7 @@ Needs macOS 26 and Xcode's Swift toolchain (Swift 6.2, the app's).
 
 ```sh
 ./fetch-vt.sh                                   # libghostty-vt 1.0.2, sha256 checked, into Vendor/ (once)
-swift test                                      # 159 tests: the engine fed bytes, and real zsh, bash and fish sessions
+swift test                                      # 288 tests: the engine fed bytes, and real zsh, bash and fish sessions
 swift run -c release TerminalLab                # the lab window: panes, a sidebar, every setting live
 swift run -c release TerminalLab --selftest     # a real zsh with no window, 48 checks; writes .run/selftest.png
 LAB_SHELL=/bin/bash swift run -c release TerminalLab --selftest   # the same checks in bash (or fish)
@@ -43,6 +43,7 @@ The fish tests run only where fish is installed (`brew install fish`).
 | ├ `Input/` | The command line's history file readers and Tab completion. |
 | ├ `Context/` | The context chips' data (git, node) and how it is read. |
 | ├ `Rendering/` | Drawing the grid and laying out its rows and blocks. |
+| ├ `Preview/` | `TerminalPreview`: the look drawn from a `TerminalConfiguration` over a fake transcript, for a settings screen, with no session. |
 | └ `Views/` | What a host puts on screen: `TerminalPane` (with the block bar, the block menu), `TerminalView`, `CommandEditor`, `FindBar`, `InputMenuView`, `ContextChipsView`, `StopButton`. |
 | `Sources/CPty/` | The pty and the shell's start (C: fork with only async-signal-safe calls). |
 | `Sources/TerminalLab/` | The lab app (`LabApp.swift`) and the windowless self-test (`SelfTest.swift`). |

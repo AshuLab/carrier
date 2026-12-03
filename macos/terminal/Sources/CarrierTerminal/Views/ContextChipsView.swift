@@ -18,30 +18,7 @@ public struct ContextChipsView: View {
 
     /// What a chip shows, or nil to leave it out. The one place a chip's text, icon and colour are decided.
     func content(of chip: ContextChip, now: Date) -> ChipContent? {
-        let palette = session.configuration.appearance.theme.palette
-        switch chip {
-        case .nodeVersion:
-            return session.context.nodeVersion.map { ChipContent(text: $0, symbol: "hexagon", color: palette[2], help: "Node.js") }
-        case .directory:
-            return session.workingDirectory.map {
-                ChipContent(text: abbreviatedPath($0), symbol: "folder", color: palette[6], help: $0)
-            }
-        case .gitBranch:
-            return session.context.git.map {
-                ChipContent(text: $0.branch, symbol: "arrow.triangle.branch", color: palette[2],
-                            help: $0.isDetached ? "Detached at \($0.branch)" : "Branch \($0.branch)")
-            }
-        case .gitChanges:
-            return session.context.git.map {
-                // Quiet when clean, yellow when something changed.
-                ChipContent(text: "± \($0.changes)", symbol: nil,
-                            color: $0.changes == 0 ? session.configuration.appearance.theme.foreground : palette[3],
-                            dimmed: $0.changes == 0, help: "\($0.changes) changed or untracked files")
-            }
-        case .time:
-            return ChipContent(text: now.formatted(date: .omitted, time: .shortened).lowercased(), symbol: nil,
-                               color: palette[1], help: now.formatted(date: .complete, time: .shortened))
-        }
+        ChipContent.make(chip, configuration: session.configuration, context: session.context, directory: session.workingDirectory, now: now)
     }
 }
 
@@ -52,6 +29,33 @@ struct ChipContent {
     var color: RGB
     var dimmed = false
     var help: String
+
+    /// What `chip` shows for a folder and a context, or nil when there is nothing to show (no node, no git repository, no folder): the chips over the command line
+    /// and a preview's both come from here.
+    static func make(_ chip: ContextChip, configuration: TerminalConfiguration, context: PromptContext, directory: String?, now: Date) -> ChipContent? {
+        let theme = configuration.appearance.theme
+        let palette = theme.palette
+        switch chip {
+        case .nodeVersion:
+            return context.nodeVersion.map { ChipContent(text: $0, symbol: "hexagon", color: palette[2], help: "Node.js") }
+        case .directory:
+            return directory.map { ChipContent(text: abbreviatedPath($0), symbol: "folder", color: palette[6], help: $0) }
+        case .gitBranch:
+            return context.git.map {
+                ChipContent(text: $0.branch, symbol: "arrow.triangle.branch", color: palette[2],
+                            help: $0.isDetached ? "Detached at \($0.branch)" : "Branch \($0.branch)")
+            }
+        case .gitChanges:
+            return context.git.map {
+                // Quiet when clean, yellow when something changed.
+                ChipContent(text: "± \($0.changes)", symbol: nil, color: $0.changes == 0 ? theme.foreground : palette[3],
+                            dimmed: $0.changes == 0, help: "\($0.changes) changed or untracked files")
+            }
+        case .time:
+            return ChipContent(text: now.formatted(date: .omitted, time: .shortened).lowercased(), symbol: nil,
+                               color: palette[1], help: now.formatted(date: .complete, time: .shortened))
+        }
+    }
 }
 
 /// The chips in a row, `chipGap` apart.

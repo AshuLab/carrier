@@ -255,8 +255,8 @@ Use for: the card every group of rows sits on, rounded 14. Not for: a card in th
 
 ### SectionCard
 Kind: Cards · File: `macos/Sources/CarrierUI/Cards/SectionCard.swift` · Web: `<SectionCard>`
-Takes: `title`, `detail`, `icon`, `tint` (the tile's colour), `changes`, `action`, `status` (a slot under the button, outside it).
-States: normal (a full-width row: the tile, the title and its one line, and the › at the right); with changes (`changes` above 0: a blue "N changes" pill at the right, before the ›, nothing at 0); with actions (a `SectionNotice` in `status`, under the row).
+Takes: `title`, `detail`, `icon`, `tint` (the tile's colour), `action`, `status` (a slot under the button, outside it).
+States: normal (a full-width row: the tile, the title and its one line, and the › at the right); with actions (a `SectionNotice` in `status`, under the row).
 Use for: a card of the home of a page that has screens (Settings › Terminal): a full-width row with a coloured tile, the screen's name and one line, opening the screen; cards sit one under another. Not for: a row that opens a screen inside a card of rows (that is `NavigationRow`).
 
 ### SectionNotice
@@ -507,15 +507,9 @@ Use for: a sample of what the rows around it change, inside their group. Not for
 
 ### SectionScreen
 Kind: Layout · File: `macos/Sources/CarrierUI/Layout/SectionScreen.swift` · Web: `<SectionScreen>`
-Takes: `title`, `detail` (the window's toolbar shows them in place of the page's), `reset`, `restore` (whether the section differs from its defaults, and what takes it back: the footer every screen ends with), `pinned` (a `PinnedPreview`, or nothing, above the groups and outside what scrolls), its groups as content.
+Takes: `title`, `detail` (the window's toolbar shows them in place of the page's), `reset`, `restore` (whether the section differs from its defaults, and what takes it back: the footer every screen ends with), its groups as content.
 States: normal (the footer at the end of the groups: a line about what Restore section does and the quiet button at its right, under a separator); disabled (nothing to restore: the footer stays, the button dimmed).
-Use for: the screen a `SectionCard` opens: the page's body under the screen's own name; its way back is the window's own ‹, the screen sets no toolbar button for it. Not for: a page's first screen (that is `SettingsPageBody`).
-
-### PinnedPreview
-Kind: Layout · File: `macos/Sources/CarrierUI/Layout/PinnedPreview.swift` · Web: `<PinnedPreview>`
-Takes: `name` (the screen's name), `collapsed` (a binding: view state of the page, one for every screen that has a preview, never a preference), `height` (the body's, fixed for the screen), the sample as content, `controls` (plain small controls under it that put the sample in a state), and optionally a `header` (the control that switches the sample's modes, at the right of its header before "Hide preview", as Command line's Line | Lists | Search).
-States: open (a "Preview" header with its `header` control and "Hide preview", the sample at its fixed height, the controls under it); closed (a thin bar with "Preview", the screen's name and "Show preview").
-Use for: the sample of what a screen's rows change, under the screen's title and over its rows, which stay scrolling beneath it (`SectionScreen`'s `pinned`; the page must be a form, which scrolls by itself). Not for: a sample inside a group of rows (that is `SettingsPreview`). It draws no highlight, callout, chip or helper text and has no pointer effect, and it is a view above the form, never an `.inspector` of the `NavigationSplitView`.
+Use for: the screen a `SectionCard` opens: the page's body under the screen's own name; its way back is the window's own ‹, the screen sets no toolbar button for it. Not for: a page's first screen (that is `SettingsPageBody`). A sample of what a screen's rows change is one more block among its groups (a `SettingsGroup` headed "Preview"; Terminal's is `TerminalScenePreview`), never pinned above them, collapsible or given controls, and the footer stays the last thing.
 
 ### FineTuning
 Kind: Layout · File: `macos/Sources/CarrierUI/Layout/FineTuning.swift` · Web: `<FineTuning>`

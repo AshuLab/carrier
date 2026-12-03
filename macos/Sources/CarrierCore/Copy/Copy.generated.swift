@@ -8012,10 +8012,6 @@ public enum Copy {
         String(localized: "terminalSettingsOpacityDetail \(percent)", bundle: bundle ?? carrierResources, locale: locale)
     }
 
-    public static func terminalSimTranslucentWindow(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "terminalSimTranslucentWindow", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
     public static func terminalSettingsLineHeightAndStyles(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "terminalSettingsLineHeightAndStyles", bundle: bundle ?? carrierResources, locale: locale)
     }
@@ -8026,10 +8022,6 @@ public enum Copy {
 
     public static func terminalSettingsBlinking(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "terminalSettingsBlinking", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
-    public static func terminalSimWindowWithoutFocus(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "terminalSimWindowWithoutFocus", bundle: bundle ?? carrierResources, locale: locale)
     }
 
     public static func terminalSettingsFont(bundle: Bundle? = nil, locale: Locale = .current) -> String {
@@ -8118,10 +8110,6 @@ public enum Copy {
 
     public static func terminalSettingsBlocksBarAndActions(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "terminalSettingsBlocksBarAndActions", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
-    public static func terminalSimPointerOverBlock(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "terminalSimPointerOverBlock", bundle: bundle ?? carrierResources, locale: locale)
     }
 
     public static func terminalSettingsBlocksSpacing(bundle: Bundle? = nil, locale: Locale = .current) -> String {
@@ -8482,42 +8470,6 @@ public enum Copy {
 
     public static func terminalSettingsCommandLists(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "terminalSettingsCommandLists", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
-    public static func terminalPreviewLine(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "terminalPreviewLine", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
-    public static func terminalPreviewLists(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "terminalPreviewLists", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
-    public static func terminalPreviewMode(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "terminalPreviewMode", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
-    public static func terminalListHistory(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "terminalListHistory", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
-    public static func terminalListCompletion(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "terminalListCompletion", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
-    public static func terminalSimRunningCommand(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "terminalSimRunningCommand", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
-    public static func terminalSimEmptyList(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "terminalSimEmptyList", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
-    public static func terminalPreviewSearch(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "terminalPreviewSearch", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
-    public static func terminalSimPaneWidth(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "terminalSimPaneWidth", bundle: bundle ?? carrierResources, locale: locale)
     }
 
     public static func terminalSettingsFindColors(bundle: Bundle? = nil, locale: Locale = .current) -> String {
@@ -14679,14 +14631,6 @@ public enum Copy {
         String(localized: "piecePreview", bundle: bundle ?? carrierResources, locale: locale)
     }
 
-    public static func piecePreviewHide(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "piecePreviewHide", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
-    public static func piecePreviewShow(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "piecePreviewShow", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
     public static func pieceFineTuning(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "pieceFineTuning", bundle: bundle ?? carrierResources, locale: locale)
     }
@@ -14701,10 +14645,6 @@ public enum Copy {
 
     public static func pieceRestoreSectionDetail(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "pieceRestoreSectionDetail", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
-    public static func pieceChanges(count: Int, bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "pieceChanges \(count)", bundle: bundle ?? carrierResources, locale: locale)
     }
 
     public static func pieceExpanded(bundle: Bundle? = nil, locale: Locale = .current) -> String {

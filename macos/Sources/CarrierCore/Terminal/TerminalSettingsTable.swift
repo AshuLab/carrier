@@ -20,15 +20,15 @@ public enum TerminalSettingsTable {
     /// What is a `terminal.*` preference and has its row on the Sidebar page.
     public static let onSidebarPage: Set<String> = [Preference.terminalListSize.name]
 
-    /// The rows of Blocks that turn on the preview's "Simulate: pointer over a block" when the person changes or focuses them: the hover, the bar and its actions.
+    /// The rows of Blocks that make the preview draw the pointer over a block while one is the last the person changed or focused: the hover, the bar and its actions.
     public static let simulatesPointerOverBlock: Set<String> = [
         "hover-fill-color", "hover-tint", "hover-border", "hover-border-darkening", "hover-margin", "hover-corner-radius",
         "block-controls", "block-action-copy-command", "block-action-copy-output", "block-action-select-output", "block-action-run-again",
     ]
 
-    /// The rows of Command line that turn on the preview's "Simulate: running command" when the person changes or focuses them: Stop, the dimmed chip and the busy line.
+    /// The rows of Command line that make the preview draw a running command while one is the last the person changed or focused: Stop, the dimmed chip and the busy line.
     public static let simulatesRunningCommand: Set<String> = ["stop-button", "chip-dimmed-opacity", "inactive-opacity"]
-    /// The rows of Command line that make the Lists mode draw the completion list (`history-menu-matches` makes it draw the history).
+    /// The rows of Command line that make the Lists mode draw the completion list; the other rows of the lists draw the history.
     public static let choosesCompletionList: Set<String> = ["tab-completion", "completion-limit"]
 
     public static let rows: [TerminalSettingsRow] = {
@@ -47,9 +47,9 @@ public enum TerminalSettingsTable {
                 .map { TerminalSettingsRow(subsection: subsection, id: $0.id, keys: [$0.key.name]) }
         }
         return [
-            [row(.style, "terminal-style", Preference.terminalStyle.name)],
             [
                 row(.theme, "theme", Preference.terminalTheme.name), row(.theme, "group-style", Preference.terminalGroupStyle.name),
+                row(.style, "terminal-style", Preference.terminalStyle.name),
                 row(.windowAndMargins, "terminal-opacity", Preference.terminalOpacity.name),
                 row(.windowAndMargins, "horizontal-padding", Preference.terminalPaddingX.name), row(.windowAndMargins, "vertical-padding", Preference.terminalPaddingY.name),
                 row(.legibility, "minimum-contrast", Preference.terminalMinimumContrast.name),

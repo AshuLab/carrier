@@ -36,7 +36,7 @@ struct TerminalPreviewSettingsTests {
     /// The settings a scene draws, by their path in `TerminalConfiguration`.
     static let looks: [Look] = [
         // Style and theme
-        Look("appearance.backgroundOpacity", .carrierStyle, simulate: { $0.translucentWindow = true }) { $0.appearance.backgroundOpacity = 0.3 },
+        Look("appearance.backgroundOpacity", .carrierStyle) { $0.appearance.backgroundOpacity = 0.3 },
         Look("appearance.horizontalPadding", .carrierStyle) { $0.appearance.horizontalPadding = 24 },
         Look("appearance.verticalPadding", .carrierStyle) { $0.appearance.verticalPadding = 24 },
         Look("appearance.minimumContrast", .classicStyle) { $0.appearance.minimumContrast = 21 },

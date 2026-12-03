@@ -439,29 +439,21 @@ private func ask(
     #expect(TerminalHiddenCause.classic.button(bundle: b, locale: l) == "Cambiar al estilo Carrier")
     #expect(TerminalHiddenCause.noIntegration.button(bundle: b, locale: l) == "Activar la integración con el shell")
     #expect(Copy.terminalFindStaysAvailable(bundle: b, locale: l) == "⌘F sigue disponible" && Copy.terminalResultsHidden(bundle: b, locale: l) == "Hay resultados ocultos")
-    // the subsections of Style and theme, and the one simulation of its preview
-    #expect(TerminalScreen.styleAndTheme.subsections.compactMap { Copy.word($0.titleKey, bundle: b) } == ["Estilo", "Tema", "Ventana y márgenes", "Legibilidad"])
-    #expect(Copy.terminalSimTranslucentWindow(bundle: b, locale: l) == "Ventana translúcida")
-    // Text and Cursor: their subsections and the cursor preview's simulation
+    // the subsections of Style and theme
+    #expect(TerminalScreen.styleAndTheme.subsections.compactMap { Copy.word($0.titleKey, bundle: b) } == ["Tema", "Estilo", "Ventana y márgenes", "Legibilidad"])
+    // Text and Cursor: their subsections
     #expect(TerminalScreen.text.subsections.compactMap { Copy.word($0.titleKey, bundle: b) } == ["Fuente", "Interlineado y estilos", "Fuentes de respaldo"])
     #expect(TerminalScreen.cursor.subsections.compactMap { Copy.word($0.titleKey, bundle: b) } == ["Forma", "Parpadeo"])
-    #expect(Copy.terminalSimWindowWithoutFocus(bundle: b, locale: l) == "Ventana sin foco")
-    // Blocks: its seven subsections and the preview's simulation
+    // Blocks: its seven subsections
     #expect(TerminalScreen.blocks.subsections.compactMap { Copy.word($0.titleKey, bundle: b) } == [
         "Separación y divisores", "Encabezado del bloque", "Barras de estado", "Bloque con error", "Al pasar el puntero", "Comando fijado y plegado", "Barra y acciones",
     ])
-    #expect(Copy.terminalSimPointerOverBlock(bundle: b, locale: l) == "Simular: puntero sobre un bloque")
-    // Command line: its five subsections (the find bar's is below), the preview's Line and Lists modes, the lists and its two simulations
+    // Command line: its five subsections (the find bar's is below)
     #expect(TerminalScreen.commandLine.subsections.dropLast().compactMap { Copy.word($0.titleKey, bundle: b) } == [
         "Contenido", "Tamaño", "Chips", "Sugerencias y línea ocupada", "Listas de historial y completado",
     ])
-    #expect(Copy.terminalPreviewLine(bundle: b, locale: l) == "Línea" && Copy.terminalPreviewLists(bundle: b, locale: l) == "Listas")
-    #expect(Copy.terminalListHistory(bundle: b, locale: l) == "Historial · Ctrl+R" && Copy.terminalListCompletion(bundle: b, locale: l) == "Completado · Tab")
-    #expect(Copy.terminalSimRunningCommand(bundle: b, locale: l) == "Simular: ejecutando un comando" && Copy.terminalSimEmptyList(bundle: b, locale: l) == "Simular: lista vacía")
-    #expect(Copy.terminalPreviewMode(bundle: b, locale: l) == "Qué muestra la vista previa")
-    // the find bar's subsection, the preview's Search mode and its pane width
-    #expect(Copy.word(TerminalSubsection.find.titleKey, bundle: b) == "Barra de búsqueda (⌘F)" && Copy.terminalPreviewSearch(bundle: b, locale: l) == "Búsqueda")
-    #expect(Copy.terminalSimPaneWidth(bundle: b, locale: l) == "Ancho del panel")
+    // the find bar's subsection
+    #expect(Copy.word(TerminalSubsection.find.titleKey, bundle: b) == "Barra de búsqueda (⌘F)")
     #expect(Copy.terminalSettingsFindColors(bundle: b, locale: l) == "Colores de coincidencias" && Copy.terminalSettingsFindColorsOpen(bundle: b, locale: l) == "Abrir Colores")
     #expect(Copy.terminalSettingsFindColorsDetail(bundle: b, locale: l) == "Las coincidencias de la búsqueda se colorean en Colores › Búsqueda")
     // Input and panes, Alerts and safety, and Shell and new terminals: their subsections, one screen after the other
@@ -478,24 +470,16 @@ private func ask(
     ])
     #expect(TerminalScreen.allCases.allSatisfy { $0.detail(bundle: english.bundle, locale: english.locale).isEmpty == false })
     #expect(Copy.terminalFindStaysAvailable(bundle: english.bundle, locale: english.locale) == "⌘F stays available")
-    #expect(TerminalScreen.styleAndTheme.subsections.compactMap { Copy.word($0.titleKey, bundle: english.bundle) } == ["Style", "Theme", "Window and margins", "Legibility"])
-    #expect(Copy.terminalSimTranslucentWindow(bundle: english.bundle, locale: english.locale) == "Translucent window")
+    #expect(TerminalScreen.styleAndTheme.subsections.compactMap { Copy.word($0.titleKey, bundle: english.bundle) } == ["Theme", "Style", "Window and margins", "Legibility"])
     #expect(TerminalScreen.text.subsections.compactMap { Copy.word($0.titleKey, bundle: english.bundle) } == ["Font", "Line height and styles", "Fallback fonts"])
     #expect(TerminalScreen.cursor.subsections.compactMap { Copy.word($0.titleKey, bundle: english.bundle) } == ["Shape", "Blinking"])
-    #expect(Copy.terminalSimWindowWithoutFocus(bundle: english.bundle, locale: english.locale) == "Window without focus")
     #expect(TerminalScreen.blocks.subsections.compactMap { Copy.word($0.titleKey, bundle: english.bundle) } == [
         "Spacing and dividers", "Block header", "Status bars", "Failed block", "Pointer over a block", "Pinned and folded command", "Bar and actions",
     ])
-    #expect(Copy.terminalSimPointerOverBlock(bundle: english.bundle, locale: english.locale) == "Simulate: pointer over a block")
     #expect(TerminalScreen.commandLine.subsections.dropLast().compactMap { Copy.word($0.titleKey, bundle: english.bundle) } == [
         "Content", "Size", "Chips", "Suggestions and busy line", "History and completion lists",
     ])
-    #expect(Copy.terminalPreviewLine(bundle: english.bundle, locale: english.locale) == "Line" && Copy.terminalPreviewLists(bundle: english.bundle, locale: english.locale) == "Lists")
-    #expect(Copy.terminalListHistory(bundle: english.bundle, locale: english.locale) == "History · Ctrl+R" && Copy.terminalListCompletion(bundle: english.bundle, locale: english.locale) == "Completion · Tab")
-    #expect(Copy.terminalSimRunningCommand(bundle: english.bundle, locale: english.locale) == "Simulate: running command")
-    #expect(Copy.terminalSimEmptyList(bundle: english.bundle, locale: english.locale) == "Simulate: empty list")
-    #expect(Copy.word(TerminalSubsection.find.titleKey, bundle: english.bundle) == "Find bar (⌘F)" && Copy.terminalPreviewSearch(bundle: english.bundle, locale: english.locale) == "Search")
-    #expect(Copy.terminalSimPaneWidth(bundle: english.bundle, locale: english.locale) == "Pane width")
+    #expect(Copy.word(TerminalSubsection.find.titleKey, bundle: english.bundle) == "Find bar (⌘F)")
     #expect(Copy.terminalSettingsFindColors(bundle: english.bundle, locale: english.locale) == "Colors of matches" && Copy.terminalSettingsFindColorsOpen(bundle: english.bundle, locale: english.locale) == "Open Colors")
     #expect(Copy.terminalSettingsFindColorsDetail(bundle: english.bundle, locale: english.locale) == "The matches of a search are colored in Colors › Search")
     #expect(TerminalFamily.behavior.screens.flatMap(\.subsections).compactMap { Copy.word($0.titleKey, bundle: english.bundle) } == [

@@ -53,24 +53,17 @@ private func isolated() -> (UserDefaults, () -> Void) {
     }
 }
 
-@Test func theCountOfATableIsTheModifiedKeysEvenTheHiddenOnesAndEachPaletteKey() {
+@Test func theSectionButtonIsOnWhenAnyKeyOfItsRowsIsModifiedEvenAHiddenOrPaletteOne() {
     let (defaults, cleanup) = isolated()
     defer { cleanup() }
-    let fixture = [
-        TerminalSettingsRow(subsection: .cursorShape, id: "cursor-style", keys: [Preference.terminalCursorStyle.name]),
-        TerminalSettingsRow(subsection: .blinking, id: "blink-cursor", keys: [Preference.terminalCursorBlink.name]),
-        TerminalSettingsRow(subsection: .ansiColors, id: "palette-0", keys: [Preference.terminalColorsPalette0.name]),
-        TerminalSettingsRow(subsection: .ansiColors, id: "palette-1", keys: [Preference.terminalColorsPalette1.name]),
-        TerminalSettingsRow(subsection: .commandContent, id: "chip-time", keys: []),
-    ]
-    #expect(TerminalRestore.count(of: fixture, in: defaults) == 0)
+    let palette = TerminalRestore.palette
+    let cursor = [TerminalRestore.row(id: "cursor-style")!, TerminalRestore.row(id: "chip-directory")!]
+    #expect(TerminalRestore.anyModified(cursor, in: defaults) == false && TerminalRestore.anyModified([palette], in: defaults) == false)
     defaults.set("bar", forKey: Preference.terminalCursorStyle.name)
-    defaults.set(!Preference.terminalCursorBlink.defaultValue, forKey: Preference.terminalCursorBlink.name)
-    defaults.set("#112233", forKey: Preference.terminalColorsPalette0.name)
-    defaults.set("#445566", forKey: Preference.terminalColorsPalette1.name)
-    #expect(TerminalRestore.count(of: fixture, in: defaults) == 4)
-    #expect(TerminalRestore.count(of: .cursor, in: defaults) == 2 && TerminalRestore.count(of: .colors, in: defaults) == 2)
-    #expect(TerminalRestore.count(of: .blocks, in: defaults) == 0)
+    defaults.set("#112233", forKey: Preference.terminalColorsPalette1.name)
+    #expect(TerminalRestore.anyModified(cursor, in: defaults) && TerminalRestore.anyModified([palette], in: defaults))
+    #expect(TerminalRestore.anyModified(TerminalSettingsTable.rows(of: .blocks), in: defaults) == false)
+    #expect(TerminalRestore.anyModified(TerminalSettingsTable.rows(of: .cursor), in: defaults))
 }
 
 @Test func restoringTakesTheStoredValueOutAndOnlyOfTheRowsGiven() {
@@ -89,7 +82,7 @@ private func isolated() -> (UserDefaults, () -> Void) {
     let causes = terminalHiddenCauses(style: .classic, integration: true)
     // Blocks is hidden whole, so no row of it is restored (its footer's button is dimmed: nothing visible differs); Command line keeps its find bar's rows
     #expect(TerminalRestore.visibleRows(of: .blocks, hidden: causes).isEmpty)
-    #expect(TerminalRestore.count(of: TerminalRestore.visibleRows(of: .blocks, hidden: causes), in: defaults) == 0)
+    #expect(TerminalRestore.anyModified(TerminalRestore.visibleRows(of: .blocks, hidden: causes), in: defaults) == false)
     #expect(TerminalRestore.visibleRows(of: .commandLine, hidden: causes).allSatisfy { $0.subsection == .find })
     #expect(TerminalRestore.visibleRows(of: .commandLine, hidden: []).count == TerminalSettingsTable.rows(of: .commandLine).count)
     defaults.set(false, forKey: Preference.terminalInputAutosuggestions.name)
@@ -97,22 +90,18 @@ private func isolated() -> (UserDefaults, () -> Void) {
     TerminalRestore.restore(TerminalRestore.visibleRows(of: .commandLine, hidden: causes), in: defaults)
     #expect(defaults.object(forKey: Preference.terminalFindPadding.name) == nil, "the find bar's row is restored")
     #expect(defaults.object(forKey: Preference.terminalInputAutosuggestions.name) != nil, "a hidden row keeps its value")
-    #expect(TerminalRestore.count(of: .commandLine, in: defaults) == 1)
+    #expect(TerminalRestore.anyModified(TerminalSettingsTable.rows(of: .commandLine), in: defaults), "the hidden row still differs")
     TerminalRestore.restore(TerminalRestore.visibleRows(of: .commandLine, hidden: []), in: defaults)
-    #expect(TerminalRestore.count(of: .commandLine, in: defaults) == 0)
+    #expect(TerminalRestore.anyModified(TerminalSettingsTable.rows(of: .commandLine), in: defaults) == false)
 }
 
-@Test func theCardsWordsForRestoringAndForTheCountAreSaidInBothLanguages() {
+@Test func theWordsForRestoringAreSaidInBothLanguages() {
     #expect(Copy.pieceRestoreSection(bundle: english.bundle, locale: english.locale) == "Restore section")
     #expect(Copy.pieceRestoreSectionDetail(bundle: english.bundle, locale: english.locale) == "Puts every setting of this section back to its default.")
     #expect(Copy.pieceRestoreRow(title: "Cursor style", bundle: english.bundle, locale: english.locale) == "Restore Cursor style")
-    #expect(Copy.pieceChanges(count: 1, bundle: english.bundle, locale: english.locale) == "1 change")
-    #expect(Copy.pieceChanges(count: 3, bundle: english.bundle, locale: english.locale) == "3 changes")
     #expect(Copy.pieceRestoreSection(bundle: spanish.bundle, locale: spanish.locale) == "Restaurar sección")
     #expect(Copy.pieceRestoreSectionDetail(bundle: spanish.bundle, locale: spanish.locale) == "Devuelve todos los ajustes de esta sección a su valor por defecto.")
     #expect(Copy.pieceRestoreRow(title: "Estilo del cursor", bundle: spanish.bundle, locale: spanish.locale) == "Restaurar Estilo del cursor")
-    #expect(Copy.pieceChanges(count: 1, bundle: spanish.bundle, locale: spanish.locale) == "1 cambio")
-    #expect(Copy.pieceChanges(count: 3, bundle: spanish.bundle, locale: spanish.locale) == "3 cambios")
 }
 
 @Test func theGridsOneRestoreTakesAllSixteenAndAPickedSwatchIsOneThatHasAStoredColour() {
@@ -127,12 +116,12 @@ private func isolated() -> (UserDefaults, () -> Void) {
     let marked = TerminalColorsSettings.paletteRows.indices.filter { TerminalRestore.isModified(key: TerminalColorsSettings.paletteRows[$0].key.name, in: defaults) }
     #expect(marked == [3, 12] && TerminalRestore.isModified(palette, in: defaults))
     // the card counts each key, and the section's restore and the grid's are the same thing
-    #expect(TerminalRestore.count(of: .colors, in: defaults) == 2)
+    #expect(TerminalRestore.anyModified(TerminalSettingsTable.rows(of: .colors), in: defaults))
     // one swatch back, by its row alone: the other stays
     TerminalRestore.restore([TerminalSettingsTable.rows.first { $0.id == "ansi-color-3" }!], in: defaults)
     #expect(defaults.object(forKey: Preference.terminalColorsPalette3.name) == nil && defaults.object(forKey: Preference.terminalColorsPalette12.name) != nil)
     TerminalRestore.restore([palette], in: defaults)
-    #expect(TerminalRestore.isModified(palette, in: defaults) == false && TerminalRestore.count(of: .colors, in: defaults) == 0)
+    #expect(TerminalRestore.isModified(palette, in: defaults) == false && TerminalRestore.anyModified(TerminalSettingsTable.rows(of: .colors), in: defaults) == false)
     // the grid's row is not a row of the table (the search finds each swatch by its own)
     #expect(TerminalSettingsTable.rows.contains { $0.id == palette.id } == false)
 }

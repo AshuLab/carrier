@@ -85,7 +85,7 @@ public enum TerminalScreen: String, CaseIterable, Sendable {
 
 /// A group of rows of a screen. The raw value is the identifier the group's view carries (`SettingsGroup(id:)`), and `titleKey` the copy key of its title.
 public enum TerminalSubsection: String, CaseIterable, Sendable {
-    case style, theme = "pane-theme", windowAndMargins = "window-and-margins", legibility, textAndBackground = "text-and-background", cursorColors = "cursor-colors", selection, search, ansiColors = "ansi-colors", font = "font-group", lineHeightAndStyles = "line-height-and-styles", fallbackFonts = "fallback-fonts", cursorShape = "cursor-shape", blinking
+    case theme = "pane-theme", style, windowAndMargins = "window-and-margins", legibility, textAndBackground = "text-and-background", cursorColors = "cursor-colors", selection, search, ansiColors = "ansi-colors", font = "font-group", lineHeightAndStyles = "line-height-and-styles", fallbackFonts = "fallback-fonts", cursorShape = "cursor-shape", blinking
     case spacingAndDividers = "spacing-and-dividers", blockHeader = "block-header", statusBars = "status-bars", failedBlock = "failed-block", pointerOverBlock = "pointer-over-block"
     case pinnedAndFolded = "pinned-and-folded-command", barAndActions = "bar-and-actions"
     case commandContent = "command-content", commandSize = "command-size", commandChips = "command-chips", suggestionsAndBusyLine = "suggestions-and-busy-line"
@@ -94,7 +94,7 @@ public enum TerminalSubsection: String, CaseIterable, Sendable {
 
     public var screen: TerminalScreen {
         switch self {
-        case .style, .theme, .windowAndMargins, .legibility: .styleAndTheme
+        case .theme, .style, .windowAndMargins, .legibility: .styleAndTheme
         case .textAndBackground, .cursorColors, .selection, .search, .ansiColors: .colors
         case .font, .lineHeightAndStyles, .fallbackFonts: .text
         case .cursorShape, .blinking: .cursor

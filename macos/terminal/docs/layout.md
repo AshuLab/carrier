@@ -118,7 +118,7 @@ With `blocks.showBar` off the block under the pointer has no bar, and the pinned
 `TerminalPreview` (see [api](api.md#terminalpreview-swiftui)) draws nine scenes from a configuration, with the grid through `PaneLayout` and `GridRenderer` and the rest through the views above, over a fake transcript.
 `TerminalPreviewLayout` says what is on screen for a scene and a simulation: which blocks and rows, the chips, the lines of the editor, which list rows fit the scene's fixed height, what a hover shows and the find bar's width at a given pane width.
 The find bar is `FindBarRow` drawn with a plain field; its width is `find.barWidths(paneWidth:)`: the field takes what the pane leaves after the margins, the padding, the count, the buttons (`FixedStyle.findControlsWidth`, 104, an estimate of the system's small controls) and the gaps, between `fieldMinWidth` and `fieldMaxWidth`; a pane too narrow for the least field is `overflows`.
-A preview given a `size` is the same content scaled to fit it (a host's pinned preview in a window narrower than the scene).
+A preview given a `size` is the same content scaled to fit it (a host's preview in a window narrower than the scene).
 
 ## Every fixed value
 

@@ -68,7 +68,7 @@ In the tables below, the left column is what the Ghostty surface gave the app an
 
 How settings apply (live, except `shell`) is in [configuration](configuration.md#rules).
 
-The screens of Settings › Terminal that have a preview (Style and theme, Colors, Text, Cursor, Blocks and Command line) draw it, pinned, with `TerminalPreview` (see [api](api.md#terminalpreview-swiftui)): the same mapper's configuration, no session.
+The screens of Settings › Terminal that have a preview (Style and theme, Colors, Text, Cursor, Blocks and Command line) draw it, inside the container of a pane, with `TerminalPreview` (see [api](api.md#terminalpreview-swiftui)): the same mapper's configuration, no session.
 
 ## Starting a shell
 

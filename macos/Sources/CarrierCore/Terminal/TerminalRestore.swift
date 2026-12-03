@@ -1,6 +1,6 @@
 import Foundation
 
-/// What Settings › Terminal calls modified, restored and counted (docs/specs/terminal-settings-by-type.md): a row is modified when what is stored differs from its default
+/// What Settings › Terminal calls modified and restored (docs/specs/terminal-settings-by-type.md): a row is modified when what is stored differs from its default
 /// (`Preference.defaultValues`, from `design/preferences.json`), and restoring takes the stored value out, so the setting reads as its default again, or, for a colour, a
 /// "same as" pop-up or an inherited slider, whose default is no stored value, follows again. Every value is the one user defaults hold, so a switch, a slider, a choice, a
 /// pop-up, a colour, a text and an ordered list (a comma list, where the order is part of the text) are one rule.
@@ -47,18 +47,14 @@ public enum TerminalRestore {
     /// The row a view calls `id`, if the table has it.
     public static func row(id: String) -> TerminalSettingsRow? { rowsByID[id] }
 
-    /// The palette's grid is one row to restore (its ↺ takes all sixteen back); the table has the sixteen, which are what a card counts and a swatch's popover restores one by one.
+    /// The palette's grid is one row to restore (its ↺ takes all sixteen back); the table has the sixteen, which a swatch's popover restores one by one.
     public static let palette = TerminalSettingsRow(subsection: .ansiColors, id: "ansi-palette", keys: TerminalColorsSettings.paletteRows.map(\.key.name))
 
     private static let rowsByID = Dictionary((TerminalSettingsTable.rows + [palette]).map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
 
-    /// The number a card shows: the modified keys of `rows`, hidden and fine ones included, each of the 16 palette keys by itself.
-    public static func count(of rows: [TerminalSettingsRow], in defaults: UserDefaults = .standard) -> Int {
-        rows.flatMap(\.keys).filter { isModified(key: $0, in: defaults) }.count
-    }
-
-    public static func count(of screen: TerminalScreen, in defaults: UserDefaults = .standard) -> Int {
-        count(of: TerminalSettingsTable.rows(of: screen), in: defaults)
+    /// Whether any key of `rows` is modified, hidden and fine ones included: what turns the "Restore section" button on.
+    public static func anyModified(_ rows: [TerminalSettingsRow], in defaults: UserDefaults = .standard) -> Bool {
+        rows.contains { isModified($0, in: defaults) }
     }
 
     /// The rows "Restore section" works on: those the screen shows, which are all of them but on a screen that `causes` hide (the find bar's only).

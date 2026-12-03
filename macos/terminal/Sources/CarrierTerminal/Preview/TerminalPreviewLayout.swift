@@ -91,8 +91,6 @@ public struct TerminalPreviewLayout: Equatable, Sendable {
     public var editor: Editor?
     public var list: List?
     public var find: Find?
-    /// A backdrop is behind the pane, which is drawn at `appearance.backgroundOpacity`.
-    public var hasBackdrop: Bool
     /// The pane draws the hollow cursor of a pane without the keys.
     public var cursorIsHollow: Bool
     /// The same cursor is drawn again, magnified, beside the pane.

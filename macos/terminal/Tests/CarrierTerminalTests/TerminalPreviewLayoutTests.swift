@@ -193,10 +193,18 @@ struct TerminalPreviewLayoutTests {
         var simulation = PreviewSimulation()
         simulation.windowWithoutFocus = true
         #expect(layout(.cursor, simulation).cursorIsHollow)
-        simulation.translucentWindow = true
-        #expect(layout(.carrierStyle, simulation).hasBackdrop && layout(.classicStyle, simulation).hasBackdrop)
-        #expect(layout(.colors, simulation).hasBackdrop == false, "only the styles have a window behind them")
-        #expect(layout(.carrierStyle).hasBackdrop == false)
+    }
+
+    @Test func aSceneIsAsWideAsTheRoomTheHostHasWhenThatIsMoreThanItsOwn() {
+        var simulation = PreviewSimulation()
+        simulation.roomWidth = 900
+        for scene in PreviewScene.allCases where scene != .search {
+            #expect(layout(scene, simulation).size == CGSize(width: 900, height: scene.height), "\(scene)")
+        }
+        simulation.roomWidth = 500
+        #expect(layout(.colors, simulation).size.width == 640, "less room is the host's scaling, not a narrower pane")
+        simulation.roomWidth = 900
+        #expect(layout(.search, simulation).size.width == PreviewSimulation.paneWidthRange.upperBound, "the search follows its own width")
     }
 
     // MARK: Small

@@ -15,14 +15,19 @@ struct PreviewsView: View {
                     VStack(alignment: .leading, spacing: 6) {
                         Text(scene.rawValue).font(.headline)
                         HStack(alignment: .top, spacing: 16) {
-                            TerminalPreview(configuration: configuration, scene: scene, simulation: simulation)
-                            TerminalPreview(configuration: configuration, scene: scene, simulation: simulation, size: CGSize(width: 160, height: 100))
+                            TerminalPreview(configuration: configuration, scene: scene, simulation: simulation).background(backdrop)
+                            TerminalPreview(configuration: configuration, scene: scene, simulation: simulation, size: CGSize(width: 160, height: 100)).background(backdrop)
                         }
                     }
                 }
             }
             .padding()
         }
+    }
+
+    /// A pane drawn below full opacity shows the window's glass through, as the lab's own panes do.
+    @ViewBuilder private var backdrop: some View {
+        if configuration.appearance.backgroundOpacity < 1 { Glass() }
     }
 
     private var controls: some View {
@@ -33,7 +38,6 @@ struct PreviewsView: View {
                 Toggle("Command running", isOn: $simulation.runningCommand)
                 Toggle("Empty list", isOn: $simulation.emptyList)
                 Toggle("Window without focus", isOn: $simulation.windowWithoutFocus)
-                Toggle("Translucent window", isOn: $simulation.translucentWindow)
             }
             HStack(spacing: 16) {
                 Picker("List", selection: $simulation.list) {

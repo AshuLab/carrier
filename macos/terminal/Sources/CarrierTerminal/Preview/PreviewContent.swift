@@ -28,8 +28,6 @@ struct PreviewContent {
             config.appearance.fontSize = min(config.appearance.fontSize, TerminalConfiguration.Appearance().fontSize)
             config.appearance.verticalPadding = min(config.appearance.verticalPadding, TerminalConfiguration.Appearance().verticalPadding)
         }
-        let hasBackdrop = simulation.translucentWindow && (scene == .carrierStyle || scene == .classicStyle)
-        if hasBackdrop == false { config.appearance.backgroundOpacity = 1 }
         let renderer = GridRenderer(appearance: config.appearance, blocks: config.blocks)
         let cell = CGSize(width: renderer.metrics.width, height: renderer.metrics.height)
         let look = config.appearance, input = config.input
@@ -57,7 +55,7 @@ struct PreviewContent {
 
         var layout = TerminalPreviewLayout(
             scene: scene, size: CGSize(width: width, height: scene.height), cell: cell, rows: [], swatches: [], blocks: [], chips: chips.map(\.text),
-            hasBackdrop: hasBackdrop, cursorIsHollow: simulation.windowWithoutFocus && scene == .cursor, hasMagnifiedCursor: scene == .cursor)
+            cursorIsHollow: simulation.windowWithoutFocus && scene == .cursor, hasMagnifiedCursor: scene == .cursor)
         var content = PreviewContent(
             layout: layout, configuration: config, simulation: simulation, renderer: renderer, paneSize: paneSize,
             rowLayout: RowLayout.plain(rows: 0, rowHeight: cell.height, paddingTop: 0), chips: chips, commandLineHeight: commandLineHeight)

@@ -7,12 +7,12 @@ import Testing
 /// Settings › Terminal draws no pointer-over effect and no tooltip (docs/specs/terminal-settings-by-type.md, Native feel): the page turns them off once, for the shared pieces it
 /// uses, so its own files never name `.help(` or `.onHover`, and the other Settings pages, which leave the value as it is, keep theirs.
 @Suite struct TerminalSettingsPointerTests {
-    /// The files of the Terminal page's screens: its tab, its groups, the rows only they use and the previews pinned over them (in Platform).
+    /// The files of the Terminal page's screens: its tab, its groups, the rows only they use and the previews among them (in Platform).
     private static let screens = [
         "TerminalTabView", "TerminalStyleGroup", "TerminalThemeGroup", "TerminalWindowGroup", "TerminalLegibilityGroup", "TerminalColorsGroup", "TerminalColorPickRow", "TerminalTypographyGroup", "TerminalFallbackFontsGroup",
         "TerminalCursorGroup", "TerminalBlocksGroup", "TerminalCommandLineGroup", "TerminalFindGroup", "TerminalPanesGroup", "TerminalInputGroup", "TerminalSafetyGroup",
         "TerminalShellGroup", "TerminalNewTerminalsGroup", "TerminalClosingGroup", "TerminalPaletteGrid", "TerminalToggleRow", "TerminalSliderRow", "TerminalLookRows",
-        "TerminalStylePreview", "TerminalPreviewView",
+        "TerminalScenePreview", "TerminalPreviewView",
     ]
 
     @Test func theScreensOwnFilesDeclareNoTooltipAndNoPointerOverState() throws {

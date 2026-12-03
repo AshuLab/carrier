@@ -46,8 +46,6 @@ private func both(_ words: (Bundle?, Locale) -> String) -> (en: String, es: Stri
         ({ Copy.pieceBrandDevelopment(bundle: $0, locale: $1) }, "Carrier, development build", "Carrier, versión de desarrollo"),
         ({ Copy.pieceDevMode(bundle: $0, locale: $1) }, "DEV MODE", "MODO DEV"),
         ({ Copy.piecePreview(bundle: $0, locale: $1) }, "Preview", "Vista previa"),
-        ({ Copy.piecePreviewHide(bundle: $0, locale: $1) }, "Hide preview", "Ocultar vista previa"),
-        ({ Copy.piecePreviewShow(bundle: $0, locale: $1) }, "Show preview", "Mostrar vista previa"),
         ({ Copy.pieceNumberLess(bundle: $0, locale: $1) }, "Less", "Menos"),
         ({ Copy.pieceNumberMore(bundle: $0, locale: $1) }, "More", "Más"),
         ({ Copy.piecePullRequest(number: "736", bundle: $0, locale: $1) }, "PR #736", "PR #736"),

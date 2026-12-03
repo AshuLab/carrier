@@ -14,13 +14,13 @@ The owner of Carrier, who is its only known user, tunes the terminal from this p
 
 ## Solution
 
-The page is reorganised by type into nine screens in three families, with a home of cards, titled subsections in each screen, the everyday rows visible and the fine-tuning rows folded, and a live preview pinned on the six screens where a setting changes how the terminal looks.
+The page is reorganised by type into nine screens in three families, with a home of cards, titled subsections in each screen, the everyday rows visible and the fine-tuning rows folded, and a live preview, one block of the screen's own content, on the six screens where a setting changes how the terminal looks.
 It is presentation only: no `terminal.*` key is renamed or removed, none changes its default or range, and a change still applies to the open panes at once (150 keys have a row; `terminal.drawerHeight` has none, as today, because the drawer is resized by dragging).
 
 **Home.**
 Opening Settings › Terminal shows the family names (Appearance; Blocks and command line; Behavior) and, under each, its cards, one under another, each as wide as the page: a coloured icon tile, the screen's title and a one-line description that has the room to read whole.
 All nine cards are the same: no card shows a picture (the thumbnails of the first design were dropped), and none is smaller than the rest.
-A card shows a blue "N changes" pill at its right, before the ›, only when something on its screen differs from its default.
+A card shows no count of changes: the person sees what differs on entering a screen, by the ↺ of each row and the enabled "Restore section" footer.
 There is no other counter anywhere: no "N settings", "N fine" or "N screens", and no "N changed" text in a screen.
 
 **Screens.**
@@ -38,22 +38,22 @@ A slider that follows another setting while unset (Opacity follows Translucent w
 A pop-up keeps its real option "Same as Appearance" (Font family, Ligatures and the size, which is a pop-up of whole points in the app today).
 The Settings page draws no pointer-over effect and no tooltip: only pressed, keyboard focus, selected and disabled.
 
-**The pinned preview** is on Style and theme, Colors, Text, Cursor, Blocks and Command line, above the rows, and stays visible while they scroll beneath.
+**The preview** is on Style and theme, Colors, Text, Cursor, Blocks and Command line, as an ordinary block of the screen's scrolling content under a "Preview" heading: it is not pinned, does not stay while the rows scroll and cannot be hidden.
+Where it goes depends on the screen: on Style and theme after Theme and Style and before Window and margins; on Text between Font and Line height and styles; on Colors, Cursor, Blocks and Command line at the bottom, just above the "Restore section" footer, which is the last thing of every screen. (The owner placed Style and theme, Colors, Text and Cursor; Blocks and Command line were left open and follow Colors and Cursor.)
 It has a fixed height per screen (and, on Command line, per mode), so changing a value never moves the rows.
-Its header has the word "Preview" and a control to collapse it ("Hide preview"); collapsed it is a thin bar with the screen's name and "Show preview", and it stays collapsed on the other screens until the person shows it again (view state of the page, never a preference).
+It is drawn in the container a real terminal pane has in the main window (the rounded card with the pane's glass or the theme's own colour and a fine edge), so it looks like a terminal and not like a picture.
 Moving or changing any control redraws the preview at once; it reads the value the row shows (the inherited one, while a row follows another setting).
-Beside the body there are plain small controls that simulate a state: "Simulate: pointer over a block", "Simulate: running command", "Simulate: empty list", "Window without focus", "Translucent window".
+The preview has no control of its own: no switch, slider or choice. The preview is in the same container as a real pane, as wide as the cards of the screen, and draws no backdrop of its own: below 100 % Opacity the glass of that container shows, as in a pane.
 The preview has no highlight pulse, callout, "before → after" chip, helper text or pointer effect.
-Command line's preview has a segmented switch Line | Lists | Search.
-Changing or focusing a control (never pointing at it) makes the preview show what that control edits: the mode of Command line and the simulations of Blocks, Cursor and Command line that the row needs (the table below says which).
+Changing or focusing a control (never pointing at it) makes the preview show what that control edits, by itself: the page keeps the one row last changed or focused on the screen and draws the preview in the state that row needs (the table below says which): the mode of Command line (Lists for the rows of the lists and Tab completion, Search for the find bar's, Line for the rest) and the states of Blocks (pointer over a block), Cursor (a window without focus) and Command line (a running command, an empty list, the completion list). Any other row, and leaving the screen, gives the plain state, so a preview is never left on something an earlier row needed.
 Rows that do not change the look (a history size, the bell, the shell) simply have no preview and no tag or label that says so.
 Input and panes, Alerts and safety and Shell and new terminals are rows only.
 
 **Classic and no shell integration.**
 Blocks and Command line exist only in the Carrier style and where the shell has Carrier's hooks.
-While the style is Classic, or Shell integration is off, those two screens are hidden, not dimmed: their home cards say "Only in the Carrier style" (or "Needs shell integration") in place of the pill, with a button "Switch to Carrier style" (and "Turn on shell integration", one button per cause, both when both hold) that sets the setting; the screen itself shows only that notice with the same button(s), and Blocks has no preview then, and its Restore section footer stays with the button disabled.
+While the style is Classic, or Shell integration is off, those two screens are hidden, not dimmed: their home cards say "Only in the Carrier style" (or "Needs shell integration") under the row, with a button "Switch to Carrier style" (and "Turn on shell integration", one button per cause, both when both hold) that sets the setting; the screen itself shows only that notice with the same button(s), and Blocks has no preview then, and its Restore section footer stays with the button disabled.
 The search does not list their rows while they are hidden, and ends its list with a line that says some results are hidden and the same button(s).
-The find bar subsection of Command line is the exception, because ⌘F works in both styles, and this is as the prototype does it: the Command line card stays and also says that ⌘F stays available, the screen shows the notice and below it only the find bar subsection (its rows, its Fine tuning and the link row to Colors), the preview shows only the Search mode with no mode switch, "Restore section" restores only the rows that are visible, and the search lists the find bar's rows.
+The find bar subsection of Command line is the exception, because ⌘F works in both styles, and this is as the prototype does it: the Command line card stays and also says that ⌘F stays available, the screen shows the notice and below it only the find bar subsection (its rows, its Fine tuning and the link row to Colors), the preview shows only the Search mode, "Restore section" restores only the rows that are visible, and the search lists the find bar's rows.
 Everything hidden keeps its values and comes back when the person switches.
 
 **Search.**
@@ -79,8 +79,9 @@ Card tile colours, from the prototype: #0a84ff, #bf5af2, #ff9f0a, #30d158, #ff37
 
 #### Style and theme (Estilo y tema): 7 everyday keys, 0 fine tuning keys
 
-- Style (Estilo): `style` Estilo del terminal.
 - Theme (Tema): `theme` Tema de los paneles; `groupStyle` Color de los grupos (tints the groups of the Terminal list; it is in no preview).
+- Style (Estilo): `style` Estilo del terminal.
+- The preview goes here, after Style and before Window and margins (see The previews).
 - Window and margins (Ventana y márgenes): `opacity` Opacidad; `padding.x` Margen horizontal; `padding.y` Margen vertical.
 - Legibility (Legibilidad): `minimumContrast` Contraste mínimo.
 
@@ -148,23 +149,23 @@ Totals: 150 keys on the nine screens, 98 everyday and 52 fine tuning; the 16 pal
 Heights are the prototype's, in points, and the owner looks at them in `--fixture` and may ask to move them.
 
 - Style and theme: 216 high, or 160 when the style is Classic (Carrier: a block or two over the command line with chips and an autosuggestion, a cursor; Classic: the shell's own prompt in a plain grid with bold, warning and error colours).
-  Simulation: "Translucent window" (a backdrop behind the pane so that Opacity shows; it starts on when Translucent windows is on).
+  No backdrop of its own: below 100 % Opacity the container's glass shows, as in a pane; no control.
   It reads theme, contrast, padding and opacity, and the Opacity preview uses the value the row shows (the prototype's 60 % sample is only its own value).
 - Colors: 168 high. Foreground, bold, bold-as-bright, selection, search matches (the current one apart), the cursor and a strip of the 16 ANSI colours as 8x2. No simulation.
 - Text: 188 high. A prompt with an icon glyph, bold, faint, underline, strikethrough, italic, ligature pairs (`!=`, `=>`, `>=`, `->`), the icon glyphs of a Nerd Font through the first fallback, CJK and box drawing. No simulation.
-- Cursor: 112 high. A prompt line with the cursor in the pane and the same cursor magnified beside it. Simulation: "Window without focus", which `cursor.unfocusedStroke` turns on when it is changed or focused.
-- Blocks: 272 high. Four blocks: one that succeeded, one that failed (with its exit code and duration), one running, one long one with its pinned command and its fold tab. Simulation: "Simulate: pointer over a block", which `blocks.hover.*`, `blocks.showBar` and `blocks.actions.*` turn on when changed or focused.
+- Cursor: 112 high. A prompt line with the cursor in the pane and the same cursor magnified beside it. State: a window without focus (the hollow cursor), drawn while the last row changed or focused is `cursor.unfocusedStroke`.
+- Blocks: 272 high. Four blocks: one that succeeded, one that failed (with its exit code and duration), one running, one long one with its pinned command and its fold tab. State: the pointer over a block, drawn while the last row changed or focused is one of `blocks.hover.*`, `blocks.showBar` or `blocks.actions.*`.
 - Command line: three modes, each with its own fixed height.
-  - Line, 172 high: output above, the context chips, a multi-line editor with its autosuggestion and the Stop button. Simulation: "Simulate: running command" (chips dimmed, editor inactive, Stop shown), which `input.showStop`, `input.chipDimmedOpacity` and `input.inactiveOpacity` turn on. It is the mode of every row of Content, Size, Chips and Suggestions and busy line.
-  - Lists, 240 high: the history list (Ctrl+R) or the completion list (Tab), over a one-line editor. A control picks History or Completion, and "Simulate: empty list" shows the empty message. `input.completions` and `input.completionLimit` choose Completion, `input.menuEmptyOpacity` turns on the empty list. It is the mode of every row of History and completion lists and of `input.completions`.
-  - Search, 160 high: a pane with highlighted matches and the ⌘F find bar. Its control is "Pane width", a slider of 280 to 640 points (640 by default). It is the mode of the find bar subsection's rows, and the only mode while the Command line screen is hidden.
+  - Line, 172 high: output above, the context chips, a multi-line editor with its autosuggestion and the Stop button. State: a running command (chips dimmed, editor inactive, Stop shown), drawn while the last row changed or focused is `input.showStop`, `input.chipDimmedOpacity` or `input.inactiveOpacity`. It is the mode of every row of Content, Size, Chips and Suggestions and busy line.
+  - Lists, 240 high: the history list (Ctrl+R) or the completion list (Tab), over a one-line editor. The other rows of the lists draw the history; `input.completions` and `input.completionLimit` draw the completion list, and `input.menuEmptyOpacity` draws the empty message. It is the mode of every row of History and completion lists and of `input.completions`.
+  - Search, 160 high: a pane with highlighted matches and the ⌘F find bar. It is 640 points wide. It is the mode of the find bar subsection's rows, and the only mode while the Command line screen is hidden.
 - The rows whose setting never shows in a preview (`blocks.runningRevealDelay`, `input.historySize`, `input.historyFileMaxBytes`, and Style and theme's `terminal.groupStyle`, which tints the Terminal list) have no tag and change nothing there.
 - A setting that only shows in a state (`cursor.thickness` in a bar or underline cursor, `blocks.hover.borderDarkening` with a border) stays enabled, and the preview draws what the package draws.
 
 ## Scope
 
 1. Opening Settings › Terminal shows the home: three families and nine cards, one under another and as wide as the page, with a title and a one-line description each (the thumbnails the first design gave six of them were dropped).
-2. A card shows an "N changes" pill, and only when its screen has a setting that differs from its default.
+2. A card shows no "N changes" pill or count: inside a screen, a row that differs shows its ↺ and the "Restore section" footer is enabled.
 3. A card opens its screen, and ‹ › of Settings go back to the home and walk through the screens.
 4. A screen has titled subsections, its everyday rows visible, and each subsection's fine-tuning rows behind a collapsed "Fine tuning" disclosure; the nine screens hold exactly the rows of the table, each key once.
 5. A row that differs from its default has ↺ next to its title, which returns it to its default (to following, for a colour or a "same as" setting).
@@ -172,16 +173,16 @@ Heights are the prototype's, in points, and the owner looks at them in `--fixtur
 7. The ANSI palette is one row of 16 swatches in an 8x2 grid, with one ↺ for all, a marker on each changed swatch and a ↺ in a single colour's popover.
 8. A slider that follows another setting while unset (Opacity) shows the inherited value and has no ↺ and no "same as" text; moving it makes it its own; pop-ups keep "Same as Appearance".
 9. The Settings page draws no pointer-over effect and no tooltip, no counts, no dot and no "changed" text.
-10. The six screens have a pinned preview of fixed height that stays while the rows scroll, collapses to a thin bar and stays collapsed across screens.
+10. The six screens have a preview of fixed height, an ordinary block of the screen's content (not pinned, not collapsible), in the place the previews section says, drawn in the container of a real pane.
 11. A change to any control redraws the preview at once, from the same configuration the panes get and with the value the row shows.
-12. The simulations are plain controls; Command line has a Line | Lists | Search switch; changing or focusing a control (never pointing) switches the mode and the simulations that the row needs, except the few controls the docs name (the chips list, the chip weight and find bar material pop-ups, the colour pair), which tell the page of a change only.
+12. No preview has a control. Changing or focusing a control (never pointing) shows in the preview the mode and the states that the row needs, and any other row or leaving the screen gives the plain state, except that the few controls the docs name (the chips list, the chip weight and find bar material pop-ups, the colour pair) tell the page of a change only.
 13. Input and panes, Alerts and safety, and Shell and new terminals have no preview and no tag about it.
 14. While the style is Classic or Shell integration is off, Blocks and Command line are hidden with a notice and a button that fixes the cause, on their cards and in their screens, and the search says that results are hidden and offers the button.
 15. The find bar subsection stays reachable while those screens are hidden (to be confirmed by the owner).
 16. The settings search finds every row, subsection and screen, opens the screen scrolled to the row and opens Fine tuning when the row is in it.
 17. Sidebar list is on the Sidebar page with only List size, with its key and words unchanged; Group color is a row of Style and theme › Theme, with its key and words unchanged.
 18. The previews are drawn by a public, documented view of the terminal package from the same `TerminalConfiguration` and a static fake transcript, with tests of its pure layout.
-19. Every new word (screens, subsections, descriptions, notices, buttons, simulations) is a copy key in English and Spanish, and the docs, the Pieces gallery and `docs/ui.md` say what is true.
+19. Every new word (screens, subsections, descriptions, notices, buttons) is a copy key in English and Spanish, and the docs, the Pieces gallery and `docs/ui.md` say what is true.
 20. No preference key, default, range or live-apply behaviour changes, and the page's own Reset still restores what it restored (minus List size, plus nothing: Group color stays in it).
 
 ## Decisions
@@ -190,13 +191,13 @@ Heights are the prototype's, in points, and the owner looks at them in `--fixtur
 The `terminal.*` keys, their types, defaults and ranges stay as they are, a change applies live as today, and the toolbar's Reset of the page keeps restoring the Terminal page's keys, now without `terminal.listSize`, whose `page` in `design/preferences.json` becomes `sidebar` (regenerated with `pnpm design`); `terminal.groupStyle` keeps `terminal`.
 
 **One table.**
-A pure table (screens, subsections, rows by identifier, key(s), fine or not) is what the screen views, the settings index, the hidden rule, the "N changes" count and the tests read, as `TerminalLookSettings.rows` already is for the sliders, so they cannot disagree.
+A pure table (screens, subsections, rows by identifier, key(s), fine or not) is what the screen views, the settings index, the hidden rule, the "Restore section" button and the tests read, as `TerminalLookSettings.rows` already is for the sliders, so they cannot disagree.
 No new ADR: this is presentation inside [0064](../adr/app/0064-the-embedded-terminal-is-carriers-own-on-libghostty-vt-and-ghostty-is-removed.md).
 
 **Reuse.**
 `SettingsGroup`, `SettingsTabRow`, `NavigationRow`, `SettingsPlace` and `SettingsTitle`, `ColorDisc`, `TerminalSliderRow` and `TerminalLookRows`, `SegmentedChoice` and `ChoicePopUp` are reused, and a screen is a `SettingsPlace` of the Terminal page, as Dictation's are.
 No `.inspector` in a `NavigationSplitView`, and no file over 400 lines under `macos/Sources`.
-The new pieces, each documented in `docs/ui.md` in the slice that adds it and drawn in the Pieces session of `--fixture`, are the section card (the home's), the section screen scaffold with its pinned preview, the Fine tuning disclosure, the title-side restore icon and the notice with a button.
+The new pieces, each documented in `docs/ui.md` in the slice that adds it and drawn in the Pieces session of `--fixture`, are the section card (the home's), the section screen scaffold, the Fine tuning disclosure, the title-side restore icon and the notice with a button.
 
 **Native feel.**
 The pieces the Terminal screens use draw no pointer-over state and no tooltip there, through one setting of the page's environment, so the other Settings pages keep theirs.
@@ -205,7 +206,7 @@ The word of the decision, "the Settings page", is read as this page.
 **Restore.**
 A row is modified when its stored value differs from the default; for a colour, a "same as" pop-up or an inherited slider the default is no stored value.
 Restoring removes the stored value (or writes the default), applies live, and for the ANSI row restores the 16 keys at once.
-The count on a card is the number of modified keys of its screen, hidden or fine ones included, with the 16 palette keys counted one by one, and a hidden screen's card shows its notice instead of the pill.
+The "Restore section" button is enabled when any key of the rows the screen shows is modified, hidden or fine ones and each of the 16 palette keys included; a hidden screen's card shows its notice.
 
 **Visibility.**
 A pure rule takes the style and Shell integration and says which screens and rows are hidden and why (one cause, the other, or both); the find bar's rows are always visible, the search reads the same rule, and the buttons write `terminal.style` and `terminal.shell.integration`.
@@ -220,7 +221,7 @@ Search keeps the Settings window's own search and its result list; the prototype
 The prototype's note on Style about Sidebar list (Group color is a row of Theme in the app), its ribbon of proposed changes and its "prototype notes" box are not in the app.
 
 **Copy.**
-Spanish labels reuse `es.json` where the row exists; the families, screens, subsections, card descriptions, notices, buttons and simulations are new English and Spanish keys in `design/copy` regenerated with `pnpm design`, and `TerminalSpanishTests` covers them.
+Spanish labels reuse `es.json` where the row exists; the families, screens, subsections, card descriptions, notices, and buttons are new English and Spanish keys in `design/copy` regenerated with `pnpm design`, and `TerminalSpanishTests` covers them.
 The fake transcript is program output and stays English; the package's own views take their words as they do in a real pane.
 
 **Testing seams**, the broadest that isolates each story:
@@ -237,7 +238,7 @@ The fake transcript is program output and stays English; the package's own views
 
 Any new, renamed or removed preference, a changed default or range, and any change to what a setting does to the terminal.
 A preview of a behaviour screen, and a preview drawn by a real terminal session (the epic's own exclusion).
-Hover effects, tooltips, highlight pulses, callouts and counters other than the "N changes" pill.
+Hover effects, tooltips, highlight pulses, callouts and counters.
 Changing other Settings pages except the Sidebar page that takes the list size.
 The prototype's ribbon, its notes box and its in-page search.
 A new ADR, and a web front-end version of the screens.

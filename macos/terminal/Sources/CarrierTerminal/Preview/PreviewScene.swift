@@ -37,9 +37,9 @@ public enum PreviewScene: String, CaseIterable, Sendable {
         }
     }
 
-    /// The pane's width in points, 640 unless the scene is the search, which follows `simulation.paneWidth`.
+    /// The pane's width in points: 640, or as wide as the room the host has (`simulation.roomWidth`) when that is wider; the search follows `simulation.paneWidth` instead.
     public func width(_ simulation: PreviewSimulation) -> CGFloat {
-        self == .search ? min(max(simulation.paneWidth, PreviewSimulation.paneWidthRange.lowerBound), PreviewSimulation.paneWidthRange.upperBound) : 640
+        self == .search ? min(max(simulation.paneWidth, PreviewSimulation.paneWidthRange.lowerBound), PreviewSimulation.paneWidthRange.upperBound) : max(640, simulation.roomWidth)
     }
 
     /// The style the scene is drawn in: the two style scenes, the blocks and the command line are the Carrier style's, the rest are plain grids.
@@ -69,12 +69,14 @@ public struct PreviewSimulation: Equatable, Sendable {
     public var emptyList = false
     /// The pane does not have the keys, so its cursor is the hollow one (cursor).
     public var windowWithoutFocus = false
-    /// A backdrop shows behind the pane, which is drawn at `appearance.backgroundOpacity`; off, the pane is solid (the styles).
-    public var translucentWindow = false
     /// Which list the lists scene draws.
     public var list = PreviewList.history
     /// The pane's width in points, for the find bar (search).
     public var paneWidth: CGFloat = Self.paneWidthRange.upperBound
+
+    /// The width the host has for the picture, in points: a scene wider than its 640 is drawn that wide (its blocks, lines and fill reach the edge), and one in less room is drawn
+    /// at 640 and scaled down by `TerminalPreview.size`. The search keeps `paneWidth`.
+    public var roomWidth: CGFloat = 0
 
     public static let paneWidthRange: ClosedRange<CGFloat> = 280...640
 

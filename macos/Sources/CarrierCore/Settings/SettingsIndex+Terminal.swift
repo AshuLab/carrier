@@ -92,10 +92,10 @@ extension IndexBuilder {
 
     /// The rows by the group they were drawn in, before each is given its screen.
     private func groupedRows() -> [SettingsEntry] {
-        page(.terminal, "style", "terminalSettingsStyle", [("terminal-style", "terminalSettingsStyleRow", "terminalSettingsStyleDetail")])
-            + page(.terminal, "pane-theme", "terminalSettingsThemeGroup", [
-                ("theme", "terminalSettingsTheme", "terminalSettingsThemeDetail"), ("group-style", "terminalSettingsGroupStyle", "terminalSettingsGroupStyleDetail"),
-            ])
+        page(.terminal, "pane-theme", "terminalSettingsThemeGroup", [
+            ("theme", "terminalSettingsTheme", "terminalSettingsThemeDetail"), ("group-style", "terminalSettingsGroupStyle", "terminalSettingsGroupStyleDetail"),
+        ])
+            + page(.terminal, "style", "terminalSettingsStyle", [("terminal-style", "terminalSettingsStyleRow", "terminalSettingsStyleDetail")])
             + page(.terminal, "window-and-margins", "terminalSettingsWindowAndMargins", [
                 ("terminal-opacity", "terminalSettingsOpacity", "settingsIndexTerminalOpacityDetail"),
                 ("horizontal-padding", "terminalSettingsPaddingX", "settingsIndexTerminalHorizontalPaddingDetail"),

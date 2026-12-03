@@ -270,7 +270,7 @@ A picture of the look for a settings screen, drawn from a `TerminalConfiguration
 It draws a static fake transcript (program output, so it stays English) with the package's own renderer for the grid and its own views for the block bars, the chips, the command line, the list and the find bar, so it cannot drift from a pane.
 A host builds the configuration the way it builds a pane's.
 
-`PreviewScene` says what is drawn, each at a fixed `height` (a changed value never moves what is around it) and 640 pt wide:
+`PreviewScene` says what is drawn, each at a fixed `height` (a changed value never moves what is around it) and 640 pt wide, or as wide as the room the host gives (`PreviewSimulation.roomWidth`) when that is more:
 
 | Scene | What it shows |
 |---|---|
@@ -284,12 +284,12 @@ A host builds the configuration the way it builds a pane's.
 | `lists` | The command line with the history list (Ctrl+R) or the completion list (Tab) over a one-line editor. |
 | `search` | A pane with highlighted matches and the find bar, at `simulation.paneWidth` (280 to 640). |
 
-`PreviewSimulation` is the states a preview can be put in: `pointerOverBlock` (the hover and the bar of its controls), `runningCommand` (chips dimmed, the editor inactive, Stop), `emptyList` (the list's message), `windowWithoutFocus` (the hollow cursor), `translucentWindow` (a backdrop behind the pane, drawn at `appearance.backgroundOpacity`), `list` (`PreviewList.history` or `.completion`) and `paneWidth`.
+`PreviewSimulation` is the states a preview can be put in: `pointerOverBlock` (the hover and the bar of its controls), `runningCommand` (chips dimmed, the editor inactive, Stop), `emptyList` (the list's message), `windowWithoutFocus` (the hollow cursor), `list` (`PreviewList.history` or `.completion`), `paneWidth` (the search's pane) and `roomWidth` (the width the host has, which a scene wider than its 640 is drawn at; 0 draws it at its own). The pane is always drawn at `appearance.backgroundOpacity` over whatever the host puts behind it: the package paints no backdrop.
 Each reaches the drawing and the layout.
 
 `TerminalPreviewLayout.make(scene:configuration:simulation:)` says what is on screen without drawing it, as a value: the grid's size and cell, its rows, the blocks (command, header, state, duration, output, status bar, divider, tint, pinned), the hover and the bar's actions, the fold tab, the chips, the editor's lines and suggestion, the list's rows (`total` and how many `fitting` the fixed height), the find bar's field width, bar width and whether it `overflows` the pane, and whether the cursor is hollow or magnified.
 It is nil when the terminal could not start (logged).
-A host's tests read it; `size` passed to the view draws the same content smaller, to fit it (a host's pinned preview in a narrow window).
+A host's tests read it; `size` passed to the view draws the same content smaller, to fit it (a host's preview in a narrow window).
 The settings a preview never shows (`behavior.*`, `shell.*`, the cursor's blink, the history's sizes, `blocks.runningRevealDelay`) and why are named in `TerminalPreviewSettingsTests`; the test fails for a new setting that is neither drawn by a scene nor named there.
 
 ### TerminalView (AppKit)

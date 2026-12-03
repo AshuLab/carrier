@@ -3,7 +3,7 @@ import CarrierUI
 import SwiftUI
 
 /// Settings › Terminal › Cursor: its Shape subsection (the cursor's shape, with its thickness and the outline it has without focus behind "Fine tuning", `shapeFineOpen`) and its Blinking one (whether it blinks and how fast).
-/// `touched` is told the identifier of a slider the person changes or focuses, which turns the preview's "Window without focus" on for the outline.
+/// `touched` is told the identifier of a row the person changes or focuses, which draws the preview without the window's focus for the outline's row and with it for the others.
 struct TerminalCursorGroup: View {
     @Binding var shapeFineOpen: Bool
     var touched: (String) -> Void = { _ in }
@@ -24,17 +24,19 @@ struct TerminalCursorGroup: View {
             SettingsTabRow(id: "cursor-style", title: Copy.terminalSettingsCursorStyle(), detail: Copy.terminalSettingsCursorStyleDetail(), first: true) {
                 SegmentedChoice(options: cursorStyleOptions, selection: $cursorStyle)
             }
+            .onChange(of: cursorStyle) { touched("cursor-style") }
             FineTuning(isOpen: $shapeFineOpen) { TerminalLookRows(subsection: .cursorShape, fine: true, touched: touched) }
         }
         SettingsGroup(id: "blinking", title: Copy.terminalSettingsBlinking()) {
             SettingsTabRow(id: "blink-cursor", title: Copy.terminalSettingsBlink(), detail: Copy.terminalSettingsBlinkDetail(), first: true) {
                 Toggle(Copy.terminalSettingsBlink(), isOn: $cursorBlink).labelsHidden().toggleStyle(.switch)
             }
+            .onChange(of: cursorBlink) { touched("blink-cursor") }
             TerminalSliderRow(
                 id: "blink-interval", title: Copy.terminalSettingsBlinkInterval(),
                 detail: Copy.terminalSettingsBlinkIntervalDetail(seconds: seconds(blinkInterval)), value: $blinkInterval,
                 range: TerminalSettings.cursorBlinkIntervalRange, clamp: TerminalSettings.clampCursorBlinkInterval,
-                spoken: Copy.terminalSecondsValue(seconds: seconds(blinkInterval)), step: 0.1
+                spoken: Copy.terminalSecondsValue(seconds: seconds(blinkInterval)), step: 0.1, touched: { touched("blink-interval") }
             )
         }
     }

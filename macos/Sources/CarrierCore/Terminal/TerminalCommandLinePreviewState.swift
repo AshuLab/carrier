@@ -1,23 +1,26 @@
-import Foundation
-
-/// What the pinned preview of Settings › Terminal › Command line shows (docs/specs/terminal-settings-by-type.md): its mode, the list its Lists mode draws, the two
-/// simulations and the pane width of its Search mode. The person sets it by hand, and `touch` moves it to what a row edits when the person changes or focuses that row (never when the pointer is over it).
+/// What the preview of Settings › Terminal › Command line shows (docs/specs/terminal-settings-by-type.md): its mode, the list its Lists mode draws and the two simulations. It has no
+/// control: it is worked out from the row the person last changed or focused (`init(touching:)`), so it always shows what that row edits, and the plain Line mode when no row was touched or the row shows in no preview.
 public struct TerminalCommandLinePreviewState: Equatable, Sendable {
     /// Line (the editor, the chips and Stop), Lists (the history or the completion list over a one-line editor) or Search (a pane with highlighted matches and the ⌘F find bar).
     public enum Mode: Sendable { case line, lists, search }
     public enum List: Sendable { case history, completion }
 
-    public var mode = Mode.line
-    public var list = List.history
-    /// "Simulate: running command": the chips dimmed, the editor inactive, Stop shown.
-    public var runningCommand = false
-    /// "Simulate: empty list": the list shows its empty message.
-    public var emptyList = false
-    /// "Pane width" of the Search mode, in points: how much room the find bar has, from 280 to 640 (the package's `PreviewSimulation.paneWidthRange`).
-    public static let paneWidthRange: ClosedRange<Double> = 280...640
-    public var paneWidth = Self.paneWidthRange.upperBound
+    public private(set) var mode = Mode.line
+    public private(set) var list = List.history
+    /// The chips dimmed, the editor inactive, Stop shown: for the rows of Stop, the dimmed chip and the busy line.
+    public private(set) var runningCommand = false
+    /// The list shows its empty message: for the row of the empty list's opacity.
+    public private(set) var emptyList = false
 
-    public init() {}
+    /// The state a row shows in: the mode of its row, the list its rows pick (the rows of both leave the history) and the simulation it needs. nil, or a row that shows in no preview (the history's
+    /// size and the part of its file that is read), is the plain Line mode.
+    public init(touching id: String? = nil, in rows: [TerminalSettingsRow] = TerminalSettingsTable.rows) {
+        guard let id, let mode = Self.mode(ofRow: id, in: rows) else { return }
+        self.mode = mode
+        if TerminalSettingsTable.choosesCompletionList.contains(id) { list = .completion }
+        runningCommand = TerminalSettingsTable.simulatesRunningCommand.contains(id)
+        emptyList = id == "menu-empty-opacity"
+    }
 
     /// The mode the preview draws while `causes` hide the screen: Search alone, because the find bar is what the screen still has; otherwise the person's.
     public func shownMode(hidden causes: [TerminalHiddenCause]) -> Mode { causes.isEmpty ? mode : .search }
@@ -33,17 +36,5 @@ public struct TerminalCommandLinePreviewState: Equatable, Sendable {
         case .find: return .search
         default: return nil
         }
-    }
-
-    /// The person changed or focused the row `id`: the mode of its row, and what it needs turned on. A row that shows in no preview changes nothing, and a simulation the row
-    /// does not need stays as it is (the person turns it off by hand).
-    public mutating func touch(rowID id: String, in rows: [TerminalSettingsRow] = TerminalSettingsTable.rows) {
-        guard let mode = Self.mode(ofRow: id, in: rows) else { return }
-        self.mode = mode
-        // the rows of one list pick it; the rows of both (the number of rows, the look) leave the person's choice
-        if TerminalSettingsTable.choosesCompletionList.contains(id) { list = .completion }
-        if id == "history-menu-matches" { list = .history }
-        if TerminalSettingsTable.simulatesRunningCommand.contains(id) { runningCommand = true }
-        if id == "menu-empty-opacity" { emptyList = true }
     }
 }

@@ -63,21 +63,16 @@ private struct PreviewDrawing: View {
     private var ink: Color { Color(rgb: look.theme.foreground) }
 
     var body: some View {
-        ZStack(alignment: .topLeading) {
-            if content.layout.hasBackdrop {
-                LinearGradient(colors: [.blue, .purple, .orange], startPoint: .topLeading, endPoint: .bottomTrailing)
+        VStack(alignment: .leading, spacing: 0) {
+            switch content.layout.scene {
+            case .cursor: HStack(spacing: 0) { pane; magnifier }
+            case .lists: list
+            default: pane
             }
-            VStack(alignment: .leading, spacing: 0) {
-                switch content.layout.scene {
-                case .cursor: HStack(spacing: 0) { pane; magnifier }
-                case .lists: list
-                default: pane
-                }
-                if content.layout.editor != nil { commandLine }
-            }
-            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-            .background(Color(rgb: look.theme.background).opacity(look.backgroundOpacity))
+            if content.layout.editor != nil { commandLine }
         }
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        .background(Color(rgb: look.theme.background).opacity(look.backgroundOpacity))
     }
 
     // MARK: The pane

@@ -82,7 +82,7 @@ public struct ExtraReviewerOffer: Equatable, Sendable {
     /// It is on while fewer than three extra reviewers (four reviewers with the Reviewer) are in the file.
     public var canAdd: Bool { canEdit && count < RoleSlot.maxExtra }
 
-    /// Under Add a reviewer: why it is off (the engine that is running does not edit reviewers), how many more can run, or that four is the most.
+    /// Under Add a reviewer: why it is off (the chat host does not edit reviewers), how many more can run, or that four is the most.
     public func addDetail(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         if canEdit == false { return Copy.rolesAddReviewerReadOnly(bundle: bundle, locale: locale) }
         return count < RoleSlot.maxExtra ? Copy.rolesAddReviewerCan(count: RoleSlot.maxExtra - count, bundle: bundle, locale: locale) : Copy.rolesAddReviewerFull(bundle: bundle, locale: locale)

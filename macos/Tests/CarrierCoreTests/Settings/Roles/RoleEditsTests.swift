@@ -53,8 +53,8 @@ private actor Sent {
     let off = ExtraReviewerOffer(canEdit: false, count: 0)
     #expect(off.canAdd == false)
     // the row is there, off, with the reason, in both languages
-    #expect(off.addDetail(bundle: english.bundle, locale: english.locale) == "The engine that is running does not edit reviewers. Set agents.extraReviewers in engine.json.")
-    #expect(off.addDetail(bundle: spanish.bundle, locale: spanish.locale) == "El motor que está corriendo no edita revisores. Define agents.extraReviewers en engine.json.")
+    #expect(off.addDetail(bundle: english.bundle, locale: english.locale) == "The chat host does not edit reviewers. Set agents.extraReviewers in engine.json.")
+    #expect(off.addDetail(bundle: spanish.bundle, locale: spanish.locale) == "El host de chat no edita revisores. Define agents.extraReviewers en engine.json.")
     let none = ExtraReviewerOffer(canEdit: true, count: 0)
     #expect(none.canAdd && none.addDetail(bundle: english.bundle, locale: english.locale) == "3 more reviewers can run")
     #expect(ExtraReviewerOffer(canEdit: true, count: 2).addDetail(bundle: english.bundle, locale: english.locale) == "1 more reviewer can run")

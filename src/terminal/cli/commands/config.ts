@@ -35,12 +35,12 @@ const requests: Record<string, { schema: z.ZodType; socket: (folder: string) => 
   editFailover: { schema: editFailoverRequest, socket: chatSocket, needs: 'engineConfig', run: (request, folder) => engineRequests(folder).editFailover(request) },
   setLeadReviewer: { schema: setLeadReviewerRequest, socket: chatSocket, needs: 'engineConfig', run: (request, folder) => engineRequests(folder).setLeadReviewer(request) },
   setOrchestratorProfile: { schema: setOrchestratorProfileRequest, socket: chatSocket, needs: 'engineConfig', run: (request, folder) => engineRequests(folder).setOrchestratorProfile(request) },
+  // the extra reviewers' requests are the chat host's too (ADR 0067), whether or not an engine runs
+  addExtraReviewer: { schema: addExtraReviewerRequest, socket: chatSocket, needs: 'extraReviewers', run: (request, folder) => engineRequests(folder).addExtraReviewer(request) },
+  removeExtraReviewer: { schema: removeExtraReviewerRequest, socket: chatSocket, needs: 'extraReviewers', run: (request, folder) => engineRequests(folder).removeExtraReviewer(request) },
+  setRepoExtraReviewers: { schema: setRepoExtraReviewersRequest, socket: chatSocket, needs: 'extraReviewers', run: (request, folder) => engineRequests(folder).setRepoExtraReviewers(request) },
 };
-// the extra reviewers' requests are the chat host's too (ADR 0067), whether or not an engine runs
-requests.addExtraReviewer = { schema: addExtraReviewerRequest, socket: chatSocket, needs: 'extraReviewers', run: (request, folder) => engineRequests(folder).addExtraReviewer(request) };
-requests.removeExtraReviewer = { schema: removeExtraReviewerRequest, socket: chatSocket, needs: 'extraReviewers', run: (request, folder) => engineRequests(folder).removeExtraReviewer(request) };
-requests.setRepoExtraReviewers = { schema: setRepoExtraReviewersRequest, socket: chatSocket, needs: 'extraReviewers', run: (request, folder) => engineRequests(folder).setRepoExtraReviewers(request) };
-// the rest of `engineFileRequests`, still the engine's while they move: the ones the host answers are above
+// a request of `engineFileRequests` with no entry above goes to the engine (only `editSkills` is left, and it is replaced below)
 for (const schema of engineFileRequests) requests[schema.shape.cmd.value] ??= { schema, socket: engineSocket, run: (request, folder) => withEngine(writeEngineConfig(request, engineConfigPathOf(folder), folder)) };
 // the skills (ADR 0067) go to the host, whose entry replaces the engine's for `editSkills`: the list is a read and createSkill writes the skill home and the harnesses' folders, not a config file; the process that answers does it, and so does this one when none does
 requests.editSkills = { schema: editSkillsRequest, socket: chatSocket, needs: 'skills', run: (request, folder) => skillRequests(folder).editSkills(request) };

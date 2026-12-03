@@ -1,7 +1,7 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { expect, test } from 'vitest';
-import type { EpicReply, EventsReply, FileDiffReply, FilesReply, SessionsReply, SkillListReply } from './replies.ts';
+import type { EpicReply, EventsReply, FileDiffReply, FilesReply, SessionsReply, SkillCreatedReply, SkillListReply } from './replies.ts';
 
 // The contract with the macOS app: its tests decode these files (macos/Tests/CarrierCoreTests/RepliesTests.swift).
 // UPDATE_FIXTURES=1 rewrites them. Each sample has a value for every field, in every variant the app must draw.
@@ -252,4 +252,13 @@ test('the listSkills replies equal reply-skill-lists.json: a long list, a short 
   const approximate: SkillListReply = { harness: 'agy', account: 'agy', skills: [own('ship', 'Ship a ticket.'), own('notes', '')], approximate: true, at };
   const off: SkillListReply = { harness: 'codex', account: 'codex', skills: [own('ship', 'Ship a ticket.'), { name: 'code-review', description: 'Review a PR; turned off in this account.', origin: 'own', on: false }, plugin('superpowers:brainstorming', 'Explore the intent before building anything.')], approximate: false, at };
   golden('skill-lists', { long, short, empty, approximate, off }, true);
+});
+
+test('the createSkill replies equal reply-skill-created.json: every link made, and one that could not be made beside the ones that were', () => {
+  const home = '/Users/diego';
+  const path = `${home}/.agents/skills/my-ship`;
+  const linked = (harness: 'claude' | 'agy', folder: string) => ({ harness, path: `${folder}/my-ship`, linked: true }) as const;
+  const all: SkillCreatedReply = { name: 'my-ship', path, links: [linked('claude', `${home}/.claude/skills`), linked('claude', `${home}/.carrier/accounts/work/skills`), linked('agy', `${home}/.gemini/skills`)] };
+  const oneFailed: SkillCreatedReply = { name: 'my-ship', path, links: [linked('claude', `${home}/.claude/skills`), { harness: 'claude', path: `${home}/.carrier/accounts/work/skills/my-ship`, linked: false, error: 'EACCES' }] };
+  golden('skill-created', { all, oneFailed });
 });

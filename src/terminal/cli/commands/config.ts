@@ -1,3 +1,4 @@
+import { homedir } from 'node:os';
 import type { Readable } from 'node:stream';
 import type { z } from 'zod';
 import { chatPlacesOf, engineConfigPathOf, enginePlacesOf } from '../../../config/places.ts';
@@ -8,8 +9,9 @@ import { providersRequests } from '../../../chat/providers-requests.ts';
 import { addAccountRequest, editAccountRequest, editChatSettingsRequest, projectRequests, removeAccountRequest, setAccountsRequest, setTextGeneratorRequest } from '../../../chat/server.ts';
 import { ConfigRefused } from '../../../config/engine-edit.ts';
 import { withEngine, writeEngineConfig } from '../../../control/config.ts';
+import { createSkill } from '../../../control/skill-create.ts';
 import { skillListOf } from '../../../control/skill-list.ts';
-import { editBehaviorRequest, engineFileRequests, listSkillsRequest, refused, setWatchedReposRequest } from '../../../control/server.ts';
+import { createSkillRequest, editBehaviorRequest, engineFileRequests, listSkillsRequest, refused, setWatchedReposRequest } from '../../../control/server.ts';
 import { createSkills } from '../../../harnesses/skills.ts';
 import { connectControl, ControlRefused, ControlUnreachable } from '../control-client.ts';
 
@@ -33,6 +35,8 @@ const requests: Record<string, { schema: z.ZodType; socket: (folder: string) => 
 };
 // a read: with no engine to ask, this process asks the harness itself
 requests.listSkills = { schema: listSkillsRequest, socket: engineSocket, needs: 'skillList', run: (request, folder) => skillListOf(request.role, request.fresh === true, engineConfigPathOf(folder), folder, createSkills()) };
+// writes the skill home and the harnesses' folders, not a config file: the process that answers does it, and so does this one when none does
+requests.createSkill = { schema: createSkillRequest, socket: engineSocket, needs: 'skillCreate', run: ({ name, description, instructions }, folder) => createSkill({ name, description, instructions }, homedir(), engineConfigPathOf(folder), folder) };
 for (const schema of engineFileRequests) requests[schema.shape.cmd.value] = { schema, socket: engineSocket, run: (request, folder) => withEngine(writeEngineConfig(request, engineConfigPathOf(folder), folder)) };
 // the nine requests that write projects.json and projectsFolder: the owner's code takes the fields, not the socket's `id` and `cmd`
 for (const schema of projectRequests) {

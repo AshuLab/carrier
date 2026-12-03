@@ -74,14 +74,13 @@ struct CommandPaletteView: View {
     }
 
     private func leaveBrowse() -> KeyPress.Result {
-        guard case .live? = steps.last?.content, query.isEmpty else { return .ignored }
+        guard steps.leftArrowGoesBack(query: query) else { return .ignored }
         back()
         return .handled
     }
 
     private func back() {
-        guard steps.isEmpty == false else { return close() }
-        steps.removeLast()
+        guard steps.goBack() else { return close() }
         query = ""
         selected = 0
     }

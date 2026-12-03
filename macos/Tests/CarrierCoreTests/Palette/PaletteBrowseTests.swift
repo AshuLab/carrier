@@ -136,7 +136,32 @@ private func drawn(_ rows: [PaletteRow]) -> [String] {
     #expect(drawn(rows("view.terminal", "", input(spanish))).contains("# Independiente"))
 }
 
-@Test func aBrowseStepIsLeftToTheViewsStackSoItsOwnRowsOpenNoStepFurther() {
+@Test func theRowsOfABrowseListOpenNoStepFurther() {
     #expect(rows("view.sessions").allSatisfy { $0.step == nil && $0.browse == nil })
     #expect(rows("view.terminal").allSatisfy { $0.step == nil && $0.browse == nil })
+}
+
+@Test func escGoesBackToTheListItCameFromBeforeItClosesAndLeftDoesTooOnAnEmptyField() {
+    let browsing = browse("view.sessions", input())!
+    var steps: [PaletteStep] = []
+    // nothing to go back from on the first list: the palette closes
+    var wentBack = steps.goBack()
+    #expect(wentBack == false)
+    #expect(steps.leftArrowGoesBack(query: "") == false)
+    steps.append(browsing)
+    #expect(steps.leftArrowGoesBack(query: ""))
+    // with text ← moves the caret
+    #expect(steps.leftArrowGoesBack(query: "ro") == false)
+    wentBack = steps.goBack()
+    #expect(wentBack)
+    #expect(steps.isEmpty)
+    // the list it came from is the one it was
+    #expect(paletteRows("", input: input(), sources: [viewsSource]).map(\.id).first == "view.home")
+    wentBack = steps.goBack()
+    #expect(wentBack == false)
+    // a step that is not a browse list (a choice of projects) is left by esc only
+    steps.append(PaletteStep(field: "", hint: "", content: .list([])))
+    #expect(steps.leftArrowGoesBack(query: "") == false)
+    wentBack = steps.goBack()
+    #expect(wentBack)
 }

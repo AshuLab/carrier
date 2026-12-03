@@ -115,6 +115,6 @@ The list holds the seven views, the Settings pages, the projects, every open ses
 - **Following the sidebar**: the list is read from the same lists the sidebar draws each time the box draws, so a session or terminal that opens, closes, is renamed or changes state with the list open shows at once.
 - **In the code**: `PaletteRow.browse` is a `PaletteStep` whose content is `.live`, a function of the `PaletteInput` read at draw time (`CarrierCore/Palette/PaletteBrowse.swift`; `browseSessionRows` uses `sessionGroups(by: .status)` and `browseTerminalRows` the sections of `PaletteInput.terminals`).
   `PaletteRow.group` is the header a row sits under, and `PaletteStep.rows(_:input:)` narrows a step for what is typed.
-  The view handles → and ← and draws the headers (`CommandPaletteView.swift`).
+  The view handles → and ← and draws the headers (`CommandPaletteView.swift`); `[PaletteStep].goBack()` and `leftArrowGoesBack(query:)` say what esc and ← do to the steps it keeps.
   The words are the copy keys `paletteBrowseHint`, `paletteBrowseBackHint`, `paletteBrowseSessionsField` and `paletteBrowseTerminalsField` plus the sidebar's own group titles, in English and Spanish.
-  Tested in `PaletteBrowseTests` (which rows browse, the groups and their order for fixture sessions and terminals, the filter, what Return opens, the lists read anew each time, both languages); the overlay, the keys and the step back are looked at in the app, not unit tested.
+  Tested in `PaletteBrowseTests` (which rows browse, the groups and their order for fixture sessions and terminals, the filter, what Return opens, the lists read anew each time, the step back, both languages); the overlay, the keys' handling and the headers' look are looked at in the app, not unit tested.

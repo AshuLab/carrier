@@ -63,3 +63,18 @@ public extension PaletteStep {
         }
     }
 }
+
+public extension [PaletteStep] {
+    /// Esc: leaves the last step for the list it came from; false when there is none, and the palette closes.
+    mutating func goBack() -> Bool {
+        guard isEmpty == false else { return false }
+        removeLast()
+        return true
+    }
+
+    /// ←: leaves a browse list as esc does, only while the field is empty (with text it moves the caret).
+    func leftArrowGoesBack(query: String) -> Bool {
+        guard case .live? = last?.content else { return false }
+        return query.isEmpty
+    }
+}

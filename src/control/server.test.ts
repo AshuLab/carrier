@@ -807,6 +807,17 @@ test.each(['{"id":5,"cmd":"createSkill","description":"d","instructions":"i"}', 
   expect(await (await client()).ask(line)).toMatchObject({ id: 5, ok: false, code: 'request.invalid' });
 });
 
+test('createSkill caps the description at 1024 and the instructions at 12000 characters: the cap itself passes, one more is request.invalid', async () => {
+  const asked: unknown[] = [];
+  await open(undefined, { ...fakeControls().controls, createSkill: (skill) => (asked.push(skill), created as never) });
+  const c = await client();
+  const ask = (id: number, description: number, instructions: number) => c.ask(JSON.stringify({ id, cmd: 'createSkill', name: 'my-ship', description: 'd'.repeat(description), instructions: 'i'.repeat(instructions) }));
+  expect(await ask(1, 1024, 12_000)).toMatchObject({ id: 1, ok: true });
+  expect(await ask(2, 1025, 1)).toEqual({ id: 2, ok: false, error: 'invalid request', code: 'request.invalid', params: {} });
+  expect(await ask(3, 1, 12_001)).toEqual({ id: 3, ok: false, error: 'invalid request', code: 'request.invalid', params: {} });
+  expect(asked).toHaveLength(1);
+});
+
 test('the hello lists config', async () => {
   await open();
   expect((await client()).hello.capabilities).toContain('config');

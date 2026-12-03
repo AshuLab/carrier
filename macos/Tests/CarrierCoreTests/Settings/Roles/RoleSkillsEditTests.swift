@@ -11,7 +11,8 @@ private let fixtures = testPaths().fixtures
 private struct Home {
     let server: FixtureServer
     let places: CarrierPlaces
-    var sender: EngineConfigSender { EngineConfigSender(socketPath: { places.controlSocket }) }
+    // an extra reviewer's skills are the chat host's to write (`extraReviewers`), a fixed role's the engine's
+    var sender: EngineConfigSender { EngineConfigSender(socketPath: { places.controlSocket }, hostSocketPath: { server.chatSocketPath }) }
 
     init(announcesSkills: Bool = true) throws {
         server = try FixtureServer(fixtures: fixtures.path, announcesSkills: announcesSkills)

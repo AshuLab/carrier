@@ -63,6 +63,7 @@
     "regenerateTitle",
     "regenerateTitles",
     "config",
-    "engineConfig"
+    "engineConfig",
+    "extraReviewers"
   ]
 }

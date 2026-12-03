@@ -17,7 +17,7 @@ struct WatchingTabView: View {
     let canReload: Bool
     /// Open Roles: the page of the global roles, which every repo inherits.
     let openRoles: () -> Void
-    /// The engine's hello lists `extraReviewers`: a repo's list of extra reviewers can be chosen and edited here.
+    /// The host's hello lists `extraReviewers`: a repo's list of extra reviewers can be chosen and edited here.
     var canEditExtras = false
     @ObservedObject private var start = StartController.shared
     @State private var saved: [String] = []

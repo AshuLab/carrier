@@ -12,7 +12,7 @@ import { ConfigRefused } from '../../../config/engine-edit.ts';
 import { withEngine, writeEngineConfig } from '../../../control/config.ts';
 import { createSkill } from '../../../control/skill-create.ts';
 import { skillListOf } from '../../../control/skill-list.ts';
-import { createSkillRequest, editBehaviorRequest, engineFileRequests, listSkillsRequest, refused, setWatchedReposRequest } from '../../../control/server.ts';
+import { addExtraReviewerRequest, createSkillRequest, editBehaviorRequest, engineFileRequests, listSkillsRequest, refused, removeExtraReviewerRequest, setRepoExtraReviewersRequest, setWatchedReposRequest } from '../../../control/server.ts';
 import { createSkills } from '../../../harnesses/skills.ts';
 import { connectControl, ControlRefused, ControlUnreachable } from '../control-client.ts';
 
@@ -38,6 +38,10 @@ requests.listSkills = { schema: listSkillsRequest, socket: engineSocket, needs: 
 // writes the skill home and the harnesses' folders, not a config file: the process that answers does it, and so does this one when none does
 requests.createSkill = { schema: createSkillRequest, socket: engineSocket, needs: 'skillCreate', run: ({ name, description, instructions }, folder) => createSkill({ name, description, instructions }, homedir(), engineConfigPathOf(folder), folder) };
 for (const schema of engineFileRequests) requests[schema.shape.cmd.value] = { schema, socket: engineSocket, run: (request, folder) => withEngine(writeEngineConfig(request, engineConfigPathOf(folder), folder)) };
+// the extra reviewers' requests are the chat host's now (ADR 0067), whether or not an engine runs
+requests.addExtraReviewer = { schema: addExtraReviewerRequest, socket: chatSocket, needs: 'extraReviewers', run: (request, folder) => engineRequests(folder).addExtraReviewer(request) };
+requests.removeExtraReviewer = { schema: removeExtraReviewerRequest, socket: chatSocket, needs: 'extraReviewers', run: (request, folder) => engineRequests(folder).removeExtraReviewer(request) };
+requests.setRepoExtraReviewers = { schema: setRepoExtraReviewersRequest, socket: chatSocket, needs: 'extraReviewers', run: (request, folder) => engineRequests(folder).setRepoExtraReviewers(request) };
 // the nine requests that write projects.json and projectsFolder: the owner's code takes the fields, not the socket's `id` and `cmd`
 for (const schema of projectRequests) {
   const cmd = schema.shape.cmd.value;

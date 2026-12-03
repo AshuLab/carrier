@@ -38,9 +38,15 @@ extension FixtureServer {
         let request = (try? JSONSerialization.jsonObject(with: line)) as? [String: Any]
         if let cmd = request?["cmd"] as? String { locked { chatAsked[cmd, default: 0] += 1 } }
         guard let id = request?["id"] as? Int else { return Self.refused(nil, "request.invalid", "invalid request") }
+        let pointsAtExtra = request?["role"] is [String: Any]
         switch request?["cmd"] as? String {
         case "setWatchedRepos", "editBehavior":
             if let answer = engineConfigReply(id, request ?? [:]) { return answer }
+        // the extra reviewers (`extraReviewers`), and the requests that follow the new reviewer's Add: the ones that point at one by its key
+        case "addExtraReviewer", "removeExtraReviewer", "setRepoExtraReviewers":
+            if let answer = engineRolesReply(id, request ?? [:]) { return answer }
+        case "editRole" where pointsAtExtra, "editPersona" where pointsAtExtra, "editFailover" where pointsAtExtra, "editSkills" where pointsAtExtra:
+            if let answer = engineRolesReply(id, request ?? [:]) { return answer }
         case "agents":
             return Self.line("{\"id\":\(id),\"ok\":true,\"data\":" + String(decoding: chatAgents, as: UTF8.self) + "}")
         case "list":

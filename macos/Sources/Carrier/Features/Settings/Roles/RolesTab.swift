@@ -8,12 +8,12 @@ import SwiftUI
 /// Who, Persona, Skills and When it runs out of tokens groups. It reads `engine.json`, `providers.json` and the Agent Forge registry (`rolesPage`, tested
 /// in `RolesPageTests`); a role's screen sends one field of one role as it changes (`editRole` and the other requests of `EngineConfigChange`: the engine writes `engine.json`,
 /// and `carrier config` does when none answers, `src/config/role-edit.ts`). The page has no automated test; what its screens send is `RoleEdits.swift` (`RoleEditsTests`).
-/// An extra reviewer's screen is the same as the Reviewer's with its name and type, and Remove (the draft of one being added has every group but Remove, and Add in the toolbar): editable when the engine announces `extraReviewers` (`canEditExtras`), else shown only (`ExtraReviewerScreen`).
+/// An extra reviewer's screen is the same as the Reviewer's with its name and type, and Remove (the draft of one being added has every group but Remove, and Add in the toolbar): editable when the host announces `extraReviewers` (`canEditExtras`), else shown only (`ExtraReviewerScreen`).
 struct RolesTabView: View {
     /// Where the page is: nothing for the first screen, or the path of a role (`RoleSlot.name`).
     var place = SettingsPlace(.roles)
     var go: (SettingsPlace) -> Void = { _ in }
-    /// The engine's hello lists `extraReviewers`: an extra reviewer can be added, changed and removed.
+    /// The host's hello lists `extraReviewers`: an extra reviewer can be added, changed and removed.
     var canEditExtras = false
     /// The engine's hello lists `skills`: the Skills group is a field per stage; without it the group shows what the file has and cannot change it.
     var canEditSkills = false
@@ -317,7 +317,7 @@ struct RolesTabView: View {
         SettingsGroup(id: EpicRail.groupID, title: EpicRail.group) {
             EpicRail(page: page, readiness: readiness, icons: icons, open: open)
         }
-        // a group of its own under the rail, so adding a reviewer is not read as one more step of the epic; an engine that does not announce
+        // a group of its own under the rail, so adding a reviewer is not read as one more step of the epic; a host that does not announce
         // `extraReviewers` cannot write one: the row says so instead of going missing
         SettingsGroup(title: Copy.rolesParallelGroup(), footer: Copy.rolesRailFoot()) {
             SettingsTabRow(title: Copy.rolesParallelAdd(), detail: offer.addDetail(), first: true) {

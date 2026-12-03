@@ -107,6 +107,19 @@ _Avoid_: command, plugin, custom prompt (the prompt is not configurable).
 It is what a person needs to know to write a skill of their own for a stage, and `docs/writing-a-skill.md` says it per stage.
 _Avoid_: skill API, skill interface.
 
+**Skill list** - The skills a role's account can run, as its harness says when asked, and never a guess from folders; the harness's own built-in commands are left out.
+It is what the Skills group of a role offers to pick from, and what the check before a stage reads, so the screen and the epic cannot disagree.
+See [ADR 0064](../adr/orchestration/0064-the-skills-a-person-can-pick-come-from-the-harness-itself-and-the-check-before-a-stage-reads-the-same-list.md).
+_Avoid_: installed skills (a folder holding a skill says nothing of whether the harness finds it), skill inventory.
+
+**Approximate list** - A skill list read from folders because the harness did not answer, or because the harness (Antigravity) cannot be asked.
+It can miss a skill the harness finds and show one it does not, so the screen marks it as approximate and never says from it that a skill is missing.
+_Avoid_: fallback list.
+
+**Skill home** - The folder `~/.agents/skills`, where a skill created in the app lives; each harness that does not read it gets a link to the skill in its own folder.
+See [ADR 0065](../adr/orchestration/0065-a-skill-created-in-the-app-lives-in-the-skill-home-the-engine-links-it-into-each-harness-and-the-name-is-checked-before-anything-is-written.md).
+_Avoid_: global folder, skills folder.
+
 **Attempt (of an epic)** - The stretch of an epic since its current start: the engine sets its start when it reserves the epic, and a resume starts a new one.
 Only the executions of the current attempt count for recovering the epic and for its retry budget, and the retries are back to the maximum with each attempt.
 It is not a retry: a retry is the automatic new execution after a technical failure inside an attempt.

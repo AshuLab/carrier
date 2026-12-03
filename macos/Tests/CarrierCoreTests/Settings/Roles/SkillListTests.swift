@@ -177,6 +177,4 @@ private actor Asked {
     #expect(lists.state(for: .author) == .failed && lists.state(for: .reviewer) == .failed)
     #expect(lists.state(for: .lead) == .read(reply()))
     #expect(lists.state(for: .extra(key: "none")) == nil)
-    lists.clear()
-    #expect(lists.states.isEmpty)
 }

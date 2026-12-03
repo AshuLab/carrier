@@ -152,12 +152,6 @@ func harnessTitle(_ harness: String) -> String { harnesses.first { $0.id == harn
         }
     }
 
-    /// Forgets what was read (the engine changed): the next `ensure` reads again.
-    public func clear() {
-        states = [:]
-        providers = [:]
-    }
-
     /// The app's fetch: the engine's socket, one connection for each request, off the cooperative pool. The engine waits for the harness up to 20 seconds, so this waits for 30.
     public static func socketFetch(socketPath: @escaping @Sendable () -> String = { controlSocketPath() }) -> Fetch {
         { slot, fresh in

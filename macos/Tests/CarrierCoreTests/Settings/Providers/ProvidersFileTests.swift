@@ -116,6 +116,18 @@ private func replyJSON(accounts: [String], unadded: [String] = []) -> String {
     if case .reply = store.outcome {} else { Issue.record("the store should hold the host's reply") }
 }
 
+@MainActor @Test func theFirstOpenLogsAnEngineThatRefusedTheNewFileButNotOneThatIsStopped() async throws {
+    let json = replyJSON(accounts: [account("claude", found: true)])
+    for (engine, logged) in [(ReloadOutcome.nobody, false), (.applied, false), (.refused(.words("providers.claude: bad")), true), (.noAnswer, true)] {
+        let folder = try temporaryFolder()
+        defer { try? FileManager.default.removeItem(atPath: folder) }
+        let file = ProvidersFile(folder: folder)
+        var lines: [String] = []
+        await makeStore(try ProvidersHost(json), file, engine: engine, log: { lines.append($0) }).createFileIfMissing()
+        #expect(file.exists && lines.isEmpty == !logged, "\(engine)")
+    }
+}
+
 @MainActor @Test func withAFileThereTheFirstOpenWritesNothingAndDoesNotEvenAsk() async throws {
     let folder = try temporaryFolder()
     defer { try? FileManager.default.removeItem(atPath: folder) }

@@ -61,9 +61,9 @@ import Observation
         do {
             let saved = try await host.changeProviders(.setAccounts(found))
             status.record(saved.outcome)
-            // no page is asking for this file, so the engine's refusal goes to the log
+            // no page is asking for this file, so the engine's refusal goes to the log (a stopped Carrier is a fact, not something to log)
             // a log is for whoever reads it later, in English whatever the app's language
-            if let problem = reloadWords(saved.outcome, bundle: Copy.bundle("en"), locale: Locale(identifier: "en_US")) {
+            if saved.outcome.isProblem, let problem = reloadWords(saved.outcome, bundle: Copy.bundle("en"), locale: Locale(identifier: "en_US")) {
                 log("providers: the engine did not apply the new providers.json: \(problem)")
             }
         } catch {

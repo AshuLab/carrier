@@ -15,7 +15,9 @@
     "reload",
     "config",
     "extraReviewers",
-    "skills"
+    "skills",
+    "skillList",
+    "skillCreate"
   ],
   "chat": [
     "agents",

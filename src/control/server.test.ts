@@ -4,12 +4,12 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { acquireLock } from '../storage/lock.ts';
-import type { EpicReply, EventsReply, FileDiffReply, FilesReply } from './replies.ts';
+import type { EpicReply, EventsReply, FileDiffReply, FilesReply, SkillCreatedReply, SkillListReply } from './replies.ts';
 import { DismissRefused } from '../orchestration/dismiss-refused.ts';
 import { RecoverRefused } from '../orchestration/recover-refused.ts';
 import { ReloadRefused } from '../orchestration/reload-refused.ts';
 import { ResumeRefused } from '../orchestration/resume-refused.ts';
-import { editBehavior, setWatchedRepos } from '../config/engine-edit.ts';
+import { ConfigRefused, editBehavior, setWatchedRepos } from '../config/engine-edit.ts';
 import { engineConfigPathOf } from '../config/places.ts';
 import { addProjects, validEngineFile, validEngineRepos } from '../config/testing.ts';
 import { withEngine, writeEngineConfig, type ConfigReply } from './config.ts';
@@ -38,7 +38,7 @@ const executionId = '3f2b8c1e-5a4d-4e8b-9c1a-0d2e4f6a8b1c';
 function fakeControls() {
   const state = { paused: false, polls: 0, repoPages: [] as number[] };
   const logs = vi.fn((id: string, count: number) => (id === executionId ? ['one', 'two', 'three'].slice(-count) : []));
-  return { state, logs, controls: { poll: () => void state.polls++, setPaused: (paused: boolean) => void (state.paused = paused), logs, sessions: () => ({ sessions: [] }), events: (_id: string, _after: number, _limit: number): EventsReply | null => ({ events: [], next: 0, running: false, structured: true }), epic: (): EpicReply | null | Promise<EpicReply | null> => ({ stages: [], rounds: [], slices: [], slicesTruncated: false, threads: [], threadsTruncated: false, worktrees: [], branch: null, pr: null }), files: (): FilesReply | null | Promise<FilesReply | null> => ({ sections: [], total: null, truncated: false }), fileDiff: (_repo: string, _issue: number, _section: string, _path: string): FileDiffReply | null | Promise<FileDiffReply | null> => ({ rows: [{ sign: '@', text: '@@ -1 +1 @@' }], truncated: false, note: null }), availableRepos: (page: number) => (state.repoPages.push(page), Promise.resolve({ repos: [{ name: 'AshuLab/carrier', private: true, pushedAt: '2026-10-20T10:00:00Z' }], hasMore: page < 3 })), resumeEpic: () => Promise.resolve(), recoverEpic: () => Promise.resolve(), dismissEpic: () => {}, reload: () => {}, setWatchedRepos: (_repos: string[]): ConfigReply => ({ saved: {}, engine: 'applied' }), editBehavior: (_changes: Parameters<typeof editBehavior>[0]): ConfigReply => ({ saved: {}, engine: 'applied' }), editEngineFile: (_command: EngineFileRequest): ConfigReply => ({ saved: {}, engine: 'applied' }) } };
+  return { state, logs, controls: { poll: () => void state.polls++, setPaused: (paused: boolean) => void (state.paused = paused), logs, sessions: () => ({ sessions: [] }), events: (_id: string, _after: number, _limit: number): EventsReply | null => ({ events: [], next: 0, running: false, structured: true }), epic: (): EpicReply | null | Promise<EpicReply | null> => ({ stages: [], rounds: [], slices: [], slicesTruncated: false, threads: [], threadsTruncated: false, worktrees: [], branch: null, pr: null }), files: (): FilesReply | null | Promise<FilesReply | null> => ({ sections: [], total: null, truncated: false }), fileDiff: (_repo: string, _issue: number, _section: string, _path: string): FileDiffReply | null | Promise<FileDiffReply | null> => ({ rows: [{ sign: '@', text: '@@ -1 +1 @@' }], truncated: false, note: null }), availableRepos: (page: number) => (state.repoPages.push(page), Promise.resolve({ repos: [{ name: 'AshuLab/carrier', private: true, pushedAt: '2026-10-20T10:00:00Z' }], hasMore: page < 3 })), resumeEpic: () => Promise.resolve(), recoverEpic: () => Promise.resolve(), dismissEpic: () => {}, reload: () => {}, setWatchedRepos: (_repos: string[]): ConfigReply => ({ saved: {}, engine: 'applied' }), editBehavior: (_changes: Parameters<typeof editBehavior>[0]): ConfigReply => ({ saved: {}, engine: 'applied' }), editEngineFile: (_command: EngineFileRequest): ConfigReply => ({ saved: {}, engine: 'applied' }), createSkill: (_skill: unknown): SkillCreatedReply => { throw new Error('not used'); }, listSkills: (_role: unknown, _fresh: boolean): Promise<SkillListReply> => Promise.reject(new Error('not used')) } };
 }
 
 const stop = async () => {};
@@ -83,7 +83,7 @@ async function client() {
 test('a client gets a hello, and the snapshot as JSON when it asks', async () => {
   await open();
   const c = await client();
-  expect(c.hello).toEqual({ event: 'hello', protocol: 1, pid: process.pid, startedAt: 1234, version: JSON.parse(readFileSync('package.json', 'utf8')).version, capabilities: ['sessions', 'events', 'epic', 'files', 'fileDiff', 'availableRepos', 'availableReposPaged', 'resumeEpic', 'resumeFromStage', 'resumeReviewerOptions', 'recoverEpic', 'dismissEpic', 'reload', 'config', 'extraReviewers', 'skills'] });
+  expect(c.hello).toEqual({ event: 'hello', protocol: 1, pid: process.pid, startedAt: 1234, version: JSON.parse(readFileSync('package.json', 'utf8')).version, capabilities: ['sessions', 'events', 'epic', 'files', 'fileDiff', 'availableRepos', 'availableReposPaged', 'resumeEpic', 'resumeFromStage', 'resumeReviewerOptions', 'recoverEpic', 'dismissEpic', 'reload', 'config', 'extraReviewers', 'skills', 'skillList', 'skillCreate'] });
   expect(await c.ask('{"id":1,"cmd":"snapshot"}')).toEqual({ id: 1, ok: true, data: snapshotData });
   expect(await c.ask('{"id":7,"cmd":"snapshot"}')).toMatchObject({ id: 7, ok: true });
 });
@@ -559,6 +559,8 @@ test('no request takes a status, a stage or a round, and each accepts exactly th
     dismissEpic: ['issue', 'repo'],
     setWatchedRepos: ['repos'],
     editBehavior: ['changes'],
+    listSkills: ['fresh', 'role'],
+    createSkill: ['description', 'instructions', 'name'],
     editRole: ['changes', 'role'],
     editRepoRole: ['fields', 'repo', 'role'],
     editPersona: ['name', 'prompt', 'role'],
@@ -750,6 +752,71 @@ async function openConfig(reload: () => void) {
   await open(undefined, controls);
   return { file, c: await client() };
 }
+
+const listed = { harness: 'claude', account: 'Work', skills: [{ name: 'ship', description: 'Ship it', origin: 'own', on: true }], approximate: false, at: 5 };
+
+test('the hello lists skillList, and listSkills answers the list of the role, a fresh one when asked', async () => {
+  const asked: unknown[][] = [];
+  await open(undefined, { ...fakeControls().controls, listSkills: async (role, fresh) => (asked.push([role, fresh]), listed as never) });
+  const c = await client();
+  expect(c.hello.capabilities).toContain('skillList');
+  expect(await c.ask('{"id":4,"cmd":"listSkills","role":"author"}')).toEqual({ id: 4, ok: true, data: listed });
+  expect(await c.ask('{"id":5,"cmd":"listSkills","role":{"extraReviewer":"seg"},"fresh":true}')).toEqual({ id: 5, ok: true, data: listed });
+  expect(asked).toEqual([['author', false], [{ extraReviewer: 'seg' }, true]]);
+});
+
+test('listSkills for a role that does not exist is refused with the code and the words that name it, and a failure is an internal error', async () => {
+  vi.spyOn(console, 'error').mockImplementation(() => {});
+  let fail = false;
+  await open(undefined, { ...fakeControls().controls, listSkills: async () => { throw fail ? new Error('boom') : new ConfigRefused('config.problem', 'There is no extra reviewer “x” in engine.json.', { path: 'agents.extraReviewers.x', problem: 'noEntry' }); } });
+  const c = await client();
+  expect(await c.ask('{"id":4,"cmd":"listSkills","role":{"extraReviewer":"x"}}')).toEqual({ id: 4, ok: false, error: 'There is no extra reviewer “x” in engine.json.', code: 'config.problem', params: { path: 'agents.extraReviewers.x', problem: 'noEntry' } });
+  fail = true;
+  expect(await c.ask('{"id":5,"cmd":"listSkills","role":"author"}')).toEqual({ id: 5, ok: false, error: 'internal error', code: 'request.internal', params: {} });
+});
+
+test.each(['{"id":5,"cmd":"listSkills"}', '{"id":5,"cmd":"listSkills","role":"nobody"}', '{"id":5,"cmd":"listSkills","role":"author","fresh":"yes"}', '{"id":5,"cmd":"listSkills","role":"author","repo":"a/b"}'])('%s is refused as an invalid request', async (line) => {
+  await open();
+  expect(await (await client()).ask(line)).toMatchObject({ id: 5, ok: false, code: 'request.invalid' });
+});
+
+const created = { name: 'my-ship', path: '/h/.agents/skills/my-ship', links: [{ harness: 'claude', path: '/h/.claude/skills/my-ship', linked: true }] };
+
+test('the hello lists skillCreate, and createSkill answers what the engine made', async () => {
+  const asked: unknown[] = [];
+  await open(undefined, { ...fakeControls().controls, createSkill: (skill) => (asked.push(skill), created as never) });
+  const c = await client();
+  expect(c.hello.capabilities).toContain('skillCreate');
+  expect(await c.ask('{"id":4,"cmd":"createSkill","name":"my-ship","description":"Ship it","instructions":"Read the ticket."}')).toEqual({ id: 4, ok: true, data: created });
+  expect(asked).toEqual([{ name: 'my-ship', description: 'Ship it', instructions: 'Read the ticket.' }]);
+});
+
+test('createSkill refused for a name or a place is the code and the words that name it, and a failure is an internal error', async () => {
+  vi.spyOn(console, 'error').mockImplementation(() => {});
+  let fail = false;
+  await open(undefined, { ...fakeControls().controls, createSkill: () => { throw fail ? new Error('boom') : new ConfigRefused('config.problem', 'There is already something at /h/x.', { path: '/h/x', problem: 'exists' }); } });
+  const c = await client();
+  const line = '{"id":4,"cmd":"createSkill","name":"my-ship","description":"d","instructions":"i"}';
+  expect(await c.ask(line)).toEqual({ id: 4, ok: false, error: 'There is already something at /h/x.', code: 'config.problem', params: { path: '/h/x', problem: 'exists' } });
+  fail = true;
+  expect(await c.ask(line.replace('"id":4', '"id":5'))).toEqual({ id: 5, ok: false, error: 'internal error', code: 'request.internal', params: {} });
+});
+
+test.each(['{"id":5,"cmd":"createSkill","description":"d","instructions":"i"}', '{"id":5,"cmd":"createSkill","name":"a","instructions":"i"}', '{"id":5,"cmd":"createSkill","name":"a","description":"d"}', '{"id":5,"cmd":"createSkill","name":7,"description":"d","instructions":"i"}', '{"id":5,"cmd":"createSkill","name":"a","description":"d","instructions":"i","links":[]}'])('%s is refused as an invalid request', async (line) => {
+  await open();
+  expect(await (await client()).ask(line)).toMatchObject({ id: 5, ok: false, code: 'request.invalid' });
+});
+
+test('createSkill caps the description at 1024 and the instructions at 12000 characters: the cap itself passes, one more is request.invalid', async () => {
+  const asked: unknown[] = [];
+  await open(undefined, { ...fakeControls().controls, createSkill: (skill) => (asked.push(skill), created as never) });
+  const c = await client();
+  const ask = (id: number, description: number, instructions: number) => c.ask(JSON.stringify({ id, cmd: 'createSkill', name: 'my-ship', description: 'd'.repeat(description), instructions: 'i'.repeat(instructions) }));
+  expect(await ask(1, 1024, 12_000)).toMatchObject({ id: 1, ok: true });
+  expect(await ask(2, 1025, 1)).toEqual({ id: 2, ok: false, error: 'invalid request', code: 'request.invalid', params: {} });
+  expect(await ask(3, 1, 12_001)).toEqual({ id: 3, ok: false, error: 'invalid request', code: 'request.invalid', params: {} });
+  expect(asked).toHaveLength(1);
+});
 
 test('the hello lists config', async () => {
   await open();

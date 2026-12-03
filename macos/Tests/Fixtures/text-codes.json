@@ -400,7 +400,12 @@
     }
   },
   "epic.stop.skillMissing": {
-    "params": {}
+    "params": {
+      "harness": "example",
+      "key": "example",
+      "role": "example",
+      "skill": "example"
+    }
   },
   "epic.stop.timeout": {
     "params": {

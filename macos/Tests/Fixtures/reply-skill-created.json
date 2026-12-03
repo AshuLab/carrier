@@ -1,0 +1,40 @@
+{
+  "all": {
+    "name": "my-ship",
+    "path": "/Users/diego/.agents/skills/my-ship",
+    "links": [
+      {
+        "harness": "claude",
+        "path": "/Users/diego/.claude/skills/my-ship",
+        "linked": true
+      },
+      {
+        "harness": "claude",
+        "path": "/Users/diego/.carrier/accounts/work/skills/my-ship",
+        "linked": true
+      },
+      {
+        "harness": "agy",
+        "path": "/Users/diego/.gemini/skills/my-ship",
+        "linked": true
+      }
+    ]
+  },
+  "oneFailed": {
+    "name": "my-ship",
+    "path": "/Users/diego/.agents/skills/my-ship",
+    "links": [
+      {
+        "harness": "claude",
+        "path": "/Users/diego/.claude/skills/my-ship",
+        "linked": true
+      },
+      {
+        "harness": "claude",
+        "path": "/Users/diego/.carrier/accounts/work/skills/my-ship",
+        "linked": false,
+        "error": "EACCES"
+      }
+    ]
+  }
+}

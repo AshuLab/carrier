@@ -97,6 +97,36 @@ test('with no engine, setWatchedRepos writes engine.json with the same code, pri
   expect(JSON.parse(readFileSync(engineFile(), 'utf8'))).toEqual({ ...validEngineFile, repos: [validEngineFile.repos[1], { name: 'new/one' }] });
 });
 
+test('listSkills is forwarded to the engine that answers and its list is printed as it is', async () => {
+  const listed = { harness: 'claude', account: 'claude', skills: [{ name: 'ship', description: '', origin: 'own', on: true }], approximate: false, at: 9 };
+  const seen: unknown[] = [];
+  await engineOwner({ listSkills: async (role, fresh) => (seen.push([role, fresh]), listed as never) });
+  expect(await run(engineRequest('listSkills', { role: { extraReviewer: 'seg' }, fresh: true }))).toBe(0);
+  expect(seen).toEqual([[{ extraReviewer: 'seg' }, true]]);
+  expect(printed()).toEqual({ ok: true, data: listed });
+});
+
+test('with no engine, listSkills reads engine.json here and a role it does not hold is refused naming it, exit 1', async () => {
+  writeFileSync(engineFile(), JSON.stringify(validEngineFile));
+  expect(await run(engineRequest('listSkills', { role: { extraReviewer: 'ghost' } }))).toBe(1);
+  expect(printed()).toEqual({ ok: false, error: 'There is no extra reviewer “ghost” in engine.json.', code: 'config.problem', params: { path: 'agents.extraReviewers.ghost', problem: 'noEntry' } });
+});
+
+test('createSkill is forwarded to the engine that answers and what it made is printed as it is', async () => {
+  const made = { name: 'my-ship', path: '/h/.agents/skills/my-ship', links: [] };
+  const seen: unknown[] = [];
+  await engineOwner({ createSkill: (skill) => (seen.push(skill), made) });
+  expect(await run(engineRequest('createSkill', { name: 'my-ship', description: 'd', instructions: 'i' }))).toBe(0);
+  expect(seen).toEqual([{ name: 'my-ship', description: 'd', instructions: 'i' }]);
+  expect(printed()).toEqual({ ok: true, data: made });
+});
+
+test('with no engine, createSkill refuses a name that is not valid, naming the rule, exit 1, before anything is written', async () => {
+  writeFileSync(engineFile(), JSON.stringify(validEngineFile));
+  expect(await run(engineRequest('createSkill', { name: 'my-ship\n', description: 'd', instructions: 'i' }))).toBe(1);
+  expect(printed()).toMatchObject({ ok: false, code: 'config.problem', params: { path: 'name', problem: 'invalidName' } });
+});
+
 test('with no engine, editBehavior writes the values, a default one taken out, and says notRunning', async () => {
   writeFileSync(engineFile(), JSON.stringify(validEngineFile));
   expect(await run(engineRequest('editBehavior', { changes: { logLevel: 'debug', limits: { maxReviews: 5 } } }))).toBe(0);

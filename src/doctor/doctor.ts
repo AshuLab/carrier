@@ -61,7 +61,7 @@ export interface DoctorDeps {
   commandRuns: (command: string) => Promise<boolean>;
   /** Starts `agy -p /usage` for the Antigravity login check; throws when it cannot start. */
   startAgy: () => AgyProcess;
-  /** Whether the harness of a role finds a skill, for its account and its repo folder. */
+  /** Whether the harness of a role lists a skill, for its account. */
   skills: Skills;
   /** Which repos are projects of the Carrier folder's `projects.json` and the folder of each one's clone, read only; `error` says why the file could not be read. */
   projects: (folder: string) => { ok: true; has: (repo: string) => boolean; clone: (repo: string) => string | undefined } | { ok: false; error: string };
@@ -323,13 +323,9 @@ export async function runDoctor(config: Config, folder: string, overrides: Parti
     report(missing.length === 0 ? { name: solveName, status: 'ok', repo: repo.name, profiles: [config.orchestratorProfile] } : { name: solveName, status: 'fail', ...said({ code: 'doctor.labelsMissing', text: `missing ${missing.join(', ')}`, params: { labels: missing.join(', '), count: missing.length } }), ...remedy(fix), repo: repo.name, profiles: [config.orchestratorProfile] });
   }
 
-  // The skills each role invokes, for the account it runs on, looked for from the repo's clone, which is the project's folder: the worktree of an epic does not exist yet.
-  // A repo with no project has no clone to look from; it is reported above.
+  // The skills each role invokes, for the account it runs on, read from the list the harness gives for that account: the same one the engine checks before a stage.
   // A skill the person named that is absent is a problem; a default that is absent, or any answer that cannot tell, is a warning.
-  const known = deps.projects(folder);
   for (const repo of repos) {
-    const clone = known.ok ? known.clone(repo.name) : undefined;
-    if (clone === undefined) continue;
     const invoked = [
       { role: 'author', who: 'author', agent: repo.agents.author, skills: [repo.skills!.ship, repo.skills!.fix] },
       { role: 'reviewer', who: 'reviewer', agent: repo.agents.reviewer, skills: [repo.skills!.review.review, repo.skills!.review.publish] },
@@ -342,10 +338,10 @@ export async function runDoctor(config: Config, folder: string, overrides: Parti
         if (skill === null) continue;
         const name = `${repo.name} ${role} can use the skill ${skill.name}`;
         onStart(name);
-        const answer = await deps.skills.has(agent.harness, agent.configDir, clone, skill.name);
+        const answer = await deps.skills.has(agent.harness, agent.configDir, skill.name);
         const where = { repo: repo.name, profiles: [agent.profile], role, skill: skill.name };
         if (answer === 'present') report({ name, status: 'ok', ...where });
-        else if (answer === 'cannot-tell') report({ name, status: 'warn', ...said({ code: 'doctor.skillUnreadable', text: `could not tell whether ${harnessLabel[agent.harness]} finds it: some place it looks could not be read`, params: { harness: harnessLabel[agent.harness] } }), ...remedy(fixes.skillUnread), ...where });
+        else if (answer === 'cannot-tell') report({ name, status: 'warn', ...said({ code: 'doctor.skillUnreadable', text: `could not tell whether ${harnessLabel[agent.harness]} finds it: it did not give its list of skills, so they were read from folders, which may miss some`, params: { harness: harnessLabel[agent.harness] } }), ...remedy(fixes.skillUnread), ...where });
         else if (skill.named) report({ name, status: 'fail', ...said({ code: 'doctor.skillNotFound', text: `${harnessLabel[agent.harness]} does not find it for the account of the ${who}`, params: { harness: harnessLabel[agent.harness], role: who } }), ...remedy(fixes.skill(skill.name)), ...where });
         else report({ name, status: 'warn', ...said({ code: 'doctor.skillNotFoundDefault', text: `${harnessLabel[agent.harness]} does not find it for the account of the ${who} (it is Solve's default, so the epic runs anyway)`, params: { harness: harnessLabel[agent.harness], role: who } }), ...remedy(fixes.skill(skill.name)), ...where });
       }

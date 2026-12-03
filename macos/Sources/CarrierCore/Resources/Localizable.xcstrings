@@ -38416,6 +38416,23 @@
         }
       }
     },
+    "pieceState.approximate": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Approximate"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aproximada"
+          }
+        }
+      }
+    },
     "pieceState.atEnd": {
       "extractionState": "manual",
       "localizations": {
@@ -38633,6 +38650,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Terminado"
+          }
+        }
+      }
+    },
+    "pieceState.fix": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fix"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Corrección"
           }
         }
       }
@@ -38875,6 +38909,23 @@
         }
       }
     },
+    "pieceState.publish": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Post"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Publicar"
+          }
+        }
+      }
+    },
     "pieceState.quiet": {
       "extractionState": "manual",
       "localizations": {
@@ -38909,6 +38960,23 @@
         }
       }
     },
+    "pieceState.review": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Review"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Revisión"
+          }
+        }
+      }
+    },
     "pieceState.selected": {
       "extractionState": "manual",
       "localizations": {
@@ -38939,6 +39007,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "En cada set de iconos"
+          }
+        }
+      }
+    },
+    "pieceState.ship": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ship"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ship"
           }
         }
       }
@@ -39143,6 +39228,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Con un icono"
+          }
+        }
+      }
+    },
+    "pieceState.withInfo": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "With an info button"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Con un botón de información"
           }
         }
       }
@@ -48931,6 +49033,363 @@
         }
       }
     },
+    "rolesGuideExpects.fix": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "An answer to each finding on the pull request, with every thread left open.\nIts changes pushed to the pull request’s branch, so the head the agent reports is the head GitHub has.\nA pull request still open and still closing the epic, and CI that is not failing."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Una respuesta a cada hallazgo en el pull request, con todos los hilos abiertos.\nSus cambios subidos a la rama del pull request, para que el head que informa el agente sea el que tiene GitHub.\nUn pull request todavía abierto y que todavía cierra el epic, y un CI que no falle."
+          }
+        }
+      }
+    },
+    "rolesGuideExpects.publish": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nothing of its own: the engine reads the review’s result, and this skill only has to get the findings onto the pull request."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nada propio: el motor lee el resultado de la revisión, y esta skill solo tiene que llevar los hallazgos al pull request."
+          }
+        }
+      }
+    },
+    "rolesGuideExpects.review": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A conclusion the agent can put in the result: blockers, observations, or that it could not conclude.\nChanges requested with the blockers; completed when the review is conclusive, with no blockers and the repo’s verifications confirmed on that same commit; needs human when it cannot verify.\nEach finding with a title, a link when there is one, and an id that stays the same while the finding does."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Una conclusión que el agente pueda poner en el resultado: bloqueos, observaciones, o que no pudo concluir.\nCambios pedidos con los bloqueos; completada cuando la revisión es concluyente, sin bloqueos y con las verificaciones del repo confirmadas sobre ese mismo commit; necesita una persona cuando no puede verificar.\nCada hallazgo con un título, un enlace cuando lo hay y un id que se mantiene mientras el hallazgo se mantiene."
+          }
+        }
+      }
+    },
+    "rolesGuideExpects.ship": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "An open final pull request whose body closes the epic (Closes #N). Without it the epic stops with pr_invalid.\nThe epic’s work in its own linked git worktree, with the pull request’s branch checked out. With none the epic stops with workspace.\nA pull request the agent can report with its real number and head commit, and CI that is not failing."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Un pull request final abierto cuyo cuerpo cierra el epic (Closes #N). Sin eso el epic se detiene con pr_invalid.\nEl trabajo del epic en su propio git worktree enlazado, con la rama del pull request abierta. Sin él el epic se detiene con workspace.\nUn pull request que el agente pueda informar con su número real y su commit head, y un CI que no falle."
+          }
+        }
+      }
+    },
+    "rolesGuideExpectsTitle": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "What Carrier expects back"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lo que Carrier espera de vuelta"
+          }
+        }
+      }
+    },
+    "rolesGuideFits": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "How it fits"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cómo encaja"
+          }
+        }
+      }
+    },
+    "rolesGuideGives.fix": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your skill is invoked on the pull request, to answer every finding of the last review and fix what applies. It runs in the epic’s worktree, the one ship left.\nNever to merge the final pull request.\nWith blockers, to leave them open: the reviewer verifies them. With only observations, to reply on each thread with its decision and leave every thread open.\nWith several reviewers, each finding says whose it is."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Se invoca tu skill sobre el pull request, para responder a cada hallazgo de la última revisión y corregir lo que corresponde. Corre en el worktree del epic, el que dejó ship.\nNunca mergear el pull request final.\nCon bloqueos, dejarlos abiertos: los verifica el revisor. Con solo observaciones, responder en cada hilo con su decisión y dejar todos los hilos abiertos.\nCon varios revisores, cada hallazgo dice de quién es."
+          }
+        }
+      }
+    },
+    "rolesGuideGives.publish": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "After the review, the agent is asked to publish its findings with your skill.\nA review skill that publishes by itself sets this stage to none, and the prompt then asks for no second step."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Después de la revisión, se le pide al agente que publique sus hallazgos con tu skill.\nUna skill de revisión que publica por sí sola deja esta etapa en none, y entonces el prompt no pide un segundo paso."
+          }
+        }
+      }
+    },
+    "rolesGuideGives.review": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your skill is invoked against the epic’s spec and tickets, once the agent has confirmed the pull request head is the one it was given.\nTo check that earlier findings were fixed and nothing regressed.\nTo give each blocker a short stable id."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Se invoca tu skill contra el spec y los tickets del epic, una vez que el agente confirmó que el head del pull request es el que le dieron.\nComprobar que los hallazgos anteriores se corrigieron y que nada retrocedió.\nDar a cada bloqueo un id corto y estable."
+          }
+        }
+      }
+    },
+    "rolesGuideGives.ship": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your skill is invoked for the epic’s number.\nThe epic has to live in its own git worktree.\nWith a skill that is not Solve’s, the body of the final pull request has to close the epic (Closes #N).\nNever to merge the final pull request, and not to end the turn while a subagent or a background task of its own is still running."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Se invoca tu skill con el número del epic.\nEl epic tiene que vivir en su propio git worktree.\nCon una skill que no es la de Solve, el cuerpo del pull request final tiene que cerrar el epic (Closes #N).\nNunca mergear el pull request final, y no terminar el turno mientras un subagente o una tarea en segundo plano suya siga corriendo."
+          }
+        }
+      }
+    },
+    "rolesGuideGivesTitle": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "What Carrier gives the agent"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lo que Carrier da al agente"
+          }
+        }
+      }
+    },
+    "rolesGuideIn": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "In"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Entra"
+          }
+        }
+      }
+    },
+    "rolesGuideLead": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A skill is a name, and Carrier does not read what happens inside it. The engine reads the result the agent writes at the end of its run, and checks the pull request against GitHub."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Una skill es un nombre, y Carrier no lee lo que pasa dentro. El motor lee el resultado que el agente escribe al final de su corrida y comprueba el pull request contra GitHub."
+          }
+        }
+      }
+    },
+    "rolesGuideOpen %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "How %1$@ fits"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cómo encaja %1$@"
+          }
+        }
+      }
+    },
+    "rolesGuideOut": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Out"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sale"
+          }
+        }
+      }
+    },
+    "rolesGuideWrites.fix": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Decides what to do with each finding and fixes what applies.\nReplies on each thread with its decision, whether or not the code changed, and never resolves a thread.\nRuns the repo’s own checks and pushes to the pull request’s branch."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Decide qué hacer con cada hallazgo y corrige lo que corresponde.\nResponde en cada hilo con su decisión, haya cambiado el código o no, y nunca resuelve un hilo.\nCorre las comprobaciones del repo y sube a la rama del pull request."
+          }
+        }
+      }
+    },
+    "rolesGuideWrites.publish": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Posts the findings of the review on the pull request."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Publica los hallazgos de la revisión en el pull request."
+          }
+        }
+      }
+    },
+    "rolesGuideWrites.review": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reads the spec, the tickets and the pull request’s diff, and runs the repo’s own verifications on that head commit.\nSorts what it finds into blockers, which stop approval, and observations, which do not.\nSays plainly what it could not verify."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lee el spec, los tickets y el diff del pull request, y corre las verificaciones del repo sobre ese commit head.\nClasifica lo que encuentra en bloqueos, que impiden la aprobación, y observaciones, que no.\nDice con claridad lo que no pudo verificar."
+          }
+        }
+      }
+    },
+    "rolesGuideWrites.ship": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Builds the epic’s slices in dependency order, in its own linked worktree, running the repo’s own tests and checks.\nPushes the branch and leaves one final pull request open for a person to test.\nSays plainly what it did, with the pull request’s number and head commit, so the agent can fill in the result."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Construye los slices del epic en orden de dependencia, en su propio worktree enlazado, corriendo los tests y las comprobaciones del repo.\nSube la rama y deja un pull request final abierto para que una persona lo pruebe.\nDice con claridad qué hizo, con el número del pull request y su commit head, para que el agente pueda completar el resultado."
+          }
+        }
+      }
+    },
+    "rolesGuideWritesMark": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You write this"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lo escribes tú"
+          }
+        }
+      }
+    },
+    "rolesGuideWritesTitle": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "What your skill does"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lo que hace tu skill"
+          }
+        }
+      }
+    },
     "rolesIdentity": {
       "extractionState": "manual",
       "localizations": {
@@ -49274,6 +49733,856 @@
         }
       }
     },
+    "rolesNewBack": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Back"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Atrás"
+          }
+        }
+      }
+    },
+    "rolesNewContinue": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Continue"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Continuar"
+          }
+        }
+      }
+    },
+    "rolesNewCreate": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Create and use"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Crear y usar"
+          }
+        }
+      }
+    },
+    "rolesNewCreating": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Creating…"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Creando…"
+          }
+        }
+      }
+    },
+    "rolesNewDescription": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Description"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Descripción"
+          }
+        }
+      }
+    },
+    "rolesNewDescriptionDetail": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "One line that says what the skill does"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Una línea que dice qué hace la skill"
+          }
+        }
+      }
+    },
+    "rolesNewDescriptionProblem.lineBreak": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The description is one line: take out the line breaks."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La descripción es una sola línea: quita los saltos de línea."
+          }
+        }
+      }
+    },
+    "rolesNewDescriptionProblem.tooLong %lld": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The description has at most %1$lld characters."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La descripción tiene como mucho %1$lld caracteres."
+          }
+        }
+      }
+    },
+    "rolesNewDone": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Done"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Listo"
+          }
+        }
+      }
+    },
+    "rolesNewFailed %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Carrier could not create the skill: %1$@"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Carrier no pudo crear la skill: %1$@"
+          }
+        }
+      }
+    },
+    "rolesNewFile": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The file as it will be written"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El archivo tal como se escribirá"
+          }
+        }
+      }
+    },
+    "rolesNewFileState.closed": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Collapsed"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Plegado"
+          }
+        }
+      }
+    },
+    "rolesNewFileState.open": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Expanded"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Desplegado"
+          }
+        }
+      }
+    },
+    "rolesNewGroupIdentity": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Identity"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Identidad"
+          }
+        }
+      }
+    },
+    "rolesNewGroupResult": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Result"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Resultado"
+          }
+        }
+      }
+    },
+    "rolesNewGroupWritten": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "What will be written"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Qué se va a escribir"
+          }
+        }
+      }
+    },
+    "rolesNewHint.fixAnswer": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Each finding is answered on its thread"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cada hallazgo se responde en su hilo"
+          }
+        }
+      }
+    },
+    "rolesNewHint.fixMerge": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "It never merges the pull request"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nunca hace merge del pull request"
+          }
+        }
+      }
+    },
+    "rolesNewHint.fixPush": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The changes are pushed to the pull request’s branch"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Los cambios se suben a la rama del pull request"
+          }
+        }
+      }
+    },
+    "rolesNewHint.postIds": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Each finding keeps its id"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cada hallazgo conserva su id"
+          }
+        }
+      }
+    },
+    "rolesNewHint.postPosts": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The findings are posted on the pull request"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Los hallazgos se publican en el pull request"
+          }
+        }
+      }
+    },
+    "rolesNewHint.postUnposted": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "It says what could not be posted"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dice qué no se pudo publicar"
+          }
+        }
+      }
+    },
+    "rolesNewHint.reviewFindings": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Findings are blockers or observations"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Los hallazgos son bloqueos u observaciones"
+          }
+        }
+      }
+    },
+    "rolesNewHint.reviewIds": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Each finding has a stable id"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cada hallazgo tiene un id estable"
+          }
+        }
+      }
+    },
+    "rolesNewHint.reviewUnverified": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "It says when it could not verify something"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dice cuándo no pudo verificar algo"
+          }
+        }
+      }
+    },
+    "rolesNewHint.shipCloses": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The final pull request closes the epic (Closes #N)"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El pull request final cierra el epic (Closes #N)"
+          }
+        }
+      }
+    },
+    "rolesNewHint.shipReport": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "It reports the pull request and its head commit"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Informa del pull request y de su commit de cabeza"
+          }
+        }
+      }
+    },
+    "rolesNewHint.shipWorktree": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The work is in its own worktree"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El trabajo está en su propio worktree"
+          }
+        }
+      }
+    },
+    "rolesNewHintSpoken.no %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@, not mentioned"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@, no mencionado"
+          }
+        }
+      }
+    },
+    "rolesNewHintSpoken.yes %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@, mentioned"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@, mencionado"
+          }
+        }
+      }
+    },
+    "rolesNewHintsCount %lld %lld": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$lld of %2$lld"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$lld de %2$lld"
+          }
+        }
+      }
+    },
+    "rolesNewHintsNote": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "These are hints and never block: the engine checks the real result."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Son pistas y nunca bloquean: el motor comprueba el resultado real."
+          }
+        }
+      }
+    },
+    "rolesNewHintsTitle": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "What Carrier expects, in your text"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lo que Carrier espera, en tu texto"
+          }
+        }
+      }
+    },
+    "rolesNewInstructions": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Instructions"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Instrucciones"
+          }
+        }
+      }
+    },
+    "rolesNewInstructionsDetail": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "What the agent does when the skill runs"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Qué hace el agente cuando corre la skill"
+          }
+        }
+      }
+    },
+    "rolesNewInstructionsProblem %lld": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The instructions have at most %1$lld characters."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Las instrucciones tienen como mucho %1$lld caracteres."
+          }
+        }
+      }
+    },
+    "rolesNewLater": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A skill is global: every account that reads it or has a link to it can run it. A Claude Code account you add later has no link until you make one."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Una skill es global: la puede correr cada cuenta que la lee o que tiene un enlace a ella. Una cuenta de Claude Code que agregues después no tiene enlace hasta que lo hagas."
+          }
+        }
+      }
+    },
+    "rolesNewLinkLine %@ %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Could not link %1$@ (%2$@)"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No se pudo enlazar %1$@ (%2$@)"
+          }
+        }
+      }
+    },
+    "rolesNewLinked": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A link to that folder in the skills folder of every Claude Code account Carrier knows (~/.claude and each configDir of providers.json), and in ~/.gemini/skills when a role uses Antigravity. Codex reads ~/.agents/skills itself, so it needs none."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Un enlace a esa carpeta en la carpeta de skills de cada cuenta de Claude Code que Carrier conoce (~/.claude y cada configDir de providers.json), y en ~/.gemini/skills cuando un rol usa Antigravity. Codex lee ~/.agents/skills por sí mismo, así que no necesita ninguno."
+          }
+        }
+      }
+    },
+    "rolesNewName": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Name"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nombre"
+          }
+        }
+      }
+    },
+    "rolesNewNameDetail": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "How it is invoked: a letter or a digit first, then letters, digits, “_”, “.” or “-”, at most 64"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cómo se invoca: primero una letra o un dígito, luego letras, dígitos, «_», «.» o «-», como mucho 64"
+          }
+        }
+      }
+    },
+    "rolesNewNameProblem.badCharacters": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Use only letters, digits, “_”, “.” and “-”: no spaces, no “/” and no “:”."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Usa solo letras, dígitos, «_», «.» y «-»: sin espacios, sin «/» y sin «:»."
+          }
+        }
+      }
+    },
+    "rolesNewNameProblem.badStart": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A name starts with a letter or a digit."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Un nombre empieza con una letra o un dígito."
+          }
+        }
+      }
+    },
+    "rolesNewNameProblem.taken %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "“%1$@” is already a skill of this account. Pick another name, or choose the one that exists."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "«%1$@» ya es una skill de esta cuenta. Elige otro nombre, o elige la que existe."
+          }
+        }
+      }
+    },
+    "rolesNewNameProblem.tooLong %lld": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A name has at most %1$lld characters."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Un nombre tiene como mucho %1$lld caracteres."
+          }
+        }
+      }
+    },
+    "rolesNewNamePrompt": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "my-skill"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "mi-skill"
+          }
+        }
+      }
+    },
+    "rolesNewNoLinkFailed": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No link failed: the harness may need a moment to list it."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ningún enlace falló: puede que el arnés tarde un momento en listarla."
+          }
+        }
+      }
+    },
+    "rolesNewNotChosen %@ %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The skill was created, but it could not be chosen for %1$@: %2$@ Choose it from the stage’s list."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La skill se creó, pero no se pudo elegir para %1$@: %2$@ Elígela en la lista de la etapa."
+          }
+        }
+      }
+    },
+    "rolesNewNotListed %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The skill was created at %1$@, but this account’s skill list does not have it, so it was not chosen."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La skill se creó en %1$@, pero la lista de skills de esta cuenta no la tiene, así que no se eligió."
+          }
+        }
+      }
+    },
+    "rolesNewNothingYet": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nothing is written until you press Create and use."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No se escribe nada hasta que pulses Crear y usar."
+          }
+        }
+      }
+    },
     "rolesNewParallelReviewer": {
       "extractionState": "manual",
       "localizations": {
@@ -49291,6 +50600,40 @@
         }
       }
     },
+    "rolesNewReady %@ %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "“%1$@” is ready and is now the skill of %2$@."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "«%1$@» está lista y ahora es la skill de %2$@."
+          }
+        }
+      }
+    },
+    "rolesNewReadyNote %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "It applies to the epics that start from now on. Try it in a chat with %1$@ before an epic does."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Se aplica a los epics que empiecen desde ahora. Pruébala en un chat con %1$@ antes de que lo haga un epic."
+          }
+        }
+      }
+    },
     "rolesNewReviewer": {
       "extractionState": "manual",
       "localizations": {
@@ -49304,6 +50647,431 @@
           "stringUnit": {
             "state": "translated",
             "value": "Nuevo revisor"
+          }
+        }
+      }
+    },
+    "rolesNewStartDetail.existing": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Close this and choose it from the list of the stage"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cierra esto y elígela en la lista de la etapa"
+          }
+        }
+      }
+    },
+    "rolesNewStartDetail.nothing": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Empty fields: you write the name, the description and the instructions"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Campos vacíos: escribes el nombre, la descripción y las instrucciones"
+          }
+        }
+      }
+    },
+    "rolesNewStartDetail.template": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A working skill for this stage, in English, that you change as you need"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Una skill que funciona para esta etapa, en inglés, que cambias como necesites"
+          }
+        }
+      }
+    },
+    "rolesNewStartHeading": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "How do you want to start?"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "¿Cómo quieres empezar?"
+          }
+        }
+      }
+    },
+    "rolesNewStartRecommended": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Recommended"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Recomendado"
+          }
+        }
+      }
+    },
+    "rolesNewStartTitle.existing": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pick one you already have"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Elegir una que ya tienes"
+          }
+        }
+      }
+    },
+    "rolesNewStartTitle.nothing": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Start from nothing"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Empezar desde cero"
+          }
+        }
+      }
+    },
+    "rolesNewStartTitle.template": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Start from a template"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Empezar desde una plantilla"
+          }
+        }
+      }
+    },
+    "rolesNewStepCaption.create": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Review and create"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Revisar y crear"
+          }
+        }
+      }
+    },
+    "rolesNewStepCaption.fits": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "What Carrier gives and expects"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Qué da y espera Carrier"
+          }
+        }
+      }
+    },
+    "rolesNewStepCaption.write": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Name, description, instructions"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nombre, descripción, instrucciones"
+          }
+        }
+      }
+    },
+    "rolesNewStepLine.create %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Check what will be written. When you create it, it becomes the skill of %1$@ right away."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Revisa lo que se va a escribir. Al crearla, pasa a ser la skill de %1$@ al instante."
+          }
+        }
+      }
+    },
+    "rolesNewStepLine.write": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Name it, say in one line what it does, and write what the agent does when it runs."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ponle nombre, di en una línea qué hace y escribe qué hace el agente cuando corre."
+          }
+        }
+      }
+    },
+    "rolesNewStepName.create": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Create it"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Créala"
+          }
+        }
+      }
+    },
+    "rolesNewStepName.write": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Write it"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Escríbela"
+          }
+        }
+      }
+    },
+    "rolesNewStepSpoken.current": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Step %0$lld of %0$lld, %0$@, you are here"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Paso %0$lld de %0$lld, %0$@, estás aquí"
+          }
+        }
+      }
+    },
+    "rolesNewStepSpoken.done": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Step %0$lld of %0$lld, %0$@, done"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Paso %0$lld de %0$lld, %0$@, hecho"
+          }
+        }
+      }
+    },
+    "rolesNewStepSpoken.todo": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Step %0$lld of %0$lld, %0$@, not yet"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Paso %0$lld de %0$lld, %0$@, todavía no"
+          }
+        }
+      }
+    },
+    "rolesNewSummary.invoked": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "How it is invoked"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cómo se invoca"
+          }
+        }
+      }
+    },
+    "rolesNewSummary.linked": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Linked"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Se enlaza"
+          }
+        }
+      }
+    },
+    "rolesNewSummary.name": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Name"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nombre"
+          }
+        }
+      }
+    },
+    "rolesNewSummary.stage": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Used for"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Se usa en"
+          }
+        }
+      }
+    },
+    "rolesNewSummary.written": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Written"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Se escribe"
+          }
+        }
+      }
+    },
+    "rolesNewTryAgain": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Try again"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reintentar"
+          }
+        }
+      }
+    },
+    "rolesNewUnsupported": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This engine cannot create skills."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Este motor no puede crear skills."
           }
         }
       }
@@ -49661,6 +51429,434 @@
           "stringUnit": {
             "state": "translated",
             "value": "Instrucciones opcionales"
+          }
+        }
+      }
+    },
+    "rolesPickerCount %lld": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%#@count@"
+          },
+          "substitutions": {
+            "count": {
+              "argNum": 1,
+              "formatSpecifier": "lld",
+              "variations": {
+                "plural": {
+                  "one": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%arg skill"
+                    }
+                  },
+                  "other": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%arg skills"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%#@count@"
+          },
+          "substitutions": {
+            "count": {
+              "argNum": 1,
+              "formatSpecifier": "lld",
+              "variations": {
+                "plural": {
+                  "one": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%arg skill"
+                    }
+                  },
+                  "other": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%arg skills"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "rolesPickerCountOf %lld %lld": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$lld of %#@count@"
+          },
+          "substitutions": {
+            "count": {
+              "argNum": 2,
+              "formatSpecifier": "lld",
+              "variations": {
+                "plural": {
+                  "one": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%arg skill"
+                    }
+                  },
+                  "other": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%arg skills"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$lld de %#@count@"
+          },
+          "substitutions": {
+            "count": {
+              "argNum": 2,
+              "formatSpecifier": "lld",
+              "variations": {
+                "plural": {
+                  "one": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%arg skill"
+                    }
+                  },
+                  "other": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%arg skills"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "rolesPickerCreate %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Create “%1$@”"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Crear «%1$@»"
+          }
+        }
+      }
+    },
+    "rolesPickerCreateDetail": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Not on the list. Write it as a new skill"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No está en la lista. Se escribe como una skill nueva"
+          }
+        }
+      }
+    },
+    "rolesPickerDefault %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Solve's default (%1$@)"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La de Solve (%1$@)"
+          }
+        }
+      }
+    },
+    "rolesPickerDefaultDetail": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Back to what Solve runs in this stage"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Volver a lo que Solve ejecuta en esta etapa"
+          }
+        }
+      }
+    },
+    "rolesPickerEmpty": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This account has no skills."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Esta cuenta no tiene skills."
+          }
+        }
+      }
+    },
+    "rolesPickerFailed": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The skill list could not be read. You can still type a name."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No se pudo leer la lista de skills. Igual puedes escribir un nombre."
+          }
+        }
+      }
+    },
+    "rolesPickerFilter": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Filter by name or description"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Filtrar por nombre o descripción"
+          }
+        }
+      }
+    },
+    "rolesPickerGroup.claudeAI": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "claude.ai"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "claude.ai"
+          }
+        }
+      }
+    },
+    "rolesPickerGroup.own": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your own"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Propias"
+          }
+        }
+      }
+    },
+    "rolesPickerGroup.plugin": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Plugins"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Plugins"
+          }
+        }
+      }
+    },
+    "rolesPickerGroup.solve": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Solve's"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "De Solve"
+          }
+        }
+      }
+    },
+    "rolesPickerNew": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "New skill"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nueva skill"
+          }
+        }
+      }
+    },
+    "rolesPickerNewDetail": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Write one for this stage in three steps"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Escribe una para esta etapa en tres pasos"
+          }
+        }
+      }
+    },
+    "rolesPickerRefresh": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Refresh"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Actualizar"
+          }
+        }
+      }
+    },
+    "rolesPickerRowSpoken.off %@ %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@, %2$@, off"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@, %2$@, desactivada"
+          }
+        }
+      }
+    },
+    "rolesPickerRowSpoken.on %@ %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@, %2$@"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@, %2$@"
+          }
+        }
+      }
+    },
+    "rolesPickerUse %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Use “%1$@”"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Usar «%1$@»"
+          }
+        }
+      }
+    },
+    "rolesPickerUseDetail": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Not on the list. It is written as you typed it"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No está en la lista. Se guarda tal como lo escribiste"
           }
         }
       }
@@ -50355,121 +52551,352 @@
         }
       }
     },
-    "rolesSkillAnswer.cannotTell": {
+    "rolesSkillDot.approximate": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Cannot tell if it is in the global install"
+            "value": "This list was read from folders and may not have every skill, so Carrier cannot tell."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "No se puede saber si está en la instalación global"
+            "value": "Esta lista se leyó de las carpetas y puede no tener todas las skills, así que Carrier no puede saberlo."
           }
         }
       }
     },
-    "rolesSkillAnswer.checking": {
+    "rolesSkillDot.checking": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Checking the global install…"
+            "value": "Reading the skill list…"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Comprobando la instalación global…"
+            "value": "Leyendo la lista de skills…"
           }
         }
       }
     },
-    "rolesSkillAnswer.found": {
+    "rolesSkillDot.found %@": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Found in the global install"
+            "value": "%1$@ lists this skill."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Encontrada en la instalación global"
+            "value": "%1$@ lista esta skill."
           }
         }
       }
     },
-    "rolesSkillAnswer.notChecked": {
+    "rolesSkillDot.missing %@": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Not checked yet"
+            "value": "%1$@ does not list this skill."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Aún sin comprobar"
+            "value": "%1$@ no lista esta skill."
           }
         }
       }
     },
-    "rolesSkillAnswer.notFound": {
+    "rolesSkillDot.missingDefault %@": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Not found in the global install"
+            "value": "%1$@ does not list this skill. It is Solve’s default, so an epic runs anyway."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "No encontrada en la instalación global"
+            "value": "%1$@ no lista esta skill. Es la de Solve, así que un epic corre igual."
           }
         }
       }
     },
-    "rolesSkillAnswer.note": {
+    "rolesSkillDot.off %@": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Not found in the global install (Solve's default, so the epic runs anyway)"
+            "value": "%1$@ lists this skill, but it is turned off."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "No encontrada en la instalación global (es la de Solve, así que el epic corre igual)"
+            "value": "%1$@ lista esta skill, pero está desactivada."
           }
         }
       }
     },
-    "rolesSkillAnswer.unavailable": {
+    "rolesSkillDot.unreadable": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Could not check the global install"
+            "value": "The skill list could not be read, so Carrier cannot tell."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "No se pudo comprobar la instalación global"
+            "value": "No se pudo leer la lista de skills, así que Carrier no puede saberlo."
+          }
+        }
+      }
+    },
+    "rolesSkillListApproximateHelp %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ did not answer, so this list was read from folders and may not have every skill. Nothing on it says a skill is missing."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ no respondió, así que esta lista se leyó de las carpetas y puede no tener todas las skills. Nada en ella dice que falte una."
+          }
+        }
+      }
+    },
+    "rolesSkillListFailed": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The skill list could not be read."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No se pudo leer la lista de skills."
+          }
+        }
+      }
+    },
+    "rolesSkillListLine %@ %@ %lld %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ · %2$@: %#@count@, read %4$@"
+          },
+          "substitutions": {
+            "count": {
+              "argNum": 3,
+              "formatSpecifier": "lld",
+              "variations": {
+                "plural": {
+                  "zero": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "no skills"
+                    }
+                  },
+                  "one": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%arg skill"
+                    }
+                  },
+                  "other": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%arg skills"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ · %2$@: %#@count@, leída %4$@"
+          },
+          "substitutions": {
+            "count": {
+              "argNum": 3,
+              "formatSpecifier": "lld",
+              "variations": {
+                "plural": {
+                  "zero": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "ninguna skill"
+                    }
+                  },
+                  "one": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%arg skill"
+                    }
+                  },
+                  "other": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%arg skills"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "rolesSkillListLineApproximate %@ %@ %lld %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ · %2$@: %#@count@, approximate, read %4$@"
+          },
+          "substitutions": {
+            "count": {
+              "argNum": 3,
+              "formatSpecifier": "lld",
+              "variations": {
+                "plural": {
+                  "zero": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "no skills found in folders"
+                    }
+                  },
+                  "one": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%arg skill found in folders"
+                    }
+                  },
+                  "other": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%arg skills found in folders"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ · %2$@: %#@count@, aproximada, leída %4$@"
+          },
+          "substitutions": {
+            "count": {
+              "argNum": 3,
+              "formatSpecifier": "lld",
+              "variations": {
+                "plural": {
+                  "zero": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "ninguna skill en las carpetas"
+                    }
+                  },
+                  "one": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%arg skill en las carpetas"
+                    }
+                  },
+                  "other": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%arg skills en las carpetas"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "rolesSkillListNow": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "just now"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ahora mismo"
+          }
+        }
+      }
+    },
+    "rolesSkillListReading": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reading the skill list…"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Leyendo la lista de skills…"
+          }
+        }
+      }
+    },
+    "rolesSkillMissing %@ %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "“%1$@” is chosen for this stage, but this account has no skill with that name. Until you create it or choose another, epics stop with “%2$@”."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "“%1$@” está elegida para esta etapa, pero esta cuenta no tiene ninguna skill con ese nombre. Hasta que la crees o elijas otra, los epics se detienen con “%2$@”."
           }
         }
       }
@@ -50565,98 +52992,81 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Each stage runs the skill shown, and the label says where its name comes from: Solve's default, the global skills of engine.json or this role's own. They are read from the file and cannot be changed here yet. An epic that is running keeps the skills it was saved with. Under each skill, Carrier says whether the account's harness finds it in the global install, taking the worst answer of the repos it watches, as carrier doctor reads it."
+            "value": "A change applies to the epics that start from now on."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Cada etapa ejecuta la skill indicada, y la etiqueta dice de dónde viene su nombre: la de Solve, las skills globales de engine.json o las propias de este rol. Se leen del archivo y todavía no se pueden cambiar aquí. Un epic en curso conserva las skills con las que se guardó. Bajo cada skill, Carrier dice si el harness de la cuenta la encuentra en la instalación global, con la peor respuesta de los repos que vigila, tal como la lee carrier doctor."
+            "value": "Un cambio se aplica a los epics que empiecen desde ahora."
           }
         }
       }
     },
-    "rolesSkillsFooterEditable": {
+    "rolesSkillsNewDetail": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Type another skill's name to run it in a stage, and leave the field empty to go back to what the role takes without its own. The label says where each name comes from. On a publish stage, none means the review skill publishes by itself. A skill of yours has to be installed globally, for the account this role runs on. A change applies to the epics that start from then on: an epic that is running keeps the skills it was saved with. Under each skill, Carrier says whether the account's harness finds it in the global install, taking the worst answer of the repos it watches, as carrier doctor reads it."
+            "value": "For one of this role’s stages, in three steps"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Escribe el nombre de otra skill para ejecutarla en una etapa, y deja el campo vacío para volver a lo que el rol toma sin una propia. La etiqueta dice de dónde viene cada nombre. En una etapa de publicación, none significa que la skill de revisión publica por sí misma. Una skill tuya tiene que estar instalada globalmente, para la cuenta con la que corre este rol. Un cambio se aplica a los epics que empiecen desde ese momento: un epic en curso conserva las skills con las que se guardó. Bajo cada skill, Carrier dice si el harness de la cuenta la encuentra en la instalación global, con la peor respuesta de los repos que vigila, tal como la lee carrier doctor."
+            "value": "Para una de las etapas de este rol, en tres pasos"
           }
         }
       }
     },
-    "rolesSkillsFooterLeadOff": {
+    "rolesSkillsNewFor %@": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "The Lead reviewer is not in engine.json, so these are the skills it would take: the global lead skills of the file, then its review skills, then Solve's. Turn it on to name its own. An epic that is running keeps the skills it was saved with."
+            "value": "For %1$@"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "El Revisor líder no está en engine.json, así que estas son las skills que tomaría: las skills globales del líder en el archivo, luego sus skills de revisión y luego las de Solve. Actívalo para indicar las suyas. Un epic en curso conserva las skills con las que se guardó."
+            "value": "Para %1$@"
           }
         }
       }
     },
-    "rolesSkillsGuideButton": {
+    "rolesSkillsNewMenu": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Open the guide"
+            "value": "Write a skill for"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Abrir la guía"
+            "value": "Escribir una skill para"
           }
         }
       }
     },
-    "rolesSkillsGuideDetail": {
+    "rolesSkillsNewTitle": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "What each stage gets, what its skill has to leave for the engine and how to install it globally"
+            "value": "Write a skill"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Qué recibe cada etapa, qué tiene que dejar su skill para el motor y cómo instalarla globalmente"
-          }
-        }
-      }
-    },
-    "rolesSkillsGuideTitle": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Writing a skill"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Cómo escribir una skill"
+            "value": "Escribir una skill"
           }
         }
       }
@@ -65968,6 +68378,74 @@
         }
       }
     },
+    "text.config.problem.empty %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ cannot be empty"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ no puede estar vacío"
+          }
+        }
+      }
+    },
+    "text.config.problem.exists %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "There is already something at %1$@, so the skill was not created and nothing was written."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ya hay algo en %1$@, así que la skill no se creó y no se escribió nada."
+          }
+        }
+      }
+    },
+    "text.config.problem.invalid %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ is not valid, so nothing was written"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ no es válido, así que no se escribió nada"
+          }
+        }
+      }
+    },
+    "text.config.problem.invalidName": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The skill name is not valid: use 1 to 64 letters, digits, “_”, “.” or “-”, starting with a letter or a digit."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El nombre de la skill no es válido: usa de 1 a 64 letras, dígitos, «_», «.» o «-», empezando con una letra o un dígito."
+          }
+        }
+      }
+    },
     "text.config.problem.notAProject %@": {
       "extractionState": "manual",
       "localizations": {
@@ -66032,6 +68510,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "%1$@ no es un JSON válido, así que no se cambió"
+          }
+        }
+      }
+    },
+    "text.config.problem.notWritten %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The skill could not be written at %1$@, so nothing was created."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No se pudo escribir la skill en %1$@, así que no se creó nada."
           }
         }
       }
@@ -66630,13 +69125,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "check the output of the harness's plugin list, the permissions of the folders it reads and any skills manifest (include_only and exclude hide skills from the check); troubleshooting.md lists where each harness is read"
+            "value": "check that the harness starts and answers (run it by hand as the account of the role) and look again; Codex and Antigravity are read from folders until their own list lands, so a name they do not show may still exist"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "revisa la salida de la lista de plugins del harness, los permisos de las carpetas que lee y cualquier manifiesto de skills (include_only y exclude ocultan skills de la comprobación); troubleshooting.md indica dónde lee cada harness"
+            "value": "comprueba que el harness arranca y responde (ejecútalo a mano como la cuenta del rol) y vuelve a mirar; Codex y Antigravity se leen de carpetas hasta que tengan su propia lista, así que un nombre que no muestran puede existir"
           }
         }
       }
@@ -66936,13 +69431,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "could not tell whether %1$@ finds it: some place it looks could not be read"
+            "value": "could not tell whether %1$@ finds it: it did not give its list of skills, so they were read from folders, which may miss some"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "no se pudo saber si %1$@ la encuentra: no se pudo leer algún lugar donde busca"
+            "value": "no se pudo saber si %1$@ la encuentra: no dio su lista de skills, así que se leyeron de las carpetas, que pueden omitir alguna"
           }
         }
       }
@@ -67344,19 +69839,19 @@
         }
       }
     },
-    "text.epic.stop.skillMissing": {
+    "text.epic.stop.skillMissing %@ %@ %@ %@": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "a skill the epic needs is not installed for this role · install it, or name another one in skills of engine.json, then resume the epic"
+            "value": "the skill %1$@ (skills.%2$@) is not installed for the %3$@: %4$@ lists the skills of the account it runs on and does not list it · install it, or name another in skills.%2$@, then resume the epic"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "falta instalar una skill que el epic necesita para este rol · instálala, o nombra otra en skills de engine.json, y reanuda el epic"
+            "value": "la skill %1$@ (skills.%2$@) no está instalada para el %3$@: %4$@ lista las skills de la cuenta en la que corre y no la lista · instálala, o nombra otra en skills.%2$@, y reanuda el epic"
           }
         }
       }

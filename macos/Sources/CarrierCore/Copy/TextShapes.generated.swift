@@ -47,7 +47,7 @@ app.request.rangeInvalid||=
 app.request.sessionIdInvalid||=
 app.session.folderGone||=
 config.invalid||=
-config.problem|problem|notJson=path:s|notAnObject=path:s|notARepo=path:s|notAProject=path:s|providerNotDeclared=path:s|stepRepeated=path:s|stepOwnRole=path:s|other=path:s
+config.problem|problem|notJson=path:s|notAnObject=path:s|notARepo=path:s|notAProject=path:s|providerNotDeclared=path:s|stepRepeated=path:s|stepOwnRole=path:s|invalidName=|exists=path:s|notWritten=path:s|invalid=path:s|empty=path:s|other=path:s
 dismiss.notClosed||=
 doctor.agyLoginUnknown||=
 doctor.agyNotRunnable||=
@@ -105,7 +105,7 @@ epic.stop.retriesExhausted||=stage:s attempts:n failure:s idle:n
 epic.stop.reviewLimit||=round:s cap:s
 epic.stop.reviewersFailed||=round:s detail:s
 epic.stop.reviewersNotAgreed||=round:s detail:s
-epic.stop.skillMissing||=
+epic.stop.skillMissing||=skill:s key:s role:s harness:s
 epic.stop.timeout||=stage:s limit:s
 epic.stop.usageLimit||=
 epic.stop.usageLimitWakeRefused|cause|serverError=runs:n stage:s option:s repo:s issue:s flag:s detail:s why:s|other=runs:n stage:s option:s repo:s issue:s flag:s detail:s why:s

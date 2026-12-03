@@ -50,6 +50,12 @@ struct PiecesGalleryCards: View {
                 GalleryState(.normal) { OverviewLinkRow(action: {}) { Text(sample(.row)); Spacer() }.frame(width: 260) }
                 GalleryState(.plain) { OverviewLinkRow { Text(sample(.row)); Spacer() }.frame(width: 260) }
             }
+            GalleryEntry("SkillGuideBoxes") {
+                GalleryState(.ship) { SkillGuideBoxes(boxes: SkillStage.ship.guideBoxes()).frame(width: wide) }
+                GalleryState(.fix) { SkillGuideBoxes(boxes: SkillStage.fix.guideBoxes()).frame(width: wide) }
+                GalleryState(.review) { SkillGuideBoxes(boxes: SkillStage.review.guideBoxes()).frame(width: wide) }
+                GalleryState(.publish) { SkillGuideBoxes(boxes: SkillStage.publish.guideBoxes()).frame(width: wide) }
+            }
             GalleryEntry("SettingsGroup", "SettingsTabCard") {
                 GalleryState(.normal) { SettingsGroup(title: sample(.group)) { SettingsTabRow(title: sample(.row), detail: sample(.rowDetail), first: true) { Toggle(sample(.label), isOn: .constant(true)).labelsHidden() } }.frame(width: 420) }
                 GalleryState(.withFooter) {

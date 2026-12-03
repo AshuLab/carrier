@@ -9,8 +9,12 @@ struct ExtraReviewerScreen: View {
     let row: RoleRow
     let page: RolesPage
     let icons: [String: String]
-    let doctor: DoctorState
+    /// the skill list of the reviewer's account, and whether the engine can list it at all (without it there is no dot)
+    let skillList: SkillListState?
+    let answers: Bool
     let open: (RoleSlot) -> Void
+    /// opens the screen of a stage
+    let openStage: (SkillStage) -> Void
 
     var body: some View {
         Group {
@@ -33,15 +37,14 @@ struct ExtraReviewerScreen: View {
             }
             SettingsGroup(title: Copy.rolesGroupTokens()) { steps }
             SettingsGroup(id: "skills", title: Copy.rolesGroupSkills(), footer: Copy.rolesSkillsFooter()) {
-                ForEach(row.resolvedStages()) { resolved in
+                ForEach(Array(zip(row.guides(), row.resolvedStages())), id: \.1.id) { guide, resolved in
                     SettingsTabRow(
                         id: resolved.id, title: resolved.stage.title, detail: resolved.stage.detail,
-                        note: resolved.note(icon: row.fields.provider.flatMap { icons[$0] })
+                        note: resolved.note(icon: row.fields.provider.flatMap { icons[$0] }), titleAccessory: AnyView(StageInfoButton(guide: guide) { openStage(guide.stage) })
                     ) {
-                        SkillValue(stage: resolved, answer: row.skillAnswer(for: resolved, doctor: doctor))
+                        SkillValue(stage: resolved, answer: answers ? row.skillAnswer(for: resolved, list: skillList) : nil)
                     }
                 }
-                SkillsGuideRow()
             }
         }
     }

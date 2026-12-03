@@ -392,7 +392,7 @@ For `lead_limit`, read the lead's blockers in the reason, fix them yourself or r
 
 The other stops that name the lead are the ordinary kinds of any role: `agent_needs_human` when it cannot conclude (the reason begins "the lead reviewer cannot conclude"), `retries_exhausted` when its retries are out (counted for the lead alone) and `usage_limit` when its failover is.
 The lead moves through `failover.roles.leadReviewer` when its quota runs out, or through `failover.roles.reviewer` when it declares none, and a `usage_limit` stop of the lead wakes up by itself (see `limits.autoResume`) at the lead's stage, with its lead round kept and no review round repeated.
-`skill_missing` names the skill, the role `lead` and where its harness looked.
+`skill_missing` names the skill and the role `lead`.
 
 ### Starting an epic and restarting it
 
@@ -497,14 +497,16 @@ An empty value, blanks or `null` clear the stage, and so does a name equal to wh
 `none` on `publish` writes `null`, and on any other stage it is refused.
 A stage the role does not run, a lead the file does not have and an extra reviewer key that does not exist are refused naming what was wrong, and a `skills` object or a role entry left empty by a clear is taken out of the file.
 The engine announces it with the capability `skills`, and reloads after the write as it does for the other role edits.
+The skills the account of a role has, as its harness lists them, are read with `listSkills` (it writes nothing; see [the socket's requests](cli.md#carrier-config)), which the Roles page shows as a line under the stage rows.
 `carrier init` writes the same entries with the same rule (see [`carrier init`](cli.md#carrier-init)): its skill flags and its skills question go through the one rule `editSkills` uses (`storedSkill`), so the file is the same whichever one you used.
 
 Carrier remembers which skills you named at any level (a global one that is Solve's own name counts as not named) and which are Solve's defaults.
 
-Before an epic starts, resumes or changes the option of a role (a failover, or `carrier restart` with an option for a role: `--author`, `--reviewer`, `--lead` or `--extra-reviewer-option "<key>=<option>"`), Carrier asks whether the harness and account of that role find each skill the role invokes.
-Only a skill you named stops an epic, and only when the answer is that it is absent: the epic stops in needs-human with the kind `skill_missing`, naming the skill, the role and where it looked, before any agent run is spent.
-A skill that is Solve's default never stops an epic, and neither does an answer of "cannot tell" (a place Carrier cannot read might hold the skill), so a role that runs today keeps running.
-Carrier reads the places of Claude Code, Codex and Antigravity (`agy`) for this; [troubleshooting](troubleshooting.md) lists where each harness is read.
+Before an epic starts, resumes or changes the option of a role (a failover, or `carrier restart` with an option for a role: `--author`, `--reviewer`, `--lead` or `--extra-reviewer-option "<key>=<option>"`), Carrier asks the harness of that role for the skills of its account, from the Carrier folder and never from a repo, and checks each skill the role invokes against that list.
+Only a skill you named stops an epic, and only when the answer is that it is absent: the epic stops in needs-human with the kind `skill_missing`, naming the skill and the role, before any agent run is spent.
+A skill that is Solve's default never stops an epic, and neither does an answer of "cannot tell" (Carrier read the list from folders because the harness did not answer, and a place it cannot read might hold the skill), so a role that runs today keeps running.
+A skill that lives only inside a repo is not on the list, so naming one stops the epic.
+Claude Code and Codex are asked for their skills; Antigravity (`agy`) is read from folders for now, and [troubleshooting](troubleshooting.md) says where.
 See [troubleshooting](troubleshooting.md) for what to do when it stops.
 
 ## Profiles

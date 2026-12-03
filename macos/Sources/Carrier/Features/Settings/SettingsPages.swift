@@ -17,6 +17,10 @@ struct SettingsPages: View {
     var canEditExtraReviewers = false
     /// The engine's hello lists `skills`.
     var canEditSkills = false
+    /// The engine's hello lists `skillList`.
+    var canListSkills = false
+    /// The engine's hello lists `skillCreate`.
+    var canCreateSkills = false
     var sessions: [SessionRow] = []
     let navigator: SettingsNavigator
     /// The place the search chose: scrolled to and shown for a moment, once the page is drawn.
@@ -107,7 +111,7 @@ struct SettingsPages: View {
         case .engine: EngineTabView(setup: setup)
         case .behavior: BehaviorTabView(go: navigator.go)
         case .watching: WatchingTabView(place: navigator.place, go: navigator.go, state: state, canReload: canReload, openRoles: { navigator.go(.roles) }, canEditExtras: canEditExtraReviewers)
-        case .roles: RolesTabView(place: navigator.place, go: navigator.go, canEditExtras: canEditExtraReviewers, canEditSkills: canEditSkills)
+        case .roles: RolesTabView(place: navigator.place, go: navigator.go, canEditExtras: canEditExtraReviewers, canEditSkills: canEditSkills, canListSkills: canListSkills, canCreateSkills: canCreateSkills)
         case .identities: IdentitiesTabView(place: navigator.place, go: navigator.go)
         case .sessions: SessionsTabView()
         case .projects: ProjectsTabView(place: navigator.place, go: navigator.go, sessions: sessions, state: state, canReload: canReload)

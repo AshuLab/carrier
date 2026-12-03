@@ -13,9 +13,6 @@ public enum SkillOrigin: String, Equatable, Sendable {
     case role
 }
 
-/// The guide to writing a skill, which the Skills group of a role opens.
-public let skillGuideURL = "https://github.com/AshuLab/carrier/blob/main/docs/writing-a-skill.md"
-
 /// The skill of one stage and where it comes from. `name` is nil for a publish skill that is `null`: the review skill publishes by itself.
 public struct StageSkill: Equatable, Sendable {
     public var name: String?

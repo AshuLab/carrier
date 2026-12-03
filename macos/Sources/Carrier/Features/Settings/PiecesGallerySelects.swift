@@ -20,6 +20,16 @@ struct PiecesGallerySelects: View {
                 GalleryState(.atEnd) { ThemeGallerySample(count: 40, chosen: 39) }
                 GalleryState(.withLeadingCell) { ThemeGallerySample(count: 0, chosen: 0, leading: true) }
             }
+            GalleryEntry("SkillPicker", "SkillPickerPanel", "SkillPickerFooter") {
+                GalleryState(.normal) { SkillPickerSample(list: PiecesGalleryData.pickerList()) }
+                GalleryState(.long) { SkillPickerSample(list: PiecesGalleryData.pickerList(long: true)) }
+                GalleryState(.noResults) { SkillPickerSample(list: PiecesGalleryData.pickerList(), query: "/my-new-skill") }
+                GalleryState(.empty) { SkillPickerSample(list: .read(SkillListReply(harness: "claude", account: "work", skills: [], approximate: false, at: 0))) }
+                GalleryState(.approximate) { SkillPickerSample(list: PiecesGalleryData.pickerList(approximate: true)) }
+                GalleryState(.loading) { SkillPickerSample(list: .reading) }
+                GalleryState(.failed) { SkillPickerSample(list: .failed) }
+                GalleryState(.disabled) { SkillPicker(list: PiecesGalleryData.pickerList(), stage: PiecesGalleryData.pickerStage, which: .publish, label: sample(.label)) { _ in }.disabled(true) }
+            }
             GalleryEntry("SelectButtonStyle", "SelectChevron") {
                 GalleryState(.normal) { select(disabled: false) }
                 GalleryState(.disabled) { select(disabled: true) }
@@ -75,5 +85,26 @@ private struct ThemeGallerySample: View {
         let cells = leading ? terminalThemeCells(app: .ocean, stored: nil).cells : PiecesGalleryData.themeCells(count: count)
         // wider than a column of states, so three columns and half of the next one are not squeezed
         ThemeGallery(cells: cells, chosen: cells[chosen].id) { id in chosen = cells.firstIndex { $0.id == id } ?? chosen }.frame(width: 640)
+    }
+}
+
+/// The picker's panel drawn open, as a popover draws it, for an engine that can create a skill (its New skill and Create rows): the live picker is the first sample of each state's button, and the panel filters and moves with the keyboard as it does there.
+private struct SkillPickerSample: View {
+    let list: SkillListState
+    var query = ""
+
+    /// the foot of a list that was read: whose it is, how many skills and when, with Refresh; none for a list that is being read or could not be
+    private var footer: SkillPickerFooter? {
+        guard case .read = list else { return nil }
+        return SkillPickerFooter(line: SkillListLine(list).text, refreshing: false) {}
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: Tokens.Space.s8) {
+            SkillPicker(list: list, stage: PiecesGalleryData.pickerStage, which: .publish, label: sample(.label), create: { _ in }, footer: footer) { _ in }
+            SkillPickerPanel(list: list, stage: PiecesGalleryData.pickerStage, which: .publish, query: query, footer: footer, create: { _ in }) { _ in }
+                .background(.regularMaterial, in: RoundedRectangle(cornerRadius: Tokens.Radius.card, style: .continuous))
+                .overlay(RoundedRectangle(cornerRadius: Tokens.Radius.card, style: .continuous).strokeBorder(Color.primary.opacity(0.12), lineWidth: 1))
+        }
     }
 }

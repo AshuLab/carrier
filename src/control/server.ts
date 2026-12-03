@@ -14,7 +14,7 @@ import { RecoverRefused } from '../orchestration/recover-refused.ts';
 import { ReloadRefused } from '../orchestration/reload-refused.ts';
 import { ResumeRefused } from '../orchestration/resume-refused.ts';
 import type { ConfigReply } from './config.ts';
-import type { EpicReply, EventsReply, FileDiffReply, FilesReply, SessionsReply } from './replies.ts';
+import type { EpicReply, EventsReply, FileDiffReply, FilesReply, SessionsReply, SkillCreatedReply, SkillListReply } from './replies.ts';
 
 const log = createScopedLogger('control');
 
@@ -63,6 +63,10 @@ const personaPrompt = z.string().max(10_000);
 // a skill's name as typed (the handler reads it and the file's schema refuses what is not a name), `null` clears the stage and a stage left out stays
 const skillValue = field.nullable().optional();
 const failoverStep = z.strictObject({ provider: field, model: field.optional(), effort: field.optional() }).nullable();
+// A read that goes with the config requests: the skills the account of a role (an extra reviewer by its key) runs, `fresh` skipping the 60 seconds the engine keeps an answer.
+export const listSkillsRequest = z.strictObject({ id, cmd: z.literal('listSkills'), role: roleTarget, fresh: z.boolean().optional() });
+// Creates a skill in the skill home and links it into each harness (ADR 0066). The handler checks the name, so the bound here is only on the line; the whole request must fit one line of the socket.
+export const createSkillRequest = z.strictObject({ id, cmd: z.literal('createSkill'), name: field, description: z.string().max(1024), instructions: z.string().max(12_000) });
 export const engineFileRequests = [
   z.strictObject({ id, cmd: z.literal('editRole'), role: roleTarget, changes: roleChanges.extend({ name: field.optional(), type: field.optional() }) }),
   z.strictObject({
@@ -103,6 +107,8 @@ export const request = z.union([
   z.strictObject({ id, cmd: z.literal('dismissEpic'), repo, issue }),
   setWatchedReposRequest,
   editBehaviorRequest,
+  listSkillsRequest,
+  createSkillRequest,
   ...engineFileRequests,
 ]);
 
@@ -110,9 +116,9 @@ export const request = z.union([
 export const version = (JSON.parse(readFileSync(new URL('../../package.json', import.meta.url), 'utf8')) as { version: string }).version;
 
 /** The optional requests an engine can answer; each one's slice adds its name to `capabilities`. */
-export type Capability = 'sessions' | 'events' | 'epic' | 'files' | 'fileDiff' | 'availableRepos' | 'availableReposPaged' | 'resumeEpic' | 'resumeFromStage' | 'resumeReviewerOptions' | 'recoverEpic' | 'dismissEpic' | 'reload' | 'config' | 'extraReviewers' | 'skills';
+export type Capability = 'sessions' | 'events' | 'epic' | 'files' | 'fileDiff' | 'availableRepos' | 'availableReposPaged' | 'resumeEpic' | 'resumeFromStage' | 'resumeReviewerOptions' | 'recoverEpic' | 'dismissEpic' | 'reload' | 'config' | 'extraReviewers' | 'skills' | 'skillList' | 'skillCreate';
 /** What the hello announces. */
-export const capabilities: Capability[] = ['sessions', 'events', 'epic', 'files', 'fileDiff', 'availableRepos', 'availableReposPaged', 'resumeEpic', 'resumeFromStage', 'resumeReviewerOptions', 'recoverEpic', 'dismissEpic', 'reload', 'config', 'extraReviewers', 'skills'];
+export const capabilities: Capability[] = ['sessions', 'events', 'epic', 'files', 'fileDiff', 'availableRepos', 'availableReposPaged', 'resumeEpic', 'resumeFromStage', 'resumeReviewerOptions', 'recoverEpic', 'dismissEpic', 'reload', 'config', 'extraReviewers', 'skills', 'skillList', 'skillCreate'];
 export type Hello = { event: 'hello'; protocol: 1; pid: number; startedAt: number; version: string; capabilities: (Capability | ChatCapability)[] };
 export type Reply = { id: number; ok: true; data?: unknown } | { id: number | null; ok: false; error: string; code?: string; params?: TextParams };
 
@@ -150,13 +156,17 @@ export type Controls = {
   editBehavior(changes: z.infer<typeof editBehaviorRequest>['changes']): ConfigReply;
   /** Writes one of the role requests of `engine.json` (roles, a repo's role, persona, failover, lead reviewer, orchestrator profile) and makes the engine run on the file; throws a `ConfigRefused`, the file left as it was, for what the engine would refuse. */
   editEngineFile(command: EngineFileRequest): ConfigReply;
+  /** The skills of the account the role runs on; rejects with a `ConfigRefused` for a role or key `engine.json` does not hold. Waits on the harness (up to 20 seconds), so it answers later. */
+  listSkills(role: z.infer<typeof roleTarget>, fresh: boolean): Promise<SkillListReply>;
+  /** Writes a skill in the skill home and links it into each harness; throws a `ConfigRefused` for a name or text it refuses, or a place that is taken, and writes nothing then. A link that cannot be made is in the reply, not thrown. */
+  createSkill(skill: { name: string; description: string; instructions: string }): SkillCreatedReply;
 };
 
 export type EngineFileRequest = z.infer<(typeof engineFileRequests)[number]>;
 const isEngineFile = (command: z.infer<typeof request>): command is EngineFileRequest => engineFileRequests.some((schema) => schema.shape.cmd.value === command.cmd);
 
 /** pause, resume, checkNow and tail. Like the panel's keys, a check is started and not waited for: its failure is the engine's to report. */
-function control(command: Exclude<z.infer<typeof request>, { cmd: 'snapshot' | 'stop' | 'setWatchedRepos' | 'editBehavior' | EngineFileCmd | Capability }>, controls: Controls): Reply {
+function control(command: Exclude<z.infer<typeof request>, { cmd: 'snapshot' | 'stop' | 'setWatchedRepos' | 'editBehavior' | 'listSkills' | 'createSkill' | EngineFileCmd | Capability }>, controls: Controls): Reply {
   try {
     if (command.cmd === 'tail') return { id: command.id, ok: true, data: controls.logs(command.executionId, command.lines) };
     if (command.cmd === 'checkNow') void Promise.resolve(controls.poll()).catch((error) => log.error('check now failed', error));
@@ -310,6 +320,29 @@ function answer(line: string, snapshot: () => unknown, controls: Controls, stopA
       if (error instanceof ConfigRefused) return refused(command.id, error.code, error.message, error.params);
       log.error(`${command.cmd} failed`, error);
       return refused(command.id, 'request.internal', 'internal error');
+    }
+  }
+  if (parsed.data.cmd === 'listSkills') {
+    const { id: replyId, role, fresh } = parsed.data;
+    return Promise.resolve()
+      .then(() => controls.listSkills(role, fresh === true))
+      .then(
+        (data): Reply => ({ id: replyId, ok: true, data }),
+        (error): Reply => {
+          if (error instanceof ConfigRefused) return refused(replyId, error.code, error.message, error.params);
+          log.error('listSkills failed', error);
+          return refused(replyId, 'request.internal', 'internal error');
+        },
+      );
+  }
+  if (parsed.data.cmd === 'createSkill') {
+    const { id: replyId, name, description, instructions } = parsed.data;
+    try {
+      return { id: replyId, ok: true, data: controls.createSkill({ name, description, instructions }) };
+    } catch (error) {
+      if (error instanceof ConfigRefused) return refused(replyId, error.code, error.message, error.params);
+      log.error('createSkill failed', error);
+      return refused(replyId, 'request.internal', 'internal error');
     }
   }
   if (isEngineFile(parsed.data)) {

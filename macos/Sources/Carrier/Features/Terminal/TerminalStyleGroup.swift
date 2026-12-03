@@ -2,7 +2,7 @@ import CarrierCore
 import CarrierUI
 import SwiftUI
 
-/// Settings › Terminal › Style: whether a pane is Carrier's (blocks and a command line of its own) or a classic grid. It applies to the open panes at once.
+/// Settings › Terminal › Style and theme › Style: whether a pane is Carrier's (blocks and a command line of its own) or a classic grid. It applies to the open panes at once.
 struct TerminalStyleGroup: View {
     @AppStorage(Preference.terminalStyle) private var style
 

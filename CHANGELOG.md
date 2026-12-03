@@ -8,14 +8,14 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Added
 
-- The terminal of the app is now Carrier's own, in two styles chosen in Settings › Terminal › Style: `Carrier`, where each command you type is a block and you type in a native command line at the bottom with context chips and history, and `Classic`, the shell's own prompt in a plain grid; blocks and the command line work in zsh, bash and fish, and a pane that runs a command (Continue in Terminal, `pnpm dev`) stays classic.
+- The terminal of the app is now Carrier's own, in two styles chosen in Settings › Terminal › Style and theme › Style: `Carrier`, where each command you type is a block and you type in a native command line at the bottom with context chips and history, and `Classic`, the shell's own prompt in a plain grid; blocks and the command line work in zsh, bash and fish, and a pane that runs a command (Continue in Terminal, `pnpm dev`) stays classic.
 - Settings › Terminal has a Shell row to run a program other than your login shell in new terminals.
-- Settings › Terminal has a Blocks group (spacing, dividers, status bars, hover, tinted failures, the duration and the pinned command) and a Command line group (the context chips and their order, history size, autosuggestions and Tab completion).
-- Settings › Terminal has a Fallback fonts list, a cursor blink interval and Bell and Safety subsections (the bell's sound or flash, confirming an unsafe paste, a program writing to the clipboard, Secure Keyboard Entry).
+- Settings › Terminal has Blocks (spacing, dividers, status bars, hover, tinted failures, the duration and the pinned command) and Command line (the context chips and their order, history size, autosuggestions and Tab completion).
+- Settings › Terminal has a Fallback fonts list, a cursor blink interval and Bell and safety settings (the bell's sound or flash, confirming an unsafe paste, a program writing to the clipboard, Secure Keyboard Entry).
 - Hovering a command's block in the `Carrier` style shows a bar with Copy Output, Run Again and More, the pinned command has a button that folds it, and a right click on a block opens a menu with Copy Command, Copy Output, Select Output and Run Again.
 - A Stop button sits in the command line while a command runs and sends it Ctrl+C.
 - Settings › Terminal turns the block bar, each of the four block actions and the Stop button on or off.
-- `⌘+` (also `⌘=`), `⌘-` and `⌘0` in the Terminal menu make the text of the terminal pane that has the keyboard bigger, smaller or back to Settings › Terminal › Size, for that pane only and until it closes.
+- `⌘+` (also `⌘=`), `⌘-` and `⌘0` in the Terminal menu make the text of the terminal pane that has the keyboard bigger, smaller or back to Settings › Terminal › Text › Font › Size, for that pane only and until it closes.
 - Settings › Terminal can change every colour of the theme in use (foreground, background, cursor, cursor text, bold text, selection, selected text, the two search matches and the 16 ANSI colours), and has the terminal's opacity, a Bold as bright switch, a line height, a scroll speed, the word separators of a double click and a switch to keep the mouse from programs that ask for it.
 - Settings › Terminal has a Start folder for new terminals, extra and removed environment variables for their shell (a name Carrier manages itself is refused) and a Shell integration switch, where off gives a classic terminal with no blocks or command line.
 - About sixty values of how the terminal looks are sliders in Settings › Terminal (spacing, opacities, thicknesses, the header and pinned command, the hover, the search highlight, the bell flash, the chips, the history and completion list, the find bar and the command line's height), and the limits of the history and completion lists are settings.
@@ -27,17 +27,6 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 - Switching provider in an open session shows it at once: your message appears in the conversation when you press Enter, and the divider between the two providers shows a spinner in place of its arrow until the switch is done, then turns into the arrow.
 - - On the Sessions home a session whose turn runs says "Working" in violet, as its icon does, with the subagent it waits for beside it in cyan, instead of a cyan "Waiting on ..." line next to a violet icon; the line under the title takes up to two lines of what the agent last wrote.
-
-### Fixed
-
-- The session hover card stays open while the pointer is on it: it used to close as soon as the pointer left the row, and every move over it logged an "unrecognized selector" error.
-- Choosing another provider in the panel of an open session lists that provider's models, reasoning and access at once, with what you choose there applied when the session switches. The list used to stay empty until a message was sent, and for good if the switch failed.
-- A project whose `origin` is an ssh alias of GitHub (`git@github.com-work:owner/repo.git`) is now recognised as that repository on the Projects page, so its "Let Carrier watch this project" switch is no longer disabled with "No GitHub origin". Carrier asks `ssh -G` once for each host, in the background, as the chat already did.
-- Watching a repository whose project is cloned through an ssh alias now works: the engine finds that project as the clone, `carrier init` offers it as the repository to watch, and cloning a repository into a folder already cloned through the alias fetches it instead of refusing it.
-- Add, Locate… and choosing a folder in a new session wait up to six seconds for `ssh` to say where an alias goes, so a second clone through another alias of a repository that is already a project is that project and not a second one. A host `ssh` cannot say is asked again after a minute; a change in your ssh config is read when the app or the engine restarts.
-
-### Changed
-
 - Settings › Terminal shows a restore icon next to any setting that differs from its default, each screen has a "Restore section" button, each home card an "N changes" pill, and the page draws no hover effects or tooltips; Opacity no longer has a "Follow windows" button, since its icon takes it back.
 - Settings › Terminal opens on a home of nine cards in three families (Appearance, Blocks and command line, Behavior), each opening a screen with the rows it had; Blocks and Command line say so, with a button that turns it on, while the style is Classic or Shell integration is off, and Sidebar list moved to Settings › Sidebar.
 - Settings › Terminal › Style and theme has four subsections (Style, Theme, Window and margins, Legibility) under a preview that stays at the top while you scroll and redraws as you change a setting; "Hide preview" folds it to a bar, "Translucent window" under it shows a backdrop behind the pane, and the screen's card on the home shows the preview as a thumbnail.
@@ -46,6 +35,14 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - Settings › Terminal › Blocks has seven subsections (Spacing and dividers, Block header, Status bars, Failed block, Pointer over a block, Pinned and folded command, Bar and actions) under a preview of four blocks that stays at the top while you scroll and redraws as you change a setting; the finer rows are behind "Fine tuning", "Simulate: pointer over a block" shows the hover and the bar when you change a hover setting, the bar or an action, and the card on the home shows the preview as a thumbnail.
 - Settings › Terminal › Command line has six subsections (Content, Size, Chips, Suggestions and busy line, History and completion lists, Find bar (⌘F)) under a preview that switches between Line, Lists and Search and redraws as you change a setting; the finer rows are behind "Fine tuning", changing a list setting shows the history or the completion list, "Simulate: running command" and "Simulate: empty list" show those states, the Search mode has a "Pane width" slider, the find bar's subsection has the material and a "Colors of matches" row that opens Colors, and the card on the home shows the preview as a thumbnail; while the style is Classic or Shell integration is off, the find bar's subsection stays under the notice with a Search-only preview, and the search still finds its rows.
 - Settings › Terminal › Input and panes (Keyboard and mouse, Memory, Panes), Alerts and safety (Bell, Safety) and Shell and new terminals (Shell, When a terminal opens, On closing) are screens of titled subsections with no preview, their cards on the home are compact and have no thumbnail, Shell integration is a row of Shell, and the bell's least interval is behind a "Fine tuning" that a search for it opens.
+
+### Fixed
+
+- The session hover card stays open while the pointer is on it: it used to close as soon as the pointer left the row, and every move over it logged an "unrecognized selector" error.
+- Choosing another provider in the panel of an open session lists that provider's models, reasoning and access at once, with what you choose there applied when the session switches. The list used to stay empty until a message was sent, and for good if the switch failed.
+- A project whose `origin` is an ssh alias of GitHub (`git@github.com-work:owner/repo.git`) is now recognised as that repository on the Projects page, so its "Let Carrier watch this project" switch is no longer disabled with "No GitHub origin". Carrier asks `ssh -G` once for each host, in the background, as the chat already did.
+- Watching a repository whose project is cloned through an ssh alias now works: the engine finds that project as the clone, `carrier init` offers it as the repository to watch, and cloning a repository into a folder already cloned through the alias fetches it instead of refusing it.
+- Add, Locate… and choosing a folder in a new session wait up to six seconds for `ssh` to say where an alias goes, so a second clone through another alias of a repository that is already a project is that project and not a second one. A host `ssh` cannot say is asked again after a minute; a change in your ssh config is read when the app or the engine restarts.
 
 ### Removed
 

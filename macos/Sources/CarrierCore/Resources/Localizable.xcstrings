@@ -37512,23 +37512,6 @@
         }
       }
     },
-    "paletteEmpty": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Nothing to go to yet."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Todavía no hay nada a donde ir."
-          }
-        }
-      }
-    },
     "paletteField": {
       "extractionState": "manual",
       "localizations": {
@@ -37542,6 +37525,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Ir a algo o ejecutar una acción…"
+          }
+        }
+      }
+    },
+    "paletteNoMatch %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nothing matches “%1$@”."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nada coincide con “%1$@”."
           }
         }
       }

@@ -24,6 +24,8 @@ public struct PaletteRow: Identifiable {
     public let title: String
     /// The keys the row has today, as the menus write them; nil when it has none.
     public let key: String?
+    /// What the row says after its title, never searched: a project's folder and sessions.
+    public let subtitle: String?
     /// The line under the title; nil for a row of one line.
     public let detail: String?
     /// What kind of thing it is, as a word at the right ("Session"); nil when the row does not say.
@@ -33,13 +35,14 @@ public struct PaletteRow: Identifiable {
     public let run: (PaletteContext) -> Void
 
     public init(
-        id: String, icon: AppIcon, title: String, key: String? = nil, detail: String? = nil, kind: String? = nil, keywords: [String] = [],
-        run: @escaping (PaletteContext) -> Void
+        id: String, icon: AppIcon, title: String, key: String? = nil, subtitle: String? = nil, detail: String? = nil, kind: String? = nil,
+        keywords: [String] = [], run: @escaping (PaletteContext) -> Void
     ) {
         self.id = id
         self.icon = icon
         self.title = title
         self.key = key
+        self.subtitle = subtitle
         self.detail = detail
         self.kind = kind
         self.keywords = keywords
@@ -52,6 +55,8 @@ public struct PaletteInput {
     public let table: ShortcutTable
     public let bundle: Bundle?
     public let locale: Locale
+    /// The projects of the Projects list, for the source of Settings pages and projects.
+    public var projects: [PaletteProject] = []
     /// The sessions the sidebar lists and the sections of its Terminal list, as the window holds them now.
     public let sessions: [SessionRow]
     public let terminals: [TerminalSidebarSection]

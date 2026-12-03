@@ -3,7 +3,7 @@
 A box over the window, opened by ⌘P, to go to places and run actions from the keyboard.
 Why it exists, the whole list it will hold and what was left out: the [spec](../specs/command-palette.md); the term is in the [glossary](../glossary/app.md).
 This page says what is built.
-The list holds the seven views and every open session and terminal so far; the rest of what the spec lists is added a group at a time.
+The list holds the seven views, the Settings pages, the projects and every open session and terminal so far; the rest of what the spec lists is added a group at a time.
 
 ## What the person sees
 
@@ -15,6 +15,10 @@ The list holds the seven views and every open session and terminal so far; the r
   Each row has its icon, its name and, at the right, the key it has today.
   The key is the one the person has set in Settings > Keybindings (none when they cleared it); Settings keeps the system's ⌘, and Usage has none.
   The names are in the app's language (Inicio, Sesiones, Terminal, Carrier, Archivadas, Uso and Ajustes in Spanish).
+- **Settings pages**: each of the twenty pages is a row under the views, by the title the Settings index gives it (so "keybind" finds Keybindings and "atajos" finds Atajos de teclado); Return opens the Settings window on that page.
+- **Projects**: each project of the Projects list is a row by its name, with its folder and its sessions after it ("~/code/carrier · 3 sessions", the archived ones not counted); Return opens its page in Settings > Projects.
+  The rows are read from the list each time the box draws, so a project added or removed shows or goes without reopening the app.
+  The folder and the count are shown, not searched.
 - **The open sessions and terminals** come after the views.
   A session is the sidebar's, never an archived one, the most recent first: its title, its project and state under it ("carrier · Needs you") and "Session" at the right.
   A terminal comes in the order of the sidebar's Terminal list (those in no group, then each group): its name, its folder (and its group when it has one) under it and "Terminal" at the right.
@@ -38,7 +42,8 @@ The list holds the seven views and every open session and terminal so far; the r
 - The logic is a pure model in `CarrierCore/Palette/`: `paletteRows(query, input:)` merges the rows of the sources and narrows them (`PaletteModel.swift`, the matching rule in `PaletteMatch.swift`), and the view only draws it and runs the row picked.
   A source is a group of rows (`PaletteSource`, with an `order` that puts the group in the list), each in a file of its own (`PaletteViews.swift` makes the views), and `PaletteSources.swift` lists them one line each; `.gitattributes` keeps the lines both sides add when two branches add a source.
   A row has a stable `id`, an icon, its name, its key and what it does with a `PaletteContext` (the window's shell and the Settings opener); the keys come from `ShortcutTable`, so a moved one shows moved.
+  `PaletteSettings.swift` makes the Settings pages and the projects (`PaletteInput.projects`, which the view fills from `ProjectsModel` and the sessions of the panel; `PaletteProject` counts the sessions of a folder); a row may have a `subtitle`, shown after its title and never searched.
   `PaletteThings.swift` makes the open sessions and terminals from `PaletteInput.sessions` and `PaletteInput.terminals`, which `PanelView` hands the view as closures over the sidebar's lists; a row can also have a `detail` line, a `kind` word and `keywords` (found by, not drawn).
-  Tested in `Tests/CarrierCoreTests/Palette/` with fixture groups, sessions and terminals, in both languages.
+  Tested in `Tests/CarrierCoreTests/Palette/` with fixture groups, Settings pages, projects, sessions and terminals, in both languages.
 - The words are copy keys (`shortcutPalette`, `menuItem` `commandPalette`, `paletteField`, `paletteNoMatch`, `paletteCloseHint`, `paletteThingSession`, `paletteThingTerminal`) plus the names of the views (`shortcutHome` and its siblings, `sidebarUsage`, `sidebarSettings`) in English and Spanish; the menu item is in `MainMenu.swift` (`MainMenuShortcutsTests`).
 - The overlay and the focus return have no automated test: the repo has no view tests, and the focus between the window's monitor, the terminal and SwiftUI cannot be seen from a unit test.

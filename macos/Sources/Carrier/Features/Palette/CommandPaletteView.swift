@@ -14,7 +14,12 @@ struct CommandPaletteView: View {
     @State private var selected = 0
     @FocusState private var focused: Bool
 
-    private var rows: [PaletteRow] { paletteRows(query, input: PaletteInput(sessions: sessions(), terminals: terminals())) }
+    private var rows: [PaletteRow] {
+        let listed = sessions()
+        var input = PaletteInput(sessions: listed, terminals: terminals())
+        input.projects = ProjectsModel.shared.rows.map { PaletteProject($0, sessions: listed) }
+        return paletteRows(query, input: input)
+    }
 
     /// The box closes first, so the keyboard is back where it was before the row goes to its place, which takes the focus if it has a use for it.
     private func pick(_ row: PaletteRow) {
@@ -103,7 +108,12 @@ private struct PaletteRowView: View {
             HStack(spacing: Tokens.Space.s10) {
                 Glyph(row.icon, size: 15).foregroundStyle(.secondary)
                 VStack(alignment: .leading, spacing: Tokens.Space.s1) {
-                    Text(row.title).scaledFont(13.5).lineLimit(1)
+                    HStack(spacing: Tokens.Space.s10) {
+                        Text(row.title).scaledFont(13.5).lineLimit(1)
+                        if let subtitle = row.subtitle {
+                            Text(subtitle).scaledFont(12).foregroundStyle(.secondary).lineLimit(1).truncationMode(.head)
+                        }
+                    }
                     if let detail = row.detail { Text(detail).scaledFont(11.5).foregroundStyle(.secondary).lineLimit(1) }
                 }
                 Spacer(minLength: Tokens.Space.s12)

@@ -11,14 +11,15 @@ Measured on one machine for Claude Code, a scan of the usual folders found 107 s
 Every change in where a harness looks turns into a false "not found" or a "cannot tell", and the person cannot pick from what exists, so they type a name and wait for a verdict.
 Asking the harness works without a conversation: Claude Code answers its initialization with the commands it would offer, a never-yielding prompt makes no model call, `CLAUDE_CONFIG_DIR` picks the account, and a headless Codex `app-server` answers `skills/list` for a folder; both take about half a second and see a skill written to disk a moment before.
 Starting Claude Code to list runs the account's `SessionStart` hooks unless `disableAllHooks` is set in the options, and, from the folder of a repo, starts the servers of that repo's `.mcp.json` unless `--strict-mcp-config` is passed; with both the list is the same.
-A headless Codex `app-server` that only lists starts no MCP server of the account, since no thread is opened.
+A headless Codex `app-server` that only lists starts no MCP server of the account, since no thread is opened, and runs none of its hooks either: they run at the first turn ([the spike](../../research/skill-listing-hooks-and-antigravity.md)).
+Antigravity answers `agy -p "/skills" --output-format json` in about two seconds with no model call.
 
 ## Decision
 
 We ask the harness for the list of skills a role's account can run, and the Skills group of a role offers that list to pick from, with a typed name still allowed.
 The list is of the global skills: it is asked from the Carrier folder and never from a repo, so a skill that exists only inside a repo is not on it, and the check before a stage does not look in the repo either.
-For Claude Code we start a session without a turn, with hooks off and no MCP servers, and keep the skills and leave out its built-in commands; for Codex we ask its app-server for the folder's skills and drop the ones that are off; for Antigravity, which cannot be asked, we read folders and call the result an approximate list.
-When a harness does not answer in time, the list is read from folders and is approximate too.
+For Claude Code we start a session without a turn, with hooks off and no MCP servers, and keep the skills and leave out its built-in commands; for Codex we ask its app-server for the folder's skills and drop the ones that are off; for Antigravity we ask `agy` for its `/skills` and keep the ones the model can invoke.
+When a harness does not answer in time (Antigravity too when it is not logged in), the list is read from folders and is approximate.
 The engine's check before a stage reads the same list: a name the list holds is found, and one it does not hold is missing only when the list is not approximate, as the rule of [ADR 0045](0045-each-stage-runs-a-skill-the-config-names-and-carrier-keeps-the-contract.md) already says for cannot tell.
 The answer is kept for a short time per account and folder, asked again when Roles opens and after a skill is created.
 An engine that does not announce the request leaves the text field of today.
@@ -37,6 +38,5 @@ Offer the skills of the repos as well, or let the check keep looking in the repo
 The picker and the epic agree, and a skill the harness lists is a skill the agent can invoke.
 Listing starts a process for each account about every minute at most, and an account whose harness takes long shows an approximate list for a moment.
 A person who named a skill that lives only inside one repo, which the guide never promised, now has an epic that stops with `skill_missing`; the guide says so.
-Whether Codex's own hooks run while only listing is not checked yet.
-Antigravity stays with the folder scan, so its dot never says a skill is missing.
+Antigravity's list is the account's of the logged-in user, since `agy` has no account folder, and it needs the login: without it the list falls back to folders and its dot cannot say a skill is missing.
 A skill named in the file by a bare name is found when the list holds it with the prefix of a plugin, which is how `has` already treats a name with no plugin.

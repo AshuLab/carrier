@@ -28,6 +28,7 @@ Specs and research are history (each says whether it was built); the area docs s
 - [dictation](macos/dictation.md): Dictation: recognizers, the microphone, the global shortcut and the Dictation page.
 - [usage](macos/usage.md): Usage: the quotas and the history of what was used.
 - [keep-awake](macos/keep-awake.md): KeepAwake: keeping the Mac from sleeping.
+- [palette](macos/palette.md): Command palette: ⌘P opens a box to go to places and run actions from the keyboard.
 - [settings](macos/settings.md): Settings: the window, its sidebar, its search and Sessions, Chat and About.
 - [settings-app](macos/settings-app.md): Settings: General, Providers, Appearance, Notifications, Keybindings and Terminal.
 - [settings-carrier](macos/settings-carrier.md): Settings: Watching, Roles, Identities, Behavior and Engine.

@@ -235,8 +235,12 @@ final class WindowController: NSObject, NSWindowDelegate {
         NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [weak self, weak window] event in
             guard let self, let window, window.isKeyWindow, event.window === window,
                 (window.firstResponder as? PillTextView)?.takesCommandDown(event) != true,
-                let action = shortcutAction(key: event.charactersIgnoringModifiers ?? "", modifiers: .init(event.modifierFlags))
+                let combo = KeyCombo(key: event.charactersIgnoringModifiers ?? "", modifiers: .init(event.modifierFlags)),
+                let command = ShortcutTable().command(for: combo)
             else { return event }
+            // the palette over the window takes the keyboard: the table's other keys do nothing, and are not left to the menu either
+            if self.model.shell.paletteOpen, command != .palette { return nil }
+            guard let action = command.action else { return event }
             self.run(action)
             return nil
         }

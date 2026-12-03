@@ -91,6 +91,8 @@ extension AppDelegate {
         item(view, t(.back), #selector(goBack), shortcut: .back, in: shortcuts, target: self)
         item(view, t(.forward), #selector(goForward), shortcut: .forward, in: shortcuts, target: self)
         view.addItem(.separator())
+        item(view, t(.commandPalette), #selector(showPalette), shortcut: .palette, in: shortcuts, target: self)
+        view.addItem(.separator())
         item(view, t(.toggleSidebar), #selector(toggleSidebar), key: "s", modifiers: [.command, .control], target: self)
         item(view, t(.toggleInspector), #selector(toggleInspector), key: "i", modifiers: [.command, .option], target: self)
         view.addItem(.separator())
@@ -195,6 +197,7 @@ extension AppDelegate {
     @objc func showArchive() { WindowController.shared.show(.archive) }
     @objc func goBack() { WindowController.shared.perform(.back) }
     @objc func goForward() { WindowController.shared.perform(.forward) }
+    @objc func showPalette() { WindowController.shared.perform(.palette) }
     @objc func nextSession() { WindowController.shared.perform(.nextSession) }
     @objc func previousSession() { WindowController.shared.perform(.previousSession) }
     @objc func archiveSession() { WindowController.shared.perform(.archiveSession) }

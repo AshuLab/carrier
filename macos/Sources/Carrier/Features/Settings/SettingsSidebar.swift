@@ -105,10 +105,10 @@ struct SettingsSidebar: View {
 
     private func rows(_ group: SettingsPage.Group) -> some View {
         ForEach(SettingsPage.pages(in: group), id: \.self) { page in
-            Label { Text(page.title()) } icon: { SettingsTile(page: page) }.tag(page).help(page == .health && AppHealth.doctor.state.failedCount > 0 ? Copy.healthSidebarFailedChecks(count: AppHealth.doctor.state.failedCount) : page.detail())
+            Label { Text(page.title()) } icon: { SettingsTile(page: page) }.tag(page).help(page == .health ? AppHealth.doctor.state.healthRowHelp(detail: page.detail()) : page.detail())
                 // what Carrier is missing is fixed on these two pages: the sidebar says so, and the banner is on them alone; Health also counts the doctor's failed checks,
                 // as it ran when the window opened; Permissions counts what macOS has not allowed
-                .badge(page == .engine ? missing : page == .health ? missing + AppHealth.doctor.state.failedCount : page == .permissions ? permissions.attention.count : 0)
+                .badge(page == .engine ? missing : page == .health ? AppHealth.doctor.state.healthBadge(missing: missing) : page == .permissions ? permissions.attention.count : 0)
         }
     }
 

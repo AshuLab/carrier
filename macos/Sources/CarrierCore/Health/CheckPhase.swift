@@ -1,3 +1,5 @@
+import Foundation
+
 /// Where a "Check again" button is: resting, running, or showing how the last check ended. The button's words and mark follow it.
 public enum CheckPhase: Equatable, Sendable {
     case idle, checking, done, failed
@@ -32,4 +34,15 @@ extension DoctorState {
         guard case .checks(let checks) = self else { return 0 }
         return checks.filter { $0.status == .fail }.count
     }
+
+    /// The Health row's badge: what Carrier is missing (`missing`, as the Engine row counts it) and the doctor's failed checks.
+    public func healthBadge(missing: Int) -> Int { missing + failedCount }
+
+    /// The Health row's tooltip: how many checks failed when some did, and the page's own detail otherwise.
+    public func healthRowHelp(detail: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        failedCount > 0 ? Copy.healthSidebarFailedChecks(count: failedCount, bundle: bundle, locale: locale) : detail
+    }
 }
+
+/// Showing the Settings window asks the doctor once, when the window was closed; asking for another page of one already open does not.
+public func shouldRunSettingsDoctor(windowShown: Bool) -> Bool { windowShown == false }

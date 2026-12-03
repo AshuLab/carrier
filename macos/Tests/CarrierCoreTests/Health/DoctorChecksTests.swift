@@ -147,3 +147,28 @@ private actor Runs {
     #expect(Copy.healthSidebarFailedChecks(count: 3, bundle: english.bundle, locale: english.locale) == "3 checks failed")
     #expect(Copy.healthSidebarFailedChecks(count: 3, bundle: spanish.bundle, locale: spanish.locale) == "Fallaron 3 comprobaciones")
 }
+
+@Test func theFixturesDoctorMarksTheHealthRowForARepoThatIsNotAProject() throws {
+    // the repos of engine.json that are not projects of projects.json fail "<repo> is a project": the doctor is a process of its own, so the row is marked with the engine stopped too
+    let path = testPaths().fixtures.appendingPathComponent("doctor.json")
+    let doctor = state(ProcessOutcome(exitCode: 1, stdout: String(decoding: try Data(contentsOf: path), as: UTF8.self)))
+    guard case .checks(let checks) = doctor else { Issue.record("the golden doctor output was not read"); return }
+    #expect(checks.contains { $0.name == "acme/api is a project" && $0.status == .fail })
+    #expect(checks.contains { $0.name == "acme/web is a project" && $0.status == .ok })
+    #expect(doctor.failedCount == checks.filter { $0.status == .fail }.count && doctor.failedCount > 0)
+    // with nothing else missing the badge is that count; what Carrier is missing is added to it
+    #expect(doctor.healthBadge(missing: 0) == doctor.failedCount)
+    #expect(doctor.healthBadge(missing: 2) == doctor.failedCount + 2)
+}
+
+@Test func theHealthRowBadgeAndTooltipFollowTheDoctor() throws {
+    let failing = state(ProcessOutcome(exitCode: 1, stdout: sample))
+    #expect(failing.healthBadge(missing: 0) == 1 && failing.healthBadge(missing: 2) == 3)
+    #expect(failing.healthRowHelp(detail: "Health detail", bundle: english.bundle, locale: english.locale) == "1 check failed")
+    #expect(failing.healthRowHelp(detail: "Health detail", bundle: spanish.bundle, locale: spanish.locale) == "Falló 1 comprobación")
+    // nothing failed, or no answer: the badge is what is missing and the tooltip the page's own detail
+    for quiet: DoctorState in [.idle, .running, .unknown("boom"), .refused("Invalid config"), state(ProcessOutcome(exitCode: 0, stdout: #"[{"name":"a","status":"warn"}]"#))] {
+        #expect(quiet.healthBadge(missing: 2) == 2)
+        #expect(quiet.healthRowHelp(detail: "Health detail", bundle: english.bundle, locale: english.locale) == "Health detail")
+    }
+}

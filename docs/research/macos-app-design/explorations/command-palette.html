@@ -1,0 +1,864 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Command palette — what goes in, how it creates, which key</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="shared.css">
+<style>
+/* cp- = command palette. Throwaway: one question per switch, fake data, no persistence. */
+.cp-ctl{display:flex;flex-wrap:wrap;gap:12px 28px;margin-bottom:18px;align-items:center}
+.cp-g{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.cp-g .l{font-size:11px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--faint);margin-right:4px}
+.tab.sm{padding:5px 12px;font-size:12.5px}
+.tab.off{opacity:.55}
+.win .side{overflow:auto}
+.cp-nav{display:flex;align-items:center;gap:9px;padding:7px 8px;border-radius:10px;font-weight:600;cursor:default}
+.cp-nav svg{width:15px;height:15px;color:var(--dim)}
+.cp-nav.sel,.win .row.sel{background:var(--sel)}
+.win .row{cursor:default}
+.win .row:hover:not(.sel){background:var(--card)}
+.cp-gh{display:flex;align-items:center;gap:7px;padding:5px 8px;margin-top:4px;font-size:12px;font-weight:600;color:var(--dim)}
+.cp-gh i{width:9px;height:9px;border-radius:3px;background:var(--purple)}
+.cp-gh.b i{background:var(--blue)}
+.cp-t{width:28px;height:28px;border-radius:8px;background:var(--card2);color:var(--dim);display:grid;place-items:center;flex:none}
+.cp-t svg{width:15px;height:15px}
+.cp-t.sm{width:24px;height:24px;border-radius:7px}
+.cp-t.sm svg{width:12px;height:12px}
+.cp-main{flex:1;min-height:0;overflow:auto;padding:4px 20px 20px;display:flex;flex-direction:column;gap:12px}
+.cp-msg{max-width:640px}
+.cp-msg.me{align-self:flex-end;background:var(--sel)}
+.cp-compose{margin-top:auto;color:var(--faint)}
+.cp-termwrap{flex:1;min-height:0;display:flex;flex-direction:column;gap:8px}
+.cp-termwrap .term{flex:1;box-shadow:0 0 0 1.5px var(--blue)}
+.cp-hint{font-size:12px;color:var(--faint)}
+.cp-empty-conv{margin:auto;text-align:center;color:var(--dim)}
+.cp-empty-conv b{display:block;font-size:17px;color:var(--text);margin-bottom:4px}
+
+/* the palette */
+.cp-back{position:absolute;inset:0;z-index:20;background:rgba(0,0,0,.24);backdrop-filter:blur(1.5px);display:none;justify-content:center;align-items:flex-start;padding-top:92px}
+.cp-back.on{display:flex}
+.cp{width:640px;max-width:calc(100% - 40px);max-height:500px;border-radius:18px;background:color-mix(in srgb,var(--bg) 97%,transparent);backdrop-filter:blur(50px) saturate(1.6);box-shadow:var(--shadow);display:flex;flex-direction:column;overflow:hidden;animation:cpin .12s ease-out}
+@keyframes cpin{from{opacity:0;transform:translateY(-6px) scale(.985)}}
+.cp-f{display:flex;align-items:center;gap:10px;padding:14px 16px;border-bottom:.5px solid var(--line)}
+.cp-f #fIcon{display:flex}.cp-f #fIcon svg{width:18px;height:18px;color:var(--dim);flex:none}
+.cp-f input{flex:1;border:0;outline:0;background:transparent;color:var(--text);font:16px var(--font);min-width:0}
+.cp-f input::placeholder{color:var(--faint)}
+.cp-crumb{display:inline-flex;align-items:center;gap:6px;background:var(--sel);border-radius:8px;padding:3px 9px;font-weight:550;font-size:13px;white-space:nowrap}
+.cp-crumb svg{width:12px;height:12px}
+.cp-modes{display:flex;gap:6px;padding:8px 14px 0;align-items:center}
+.cp-mode{border:0;font:inherit;font-size:12px;color:var(--dim);background:transparent;padding:4px 11px;border-radius:99px;cursor:default;display:inline-flex;gap:6px;align-items:center}
+.cp-mode.on{background:var(--card2);color:var(--text)}
+.cp-list{overflow:auto;padding:6px 8px 8px;flex:1;min-height:60px}
+.cp-h{font-size:11px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--faint);padding:9px 10px 4px;display:flex;justify-content:space-between}
+.cp-more{font-size:12px;color:var(--faint);padding:4px 10px 6px}
+.cp-r{display:flex;align-items:center;gap:11px;padding:7px 10px;border-radius:10px;cursor:default}
+.cp-r.sel{background:var(--sel)}
+.cp-r.sel .cp-t{background:color-mix(in srgb,var(--blue) 32%,transparent);color:var(--text)}
+.cp-x{flex:1;min-width:0}
+.cp-x b{font-weight:550;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cp-x b mark{background:none;color:var(--blue);font-weight:700}
+.cp-r.sel .cp-x b mark{color:var(--text);text-decoration:underline;text-underline-offset:2px}
+.cp-x span{display:flex;align-items:center;gap:6px;color:var(--dim);font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cp-x span .dot{width:7px;height:7px}
+.cp-ty{font-size:11.5px;color:var(--faint);white-space:nowrap}
+.cp-end{display:flex;align-items:center;gap:8px}
+.cp-k{display:inline-grid;min-width:20px;height:20px;padding:0 5px;place-items:center;border-radius:6px;background:var(--card2);font:12px var(--font);color:var(--dim);box-shadow:0 0 0 .5px var(--line) inset}
+.cp-kk{display:inline-flex;gap:3px}
+.cp-chev{display:grid;place-items:center;width:20px;height:20px;border-radius:6px;color:var(--faint)}.cp-chev svg{width:13px;height:13px}.cp-r.sel .cp-chev{color:var(--text)}.cp-chev:hover{background:var(--card2)}
+.cp-planbox{margin:2px 4px;background:var(--card);border-radius:12px;padding:6px 14px}.cp-plan{display:flex;gap:14px;padding:6px 0;border-bottom:.5px solid var(--line)}.cp-plan:last-child{border:0}.cp-plan span:first-child{width:104px;color:var(--faint);flex:none}.cp-plan b{font-weight:550;min-width:0;overflow-wrap:anywhere}
+.sc-top{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:12px}.sc-top .sp{flex:1}.sc-sum{font-size:14px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}.sc-sum b{font-size:20px}
+.sc-g{display:flex;gap:10px;align-items:center;margin:20px 4px 6px;font-size:11px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--faint)}.sc-n{font-weight:500}
+.sc-l{border:0;background:transparent;color:var(--blue);font:inherit;font-size:11px;text-transform:none;letter-spacing:0;cursor:pointer;padding:0 4px}
+.sc-item{background:var(--card);border-radius:12px;margin-bottom:6px;max-width:1180px}.sc-item .sc-r{background:transparent;margin:0;max-width:none}.sc-item .sc-r:hover{background:var(--card2)}
+.sc-frames{display:flex;gap:20px;flex-wrap:wrap;padding:6px 14px 14px 50px}.sc-fr{margin:0;display:flex;flex-direction:column;gap:7px}.sc-fr figcaption{width:435px;font-size:12px;color:var(--dim);line-height:1.45}.sc-fr figcaption b{display:block;color:var(--text);font-weight:600}
+.cp-static{animation:none;max-height:none;width:640px;zoom:.68;pointer-events:none;flex:none}.cp-static .cp-list{overflow:hidden;max-height:340px}
+.cp-fi{display:flex}.cp-fi svg{width:18px;height:18px;color:var(--dim)}
+.cp-qfake{flex:1;font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}.cp-qfake.ph{color:var(--faint)}.cp-qfake i{display:inline-block;width:1.5px;height:17px;background:var(--blue);vertical-align:-3px;margin-left:1px;animation:blink 1s steps(2) infinite}@keyframes blink{50%{opacity:0}}
+.sc-r{display:grid;grid-template-columns:24px 230px 1fr 100px 96px 124px;gap:14px;align-items:start;padding:10px 12px;border-radius:12px;background:var(--card);margin-bottom:5px;cursor:pointer;max-width:1180px}
+.sc-r:hover{background:var(--card2)}.sc-r.off{opacity:.5}.sc-r input{margin-top:3px;accent-color:var(--blue)}
+.sc-name b{font-weight:600}.sc-does{color:var(--dim)}.sc-note{font-size:12px;color:var(--faint);margin-top:3px}.sc-warn{font-size:12px;color:var(--orange);margin-top:3px}
+.sc-key{display:flex;align-items:center;min-height:22px}.sc-st{display:flex;align-items:center}
+.sc-out textarea,.sc-proj{background:var(--card);border:0;border-radius:12px;padding:12px 16px;color:var(--text);max-width:1180px;width:100%;display:block;font:12px/1.55 var(--mono);resize:vertical;outline:0}
+.sc-out textarea:focus{box-shadow:0 0 0 1.5px var(--blue)}
+.sc-proj{font:13px var(--font);display:flex;gap:18px;flex-wrap:wrap}.sc-proj label{cursor:pointer;display:flex;gap:6px;align-items:center}
+.sc-see{border:0;background:var(--card2);color:var(--text);font:inherit;font-size:12px;padding:4px 11px;border-radius:99px;cursor:pointer;white-space:nowrap}.sc-see:hover{background:var(--blue);color:#fff}
+.cp-demo{display:none;align-items:center;gap:12px;background:color-mix(in srgb,var(--blue) 16%,transparent);border-radius:14px;padding:9px 16px;margin-bottom:14px;max-width:1180px}.cp-demo.on{display:flex}.cp-demo b{font-weight:650}.cp-demo .sp{flex:1}.cp-demo button{border:0;background:var(--card2);color:var(--text);font:inherit;font-size:12px;padding:4px 12px;border-radius:99px;cursor:pointer}
+.sc-out pre{background:var(--card);border-radius:12px;padding:12px 16px;font:12px/1.5 var(--mono);color:var(--dim);max-width:1180px;white-space:pre-wrap;margin:0}
+.cp-ren{width:100%;font:550 13px/17px var(--font);color:var(--text);background:var(--card2);border:0;border-radius:5px;padding:0 5px;outline:1.5px solid var(--blue)}
+.cp-compose.flash{box-shadow:0 0 0 2px var(--blue)}
+#tbChips{display:flex;gap:6px;align-items:center;margin-right:6px}
+.cp-tag{font-size:11px;font-weight:600;color:var(--blue);background:color-mix(in srgb,var(--blue) 18%,transparent);padding:1px 8px;border-radius:99px}
+.cp-foot{display:flex;gap:16px;padding:8px 16px;border-top:.5px solid var(--line);font-size:11.5px;color:var(--faint);align-items:center;flex-wrap:wrap}
+.cp-foot .sp{flex:1}
+.cp-foot .cp-k{height:17px;min-width:17px;font-size:11px;margin-right:4px}
+.cp-empty{padding:26px;text-align:center;color:var(--dim)}
+.cp-toast{position:absolute;left:50%;bottom:22px;transform:translateX(-50%);z-index:30;background:color-mix(in srgb,var(--bg) 92%,transparent);backdrop-filter:blur(30px);box-shadow:var(--shadow);border-radius:14px;padding:9px 16px;display:none;gap:12px;align-items:center}
+.cp-toast.on{display:flex}
+.cp-toast small{color:var(--faint)}
+.cp-notes{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px;max-width:1180px;margin-top:18px}
+.cp-notes div{background:var(--card);border-radius:12px;padding:11px 15px;color:var(--dim);font-size:12.5px;line-height:1.5;box-shadow:0 0 0 .5px var(--line) inset}
+.cp-notes b{display:block;color:var(--text);margin-bottom:3px}
+.cp-notes kbd{font:11px var(--mono);background:var(--card2);border-radius:5px;padding:1px 5px}
+</style></head><body>
+
+<h1>Command palette</h1>
+<div class="sub">One box over the window, opened with a key, to go to things and do things from the keyboard. Every switch below is one of the open questions of the brief (<span class="mono">docs/specs/command-palette.md</span>): what goes in, how creating asks for a choice, one list or separate ones, which key. Fake data, nothing is saved. Press the key you picked, or click <b>Command palette</b> in the title bar.</div>
+
+<div class="bar" id="top"></div>
+<div id="vPalette">
+<div class="cp-demo" id="demoBar"></div>
+<div class="cp-ctl" id="ctl"></div>
+
+<div class="win" id="win">
+  <div class="lights"><i></i><i></i><i></i></div>
+  <div class="side" id="side"></div>
+  <div class="main">
+    <div class="tb"><h2 id="tbTitle"></h2><span id="tbChips"></span><button class="glass" id="openBtn"></button></div>
+    <div class="cp-main" id="mainBody"></div>
+  </div>
+
+  <div class="cp-back" id="back"><div class="cp" id="cp">
+    <div class="cp-f"><span id="fIcon"></span><span id="crumb"></span><input id="q" autocomplete="off" spellcheck="false"></div>
+    <div class="cp-modes" id="modes"></div>
+    <div class="cp-list" id="list"></div>
+    <div class="cp-foot" id="foot"></div>
+  </div></div>
+  <div class="cp-toast" id="toast"></div>
+</div>
+
+<div class="cp-notes" id="notes"></div>
+</div>
+<div id="vScope" style="display:none"></div>
+
+<script>
+const $ = s => document.querySelector(s);
+const ICONS = {
+  chat:'<path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/>',
+  terminal:'<path d="M4 17l6-5-6-5M12 19h8"/>',
+  home:'<path d="M3 11l9-8 9 8M5 10v10h14V10"/>',
+  gear:'<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9L7 7M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/>',
+  epic:'<path d="M5 21V4M5 4h12l-2 4 2 4H5"/>',
+  folder:'<path d="M3 6h6l2 2h10v11H3z"/>',
+  bolt:'<path d="M13 2L4 14h7l-1 8 9-12h-7z"/>',
+  archive:'<path d="M3 5h18v4H3zM5 9v10h14V9M10 13h4"/>',
+  plus:'<path d="M12 5v14M5 12h14"/>',
+  search:'<circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4.2-4.2"/>',
+  template:'<path d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z"/>',
+  chev:'<path d="M9 6l6 6-6 6"/>'
+};
+const ic = n => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${ICONS[n]}</svg>`;
+const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+
+/* ---------- fake data ---------- */
+const projects = ['carrier','ashu-web','docs-site','infra'];
+let sessions = [
+  {id:1,title:'Fix flaky engine socket test',project:'carrier',state:'working',ago:'2m'},
+  {id:2,title:'Palette key handling',project:'carrier',state:'needs',ago:'6m'},
+  {id:3,title:'Release notes 0.26',project:'carrier',state:'idle',ago:'1h'},
+  {id:4,title:'Landing page copy',project:'ashu-web',state:'unread',ago:'3h'},
+  {id:5,title:'Migrate docs to Astro',project:'docs-site',state:'idle',ago:'yesterday'},
+  {id:6,title:'Review PR #1771',project:'carrier',state:'idle',ago:'yesterday'},
+  {id:7,title:'Terraform drift in staging',project:'infra',state:'idle',ago:'2d'},
+  {id:8,title:'Sparkle appcast check',project:'carrier',state:'idle',ago:'3d'}
+];
+let terminals = [
+  {id:1,name:'dev server',folder:'~/carrier/macos',group:'Dev'},
+  {id:2,name:'pnpm test --watch',folder:'~/carrier',group:'Dev'},
+  {id:3,name:'claude',folder:'~/ashu-web',group:'Agents'},
+  {id:4,name:'logs',folder:'~/infra',group:null},
+  {id:5,name:'ssh prod-1',folder:'prod-1.ashulab.com',group:null}
+];
+const groups = ['Dev','Agents'];
+const epics = [
+  {n:1702,title:'Keep awake while agents work',state:'running',stage:1},
+  {n:1711,title:'Resume a stopped epic',state:'needs you',stage:2},
+  {n:1698,title:'Terminal list simplification',state:'ready for test',stage:3}
+];
+const settingsPages = [['General','App'],['Providers','App'],['Appearance','App'],['Notifications','App'],['Keybindings','App'],['Dictation','App'],['Keep awake','App'],['Chat','Workspace'],['Sessions','Workspace'],['Projects','Workspace'],['Sidebar','Workspace'],['Terminal','Workspace'],['Roles','Carrier'],['Identities','Carrier'],['Watching','Carrier'],['Behavior','Carrier'],['Engine','System'],['Health','System'],['Permissions','System'],['About','System']];
+const activeGroups = () => state.groups === 'yes' ? groups : [];
+/* ---------- the scope: every option the palette has now, what it does, and whether the app already does it ---------- */
+// st: exists = the app already does it and the palette only calls it; small = a little wiring; new = new behaviour or UI
+const SCOPE = [
+  {g:'Go to · views',id:'view:home',name:'Home',does:'Shows the Home view.',key:'⌘1',st:'exists'},
+  {g:'Go to · views',id:'view:sessions',name:'Sessions',does:'Shows the Sessions home.',key:'⌘2',st:'exists'},
+  {g:'Go to · views',id:'view:terminal',name:'Terminal',does:'Opens the Terminal section of the sidebar.',key:'⌘3',st:'exists'},
+  {g:'Go to · views',id:'view:carrier',name:'Carrier',does:'Shows the Carrier home.',key:'⌘4',st:'exists'},
+  {g:'Go to · views',id:'view:archive',name:'Archive',does:'Opens the archive of sessions.',key:'⌘5',st:'exists'},
+  {g:'Go to · views',id:'view:usage',name:'Usage',does:'Opens the Usage page.',key:'',st:'exists'},
+  {g:'Go to · views',id:'view:settings',name:'Settings',does:'Opens Settings.',key:'⌘,',st:'exists'},
+  {g:'Go to · things',id:'go:sessions',name:'Each open session',does:'Type a title or a project and jump to that session; the most recent first.',key:'',st:'small',note:'The selection is what the sidebar already does; the palette needs to read the sessions list.'},
+  {g:'Go to · things',id:'go:terminals',name:'Each open terminal',does:'Type a name or a folder and jump to that terminal.',key:'',st:'small',note:'Same as sessions, from the terminal list.'},
+  {g:'Go to · things',id:'go:settings',name:'Settings pages',does:'One entry per page of Settings, searched with the index Settings already has. Not mapped one by one.',key:'',st:'exists'},
+  {g:'Go to · things',id:'go:projects',name:'Each project',does:'Opens that project’s page in Settings > Projects (its defaults: starts with, works in, base branch).',key:'',st:'small',note:'The project page exists; the palette needs a way to open Settings on a given project.'},
+  {g:'Browse',id:'browse:sessions',name:'Browse sessions (→)',does:'Lists every open session inside the palette, grouped Needs you, Working, Unread, Idle, filterable by typing.',key:'',st:'new',needs:['go:sessions'],note:'New palette view; the data exists.'},
+  {g:'Browse',id:'browse:terminals',name:'Browse terminals (→)',does:'Lists every terminal inside the palette, by group, filterable by typing.',key:'',st:'new',needs:['go:terminals'],note:'New palette view; the data exists.'},
+  {g:'Create',id:'create:session',name:'New session, choosing the project',does:'Lists your projects (last used first) and opens the draft with the one you pick.',key:'⌘N',st:'small',note:'⌘N opens the draft today without a project; the draft already takes a project and its defaults.'},
+  {g:'Create',id:'create:session-prompt',name:'First message from the palette',does:'After the project, type the first message: Return starts the session with the project defaults (agent, model, worktree); empty Return or ⌘↵ opens the draft.',key:'',st:'new',needs:['create:session'],note:'Sending from outside the draft view. It must show the same blockers as the draft: an agent missing or signed out, git missing for a worktree.'},
+  {g:'Create',id:'create:proj-shortcut',name:'⌘↵ on a project: new session there',does:'In Go to, ⌘↵ on a project row goes straight to the first-message step of that project.',key:'',st:'small',needs:['create:session','go:projects']},
+  {g:'Create',id:'create:terminal',name:'New terminal',does:'Opens a standalone terminal.',key:'⌘⌥T',st:'exists',note:'Its key lives only in the Terminal menu, not in the rebindable shortcut table, so the palette reaches it through the menu action.'},
+  {g:'Create',id:'create:terminal-group',name:'New terminal in a group',does:'When groups exist, asks standalone or which group; with no groups it just opens.',key:'',st:'small',needs:['create:terminal'],note:'A group terminal is made today with New Terminal and then Move to Group.'},
+  {g:'On the open session',id:'act:stop',name:'Stop agent',does:'Stops the agent working in the open session.',key:'⌘.',st:'exists'},
+  {g:'On the open session',id:'act:archive',name:'Archive session',does:'Archives the open session.',key:'⇧⌘A',st:'exists'},
+  {g:'On the open session',id:'act:search',name:'Search sessions',does:'Opens the search of the section that is open in the sidebar.',key:'⌘F',st:'exists'},
+  {g:'On the open session',id:'act:focus',name:'Focus the message box',does:'Puts the cursor in the message box.',key:'⌘L',st:'exists'},
+  {g:'On the open session',id:'act:copy',name:'Copy last answer',does:'Copies the last answer of the agent.',key:'⇧⌘C',st:'exists'},
+  {g:'On the open session',id:'act:fold',name:'Fold tool calls',does:'Folds or unfolds the tool calls of the conversation.',key:'⌥⌘E',st:'exists'},
+  {g:'On the open terminal',id:'act:rename',name:'Rename terminal',does:'Renames the open terminal in place.',key:'F2',st:'small',note:'F2 renames the row in the sidebar; from the palette it should rename the open one.'},
+  {g:'On the open terminal',id:'act:term-tab',name:'New terminal tab',does:'Opens a new tab in the terminal that is open.',key:'⌘T',st:'exists',note:'Key only in the Terminal menu, not in the shortcut table; the palette calls the menu action.'},
+  {g:'On the open terminal',id:'act:term-splitr',name:'Split terminal right',does:'Splits the open terminal pane to the right.',key:'⌘D',st:'exists',note:'Key only in the Terminal menu, not in the shortcut table; the palette calls the menu action.'},
+  {g:'On the open terminal',id:'act:term-splitd',name:'Split terminal down',does:'Splits the open terminal pane downward.',key:'⇧⌘D',st:'exists',note:'Key only in the Terminal menu, not in the shortcut table; the palette calls the menu action.'},
+  {g:'On the open terminal',id:'act:term-zoom',name:'Zoom terminal pane',does:'Zooms the pane that has the keyboard, or brings it back.',key:'⇧⌘↵',st:'exists',note:'Key only in the Terminal menu, not in the shortcut table; the palette calls the menu action.'},
+  {g:'On the open terminal',id:'act:term-close',name:'Close terminal pane',does:'Closes the pane that has the keyboard.',key:'⇧⌘W',st:'exists',note:'Key only in the Terminal menu, not in the shortcut table; the palette calls the menu action.'},
+  {g:'On the open terminal',id:'act:term-drawer',name:'Show or hide the terminal drawer',does:'Opens or closes the terminal drawer.',key:'⌃⌘T',st:'exists',note:'Key only in the Terminal menu, not in the shortcut table; the palette calls the menu action.'},
+  {g:'Carrier',id:'act:pause',name:'Pause / resume intake',does:'Stops or restarts Carrier taking new epics.',key:'',st:'exists',note:'In the menu bar item and the shortcut table, with no key.'},
+  {g:'Carrier',id:'act:check',name:'Check GitHub now',does:'Asks Carrier to look at GitHub right away.',key:'',st:'exists'},
+  {g:'Carrier',id:'act:carrierstop',name:'Start / stop Carrier',does:'Starts the engine, or stops it (asking first when epics are running).',key:'',st:'exists'},
+  {g:'App',id:'act:awake',name:'Keep the Mac awake for 1 hour',does:'Holds the Mac from sleeping for an hour.',key:'',st:'exists',note:'The Sleep row of the menu bar item.'},
+  {g:'App',id:'act:dictate',name:'Dictate now',does:'Starts dictation into the message box.',key:'',st:'exists'},
+  {g:'App',id:'act:theme',name:'Switch light / dark theme',does:'Flips the colour scheme.',key:'',st:'small',note:'Settings > Appearance has System, Light and Dark; the flip is new.'}
+];
+const scope = new Set(SCOPE.map(r => r.id));
+function scopeId(it){
+  const id = it.id;
+  if (id.startsWith('pl:')) return 'view:' + (id === 'pl:terminals' ? 'terminal' : id.slice(3));
+  if (id.startsWith('s:')) return 'go:sessions';
+  if (id.startsWith('t:')) return 'go:terminals';
+  if (id.startsWith('pr:')) return 'go:projects';
+  if (id.startsWith('st:')) return 'go:settings';
+  if (id === 'a:newSession' || id.startsWith('a:ns:')) return 'create:session';
+  if (id === 'a:newTerminal' || id === 'a:nt') return 'create:terminal';
+  if (id.startsWith('a:ntg:')) return 'create:terminal-group';
+  return 'act:' + id.slice(2);
+}
+const inScope = it => scope.has(scopeId(it));
+const pickGroups = () => scope.has('create:terminal-group') ? activeGroups() : [];
+
+const grpOf = t => state.groups === 'yes' ? t.group : null;
+
+const projDefaults = {carrier:{agent:'Claude · Opus · medium',work:'a new worktree from main'},'ashu-web':{agent:'Claude · Sonnet',work:'the base folder, on main'},'docs-site':{agent:'Codex',work:'a new worktree from main'},infra:{agent:'Claude · Opus · high',work:'the base folder, on main'}};
+const count = p => { const n = sessions.filter(s => s.project===p).length; return `${n} session${n===1?'':'s'}`; };
+const stateText = {working:'working',needs:'needs you',idle:'idle',unread:'unread'};
+const dotCls = {working:'g pulse',needs:'o',idle:'x',unread:'b'};
+
+/* ---------- state ---------- */
+const state = {
+  layout:'mixed', create:'step', key:'p', theme:'dark', groups:'yes'
+};
+let view = {kind:'session',id:2};
+let recent = ['s:2','t:1','s:1','pl:carrier'];
+let last = {session:'carrier',group:null};
+let nextId = 100;
+const world = {carrier:'running',awake:false,listening:false,renaming:null};
+const pal = {open:false,q:'',idx:0,step:null,proj:null,browse:null,mode:'go',rows:[],n:0};
+
+/* ---------- controls ---------- */
+const opts = {
+  layout:{label:'List',vals:[['mixed','One list'],['sections','Sections'],['modes','Modes']]},
+  create:{label:'Creating',vals:[['step','Second step'],['expand','One row per target'],['default','Default + ⌘↵']]},
+  groups:{label:'Terminal groups',vals:[['yes','Exist'],['no','None']]},
+  key:{label:'Key',vals:[['p','⌘P'],['sp','⇧⌘P'],['k','⌘K'],['two','⌘P go to · ⇧⌘P actions']]}
+};
+function renderCtl(){
+  let h = '';
+  for (const [k,o] of Object.entries(opts)) {
+    h += `<div class="cp-g"><span class="l">${o.label}</span>${o.vals.map(([v,t]) => `<button class="tab sm ${state[k]===v?'on':''}" data-k="${k}" data-v="${v}">${t}</button>`).join('')}</div>`;
+  }
+  h += `<div class="cp-g"><button class="tab sm" id="themeBtn">${state.theme==='dark'?'Dark':'Light'}</button></div>`;
+  $('#ctl').innerHTML = h;
+}
+$('#ctl').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  if (b.dataset.k) { state[b.dataset.k] = b.dataset.v; pal.mode = 'go'; pal.step = null; if (b.dataset.k==='key' && b.dataset.v==='two') state.layout = 'modes'; if (b.dataset.k==='layout' && b.dataset.v!=='modes' && state.key==='two') state.key = 'p'; }
+  else if (b.id === 'themeBtn') toggleTheme();
+  renderCtl(); renderNotes(); renderOpenBtn(); if (pal.open) render();
+});
+function toggleTheme(){ state.theme = state.theme === 'dark' ? 'light' : 'dark'; document.body.classList.toggle('light', state.theme === 'light'); }
+
+const keyCaps = {p:['⌘','P'],sp:['⇧','⌘','P'],k:['⌘','K'],two:['⌘','P']};
+const caps = (arr) => `<span class="cp-kk">${arr.map(c => `<span class="cp-k">${esc(c)}</span>`).join('')}</span>`;
+const capsOf = (s) => caps(/^F\d+$/.test(s) ? [s] : [...s]);
+function renderOpenBtn(){ $('#openBtn').innerHTML = `${ic('search')} Command palette ${caps(keyCaps[state.key])}`; }
+$('#openBtn').onclick = () => openPal();
+
+/* ---------- items ---------- */
+function buildItems(){
+  const out = [];
+  const go = o => out.push(Object.assign({mode:'go'}, o));
+  [['home','Home','⌘1','home'],['sessions','Sessions','⌘2','chat','sessions'],['terminals','Terminal','⌘3','terminal','terminals'],['carrier','Carrier','⌘4','epic'],['archive','Archive','⌘5','archive'],['usage','Usage','','bolt'],['settings','Settings','⌘,','gear']].forEach(([k,t,kb,icon,browse]) =>
+    go({id:'pl:'+k,src:'places',kind:'View',title:t,sub:'View',icon,kbd:kb,view:true,browse:browse && scope.has('browse:'+browse) ? browse : undefined,run:() => setView({kind:k})}));
+  sessions.forEach(s => go({id:'s:'+s.id,src:'sessions',kind:'Session',title:s.title,sub:`${s.project} · ${stateText[s.state]} · ${s.ago}`,dot:dotCls[s.state],st:s.state,icon:'chat',run:() => setView({kind:'session',id:s.id})}));
+  terminals.forEach(t => go({id:'t:'+t.id,src:'terminals',kind:'Terminal',title:t.name,sub:t.folder+(grpOf(t)?' · '+grpOf(t):''),tg:grpOf(t),icon:'terminal',run:() => setView({kind:'terminal',id:t.id})}));
+  projects.forEach(p => go({id:'pr:'+p,src:'projects',kind:'Project',title:p,sub:`~/code/${p} · ${count(p)}`,icon:'folder',proj:scope.has('create:proj-shortcut') && scope.has('create:session') ? p : undefined,run:() => setView({kind:'project',id:p})}));
+  settingsPages.forEach(([n,g]) => out.push({id:'st:'+n,mode:'set',src:'settings',kind:'Settings',title:n,sub:'Settings · '+g,icon:'gear',run:() => setView({kind:'setting',id:n})}));
+  const A = (key,title,sub,kbd,run,extra) => out.push(Object.assign({id:'a:'+key,mode:'act',src:'actions',kind:'Action',title,sub,kbd,icon:'bolt',run}, extra||{}));
+  if (state.create === 'expand') {
+    projects.slice().sort((a,b) => (b===last.session)-(a===last.session)).forEach(p =>
+      A('ns:'+p,`New session in ${p}`,'Sessions',p===last.session?'⌘N':'',() => openDraft(p,''),{icon:'plus',prompt:p,suggest:p===last.session,tip:p===last.session?'⌘N':''}));
+    A('nt','New terminal','Terminal · not in a group',last.group===null?'⌘⌥T':'',() => createTerminal(null),{icon:'plus',suggest:last.group===null});
+    pickGroups().forEach(g => A('ntg:'+g,`New terminal in group ${g}`,'Terminal',last.group===g?'⌘⌥T':'',() => createTerminal(g),{icon:'plus',suggest:last.group===g}));
+
+  } else {
+    A('newSession','New session','Sessions'+(state.create==='default'?` · in ${last.session}`:''),'⌘N',() => openDraft(last.session,''),{icon:'plus',suggest:true,create:'session'});
+    A('newTerminal','New terminal','Terminal'+(state.create==='default'?' · not in a group':''),'⌘⌥T',() => createTerminal(null),{icon:'plus',suggest:true,create:'terminal'});
+  }
+  A('stop','Stop agent','Conversation','⌘.',() => { const x = view.kind === 'session' && sessions.find(q => q.id === view.id); if (x) { x.state = 'idle'; renderSide(); } toast('Agent stopped'); },{suggest:true});
+  A('search','Search sessions','Sessions','⌘F',() => toast('Search opened in the Sessions list'),{suggest:true});
+  A('archive','Archive session','Sessions','⇧⌘A',() => archiveCurrent());
+  A('focus','Focus the message box','Conversation','⌘L',() => { const c = document.querySelector('.cp-compose'); if (c) { c.classList.add('flash'); setTimeout(() => c.classList.remove('flash'), 1600); } toast('Message box focused'); });
+  A('copy','Copy last answer','Conversation','⇧⌘C',() => toast('Answer copied'));
+  A('fold','Fold tool calls','Conversation','⌥⌘E',() => toast('Tool calls folded'));
+  A('term-tab','New terminal tab','Terminal','⌘T',() => { if (view.kind === 'terminal') toast('New terminal tab', 'in the open terminal'); else toast('Open a terminal first'); });
+  A('term-splitr','Split terminal right','Terminal','⌘D',() => { if (view.kind === 'terminal') toast('Split terminal right', 'in the open terminal'); else toast('Open a terminal first'); });
+  A('term-splitd','Split terminal down','Terminal','⇧⌘D',() => { if (view.kind === 'terminal') toast('Split terminal down', 'in the open terminal'); else toast('Open a terminal first'); });
+  A('term-zoom','Zoom terminal pane','Terminal','⇧⌘↵',() => { if (view.kind === 'terminal') toast('Zoom terminal pane', 'in the open terminal'); else toast('Open a terminal first'); });
+  A('term-close','Close terminal pane','Terminal','⇧⌘W',() => { if (view.kind === 'terminal') toast('Close terminal pane', 'in the open terminal'); else toast('Open a terminal first'); });
+  A('term-drawer','Show or hide the terminal drawer','Terminal','⌃⌘T',() => { if (view.kind === 'terminal') toast('Show or hide the terminal drawer', 'in the open terminal'); else toast('Open a terminal first'); });
+  A('rename','Rename terminal','Terminal','F2',() => { if (view.kind === 'terminal') { world.renaming = view.id; renderSide(); } else toast('Open a terminal to rename it'); });
+  A('pause',world.carrier==='paused'?'Resume intake':'Pause intake','Carrier','',() => { world.carrier = world.carrier === 'paused' ? 'running' : 'paused'; renderSide(); toast(world.carrier === 'paused' ? 'Intake paused' : 'Intake resumed'); });
+  A('check','Check GitHub now','Carrier','',() => { toast('Checking GitHub…'); setTimeout(() => toast('GitHub checked · nothing new'), 1300); });
+  A('carrierstop',world.carrier==='stopped'?'Start Carrier':'Stop Carrier','Carrier','',() => { world.carrier = world.carrier === 'stopped' ? 'running' : 'stopped'; renderSide(); toast(world.carrier === 'stopped' ? 'Carrier stopped' : 'Carrier started'); });
+  A('awake','Keep the Mac awake for 1 hour','Keep awake','',() => { world.awake = true; renderChips(); toast('Keeping the Mac awake for 1 hour'); });
+  A('dictate','Dictate now','Dictation','',() => { world.listening = true; renderChips(); setTimeout(() => { world.listening = false; renderChips(); }, 3500); });
+  A('theme',`Switch to the ${state.theme==='dark'?'light':'dark'} theme`,'Appearance','',() => { toggleTheme(); renderCtl(); });
+  return out;
+}
+
+/* ---------- matching ---------- */
+function tokScore(text,t,hl){
+  const i = text.indexOf(t);
+  if (i >= 0) { for (let k=0;k<t.length;k++) hl.add(i+k); return i===0 ? 100 : (/[\s\-\/·#]/.test(text[i-1]) ? 85 : 65); }
+  let pos = -1, last2 = -2, pen = 0; const idxs = [];
+  for (const ch of t) { pos = text.indexOf(ch,pos+1); if (pos<0) return -1; if (pos!==last2+1) pen += 3; idxs.push(pos); last2 = pos; }
+  // letters scattered over the title are not a match: the span of the letters stays close to their count
+  if (t.length < 3 || idxs[idxs.length-1] - idxs[0] > t.length * 2) return -1;
+  idxs.forEach(x => hl.add(x));
+  return Math.max(10, 40 - pen - (idxs[idxs.length-1]-idxs[0]));
+}
+function match(it,q){
+  if (!q) return {score:0,hl:[]};
+  const title = it.title.toLowerCase(), sub = (it.sub||'').toLowerCase();
+  const hl = new Set(); let total = 0;
+  for (const t of q.toLowerCase().split(/\s+/).filter(Boolean)) {
+    let s = tokScore(title,t,hl);
+    if (s < 0) { if (sub.includes(t)) s = 25; else return null; }
+    total += s;
+  }
+  return {score:total,hl:[...hl]};
+}
+function mark(title,hl){
+  const set = new Set(hl); let out = '', open = false;
+  [...title].forEach((c,i) => { const on = set.has(i); if (on && !open) { out += '<mark>'; open = true; } if (!on && open) { out += '</mark>'; open = false; } out += esc(c); });
+  return open ? out + '</mark>' : out;
+}
+const boost = it => { const i = recent.indexOf(it.id); return (i>=0 ? 60-i*6 : 0) + (it.suggest ? 20 : 0); };
+
+/* ---------- rows ---------- */
+function stepItems(){
+  if (pal.step === 'session') {
+    return projects.slice().sort((a,b) => (b===last.session)-(a===last.session)).map(p => ({id:'x:'+p,grp:'Project',kind:'Project',title:p,sub:`~/code/${p} · ${count(p)}`,tag:p===last.session?'last used':'',icon:'folder',prompt:p,run:() => openDraft(p,'')}));
+  }
+  const loose = {id:'x:loose',grp:'Standalone',kind:'Terminal',title:'New terminal',sub:'Not in a group',tag:last.group===null?'last used':'',icon:'terminal',run:() => createTerminal(null)};
+  const inGroup = pickGroups().map(g => ({id:'x:g'+g,grp:'In a group',kind:'Group',title:g,sub:(n => `${n} terminal${n===1?'':'s'}`)(terminals.filter(t => grpOf(t)===g).length),tag:last.group===g?'last used':'',icon:'folder',run:() => createTerminal(g)}));
+  return [loose,...inGroup];
+}
+function computeRows(){
+  if (pal.proj) return [];
+  const q = pal.q.trim(), rows = [];
+  const scoreAll = items => items.map((it,n) => { const m = match(it,q); return m && {it,n,hl:m.hl,score:m.score+(q?0:boost(it))}; }).filter(Boolean).sort((a,b) => b.score-a.score || a.n-b.n);
+  const push = (h,arr,cap) => { if (!arr.length) return; if (h) rows.push({h,n:arr.length}); arr.slice(0,cap).forEach(x => rows.push(x)); if (arr.length>cap) rows.push({more:arr.length-cap}); };
+  if (pal.step) {
+    const sc = scoreAll(stepItems());
+    ['Project','Standalone','In a group'].forEach(g => push(g, sc.filter(x => x.it.grp===g), 20));
+    if (pal.step === 'session') rows.push({it:{id:'x:add',kind:'Project',title:'Add project…',sub:'Pick a folder on this Mac',icon:'plus',run:() => toast('Add project sheet opens')},hl:[]});
+    return rows;
+  }
+  if (pal.browse) {
+    const isS = pal.browse === 'sessions';
+    const all = buildItems().filter(i => i.src === pal.browse && inScope(i));
+    const mk = {id:'x:new',kind:'Action',title:isS?'New session…':'New terminal…',sub:isS?'Choose a project':(pickGroups().length?'Standalone or in a group':'Opens a terminal'),icon:'plus',kbd:isS?'⌘N':'⌘⌥T',step:isS?'session':'terminal'};
+    if (!q || match(mk,q)) rows.push({it:mk,hl:q?match(mk,q).hl:[]});
+    if (q) { push(null, scoreAll(all), 40); return rows; }
+    if (isS) [['needs','Needs you'],['working','Working'],['unread','Unread'],['idle','Idle']].forEach(([st,h]) => push(h, all.filter(i => i.st===st).map((it,n) => ({it,n,hl:[]})), 20));
+    else [...activeGroups(),null].forEach(g => push(g || 'Terminals', all.filter(i => (i.tg||null)===g).map((it,n) => ({it,n,hl:[]})), 20));
+    return rows;
+  }
+  let items = buildItems().filter(inScope);
+  if (state.layout === 'modes') items = items.filter(i => pal.mode === 'act' ? i.mode === 'act' : i.mode !== 'act');
+  const sc = scoreAll(items);
+  if (state.layout === 'mixed') {
+    if (!q) { push('Recent', sc.filter(x => recent.includes(x.it.id)).slice(0,4), 4); push('Suggested', sc.filter(x => x.it.suggest && !recent.includes(x.it.id)), 5); }
+    else push(null, sc, 9);
+  } else if (state.layout === 'sections') {
+    const secs = [['Go to','go',4],['Actions','act',4],['Settings','set',3]]
+      .map(([h,m,cap]) => ({h,cap,arr:sc.filter(x => x.it.mode===m)}))
+      .filter(s => q || s.h !== 'Settings');
+    if (q) secs.sort((a,b) => (b.arr[0]?.score||0)-(a.arr[0]?.score||0));
+    secs.forEach(s => push(s.h, s.arr, q ? 5 : s.cap));
+  } else {
+    if (pal.mode === 'go' && !q) { push('Recent', sc.filter(x => recent.includes(x.it.id)).slice(0,4), 4); push('Views', sc.filter(x => x.it.view && !recent.includes(x.it.id)), 8); }
+    else push(null, sc, 10);
+  }
+  return rows;
+}
+
+/* ---------- render the palette ---------- */
+function planHtml(){
+  const d = projDefaults[pal.proj], t = pal.q.trim();
+  const row = (l,v) => `<div class="cp-plan"><span>${l}</span><b>${v}</b></div>`;
+  return `<div class="cp-h"><span>${t?'Starts a session':'Opens the draft'}</span></div><div class="cp-planbox">${row('Project',esc(pal.proj)+` <span class="faint">~/code/${esc(pal.proj)}</span>`)}${row('Agent',d.agent)}${row('Works in',d.work)}${t?row('First message',esc(t)):''}</div><div class="cp-more">From the project’s defaults. <b>⌘↵</b> opens the draft to change them; nothing exists until you send.</div>`;
+}
+function paletteParts(){
+  const P = {};
+  const rows = computeRows(); pal.rows = rows;
+  const items = rows.filter(r => r.it); pal.n = items.length;
+  pal.idx = Math.max(0, Math.min(pal.idx, pal.n-1));
+  P.icon = pal.step || pal.browse ? '' : ic('search');
+  P.crumb = pal.step ? `<span class="cp-crumb">${ic('plus')} New ${pal.step} ${ic('chev')}${pal.proj?' '+esc(pal.proj)+' '+ic('chev'):''}</span>` : pal.browse ? `<span class="cp-crumb">${ic(pal.browse==='sessions'?'chat':'terminal')} ${pal.browse==='sessions'?'Sessions':'Terminal'} ${ic('chev')}</span>` : '';
+  P.placeholder = pal.proj ? 'First message — optional' : pal.step === 'session' ? 'Which project?' : pal.step === 'terminal' ? 'Standalone or in a group?' : pal.browse ? 'Filter ' + (pal.browse==='sessions'?'sessions':'terminals') + '…'
+    : state.layout === 'modes' ? ({go:'Go to a view, session, terminal or Settings page…',act:'Run an action…'})[pal.mode] : 'Go to something or run an action…';
+  P.modesShow = state.layout === 'modes' && !pal.step && !pal.browse;
+  P.modes = ['go','act'].map(m => `<button class="cp-mode ${pal.mode===m?'on':''}" data-m="${m}">${({go:'Go to',act:'Actions'})[m]}${m==='act'?' <span class="cp-k">&gt;</span>':''}</button>`).join('');
+  let h = '', i = 0;
+  const single = state.layout === 'mixed' && pal.q.trim();
+  rows.forEach(r => {
+    if (r.h) h += `<div class="cp-h"><span>${esc(r.h)}</span><span>${r.n}</span></div>`;
+    else if (r.more) h += `<div class="cp-more">+${r.more} more — keep typing</div>`;
+    else {
+      const it = r.it;
+      h += `<div class="cp-r ${i===pal.idx?'sel':''}" data-i="${i}"><div class="cp-t">${ic(it.icon)}</div><div class="cp-x"><b>${mark(it.title,r.hl||[])}</b><span>${it.dot?`<i class="dot ${it.dot}"></i>`:''}${esc(it.sub||'')}</span></div><div class="cp-end">${it.tag?`<span class="cp-tag">${esc(it.tag)}</span>`:''}${(state.layout==='mixed'&&!pal.step&&!pal.browse)?`<span class="cp-ty">${it.kind}</span>`:''}${it.kbd?capsOf(it.kbd):''}${it.browse?`<span class="cp-chev" data-b="${it.browse}">${ic('chev')}</span>`:''}</div></div>`;
+      i++;
+    }
+  });
+  if (pal.proj) h = planHtml();
+  else if (!pal.n) h = `<div class="cp-empty">Nothing matches “${esc(pal.q)}”.${!pal.step && scope.size < SCOPE.length ? '<br><span class="faint">Some options are out of the scope (Scope tab).</span>' : ''}</div>`;
+  P.list = h;
+  const cur = items[pal.idx]?.it;
+  const hints = [`<span><span class="cp-k">↑</span><span class="cp-k">↓</span>move</span>`, `<span><span class="cp-k">↵</span>${pal.step?'create':'open'}</span>`];
+  if (!pal.step && state.create === 'default' && cur?.create && (cur.create === 'session' || pickGroups().length)) hints.push(`<span><span class="cp-k">⌘↵</span>choose ${cur.create==='session'?'project':'group'}</span>`);
+  if (!pal.step && !pal.browse && cur?.browse) hints.push(`<span><span class="cp-k">→</span>browse</span>`);
+  if (!pal.step && cur?.proj) hints.push(`<span><span class="cp-k">⌘↵</span>new session here</span>`);
+  if (!pal.step && !pal.browse && state.layout === 'modes') hints.push(`<span><span class="cp-k">tab</span>switch list</span>`);
+  hints.push(`<span><span class="cp-k">esc</span>${pal.step||pal.browse?'back':'close'}</span>`);
+  if (pal.proj) { hints.length = 0; hints.push(`<span><span class="cp-k">↵</span>${pal.q.trim()?'start the session':'open the draft'}</span>`, `<span><span class="cp-k">⌘↵</span>open the draft${pal.q.trim()?' with this text':''}</span>`, `<span><span class="cp-k">esc</span>change project</span>`); }
+  P.foot = hints.join('') + '<span class="sp"></span>' + (cur && !pal.step && cur.kbd ? `<span>Shortcut ${capsOf(cur.kbd)}</span>` : '');
+  P.items = items;
+  return P;
+}
+function render(keyboard){
+  const list = $('#list'), top = list.scrollTop;
+  const P = paletteParts();
+  $('#fIcon').innerHTML = P.icon; $('#crumb').innerHTML = P.crumb; $('#q').placeholder = P.placeholder;
+  $('#modes').style.display = P.modesShow ? 'flex' : 'none'; $('#modes').innerHTML = P.modes;
+  list.innerHTML = P.list; list.scrollTop = top;
+  if (keyboard) list.querySelector('.cp-r.sel')?.scrollIntoView({block:'nearest'});
+  $('#foot').innerHTML = P.foot;
+}
+$('#list').addEventListener('mousemove', e => {
+  const r = e.target.closest('.cp-r'); if (!r) return;
+  const i = +r.dataset.i; if (i === pal.idx) return;
+  pal.idx = i; document.querySelectorAll('.cp-r').forEach(x => x.classList.toggle('sel', +x.dataset.i === i)); render();
+});
+$('#list').addEventListener('click', e => { const r = e.target.closest('.cp-r'); if (!r) return; pal.idx = +r.dataset.i; const b = e.target.closest('.cp-chev'); if (b) enterBrowse(b.dataset.b); else runCurrent(false); });
+$('#modes').addEventListener('click', e => { const b = e.target.closest('.cp-mode'); if (b) { pal.mode = b.dataset.m; pal.idx = 0; render(); $('#q').focus(); } });
+$('#q').addEventListener('input', () => {
+  let v = $('#q').value;
+  if (state.layout === 'modes' && !pal.step && pal.mode === 'go' && v === '>') { pal.mode = 'act'; v = ''; $('#q').value = ''; }
+  pal.q = v; pal.idx = 0; render();
+});
+$('#back').addEventListener('mousedown', e => { if (e.target === $('#back')) closePal(); });
+
+/* ---------- open / close / run ---------- */
+function openPal(mode){ pal.open = true; pal.q = ''; pal.idx = 0; pal.step = null; pal.proj = null; pal.browse = null; pal.mode = mode || 'go'; $('#q').value = ''; $('#back').classList.add('on'); render(); $('#q').focus(); }
+function closePal(){ pal.open = false; pal.browse = null; pal.step = null; pal.proj = null; $('#back').classList.remove('on'); $('#q').blur(); }
+function enterBrowse(kind){ pal.browse = kind; pal.q = ''; pal.idx = 0; $('#q').value = ''; render(); }
+function leaveBrowse(){ pal.browse = null; pal.q = ''; pal.idx = 0; $('#q').value = ''; render(); }
+function enterStep(type){ pal.step = type; pal.q = ''; pal.idx = 0; $('#q').value = ''; render(); }
+function enterPrompt(p){ if (!scope.has('create:session-prompt')) { closePal(); openDraft(p,''); return; } pal.step = 'session'; pal.proj = p; pal.q = ''; pal.idx = 0; $('#q').value = ''; render(); }
+function backFromPrompt(){ pal.proj = null; pal.q = ''; pal.idx = 0; $('#q').value = ''; render(); }
+function submitPrompt(meta){ const p = pal.proj, t = pal.q.trim(); closePal(); if (t && !meta) startSession(p,t); else openDraft(p,t); }
+function leaveStep(){ pal.proj = null; pal.step = null; pal.q = ''; pal.idx = 0; $('#q').value = ''; render(); }
+function runCurrent(meta){
+  const r = pal.rows.filter(x => x.it)[pal.idx]; if (!r) return;
+  const it = r.it;
+  if (it.step === 'terminal' && !pickGroups().length) { closePal(); createTerminal(null); return; }
+  if (it.step) { enterStep(it.step); return; }
+  if (it.prompt) { enterPrompt(it.prompt); return; }
+  if (meta && it.proj && !pal.step) { enterPrompt(it.proj); return; }
+  if (it.create && !pal.step) {
+    const needsAsk = it.create === 'session' || pickGroups().length > 0;
+    if (needsAsk && (state.create === 'step' || (state.create === 'default' && meta))) { enterStep(it.create); return; }
+    if (state.create === 'default' && it.create === 'session') { enterPrompt(last.session); return; }
+  }
+  closePal();
+  it.run();
+  // teach the key: an action that already has one says so on its toast
+  if (it.kbd && it.id.startsWith('a:')) $('#toast').insertAdjacentHTML('beforeend', `<small>Next time: ${esc(it.kbd)}</small>`);
+}
+
+document.addEventListener('keydown', e => {
+  const mod = e.metaKey || e.ctrlKey, k = e.key.toLowerCase();
+  const isOpen = mod && !e.altKey && ((state.key==='p' && k==='p' && !e.shiftKey) || (state.key==='sp' && k==='p' && e.shiftKey) || (state.key==='k' && k==='k' && !e.shiftKey) || (state.key==='two' && k==='p'));
+  if (isOpen) {
+    e.preventDefault();
+    if (state.key === 'k' && !pal.open && view.kind === 'terminal') { clearTerminal(); return; }
+    if (state.key === 'two') { const m = e.shiftKey ? 'act' : 'go'; if (pal.open && pal.mode === m && !pal.step) closePal(); else if (pal.open) { pal.mode = m; pal.step = null; pal.q = ''; pal.idx = 0; $('#q').value = ''; render(); } else openPal(m); return; }
+    pal.open ? closePal() : openPal(); return;
+  }
+  if (!pal.open) return;
+  if (e.key === 'Enter' && pal.proj) { e.preventDefault(); submitPrompt(mod); return; }
+  if (e.key === 'Escape') { e.preventDefault(); pal.proj ? backFromPrompt() : pal.step ? leaveStep() : pal.browse ? leaveBrowse() : closePal(); }
+  else if (e.key === 'ArrowRight' && !pal.step && !pal.browse && pal.rows.filter(x => x.it)[pal.idx]?.it.browse && $('#q').selectionStart === $('#q').value.length) { e.preventDefault(); enterBrowse(pal.rows.filter(x => x.it)[pal.idx].it.browse); }
+  else if (e.key === 'ArrowDown') { e.preventDefault(); pal.idx = pal.n ? (pal.idx+1) % pal.n : 0; render(true); }
+  else if (e.key === 'ArrowUp') { e.preventDefault(); pal.idx = pal.n ? (pal.idx-1+pal.n) % pal.n : 0; render(true); }
+  else if (e.key === 'Enter') { e.preventDefault(); runCurrent(mod); }
+  else if (e.key === 'Tab' && state.layout === 'modes' && !pal.step) { e.preventDefault(); pal.mode = pal.mode === 'go' ? 'act' : 'go'; pal.idx = 0; render(); }
+  else if (e.key === 'Backspace' && !pal.q) { if (pal.proj) { e.preventDefault(); backFromPrompt(); } else if (pal.step) { e.preventDefault(); leaveStep(); } else if (pal.browse) { e.preventDefault(); leaveBrowse(); } else if (state.layout === 'modes' && pal.mode !== 'go') { e.preventDefault(); pal.mode = 'go'; render(); } }
+});
+
+/* ---------- the fake app ---------- */
+function setView(v){
+  view = v;
+  const id = ({session:'s:',terminal:'t:',epic:'e:',project:'pr:',setting:'st:'})[v.kind];
+  const key = id ? id+v.id : (['home','sessions','carrier','archive','terminals','usage','settings'].includes(v.kind) ? 'pl:'+v.kind : null);
+  if (key) recent = [key, ...recent.filter(x => x !== key)].slice(0,8);
+  renderSide(); renderMain();
+}
+function startSession(p,text){
+  const s = {id:nextId++,title:text.length>38?text.slice(0,36)+'…':text,project:p,state:'working',ago:'now',first:text};
+  sessions.unshift(s); last.session = p; setView({kind:'session',id:s.id}); toast(`Session started in ${p}`);
+}
+function openDraft(p,text){ last.session = p; setView({kind:'draft',project:p,text}); toast(`New session draft in ${p}`); }
+function archiveCurrent(){
+  if (view.kind !== 'session') { toast('Open a session to archive it'); return; }
+  const i = sessions.findIndex(x => x.id === view.id); if (i < 0) return;
+  const [gone] = sessions.splice(i,1);
+  const next = sessions[i] || sessions[i-1];
+  next ? setView({kind:'session',id:next.id}) : setView({kind:'sessions'});
+  toast(`Archived “${gone.title}”`);
+}
+function renderChips(){
+  $('#tbChips').innerHTML = (world.awake ? '<span class="chip g">Awake · 1h</span> ' : '') + (world.listening ? '<span class="chip o"><i class="dot o pulse"></i> Listening</span>' : '');
+}
+function createTerminal(g){
+  const t = {id:nextId++,name:'shell',folder:'~',group:g||null}; terminals.push(t); last.group = g||null; setView({kind:'terminal',id:t.id}); toast(g ? `Terminal opened in group ${g}` : 'Terminal opened');
+}
+function clearTerminal(){ const t = terminals.find(x => x.id === view.id); if (t) t.cleared = true; renderMain(); toast('⌘K cleared the terminal', 'the palette did not open'); }
+let toastTimer;
+function toast(msg,small){ const t = $('#toast'); t.innerHTML = `<span>${esc(msg)}</span>${small?`<small>${esc(small)}</small>`:''}`; t.classList.add('on'); clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove('on'), 2800); }
+
+function renderSide(){
+  const on = (k,id) => view.kind === k && view.id === id ? 'sel' : '';
+  let h = `<div class="cp-nav ${view.kind==='home'?'sel':''}" data-v="home">${ic('home')}Home</div>`;
+  h += `<div class="lbl"><span>Sessions</span><span>${sessions.length}</span></div>`;
+  sessions.slice(0,6).forEach(s => h += `<div class="row ${on('session',s.id)}" data-v="session" data-id="${s.id}"><i class="dot ${dotCls[s.state]}"></i><div class="t"><b>${esc(s.title)}</b><span>${s.project} · ${s.ago}</span></div></div>`);
+  h += `<div class="lbl"><span>Terminal</span><span>${terminals.length}</span></div>`;
+  const trow = t => `<div class="row ${on('terminal',t.id)}" data-v="terminal" data-id="${t.id}"><div class="cp-t sm">${ic('terminal')}</div><div class="t"><b>${world.renaming===t.id ? `<input class="cp-ren" value="${esc(t.name)}">` : esc(t.name)}</b><span>${esc(t.folder)}</span></div></div>`;
+  activeGroups().forEach((g,gi) => { h += `<div class="cp-gh ${gi?'b':''}"><i></i>${g}</div>`; terminals.filter(t => grpOf(t)===g).forEach(t => h += trow(t)); });
+  terminals.filter(t => !grpOf(t)).forEach(t => h += trow(t));
+  h += `<div class="lbl"><span>Carrier</span><span class="chip ${world.carrier==='running'?'g':world.carrier==='paused'?'o':''}">${world.carrier==='running'?'Running':world.carrier==='paused'?'Intake paused':'Stopped'}</span></div>`;
+  epics.forEach(e => h += `<div class="row ${on('epic',e.n)}" data-v="epic" data-id="${e.n}"><i class="dot ${e.state==='running'?'g pulse':e.state==='needs you'?'o':'b'}"></i><div class="t"><b>#${e.n} ${esc(e.title)}</b><span>${e.state}</span></div></div>`);
+  $('#side').innerHTML = h;
+  const ren = $('#side .cp-ren'); if (ren) { ren.focus(); ren.select(); }
+}
+$('#side').addEventListener('keydown', e => { if (e.target.classList?.contains('cp-ren') && (e.key === 'Enter' || e.key === 'Escape')) { const t = terminals.find(x => x.id === world.renaming); if (t && e.key === 'Enter' && e.target.value.trim()) t.name = e.target.value.trim(); world.renaming = null; renderSide(); renderMain(); } });
+$('#side').addEventListener('click', e => {
+  const el = e.target.closest('[data-v]'); if (!el) return;
+  const id = el.dataset.id; setView({kind:el.dataset.v, id: id && !isNaN(id) ? Number(id) : id});
+});
+
+function renderMain(){
+  const v = view; let title = '', sub = '', body = '';
+  const card = (t,b) => `<div class="card"><b>${t}</b><div class="dim">${b}</div></div>`;
+  if (v.kind === 'session') {
+    const s = sessions.find(x => x.id === v.id); title = s.title; sub = s.project;
+    const d = projDefaults[s.project];
+    body = s.first
+      ? `<div class="card cp-msg me">${esc(s.first)}</div><div class="card cp-msg"><div class="dim">${d.work.startsWith('a new')?'✓ Worktree carrier/'+esc(s.title.toLowerCase().split(/\W+/).filter(Boolean).slice(0,2).join('-'))+' from main<br>':''}✓ Agent started · ${d.agent}<br>✓ Message sent</div><div style="margin-top:8px">Working…</div></div><div class="card cp-compose">Message…</div>`
+      : `<div class="card cp-msg me">Can you look at why this fails one run in ten?</div><div class="card cp-msg">It races with the socket cleanup of the previous test. <span class="mono">control.sock</span> is still bound when the next one starts.<div class="term" style="margin-top:8px"><span class="m">$</span> pnpm test src/control<br><span class="k">✓</span> 41 passed</div></div><div class="card cp-compose">Message…</div>`;
+  } else if (v.kind === 'draft') {
+    const d = projDefaults[v.project]; title = 'New session'; sub = 'draft';
+    body = `<div class="cp-empty-conv"><b>What do you want to work on?</b>Work in <b style="display:inline;font-size:inherit;color:var(--text)">${esc(v.project)}</b> on ${d.work}.<br><span class="faint">Nothing exists until you send the first message.</span></div><div class="card cp-compose" style="color:${v.text?'var(--text)':'var(--faint)'}">${v.text?esc(v.text):'Message…'}<div class="cp-hint" style="margin-top:6px">${d.agent}</div></div>`;
+  } else if (v.kind === 'terminal') {
+    const t = terminals.find(x => x.id === v.id); title = t.name; sub = t.folder;
+    body = `<div class="cp-termwrap"><div class="term">${t.cleared ? '<span class="m">%</span> ' : `<span class="m">%</span> ${esc(t.name==='shell'?'ls':t.name)}<br>${t.name==='dev server'?'<span class="k">ready</span> built in 412 ms<br>':'<span class="k">✓</span> running<br>'}<span class="m">%</span> `}<span class="w">▍</span></div><div class="cp-hint">The focus is in this terminal: ⌘K clears it here.</div></div>`;
+  } else if (v.kind === 'epic') {
+    const e = epics.find(x => x.n === v.id); title = `#${e.n} ${e.title}`; sub = e.state;
+    const names = ['Intake','Ship','Review','Ready for test'];
+    body = `<div class="card"><div class="steps">${names.map((n,i) => `${i?`<div class="ln ${i<=e.stage?'done':''}"></div>`:''}<div class="st ${i<e.stage?'done':i===e.stage?'cur':''}"><i>${i<e.stage?'✓':i+1}</i>${n}</div>`).join('')}</div></div>`;
+  } else if (v.kind === 'project') {
+    title = v.id; sub = 'Settings › Projects'; body = card('Starts with', projDefaults[v.id].agent) + card('Works in', projDefaults[v.id].work) + card('Base branch', 'main');
+  } else if (v.kind === 'setting') {
+    title = v.id; sub = 'Settings'; body = card(esc(v.id),'The page of Settings opens here.') + card('A setting','Its controls.');
+  } else {
+    title = ({home:'Home',sessions:'Sessions',carrier:'Carrier',archive:'Archive',terminals:'Terminal',usage:'Usage',settings:'Settings'})[v.kind];
+    body = card(title,'The ' + title.toLowerCase() + ' view of the app.');
+  }
+  $('#tbTitle').innerHTML = esc(title) + (sub ? `<small>${esc(sub)}</small>` : '');
+  $('#mainBody').innerHTML = body;
+}
+
+/* ---------- notes ---------- */
+function renderNotes(){
+  const L = {
+    mixed:'<b>One list</b>Everything ranked together, the kind of each row at the right. Empty, it shows what you used last and a few suggested actions. Type <kbd>new</kbd>, <kbd>keep</kbd>, <kbd>carrier</kbd>, <kbd>keyb</kbd>.',
+    sections:'<b>Sections</b>The same list, split into Go to, Actions and Settings, each capped. The section that matches best comes first. Type <kbd>term</kbd> and compare with the one list.',
+    modes:'<b>Modes</b>Two lists, one at a time. Go to holds views, sessions, terminals, projects and the Settings pages; type <kbd>&gt;</kbd> for Actions, or press <kbd>tab</kbd>. Search never mixes the two jobs, so you have to know which one a thing is.'
+  };
+  const C = {
+    step:'<b>Second step</b>Pick <kbd>New session</kbd> and the palette lists your projects (last used first), then asks for the first message: <kbd>↵</kbd> with text starts the session, <kbd>↵</kbd> empty or <kbd>⌘↵</kbd> opens the draft; <kbd>New terminal</kbd> asks standalone or in one of your groups, and with no groups it just opens. Always asks, never a wrong default. <kbd>esc</kbd> goes back.',
+    expand:'<b>One row per target</b>No second step: <kbd>new session</kbd> lists “New session in carrier”, “… in ashu-web”, and <kbd>new terminal</kbd> lists “New terminal” and “New terminal in group Dev”. One keystroke less, but the list fills with near-identical rows.',
+    default:'<b>Default + ⌘↵</b><kbd>↵</kbd> creates at once (the last used project; a standalone terminal); <kbd>⌘↵</kbd> asks. Fastest for the usual case, and a wrong project is only noticed after.'
+  };
+  const K = {
+    p:'<b>⌘P</b>Free in the shortcut table. It is “go to file” in editors, so it reads as “go to”. The browser prints on it, so the page stops it.',
+    sp:'<b>⇧⌘P</b>The editors’ “run a command”. Free, but two hands. Firefox may open a private window instead; click the title bar button then.',
+    two:'<b>⌘P goes to, ⇧⌘P runs</b>Two keys for the two jobs, as in an editor: ⌘P opens on Go to (views, sessions, terminals, projects, Settings pages), ⇧⌘P opens on Actions. Press the other key while it is open to switch. Forces the Modes list.',
+    k:'<b>⌘K</b>Taken: with a terminal in focus it clears it. Select a terminal in the sidebar and press ⌘K: it clears and the palette stays shut. From a conversation it opens. Having the same key do two things by where the focus is is the cost of this one.'
+  };
+  const what = '<b>What goes in</b>Sessions and terminals are browsable: on Sessions or Terminal in Go to press <kbd>→</kbd> (or click the chevron) to list them as the sidebar does — Needs you, Working, Unread, Idle; terminals by group — and type to filter. <kbd>↵</kbd> still opens the view itself. Epics are out. What the palette holds is picked in the <kbd>Scope</kbd> tab: switch an option off there and it disappears from here. With everything on, the empty box shows only recents and suggestions; the rest appears as you type. On a project row, <kbd>⌘↵</kbd> starts a session there; <kbd>↵</kbd> just goes to it.';
+  $('#notes').innerHTML = [L[state.layout], C[state.create], K[state.key], what].map(t => `<div>${t}</div>`).join('');
+}
+
+
+
+/* ---------- frames: how each option looks inside the modal, step by step ---------- */
+function frameHTML(f){
+  const keep = {p:{q:pal.q,idx:pal.idx,step:pal.step,proj:pal.proj,browse:pal.browse,mode:pal.mode}, rows:pal.rows, n:pal.n, scope:[...scope], st:{layout:state.layout,create:state.create,key:state.key,groups:state.groups}};
+  scope.clear(); SCOPE.forEach(r => { if (!(f.off || []).includes(r.id)) scope.add(r.id); });
+  Object.assign(state, f.state || {});
+  Object.assign(pal, {q:'',idx:0,step:null,proj:null,browse:null,mode:f.act && state.layout === 'modes' ? 'act' : 'go'}, f.p || {});
+  let html = '';
+  try {
+    const P = paletteParts(), q = pal.q;
+    html = `<div class="cp cp-static"><div class="cp-f"><span class="cp-fi">${P.icon}</span>${P.crumb}<div class="cp-qfake ${q ? '' : 'ph'}">${q ? esc(q) : esc(P.placeholder)}<i></i></div></div>${P.modesShow ? `<div class="cp-modes">${P.modes}</div>` : ''}<div class="cp-list">${P.list}</div><div class="cp-foot">${P.foot}</div></div>`;
+  } finally {
+    Object.assign(pal, keep.p, {rows:keep.rows, n:keep.n});
+    scope.clear(); keep.scope.forEach(x => scope.add(x)); Object.assign(state, keep.st);
+  }
+  return html;
+}
+const F = (cap, p, then, o) => Object.assign({cap, p, then}, o || {});
+const T = (q, cap, then, o) => F(cap, {q, idx:(o && o.idx) || 0}, then, o);
+const view1 = (q, name, key) => [T(q, `Type “${q}”: the view is the first row, with ${key ? 'its key ' + key + ' at the right' : 'no key'}`, `↵ shows ${name}`)];
+const FRAMES = {
+  'view:home': view1('home','Home','⌘1'),
+  'view:sessions': view1('sessions','the Sessions home','⌘2'),
+  'view:terminal': view1('terminal','the Terminal section','⌘3'),
+  'view:carrier': view1('carrier','the Carrier home','⌘4'),
+  'view:archive': view1('archive','the Archive','⌘5'),
+  'view:usage': view1('usage','the Usage page',''),
+  'view:settings': view1('settings','Settings','⌘,'),
+  'go:sessions': [T('release','Type part of a title: the session shows with its project, state and age','↵ opens “Release notes 0.26”')],
+  'go:terminals': [T('logs','Type part of a name: the terminal shows with its folder','↵ opens the terminal “logs”')],
+  'go:settings': [T('keyb','Type part of a page name: Settings pages are rows like any other','↵ opens Settings › Keybindings')],
+  'go:projects': [T('ashu','A project row has its folder and how many sessions it has','↵ opens its page in Settings › Projects')],
+  'browse:sessions': [
+    T('sessions','On Sessions a › says you can go inside','→ goes inside'),
+    F('Inside: every session by what needs you; the first row starts a new one', {browse:'sessions'}, 'type to filter · ↵ opens the one selected · esc goes back'),
+    F('Typing filters this list only', {browse:'sessions', q:'palette'}, '↵ opens “Palette key handling”')],
+  'browse:terminals': [
+    T('terminal','On Terminal a › says you can go inside','→ goes inside'),
+    F('Inside: every terminal under its group', {browse:'terminals'}, 'type to filter · ↵ opens the one selected'),
+    F('Typing filters this list only', {browse:'terminals', q:'dev'}, '↵ opens “dev server”')],
+  'create:session': [
+    T('new session','The action, with ⌘N at the right','↵ asks which project',{act:true,off:['create:session-prompt'],state:{create:'step'}}),
+    F('Your projects, the last used first', {step:'session'}, '↵ opens the draft with that project chosen', {act:true,off:['create:session-prompt'],state:{create:'step'}})],
+  'create:session-prompt': [
+    T('new session','The action','↵ asks which project',{act:true,state:{create:'step'}}),
+    F('Your projects, the last used first', {step:'session'}, '↵ picks carrier', {act:true,state:{create:'step'}}),
+    F('Then the first message, with the plan the project gives it', {step:'session', proj:'carrier', q:'fix the flaky socket test'}, '↵ starts the session · ⌘↵ opens the draft with this text · esc changes project', {act:true,state:{create:'step'}})],
+  'create:proj-shortcut': [
+    T('carrier','Go to: the project is the second row','⌘↵ on it',{idx:1,state:{create:'step'}}),
+    F('It goes straight to the first message of that project', {step:'session', proj:'carrier'}, '↵ opens the draft · type and ↵ starts the session', {state:{create:'step'}})],
+  'create:terminal': [T('new terminal','The action, with ⌘⌥T at the right','↵ opens a standalone terminal',{act:true,off:['create:terminal-group'],state:{create:'step'}})],
+  'create:terminal-group': [
+    T('new terminal','The action','↵ asks standalone or group',{act:true,state:{create:'step',groups:'yes'}}),
+    F('Standalone, or in one of the groups that exist', {step:'terminal', idx:1}, '↵ opens the terminal inside “Dev” · with no groups this step does not appear', {act:true,state:{create:'step',groups:'yes'}})],
+  'act:stop': [T('stop agent','Acts on the session that is open','↵ stops the agent',{act:true})],
+  'act:archive': [T('archive session','Acts on the session that is open','↵ archives it and opens the next one',{act:true})],
+  'act:search': [T('search sess','Opens the search of the section that is open','↵ puts the cursor in the search field',{act:true})],
+  'act:focus': [T('focus the','Acts on the open conversation','↵ puts the cursor in the message box',{act:true})],
+  'act:copy': [T('copy last','Acts on the open conversation','↵ copies the last answer',{act:true})],
+  'act:fold': [T('fold tool','Acts on the open conversation','↵ folds or unfolds the tool calls',{act:true})],
+  'act:rename': [T('rename term','Acts on the open terminal','↵ turns its name in the sidebar into a field',{act:true})],
+  'act:term-tab': [T('new terminal tab','Acts on the open terminal','↵ opens a new tab',{act:true})],
+  'act:term-splitr': [T('split terminal right','Acts on the open terminal','↵ splits the pane to the right',{act:true})],
+  'act:term-splitd': [T('split terminal down','Acts on the open terminal','↵ splits the pane downward',{act:true})],
+  'act:term-zoom': [T('zoom terminal','Acts on the open terminal','↵ zooms the pane, or brings it back',{act:true})],
+  'act:term-close': [T('close terminal','Acts on the open terminal','↵ closes the pane that has the keyboard',{act:true})],
+  'act:term-drawer': [T('terminal drawer','Acts on the open terminal','↵ opens or closes the drawer',{act:true})],
+  'act:pause': [T('pause intake','Carrier controls are rows like any other','↵ pauses; the Carrier section says so',{act:true})],
+  'act:check': [T('check github','No key today','↵ asks Carrier to look at GitHub now',{act:true})],
+  'act:carrierstop': [T('stop carrier','The title flips to Start Carrier while it is stopped','↵ stops it (asks first when epics are running)',{act:true})],
+  'act:awake': [T('keep the mac','No key today','↵ holds the Mac awake; a chip shows in the title bar',{act:true})],
+  'act:dictate': [T('dictate','No key today','↵ starts dictation into the message box',{act:true})],
+  'act:theme': [T('switch to','The title says which theme it will switch to','↵ flips light and dark',{act:true})]
+};
+let showFrames = true;
+function framesFor(id){
+  if (!showFrames) return '';
+  const fr = FRAMES[id]; if (!fr) return '';
+  return `<div class="sc-frames">${fr.map((f, i) => `<figure class="sc-fr">${frameHTML(f)}<figcaption><b>${fr.length > 1 ? (i + 1) + ' · ' : ''}${esc(f.cap)}</b>${esc(f.then)}</figcaption></figure>`).join('')}</div>`;
+}
+function openingFrames(){
+  if (!showFrames) return '';
+  const fr = [F('Empty: what you used last, and a few suggested actions', {}, 'type to narrow it; ↑ ↓ to move; ↵ to run; esc to close')];
+  return `<div class="sc-g"><span>When it opens</span></div><div class="sc-item"><div class="sc-frames">${fr.map(f => `<figure class="sc-fr">${frameHTML(f)}<figcaption><b>${esc(f.cap)}</b>${esc(f.then)}</figcaption></figure>`).join('')}</div></div>`;
+}
+
+/* ---------- the Scope tab ---------- */
+let tab = 'palette';
+const stLabel = {exists:'Exists',small:'Small wiring',new:'New'};
+const stHelp = {exists:'The app already does it; the palette only calls it.',small:'A little wiring in the app.',new:'New behaviour or UI to build.'};
+function renderTop(){
+  $('#top').innerHTML = `<button class="tab ${tab==='palette'?'on':''}" data-t="palette">Palette</button><button class="tab ${tab==='scope'?'on':''}" data-t="scope">Scope · ${scope.size} of ${SCOPE.length} in the first version</button><span class="sp"></span><button class="tab" data-c="1">Copy decisions</button>`;
+}
+$('#top').addEventListener('click', e => { const b = e.target.closest('[data-t]'); if (b) showTab(b.dataset.t); const c = e.target.closest('[data-c]'); if (c) copyText(decisionsText(), c); });
+function showTab(t){
+  if (demoSaved && !(t === 'palette' && curDemo)) endDemo();
+  tab = t; if (pal.open) closePal();
+  $('#vPalette').style.display = t === 'palette' ? '' : 'none';
+  $('#vScope').style.display = t === 'scope' ? '' : 'none';
+  renderTop(); if (t === 'scope') renderScope(); else renderSide();
+}
+const decisions = {projects:'settings',notes:''};
+const projLabels = {undecided:'not decided yet',settings:'open its row in Settings > Projects',target:'only the target of New session',out:'left out'};
+function decisionsText(){
+  const L = {layout:{mixed:'one list',sections:'sections',modes:'modes (Go to / Actions)'},create:{step:'second step',expand:'one row per target',default:'default + ⌘↵'},key:{p:'⌘P',sp:'⇧⌘P',k:'⌘K',two:'⌘P go to · ⇧⌘P actions'}};
+  const out = ['COMMAND PALETTE — decisions for the first version', '', `Prototype switches: list = ${L.layout[state.layout]}; creating = ${L.create[state.create]}; key = ${L.key[state.key]}.`, `“Each project” means: ${projLabels[decisions.projects]}.`, '', `IN the first version (${scope.size} of ${SCOPE.length}):`];
+  let g = '';
+  SCOPE.filter(r => scope.has(r.id)).forEach(r => { if (r.g !== g) { g = r.g; out.push(`${g}`); } out.push(`  - ${r.name} [${stLabel[r.st]}]`); });
+  const left = SCOPE.filter(r => !scope.has(r.id));
+  out.push('', `LEFT OUT (${left.length}):`);
+  left.forEach(r => out.push(`  - ${r.name} [${stLabel[r.st]}]`));
+  if (decisions.notes.trim()) out.push('', 'NOTES:', decisions.notes.trim());
+  return out.join('\n');
+}
+function copyText(t, btn){
+  const old = btn && (btn.dataset.l || btn.textContent); if (btn) btn.dataset.l = old;
+  const done = ok => { if (btn) { btn.textContent = ok ? 'Copied' : 'Select the text and copy'; setTimeout(() => { btn.textContent = old; }, 1800); } };
+  const fallback = () => { const ta = document.createElement('textarea'); ta.value = t; document.body.appendChild(ta); ta.select(); let ok = false; try { ok = document.execCommand('copy'); } catch (e) {} ta.remove(); done(ok); };
+  if (navigator.clipboard?.writeText) navigator.clipboard.writeText(t).then(() => done(true), fallback); else fallback();
+}
+function renderScope(){
+  const cnt = s => SCOPE.filter(r => scope.has(r.id) && r.st === s).length;
+  let h = `<div class="sc-top"><div class="sc-sum"><b>${scope.size}</b> of ${SCOPE.length} in the first version <span class="chip g">${cnt('exists')} exist</span> <span class="chip o">${cnt('small')} small wiring</span> <span class="chip b">${cnt('new')} new</span></div><div class="sp"></div><button class="tab sm" data-f="1">${showFrames ? 'Hide the modal previews' : 'Show the modal previews'}</button><button class="tab sm" data-p="all">Everything</button><button class="tab sm" data-p="exists">Only what exists</button><button class="tab sm" data-p="none">Nothing</button></div>`;
+  h += `<div class="sub" style="margin:0 0 14px">Every option the prototype has, what it does, the key it has today and how much the app has to build for it. Under each option, the modal as it looks at each step. Tick what goes in the first version: the Palette tab shows only that. Each Settings page is not an option of its own: they are one (“Settings pages”).<br><b>Exists</b>: ${stHelp.exists} <b>Small wiring</b>: ${stHelp.small} <b>New</b>: ${stHelp.new}</div>`;
+  h += openingFrames();
+  [...new Set(SCOPE.map(r => r.g))].forEach(g => {
+    const rows = SCOPE.filter(r => r.g === g), on = rows.filter(r => scope.has(r.id)).length;
+    h += `<div class="sc-g"><span>${esc(g)}</span><span class="sc-n">${on}/${rows.length}</span><button class="sc-l" data-g="${esc(g)}" data-v="1">all</button><button class="sc-l" data-g="${esc(g)}" data-v="0">none</button></div>`;
+    rows.forEach(r => {
+      const missing = scope.has(r.id) ? (r.needs||[]).filter(n => !scope.has(n)).map(n => SCOPE.find(x => x.id===n).name) : [];
+      h += `<div class="sc-item"><label class="sc-r ${scope.has(r.id)?'':'off'}"><input type="checkbox" data-id="${r.id}" ${scope.has(r.id)?'checked':''}><div class="sc-name"><b>${esc(r.name)}</b></div><div class="sc-does">${esc(r.does)}${r.note?`<div class="sc-note">${esc(r.note)}</div>`:''}${missing.length?`<div class="sc-warn">Needs “${esc(missing.join('”, “'))}”, which is out.</div>`:''}</div><div class="sc-key">${r.key?capsOf(r.key):'<span class="faint">no key</span>'}</div><div class="sc-st"><span class="chip ${r.st==='exists'?'g':r.st==='small'?'o':'b'}">${stLabel[r.st]}</span></div><div><button class="sc-see" data-demo="${r.id}">▶ In the window</button></div></label>${framesFor(r.id)}</div>`;
+    });
+  });
+  h += `<div class="sc-g"><span>Open decision</span></div><div class="sc-proj">“Each project” should: ${Object.entries({settings:'open its row in Settings',target:'be only the target of New session',out:'stay out',undecided:'not decided yet'}).map(([k,t]) => `<label><input type="radio" name="proj" value="${k}" ${decisions.projects===k?'checked':''}> ${t}</label>`).join('')}</div>`;
+  h += `<div class="sc-out"><div class="sc-g"><span>Decisions · copy this and paste it to me</span><button class="sc-l" id="copyScope">copy</button></div><textarea id="decOut" readonly rows="16">${esc(decisionsText())}</textarea><div class="sc-g"><span>Notes · anything else I should know</span></div><textarea id="notesIn" rows="3" placeholder="Anything else: what you want changed, what to try next…">${esc(decisions.notes)}</textarea></div>`;
+  $('#vScope').innerHTML = h;
+}
+$('#vScope').addEventListener('input', e => { if (e.target.id === 'notesIn') { decisions.notes = e.target.value; $('#decOut').value = decisionsText(); } });
+$('#vScope').addEventListener('change', e => { if (e.target.name === 'proj') { decisions.projects = e.target.value; $('#decOut').value = decisionsText(); return; } const c = e.target.closest('input[data-id]'); if (!c) return; c.checked ? scope.add(c.dataset.id) : scope.delete(c.dataset.id); renderTop(); renderScope(); });
+$('#vScope').addEventListener('click', e => {
+  const l = e.target.closest('.sc-l'), p = e.target.closest('[data-p]');
+  if (l && l.dataset.g) { SCOPE.filter(r => r.g === l.dataset.g).forEach(r => l.dataset.v === '1' ? scope.add(r.id) : scope.delete(r.id)); renderTop(); renderScope(); }
+  else if (l && l.id === 'copyScope') copyText(decisionsText(), l);
+  else if (e.target.closest('.sc-see')) { e.preventDefault(); runDemo(e.target.closest('.sc-see').dataset.demo); }
+  else if (e.target.closest('[data-f]')) { showFrames = !showFrames; renderScope(); }
+  else if (p) { scope.clear(); SCOPE.filter(r => p.dataset.p === 'all' || (p.dataset.p === 'exists' && r.st === 'exists')).forEach(r => scope.add(r.id)); renderTop(); renderScope(); }
+});
+
+/* ---------- demos: each option played in the window ---------- */
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const typed = (q, cap, o) => Object.assign({steps:[['open'],['caption',cap],['type',q],['wait',900],['key','Enter']]}, o || {});
+const ACT = {act:true};
+const DEMOS = {
+  'view:home': typed('home','Type “home” and press ↵'),
+  'view:sessions': typed('sessions','Type “sessions” and press ↵'),
+  'view:carrier': typed('carrier','Type “carrier” and press ↵'),
+  'view:archive': typed('archive','Type “archive” and press ↵'),
+  'view:terminal': typed('terminal','Type “terminal” and press ↵'),
+  'view:usage': typed('usage','Type “usage” and press ↵'),
+  'view:settings': typed('settings','Type “settings” and press ↵'),
+  'go:sessions': typed('release','Type part of a title: “release”, then ↵'),
+  'go:terminals': typed('logs','Type part of a name: “logs”, then ↵'),
+  'go:settings': typed('keyb','Type “keyb”: the Keybindings page of Settings'),
+  'go:projects': typed('ashu','Type “ashu”: it opens that project’s page in Settings › Projects'),
+  'browse:sessions': {steps:[['open'],['caption','Type “sessions”, then → to browse them'],['type','sessions'],['wait',900],['key','ArrowRight'],['wait',1500],['caption','Now filter inside the list: “palette”'],['type','palette'],['wait',1000],['key','Enter']]},
+  'browse:terminals': {steps:[['open'],['caption','Type “terminal”, then → to browse them'],['type','terminal'],['wait',900],['key','ArrowRight'],['wait',1500],['caption','Filter inside the list: “dev”'],['type','dev'],['wait',1000],['key','Enter']]},
+  'create:session': {act:true,off:['create:session-prompt'],state:{create:'step'},steps:[['open'],['caption','Type “new session”'],['type','new session'],['wait',900],['key','Enter'],['caption','Pick the project (last used first); ↓ for another'],['wait',1500],['key','ArrowDown'],['wait',800],['key','Enter']]},
+  'create:session-prompt': {act:true,state:{create:'step'},steps:[['open'],['caption','Type “new session” and pick the project'],['type','new session'],['wait',800],['key','Enter'],['wait',1200],['key','Enter'],['caption','Write the first message; ↵ starts the session with the project’s defaults'],['wait',900],['type','fix the flaky socket test'],['wait',1300],['key','Enter']]},
+  'create:proj-shortcut': {state:{create:'step'},steps:[['open'],['caption','Type “carrier”, move to the project row'],['type','carrier'],['wait',900],['key','ArrowDown'],['wait',900],['caption','⌘↵ on the project starts a session there'],['key','Meta+Enter'],['wait',1100],['type','update the changelog'],['wait',1000],['key','Enter']]},
+  'create:terminal': {act:true,off:['create:terminal-group'],steps:[['open'],['caption','Type “new terminal” and press ↵'],['type','new terminal'],['wait',900],['key','Enter']]},
+  'create:terminal-group': {act:true,state:{create:'step',groups:'yes'},steps:[['open'],['caption','Type “new terminal”'],['type','new terminal'],['wait',800],['key','Enter'],['caption','Standalone, or in one of your groups'],['wait',1500],['key','ArrowDown'],['wait',800],['key','Enter']]},
+  'act:stop': typed('stop agent','Type “stop agent”: it stops the working session',Object.assign({view:{kind:'session',id:1}},ACT)),
+  'act:archive': typed('archive session','Type “archive session”: it goes and the next one opens',Object.assign({view:{kind:'session',id:3}},ACT)),
+  'act:search': typed('search sess','Type “search sess”',ACT),
+  'act:focus': typed('focus the','Type “focus the”: the cursor goes to the message box',ACT),
+  'act:copy': typed('copy last','Type “copy last”',ACT),
+  'act:fold': typed('fold tool','Type “fold tool”',ACT),
+  'act:term-tab': typed('new terminal tab','Type “new terminal tab”: acts on the open terminal',Object.assign({view:{kind:'terminal',id:1}},ACT)),
+  'act:term-splitr': typed('split terminal right','Type “split terminal right”: acts on the open terminal',Object.assign({view:{kind:'terminal',id:1}},ACT)),
+  'act:term-splitd': typed('split terminal down','Type “split terminal down”: acts on the open terminal',Object.assign({view:{kind:'terminal',id:1}},ACT)),
+  'act:term-zoom': typed('zoom terminal','Type “zoom terminal”: acts on the open terminal',Object.assign({view:{kind:'terminal',id:1}},ACT)),
+  'act:term-close': typed('close terminal','Type “close terminal”: acts on the open terminal',Object.assign({view:{kind:'terminal',id:1}},ACT)),
+  'act:term-drawer': typed('terminal drawer','Type “terminal drawer”: acts on the open terminal',Object.assign({view:{kind:'terminal',id:1}},ACT)),
+  'act:rename': typed('rename term','Type “rename term”: the open terminal is renamed in place',Object.assign({view:{kind:'terminal',id:1}},ACT)),
+  'act:pause': typed('pause intake','Type “pause intake”: the Carrier section says so',ACT),
+  'act:check': typed('check github','Type “check github”',ACT),
+  'act:carrierstop': typed('stop carrier','Type “stop carrier”',ACT),
+  'act:awake': typed('keep the mac','Type “keep the mac”: a chip appears in the title bar',ACT),
+  'act:dictate': typed('dictate','Type “dictate”',ACT),
+  'act:theme': typed('switch to','Type “switch to”: the theme flips',ACT)
+};
+let demoRun = 0, demoSaved = null, curDemo = null;
+function demoBar(html){ const b = $('#demoBar'); b.classList.toggle('on', !!html); b.innerHTML = html || ''; }
+function endDemo(){
+  demoRun++;
+  if (demoSaved) { scope.clear(); demoSaved.scope.forEach(x => scope.add(x)); Object.assign(state, demoSaved.state); demoSaved = null; renderCtl(); renderNotes(); renderOpenBtn(); renderTop(); }
+  if (pal.open) closePal();
+}
+function key(k){
+  const meta = k.startsWith('Meta+'), name = meta ? k.slice(5) : k;
+  document.dispatchEvent(new KeyboardEvent('keydown', {key:name, metaKey:meta, bubbles:true, cancelable:true}));
+}
+async function runDemo(id){
+  const d = DEMOS[id]; if (!d) return;
+  endDemo(); const token = demoRun; curDemo = id;
+  demoSaved = {scope:[...scope], state:{layout:state.layout,create:state.create,key:state.key,groups:state.groups}};
+  showTab('palette'); resetWorld();
+  scope.clear(); SCOPE.forEach(r => { if (!(d.off || []).includes(r.id)) scope.add(r.id); });
+  Object.assign(state, d.state || {}); renderCtl(); renderNotes(); renderOpenBtn();
+  if (d.view) setView(d.view);
+  const name = SCOPE.find(r => r.id === id).name;
+  const bar = cap => demoBar(`<span>▶</span><b>${esc(name)}</b><span>${esc(cap)}</span><span class="sp"></span><button data-d="stop">Stop</button>`);
+  bar('Watch the window'); await sleep(700);
+  for (const st of d.steps) {
+    if (token !== demoRun) return;
+    const [k, v] = st;
+    if (k === 'caption') bar(v);
+    else if (k === 'wait') await sleep(v);
+    else if (k === 'open') { openPal(d.act && state.layout === 'modes' ? 'act' : 'go'); await sleep(900); }
+    else if (k === 'key') { key(v); await sleep(500); }
+    else if (k === 'type') { for (const ch of v) { if (token !== demoRun) return; $('#q').value += ch; $('#q').dispatchEvent(new Event('input')); await sleep(70); } }
+  }
+  await sleep(1800);
+  if (token !== demoRun) return;
+  const keep = curDemo; endDemo();
+  demoBar(`<span>✓</span><b>${esc(name)}</b><span>That is how it looks in the window.</span><span class="sp"></span><button data-d="replay" data-id="${keep}">Replay</button><button data-d="back">Back to Scope</button>`);
+}
+$('#demoBar').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  if (b.dataset.d === 'replay') runDemo(b.dataset.id);
+  else if (b.dataset.d === 'back') { demoBar(''); showTab('scope'); }
+  else { endDemo(); demoBar(''); }
+});
+const SNAP = JSON.stringify({sessions,terminals,recent,last,nextId,view});
+function resetWorld(){
+  const o = JSON.parse(SNAP);
+  sessions = o.sessions; terminals = o.terminals; recent = o.recent; last = o.last; nextId = o.nextId; view = o.view;
+  world.carrier = 'running'; world.awake = false; world.listening = false; world.renaming = null;
+  renderChips(); renderSide(); renderMain();
+}
+
+renderTop(); renderCtl(); renderNotes(); renderOpenBtn(); renderSide(); renderMain();
+</script>
+</body></html>

@@ -13,6 +13,8 @@ struct RolesTabView: View {
     /// Where the page is: nothing for the first screen, or the path of a role (`RoleSlot.name`).
     var place = SettingsPlace(.roles)
     var go: (SettingsPlace) -> Void = { _ in }
+    /// Whether Carrier runs: a stopped one is said in the Skills group's footer (`skillsFooter`)
+    var state: ConnectionState?
     /// The host's hello lists `extraReviewers`: an extra reviewer can be added, changed and removed.
     var canEditExtras = false
     /// The engine's hello lists `skills`: the Skills group is a field per stage; without it the group shows what the file has and cannot change it.
@@ -140,7 +142,7 @@ struct RolesTabView: View {
                     if let screen = skillScreen(row, role: role) {
                         screen
                     } else if row.slot.isExtra, canEditExtras == false {
-                        ExtraReviewerScreen(row: row, page: page, icons: icons, skillList: canListSkills ? skillLists.state(for: role) : nil, answers: canListSkills, open: open, openStage: { openSkill($0) })
+                        ExtraReviewerScreen(row: row, page: page, skillsFooter: skillsFooter(state: state), icons: icons, skillList: canListSkills ? skillLists.state(for: role) : nil, answers: canListSkills, open: open, openStage: { openSkill($0) })
                     } else {
                         detail(turningOnLead && role == .lead ? leadDraft.shown(in: row) : row, role: role, page: page)
                     }

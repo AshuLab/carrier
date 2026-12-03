@@ -117,7 +117,7 @@ extension RolesTabView {
     private func skillsGroup(_ row: RoleRow, role: RoleSlot, editable: Bool, picks: Bool, creates: Bool, list: SkillListState?) -> some View {
         // the answer beside a stage: from the account's list, so an engine that cannot list says nothing
         func answer(_ resolved: ResolvedStage) -> SkillAnswer? { canListSkills ? row.skillAnswer(for: resolved, list: list) : nil }
-        return SettingsGroup(id: "skills", title: Copy.rolesGroupSkills(), footer: Copy.rolesSkillsFooter()) {
+        return SettingsGroup(id: "skills", title: Copy.rolesGroupSkills(), footer: skillsFooter(state: state)) {
             ForEach(Array(zip(row.guides(), row.resolvedStages())), id: \.1.id) { guide, resolved in
                 let stage = guide.stage
                 SettingsTabRow(

@@ -11315,6 +11315,10 @@ public enum Copy {
         String(localized: "engineReloadNoAnswer", bundle: bundle ?? carrierResources, locale: locale)
     }
 
+    public static func engineReloadStopped(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "engineReloadStopped", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
     public static func engineAskAgain(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "engineAskAgain", bundle: bundle ?? carrierResources, locale: locale)
     }
@@ -11898,6 +11902,10 @@ public enum Copy {
 
     public static func rolesSkillsFooter(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "rolesSkillsFooter", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func rolesSkillsFooterStopped(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "rolesSkillsFooterStopped", bundle: bundle ?? carrierResources, locale: locale)
     }
 
     public static func rolesRunsAs(invocation: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
@@ -14160,6 +14168,10 @@ public enum Copy {
 
     public static func settingsNoteReads(repo: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "settingsNoteReads \(repo)", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func settingsNoteStopped(repo: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "settingsNoteStopped \(repo)", bundle: bundle ?? carrierResources, locale: locale)
     }
 
     public static func settingsNoteAddedRefused(repo: String, problem: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {

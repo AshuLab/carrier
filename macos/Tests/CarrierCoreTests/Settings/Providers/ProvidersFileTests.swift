@@ -447,18 +447,18 @@ private var work: AccountDraft {
     #expect(none.editProblem?.contains("does not support") == true)
 }
 
-@MainActor @Test func anOlderEngineThatDoesNotReloadSaysNothingAndARefusalIsAProblem() async throws {
+@MainActor @Test func aStoppedEngineIsAFactNotAProblemAndARefusalIsAProblem() async throws {
     let folder = try temporaryFolder()
     defer { try? FileManager.default.removeItem(atPath: folder) }
     let file = ProvidersFile(folder: folder)
     try Data(#"{"providers":{"claude":{"harness":"claude"}}}"#.utf8).write(to: file.url)
     let host = try ProvidersHost(replyJSON(accounts: [account("claude", found: true)], unadded: ["agy"]))
-    let store = makeStore(host, file, engine: .unsupported)
+    let store = makeStore(host, file, engine: .nobody)
 
     #expect(await store.addAccount(name: "claude-work", harness: "claude", configDir: ""))
     await store.settled()
-    // an engine that is not running (or an older one) is told to nobody: nothing to show, problem or note
-    #expect(store.editProblem == nil && store.editNote == nil)
+    // an engine that is not running is said to be stopped, as a plain note and not as a problem
+    #expect(store.editProblem == nil && store.editNote == "Saved. Carrier is stopped, so it uses the change when it starts.")
     // a refusal is a problem, an engine that did not answer too, and the next save the engine applied clears both
     host.engine = .refused(.words("agents.author.provider: bad"))
     #expect(await store.save(name: "claude-work", draft: work))

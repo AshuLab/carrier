@@ -83,6 +83,7 @@ private func page(
     let coded = Refusal(code: "session.switching", text: "This session is switching to another agent; try again in a moment")
     #expect(reloadWords(.refused(coded), bundle: b, locale: l) == "Guardado, pero Carrier conservó su configuración: Esta sesión está cambiando a otro agente; inténtalo de nuevo en un momento")
     #expect(reloadWords(.applied, bundle: b, locale: l) == nil)
+    #expect(reloadWords(.nobody, bundle: b, locale: l) == "Guardado. Carrier está detenido, así que usa el cambio cuando arranque.")
 }
 
 @MainActor @Test func theStatusOfTheLastAskWordsItsAnswerInSpanish() {

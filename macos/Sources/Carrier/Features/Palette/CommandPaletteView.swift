@@ -16,7 +16,7 @@ struct CommandPaletteView: View {
 
     private var rows: [PaletteRow] {
         let listed = sessions()
-        var input = PaletteInput(sessions: listed, terminals: terminals())
+        var input = PaletteInput(selection: shell.selection, sessions: listed, terminals: terminals())
         input.projects = ProjectsModel.shared.rows.map { PaletteProject($0, sessions: listed) }
         return paletteRows(query, input: input)
     }
@@ -24,7 +24,10 @@ struct CommandPaletteView: View {
     /// The box closes first, so the keyboard is back where it was before the row goes to its place, which takes the focus if it has a use for it.
     private func pick(_ row: PaletteRow) {
         close()
-        row.run(PaletteContext(shell: shell, showSettings: { WindowController.shared.showSettings($0, place: $1) }))
+        row.run(
+            PaletteContext(
+                shell: shell, showSettings: { WindowController.shared.showSettings($0, place: $1) }, perform: { WindowController.shared.perform($0) },
+                terminal: { TerminalMenuControls.shared.run($0) }))
     }
 
     private func move(_ step: Int) -> KeyPress.Result {

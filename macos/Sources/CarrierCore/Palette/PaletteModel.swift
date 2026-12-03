@@ -9,10 +9,19 @@ public struct PaletteContext {
     public let shell: WindowShell
     /// Opens the Settings window on a page, and on a place of it.
     public let showSettings: (SettingsPage?, SettingsPlace?) -> Void
+    /// Runs a shortcut as the menu does, with the sessions it reads; the shell alone has none.
+    public let perform: (ShortcutAction) -> Void
+    /// Runs an action of the Terminal menu on the pane that has the keyboard.
+    public let terminal: (PaletteTerminalAction) -> Void
 
-    public init(shell: WindowShell, showSettings: @escaping (SettingsPage?, SettingsPlace?) -> Void) {
+    public init(
+        shell: WindowShell, showSettings: @escaping (SettingsPage?, SettingsPlace?) -> Void, perform: ((ShortcutAction) -> Void)? = nil,
+        terminal: @escaping (PaletteTerminalAction) -> Void = { _ in }
+    ) {
         self.shell = shell
         self.showSettings = showSettings
+        self.perform = perform ?? { shell.perform($0) }
+        self.terminal = terminal
     }
 }
 
@@ -55,6 +64,8 @@ public struct PaletteInput {
     public let table: ShortcutTable
     public let bundle: Bundle?
     public let locale: Locale
+    /// What is open in the window: the actions on a session or a terminal are listed only while one is.
+    public let selection: Selection
     /// The projects of the Projects list, for the source of Settings pages and projects.
     public var projects: [PaletteProject] = []
     /// The sessions the sidebar lists and the sections of its Terminal list, as the window holds them now.
@@ -62,12 +73,13 @@ public struct PaletteInput {
     public let terminals: [TerminalSidebarSection]
 
     public init(
-        table: ShortcutTable = ShortcutTable(), bundle: Bundle? = nil, locale: Locale = .current, sessions: [SessionRow] = [],
-        terminals: [TerminalSidebarSection] = []
+        table: ShortcutTable = ShortcutTable(), bundle: Bundle? = nil, locale: Locale = .current, selection: Selection = .home,
+        sessions: [SessionRow] = [], terminals: [TerminalSidebarSection] = []
     ) {
         self.table = table
         self.bundle = bundle
         self.locale = locale
+        self.selection = selection
         self.sessions = sessions
         self.terminals = terminals
     }

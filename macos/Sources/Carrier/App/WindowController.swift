@@ -110,11 +110,16 @@ final class WindowController: NSObject, NSWindowDelegate {
     /// Main application window when open.
     var mainWindow: NSWindow? { window }
 
-    /// Opens the main window and creates a new standalone terminal rooted at the user's home folder.
+    /// Opens the main window and creates a new standalone terminal rooted at the user's home folder, in `group` when given (opened if it was folded).
     @MainActor
-    func openNewTerminal() {
+    func openNewTerminal(group: UUID? = nil) {
         open(epic: nil)
-        let id = CarrierTerminalStore.shared.createStandaloneTerminal(workingDirectory: nil)
+        let store = CarrierTerminalStore.shared
+        let id = store.createStandaloneTerminal(workingDirectory: nil)
+        if let group {
+            store.move(terminals: [id], toGroup: group)
+            store.setGroupCollapsed(group, false)
+        }
         model.shell.selection = .terminal(id: id)
     }
 

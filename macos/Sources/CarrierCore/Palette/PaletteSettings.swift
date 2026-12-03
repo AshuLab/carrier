@@ -5,18 +5,33 @@ public struct PaletteProject: Equatable, Sendable {
     public let path: String
     public let name: String
     public let sessions: Int
+    /// When a session last worked in it; nil when none did.
+    public let lastActive: Date?
+    /// What a new session here starts with.
+    public let defaults: ProjectDefaults
+    /// Left out of the sheet New session opens.
+    public let hidden: Bool
+    /// Whether its folder is a git repository: a project that is not one has no worktree.
+    public let isGit: Bool
 
-    public init(path: String, name: String, sessions: Int) {
+    public init(path: String, name: String, sessions: Int, lastActive: Date? = nil, defaults: ProjectDefaults = ProjectDefaults(), hidden: Bool = false, isGit: Bool = true) {
         self.path = path
         self.name = name
         self.sessions = sessions
+        self.lastActive = lastActive
+        self.defaults = defaults
+        self.hidden = hidden
+        self.isGit = isGit
     }
 
     /// A project with the count of the `sessions` whose base folder is its folder, written any way (as `projectsWithLastActive` compares them).
     /// An archived session is not counted: the sidebar does not list it under the project.
     public init(_ row: ProjectRow, sessions: [SessionRow]) {
         let folder = normalizedFolder(row.path)
-        self.init(path: row.path, name: row.name, sessions: sessions.filter { $0.archived == false && normalizedFolder($0.base) == folder }.count)
+        let here = sessions.filter { normalizedFolder($0.base) == folder }
+        self.init(
+            path: row.path, name: row.name, sessions: here.filter { $0.archived == false }.count, lastActive: here.map(\.updatedAt).max(), defaults: row.defaults, hidden: row.hidden,
+            isGit: row.isGit)
     }
 }
 

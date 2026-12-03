@@ -136,3 +136,14 @@ private actor Runs {
     #expect(state(ProcessOutcome(stdout: "")) == .unknown("carrier doctor printed something that is not its checks"))
     #expect(state(ProcessOutcome(exitCode: 0, stdout: "[]")) == .unknown("carrier doctor printed no checks (exit 0)"))
 }
+
+@Test func theHealthRowOfTheSidebarCountsFailedChecksAndNothingElse() {
+    // `sample` has one ok, one warn and one fail: a warning is not a failure
+    #expect(state(ProcessOutcome(exitCode: 1, stdout: sample)).failedCount == 1)
+    #expect(state(ProcessOutcome(exitCode: 0, stdout: #"[{"name":"a","status":"ok"},{"name":"b","status":"warn"}]"#)).failedCount == 0)
+    // a doctor that gave no answer, or has not run, marks nothing
+    for unmarked: DoctorState in [.idle, .running, .unknown("boom"), .refused("Invalid config")] { #expect(unmarked.failedCount == 0) }
+    #expect(Copy.healthSidebarFailedChecks(count: 1, bundle: english.bundle, locale: english.locale) == "1 check failed")
+    #expect(Copy.healthSidebarFailedChecks(count: 3, bundle: english.bundle, locale: english.locale) == "3 checks failed")
+    #expect(Copy.healthSidebarFailedChecks(count: 3, bundle: spanish.bundle, locale: spanish.locale) == "Fallaron 3 comprobaciones")
+}

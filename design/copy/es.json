@@ -96,6 +96,7 @@
   "healthSetupNeedsConfig": "La configuración del motor necesita su archivo: no hay engine.json en la carpeta de Carrier.",
   "healthSetupNotChecked": "Aún sin comprobar.",
   "healthSetupRunning": "Ejecutando carrier doctor…",
+  "healthSidebarFailedChecks": "{count, plural, one {Falló # comprobación} other {Fallaron # comprobaciones}}",
   "healthDoctorCouldNotCheck": "No se pudo comprobar: {reason}",
   "healthDoctorRefused": "Carrier rechaza la configuración: {reason}",
   "healthToolsInstalled": "Herramientas instaladas",

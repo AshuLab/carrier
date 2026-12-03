@@ -26,4 +26,10 @@ extension DoctorState {
         case .idle, .running, .checks: false
         }
     }
+
+    /// The checks that failed, which the Health row of the sidebar counts. A doctor that gave no answer has none: that is not a failed check, and a warning is not a failure.
+    public var failedCount: Int {
+        guard case .checks(let checks) = self else { return 0 }
+        return checks.filter { $0.status == .fail }.count
+    }
 }

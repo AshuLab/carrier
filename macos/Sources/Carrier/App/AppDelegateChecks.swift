@@ -107,6 +107,8 @@ extension AppDelegate {
             ("activation policy accessory", { "\(NSApp.activationPolicy() == .accessory)" }),
             ("setup", { SetupController.shared.summary }),
             ("open settings", { WindowController.shared.showSettings(); return WindowController.shared.settingsStatus }),
+            // the doctor that opening the window asked for has answered a second later: its failed checks are the Health row's mark
+            ("settings health mark", { MainActor.assumeIsolated { "failed=\(AppHealth.doctor.state.failedCount)" } }),
             ("close settings", { WindowController.shared.closeSettings(); return WindowController.shared.settingsStatus }),
             ("app windows open", { "\(NSApp.windows.filter { $0.isVisible && $0.level != .statusBar }.count)" }),
             ("quit enabled", {

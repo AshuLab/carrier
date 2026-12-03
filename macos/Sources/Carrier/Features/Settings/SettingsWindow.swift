@@ -61,6 +61,8 @@ import SwiftUI
 
     /// `page` nil keeps the one it was left on; `place` is a screen of a page; `parent` is the main window, which a first Settings window centers over.
     func show(_ page: SettingsPage?, place: SettingsPlace? = nil, model: PanelModel, over parent: NSWindow? = nil) {
+        // opening the window asks the doctor once, for the Health row's mark; asking for another page of a window already open does not
+        if isShown == false { runSettingsDoctor() }
         if let place { navigator.go(place) } else if let page { navigator.go(page) }
         let window = window ?? makeWindow(model: model, over: parent)
         self.window = window

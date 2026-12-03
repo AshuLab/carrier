@@ -111,6 +111,8 @@ extension RolesTabView {
                     }
                 }
             }
+            // an engine that cannot list the skills of an account leaves the group as it was; a role that is not in the file has no account to ask for
+            if canListSkills, row.off == false, role != .draft { SkillListRow(state: skillLists.state(for: role)) { Task { await skillLists.askAgain(role) } } }
             SkillsGuideRow()
             refusal("skills")
         }

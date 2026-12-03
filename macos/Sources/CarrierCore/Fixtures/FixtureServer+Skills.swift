@@ -2,6 +2,8 @@ import Foundation
 
 // `editSkills`, as the real engine answers it (src/config/role-edit.ts, `editSkills`): the role's own `skills`, what is typed made one name, a stage that is empty or equal to what the role takes without its own cleared,
 // the same refusals with the same words. Only an engine that announces `skills` takes it (`FixtureServer.announcesSkills`).
+// `listSkills` answers the golden `reply-skill-lists.json` by role, so each state of the Skills group's line is on a screen of Roles: the Author has the long list (and a shorter one when it is asked again), the Reviewer one with a skill that is off,
+// Seguridad API none, Usabilidad an approximate list and the Lead reviewer a read that fails. Only an engine that announces `skillList` takes it (`FixtureServer.announcesSkillList`).
 
 extension FixtureServer {
     /// A skill name as the config reads it (`skillName` of src/config/schema.ts): up to 64 letters, digits and `_ . : -`, starting with a letter or a digit.
@@ -59,5 +61,31 @@ extension FixtureServer {
             if let slotKey { agents[slotKey] = entry } else if case .extra(let key) = slot { extras[key] = entry; agents["extraReviewers"] = extras }
             file["agents"] = agents
         }
+    }
+
+    /// `listSkills`, answered from the golden lists by the role it names; a key the file does not hold is refused as the engine refuses it.
+    func skillListReply(_ id: Int, _ request: [String: Any]) -> Data? {
+        guard announcesSkillList else { return nil }
+        let role = request["role"]
+        let fresh = request["fresh"] as? Bool == true
+        let name: String
+        if let key = (role as? [String: Any])?["extraReviewer"] as? String {
+            guard let file = try? JSONSerialization.jsonObject(with: Data(contentsOf: URL(fileURLWithPath: CarrierPlaces(folder: home).engineConfig))) as? [String: Any],
+                ((file["agents"] as? [String: Any])?["extraReviewers"] as? [String: Any])?[key] != nil
+            else { return Self.refused(id, "config.problem", "There is no extra reviewer “\(key)” in engine.json.", ["path": .string("agents.extraReviewers.\(key)"), "problem": .string("noEntry")]) }
+            name = key == "seguridad-api" ? "empty" : "approximate"
+        } else {
+            switch role as? String {
+            case "author": name = fresh ? "short" : "long"
+            case "reviewer": name = "off"
+            case "leadReviewer": return Self.refused(id, "request.internal", "internal error")
+            default: return nil
+            }
+        }
+        // read just now, as a list the engine asks the harness for is
+        guard let body = data["skillList:" + name], var list = (try? JSONSerialization.jsonObject(with: body)) as? [String: Any] else { return nil }
+        list["at"] = Int(Date().timeIntervalSince1970 * 1000)
+        guard let fresh = try? JSONSerialization.data(withJSONObject: list, options: .sortedKeys) else { return nil }
+        return Self.line("{\"id\":\(id),\"ok\":true,\"data\":" + String(decoding: fresh, as: UTF8.self) + "}")
     }
 }

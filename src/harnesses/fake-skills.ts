@@ -8,7 +8,9 @@ export class FakeSkills implements Skills {
   asked: { harness: HarnessName; configDir: string | undefined; name: string }[] = [];
   /** What `list` answers. */
   listed: SkillList = { skills: [], approximate: false, at: 0 };
-  async list() {
+  listAsked: { harness: HarnessName; configDir: string | undefined; fresh: boolean | undefined }[] = [];
+  async list(harness: HarnessName, configDir: string | undefined, options?: { fresh?: boolean }) {
+    this.listAsked.push({ harness, configDir, fresh: options?.fresh });
     return this.listed;
   }
   async has(harness: HarnessName, configDir: string | undefined, name: string) {

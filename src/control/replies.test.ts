@@ -1,7 +1,7 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { expect, test } from 'vitest';
-import type { EpicReply, EventsReply, FileDiffReply, FilesReply, SessionsReply } from './replies.ts';
+import type { EpicReply, EventsReply, FileDiffReply, FilesReply, SessionsReply, SkillListReply } from './replies.ts';
 
 // The contract with the macOS app: its tests decode these files (macos/Tests/CarrierCoreTests/RepliesTests.swift).
 // UPDATE_FIXTURES=1 rewrites them. Each sample has a value for every field, in every variant the app must draw.
@@ -219,4 +219,37 @@ test('the fileDiff replies equal reply-filediff.json: one with hunks, one with a
   };
   const binary: FileDiffReply = { rows: [], truncated: false, note: 'binary' };
   golden('filediff', [hunks, binary], true);
+});
+
+test('the listSkills replies equal reply-skill-lists.json: a long list, a short one, an empty one, an approximate one and one with a skill that is off', () => {
+  const at = 1_764_750_000_000;
+  const own = (name: string, description: string) => ({ name, description, origin: 'own', on: true }) as const;
+  const solve = (name: string, description: string) => ({ name: `solve:${name}`, description, origin: 'solve', on: true }) as const;
+  const plugin = (name: string, description: string) => ({ name, description, origin: 'plugin', on: true }) as const;
+  const sync = (name: string, description: string) => ({ name, description, origin: 'claude.ai', on: true }) as const;
+  const topics = ['lint', 'deploy', 'migrate', 'triage', 'changelog', 'release', 'audit', 'profile', 'docs', 'rollback', 'seed', 'scaffold', 'refactor', 'translate', 'benchmark', 'backup'];
+  const long: SkillListReply = {
+    harness: 'claude',
+    account: 'Diego, the account of the agency with the long name',
+    skills: [
+      solve('ship', 'Take a startable ticket, or a whole epic, and carry it to done.'),
+      solve('code-review', 'Adversarially review a PR, a branch or a diff and return findings with evidence.'),
+      solve('code-post', 'Publish a review report on the PR, inline, after re-checking every finding.'),
+      solve('code-resolve', 'Work through the review comments on your own PR, unattended.'),
+      solve('tdd', 'Write code test first, in an agreed seam.'),
+      own('write-changelog-entry', 'Write the line a user reads under Unreleased from the diff and the ticket, one sentence per line, never a list of files.'),
+      ...topics.map((topic) => own(`team-${topic}`, `The team's own ${topic} routine, as it was written down once and kept.`)),
+      plugin('superpowers:brainstorming', 'Explore the intent before building anything.'),
+      plugin('superpowers:systematic-debugging', 'Find the cause before proposing a fix.'),
+      plugin('vercel:deploy', 'Deploy the project to Vercel.'),
+      sync('weekly-report', 'Draft the weekly report from the docs synced from claude.ai.'),
+    ],
+    approximate: false,
+    at,
+  };
+  const short: SkillListReply = { harness: 'codex', account: 'codex', skills: [own('ship', 'Ship a ticket.'), own('code-review', 'Review a PR.'), own('code-post', 'Post the review.')], approximate: false, at };
+  const empty: SkillListReply = { harness: 'claude', account: 'work', skills: [], approximate: false, at };
+  const approximate: SkillListReply = { harness: 'agy', account: 'agy', skills: [own('ship', 'Ship a ticket.'), own('notes', '')], approximate: true, at };
+  const off: SkillListReply = { harness: 'codex', account: 'codex', skills: [own('ship', 'Ship a ticket.'), { name: 'code-review', description: 'Review a PR; turned off in this account.', origin: 'own', on: false }, plugin('superpowers:brainstorming', 'Explore the intent before building anything.')], approximate: false, at };
+  golden('skill-lists', { long, short, empty, approximate, off }, true);
 });

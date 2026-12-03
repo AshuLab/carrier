@@ -279,7 +279,7 @@ A host builds the configuration the way it builds a pane's.
 | `colors` | Foreground, bold, the selection, the search matches, the cursor and the 16 ANSI colours as 8 by 2. |
 | `text` | Bold, faint, underline, strikethrough, italic, ligature pairs, icon glyphs, CJK and box drawing. |
 | `cursor` | A prompt line with the cursor, and the same cursor magnified. |
-| `blocks` | Four blocks: one that succeeded, one that failed, one running and a long one with its pinned command and its fold tab. |
+| `blocks` | Four blocks: one that succeeded, one that failed, one running and a long one with its pinned command and its fold tab; the scene keeps the default text size and vertical padding when the configuration's are larger, since four blocks in 272 points leave the long one no room for a pin at a larger size. |
 | `commandLine` | The command line: output, chips, a multi-line editor with its autosuggestion, and Stop. |
 | `lists` | The command line with the history list (Ctrl+R) or the completion list (Tab) over a one-line editor. |
 | `search` | A pane with highlighted matches and the find bar, at `simulation.paneWidth` (280 to 640). |

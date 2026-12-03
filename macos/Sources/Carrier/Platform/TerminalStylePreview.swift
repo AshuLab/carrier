@@ -67,6 +67,24 @@ struct TerminalCursorPreview: View {
     }
 }
 
+/// The preview of Blocks: four blocks, with its one simulation, the pointer over a block (`pointerOver`), which the page turns on for the hover, the bar and its actions.
+struct TerminalBlocksPreview: View {
+    @Binding var pointerOver: Bool
+    @Binding var collapsed: Bool
+
+    private var simulation: PreviewSimulation {
+        var simulation = PreviewSimulation()
+        simulation.pointerOverBlock = pointerOver
+        return simulation
+    }
+
+    var body: some View {
+        TerminalScenePreview(screen: .blocks, scene: .blocks, simulation: simulation, collapsed: $collapsed) {
+            Toggle(Copy.terminalSimPointerOverBlock(), isOn: $pointerOver).toggleStyle(.switch)
+        }
+    }
+}
+
 /// The same scene as a pinned preview, drawn small for the card of its screen on the home.
 struct TerminalSceneThumbnail: View {
     let scene: PreviewScene

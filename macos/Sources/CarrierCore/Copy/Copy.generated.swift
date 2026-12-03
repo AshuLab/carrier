@@ -8092,8 +8092,36 @@ public enum Copy {
         String(localized: "terminalSettingsBlinkIntervalDetail \(seconds)", bundle: bundle ?? carrierResources, locale: locale)
     }
 
-    public static func terminalSettingsBlocks(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "terminalSettingsBlocks", bundle: bundle ?? carrierResources, locale: locale)
+    public static func terminalSettingsBlocksSpacingAndDividers(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "terminalSettingsBlocksSpacingAndDividers", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func terminalSettingsBlocksBlockHeader(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "terminalSettingsBlocksBlockHeader", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func terminalSettingsBlocksStatusBars(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "terminalSettingsBlocksStatusBars", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func terminalSettingsBlocksFailedBlock(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "terminalSettingsBlocksFailedBlock", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func terminalSettingsBlocksPointerOver(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "terminalSettingsBlocksPointerOver", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func terminalSettingsBlocksPinnedAndFolded(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "terminalSettingsBlocksPinnedAndFolded", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func terminalSettingsBlocksBarAndActions(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "terminalSettingsBlocksBarAndActions", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func terminalSimPointerOverBlock(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "terminalSimPointerOverBlock", bundle: bundle ?? carrierResources, locale: locale)
     }
 
     public static func terminalSettingsBlocksSpacing(bundle: Bundle? = nil, locale: Locale = .current) -> String {

@@ -23,6 +23,48 @@ extension IndexBuilder {
         TerminalColorsSettings.rows.filter { $0.subsection == subsection }.map { ($0.id, $0.title, $0.detail) }
     }
 
+    /// The seven subsections of Blocks, each with its rows in the table's order: the slider rows are listed from `TerminalLookSettings` by identifier, as the table does.
+    private func blockEntries() -> [SettingsEntry] {
+        func looks(_ ids: [String]) -> [(id: String, title: String, detail: String)] {
+            ids.compactMap { id in TerminalLookSettings.entries(in: .blocks).first { $0.id == id } }
+        }
+        return page(.terminal, "spacing-and-dividers", "terminalSettingsBlocksSpacingAndDividers", [
+            ("block-spacing", "terminalSettingsBlocksSpacing", "settingsIndexTerminalBlocksSpacingDetail"),
+            ("show-dividers", "terminalSettingsBlocksDividers", "terminalSettingsBlocksDividersDetail"),
+            ("divider-opacity", "terminalSettingsBlocksDividerOpacity", "settingsIndexTerminalBlocksDividerOpacityDetail"),
+        ] + looks(["divider-thickness"]))
+            + page(.terminal, "block-header", "terminalSettingsBlocksBlockHeader", [
+                ("show-duration", "terminalSettingsBlocksShowDuration", "terminalSettingsBlocksShowDurationDetail"),
+            ] + looks(["header-font-step", "header-gap", "header-opacity"]))
+            + page(.terminal, "status-bars", "terminalSettingsBlocksStatusBars", [
+                ("status-bar-succeeded", "terminalSettingsBlocksBarSucceeded", "terminalSettingsBlocksBarSucceededDetail"),
+                ("status-bar-failed", "terminalSettingsBlocksBarFailed", "terminalSettingsBlocksBarFailedDetail"),
+                ("status-bar-running", "terminalSettingsBlocksBarRunning", "terminalSettingsBlocksBarRunningDetail"),
+                ("succeeded-bar-color", "terminalSettingsBlocksColorSucceeded", "terminalSettingsBlocksColorSucceededDetail"),
+                ("failed-bar-color", "terminalSettingsBlocksColorFailed", "terminalSettingsBlocksColorFailedDetail"),
+                ("running-bar-color", "terminalSettingsBlocksColorRunning", "terminalSettingsBlocksColorRunningDetail"),
+                ("status-bar-width", "terminalSettingsBlocksBarWidth", "settingsIndexTerminalBlocksBarWidthDetail"),
+            ] + looks(["status-bar-gap", "status-bar-inset"]))
+            + page(.terminal, "failed-block", "terminalSettingsBlocksFailedBlock", [
+                ("tint-failures", "terminalSettingsBlocksTintFailures", "terminalSettingsBlocksTintFailuresDetail"),
+            ] + looks(["failure-tint-opacity"]))
+            + page(.terminal, "pointer-over-block", "terminalSettingsBlocksPointerOver", [("hover-fill-color", "terminalSettingsBlocksHoverColor", "terminalSettingsBlocksHoverColorDetail")]
+                + looks(["hover-tint"]) + [("hover-border", "terminalSettingsBlocksHoverBorder", "terminalSettingsBlocksHoverBorderDetail")] + looks(["hover-border-darkening"]) + [
+                    ("hover-margin", "terminalSettingsBlocksHoverMargin", "settingsIndexTerminalBlocksHoverMarginDetail"),
+                    ("hover-corner-radius", "terminalSettingsBlocksHoverRadius", "settingsIndexTerminalBlocksHoverRadiusDetail"),
+                ])
+            + page(.terminal, "pinned-and-folded-command", "terminalSettingsBlocksPinnedAndFolded", [
+                ("pinned-command", "terminalSettingsBlocksPinCommand", "terminalSettingsBlocksPinCommandDetail"),
+            ] + looks(["pinned-inset", "folded-tab-width", "folded-tab-height", "folded-tab-corner-radius", "folded-tab-border", "folded-tab-arrow"]))
+            + page(.terminal, "bar-and-actions", "terminalSettingsBlocksBarAndActions", [
+                ("block-controls", "terminalSettingsBlocksControls", "terminalSettingsBlocksControlsDetail"),
+                ("block-action-copy-command", "terminalSettingsBlocksActionCopyCommand", "terminalSettingsBlocksActionCopyCommandDetail"),
+                ("block-action-copy-output", "terminalSettingsBlocksActionCopyOutput", "terminalSettingsBlocksActionCopyOutputDetail"),
+                ("block-action-select-output", "terminalSettingsBlocksActionSelectOutput", "terminalSettingsBlocksActionSelectOutputDetail"),
+                ("block-action-run-again", "terminalSettingsBlocksActionRunAgain", "terminalSettingsBlocksActionRunAgainDetail"),
+            ] + looks(["running-reveal-delay"]))
+    }
+
     /// The rows by the group they were drawn in, before each is given its screen.
     private func groupedRows() -> [SettingsEntry] {
         page(.terminal, "style", "terminalSettingsStyle", [("terminal-style", "terminalSettingsStyleRow", "terminalSettingsStyleDetail")])
@@ -48,30 +90,7 @@ extension IndexBuilder {
             + page(.terminal, "blinking", "terminalSettingsBlinking", [
                 ("blink-cursor", "terminalSettingsBlink", "terminalSettingsBlinkDetail"), ("blink-interval", "terminalSettingsBlinkInterval", "settingsIndexTerminalBlinkIntervalDetail"),
             ])
-            + page(.terminal, "blocks", "terminalSettingsBlocks", [
-                ("block-spacing", "terminalSettingsBlocksSpacing", "settingsIndexTerminalBlocksSpacingDetail"),
-                ("show-dividers", "terminalSettingsBlocksDividers", "terminalSettingsBlocksDividersDetail"),
-                ("divider-opacity", "terminalSettingsBlocksDividerOpacity", "settingsIndexTerminalBlocksDividerOpacityDetail"),
-                ("status-bar-succeeded", "terminalSettingsBlocksBarSucceeded", "terminalSettingsBlocksBarSucceededDetail"),
-                ("status-bar-failed", "terminalSettingsBlocksBarFailed", "terminalSettingsBlocksBarFailedDetail"),
-                ("status-bar-running", "terminalSettingsBlocksBarRunning", "terminalSettingsBlocksBarRunningDetail"),
-                ("status-bar-width", "terminalSettingsBlocksBarWidth", "settingsIndexTerminalBlocksBarWidthDetail"),
-                ("succeeded-bar-color", "terminalSettingsBlocksColorSucceeded", "terminalSettingsBlocksColorSucceededDetail"),
-                ("failed-bar-color", "terminalSettingsBlocksColorFailed", "terminalSettingsBlocksColorFailedDetail"),
-                ("running-bar-color", "terminalSettingsBlocksColorRunning", "terminalSettingsBlocksColorRunningDetail"),
-                ("hover-fill-color", "terminalSettingsBlocksHoverColor", "terminalSettingsBlocksHoverColorDetail"),
-                ("hover-border", "terminalSettingsBlocksHoverBorder", "terminalSettingsBlocksHoverBorderDetail"),
-                ("hover-margin", "terminalSettingsBlocksHoverMargin", "settingsIndexTerminalBlocksHoverMarginDetail"),
-                ("hover-corner-radius", "terminalSettingsBlocksHoverRadius", "settingsIndexTerminalBlocksHoverRadiusDetail"),
-                ("tint-failures", "terminalSettingsBlocksTintFailures", "terminalSettingsBlocksTintFailuresDetail"),
-                ("show-duration", "terminalSettingsBlocksShowDuration", "terminalSettingsBlocksShowDurationDetail"),
-                ("pinned-command", "terminalSettingsBlocksPinCommand", "terminalSettingsBlocksPinCommandDetail"),
-                ("block-controls", "terminalSettingsBlocksControls", "terminalSettingsBlocksControlsDetail"),
-                ("block-action-copy-command", "terminalSettingsBlocksActionCopyCommand", "terminalSettingsBlocksActionCopyCommandDetail"),
-                ("block-action-copy-output", "terminalSettingsBlocksActionCopyOutput", "terminalSettingsBlocksActionCopyOutputDetail"),
-                ("block-action-select-output", "terminalSettingsBlocksActionSelectOutput", "terminalSettingsBlocksActionSelectOutputDetail"),
-                ("block-action-run-again", "terminalSettingsBlocksActionRunAgain", "terminalSettingsBlocksActionRunAgainDetail"),
-            ] + TerminalLookSettings.entries(in: .blocks))
+            + blockEntries()
             + page(.terminal, "command-line", "terminalSettingsCommandLine", [
                 ("context-chips", "terminalSettingsChips", "terminalSettingsChipsDetail"),
                 ("chip-node-version", "terminalSettingsChipNodeVersion", "terminalSettingsChipNodeVersionDetail"),

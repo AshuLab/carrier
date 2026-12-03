@@ -67215,23 +67215,6 @@
         }
       }
     },
-    "terminalSettingsBlocks": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Blocks"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Bloques"
-          }
-        }
-      }
-    },
     "terminalSettingsBlocksActionCopyCommand": {
       "extractionState": "manual",
       "localizations": {
@@ -67368,6 +67351,23 @@
         }
       }
     },
+    "terminalSettingsBlocksBarAndActions": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bar and actions"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Barra y acciones"
+          }
+        }
+      }
+    },
     "terminalSettingsBlocksBarFailed": {
       "extractionState": "manual",
       "localizations": {
@@ -67500,6 +67500,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Grosor de la barra · %1$lld pt"
+          }
+        }
+      }
+    },
+    "terminalSettingsBlocksBlockHeader": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Block header"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Encabezado del bloque"
           }
         }
       }
@@ -67708,6 +67725,23 @@
         }
       }
     },
+    "terminalSettingsBlocksFailedBlock": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Failed block"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bloque con error"
+          }
+        }
+      }
+    },
     "terminalSettingsBlocksFollowTheme": {
       "extractionState": "manual",
       "localizations": {
@@ -67912,6 +67946,40 @@
         }
       }
     },
+    "terminalSettingsBlocksPinnedAndFolded": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pinned and folded command"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Comando fijado y plegado"
+          }
+        }
+      }
+    },
+    "terminalSettingsBlocksPointerOver": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pointer over a block"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Al pasar el puntero"
+          }
+        }
+      }
+    },
     "terminalSettingsBlocksShowDuration": {
       "extractionState": "manual",
       "localizations": {
@@ -67963,6 +68031,23 @@
         }
       }
     },
+    "terminalSettingsBlocksSpacingAndDividers": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Spacing and dividers"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Separación y divisores"
+          }
+        }
+      }
+    },
     "terminalSettingsBlocksSpacingDetail %lld": {
       "extractionState": "manual",
       "localizations": {
@@ -67976,6 +68061,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Espacio sobre el encabezado de cada bloque y bajo su salida · %1$lld pt"
+          }
+        }
+      }
+    },
+    "terminalSettingsBlocksStatusBars": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Status bars"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Barras de estado"
           }
         }
       }
@@ -70791,6 +70893,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Mostrar pestañas"
+          }
+        }
+      }
+    },
+    "terminalSimPointerOverBlock": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Simulate: pointer over a block"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Simular: puntero sobre un bloque"
           }
         }
       }

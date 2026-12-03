@@ -88,7 +88,9 @@ public enum TerminalScreen: String, CaseIterable, Sendable {
 
 /// A group of rows of a screen. The raw value is the identifier the group's view carries (`SettingsGroup(id:)`), and `titleKey` the copy key of its title.
 public enum TerminalSubsection: String, CaseIterable, Sendable {
-    case style, theme = "pane-theme", windowAndMargins = "window-and-margins", legibility, textAndBackground = "text-and-background", cursorColors = "cursor-colors", selection, search, ansiColors = "ansi-colors", font = "font-group", lineHeightAndStyles = "line-height-and-styles", fallbackFonts = "fallback-fonts", cursorShape = "cursor-shape", blinking, blocks
+    case style, theme = "pane-theme", windowAndMargins = "window-and-margins", legibility, textAndBackground = "text-and-background", cursorColors = "cursor-colors", selection, search, ansiColors = "ansi-colors", font = "font-group", lineHeightAndStyles = "line-height-and-styles", fallbackFonts = "fallback-fonts", cursorShape = "cursor-shape", blinking
+    case spacingAndDividers = "spacing-and-dividers", blockHeader = "block-header", statusBars = "status-bars", failedBlock = "failed-block", pointerOverBlock = "pointer-over-block"
+    case pinnedAndFolded = "pinned-and-folded-command", barAndActions = "bar-and-actions"
     case commandLine = "command-line", find, panes, inputAndScrollback = "input-and-scrollback", bellAndSafety = "bell-and-safety"
     case shellAndClosing = "shell-and-closing", newTerminals = "new-terminals"
 
@@ -98,7 +100,7 @@ public enum TerminalSubsection: String, CaseIterable, Sendable {
         case .textAndBackground, .cursorColors, .selection, .search, .ansiColors: .colors
         case .font, .lineHeightAndStyles, .fallbackFonts: .text
         case .cursorShape, .blinking: .cursor
-        case .blocks: .blocks
+        case .spacingAndDividers, .blockHeader, .statusBars, .failedBlock, .pointerOverBlock, .pinnedAndFolded, .barAndActions: .blocks
         case .commandLine, .find: .commandLine
         case .panes, .inputAndScrollback: .inputAndPanes
         case .bellAndSafety: .alertsAndSafety
@@ -122,7 +124,13 @@ public enum TerminalSubsection: String, CaseIterable, Sendable {
         case .fallbackFonts: "terminalSettingsFallbackFonts"
         case .cursorShape: "terminalSettingsCursorShape"
         case .blinking: "terminalSettingsBlinking"
-        case .blocks: "terminalSettingsBlocks"
+        case .spacingAndDividers: "terminalSettingsBlocksSpacingAndDividers"
+        case .blockHeader: "terminalSettingsBlocksBlockHeader"
+        case .statusBars: "terminalSettingsBlocksStatusBars"
+        case .failedBlock: "terminalSettingsBlocksFailedBlock"
+        case .pointerOverBlock: "terminalSettingsBlocksPointerOver"
+        case .pinnedAndFolded: "terminalSettingsBlocksPinnedAndFolded"
+        case .barAndActions: "terminalSettingsBlocksBarAndActions"
         case .commandLine: "terminalSettingsCommandLine"
         case .find: "terminalSettingsFind"
         case .panes: "terminalSettingsPanes"

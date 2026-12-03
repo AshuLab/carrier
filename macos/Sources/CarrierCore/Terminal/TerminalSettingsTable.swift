@@ -1,7 +1,8 @@
 import Foundation
 
 /// A row of Settings › Terminal: the identifier its view carries (`SettingsTabRow(id:)`), the preference keys it edits (none for a row that only lists, as each chip's),
-/// the subsection it is drawn in, and whether it is fine tuning, which a screen folds behind its "Fine tuning" disclosure (the search tuning rows of Colors, the styles of Text and the thicknesses of Cursor).
+/// the subsection it is drawn in, and whether it is fine tuning, which a screen folds behind its "Fine tuning" disclosure (the search tuning rows of Colors,
+/// the styles of Text, the thicknesses of Cursor and the finer rows of each subsection of Blocks).
 public struct TerminalSettingsRow: Equatable, Sendable {
     public let subsection: TerminalSubsection
     public let id: String
@@ -19,8 +20,20 @@ public enum TerminalSettingsTable {
     /// What is a `terminal.*` preference and has its row on the Sidebar page.
     public static let onSidebarPage: Set<String> = [Preference.terminalListSize.name, Preference.terminalGroupStyle.name]
 
+    /// The rows of Blocks that turn on the preview's "Simulate: pointer over a block" when the person changes or focuses them: the hover, the bar and its actions.
+    public static let simulatesPointerOverBlock: Set<String> = [
+        "hover-fill-color", "hover-tint", "hover-border", "hover-border-darkening", "hover-margin", "hover-corner-radius",
+        "block-controls", "block-action-copy-command", "block-action-copy-output", "block-action-select-output", "block-action-run-again",
+    ]
+
     public static let rows: [TerminalSettingsRow] = {
-        func row(_ subsection: TerminalSubsection, _ id: String, _ keys: String...) -> TerminalSettingsRow { TerminalSettingsRow(subsection: subsection, id: id, keys: keys) }
+        func row(_ subsection: TerminalSubsection, _ id: String, _ keys: String..., fine: Bool = false) -> TerminalSettingsRow {
+            TerminalSettingsRow(subsection: subsection, id: id, keys: keys, fine: fine)
+        }
+        /// The slider rows with these identifiers, in this order, fine tuning unless `fine` says otherwise.
+        func looks(_ subsection: TerminalSubsection, _ ids: String..., fine: Bool = true) -> [TerminalSettingsRow] {
+            ids.compactMap { id in TerminalLookSettings.rows.first { $0.id == id } }.map { TerminalSettingsRow(subsection: subsection, id: $0.id, keys: [$0.key.name], fine: fine) }
+        }
         func sliders(_ subsection: TerminalSubsection, _ group: TerminalLookSettings.Group, fine: Bool = false, where keep: (String) -> Bool = { _ in true }) -> [TerminalSettingsRow] {
             TerminalLookSettings.rows(in: group).filter { keep($0.id) }.map { TerminalSettingsRow(subsection: subsection, id: $0.id, keys: [$0.key.name], fine: fine) }
         }
@@ -47,22 +60,33 @@ public enum TerminalSettingsTable {
             [row(.fallbackFonts, "fallback-font-list", Preference.terminalFontFallbacks.name)],
             [row(.cursorShape, "cursor-style", Preference.terminalCursorStyle.name)], sliders(.cursorShape, .cursor, fine: true),
             [row(.blinking, "blink-cursor", Preference.terminalCursorBlink.name), row(.blinking, "blink-interval", Preference.terminalCursorBlinkInterval.name)],
+            // Blocks: the everyday rows of each subsection, then its fine tuning (the sliders are listed from `TerminalLookSettings` by identifier, the rest are views of their own)
+            [row(.spacingAndDividers, "block-spacing", Preference.terminalBlocksSpacing.name), row(.spacingAndDividers, "show-dividers", Preference.terminalBlocksShowDividers.name)],
+            [row(.spacingAndDividers, "divider-opacity", Preference.terminalBlocksDividerOpacity.name, fine: true)], looks(.spacingAndDividers, "divider-thickness"),
+            [row(.blockHeader, "show-duration", Preference.terminalBlocksShowDuration.name)], looks(.blockHeader, "header-font-step", "header-gap", "header-opacity"),
             [
-                row(.blocks, "block-spacing", Preference.terminalBlocksSpacing.name), row(.blocks, "show-dividers", Preference.terminalBlocksShowDividers.name),
-                row(.blocks, "divider-opacity", Preference.terminalBlocksDividerOpacity.name),
-                row(.blocks, "status-bar-succeeded", Preference.terminalBlocksStatusBarsSucceeded.name), row(.blocks, "status-bar-failed", Preference.terminalBlocksStatusBarsFailed.name),
-                row(.blocks, "status-bar-running", Preference.terminalBlocksStatusBarsRunning.name), row(.blocks, "status-bar-width", Preference.terminalBlocksStatusBarWidth.name),
-                row(.blocks, "succeeded-bar-color", Preference.terminalBlocksColorsSucceeded.name), row(.blocks, "failed-bar-color", Preference.terminalBlocksColorsFailed.name),
-                row(.blocks, "running-bar-color", Preference.terminalBlocksColorsRunning.name), row(.blocks, "hover-fill-color", Preference.terminalBlocksHoverColor.name),
-                row(.blocks, "hover-border", Preference.terminalBlocksHoverBorder.name), row(.blocks, "hover-margin", Preference.terminalBlocksHoverMargin.name),
-                row(.blocks, "hover-corner-radius", Preference.terminalBlocksHoverCornerRadius.name), row(.blocks, "tint-failures", Preference.terminalBlocksTintFailures.name),
-                row(.blocks, "show-duration", Preference.terminalBlocksShowDuration.name), row(.blocks, "pinned-command", Preference.terminalBlocksPinCommand.name),
-                row(.blocks, "block-controls", Preference.terminalBlocksShowBar.name), row(.blocks, "block-action-copy-command", Preference.terminalBlocksActionsCopyCommand.name),
-                row(.blocks, "block-action-copy-output", Preference.terminalBlocksActionsCopyOutput.name),
-                row(.blocks, "block-action-select-output", Preference.terminalBlocksActionsSelectOutput.name),
-                row(.blocks, "block-action-run-again", Preference.terminalBlocksActionsRunAgain.name),
+                row(.statusBars, "status-bar-succeeded", Preference.terminalBlocksStatusBarsSucceeded.name), row(.statusBars, "status-bar-failed", Preference.terminalBlocksStatusBarsFailed.name),
+                row(.statusBars, "status-bar-running", Preference.terminalBlocksStatusBarsRunning.name), row(.statusBars, "succeeded-bar-color", Preference.terminalBlocksColorsSucceeded.name),
+                row(.statusBars, "failed-bar-color", Preference.terminalBlocksColorsFailed.name), row(.statusBars, "running-bar-color", Preference.terminalBlocksColorsRunning.name),
+                row(.statusBars, "status-bar-width", Preference.terminalBlocksStatusBarWidth.name),
             ],
-            sliders(.blocks, .blocks),
+            looks(.statusBars, "status-bar-gap", "status-bar-inset"),
+            [row(.failedBlock, "tint-failures", Preference.terminalBlocksTintFailures.name)], looks(.failedBlock, "failure-tint-opacity"),
+            [row(.pointerOverBlock, "hover-fill-color", Preference.terminalBlocksHoverColor.name)], looks(.pointerOverBlock, "hover-tint", fine: false),
+            [row(.pointerOverBlock, "hover-border", Preference.terminalBlocksHoverBorder.name)], looks(.pointerOverBlock, "hover-border-darkening"),
+            [
+                row(.pointerOverBlock, "hover-margin", Preference.terminalBlocksHoverMargin.name, fine: true),
+                row(.pointerOverBlock, "hover-corner-radius", Preference.terminalBlocksHoverCornerRadius.name, fine: true),
+            ],
+            [row(.pinnedAndFolded, "pinned-command", Preference.terminalBlocksPinCommand.name)],
+            looks(.pinnedAndFolded, "pinned-inset", "folded-tab-width", "folded-tab-height", "folded-tab-corner-radius", "folded-tab-border", "folded-tab-arrow"),
+            [
+                row(.barAndActions, "block-controls", Preference.terminalBlocksShowBar.name), row(.barAndActions, "block-action-copy-command", Preference.terminalBlocksActionsCopyCommand.name),
+                row(.barAndActions, "block-action-copy-output", Preference.terminalBlocksActionsCopyOutput.name),
+                row(.barAndActions, "block-action-select-output", Preference.terminalBlocksActionsSelectOutput.name),
+                row(.barAndActions, "block-action-run-again", Preference.terminalBlocksActionsRunAgain.name),
+            ],
+            looks(.barAndActions, "running-reveal-delay", fine: false),
             [
                 row(.commandLine, "context-chips", Preference.terminalInputChips.name), row(.commandLine, "chip-node-version"), row(.commandLine, "chip-directory"),
                 row(.commandLine, "chip-git-branch"), row(.commandLine, "chip-git-changes"), row(.commandLine, "chip-time"),

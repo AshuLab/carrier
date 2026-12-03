@@ -8,7 +8,7 @@ public struct TerminalPreview: View {
     public let configuration: TerminalConfiguration
     public let scene: PreviewScene
     public var simulation: PreviewSimulation
-    /// nil draws it at its own size (`TerminalPreviewLayout.size`); a size draws the same content smaller, to fit it (a thumbnail).
+    /// nil draws it at its own size (`TerminalPreviewLayout.size`); a size draws the same content smaller, to fit it (a host's pinned preview in a narrow window).
     public var size: CGSize?
     /// The words of the controls it draws (Stop, the bar over a block); English by default, as in a pane.
     public var strings: BlockActionStrings

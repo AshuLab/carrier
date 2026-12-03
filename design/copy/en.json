@@ -3856,6 +3856,7 @@
   "pieceFineTuning": "Fine tuning",
   "pieceRestoreRow": "Restore {title}",
   "pieceRestoreSection": "Restore section",
+  "pieceRestoreSectionDetail": "Puts every setting of this section back to its default.",
   "pieceChanges": "{count, plural, one {# change} other {# changes}}",
   "pieceExpanded": "Expanded",
   "pieceCollapsed": "Collapsed",

@@ -14699,6 +14699,10 @@ public enum Copy {
         String(localized: "pieceRestoreSection", bundle: bundle ?? carrierResources, locale: locale)
     }
 
+    public static func pieceRestoreSectionDetail(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "pieceRestoreSectionDetail", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
     public static func pieceChanges(count: Int, bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "pieceChanges \(count)", bundle: bundle ?? carrierResources, locale: locale)
     }

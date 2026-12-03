@@ -75,6 +75,7 @@ private func ask(
     #expect(TerminalOptionAsAlt.allCases.map { $0.title(bundle: b, locale: l) } == ["Desactivado", "Option izquierda", "Option derecha", "Ambas"])
     #expect(TerminalListSize.allCases.map { $0.title(bundle: b, locale: l) } == ["Grande", "Pequeño"])
     #expect(Copy.terminalSettingsListSize(bundle: b, locale: l) == "Tamaño de la lista")
+    #expect(TerminalGroupStyle.allCases.map { $0.title(bundle: b, locale: l) } == ["Solo el título", "Todo el grupo"] && Copy.terminalSettingsGroupStyle(bundle: b, locale: l) == "Color de los grupos")
     #expect(Copy.terminalShowPanes(bundle: b, locale: l) == "Mostrar paneles" && Copy.terminalHidePanes(bundle: b, locale: l) == "Ocultar paneles")
     #expect(TerminalScrollbackLimit.allCases.map { $0.title(bundle: b, locale: l) } == ["1 MB", "10 MB", "50 MB", "100 MB"])
     #expect(TerminalSettings.minimumContrastLabel(1.0, bundle: b, locale: l) == "Desactivado · 1,0 : 1")

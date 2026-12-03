@@ -87,8 +87,9 @@ private func isolated() -> (UserDefaults, () -> Void) {
     let (defaults, cleanup) = isolated()
     defer { cleanup() }
     let causes = terminalHiddenCauses(style: .classic, integration: true)
-    // Blocks is hidden whole, so no row of it is restored; Command line keeps its find bar's rows
+    // Blocks is hidden whole, so no row of it is restored (its footer's button is dimmed: nothing visible differs); Command line keeps its find bar's rows
     #expect(TerminalRestore.visibleRows(of: .blocks, hidden: causes).isEmpty)
+    #expect(TerminalRestore.count(of: TerminalRestore.visibleRows(of: .blocks, hidden: causes), in: defaults) == 0)
     #expect(TerminalRestore.visibleRows(of: .commandLine, hidden: causes).allSatisfy { $0.subsection == .find })
     #expect(TerminalRestore.visibleRows(of: .commandLine, hidden: []).count == TerminalSettingsTable.rows(of: .commandLine).count)
     defaults.set(false, forKey: Preference.terminalInputAutosuggestions.name)
@@ -103,10 +104,12 @@ private func isolated() -> (UserDefaults, () -> Void) {
 
 @Test func theCardsWordsForRestoringAndForTheCountAreSaidInBothLanguages() {
     #expect(Copy.pieceRestoreSection(bundle: english.bundle, locale: english.locale) == "Restore section")
+    #expect(Copy.pieceRestoreSectionDetail(bundle: english.bundle, locale: english.locale) == "Puts every setting of this section back to its default.")
     #expect(Copy.pieceRestoreRow(title: "Cursor style", bundle: english.bundle, locale: english.locale) == "Restore Cursor style")
     #expect(Copy.pieceChanges(count: 1, bundle: english.bundle, locale: english.locale) == "1 change")
     #expect(Copy.pieceChanges(count: 3, bundle: english.bundle, locale: english.locale) == "3 changes")
     #expect(Copy.pieceRestoreSection(bundle: spanish.bundle, locale: spanish.locale) == "Restaurar sección")
+    #expect(Copy.pieceRestoreSectionDetail(bundle: spanish.bundle, locale: spanish.locale) == "Devuelve todos los ajustes de esta sección a su valor por defecto.")
     #expect(Copy.pieceRestoreRow(title: "Estilo del cursor", bundle: spanish.bundle, locale: spanish.locale) == "Restaurar Estilo del cursor")
     #expect(Copy.pieceChanges(count: 1, bundle: spanish.bundle, locale: spanish.locale) == "1 cambio")
     #expect(Copy.pieceChanges(count: 3, bundle: spanish.bundle, locale: spanish.locale) == "3 cambios")

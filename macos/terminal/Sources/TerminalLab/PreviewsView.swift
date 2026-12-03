@@ -1,7 +1,7 @@
 import CarrierTerminal
 import SwiftUI
 
-/// Every scene of `TerminalPreview` for the lab's configuration, with the simulations to switch on, and each scene again as a thumbnail.
+/// Every scene of `TerminalPreview` for the lab's configuration, with the simulations to switch on, and each scene again drawn smaller.
 /// It reads the same configuration as the panes, so the settings panel changes what it draws.
 struct PreviewsView: View {
     let configuration: TerminalConfiguration

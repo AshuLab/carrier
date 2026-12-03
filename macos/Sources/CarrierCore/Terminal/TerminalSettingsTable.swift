@@ -18,7 +18,7 @@ public enum TerminalSettingsTable {
     /// What has a `terminal.*` preference and no row: the drawer is resized by dragging it.
     public static let noRow: Set<String> = [Preference.terminalDrawerHeight.name]
     /// What is a `terminal.*` preference and has its row on the Sidebar page.
-    public static let onSidebarPage: Set<String> = [Preference.terminalListSize.name, Preference.terminalGroupStyle.name]
+    public static let onSidebarPage: Set<String> = [Preference.terminalListSize.name]
 
     /// The rows of Blocks that turn on the preview's "Simulate: pointer over a block" when the person changes or focuses them: the hover, the bar and its actions.
     public static let simulatesPointerOverBlock: Set<String> = [
@@ -49,7 +49,8 @@ public enum TerminalSettingsTable {
         return [
             [row(.style, "terminal-style", Preference.terminalStyle.name)],
             [
-                row(.theme, "theme", Preference.terminalTheme.name), row(.windowAndMargins, "terminal-opacity", Preference.terminalOpacity.name),
+                row(.theme, "theme", Preference.terminalTheme.name), row(.theme, "group-style", Preference.terminalGroupStyle.name),
+                row(.windowAndMargins, "terminal-opacity", Preference.terminalOpacity.name),
                 row(.windowAndMargins, "horizontal-padding", Preference.terminalPaddingX.name), row(.windowAndMargins, "vertical-padding", Preference.terminalPaddingY.name),
                 row(.legibility, "minimum-contrast", Preference.terminalMinimumContrast.name),
             ],

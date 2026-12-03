@@ -38256,6 +38256,23 @@
         }
       }
     },
+    "pieceRestoreSectionDetail": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Puts every setting of this section back to its default."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Devuelve todos los ajustes de esta sección a su valor por defecto."
+          }
+        }
+      }
+    },
     "pieceSample.account": {
       "extractionState": "manual",
       "localizations": {

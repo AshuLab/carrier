@@ -238,7 +238,7 @@ struct IndexBuilder {
                 ("project-icon", "sidebarSettingsProjectIcon", "sidebarSettingsProjectIconDetail"), ("branch", "sidebarSettingsBranch", "sidebarSettingsBranchDetail"),
                 ("pull-request", "sidebarSettingsPullRequest", "settingsIndexSidebarPullRequestDetail"), ("lines-changed", "sidebarSettingsLinesChanged", "settingsIndexSidebarLinesChangedDetail"),
                 ("providers", "sidebarSettingsProviders", "sidebarSettingsProvidersDetail"), ("age", "sidebarSettingsAge", "settingsIndexSidebarAgeDetail"),
-            ]) + page(.sidebar, "list", "terminalSettingsList", [("list-size", "terminalSettingsListSize", "terminalSettingsListSizeDetail"), ("group-style", "terminalSettingsGroupStyle", "terminalSettingsGroupStyleDetail")])
+            ]) + page(.sidebar, "list", "terminalSettingsList", [("list-size", "terminalSettingsListSize", "terminalSettingsListSizeDetail")])
         case .terminal:
             return terminalEntries()
         case .roles:

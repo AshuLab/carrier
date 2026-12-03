@@ -289,7 +289,7 @@ Each reaches the drawing and the layout.
 
 `TerminalPreviewLayout.make(scene:configuration:simulation:)` says what is on screen without drawing it, as a value: the grid's size and cell, its rows, the blocks (command, header, state, duration, output, status bar, divider, tint, pinned), the hover and the bar's actions, the fold tab, the chips, the editor's lines and suggestion, the list's rows (`total` and how many `fitting` the fixed height), the find bar's field width, bar width and whether it `overflows` the pane, and whether the cursor is hollow or magnified.
 It is nil when the terminal could not start (logged).
-A host's tests read it; `size` passed to the view draws the same content smaller, to fit a thumbnail.
+A host's tests read it; `size` passed to the view draws the same content smaller, to fit it (a host's pinned preview in a narrow window).
 The settings a preview never shows (`behavior.*`, `shell.*`, the cursor's blink, the history's sizes, `blocks.runningRevealDelay`) and why are named in `TerminalPreviewSettingsTests`; the test fails for a new setting that is neither drawn by a scene nor named there.
 
 ### TerminalView (AppKit)

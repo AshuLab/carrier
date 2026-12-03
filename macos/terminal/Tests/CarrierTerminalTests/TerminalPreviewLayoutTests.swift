@@ -205,8 +205,8 @@ struct TerminalPreviewLayoutTests {
         let configuration = TerminalConfiguration()
         let full = NSHostingView(rootView: TerminalPreview(configuration: configuration, scene: .blocks)).fittingSize
         #expect(full == CGSize(width: 640, height: 272))
-        let thumbnail = NSHostingView(rootView: TerminalPreview(configuration: configuration, scene: .blocks, size: CGSize(width: 160, height: 160))).fittingSize
-        #expect(thumbnail == CGSize(width: 160, height: 68), "the same picture, a quarter as wide, kept in proportion")
+        let small = NSHostingView(rootView: TerminalPreview(configuration: configuration, scene: .blocks, size: CGSize(width: 160, height: 160))).fittingSize
+        #expect(small == CGSize(width: 160, height: 68), "the same picture, a quarter as wide, kept in proportion")
         let wide = NSHostingView(rootView: TerminalPreview(configuration: configuration, scene: .blocks, size: CGSize(width: 640, height: 68))).fittingSize
         #expect(wide.height <= 68 && wide.width < 640, "it fits the size it is given in both ways")
         #expect(TerminalPreviewLayout.make(scene: .blocks, configuration: configuration) == (layout(.blocks)), "the content does not depend on the size")

@@ -154,13 +154,3 @@ struct TerminalCommandLinePreview: View {
         }
     }
 }
-
-/// The same scene as a pinned preview, drawn small for the card of its screen on the home.
-struct TerminalSceneThumbnail: View {
-    let scene: PreviewScene
-    let size: CGSize
-
-    var body: some View {
-        TerminalPreviewView(preferences: AppPreferences(), scene: scene, size: size).clipShape(RoundedRectangle(cornerRadius: Tokens.Radius.tiny))
-    }
-}

@@ -14,8 +14,8 @@ private var terminalNames: Set<String> {
 @Test func everyTerminalPreferenceWithARowIsOnOneScreenOnce() {
     let coverage = TerminalSettingsTable.coverage(of: terminalNames)
     #expect(coverage.isComplete, "\(coverage)")
-    // 149 keys have a row: the schema's 152 `terminal.*` keys but the drawer's height and the two of the Sidebar list
-    #expect(Set(TerminalSettingsTable.rows.flatMap(\.keys)).count == 149)
+    // 150 keys have a row: the schema's 152 `terminal.*` keys but the drawer's height and the Sidebar list's size
+    #expect(Set(TerminalSettingsTable.rows.flatMap(\.keys)).count == 150)
     #expect(terminalNames.count == 152)
 }
 
@@ -30,9 +30,9 @@ private var terminalNames: Set<String> {
     // a key the schema does not have
     let stray = rows + [TerminalSettingsRow(subsection: .cursorShape, id: "stray", keys: ["terminal.stray"])]
     #expect(TerminalSettingsTable.coverage(of: terminalNames, in: stray).unknown == ["terminal.stray"])
-    // the drawer's height and the Sidebar list's keys are the only names that need no screen
+    // the drawer's height and the Sidebar list's size are the only names that need no screen
     #expect(TerminalSettingsTable.noRow.union(TerminalSettingsTable.onSidebarPage) == [
-        Preference.terminalDrawerHeight.name, Preference.terminalListSize.name, Preference.terminalGroupStyle.name,
+        Preference.terminalDrawerHeight.name, Preference.terminalListSize.name,
     ])
     #expect(TerminalSettingsTable.coverage(of: terminalNames.union(["terminal.extra"])).unplaced == ["terminal.extra"])
 }
@@ -44,11 +44,10 @@ private var terminalNames: Set<String> {
     // a subsection is the group a view carries, so each has rows
     for subsection in TerminalSubsection.allCases { #expect(TerminalSettingsTable.rows.contains { $0.subsection == subsection }, "\(subsection)") }
     #expect(TerminalScreen.allCases.count == 9 && TerminalFamily.allCases.flatMap(\.screens).count == 9)
-    #expect(TerminalScreen.allCases.filter { $0.hasPreview == false } == [.inputAndPanes, .alertsAndSafety, .shellAndNewTerminals])
     // Style and theme has its four subsections in the spec's order, each row in its own: Window and margins holds the opacity and the two paddings
     #expect(TerminalScreen.styleAndTheme.subsections == [.style, .theme, .windowAndMargins, .legibility])
     #expect(TerminalSettingsTable.rows(of: .styleAndTheme).map { "\($0.subsection.rawValue)/\($0.id)" } == [
-        "style/terminal-style", "pane-theme/theme", "window-and-margins/terminal-opacity", "window-and-margins/horizontal-padding", "window-and-margins/vertical-padding",
+        "style/terminal-style", "pane-theme/theme", "pane-theme/group-style", "window-and-margins/terminal-opacity", "window-and-margins/horizontal-padding", "window-and-margins/vertical-padding",
         "legibility/minimum-contrast",
     ])
     #expect(TerminalSettingsTable.rows(of: .styleAndTheme).allSatisfy { $0.fine == false })
@@ -141,23 +140,20 @@ private var terminalNames: Set<String> {
     #expect(behavior.first { $0.id == "shell-integration" }?.keys == [Preference.terminalShellIntegration.name])
 }
 
-@Test func theListOfTheSidebarIsOnTheSidebarPageAndItsResetRestoresIt() {
+@Test func theListSizeIsOnTheSidebarPageAndTheGroupColorOnTheTerminalPageEachWithItsReset() {
     #expect(Preference.resetNames[.sidebar]?.contains(Preference.terminalListSize.name) == true)
-    #expect(Preference.resetNames[.sidebar]?.contains(Preference.terminalGroupStyle.name) == true)
+    #expect(Preference.resetNames[.sidebar]?.contains(Preference.terminalGroupStyle.name) == false)
     #expect(Preference.resetNames[.terminal]?.contains(Preference.terminalListSize.name) == false)
-    #expect(Preference.resetNames[.terminal]?.contains(Preference.terminalGroupStyle.name) == false)
+    #expect(Preference.resetNames[.terminal]?.contains(Preference.terminalGroupStyle.name) == true)
     let store = AppPreferences(defaults: UserDefaults(suiteName: "terminal-reset-\(UUID().uuidString)")!)
     store.store(.small, for: Preference.terminalListSize)
     store.store(.box, for: Preference.terminalGroupStyle)
-    store.store(Preference.terminalCursorBlink.defaultValue == false, for: Preference.terminalCursorBlink)
     store.reset(.terminal)
-    // the Terminal page's Reset leaves the list, and the Sidebar page's takes it and leaves the terminal
-    #expect(store.value(Preference.terminalListSize) == .small && store.value(Preference.terminalGroupStyle) == .box)
-    #expect(store.value(Preference.terminalCursorBlink) == Preference.terminalCursorBlink.defaultValue)
-    store.store(Preference.terminalCursorBlink.defaultValue == false, for: Preference.terminalCursorBlink)
+    // the Terminal page's Reset takes the group color and leaves the list size, and the Sidebar page's takes the list size
+    #expect(store.value(Preference.terminalListSize) == .small && store.value(Preference.terminalGroupStyle) == .header)
+    store.store(.box, for: Preference.terminalGroupStyle)
     store.reset(.sidebar)
-    #expect(store.value(Preference.terminalListSize) == .large && store.value(Preference.terminalGroupStyle) == .header)
-    #expect(store.value(Preference.terminalCursorBlink) == (Preference.terminalCursorBlink.defaultValue == false))
+    #expect(store.value(Preference.terminalListSize) == .large && store.value(Preference.terminalGroupStyle) == .box)
 }
 
 // MARK: The command line preview
@@ -333,7 +329,7 @@ private var terminalNames: Set<String> {
 
 // MARK: the search and the index
 
-@Test func everyRowOfTheTableIsInTheIndexOnItsScreenAndTheListOfTheSidebarIsOnItsPage() {
+@Test func everyRowOfTheTableIsInTheIndexOnItsScreenAndTheListSizeIsOnTheSidebarPage() {
     let index = buildSettingsIndex(bundle: english.bundle, locale: english.locale)
     let terminal = index.filter { $0.page == .terminal }
     for row in TerminalSettingsTable.rows {
@@ -346,14 +342,17 @@ private var terminalNames: Set<String> {
     #expect(terminal.filter { $0.groupID == "screens" }.map(\.rowID) == TerminalScreen.allCases.map(\.rawValue))
     #expect(TerminalSubsection.allCases.allSatisfy { sub in terminal.contains { $0.groupID == sub.rawValue && $0.rowID == sub.rawValue && $0.path == sub.screen.path } })
     #expect(terminal.filter { $0.isPage == false }.allSatisfy { $0.path.count == 1 && TerminalScreen(rawValue: $0.path[0]) != nil })
-    #expect(terminal.contains { $0.rowID == "list-size" || $0.rowID == "group-style" } == false)
+    #expect(terminal.contains { $0.rowID == "list-size" } == false)
     let list = index.filter { $0.page == .sidebar && $0.groupID == "list" }
-    #expect(list.map(\.rowID) == ["list-size", "group-style"] && list.map(\.title) == ["List size", "Group color"])
+    #expect(list.map(\.rowID) == ["list-size"] && list.map(\.title) == ["List size"])
     #expect(list.allSatisfy { $0.group == "Sidebar list" })
-    // and the search finds both rows under the Sidebar page, and no longer under Terminal
+    // the search finds the list size under the Sidebar page and the group color under Style and theme, and neither under the other
     let found = settingsResults("sidebar list", in: index, bundle: english.bundle, locale: english.locale)
-    #expect(found.contains { $0.page == .sidebar && $0.rowID == "list-size" } && found.contains { $0.page == .sidebar && $0.rowID == "group-style" })
-    #expect(found.contains { $0.page == .terminal && ($0.rowID == "list-size" || $0.rowID == "group-style") } == false)
+    #expect(found.contains { $0.page == .sidebar && $0.rowID == "list-size" })
+    #expect(found.contains { $0.rowID == "group-style" } == false)
+    let color = settingsResults("group color", in: index, bundle: english.bundle, locale: english.locale)
+    #expect(color.contains { $0.page == .terminal && $0.groupID == "pane-theme" && $0.rowID == "group-style" && $0.path == TerminalScreen.styleAndTheme.path })
+    #expect(color.contains { $0.page == .sidebar } == false)
 }
 
 @Test func theSearchFindsTheScreensAndTheSubsectionsByTheirWords() {

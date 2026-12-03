@@ -250,6 +250,8 @@ private func found(_ query: String, _ language: (bundle: Bundle, locale: Locale)
 
 @Test func theSearchFindsTheOpacityAndTheRowsOfShellAndNewTerminals() {
     #expect(found("opacity").contains { $0.page == .terminal && $0.groupID == "window-and-margins" && $0.rowID == "terminal-opacity" })
+    #expect(found("group color").contains { $0.page == .terminal && $0.groupID == "pane-theme" && $0.rowID == "group-style" && $0.path == TerminalScreen.styleAndTheme.path })
+    #expect(found("color de los grupos", spanish).contains { $0.groupID == "pane-theme" && $0.rowID == "group-style" })
     #expect(found("start folder").contains { $0.page == .terminal && $0.groupID == "when-a-terminal-opens" && $0.rowID == "start-folder" })
     #expect(found("environment").contains { $0.groupID == "when-a-terminal-opens" && $0.rowID == "environment" })
     #expect(found("removed variables").contains { $0.groupID == "when-a-terminal-opens" && $0.rowID == "removed-variables" })

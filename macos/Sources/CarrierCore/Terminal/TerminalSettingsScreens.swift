@@ -31,9 +31,6 @@ public enum TerminalScreen: String, CaseIterable, Sendable {
         }
     }
 
-    /// The three screens that change nothing a person sees in a pane have no preview, and their cards are compact.
-    public var hasPreview: Bool { family != .behavior }
-
     /// The screens that exist only in the Carrier style and where the shell has Carrier's hooks (`TerminalHiddenCause`).
     public var canBeHidden: Bool { self == .blocks || self == .commandLine }
 

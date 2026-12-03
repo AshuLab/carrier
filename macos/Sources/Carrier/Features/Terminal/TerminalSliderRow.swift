@@ -2,7 +2,7 @@ import CarrierCore
 import CarrierUI
 import SwiftUI
 
-/// A Settings › Terminal row with a slider in the package's own range, shared by the groups that have one (Cursor, Blocks).
+/// A Settings › Terminal row with a slider in the package's own range, shared by the groups that have one.
 /// It stores only what `clamp` allows: points are whole numbers, an opacity goes by hundredths, a time by tenths.
 struct TerminalSliderRow: View {
     let id: String
@@ -14,6 +14,9 @@ struct TerminalSliderRow: View {
     let spoken: String
     var step: Double = 1
     var first = false
+    /// Called when the person changes the slider or it gets the keyboard focus, never when the pointer is over it.
+    var touched: () -> Void = {}
+    @FocusState private var focused: Bool
 
     var body: some View {
         let stored = Binding(get: { clamp(value) }, set: { value = clamp(($0 / step).rounded() * step) })
@@ -22,6 +25,9 @@ struct TerminalSliderRow: View {
                 .labelsHidden().frame(width: settingsSliderWidth)
                 .accessibilityLabel(title)
                 .accessibilityValue(spoken)
+                .focused($focused)
         }
+        .onChange(of: focused) { if focused { touched() } }
+        .onChange(of: value) { touched() }
     }
 }

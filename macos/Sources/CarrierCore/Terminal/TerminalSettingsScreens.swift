@@ -88,7 +88,7 @@ public enum TerminalScreen: String, CaseIterable, Sendable {
 
 /// A group of rows of a screen. The raw value is the identifier the group's view carries (`SettingsGroup(id:)`), and `titleKey` the copy key of its title.
 public enum TerminalSubsection: String, CaseIterable, Sendable {
-    case style, theme = "pane-theme", windowAndMargins = "window-and-margins", legibility, textAndBackground = "text-and-background", cursorColors = "cursor-colors", selection, search, ansiColors = "ansi-colors", typography, fallbackFonts = "fallback-fonts", cursor, blocks
+    case style, theme = "pane-theme", windowAndMargins = "window-and-margins", legibility, textAndBackground = "text-and-background", cursorColors = "cursor-colors", selection, search, ansiColors = "ansi-colors", font = "font-group", lineHeightAndStyles = "line-height-and-styles", fallbackFonts = "fallback-fonts", cursorShape = "cursor-shape", blinking, blocks
     case commandLine = "command-line", find, panes, inputAndScrollback = "input-and-scrollback", bellAndSafety = "bell-and-safety"
     case shellAndClosing = "shell-and-closing", newTerminals = "new-terminals"
 
@@ -96,8 +96,8 @@ public enum TerminalSubsection: String, CaseIterable, Sendable {
         switch self {
         case .style, .theme, .windowAndMargins, .legibility: .styleAndTheme
         case .textAndBackground, .cursorColors, .selection, .search, .ansiColors: .colors
-        case .typography, .fallbackFonts: .text
-        case .cursor: .cursor
+        case .font, .lineHeightAndStyles, .fallbackFonts: .text
+        case .cursorShape, .blinking: .cursor
         case .blocks: .blocks
         case .commandLine, .find: .commandLine
         case .panes, .inputAndScrollback: .inputAndPanes
@@ -117,9 +117,11 @@ public enum TerminalSubsection: String, CaseIterable, Sendable {
         case .selection: "terminalSettingsColorsSelection"
         case .search: "terminalSettingsColorsSearchGroup"
         case .ansiColors: "terminalSettingsColorsAnsi"
-        case .typography: "terminalSettingsTypography"
+        case .font: "terminalSettingsFont"
+        case .lineHeightAndStyles: "terminalSettingsLineHeightAndStyles"
         case .fallbackFonts: "terminalSettingsFallbackFonts"
-        case .cursor: "terminalSettingsCursor"
+        case .cursorShape: "terminalSettingsCursorShape"
+        case .blinking: "terminalSettingsBlinking"
         case .blocks: "terminalSettingsBlocks"
         case .commandLine: "terminalSettingsCommandLine"
         case .find: "terminalSettingsFind"

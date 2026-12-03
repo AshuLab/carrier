@@ -11,6 +11,8 @@ struct TerminalPreviewView: View {
     var simulation = PreviewSimulation()
     /// nil draws the scene at its own size; a size draws it smaller, to fit it (a thumbnail).
     var size: CGSize?
+    /// Counted again whenever a preference changes, so the preview is built again from what the panes would get now: it reads user defaults and nothing else tells it they changed.
+    @State private var changes = 0
 
     /// What the panes are given for `preferences`, before each pane puts its own shell and text size on it.
     static func configuration(preferences: AppPreferences, scheme: ThemeScheme?) -> TerminalConfiguration {
@@ -18,8 +20,10 @@ struct TerminalPreviewView: View {
     }
 
     var body: some View {
+        let _ = changes
         TerminalPreview(
             configuration: Self.configuration(preferences: preferences, scheme: scheme), scene: scene, simulation: simulation, size: size
         )
+        .onReceive(NotificationCenter.default.publisher(for: UserDefaults.didChangeNotification)) { _ in changes += 1 }
     }
 }

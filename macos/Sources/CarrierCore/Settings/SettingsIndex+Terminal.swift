@@ -39,14 +39,15 @@ extension IndexBuilder {
             + page(.terminal, "search", "terminalSettingsColorsSearchGroup", colorEntries(.search) + TerminalLookSettings.entries(in: .colors),
                 keywords: ["search-match-tint": "settingsIndexTerminalSearchMatchTintKeywords"])
             + page(.terminal, "ansi-colors", "terminalSettingsColorsAnsi", TerminalColorsSettings.paletteRows.map { ($0.id, $0.title, $0.detail) })
-            + page(.terminal, "typography", "terminalSettingsTypography", [
-            ("font", "terminalSettingsFont", "terminalSettingsFontDetail"), ("size", "terminalSettingsSize", "terminalSettingsSizeDetail"),
-            ("ligatures", "terminalSettingsLigatures", "terminalSettingsLigaturesDetail"), ("thicken-font", "terminalSettingsThicken", "terminalSettingsThickenDetail"),
-            ] + TerminalLookSettings.entries(in: .typography)) + page(.terminal, "fallback-fonts", "terminalSettingsFallbackFonts", [("fallback-font-list", "terminalSettingsFallbackFontsRow", "terminalSettingsFallbackFontsDetail")])
-            + page(.terminal, "cursor", "terminalSettingsCursor", [
-                ("cursor-style", "terminalSettingsCursorStyle", "terminalSettingsCursorStyleDetail"), ("blink-cursor", "terminalSettingsBlink", "terminalSettingsBlinkDetail"),
-                ("blink-interval", "terminalSettingsBlinkInterval", "settingsIndexTerminalBlinkIntervalDetail"),
-            ] + TerminalLookSettings.entries(in: .cursor))
+            + page(.terminal, "font-group", "terminalSettingsFont", [
+                ("font", "terminalSettingsFont", "terminalSettingsFontDetail"), ("size", "terminalSettingsSize", "terminalSettingsSizeDetail"),
+                ("ligatures", "terminalSettingsLigatures", "terminalSettingsLigaturesDetail"), ("thicken-font", "terminalSettingsThicken", "terminalSettingsThickenDetail"),
+            ]) + page(.terminal, "line-height-and-styles", "terminalSettingsLineHeightAndStyles", TerminalLookSettings.entries(in: .typography))
+            + page(.terminal, "fallback-fonts", "terminalSettingsFallbackFonts", [("fallback-font-list", "terminalSettingsFallbackFontsRow", "terminalSettingsFallbackFontsDetail")])
+            + page(.terminal, "cursor-shape", "terminalSettingsCursorShape", [("cursor-style", "terminalSettingsCursorStyle", "terminalSettingsCursorStyleDetail")] + TerminalLookSettings.entries(in: .cursor))
+            + page(.terminal, "blinking", "terminalSettingsBlinking", [
+                ("blink-cursor", "terminalSettingsBlink", "terminalSettingsBlinkDetail"), ("blink-interval", "terminalSettingsBlinkInterval", "settingsIndexTerminalBlinkIntervalDetail"),
+            ])
             + page(.terminal, "blocks", "terminalSettingsBlocks", [
                 ("block-spacing", "terminalSettingsBlocksSpacing", "settingsIndexTerminalBlocksSpacingDetail"),
                 ("show-dividers", "terminalSettingsBlocksDividers", "terminalSettingsBlocksDividersDetail"),

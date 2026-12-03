@@ -87,4 +87,35 @@ import Testing
             #expect(TerminalPreviewView.configuration(preferences: preferences, scheme: .dark) == before, "\(name) is not taken back by its restore")
         }
     }
+    /// Every control of Text and Cursor reaches the configuration the scenes are drawn from, and its restore takes it back; the size is the one the row shows, which is Appearance's while it follows.
+    @Test func everyControlOfTextAndCursorChangesWhatTheirScenesAreDrawnFrom() {
+        let (preferences, cleanup) = isolated()
+        defer { cleanup() }
+        let before = TerminalPreviewView.configuration(preferences: preferences, scheme: .dark)
+        let changes: [(String, () -> Void)] = [
+            ("font", { preferences.store("Menlo", for: Preference.terminalFontFamily) }),
+            ("size", { preferences.store(20.0, for: Preference.terminalFontSize) }),
+            ("ligatures", { preferences.store(false, for: Preference.terminalFontLigatures) }),
+            ("thicken", { preferences.store(true, for: Preference.terminalFontThicken) }),
+            ("line height", { preferences.store(1.5, for: Preference.terminalFontLineHeight) }),
+            ("faint text", { preferences.store(0.9, for: Preference.terminalFontFaintOpacity) }),
+            ("underline", { preferences.store(3.0, for: Preference.terminalFontUnderlineThickness) }),
+            ("strikethrough", { preferences.store(3.0, for: Preference.terminalFontStrikethroughThickness) }),
+            ("fallbacks", { preferences.store("Menlo", for: Preference.terminalFontFallbacks) }),
+            ("cursor style", { preferences.store(TerminalCursorStyleChoice.bar, for: Preference.terminalCursorStyle) }),
+            ("cursor thickness", { preferences.store(5.0, for: Preference.terminalCursorThickness) }),
+            ("unfocused stroke", { preferences.store(3.0, for: Preference.terminalCursorUnfocusedStroke) }),
+            ("blink", { preferences.store(false, for: Preference.terminalCursorBlink) }),
+            ("blink interval", { preferences.store(1.2, for: Preference.terminalCursorBlinkInterval) }),
+        ]
+        for (name, change) in changes {
+            change()
+            #expect(TerminalPreviewView.configuration(preferences: preferences, scheme: .dark) != before, "\(name) does not reach the preview")
+            TerminalRestore.restore(TerminalSettingsTable.rows(of: .text) + TerminalSettingsTable.rows(of: .cursor), in: preferences.defaults)
+            #expect(TerminalPreviewView.configuration(preferences: preferences, scheme: .dark) == before, "\(name) is not taken back by its restore")
+        }
+        // while the size follows Appearance, the preview draws Appearance's
+        preferences.store(18.0, for: Preference.appearanceMonoSize)
+        #expect(TerminalPreviewView.configuration(preferences: preferences, scheme: .dark) != before)
+    }
 }

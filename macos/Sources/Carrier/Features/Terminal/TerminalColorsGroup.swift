@@ -47,7 +47,7 @@ struct TerminalColorsGroup: View {
         SettingsGroup(id: "selection", title: Copy.terminalSettingsColorsSelection()) { colorRows(.selection, theme.single) }
         SettingsGroup(id: "search", title: Copy.terminalSettingsColorsSearchGroup()) {
             colorRows(.search, theme.single)
-            FineTuning(isOpen: $searchFineOpen) { TerminalLookRows(group: .colors) }
+            FineTuning(isOpen: $searchFineOpen) { TerminalLookRows(subsection: .search, fine: true) }
         }
         SettingsGroup(id: "ansi-colors", title: Copy.terminalSettingsColorsAnsi()) { TerminalPaletteRow(theme: theme.palette) }
     }

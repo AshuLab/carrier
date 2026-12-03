@@ -28,7 +28,7 @@ private var terminalNames: Set<String> {
     let twice = rows + [TerminalSettingsRow(subsection: .bellAndSafety, id: "copy-of-cursor-style", keys: [Preference.terminalCursorStyle.name])]
     #expect(TerminalSettingsTable.coverage(of: terminalNames, in: twice).repeated == [Preference.terminalCursorStyle.name])
     // a key the schema does not have
-    let stray = rows + [TerminalSettingsRow(subsection: .cursor, id: "stray", keys: ["terminal.stray"])]
+    let stray = rows + [TerminalSettingsRow(subsection: .cursorShape, id: "stray", keys: ["terminal.stray"])]
     #expect(TerminalSettingsTable.coverage(of: terminalNames, in: stray).unknown == ["terminal.stray"])
     // the drawer's height and the Sidebar list's keys are the only names that need no screen
     #expect(TerminalSettingsTable.noRow.union(TerminalSettingsTable.onSidebarPage) == [
@@ -60,6 +60,15 @@ private var terminalNames: Set<String> {
         "search/search-match-color/false", "search/current-search-match-color/false", "search/search-match-tint/true", "search/search-text-contrast/true",
     ])
     #expect(TerminalSettingsTable.rows(of: .colors).filter { $0.subsection == .ansiColors }.count == 16)
+    // Text: Font, Line height and styles (the line height everyday, the three styles fine) and Fallback fonts; Cursor: Shape (its two thicknesses fine) and Blinking
+    #expect(TerminalScreen.text.subsections == [.font, .lineHeightAndStyles, .fallbackFonts] && TerminalScreen.cursor.subsections == [.cursorShape, .blinking])
+    #expect((TerminalSettingsTable.rows(of: .text) + TerminalSettingsTable.rows(of: .cursor)).map { "\($0.subsection.rawValue)/\($0.id)/\($0.fine)" } == [
+        "font-group/font/false", "font-group/size/false", "font-group/ligatures/false", "font-group/thicken-font/false",
+        "line-height-and-styles/line-height/false", "line-height-and-styles/faint-text-opacity/true", "line-height-and-styles/underline-thickness/true",
+        "line-height-and-styles/strikethrough-thickness/true", "fallback-fonts/fallback-font-list/false",
+        "cursor-shape/cursor-style/false", "cursor-shape/cursor-thickness/true", "cursor-shape/unfocused-cursor-stroke/true",
+        "blinking/blink-cursor/false", "blinking/blink-interval/false",
+    ])
     // the other groups of the old page move whole
     #expect(TerminalScreen.commandLine.subsections == [.commandLine, .find])
     #expect(TerminalScreen.inputAndPanes.subsections == [.panes, .inputAndScrollback] && TerminalScreen.shellAndNewTerminals.subsections == [.shellAndClosing, .newTerminals])
@@ -136,14 +145,20 @@ private var terminalNames: Set<String> {
 // MARK: Fine tuning
 
 @Test func aResultForAFineRowOpensItsDisclosureAndOneThatIsNotFineLeavesItAlone() {
-    // the two search tuning rows of Colors are the only fine rows, in Search: a result for one opens it, and one for a colour or for a row of another screen leaves it shut
-    #expect(TerminalSettingsTable.rows.filter(\.fine).map { "\($0.subsection.rawValue)/\($0.id)" } == ["search/search-match-tint", "search/search-text-contrast"])
+    // the fine rows are the two search tuning rows of Colors, the three styles of Text and the two thicknesses of Cursor: a result for one opens its subsection, and one for a colour or
+    // for an everyday row leaves it shut
+    #expect(TerminalSettingsTable.rows.filter(\.fine).map { "\($0.subsection.rawValue)/\($0.id)" } == [
+        "search/search-match-tint", "search/search-text-contrast", "line-height-and-styles/faint-text-opacity", "line-height-and-styles/underline-thickness",
+        "line-height-and-styles/strikethrough-thickness", "cursor-shape/cursor-thickness", "cursor-shape/unfocused-cursor-stroke",
+    ])
     var state = FineTuningState()
-    state.reveal(rowID: "cursor-thickness")
+    state.reveal(rowID: "line-height")
     state.reveal(rowID: "search-match-color")
     #expect(state.open.isEmpty)
     state.reveal(rowID: "search-text-contrast")
-    #expect(state.open == [.search])
+    state.reveal(rowID: "underline-thickness")
+    state.reveal(rowID: "unfocused-cursor-stroke")
+    #expect(state.open == [.search, .lineHeightAndStyles, .cursorShape])
     state = FineTuningState()
     // with a row marked fine, the result opens the subsection it is in, and only that one
     let rows = TerminalSettingsTable.rows.map { row in
@@ -154,10 +169,10 @@ private var terminalNames: Set<String> {
     state.reveal(rowID: "cursor-style", in: rows)
     #expect(state.open.isEmpty)
     state.reveal(rowID: "cursor-thickness", in: rows)
-    #expect(state.isOpen(.cursor) && state.isOpen(.theme) == false)
+    #expect(state.isOpen(.cursorShape) && state.isOpen(.theme) == false)
     // it is closed until opened, and opened and closed by hand
     var other = FineTuningState()
-    #expect(other.isOpen(.cursor) == false)
+    #expect(other.isOpen(.cursorShape) == false)
     other.set(.search, open: true)
     #expect(other.isOpen(.search))
     other.set(.search, open: false)

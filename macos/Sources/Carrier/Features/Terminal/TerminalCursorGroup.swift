@@ -2,8 +2,11 @@ import CarrierCore
 import CarrierUI
 import SwiftUI
 
-/// Settings › Terminal › Cursor: its shape, whether it blinks and how fast.
+/// Settings › Terminal › Cursor: its shape, with its thickness and the outline it has without focus behind "Fine tuning" (`shapeFineOpen`), then whether it blinks and how fast.
+/// `touched` is told the identifier of a slider the person changes or focuses, which turns the preview's "Window without focus" on for the outline.
 struct TerminalCursorGroup: View {
+    @Binding var shapeFineOpen: Bool
+    var touched: (String) -> Void = { _ in }
     @AppStorage(Preference.terminalCursorStyle) private var cursorStyle
     @AppStorage(Preference.terminalCursorBlink) private var cursorBlink
     @AppStorage(Preference.terminalCursorBlinkInterval) private var blinkInterval
@@ -17,11 +20,14 @@ struct TerminalCursorGroup: View {
     }
 
     var body: some View {
-        SettingsGroup(id: "cursor", title: Copy.terminalSettingsCursor()) {
+        SettingsGroup(id: "cursor-shape", title: Copy.terminalSettingsCursorShape()) {
             SettingsTabRow(id: "cursor-style", title: Copy.terminalSettingsCursorStyle(), detail: Copy.terminalSettingsCursorStyleDetail(), first: true) {
                 SegmentedChoice(options: cursorStyleOptions, selection: $cursorStyle)
             }
-            SettingsTabRow(id: "blink-cursor", title: Copy.terminalSettingsBlink(), detail: Copy.terminalSettingsBlinkDetail()) {
+            FineTuning(isOpen: $shapeFineOpen) { TerminalLookRows(subsection: .cursorShape, fine: true, touched: touched) }
+        }
+        SettingsGroup(id: "blinking", title: Copy.terminalSettingsBlinking()) {
+            SettingsTabRow(id: "blink-cursor", title: Copy.terminalSettingsBlink(), detail: Copy.terminalSettingsBlinkDetail(), first: true) {
                 Toggle(Copy.terminalSettingsBlink(), isOn: $cursorBlink).labelsHidden().toggleStyle(.switch)
             }
             TerminalSliderRow(
@@ -30,7 +36,6 @@ struct TerminalCursorGroup: View {
                 range: TerminalSettings.cursorBlinkIntervalRange, clamp: TerminalSettings.clampCursorBlinkInterval,
                 spoken: Copy.terminalSecondsValue(seconds: seconds(blinkInterval)), step: 0.1
             )
-            TerminalLookRows(group: .cursor)
         }
     }
 }

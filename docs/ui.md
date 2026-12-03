@@ -519,7 +519,7 @@ Use for: the sample of what a screen's rows change, under the screen's title and
 
 ### FineTuning
 Kind: Layout · File: `macos/Sources/CarrierUI/Layout/FineTuning.swift` · Web: `<FineTuning>`
-Takes: `isOpen` (a binding: the page keeps it per subsection while it lives, `FineTuningState`, and opens it for a row a search chose, as Colors › Search does), its rows as content.
+Takes: `isOpen` (a binding: the page keeps it per subsection while it lives, `FineTuningState`, and opens it for a row a search chose, as Colors › Search, Text › Line height and styles and Cursor › Shape do), its rows as content.
 States: closed (the default); open. VoiceOver reads the line as expanded or collapsed.
 Use for: the rows of a subsection that most people never touch, folded at its end and opened in place. In a form the line and the rows are rows of their own (the piece is a `Group`, not a stack), which is what lets a search scroll to a fine row. Not for: a group of rows that opens a screen (that is `NavigationRow`).
 

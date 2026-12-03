@@ -446,6 +446,10 @@ private func ask(
     // the subsections of Style and theme, and the one simulation of its preview
     #expect(TerminalScreen.styleAndTheme.subsections.compactMap { Copy.word($0.titleKey, bundle: b) } == ["Estilo", "Tema", "Ventana y márgenes", "Legibilidad"])
     #expect(Copy.terminalSimTranslucentWindow(bundle: b, locale: l) == "Ventana translúcida")
+    // Text and Cursor: their subsections and the cursor preview's simulation
+    #expect(TerminalScreen.text.subsections.compactMap { Copy.word($0.titleKey, bundle: b) } == ["Fuente", "Interlineado y estilos", "Fuentes de respaldo"])
+    #expect(TerminalScreen.cursor.subsections.compactMap { Copy.word($0.titleKey, bundle: b) } == ["Forma", "Parpadeo"])
+    #expect(Copy.terminalSimWindowWithoutFocus(bundle: b, locale: l) == "Ventana sin foco")
     #expect(Copy.pieceFineTuning(bundle: b, locale: l) == "Ajuste fino" && Copy.pieceExpanded(bundle: b, locale: l) == "Expandido" && Copy.pieceCollapsed(bundle: b, locale: l) == "Contraído")
 }
 
@@ -458,4 +462,7 @@ private func ask(
     #expect(Copy.terminalFindStaysAvailable(bundle: english.bundle, locale: english.locale) == "⌘F stays available")
     #expect(TerminalScreen.styleAndTheme.subsections.compactMap { Copy.word($0.titleKey, bundle: english.bundle) } == ["Style", "Theme", "Window and margins", "Legibility"])
     #expect(Copy.terminalSimTranslucentWindow(bundle: english.bundle, locale: english.locale) == "Translucent window")
+    #expect(TerminalScreen.text.subsections.compactMap { Copy.word($0.titleKey, bundle: english.bundle) } == ["Font", "Line height and styles", "Fallback fonts"])
+    #expect(TerminalScreen.cursor.subsections.compactMap { Copy.word($0.titleKey, bundle: english.bundle) } == ["Shape", "Blinking"])
+    #expect(Copy.terminalSimWindowWithoutFocus(bundle: english.bundle, locale: english.locale) == "Window without focus")
 }

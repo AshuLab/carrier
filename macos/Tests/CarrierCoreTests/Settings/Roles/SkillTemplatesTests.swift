@@ -3,9 +3,9 @@ import Testing
 
 @testable import CarrierCore
 
-// The templates the sheet starts from are the minimal skills of docs/writing-a-skill.md, which is right where the two differ: each one is read from the guide and compared (`SkillTemplate`, English, one for each kind of stage).
+// The templates the sheet starts from are the starting skills of docs/writing-a-skill.md, which is right where the two differ: each one is read from the guide and compared (`SkillTemplate`, English, one for each kind of stage).
 
-/// The skill in the code block under `### \`name\`` of the guide's "Minimal skills": its front matter and the text after it.
+/// The skill in the code block under `### \`name\`` of the guide's "Starting skills": its front matter and the text after it.
 private func guideSkill(_ name: String) throws -> (name: String, description: String, instructions: String) {
     let guide = try String(contentsOf: testPaths().root.appendingPathComponent("docs/writing-a-skill.md"), encoding: .utf8)
     let heading = try #require(guide.range(of: "### `\(name)`\n"))

@@ -170,7 +170,7 @@ The usual ones:
 Then run `carrier doctor`: it says for each role whether its harness lists each skill (a skill you just installed can take a minute to show).
 
 You can also let Carrier make the skill instead of making the folders yourself.
-In the app, Settings, Roles, the Skills group of a role does it in three steps: the stage's info button, New skill in a stage's picker, or New skill at the end of the group opens a sheet that says how the stage fits, asks for a name, a line of description and the instructions (from the minimal skill below for the stage's kind, or from nothing) and shows the folders it will write and link before anything is written.
+In the app, Settings, Roles, the Skills group of a role does it in three steps: the stage's info button, New skill in a stage's picker, or New skill at the end of the group opens a screen that says how the stage fits, asks for a name, a line of description and the instructions (from the minimal skill below for the stage's kind, or from nothing) and shows the folders it will write and link before anything is written.
 Create and use then writes it, asks the account's harness for its list again and, once the list holds the skill, chooses it for the stage; if a link failed it says which and offers to try again, and the skill is not chosen.
 It applies to the epics that start from then on, and you can try it in a chat first with `/my-ship` (`$my-ship` on Codex).
 The app and the command line both use the engine's `createSkill` request (`echo '{"cmd":"createSkill","name":"my-ship","description":"...","instructions":"..."}' | carrier config`, see [the CLI](cli.md#carrier-config)), which writes the skill once, in `~/.agents/skills/<name>/SKILL.md`, and makes a link to that folder in `<account>/skills` of every Claude Code account in `providers.json` and of `~/.claude`, and in `~/.gemini/skills` when a role uses Antigravity.
@@ -178,10 +178,10 @@ Codex reads `~/.agents/skills` itself, so it gets no link.
 It refuses a name that is not a letter or digit followed by up to 63 letters, digits, `_`, `.` or `-`, and one that is already taken in any of those folders, and it never overwrites; a link that cannot be made is reported and the skill is kept.
 A Claude Code account you add later has no link until you make one.
 
-## Minimal skills
+## Starting skills
 
-Each one is a folder with a `SKILL.md`, and each meets the contract of its stage and nothing more.
-They are starting points: add what your way of working needs.
+Each one is a folder with a `SKILL.md`, and each has what the engine needs from its stage: the steps that make the result the engine reads.
+Where your way of working goes, they have a placeholder in [brackets]: write there, or take it out.
 
 ### `my-ship`
 
@@ -194,13 +194,18 @@ description: Build an epic's slices in its own worktree and leave one final pull
 You are given an epic issue number.
 
 1. Read the epic and its sub-issues with `gh issue view`.
-2. In your clone, create a linked worktree on a branch named for the epic: `git worktree add <path> -b feat/<feature>/epic`.
-   Work only inside it.
+   [Add here where else your specs live: docs, ADRs, design files.]
+2. In your clone, create a linked git worktree on a branch named for the epic: `git worktree add <path> -b feat/<feature>/epic`.
+   Work only inside it: Carrier finds it with `git worktree list` and runs every later fix there.
 3. Build each slice in dependency order, running the repo's own tests and checks.
-4. Push the branch and open one pull request with `gh pr create`.
-   Its body must contain `Closes #<epic>`.
-5. Leave it open and never merge it.
-   Say the pull request number and its head commit in your last message.
+   [Write here how you build: your conventions, how you split commits, what you check before pushing.]
+4. Push the branch and open one final pull request with `gh pr create`.
+   Its body must contain `Closes #<epic>`: without it the epic stops.
+5. Do not end your turn while a subagent or a background task of your own is still running.
+6. Leave the pull request open and never merge it. CI must not be failing.
+   Say the pull request number and its head commit (`gh pr view --json headRefOid`) in your last message.
+
+[Write here anything else this skill should do or never do.]
 ```
 
 ### `my-review`
@@ -213,13 +218,18 @@ description: Review the epic's final pull request and sort what you find into bl
 
 You are given a pull request number and its head commit.
 
-1. Read the epic's spec and tickets, and the pull request's diff.
-2. Run the repo's own verifications on that head commit.
-3. Say which earlier findings are fixed and which persist.
-4. List every finding with a title, a link to the line or thread when there is one, and a short id.
+1. Confirm the pull request's head is that commit. If it is not, stop and say so.
+2. Read the epic's spec and tickets, and the pull request's diff.
+   [Write here what you review against: your standards, risks, what matters most.]
+3. Run the repo's own verifications on that head commit.
+4. Say which earlier findings are fixed and which persist.
+5. List every finding with a title, a link to the line or thread when there is one, and a short id.
    Reuse an id while the finding persists and never give one id to two findings.
-5. Mark each finding as a blocker (it stops approval) or an observation (it does not).
-6. Say plainly if you could not verify something.
+6. Mark each finding as a blocker (it stops approval) or an observation (it does not).
+7. Conclude: blockers if there are any; otherwise the review is complete only if the verifications passed on that commit.
+   Say plainly if you could not verify something.
+
+[Write here anything else this skill should do or never do.]
 ```
 
 For a review skill that publishes by itself, add a step that posts the findings on the pull request and set `publish` to `null`.
@@ -236,8 +246,11 @@ description: Post the review's findings on the pull request.
 You are given a pull request number and the findings of a review.
 
 1. Post each finding on the pull request with `gh pr review` or `gh pr comment`, with its title, its link and its id.
+   [Write here how your findings should read: tone, format, what goes inline and what goes in a summary.]
 2. Do not approve, merge or resolve anything.
 3. Say plainly what you posted and what you could not post.
+
+[Write here anything else this skill should do or never do.]
 ```
 
 The lead's skill can be the same one: the lead is told its role in the prompt.
@@ -254,9 +267,13 @@ You are given a pull request number and a list of findings.
 
 1. Work in the epic's worktree, on the pull request's branch.
 2. For each finding, decide and fix what applies.
+   [Write here how you decide: what you always fix, what you push back on.]
 3. Reply on the finding's thread with your decision, whether or not it changed the code.
    Never resolve a thread: leave it open for the reviewer.
-4. Run the repo's own checks, commit, and push to the pull request's branch.
-5. Never merge the pull request.
+   If two reviewers contradict each other, decide and say in your last message which one you did not follow and why.
+4. Run the repo's own checks, commit, and push to the pull request's branch, so the head you report is the head GitHub has.
+5. The pull request stays open and keeps closing the epic. CI must not be failing. Never merge it.
    Say the head commit you pushed in your last message.
+
+[Write here anything else this skill should do or never do.]
 ```

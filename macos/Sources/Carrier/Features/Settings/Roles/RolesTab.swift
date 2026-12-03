@@ -3,12 +3,6 @@ import CarrierCore
 import CarrierUI
 import SwiftUI
 
-/// The sheet of a stage that is open: which stage and the name it was opened to create.
-struct SkillSheetRequest: Equatable {
-    let stage: SkillStage
-    var name: String?
-}
-
 /// The Roles page of Settings (docs/specs/agents-in-settings.md), two kinds of screen, each a place of the window's history (‹ ›) as the Providers and
 /// Dictation pages have: the first (whether the roles are set up, and the three roles of an epic joined by a rail) and one for each role, with its
 /// Who, Persona, Skills and When it runs out of tokens groups. It reads `engine.json`, `providers.json` and the Agent Forge registry (`rolesPage`, tested
@@ -37,8 +31,6 @@ struct RolesTabView: View {
     @State var turningOnLead = false
     /// counts the saves of a skill: each starts the fields of the Skills group over from the file, so a field shows what was resolved and not what was typed
     @State var skillFields: [String: Int] = [:]
-    /// the stage whose sheet is open, and the name it was opened to create (a typed name the list lacks); nil while none is. A sheet is the stage's own, so the info button, the picker's New skill, the sentence's button and the group's New skill all set this.
-    @State var skillSheet: SkillSheetRequest?
     @State var leadDraft = LeadReviewerDraft()
     /// Add was chosen: what is filled in waits here, as the lead's does, until the person presses Add in the toolbar (it needs what the engine wants to write the entry whole). nil on any other screen.
     @State var newReviewer: NewExtraReviewer?
@@ -60,27 +52,33 @@ struct RolesTabView: View {
 
     private var role: RoleSlot? { place.path.first.flatMap(RoleSlot.init(name:)) }
 
+    /// The screen of a stage is a place after the role's: `[role, "skill", stage]`, and the name it was opened to create (a typed name the list lacks) as a fourth element. The info button, the picker's New skill,
+    /// the sentence's button and the group's New skill all go there.
+    private var skillRoute: (stage: SkillStage, name: String?)? {
+        guard place.path.count >= 3, place.path[1] == Self.skillStep, let stage = SkillStage(rawValue: place.path[2]) else { return nil }
+        return (stage, place.path.count > 3 ? place.path[3] : nil)
+    }
+    private static let skillStep = "skill"
+
+    func openSkill(_ stage: SkillStage, name: String? = nil) {
+        guard let first = place.path.first else { return }
+        go(SettingsPlace(.roles, path: [first, Self.skillStep, stage.rawValue] + (name.map { [$0] } ?? [])))
+    }
+
+    /// A skill can be written for a stage when the engine can create one, the account's list can say it is there afterwards and the stage can be chosen.
+    func createsSkills(_ row: RoleRow, role: RoleSlot) -> Bool {
+        canListSkills && role != .draft && canCreateSkills && row.editsSkills(engineAnnounces: canEditSkills) && row.off == false
+    }
+
+    /// The stage's screen: nil when the role has no such stage, and the page shows the role's own screen.
+    private func skillScreen(_ row: RoleRow, role: RoleSlot) -> AnyView? {
+        guard let route = skillRoute, let (guide, resolved) = zip(row.guides(), row.resolvedStages()).first(where: { $0.0.stage == route.stage }) else { return nil }
+        let screen = SkillScreen(guide: guide, model: sheetModel(row, role: role, guide: guide, resolved: resolved, name: route.name), leave: { go(SettingsPlace(.roles, path: Array(place.path.prefix(1)))) })
+        return AnyView(screen.id(place.path))
+    }
+
     var body: some View {
-        SettingsPageBody {
-            if let page {
-                if let newReviewer, place.path.first == RoleSlot.draftPlaceName {
-                    let row = newReviewer.row(in: page)
-                    detail(row, role: .draft, page: page.adding(row))
-                } else if let role, let row = page.rows.first(where: { $0.slot == role }) {
-                    if row.slot.isExtra, canEditExtras == false {
-                        ExtraReviewerScreen(row: row, page: page, icons: icons, skillList: canListSkills ? skillLists.state(for: role) : nil, answers: canListSkills, open: open)
-                    } else {
-                        detail(turningOnLead && role == .lead ? leadDraft.shown(in: row) : row, role: role, page: page)
-                    }
-                } else {
-                    first(page)
-                }
-                ReloadNote(ReloadStatus.shared)
-            } else if loaded {
-                Label(Copy.engineConfigUnreadable(), icon: .warningFilled)
-                    .scaledFont(12).foregroundStyle(.orange)
-            }
-        }
+        content
         .id(place.path.first)
         .preference(key: SettingsTitleKey.self, value: title)
         .writingToolsBehavior(.disabled)
@@ -115,8 +113,55 @@ struct RolesTabView: View {
         .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in load() }
     }
 
+    /// A stage's screen is not a form: a native form drew the groups after the first of them dimmed, so it is a column of the page's own groups in a scroll view, as the pages that are not forms are. The other screens of the page are the form.
+    private var showsStage: Bool {
+        guard let row = shownRow, let route = skillRoute else { return false }
+        return row.guides().contains { $0.stage == route.stage }
+    }
+
+    @ViewBuilder private var content: some View {
+        if showsStage {
+            ScrollView {
+                pageBody.padding(Tokens.Space.s24).frame(maxWidth: .infinity, alignment: .topLeading)
+            }
+            .environment(\.settingsForm, false)
+        } else {
+            pageBody
+        }
+    }
+
+    private var pageBody: some View {
+        SettingsPageBody {
+            if let page {
+                if let newReviewer, place.path.first == RoleSlot.draftPlaceName {
+                    let row = newReviewer.row(in: page)
+                    if let screen = skillScreen(row, role: .draft) { screen } else { detail(row, role: .draft, page: page.adding(row)) }
+                } else if let role, let row = page.rows.first(where: { $0.slot == role }) {
+                    if let screen = skillScreen(row, role: role) {
+                        screen
+                    } else if row.slot.isExtra, canEditExtras == false {
+                        ExtraReviewerScreen(row: row, page: page, icons: icons, skillList: canListSkills ? skillLists.state(for: role) : nil, answers: canListSkills, open: open, openStage: { openSkill($0) })
+                    } else {
+                        detail(turningOnLead && role == .lead ? leadDraft.shown(in: row) : row, role: role, page: page)
+                    }
+                } else {
+                    first(page)
+                }
+                ReloadNote(ReloadStatus.shared)
+            } else if loaded {
+                Label(Copy.engineConfigUnreadable(), icon: .warningFilled)
+                    .scaledFont(12).foregroundStyle(.orange)
+            }
+        }
+    }
+
     /// What the toolbar says of a role's screen: its name and, under it, the model, the effort and who it works as.
-    private var title: SettingsTitle? { shownRow.map { SettingsTitle(text: $0.title(), subtitle: $0.headline()) } }
+    private var title: SettingsTitle? {
+        guard let row = shownRow else { return nil }
+        // a stage's screen is titled for the stage, under the role's name
+        if let route = skillRoute, let guide = row.guides().first(where: { $0.stage == route.stage }) { return SettingsTitle(text: guide.title, subtitle: row.title()) }
+        return SettingsTitle(text: row.title(), subtitle: row.headline())
+    }
 
     /// The role the open screen is of, as it is shown: with what is chosen for the Lead reviewer being turned on, or the reviewer being added.
     private var shownRow: RoleRow? {

@@ -20,7 +20,7 @@ struct PiecesGallerySelects: View {
                 GalleryState(.atEnd) { ThemeGallerySample(count: 40, chosen: 39) }
                 GalleryState(.withLeadingCell) { ThemeGallerySample(count: 0, chosen: 0, leading: true) }
             }
-            GalleryEntry("SkillPicker", "SkillPickerPanel") {
+            GalleryEntry("SkillPicker", "SkillPickerPanel", "SkillPickerFooter") {
                 GalleryState(.normal) { SkillPickerSample(list: PiecesGalleryData.pickerList()) }
                 GalleryState(.long) { SkillPickerSample(list: PiecesGalleryData.pickerList(long: true)) }
                 GalleryState(.noResults) { SkillPickerSample(list: PiecesGalleryData.pickerList(), query: "/my-new-skill") }
@@ -93,10 +93,16 @@ private struct SkillPickerSample: View {
     let list: SkillListState
     var query = ""
 
+    /// the foot of a list that was read: whose it is, how many skills and when, with Refresh; none for a list that is being read or could not be
+    private var footer: SkillPickerFooter? {
+        guard case .read = list else { return nil }
+        return SkillPickerFooter(line: SkillListLine(list).text, refreshing: false) {}
+    }
+
     var body: some View {
         VStack(alignment: .leading, spacing: Tokens.Space.s8) {
-            SkillPicker(list: list, stage: PiecesGalleryData.pickerStage, which: .publish, label: sample(.label), create: { _ in }) { _ in }
-            SkillPickerPanel(list: list, stage: PiecesGalleryData.pickerStage, which: .publish, query: query, create: { _ in }) { _ in }
+            SkillPicker(list: list, stage: PiecesGalleryData.pickerStage, which: .publish, label: sample(.label), create: { _ in }, footer: footer) { _ in }
+            SkillPickerPanel(list: list, stage: PiecesGalleryData.pickerStage, which: .publish, query: query, footer: footer, create: { _ in }) { _ in }
                 .background(.regularMaterial, in: RoundedRectangle(cornerRadius: Tokens.Radius.card, style: .continuous))
                 .overlay(RoundedRectangle(cornerRadius: Tokens.Radius.card, style: .continuous).strokeBorder(Color.primary.opacity(0.12), lineWidth: 1))
         }

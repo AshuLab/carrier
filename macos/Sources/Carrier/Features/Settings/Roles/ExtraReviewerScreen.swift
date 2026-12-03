@@ -13,6 +13,8 @@ struct ExtraReviewerScreen: View {
     let skillList: SkillListState?
     let answers: Bool
     let open: (RoleSlot) -> Void
+    /// opens the screen of a stage
+    let openStage: (SkillStage) -> Void
 
     var body: some View {
         Group {
@@ -38,12 +40,11 @@ struct ExtraReviewerScreen: View {
                 ForEach(Array(zip(row.guides(), row.resolvedStages())), id: \.1.id) { guide, resolved in
                     SettingsTabRow(
                         id: resolved.id, title: resolved.stage.title, detail: resolved.stage.detail,
-                        note: resolved.note(icon: row.fields.provider.flatMap { icons[$0] }), titleAccessory: AnyView(StageInfoReader(guide: guide))
+                        note: resolved.note(icon: row.fields.provider.flatMap { icons[$0] }), titleAccessory: AnyView(StageInfoButton(guide: guide) { openStage(guide.stage) })
                     ) {
                         SkillValue(stage: resolved, answer: answers ? row.skillAnswer(for: resolved, list: skillList) : nil)
                     }
                 }
-                SkillsGuideRow()
             }
         }
     }

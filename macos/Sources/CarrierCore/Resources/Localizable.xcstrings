@@ -49033,23 +49033,6 @@
         }
       }
     },
-    "rolesGuideClose": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Close"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Cerrar"
-          }
-        }
-      }
-    },
     "rolesGuideExpects.fix": {
       "extractionState": "manual",
       "localizations": {
@@ -49237,6 +49220,23 @@
         }
       }
     },
+    "rolesGuideIn": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "In"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Entra"
+          }
+        }
+      }
+    },
     "rolesGuideLead": {
       "extractionState": "manual",
       "localizations": {
@@ -49271,19 +49271,19 @@
         }
       }
     },
-    "rolesGuideStep %lld %lld %@": {
+    "rolesGuideOut": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Step %1$lld of %2$lld · %3$@"
+            "value": "Out"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Paso %1$lld de %2$lld · %3$@"
+            "value": "Sale"
           }
         }
       }
@@ -49916,6 +49916,91 @@
           "stringUnit": {
             "state": "translated",
             "value": "El archivo tal como se escribirá"
+          }
+        }
+      }
+    },
+    "rolesNewFileState.closed": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Collapsed"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Plegado"
+          }
+        }
+      }
+    },
+    "rolesNewFileState.open": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Expanded"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Desplegado"
+          }
+        }
+      }
+    },
+    "rolesNewGroupIdentity": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Identity"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Identidad"
+          }
+        }
+      }
+    },
+    "rolesNewGroupResult": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Result"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Resultado"
+          }
+        }
+      }
+    },
+    "rolesNewGroupWritten": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "What will be written"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Qué se va a escribir"
           }
         }
       }
@@ -50617,6 +50702,40 @@
         }
       }
     },
+    "rolesNewStartHeading": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "How do you want to start?"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "¿Cómo quieres empezar?"
+          }
+        }
+      }
+    },
+    "rolesNewStartRecommended": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Recommended"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Recomendado"
+          }
+        }
+      }
+    },
     "rolesNewStartTitle.existing": {
       "extractionState": "manual",
       "localizations": {
@@ -50668,6 +50787,91 @@
         }
       }
     },
+    "rolesNewStepCaption.create": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Review and create"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Revisar y crear"
+          }
+        }
+      }
+    },
+    "rolesNewStepCaption.fits": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "What Carrier gives and expects"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Qué da y espera Carrier"
+          }
+        }
+      }
+    },
+    "rolesNewStepCaption.write": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Name, description, instructions"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nombre, descripción, instrucciones"
+          }
+        }
+      }
+    },
+    "rolesNewStepLine.create %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Check what will be written. When you create it, it becomes the skill of %1$@ right away."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Revisa lo que se va a escribir. Al crearla, pasa a ser la skill de %1$@ al instante."
+          }
+        }
+      }
+    },
+    "rolesNewStepLine.write": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Name it, say in one line what it does, and write what the agent does when it runs."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ponle nombre, di en una línea qué hace y escribe qué hace el agente cuando corre."
+          }
+        }
+      }
+    },
     "rolesNewStepName.create": {
       "extractionState": "manual",
       "localizations": {
@@ -50698,6 +50902,57 @@
           "stringUnit": {
             "state": "translated",
             "value": "Escríbela"
+          }
+        }
+      }
+    },
+    "rolesNewStepSpoken.current": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Step %0$lld of %0$lld, %0$@, you are here"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Paso %0$lld de %0$lld, %0$@, estás aquí"
+          }
+        }
+      }
+    },
+    "rolesNewStepSpoken.done": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Step %0$lld of %0$lld, %0$@, done"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Paso %0$lld de %0$lld, %0$@, hecho"
+          }
+        }
+      }
+    },
+    "rolesNewStepSpoken.todo": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Step %0$lld of %0$lld, %0$@, not yet"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Paso %0$lld de %0$lld, %0$@, todavía no"
           }
         }
       }
@@ -50759,13 +51014,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Stage"
+            "value": "Used for"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Etapa"
+            "value": "Se usa en"
           }
         }
       }
@@ -51517,6 +51772,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Escribe una para esta etapa en tres pasos"
+          }
+        }
+      }
+    },
+    "rolesPickerRefresh": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Refresh"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Actualizar"
           }
         }
       }
@@ -52612,36 +52884,19 @@
         }
       }
     },
-    "rolesSkillListTitle": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Skills this account has"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Skills de esta cuenta"
-          }
-        }
-      }
-    },
     "rolesSkillMissing %@ %@": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "“%1$@” is not on this account’s skill list. An epic that starts with it stops with “%2$@”."
+            "value": "“%1$@” is chosen for this stage, but this account has no skill with that name. Until you create it or choose another, epics stop with “%2$@”."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "“%1$@” no está en la lista de skills de esta cuenta. Un epic que empiece con ella se detiene con “%2$@”."
+            "value": "“%1$@” está elegida para esta etapa, pero esta cuenta no tiene ninguna skill con ese nombre. Hasta que la crees o elijas otra, los epics se detienen con “%2$@”."
           }
         }
       }
@@ -52748,53 +53003,19 @@
         }
       }
     },
-    "rolesSkillsGuideButton": {
+    "rolesSkillsNewDetail": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Open the guide"
+            "value": "For one of this role’s stages, in three steps"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Abrir la guía"
-          }
-        }
-      }
-    },
-    "rolesSkillsGuideDetail": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "What each stage gets, what its skill has to leave for the engine and how to install it globally"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Qué recibe cada etapa, qué tiene que dejar su skill para el motor y cómo instalarla globalmente"
-          }
-        }
-      }
-    },
-    "rolesSkillsGuideTitle": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Writing a skill"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Cómo escribir una skill"
+            "value": "Para una de las etapas de este rol, en tres pasos"
           }
         }
       }
@@ -52812,6 +53033,40 @@
           "stringUnit": {
             "state": "translated",
             "value": "Para %1$@"
+          }
+        }
+      }
+    },
+    "rolesSkillsNewMenu": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Write a skill for"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Escribir una skill para"
+          }
+        }
+      }
+    },
+    "rolesSkillsNewTitle": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Write a skill"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Escribir una skill"
           }
         }
       }

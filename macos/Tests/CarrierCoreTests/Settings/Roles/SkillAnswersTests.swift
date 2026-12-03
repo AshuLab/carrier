@@ -120,7 +120,7 @@ private func row(_ slot: RoleSlot, _ json: String = config) throws -> RoleRow {
     #expect(lead.missingSkills(list: none).map(\.name) == [])
 }
 
-@Test func theSentenceNamesTheSkillAndSaysAnEpicThatStartsWithItStopsWithSkillMissing() {
-    #expect(skillMissingSentence("my-fix", bundle: english.bundle, locale: english.locale) == "“my-fix” is not on this account’s skill list. An epic that starts with it stops with “skill missing”.")
+@Test func theSentenceNamesTheSkillAndSaysEpicsStopWithSkillMissingUntilItExists() {
+    #expect(skillMissingSentence("my-fix", bundle: english.bundle, locale: english.locale) == "“my-fix” is chosen for this stage, but this account has no skill with that name. Until you create it or choose another, epics stop with “skill missing”.")
     #expect(skillMissingSentence("my-fix", bundle: spanish.bundle, locale: spanish.locale).contains("“falta un skill”"))
 }

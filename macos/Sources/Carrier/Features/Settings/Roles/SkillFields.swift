@@ -1,4 +1,3 @@
-import AppKit
 import CarrierCore
 import CarrierUI
 import SwiftUI
@@ -17,6 +16,8 @@ struct SkillField: View {
     var answer: SkillAnswer?
     /// opens the stage's sheet to write a skill (with the name typed, if any); nil where the engine cannot create one
     var create: ((String?) -> Void)?
+    /// whose list the picker draws, and how to read it again; nil where it is not asked
+    var footer: SkillPickerFooter?
     let commit: (String) async -> Bool
 
     var body: some View {
@@ -24,7 +25,7 @@ struct SkillField: View {
             SkillDot(answer: answer)
             StatusChip(text: stage.skill.origin.text(), tint: stage.skill.origin == .solve ? .secondary : theme.accent)
             if picks {
-                SkillPicker(list: list, stage: stage, which: which, label: "\(stage.stage.title), \(label)", create: create) { writes in Task { _ = await commit(writes) } }
+                SkillPicker(list: list, stage: stage, which: which, label: "\(stage.stage.title), \(label)", create: create, footer: footer) { writes in Task { _ = await commit(writes) } }
             } else {
                 CommitField(label: "\(stage.stage.title), \(label)", text: stage.typed, width: 160, mono: true, commit: commit)
             }
@@ -56,32 +57,53 @@ struct SkillDot: View {
     }
 }
 
-/// The last row of a role's Skills group, editable or not: it opens the guide to writing a skill on GitHub. Where the engine can create a skill the row is also the way in to a new one,
-/// for each of the role's stages, and the guide is its secondary link.
-struct SkillsGuideRow: View {
-    /// the stages a skill can be written for, with the titles the group gives them; empty where the engine cannot create one
-    var stages: [(stage: SkillStage, title: String)] = []
-    var new: (SkillStage) -> Void = { _ in }
+/// The last row of a role's Skills group where the engine can create a skill: the way in to a new one. Its button opens the role's stages, each with its icon, its name and what it does, and the one chosen opens that stage's own screen.
+struct NewSkillRow: View {
+    /// the stages a skill can be written for: the guide of each, with the title the group gives it
+    let stages: [SkillGuide]
+    let new: (SkillStage) -> Void
+    @Environment(\.pieceTheme) private var theme
+    @State private var open = false
 
     var body: some View {
-        SettingsTabRow(id: "skills-guide", title: Copy.rolesSkillsGuideTitle(), detail: Copy.rolesSkillsGuideDetail()) {
-            HStack(spacing: Tokens.Space.s8) {
-                if stages.isEmpty == false {
-                    Menu {
-                        ForEach(stages, id: \.stage) { item in
-                            Button { new(item.stage) } label: { Label(Copy.rolesSkillsNewFor(stage: item.title), icon: .plus).labelStyle(.titleAndIcon) }
-                        }
-                    } label: { Label(Copy.rolesPickerNew(), icon: .plus).labelStyle(.titleAndIcon) }
-                        .menuStyle(.button).buttonStyle(SecondaryCapsuleButtonStyle()).controlSize(.small).fixedSize()
-                }
-                guide
-            }
+        SettingsTabRow(id: "new-skill", title: Copy.rolesSkillsNewTitle(), detail: Copy.rolesSkillsNewDetail()) {
+            Button { open = true } label: { Label(Copy.rolesPickerNew(), icon: .plus).labelStyle(.titleAndIcon) }
+                .buttonStyle(SecondaryCapsuleButtonStyle()).controlSize(.small)
+                .popover(isPresented: $open, arrowEdge: .bottom) { menu }
         }
     }
 
-    @ViewBuilder private var guide: some View {
-        let open = Button { if let url = browserURL(skillGuideURL) { NSWorkspace.shared.open(url) } } label: { Label(Copy.rolesSkillsGuideButton(), icon: .externalLink).labelStyle(.titleAndIcon) }
-        if stages.isEmpty { open.buttonStyle(SecondaryCapsuleButtonStyle()).controlSize(.small) } else { open.buttonStyle(HoverTextButtonStyle(tint: nil)) }
+    private var menu: some View {
+        VStack(alignment: .leading, spacing: Tokens.Space.s2) {
+            Text(Copy.rolesSkillsNewMenu()).sectionLabel().padding(.horizontal, Tokens.Space.s10).padding(.top, Tokens.Space.s6).padding(.bottom, Tokens.Space.s4)
+            ForEach(stages) { guide in
+                HoverRow(action: { open = false; new(guide.stage) }, fill: nil) { _ in
+                    HStack(spacing: Tokens.Space.s10) {
+                        mark(guide.stage)
+                        VStack(alignment: .leading, spacing: Tokens.Space.s1) {
+                            Text(guide.title).scaledFont(13, weight: .medium)
+                            Text(guide.detail).scaledFont(11).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                        }
+                        Spacer(minLength: 0)
+                    }
+                    .padding(.horizontal, Tokens.Space.s10).padding(.vertical, Tokens.Space.s8)
+                }
+                .accessibilityLabel(Copy.rolesSkillsNewFor(stage: guide.title))
+            }
+        }
+        .padding(Tokens.Space.s6).frame(width: 340)
+    }
+
+    /// what the stage does, drawn as a tile in the accent
+    private func mark(_ stage: SkillStage) -> some View {
+        let icon: AppIcon = switch stage {
+        case .ship: .gitPullRequest
+        case .fix: .messageDots
+        case .review: .eye
+        case .publish: .send
+        }
+        return Glyph(icon, size: 15).foregroundStyle(theme.accent).frame(width: 30, height: 30)
+            .background(RoundedRectangle(cornerRadius: Tokens.Radius.tile, style: .continuous).fill(theme.accent.opacity(0.16)))
     }
 }
 

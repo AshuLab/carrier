@@ -59,7 +59,7 @@ The text of the sheet comes from `docs/writing-a-skill.md`, and where they diffe
 The first step shows three boxes for the stage: what Carrier gives the agent, what the person writes, and what Carrier expects back, and lets the person start from a template, from nothing, or leave to pick a skill they already have.
 The second asks for a name, validated as it is typed, a line of description and the instructions, and marks which of the things Carrier expects the text mentions; the marks are hints and never block, and the file itself is folded away.
 The third shows the folders that will be written and linked, and says that an account added later has no link, and only then does Create and use write.
-The templates are in English, one for each of ship, fix, review and post, from the minimal skills of the guide.
+The templates are in English, one for each of ship, fix, review and post, from the starting skills of the guide, which keep what the engine needs and leave a [bracketed] placeholder for what is the person's own.
 The engine writes it with a request announced in the hello.
 The request validates the name (below), refuses when the skill home or any folder a link would go in already has that name and says which, writes `~/.agents/skills/<name>/SKILL.md` in a temporary folder that is renamed into place, and makes a link to the skill's folder in `<configDir>/skills` of every Claude Code account Carrier knows (the `configDir` of each account of `providers.json`, and `~/.claude`) and in `~/.gemini/skills` when a role uses Antigravity.
 Codex needs no link.

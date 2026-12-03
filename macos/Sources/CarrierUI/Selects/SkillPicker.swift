@@ -1,6 +1,15 @@
 import CarrierCore
 import SwiftUI
 
+/// The line at the foot of the picker that says whose list it is, how many skills it holds and when it was read, with the button that reads it again; off while it is being read.
+public struct SkillPickerFooter {
+    public let line: String
+    public let refreshing: Bool
+    public let refresh: () -> Void
+
+    public init(line: String, refreshing: Bool, refresh: @escaping () -> Void) { (self.line, self.refreshing, self.refresh) = (line, refreshing, refresh) }
+}
+
 /// The skill of a stage as a select: the skill's name in the face of `SelectButtonStyle`, which opens `SkillPickerPanel` in a popover. Choosing a row closes it and hands what the row writes to `pick`;
 /// the rows that create a skill hand the name typed (nil for a new skill with none) to `create`, which is nil for an engine that cannot create one.
 public struct SkillPicker: View {
@@ -11,10 +20,11 @@ public struct SkillPicker: View {
     let label: String
     let pick: (String) -> Void
     let create: ((String?) -> Void)?
+    let footer: SkillPickerFooter?
     @State private var open = false
 
-    public init(list: SkillListState?, stage: ResolvedStage, which: SkillStage, label: String, create: ((String?) -> Void)? = nil, pick: @escaping (String) -> Void) {
-        (self.list, self.stage, self.which, self.label, self.create, self.pick) = (list, stage, which, label, create, pick)
+    public init(list: SkillListState?, stage: ResolvedStage, which: SkillStage, label: String, create: ((String?) -> Void)? = nil, footer: SkillPickerFooter? = nil, pick: @escaping (String) -> Void) {
+        (self.list, self.stage, self.which, self.label, self.create, self.footer, self.pick) = (list, stage, which, label, create, footer, pick)
     }
 
     public var body: some View {
@@ -27,7 +37,7 @@ public struct SkillPicker: View {
         }
         .buttonStyle(SelectButtonStyle())
         .popover(isPresented: $open, arrowEdge: .bottom) {
-            SkillPickerPanel(list: list, stage: stage, which: which, create: create == nil ? nil : { name in
+            SkillPickerPanel(list: list, stage: stage, which: which, footer: footer, create: create == nil ? nil : { name in
                 open = false
                 create?(name)
             }) { writes in
@@ -52,12 +62,13 @@ public struct SkillPickerPanel: View {
     let which: SkillStage
     let choose: (String) -> Void
     let create: ((String?) -> Void)?
+    let footer: SkillPickerFooter?
     @State private var query: String
     @State private var highlighted: String?
     @FocusState private var filtering: Bool
 
-    public init(list: SkillListState?, stage: ResolvedStage, which: SkillStage, query: String = "", create: ((String?) -> Void)? = nil, choose: @escaping (String) -> Void) {
-        (self.list, self.stage, self.which, self.create, self.choose) = (list, stage, which, create, choose)
+    public init(list: SkillListState?, stage: ResolvedStage, which: SkillStage, query: String = "", footer: SkillPickerFooter? = nil, create: ((String?) -> Void)? = nil, choose: @escaping (String) -> Void) {
+        (self.list, self.stage, self.which, self.footer, self.create, self.choose) = (list, stage, which, footer, create, choose)
         _query = State(initialValue: query)
     }
 
@@ -78,7 +89,8 @@ public struct SkillPickerPanel: View {
                 .onSubmit { if let on, let row = menu.choosable.first(where: { $0.id == on }) { activate(row) } }
                 .accessibilityLabel(Copy.rolesPickerFilter())
                 .padding(.horizontal, Tokens.Space.s12).padding(.top, Tokens.Space.s10).padding(.bottom, Tokens.Space.s4)
-            if let count = menu.count {
+            // while nothing is typed the footer says how many there are
+            if let count = menu.count, query.isEmpty == false || footer == nil {
                 Text(count).scaledFont(11).foregroundStyle(.secondary).frame(maxWidth: .infinity, alignment: .leading)
                     .padding(.horizontal, Tokens.Space.s14).padding(.bottom, Tokens.Space.s4)
             }
@@ -92,6 +104,7 @@ public struct SkillPickerPanel: View {
                 .onChange(of: on) { if let on { proxy.scrollTo(on) } }
                 .onChange(of: query) { highlighted = nil }
             }
+            if let footer { foot(footer) }
         }
         .frame(width: 380)
         .writingToolsBehavior(.disabled)
@@ -99,6 +112,19 @@ public struct SkillPickerPanel: View {
         .onAppear {
             highlighted = menu.choosable.first { $0.chosen }?.id
             filtering = true
+        }
+    }
+
+    private func foot(_ footer: SkillPickerFooter) -> some View {
+        VStack(spacing: Tokens.Space.none) {
+            SettingsDivider()
+            HStack(spacing: Tokens.Space.s10) {
+                Text(footer.line).scaledFont(11).foregroundStyle(.secondary).lineLimit(2).fixedSize(horizontal: false, vertical: true)
+                Spacer(minLength: Tokens.Space.s8)
+                Button(action: footer.refresh) { Label(Copy.rolesPickerRefresh(), icon: .refresh).labelStyle(.titleAndIcon) }
+                    .buttonStyle(SecondaryCapsuleButtonStyle()).controlSize(.small).disabled(footer.refreshing)
+            }
+            .padding(.horizontal, Tokens.Space.s12).padding(.vertical, Tokens.Space.s8)
         }
     }
 

@@ -24,13 +24,25 @@ public struct PaletteRow: Identifiable {
     public let title: String
     /// The keys the row has today, as the menus write them; nil when it has none.
     public let key: String?
+    /// The line under the title; nil for a row of one line.
+    public let detail: String?
+    /// What kind of thing it is, as a word at the right ("Session"); nil when the row does not say.
+    public let kind: String?
+    /// What else a word of the box may match besides the title (a session's project, a terminal's folder); it is not drawn.
+    public let keywords: [String]
     public let run: (PaletteContext) -> Void
 
-    public init(id: String, icon: AppIcon, title: String, key: String? = nil, run: @escaping (PaletteContext) -> Void) {
+    public init(
+        id: String, icon: AppIcon, title: String, key: String? = nil, detail: String? = nil, kind: String? = nil, keywords: [String] = [],
+        run: @escaping (PaletteContext) -> Void
+    ) {
         self.id = id
         self.icon = icon
         self.title = title
         self.key = key
+        self.detail = detail
+        self.kind = kind
+        self.keywords = keywords
         self.run = run
     }
 }
@@ -40,11 +52,19 @@ public struct PaletteInput {
     public let table: ShortcutTable
     public let bundle: Bundle?
     public let locale: Locale
+    /// The sessions the sidebar lists and the sections of its Terminal list, as the window holds them now.
+    public let sessions: [SessionRow]
+    public let terminals: [TerminalSidebarSection]
 
-    public init(table: ShortcutTable = ShortcutTable(), bundle: Bundle? = nil, locale: Locale = .current) {
+    public init(
+        table: ShortcutTable = ShortcutTable(), bundle: Bundle? = nil, locale: Locale = .current, sessions: [SessionRow] = [],
+        terminals: [TerminalSidebarSection] = []
+    ) {
         self.table = table
         self.bundle = bundle
         self.locale = locale
+        self.sessions = sessions
+        self.terminals = terminals
     }
 }
 
@@ -64,6 +84,6 @@ public struct PaletteSource {
 public func paletteRows(_ query: String, input: PaletteInput = PaletteInput(), sources: [PaletteSource] = paletteSources) -> [PaletteRow] {
     let rows = sources.sorted { $0.order < $1.order }.flatMap { $0.rows(input) }
     guard query.contains(where: { $0.isWhitespace == false }) else { return rows }
-    return rows.enumerated().compactMap { index, row in paletteScore(query: query, in: row.title).map { (score: $0, index: index, row: row) } }
+    return rows.enumerated().compactMap { index, row in paletteScore(query: query, in: [row.title] + row.keywords).map { (score: $0, index: index, row: row) } }
         .sorted { ($1.score, $0.index) < ($0.score, $1.index) }.map(\.row)
 }

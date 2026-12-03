@@ -67198,6 +67198,23 @@
         }
       }
     },
+    "terminalSettingsBlinking": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Blinking"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Parpadeo"
+          }
+        }
+      }
+    },
     "terminalSettingsBlocks": {
       "extractionState": "manual",
       "localizations": {
@@ -69187,6 +69204,23 @@
         }
       }
     },
+    "terminalSettingsCursorShape": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Shape"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Forma"
+          }
+        }
+      }
+    },
     "terminalSettingsCursorStyle": {
       "extractionState": "manual",
       "localizations": {
@@ -69788,6 +69822,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Une pares como != y >= donde la fuente los tiene"
+          }
+        }
+      }
+    },
+    "terminalSettingsLineHeightAndStyles": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Line height and styles"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Interlineado y estilos"
           }
         }
       }
@@ -70455,23 +70506,6 @@
         }
       }
     },
-    "terminalSettingsTypography": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Typography"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Tipografía"
-          }
-        }
-      }
-    },
     "terminalSettingsUnsafePaste": {
       "extractionState": "manual",
       "localizations": {
@@ -70774,6 +70808,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Ventana translúcida"
+          }
+        }
+      }
+    },
+    "terminalSimWindowWithoutFocus": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Window without focus"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ventana sin foco"
           }
         }
       }

@@ -49,6 +49,24 @@ struct TerminalStylePreview: View {
     }
 }
 
+/// The preview of Cursor: the pane and the cursor magnified beside it, with its one simulation, a window without the keys (`windowWithoutFocus`), which the page turns on for the outline.
+struct TerminalCursorPreview: View {
+    @Binding var windowWithoutFocus: Bool
+    @Binding var collapsed: Bool
+
+    private var simulation: PreviewSimulation {
+        var simulation = PreviewSimulation()
+        simulation.windowWithoutFocus = windowWithoutFocus
+        return simulation
+    }
+
+    var body: some View {
+        TerminalScenePreview(screen: .cursor, scene: .cursor, simulation: simulation, collapsed: $collapsed) {
+            Toggle(Copy.terminalSimWindowWithoutFocus(), isOn: $windowWithoutFocus).toggleStyle(.switch)
+        }
+    }
+}
+
 /// The same scene as a pinned preview, drawn small for the card of its screen on the home.
 struct TerminalSceneThumbnail: View {
     let scene: PreviewScene

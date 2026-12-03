@@ -22,6 +22,8 @@ struct TerminalTabView: View {
     @State private var previewCollapsed = false
     /// Which subsections have their "Fine tuning" open: closed until opened, and opened for the row a search chose when that row is fine.
     @State private var fine = FineTuningState()
+    /// The cursor preview's "Window without focus": on when the person changes or focuses "Cursor outline when unfocused", and off by hand.
+    @State private var windowWithoutFocus = false
     @Environment(\.settingsTargetRow) private var targetRow
 
     private var screen: TerminalScreen? { place.path.first.flatMap(TerminalScreen.init(rawValue:)) }
@@ -98,6 +100,8 @@ struct TerminalTabView: View {
         switch screen {
         case .styleAndTheme: TerminalSceneThumbnail(scene: style == .classic ? .classicStyle : .carrierStyle, size: Self.thumbnailSize)
         case .colors: TerminalSceneThumbnail(scene: .colors, size: Self.thumbnailSize)
+        case .text: TerminalSceneThumbnail(scene: .text, size: Self.thumbnailSize)
+        case .cursor: TerminalSceneThumbnail(scene: .cursor, size: Self.thumbnailSize)
         default: EmptyView()
         }
     }
@@ -121,6 +125,8 @@ struct TerminalTabView: View {
                 switch screen {
                 case .styleAndTheme: TerminalStylePreview(collapsed: $previewCollapsed)
                 case .colors: TerminalScenePreview(screen: .colors, scene: .colors, collapsed: $previewCollapsed) {}
+                case .text: TerminalScenePreview(screen: .text, scene: .text, collapsed: $previewCollapsed) {}
+                case .cursor: TerminalCursorPreview(windowWithoutFocus: $windowWithoutFocus, collapsed: $previewCollapsed)
                 default: EmptyView()
                 }
             }
@@ -135,10 +141,10 @@ struct TerminalTabView: View {
             case .colors:
                 TerminalColorsGroup(searchFineOpen: fineBinding(.search))
             case .text:
-                TerminalTypographyGroup()
+                TerminalTypographyGroup(stylesFineOpen: fineBinding(.lineHeightAndStyles))
                 TerminalFallbackFontsGroup()
             case .cursor:
-                TerminalCursorGroup()
+                TerminalCursorGroup(shapeFineOpen: fineBinding(.cursorShape), touched: { if $0 == "unfocused-cursor-stroke" { windowWithoutFocus = true } })
             case .blocks:
                 if terminalSubsectionIsVisible(.blocks, hidden: hidden) { TerminalBlocksGroup() }
             case .commandLine:

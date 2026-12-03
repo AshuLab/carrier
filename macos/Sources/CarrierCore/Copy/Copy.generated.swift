@@ -8016,8 +8016,20 @@ public enum Copy {
         String(localized: "terminalSimTranslucentWindow", bundle: bundle ?? carrierResources, locale: locale)
     }
 
-    public static func terminalSettingsTypography(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "terminalSettingsTypography", bundle: bundle ?? carrierResources, locale: locale)
+    public static func terminalSettingsLineHeightAndStyles(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "terminalSettingsLineHeightAndStyles", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func terminalSettingsCursorShape(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "terminalSettingsCursorShape", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func terminalSettingsBlinking(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "terminalSettingsBlinking", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func terminalSimWindowWithoutFocus(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "terminalSimWindowWithoutFocus", bundle: bundle ?? carrierResources, locale: locale)
     }
 
     public static func terminalSettingsFont(bundle: Bundle? = nil, locale: Locale = .current) -> String {

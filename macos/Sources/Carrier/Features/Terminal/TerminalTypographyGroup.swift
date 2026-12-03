@@ -2,8 +2,10 @@ import CarrierCore
 import CarrierUI
 import SwiftUI
 
-/// Settings › Terminal › Typography: the font, its size and ligatures, each following Appearance › Code and output until the person chooses.
+/// Settings › Terminal › Text › Font, and Line height and styles: the font, its size and ligatures, each following Appearance › Code and output until the person chooses, then the line
+/// height, with the faint text and the thickness of the lines behind "Fine tuning" (`stylesFineOpen`). Two subsections of one view, as the table puts them on one screen.
 struct TerminalTypographyGroup: View {
+    @Binding var stylesFineOpen: Bool
     @AppStorage(Preference.appearanceMonoFamily) private var appFontFamily
     @AppStorage(Preference.appearanceMonoSize) private var appFontSize
     @AppStorage(Preference.appearanceMonoLigatures) private var appLigatures
@@ -67,7 +69,7 @@ struct TerminalTypographyGroup: View {
     }
 
     var body: some View {
-        SettingsGroup(id: "typography", title: Copy.terminalSettingsTypography()) {
+        SettingsGroup(id: "font-group", title: Copy.terminalSettingsFont()) {
             SettingsTabRow(
                 id: "font", title: Copy.terminalSettingsFont(),
                 detail: Copy.terminalSettingsFontDetail(),
@@ -84,7 +86,10 @@ struct TerminalTypographyGroup: View {
             SettingsTabRow(id: "thicken-font", title: Copy.terminalSettingsThicken(), detail: Copy.terminalSettingsThickenDetail()) {
                 Toggle(Copy.terminalSettingsThicken(), isOn: $fontThicken).labelsHidden().toggleStyle(.switch)
             }
-            TerminalLookRows(group: .typography)
+        }
+        SettingsGroup(id: "line-height-and-styles", title: Copy.terminalSettingsLineHeightAndStyles()) {
+            TerminalLookRows(subsection: .lineHeightAndStyles, first: true)
+            FineTuning(isOpen: $stylesFineOpen) { TerminalLookRows(subsection: .lineHeightAndStyles, fine: true) }
         }
         .onReceive(NotificationCenter.default.publisher(for: UserDefaults.didChangeNotification)) { _ in
             fontSizeOverride = AppPreferences().value(Preference.terminalFontSize)

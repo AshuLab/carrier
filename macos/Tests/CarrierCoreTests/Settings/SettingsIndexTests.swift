@@ -190,7 +190,7 @@ private func found(_ query: String, _ language: (bundle: Bundle, locale: Locale)
     #expect(found("secure keyboard").contains { $0.page == .terminal && $0.groupID == "bell-and-safety" && $0.rowID == "secure-keyboard-entry" })
     #expect(found("clipboard").contains { $0.groupID == "bell-and-safety" && $0.rowID == "clipboard-write" })
     #expect(found("fallback fonts").contains { $0.page == .terminal && $0.groupID == "fallback-fonts" && $0.rowID == "fallback-font-list" })
-    #expect(found("blink interval").contains { $0.groupID == "cursor" && $0.rowID == "blink-interval" })
+    #expect(found("blink interval").contains { $0.groupID == "blinking" && $0.rowID == "blink-interval" })
     #expect(found("campana", spanish).contains { $0.groupID == "bell-and-safety" && $0.rowID == "bell" })
 }
 
@@ -209,6 +209,23 @@ private func found(_ query: String, _ language: (bundle: Bundle, locale: Locale)
     var fine = FineTuningState()
     fine.reveal(rowID: "search-match-tint")
     #expect(fine.isOpen(.search))
+}
+
+@Test func theSearchFindsTheFineRowsOfTextAndCursorAndOpensTheirDisclosure() {
+    // a fine row's result is on its screen, in its subsection and with its anchor, in both languages; an everyday one is not fine
+    for (query, language, row, group, screen) in [
+        ("underline thickness", english, "underline-thickness", "line-height-and-styles", "text"), ("grosor del subrayado", spanish, "underline-thickness", "line-height-and-styles", "text"),
+        ("cursor thickness", english, "cursor-thickness", "cursor-shape", "cursor"), ("contorno del cursor", spanish, "unfocused-cursor-stroke", "cursor-shape", "cursor"),
+    ] {
+        let hit = found(query, language).first { $0.rowID == row }
+        #expect(hit?.groupID == group && hit?.path == [screen] && hit?.anchor == "terminal.\(group).\(row)", "\(query)")
+    }
+    #expect(found("line height").contains { $0.groupID == "line-height-and-styles" && $0.rowID == "line-height" && $0.path == ["text"] })
+    #expect(found("blink interval").contains { $0.groupID == "blinking" && $0.rowID == "blink-interval" && $0.path == ["cursor"] })
+    #expect(found("font size").contains { $0.groupID == "font-group" && $0.rowID == "size" && $0.path == ["text"] })
+    var fine = FineTuningState()
+    fine.reveal(rowID: "unfocused-cursor-stroke")
+    #expect(fine.isOpen(.cursorShape) && fine.isOpen(.lineHeightAndStyles) == false)
 }
 
 @Test func theSearchFindsTheOpacityAndTheRowsOfNewTerminals() {

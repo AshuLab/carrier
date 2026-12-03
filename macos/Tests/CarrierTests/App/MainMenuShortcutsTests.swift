@@ -12,7 +12,7 @@ private let spanish = (bundle: Copy.bundle("es"), locale: Locale(identifier: "es
 /// The main menu is built from the shortcut table: its items carry the table's keys, and another table gives other keys.
 @MainActor @Suite struct MainMenuShortcutsTests {
     private static let items: [(menu: String, title: String, command: ShortcutCommand)] = [
-        ("View", "Home", .home), ("View", "Sessions", .sessions), ("View", "Carrier", .carrier),
+        ("View", "Home", .home), ("View", "Sessions", .sessions), ("View", "Terminal", .terminal), ("View", "Carrier", .carrier),
         ("File", "New Session", .newSession), ("Edit", "Find…", .search), ("View", "Archive", .archive),
         ("View", "Back", .back), ("View", "Forward", .forward),
         ("File", "Next Session", .nextSession), ("File", "Previous Session", .previousSession), ("File", "Archive Session", .archiveSession),
@@ -38,7 +38,7 @@ private let spanish = (bundle: Copy.bundle("es"), locale: Locale(identifier: "es
         let app = try #require(menu.item(withTitle: "Carrier")?.submenu)
         #expect(app.items.prefix(2).map(\.title) == ["About Carrier", "Check for Updates…"])
         let check = try item(menu, "Carrier", "Check for Updates…")
-        #expect(check.target == nil && NSApp.target(forAction: check.action!, to: nil, from: check) == nil)
+        #expect(check.target == nil && NSApplication.shared.target(forAction: check.action!, to: nil, from: check) == nil)
     }
 
     /// macOS is handed the Services, Window and Help menus by role: with every title changed (as a translation does) the three are still set.
@@ -74,6 +74,7 @@ private let spanish = (bundle: Copy.bundle("es"), locale: Locale(identifier: "es
             #expect(made.keyEquivalent == combo.key && made.keyEquivalentModifierMask == combo.modifiers.flags)
         }
         #expect(try item(menu, "View", "Home").keyEquivalent == "1")
+        #expect(try item(menu, "View", "Terminal").action == #selector(AppDelegate.showTerminal))
     }
 
     @Test func aChangedOrClearedCombinationChangesTheItem() throws {
@@ -112,7 +113,7 @@ private let spanish = (bundle: Copy.bundle("es"), locale: Locale(identifier: "es
         var answer = true
     }
 
-    private func run(_ made: NSMenuItem) { _ = NSApp.sendAction(made.action!, to: made.target, from: made) }
+    private func run(_ made: NSMenuItem) { _ = NSApplication.shared.sendAction(made.action!, to: made.target, from: made) }
 
     @Test func theCarrierControlsAreInTheMenuWithoutAKeyAndRunFromIt() throws {
         let (controls, box) = try controls(running: true)

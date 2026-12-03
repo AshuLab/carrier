@@ -1713,6 +1713,10 @@ public enum Copy {
         String(localized: "sidebarSessionsHelp", bundle: bundle ?? carrierResources, locale: locale)
     }
 
+    public static func sidebarTerminalHelp(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "sidebarTerminalHelp", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
     public static func sidebarCarrierHelp(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "sidebarCarrierHelp", bundle: bundle ?? carrierResources, locale: locale)
     }
@@ -6937,6 +6941,10 @@ public enum Copy {
 
     public static func terminalChangeIcon(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "terminalChangeIcon", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func terminalChangeIconColor(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "terminalChangeIconColor", bundle: bundle ?? carrierResources, locale: locale)
     }
 
     public static func terminalIconAuto(bundle: Bundle? = nil, locale: Locale = .current) -> String {
@@ -14983,6 +14991,10 @@ public enum Copy {
 
     public static func shortcutSessions(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "shortcutSessions", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func shortcutTerminal(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "shortcutTerminal", bundle: bundle ?? carrierResources, locale: locale)
     }
 
     public static func shortcutCarrier(bundle: Bundle? = nil, locale: Locale = .current) -> String {

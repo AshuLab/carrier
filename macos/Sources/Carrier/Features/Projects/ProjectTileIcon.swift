@@ -18,6 +18,20 @@ extension ProjectColor {
         }
     }
 
+    /// The bright step of each hue for the colour pickers' swatches and cells, where `color` (made for white initials) reads dim.
+    var swatch: Color {
+        switch self {
+        case .red: Color(Tokens.ProjectColorSwatch.red)
+        case .orange: Color(Tokens.ProjectColorSwatch.orange)
+        case .yellow: Color(Tokens.ProjectColorSwatch.yellow)
+        case .green: Color(Tokens.ProjectColorSwatch.green)
+        case .teal: Color(Tokens.ProjectColorSwatch.teal)
+        case .blue: Color(Tokens.ProjectColorSwatch.blue)
+        case .purple: Color(Tokens.ProjectColorSwatch.purple)
+        case .pink: Color(Tokens.ProjectColorSwatch.pink)
+        }
+    }
+
     /// Muted hues chosen to match `ProjectIcon.palette` so white initials and marks keep readable contrast in both light and dark appearances.
     var color: Color {
         switch self {

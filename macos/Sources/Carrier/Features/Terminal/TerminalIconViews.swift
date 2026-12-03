@@ -36,7 +36,7 @@ struct TerminalIconMark: View {
     }
 }
 
-/// Change Icon… for a terminal or a group: `ProjectIconPopover` with an Auto cell, the colours of a group or a loose terminal, and Upload image….
+/// Change Icon & Color… for a terminal or a group: `ProjectIconPopover` with an Auto cell, the colours of a group or a loose terminal, and Upload image….
 /// Picking changes the row at once and the popover stays until Escape or a click outside; a refused upload says why under the button.
 private struct TerminalIconPicker: View {
     let store: CarrierTerminalStore
@@ -90,7 +90,7 @@ private struct TerminalIconPicker: View {
             let summary = store.standaloneTerminals().first { $0.id == id }
             return AnyView(TerminalProcessIcon(process: summary.map { store.process.kind(of: $0) } ?? .shell, size: 15))
         case .group:
-            return AnyView(RoundedRectangle(cornerRadius: Tokens.Radius.tiny).fill((store.color(of: target) ?? .blue).color).frame(width: 11, height: 11))
+            return AnyView(RoundedRectangle(cornerRadius: Tokens.Radius.tiny).fill((store.color(of: target) ?? .blue).swatch).frame(width: 11, height: 11))
         }
     }
 
@@ -115,7 +115,7 @@ private struct TerminalIconPicker: View {
 }
 
 extension View {
-    /// The Change Icon… popover of `target`, open while `picking` is that target.
+    /// The Change Icon & Color… popover of `target`, open while `picking` is that target.
     func terminalIconPopover(_ target: TerminalIconTarget, picking: Binding<TerminalIconTarget?>, store: CarrierTerminalStore) -> some View {
         popover(
             isPresented: Binding(

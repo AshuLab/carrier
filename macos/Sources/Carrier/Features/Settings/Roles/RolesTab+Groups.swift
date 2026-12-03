@@ -108,10 +108,11 @@ extension RolesTabView {
         // the answer beside a stage: from the account's list, so an engine that cannot list says nothing
         func answer(_ resolved: ResolvedStage) -> SkillAnswer? { canListSkills ? row.skillAnswer(for: resolved, list: list) : nil }
         return SettingsGroup(id: "skills", title: Copy.rolesGroupSkills(), footer: Copy.rolesSkillsFooter()) {
-            ForEach(Array(zip(role.skillStages, row.resolvedStages())), id: \.1.id) { stage, resolved in
+            ForEach(Array(zip(row.guides(), row.resolvedStages())), id: \.1.id) { guide, resolved in
+                let stage = guide.stage
                 SettingsTabRow(
                     id: resolved.id, title: resolved.stage.title, detail: resolved.stage.detail,
-                    note: resolved.note(icon: row.fields.provider.flatMap { icons[$0] })
+                    note: resolved.note(icon: row.fields.provider.flatMap { icons[$0] }), titleAccessory: AnyView(StageInfoButton(guide: guide))
                 ) {
                     if editable {
                         SkillField(stage: resolved, which: stage, label: Copy.rolesSkill(), picks: picks, list: list, answer: answer(resolved)) {

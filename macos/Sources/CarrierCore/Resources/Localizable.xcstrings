@@ -63302,6 +63302,40 @@
         }
       }
     },
+    "terminalListCompletion": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Completion · Tab"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Completado · Tab"
+          }
+        }
+      }
+    },
+    "terminalListHistory": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "History · Ctrl+R"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Historial · Ctrl+R"
+          }
+        }
+      }
+    },
     "terminalListSize.large": {
       "extractionState": "manual",
       "localizations": {
@@ -66365,6 +66399,57 @@
         }
       }
     },
+    "terminalPreviewLine": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Line"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Línea"
+          }
+        }
+      }
+    },
+    "terminalPreviewLists": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lists"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Listas"
+          }
+        }
+      }
+    },
+    "terminalPreviewMode": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "What the preview shows"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Qué muestra la vista previa"
+          }
+        }
+      }
+    },
     "terminalRemoveFromGroup": {
       "extractionState": "manual",
       "localizations": {
@@ -69119,36 +69204,87 @@
         }
       }
     },
-    "terminalSettingsCommandLine": {
+    "terminalSettingsCommandChips": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Command line"
+            "value": "Chips"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Línea de comandos"
+            "value": "Chips"
           }
         }
       }
     },
-    "terminalSettingsCommandLineFooter": {
+    "terminalSettingsCommandContent": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "The command line is drawn only in the Carrier style, and only where the shell has Carrier's hooks (zsh, bash and fish). These settings have no effect in the Classic style or where the shell has no hooks"
+            "value": "Content"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "La línea de comandos solo se dibuja en el estilo Carrier, y solo donde el shell tiene los ganchos de Carrier (zsh, bash y fish). Estos ajustes no tienen efecto en el estilo Clásico ni donde el shell no tiene ganchos"
+            "value": "Contenido"
+          }
+        }
+      }
+    },
+    "terminalSettingsCommandLists": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "History and completion lists"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Listas de historial y completado"
+          }
+        }
+      }
+    },
+    "terminalSettingsCommandSize": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Size"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tamaño"
+          }
+        }
+      }
+    },
+    "terminalSettingsCommandSuggestions": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Suggestions and busy line"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sugerencias y línea ocupada"
           }
         }
       }
@@ -70897,6 +71033,23 @@
         }
       }
     },
+    "terminalSimEmptyList": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Simulate: empty list"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Simular: lista vacía"
+          }
+        }
+      }
+    },
     "terminalSimPointerOverBlock": {
       "extractionState": "manual",
       "localizations": {
@@ -70910,6 +71063,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Simular: puntero sobre un bloque"
+          }
+        }
+      }
+    },
+    "terminalSimRunningCommand": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Simulate: running command"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Simular: ejecutando un comando"
           }
         }
       }

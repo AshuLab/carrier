@@ -90,8 +90,29 @@ private var terminalNames: Set<String> {
     // the rows that turn on the preview's pointer simulation are the hover's, the bar and its four actions, and each is a row of Blocks
     #expect(TerminalSettingsTable.simulatesPointerOverBlock.count == 11 && TerminalSettingsTable.simulatesPointerOverBlock.allSatisfy { id in blocks.contains { $0.id == id } })
     #expect(blocks.filter { $0.subsection == .pointerOverBlock && $0.id.hasPrefix("hover") }.count == 6 && TerminalSettingsTable.simulatesPointerOverBlock.contains("running-reveal-delay") == false)
+    // Command line: five subsections in the spec's order and then the find bar's, 19 everyday rows (the five chips of the list among them) and 20 behind Fine tuning
+    #expect(TerminalScreen.commandLine.subsections == [.commandContent, .commandSize, .commandChips, .suggestionsAndBusyLine, .historyAndCompletionLists, .find])
+    let command = TerminalSettingsTable.rows(of: .commandLine).filter { $0.subsection != .find }
+    #expect(command.count == 39 && command.filter { $0.fine == false }.count == 19 && command.filter(\.fine).count == 20)
+    #expect(command.map { "\($0.subsection.rawValue)/\($0.id)/\($0.fine)" } == [
+        "command-content/context-chips/false", "command-content/chip-node-version/false", "command-content/chip-directory/false", "command-content/chip-git-branch/false",
+        "command-content/chip-git-changes/false", "command-content/chip-time/false", "command-content/autosuggestions/false", "command-content/tab-completion/false",
+        "command-content/stop-button/false", "command-content/history-size/false", "command-size/editor-max-lines/false",
+        "command-chips/chip-weight/false", "command-chips/chip-corner-radius/false", "command-chips/chip-gap/true", "command-chips/chip-icon-gap/true",
+        "command-chips/chip-font-step/true", "command-chips/chip-padding-x/true", "command-chips/chip-padding-y/true", "command-chips/chip-background-opacity/true",
+        "command-chips/chip-border-opacity/true", "command-chips/chip-dimmed-opacity/true",
+        "suggestions-and-busy-line/suggestion-opacity/false", "suggestions-and-busy-line/inactive-opacity/false",
+        "history-and-completion-lists/menu-rows/false", "history-and-completion-lists/history-menu-matches/false", "history-and-completion-lists/completion-limit/false",
+        "history-and-completion-lists/history-file-size/false", "history-and-completion-lists/menu-row-extra/true", "history-and-completion-lists/menu-row-gap/true",
+        "history-and-completion-lists/menu-row-corner-radius/true", "history-and-completion-lists/menu-padding-x/true", "history-and-completion-lists/menu-icon-gap/true",
+        "history-and-completion-lists/menu-icon-width/true", "history-and-completion-lists/menu-icon-opacity/true", "history-and-completion-lists/menu-icon-font-step/true",
+        "history-and-completion-lists/menu-text-opacity/true", "history-and-completion-lists/menu-empty-opacity/true", "history-and-completion-lists/menu-footer-opacity/true",
+        "history-and-completion-lists/menu-footer-font-step/true",
+    ])
+    // the spec's 34 settings: the 39 rows are those and the five chips of the list, which have no key of their own
+    #expect(command.flatMap(\.keys).count == 34 && command.filter(\.keys.isEmpty).count == 5)
+    #expect(TerminalSettingsTable.rows(of: .commandLine).filter { $0.subsection == .find }.count == 8 && TerminalSettingsTable.rows(of: .commandLine).count == 47)
     // the other groups of the old page move whole
-    #expect(TerminalScreen.commandLine.subsections == [.commandLine, .find])
     #expect(TerminalScreen.inputAndPanes.subsections == [.panes, .inputAndScrollback] && TerminalScreen.shellAndNewTerminals.subsections == [.shellAndClosing, .newTerminals])
 }
 
@@ -115,6 +136,46 @@ private var terminalNames: Set<String> {
 }
 
 // MARK: what hides Blocks and Command line
+
+// MARK: The command line preview
+
+@Test func aRowOfTheCommandLineSendsThePreviewToItsModeAndTurnsOnWhatItNeeds() {
+    func touched(_ id: String, from start: TerminalCommandLinePreviewState = TerminalCommandLinePreviewState()) -> TerminalCommandLinePreviewState {
+        var state = start
+        state.touch(rowID: id)
+        return state
+    }
+    var inLists = TerminalCommandLinePreviewState()
+    inLists.mode = .lists
+    // every row of Content, Size, Chips and Suggestions and busy line is Line (except Tab completion, Lists), and every row of the lists is Lists, from either mode
+    for row in TerminalSettingsTable.rows(of: .commandLine) where row.subsection != .find && ["history-size", "history-file-size"].contains(row.id) == false {
+        let expected: TerminalCommandLinePreviewState.Mode = row.subsection == .historyAndCompletionLists || row.id == "tab-completion" ? .lists : .line
+        #expect(touched(row.id).mode == expected && touched(row.id, from: inLists).mode == expected, "\(row.id)")
+    }
+    // Tab completion and its limit pick the completion list; the history's matches the history; the rows of both leave the choice
+    #expect(touched("tab-completion").list == .completion && touched("completion-limit").list == .completion)
+    #expect(touched("history-menu-matches", from: touched("completion-limit")).list == .history)
+    #expect(touched("menu-rows", from: touched("completion-limit")).list == .completion && touched("menu-rows").list == .history)
+    // the simulations: a running command for Stop, the quiet chip and the busy line; the empty list for the empty message; nothing else turns one on
+    for id in ["stop-button", "chip-dimmed-opacity", "inactive-opacity"] { #expect(touched(id).runningCommand && touched(id).emptyList == false, "\(id)") }
+    #expect(touched("menu-empty-opacity").emptyList && touched("menu-empty-opacity").runningCommand == false && touched("menu-empty-opacity").mode == .lists)
+    for row in TerminalSettingsTable.rows(of: .commandLine) where TerminalSettingsTable.simulatesRunningCommand.contains(row.id) == false && row.id != "menu-empty-opacity" {
+        #expect(touched(row.id).runningCommand == false && touched(row.id).emptyList == false, "\(row.id)")
+    }
+    #expect(TerminalSettingsTable.simulatesRunningCommand.allSatisfy { id in TerminalSettingsTable.rows.contains { $0.id == id } })
+    #expect(TerminalSettingsTable.choosesCompletionList.allSatisfy { id in TerminalSettingsTable.rows.contains { $0.id == id } })
+    // a simulation turned on stays on while the person moves to a row that does not need it, and the person can turn it off
+    var state = touched("stop-button")
+    state.touch(rowID: "menu-rows")
+    #expect(state.mode == .lists && state.runningCommand)
+    state.runningCommand = false
+    #expect(state.runningCommand == false)
+    // the rows that show in no preview, those of another mode and an unknown one change nothing
+    for id in ["history-size", "history-file-size", "find-material", "find-padding", "nothing"] {
+        #expect(touched(id, from: inLists) == inLists, "\(id)")
+        #expect(touched(id) == TerminalCommandLinePreviewState(), "\(id)")
+    }
+}
 
 @Test func theHiddenRuleSaysWhatIsHiddenAndWhyInTheFourCombinations() {
     func rule(_ style: TerminalStyleChoice, _ integration: Bool) -> [TerminalHiddenCause] { terminalHiddenCauses(style: style, integration: integration) }
@@ -166,13 +227,14 @@ private var terminalNames: Set<String> {
 // MARK: Fine tuning
 
 @Test func aResultForAFineRowOpensItsDisclosureAndOneThatIsNotFineLeavesItAlone() {
-    // the fine rows are the two search tuning rows of Colors, the three styles of Text, the two thicknesses of Cursor and the 17 finer rows of Blocks: a result for one opens its
+    // the fine rows are the two search tuning rows of Colors, the three styles of Text, the two thicknesses of Cursor and the 17 finer rows of Blocks and the 20 of Command line: a result for one opens its
     // subsection, and one for a colour or for an everyday row leaves it shut
-    #expect(TerminalSettingsTable.rows.filter(\.fine).filter { $0.screen != .blocks }.map { "\($0.subsection.rawValue)/\($0.id)" } == [
+    #expect(TerminalSettingsTable.rows.filter(\.fine).filter { $0.screen != .blocks && $0.screen != .commandLine }.map { "\($0.subsection.rawValue)/\($0.id)" } == [
         "search/search-match-tint", "search/search-text-contrast", "line-height-and-styles/faint-text-opacity", "line-height-and-styles/underline-thickness",
         "line-height-and-styles/strikethrough-thickness", "cursor-shape/cursor-thickness", "cursor-shape/unfocused-cursor-stroke",
     ])
     #expect(TerminalSettingsTable.rows.filter(\.fine).filter { $0.screen == .blocks }.count == 17)
+    #expect(TerminalSettingsTable.rows.filter(\.fine).filter { $0.screen == .commandLine }.count == 20)
     var state = FineTuningState()
     state.reveal(rowID: "line-height")
     state.reveal(rowID: "search-match-color")

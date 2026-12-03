@@ -8464,12 +8464,52 @@ public enum Copy {
         String(localized: "terminalSettingsBlocksActionRunAgainDetail", bundle: bundle ?? carrierResources, locale: locale)
     }
 
-    public static func terminalSettingsCommandLine(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "terminalSettingsCommandLine", bundle: bundle ?? carrierResources, locale: locale)
+    public static func terminalSettingsCommandContent(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "terminalSettingsCommandContent", bundle: bundle ?? carrierResources, locale: locale)
     }
 
-    public static func terminalSettingsCommandLineFooter(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "terminalSettingsCommandLineFooter", bundle: bundle ?? carrierResources, locale: locale)
+    public static func terminalSettingsCommandSize(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "terminalSettingsCommandSize", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func terminalSettingsCommandChips(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "terminalSettingsCommandChips", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func terminalSettingsCommandSuggestions(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "terminalSettingsCommandSuggestions", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func terminalSettingsCommandLists(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "terminalSettingsCommandLists", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func terminalPreviewLine(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "terminalPreviewLine", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func terminalPreviewLists(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "terminalPreviewLists", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func terminalPreviewMode(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "terminalPreviewMode", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func terminalListHistory(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "terminalListHistory", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func terminalListCompletion(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "terminalListCompletion", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func terminalSimRunningCommand(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "terminalSimRunningCommand", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func terminalSimEmptyList(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "terminalSimEmptyList", bundle: bundle ?? carrierResources, locale: locale)
     }
 
     public static func terminalSettingsFind(bundle: Bundle? = nil, locale: Locale = .current) -> String {

@@ -91,7 +91,8 @@ public enum TerminalSubsection: String, CaseIterable, Sendable {
     case style, theme = "pane-theme", windowAndMargins = "window-and-margins", legibility, textAndBackground = "text-and-background", cursorColors = "cursor-colors", selection, search, ansiColors = "ansi-colors", font = "font-group", lineHeightAndStyles = "line-height-and-styles", fallbackFonts = "fallback-fonts", cursorShape = "cursor-shape", blinking
     case spacingAndDividers = "spacing-and-dividers", blockHeader = "block-header", statusBars = "status-bars", failedBlock = "failed-block", pointerOverBlock = "pointer-over-block"
     case pinnedAndFolded = "pinned-and-folded-command", barAndActions = "bar-and-actions"
-    case commandLine = "command-line", find, panes, inputAndScrollback = "input-and-scrollback", bellAndSafety = "bell-and-safety"
+    case commandContent = "command-content", commandSize = "command-size", commandChips = "command-chips", suggestionsAndBusyLine = "suggestions-and-busy-line"
+    case historyAndCompletionLists = "history-and-completion-lists", find, panes, inputAndScrollback = "input-and-scrollback", bellAndSafety = "bell-and-safety"
     case shellAndClosing = "shell-and-closing", newTerminals = "new-terminals"
 
     public var screen: TerminalScreen {
@@ -101,7 +102,7 @@ public enum TerminalSubsection: String, CaseIterable, Sendable {
         case .font, .lineHeightAndStyles, .fallbackFonts: .text
         case .cursorShape, .blinking: .cursor
         case .spacingAndDividers, .blockHeader, .statusBars, .failedBlock, .pointerOverBlock, .pinnedAndFolded, .barAndActions: .blocks
-        case .commandLine, .find: .commandLine
+        case .commandContent, .commandSize, .commandChips, .suggestionsAndBusyLine, .historyAndCompletionLists, .find: .commandLine
         case .panes, .inputAndScrollback: .inputAndPanes
         case .bellAndSafety: .alertsAndSafety
         case .shellAndClosing, .newTerminals: .shellAndNewTerminals
@@ -131,7 +132,11 @@ public enum TerminalSubsection: String, CaseIterable, Sendable {
         case .pointerOverBlock: "terminalSettingsBlocksPointerOver"
         case .pinnedAndFolded: "terminalSettingsBlocksPinnedAndFolded"
         case .barAndActions: "terminalSettingsBlocksBarAndActions"
-        case .commandLine: "terminalSettingsCommandLine"
+        case .commandContent: "terminalSettingsCommandContent"
+        case .commandSize: "terminalSettingsCommandSize"
+        case .commandChips: "terminalSettingsCommandChips"
+        case .suggestionsAndBusyLine: "terminalSettingsCommandSuggestions"
+        case .historyAndCompletionLists: "terminalSettingsCommandLists"
         case .find: "terminalSettingsFind"
         case .panes: "terminalSettingsPanes"
         case .inputAndScrollback: "terminalSettingsInput"

@@ -155,4 +155,32 @@ import Testing
             #expect(TerminalPreviewView.configuration(preferences: preferences, scheme: .dark) == before, "\(name) is not taken back by its restore")
         }
     }
+
+    /// Every control of Command line reaches the configuration the command line scenes are drawn from, and its restore takes it back: the chips, the four switches and the pop-up, the
+    /// history size, and the 28 sliders of the look table.
+    @Test func everyControlOfTheCommandLineChangesWhatItsScenesAreDrawnFrom() {
+        let (preferences, cleanup) = isolated()
+        defer { cleanup() }
+        let before = TerminalPreviewView.configuration(preferences: preferences, scheme: .dark)
+        func flip(_ key: PreferenceKey<Bool>) -> () -> Void { { preferences.store(preferences.value(key) == false, for: key) } }
+        var changes: [(String, () -> Void)] = [
+            ("chips", { preferences.store(TerminalInputSettings.stored([.time, .directory]), for: Preference.terminalInputChips) }),
+            ("autosuggestions", flip(Preference.terminalInputAutosuggestions)), ("tab completion", flip(Preference.terminalInputCompletions)), ("stop", flip(Preference.terminalInputShowStop)),
+            ("chip weight", { preferences.store(TerminalChipWeight.bold, for: Preference.terminalInputChipWeight) }),
+            ("history size", { preferences.store(5, for: Preference.terminalInputHistorySize) }),
+        ]
+        for group in [TerminalLookSettings.Group.commandLine, .chips, .menu] {
+            for row in TerminalLookSettings.rows(in: group) {
+                // the upper end of the range, or the lower one where that is the default
+                changes.append((row.id, { preferences.store(preferences.value(row.key) == row.range.upperBound ? row.range.lowerBound : row.range.upperBound, for: row.key) }))
+            }
+        }
+        #expect(changes.count == 34)
+        for (name, change) in changes {
+            change()
+            #expect(TerminalPreviewView.configuration(preferences: preferences, scheme: .dark) != before, "\(name) does not reach the preview")
+            TerminalRestore.restore(TerminalSettingsTable.rows(of: .commandLine), in: preferences.defaults)
+            #expect(TerminalPreviewView.configuration(preferences: preferences, scheme: .dark) == before, "\(name) is not taken back by its restore")
+        }
+    }
 }

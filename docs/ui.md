@@ -513,13 +513,13 @@ Use for: the screen a `SectionCard` opens: the page's body under the screen's ow
 
 ### PinnedPreview
 Kind: Layout · File: `macos/Sources/CarrierUI/Layout/PinnedPreview.swift` · Web: `<PinnedPreview>`
-Takes: `name` (the screen's name), `collapsed` (a binding: view state of the page, one for every screen that has a preview, never a preference), `height` (the body's, fixed for the screen), the sample as content, `controls` (plain small controls under it that put the sample in a state).
-States: open (a "Preview" header with "Hide preview", the sample at its fixed height, the controls under it); closed (a thin bar with "Preview", the screen's name and "Show preview").
+Takes: `name` (the screen's name), `collapsed` (a binding: view state of the page, one for every screen that has a preview, never a preference), `height` (the body's, fixed for the screen), the sample as content, `controls` (plain small controls under it that put the sample in a state), and optionally a `header` (the control that switches the sample's modes, at the right of its header before "Hide preview", as Command line's Line | Lists).
+States: open (a "Preview" header with its `header` control and "Hide preview", the sample at its fixed height, the controls under it); closed (a thin bar with "Preview", the screen's name and "Show preview").
 Use for: the sample of what a screen's rows change, under the screen's title and over its rows, which stay scrolling beneath it (`SectionScreen`'s `pinned`; the page must be a form, which scrolls by itself). Not for: a sample inside a group of rows (that is `SettingsPreview`). It draws no highlight, callout, chip or helper text and has no pointer effect, and it is a view above the form, never an `.inspector` of the `NavigationSplitView`.
 
 ### FineTuning
 Kind: Layout · File: `macos/Sources/CarrierUI/Layout/FineTuning.swift` · Web: `<FineTuning>`
-Takes: `isOpen` (a binding: the page keeps it per subsection while it lives, `FineTuningState`, and opens it for a row a search chose, as Colors › Search, Text › Line height and styles, Cursor › Shape and six of Blocks' subsections do), its rows as content.
+Takes: `isOpen` (a binding: the page keeps it per subsection while it lives, `FineTuningState`, and opens it for a row a search chose, as Colors › Search, Text › Line height and styles, Cursor › Shape, six of Blocks' subsections and two of Command line's do), its rows as content.
 States: closed (the default); open. VoiceOver reads the line as expanded or collapsed.
 Use for: the rows of a subsection that most people never touch, folded at its end and opened in place. In a form the line and the rows are rows of their own (the piece is a `Group`, not a stack), which is what lets a search scroll to a fine row. Not for: a group of rows that opens a screen (that is `NavigationRow`).
 

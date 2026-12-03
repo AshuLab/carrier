@@ -578,6 +578,9 @@ struct CarrierTerminalStoreTests {
         #expect(store.handleKeyDownEvent(clear) === clear)
 
         store.focusedPaneResolverForTests = { paneId }
+        // ⌘P is the window's, whatever holds the keyboard: the palette opens over a pane
+        let palette = try keyEvent("p")
+        #expect(store.handleKeyDownEvent(palette) === palette)
         // nothing to clear over a program that owns the terminal; the key is the pane's all the same
         #expect(store.handleKeyDownEvent(clear) == nil)
         #expect(store.clearScrollback(paneId: paneId))

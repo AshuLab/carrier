@@ -32500,6 +32500,23 @@
         }
       }
     },
+    "menuItem.commandPalette": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Command Palette"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Paleta de comandos"
+          }
+        }
+      }
+    },
     "menuItem.conversation": {
       "extractionState": "manual",
       "localizations": {
@@ -37474,6 +37491,57 @@
           "stringUnit": {
             "state": "translated",
             "value": "Cuándo termina, al día siguiente si es antes del inicio"
+          }
+        }
+      }
+    },
+    "paletteCloseHint": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "esc to close"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "esc para cerrar"
+          }
+        }
+      }
+    },
+    "paletteEmpty": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nothing to go to yet."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Todavía no hay nada a donde ir."
+          }
+        }
+      }
+    },
+    "paletteField": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Go to something or run an action…"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ir a algo o ejecutar una acción…"
           }
         }
       }
@@ -60474,6 +60542,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Sesión siguiente"
+          }
+        }
+      }
+    },
+    "shortcutPalette": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Command palette"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Paleta de comandos"
           }
         }
       }

@@ -15192,7 +15192,7 @@ public enum Copy {
         String(localized: "notificationTestBody", bundle: bundle ?? carrierResources, locale: locale)
     }
 
-    public enum MenuItem: Sendable { case aboutCarrier; case checkForUpdates; case settings; case services; case hideCarrier; case hideOthers; case showAll; case quitCarrier; case file; case edit; case view; case conversation; case engine; case window; case help; case newSession; case nextSession; case previousSession; case archiveSession; case closeWindow; case undo; case redo; case cut; case copy; case paste; case selectAll; case find; case home; case sessions; case archive; case back; case forward; case toggleSidebar; case toggleInspector; case enterFullScreen; case focusMessageBox; case stopAgent; case jumpToLatest; case foldTools; case copyAnswer; case toggleTerminal; case showTerminal; case hideTerminal; case focusPreviousPane; case focusNextPane; case selectPreviousTab; case selectNextTab; case minimize; case zoom; case bringAllToFront; case carrierOnGitHub; case openWindow }
+    public enum MenuItem: Sendable { case aboutCarrier; case checkForUpdates; case settings; case services; case hideCarrier; case hideOthers; case showAll; case quitCarrier; case file; case edit; case view; case conversation; case engine; case window; case help; case newSession; case nextSession; case previousSession; case archiveSession; case closeWindow; case undo; case redo; case cut; case copy; case paste; case selectAll; case find; case home; case sessions; case archive; case back; case forward; case commandPalette; case toggleSidebar; case toggleInspector; case enterFullScreen; case focusMessageBox; case stopAgent; case jumpToLatest; case foldTools; case copyAnswer; case toggleTerminal; case showTerminal; case hideTerminal; case focusPreviousPane; case focusNextPane; case selectPreviousTab; case selectNextTab; case minimize; case zoom; case bringAllToFront; case carrierOnGitHub; case openWindow }
     public static func menuItem(which: MenuItem, bundle: Bundle? = nil, locale: Locale = .current) -> String {
         switch which {
         case .aboutCarrier: return String(localized: "menuItem.aboutCarrier", bundle: bundle ?? carrierResources, locale: locale)
@@ -15227,6 +15227,7 @@ public enum Copy {
         case .archive: return String(localized: "menuItem.archive", bundle: bundle ?? carrierResources, locale: locale)
         case .back: return String(localized: "menuItem.back", bundle: bundle ?? carrierResources, locale: locale)
         case .forward: return String(localized: "menuItem.forward", bundle: bundle ?? carrierResources, locale: locale)
+        case .commandPalette: return String(localized: "menuItem.commandPalette", bundle: bundle ?? carrierResources, locale: locale)
         case .toggleSidebar: return String(localized: "menuItem.toggleSidebar", bundle: bundle ?? carrierResources, locale: locale)
         case .toggleInspector: return String(localized: "menuItem.toggleInspector", bundle: bundle ?? carrierResources, locale: locale)
         case .enterFullScreen: return String(localized: "menuItem.enterFullScreen", bundle: bundle ?? carrierResources, locale: locale)
@@ -15432,6 +15433,22 @@ public enum Copy {
 
     public static func shortcutForward(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "shortcutForward", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func shortcutPalette(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "shortcutPalette", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func paletteField(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "paletteField", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func paletteEmpty(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "paletteEmpty", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func paletteCloseHint(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "paletteCloseHint", bundle: bundle ?? carrierResources, locale: locale)
     }
 
     public static func shortcutNewSession(bundle: Bundle? = nil, locale: Locale = .current) -> String {

@@ -505,7 +505,7 @@ Before an epic starts, resumes or changes the option of a role (a failover, or `
 Only a skill you named stops an epic, and only when the answer is that it is absent: the epic stops in needs-human with the kind `skill_missing`, naming the skill and the role, before any agent run is spent.
 A skill that is Solve's default never stops an epic, and neither does an answer of "cannot tell" (Carrier read the list from folders because the harness did not answer, and a place it cannot read might hold the skill), so a role that runs today keeps running.
 A skill that lives only inside a repo is not on the list, so naming one stops the epic.
-Claude Code is asked for its skills; Codex and Antigravity (`agy`) are read from folders for now, and [troubleshooting](troubleshooting.md) says where.
+Claude Code and Codex are asked for their skills; Antigravity (`agy`) is read from folders for now, and [troubleshooting](troubleshooting.md) says where.
 See [troubleshooting](troubleshooting.md) for what to do when it stops.
 
 ## Profiles

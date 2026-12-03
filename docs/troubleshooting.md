@@ -226,8 +226,10 @@ The session and its branch stay, and the next message brings a fresh folder back
   The account is its `configDir`, or the default folder of the harness when it has none.
   - Claude Code is asked for its skills: Carrier starts it with no conversation, with hooks off and no MCP servers, and keeps what it lists (without its own built-in commands).
     When it does not answer in 20 seconds, or its answer cannot be read, Carrier reads folders instead: `<account>/skills/<name>/SKILL.md` and `<account>/commands/<name>.md`, and the plugins `claude plugin list --json` reports for that account.
-  - Codex and Antigravity (`agy`) are read from folders for now.
-    Codex: `<account>/skills` and its `.system` folder, `~/.agents/skills`, `/etc/codex/skills`, and the skills of each plugin in `<account>/plugins/cache`.
+  - Codex is asked for its skills: Carrier starts `codex app-server` with the account's `CODEX_HOME`, sends it `initialize` and `skills/list` for the Carrier folder, and keeps what it lists; a skill Codex has turned off is on the list and marked off.
+    It opens no thread, so no turn runs and no hook of the account does.
+    When it does not answer in 20 seconds, or its answer cannot be read, Carrier reads folders instead: `<account>/skills` and its `.system` folder, `~/.agents/skills`, `/etc/codex/skills`, and the skills of each plugin in `<account>/plugins/cache`.
+  - Antigravity (`agy`) is read from folders for now.
     Antigravity: `~/.gemini/config/skills`, `~/.gemini/antigravity-cli/skills`, `~/.gemini/skills`, the entries of `~/.gemini/config/skills.json`, the built-in `~/.gemini/antigravity/builtin/skills`, and the plugins `agy plugin list --json` reports.
   A list read from folders is approximate, since a harness may read a place Carrier does not: a name that is not on it cannot be told, so it warns and never stops an epic.
   The answer is kept for 60 seconds per harness and account, so a skill you just installed may take a minute to show.

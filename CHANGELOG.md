@@ -6,6 +6,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [0.26.0] - 2026-12-03
+
+Carrier's own terminal replaces Ghostty in the app, with blocks, a native command line and a Settings › Terminal you can tune to the pixel; skills are picked from what the harness finds, and you can create your own from the app.
+
 ### Added
 
 - The terminal of the app is now Carrier's own, in two styles chosen in Settings › Terminal › Style and theme › Style: `Carrier`, where each command you type is a block and you type in a native command line at the bottom with context chips and history, and `Classic`, the shell's own prompt in a plain grid; blocks and the command line work in zsh, bash and fish, and a pane that runs a command (Continue in Terminal, `pnpm dev`) stays classic.

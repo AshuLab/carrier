@@ -12,7 +12,7 @@ import { ConfigRefused } from '../../../config/engine-edit.ts';
 import { withEngine, writeEngineConfig } from '../../../control/config.ts';
 import { createSkill } from '../../../control/skill-create.ts';
 import { skillListOf } from '../../../control/skill-list.ts';
-import { createSkillRequest, editBehaviorRequest, engineFileRequests, listSkillsRequest, refused, setWatchedReposRequest } from '../../../control/server.ts';
+import { createSkillRequest, editBehaviorRequest, editFailoverRequest, editPersonaRequest, editRepoRoleRequest, editRoleRequest, engineFileRequests, listSkillsRequest, refused, setLeadReviewerRequest, setOrchestratorProfileRequest, setWatchedReposRequest } from '../../../control/server.ts';
 import { createSkills } from '../../../harnesses/skills.ts';
 import { connectControl, ControlRefused, ControlUnreachable } from '../control-client.ts';
 
@@ -32,19 +32,26 @@ const requests: Record<string, { schema: z.ZodType; socket: (folder: string) => 
   setTextGenerator: { schema: setTextGeneratorRequest, socket: chatSocket, run: (request, folder) => providersRequests(folder).setTextGenerator(request) },
   setWatchedRepos: { schema: setWatchedReposRequest, socket: chatSocket, needs: 'engineConfig', run: (request, folder) => engineRequests(folder).setWatchedRepos(request) },
   editBehavior: { schema: editBehaviorRequest, socket: chatSocket, needs: 'engineConfig', run: (request, folder) => engineRequests(folder).editBehavior(request) },
+  editRole: { schema: editRoleRequest, socket: chatSocket, needs: 'engineConfig', run: (request, folder) => engineRequests(folder).editRole(request) },
+  editRepoRole: { schema: editRepoRoleRequest, socket: chatSocket, needs: 'engineConfig', run: (request, folder) => engineRequests(folder).editRepoRole(request) },
+  editPersona: { schema: editPersonaRequest, socket: chatSocket, needs: 'engineConfig', run: (request, folder) => engineRequests(folder).editPersona(request) },
+  editFailover: { schema: editFailoverRequest, socket: chatSocket, needs: 'engineConfig', run: (request, folder) => engineRequests(folder).editFailover(request) },
+  setLeadReviewer: { schema: setLeadReviewerRequest, socket: chatSocket, needs: 'engineConfig', run: (request, folder) => engineRequests(folder).setLeadReviewer(request) },
+  setOrchestratorProfile: { schema: setOrchestratorProfileRequest, socket: chatSocket, needs: 'engineConfig', run: (request, folder) => engineRequests(folder).setOrchestratorProfile(request) },
 };
 // a read: with no engine to ask, this process asks the harness itself
 requests.listSkills = { schema: listSkillsRequest, socket: engineSocket, needs: 'skillList', run: (request, folder) => skillListOf(request.role, request.fresh === true, engineConfigPathOf(folder), folder, createSkills()) };
 // writes the skill home and the harnesses' folders, not a config file: the process that answers does it, and so does this one when none does
 requests.createSkill = { schema: createSkillRequest, socket: engineSocket, needs: 'skillCreate', run: ({ name, description, instructions }, folder) => createSkill({ name, description, instructions }, homedir(), engineConfigPathOf(folder), folder) };
-for (const schema of engineFileRequests) requests[schema.shape.cmd.value] = { schema, socket: engineSocket, run: (request, folder) => withEngine(writeEngineConfig(request, engineConfigPathOf(folder), folder)) };
+// the rest of `engineFileRequests`, still the engine's while they move: the ones the host answers are above
+for (const schema of engineFileRequests) requests[schema.shape.cmd.value] ??= { schema, socket: engineSocket, run: (request, folder) => withEngine(writeEngineConfig(request, engineConfigPathOf(folder), folder)) };
 // the nine requests that write projects.json and projectsFolder: the owner's code takes the fields, not the socket's `id` and `cmd`
 for (const schema of projectRequests) {
   const cmd = schema.shape.cmd.value;
   requests[cmd] = { schema, socket: chatSocket, run: ({ id, cmd: _, ...fields }, folder) => (projectEdits as Record<string, (fields: never, folder: string) => unknown>)[cmd]!(fields as never, folder) };
 }
 
-/** The reply of the process that owns the file when it answers on `socket` and lists `config` (the chat host for `chat.json`, `providers.json`, `projects.json` and, with `engineConfig`, the watched repos and Behavior of `engine.json`; the engine for the rest of it); null when none does, so the caller writes the file itself. */
+/** The reply of the process that owns the file when it answers on `socket` and lists `config` (the chat host for `chat.json`, `providers.json`, `projects.json` and, with `engineConfig`, the watched repos, Behavior and the roles of `engine.json`; the engine for the rest of it); null when none does, so the caller writes the file itself. */
 async function askOwner(socket: string, cmd: string, fields: Record<string, unknown>, needs = 'config'): Promise<Printed | null> {
   try {
     const client = await connectControl(socket);

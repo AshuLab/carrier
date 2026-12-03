@@ -111,11 +111,14 @@ private func launcher(_ runner: FakeRunner) -> CarrierConfigLauncher { CarrierCo
     #expect(silent.outcome == .noAnswer)
 }
 
-@Test func theWatchedReposAndBehaviorAreTheHostsToAnswerAndTheRoleRequestsStillTheEngines() {
-    #expect(goldenRepos.answeredByHost && goldenRepos.capability == .engineConfig)
-    #expect(EngineConfigChange.behavior(EngineConfig()).answeredByHost && EngineConfigChange.behavior(EngineConfig()).capability == .engineConfig)
-    #expect(EngineConfigChange.orchestratorProfile(nil).answeredByHost == false && EngineConfigChange.orchestratorProfile(nil).capability == .config)
-    #expect(EngineConfigChange.skills(role: .author, [:]).capability == .skills)
+@Test func theWatchedReposBehaviorAndTheRolesRequestsAreTheHostsToAnswerAndTheRestStillTheEngines() throws {
+    let hostAnswers: [EngineConfigChange] = [
+        goldenRepos, .behavior(EngineConfig()), .role(.author, [.model("m")]), .repoRole(repo: "a/b", role: .reviewer, fields: nil), .persona(role: .author, name: nil, prompt: nil),
+        .failover(role: .author, first: nil, second: nil), .leadReviewer(nil), .orchestratorProfile(nil),
+    ]
+    for change in hostAnswers { #expect(change.answeredByHost && change.capability == .engineConfig, Comment(rawValue: change.command)) }
+    #expect(EngineConfigChange.skills(role: .author, [:]).answeredByHost == false && EngineConfigChange.skills(role: .author, [:]).capability == .skills)
+    #expect(EngineConfigChange.removeExtraReviewer(key: "k").answeredByHost == false && EngineConfigChange.removeExtraReviewer(key: "k").capability == .config)
 }
 
 @Test func theBehaviorValuesAreAllSentAndNodeTakesOutTheDefaults() throws {
@@ -299,12 +302,12 @@ private func launcher(_ runner: FakeRunner) -> CarrierConfigLauncher { CarrierCo
     #expect(status.outcome == .nobody)
 }
 
-@Test func aRoleRequestGoesToTheSocketAsItsGoldenSaysAndToCarrierConfigWithoutAnIdWhenTheEngineIsOlder() async throws {
+@Test func aRoleRequestGoesToTheHostAsItsGoldenSaysAndToCarrierConfigWithoutAnIdWhenTheHostIsOlder() async throws {
     let (request, reply) = try golden("engine-edit-role.json")
     let change = try #require(goldenRoleChanges.first { $0.0 == "engine-edit-role.json" }?.1)
     let asked = Asked()
     let server = TestServer { connection in
-        connection.send(hello("\"reload\",\"config\""))
+        connection.send(hello("\"config\",\"engineConfig\""))
         guard let line = connection.readLine(), let id = (try? JSONSerialization.jsonObject(with: Data(line.utf8)) as? [String: Any])?["id"] as? Int else { return }
         asked.add(line)
         var answer = reply
@@ -313,16 +316,16 @@ private func launcher(_ runner: FakeRunner) -> CarrierConfigLauncher { CarrierCo
     }
     defer { server.stop() }
     let runner = FakeRunner(.success(ProcessResult(output: "", status: 0)))
-    #expect(try await EngineConfigSender(socketPath: { server.path }, launcher: launcher(runner)).send(change).outcome == .applied && runner.ran.isEmpty)
+    #expect(try await EngineConfigSender(hostSocketPath: { server.path }, launcher: launcher(runner)).send(change).outcome == .applied && runner.ran.isEmpty)
     let line = try #require(asked.all.first)
     var sent = try #require(JSONSerialization.jsonObject(with: Data(line.utf8)) as? [String: Any])
     #expect(sent.removeValue(forKey: "id") != nil && sent as NSDictionary == request as NSDictionary)
 
-    let older = TestServer { $0.send(hello("\"reload\"")) }
+    let older = TestServer { $0.send(hello("\"config\"")) }
     defer { older.stop() }
     let output = String(decoding: try JSONSerialization.data(withJSONObject: reply), as: UTF8.self) + "\n"
     let runner2 = FakeRunner(.success(ProcessResult(output: output, status: 0)))
-    #expect(try await EngineConfigSender(socketPath: { older.path }, launcher: launcher(runner2)).send(change).outcome == .applied)
+    #expect(try await EngineConfigSender(hostSocketPath: { older.path }, launcher: launcher(runner2)).send(change).outcome == .applied)
     let input = try #require(runner2.ran.first?.input)
     #expect(try object(input) == request as NSDictionary)
 }

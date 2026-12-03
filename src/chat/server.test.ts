@@ -23,6 +23,7 @@ beforeEach(() => {
   closers = [];
 });
 afterEach(() => {
+  vi.unstubAllEnvs();
   for (const socket of sockets) socket.destroy();
   for (const close of closers) close();
   rmSync(dir, { recursive: true, force: true });
@@ -848,14 +849,61 @@ test.each([[{ cmd: 'setWatchedRepos' }], [{ cmd: 'setWatchedRepos', repos: [3] }
   expect(engineAfter()).toEqual(validEngineFile);
 });
 
-test('the reply of each is the one the engine gave: the same golden files carry it', async () => {
+// the six requests of Roles (ADR 0067): the same writes `carrier config` runs, answered whether or not an engine runs
+const rolesRequests = [
+  { cmd: 'editRole', role: 'author', changes: { model: 'm2' } },
+  { cmd: 'editRepoRole', repo: 'acme/web', role: 'reviewer', fields: { model: 'qwen3-coder', persona: { name: 'Rex' } } },
+  { cmd: 'editPersona', role: 'author', name: 'Ada', prompt: null },
+  { cmd: 'editFailover', role: 'author', first: { provider: 'codex' }, second: null },
+  { cmd: 'setLeadReviewer', draft: { identity: { kind: 'gh' }, provider: 'claude', model: 'opus' } },
+  { cmd: 'setOrchestratorProfile', name: 'author-bot' },
+];
+
+test.each(rolesRequests)('with no engine running, $cmd writes engine.json and answers that the engine is not running', async (request) => {
   seedEngine();
+  const before = engineAfter();
+  expect(await ask(request)).toMatchObject({ id: 1, ok: true, data: { engine: 'notRunning' } });
+  expect(engineAfter()).not.toEqual(before);
+});
+
+test.each(rolesRequests)('with an engine running, $cmd answers applied, or refused with the engine reason when it kept its settings, the file written either way', async (request) => {
+  seedEngine();
+  const applied = await fakeEngine(home(), 'applied');
+  closers.push(applied.close);
+  expect(await ask(request)).toMatchObject({ ok: true, data: { engine: 'applied' } });
+  expect(applied.reloads).toBe(1);
+  applied.close();
+  rmSync(join(home(), 'engine'), { recursive: true });
+  const reason = { error: 'agents.author.model: is refused', code: 'config.problem', params: { path: 'agents.author.model', problem: 'invalid' } };
+  closers.push((await fakeEngine(home(), reason)).close);
+  const refusedAfter = await ask(request);
+  expect(refusedAfter).toMatchObject({ ok: true, data: { engine: 'refused', reason } });
+});
+
+test('a role change the engine schema refuses is refused with its key path and kind, and engine.json is left as it was', async () => {
+  seedEngine();
+  const text = readFileSync(engineFile(), 'utf8');
+  expect(await ask({ cmd: 'editRole', role: 'author', changes: { provider: 'nope' } })).toMatchObject({ ok: false, code: 'config.problem', params: { path: 'agents.author.provider', problem: 'notAnAccount' } });
+  expect(await ask({ cmd: 'editRepoRole', repo: 'gone/repo', role: 'author', fields: { model: 'x' } })).toMatchObject({ ok: false, code: 'config.problem' });
+  expect(readFileSync(engineFile(), 'utf8')).toBe(text);
+});
+
+test.each([[{ cmd: 'editRole', role: 'author' }], [{ cmd: 'editRole', role: 'nobody', changes: {} }], [{ cmd: 'editRepoRole', repo: 'acme/web', role: 'author' }], [{ cmd: 'editPersona', role: 'author', name: 'Ada' }], [{ cmd: 'editFailover', role: 'author', first: null }], [{ cmd: 'setLeadReviewer' }], [{ cmd: 'setOrchestratorProfile', name: 3 }]])('%o is refused as an invalid request', async (request) => {
+  seedEngine();
+  expect(await ask(request)).toMatchObject({ ok: false, code: 'request.invalid' });
+  expect(engineAfter()).toEqual(validEngineFile);
+});
+
+test('the reply of each is the one the engine gave: the same golden files carry it', async () => {
+  vi.stubEnv('AGENT_FORGE_CONFIG', join(dir, 'agents.json'));
+  writeFileSync(join(dir, 'agents.json'), JSON.stringify({ agents: [{ name: 'artanis-agent' }, { name: 'nova' }] }));
   const engine = await fakeEngine(home(), 'applied');
   closers.push(engine.close);
-  for (const name of ['engine-set-watched-repos', 'engine-edit-behavior']) {
+  for (const name of ['engine-set-watched-repos', 'engine-edit-behavior', 'engine-edit-role', 'engine-edit-repo-role', 'engine-edit-persona', 'engine-edit-failover', 'engine-set-lead-reviewer', 'engine-set-lead-reviewer-off', 'engine-set-orchestrator-profile']) {
+    seedEngine();
     const golden = JSON.parse(readFileSync(fileURLToPath(new URL(`../../macos/Tests/Fixtures/${name}.json`, import.meta.url)), 'utf8'));
     const { id, ...reply } = await ask({ ...golden.request });
-    expect(reply).toEqual(golden.reply);
+    expect(reply, name).toEqual(golden.reply);
   }
 });
 

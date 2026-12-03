@@ -105,7 +105,9 @@ private struct FineTuningSample: View {
     @State var open: Bool
 
     var body: some View {
-        FineTuning(isOpen: $open) { Text(sample(.row)).scaledFont(12).padding(.vertical, Tokens.Space.s6) }
+        VStack(alignment: .leading, spacing: Tokens.Space.none) {
+            FineTuning(isOpen: $open) { Text(sample(.row)).scaledFont(12).padding(.vertical, Tokens.Space.s6) }
+        }
     }
 
     init(open: Bool) { _open = State(initialValue: open) }

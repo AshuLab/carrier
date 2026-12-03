@@ -1,7 +1,7 @@
 import Foundation
 
 /// A row of Settings › Terminal: the identifier its view carries (`SettingsTabRow(id:)`), the preference keys it edits (none for a row that only lists, as each chip's),
-/// the subsection it is drawn in, and whether it is fine tuning, which a screen folds behind its "Fine tuning" disclosure (no row is yet).
+/// the subsection it is drawn in, and whether it is fine tuning, which a screen folds behind its "Fine tuning" disclosure (the two search tuning rows of Colors).
 public struct TerminalSettingsRow: Equatable, Sendable {
     public let subsection: TerminalSubsection
     public let id: String
@@ -21,11 +21,12 @@ public enum TerminalSettingsTable {
 
     public static let rows: [TerminalSettingsRow] = {
         func row(_ subsection: TerminalSubsection, _ id: String, _ keys: String...) -> TerminalSettingsRow { TerminalSettingsRow(subsection: subsection, id: id, keys: keys) }
-        func sliders(_ subsection: TerminalSubsection, _ group: TerminalLookSettings.Group) -> [TerminalSettingsRow] {
-            TerminalLookSettings.rows(in: group).map { TerminalSettingsRow(subsection: subsection, id: $0.id, keys: [$0.key.name]) }
+        func sliders(_ subsection: TerminalSubsection, _ group: TerminalLookSettings.Group, fine: Bool = false) -> [TerminalSettingsRow] {
+            TerminalLookSettings.rows(in: group).map { TerminalSettingsRow(subsection: subsection, id: $0.id, keys: [$0.key.name], fine: fine) }
         }
-        func colors(_ subsection: TerminalSubsection, _ rows: [TerminalColorRow]) -> [TerminalSettingsRow] {
-            rows.map { TerminalSettingsRow(subsection: subsection, id: $0.id, keys: [$0.key.name]) }
+        func colors(_ subsection: TerminalSubsection) -> [TerminalSettingsRow] {
+            (subsection == .ansiColors ? TerminalColorsSettings.paletteRows : TerminalColorsSettings.rows).filter { $0.subsection == subsection }
+                .map { TerminalSettingsRow(subsection: subsection, id: $0.id, keys: [$0.key.name]) }
         }
         return [
             [row(.style, "terminal-style", Preference.terminalStyle.name)],
@@ -34,8 +35,9 @@ public enum TerminalSettingsTable {
                 row(.windowAndMargins, "horizontal-padding", Preference.terminalPaddingX.name), row(.windowAndMargins, "vertical-padding", Preference.terminalPaddingY.name),
                 row(.legibility, "minimum-contrast", Preference.terminalMinimumContrast.name),
             ],
-            colors(.colors, TerminalColorsSettings.rows), [row(.colors, "bold-as-bright", Preference.terminalColorsBoldAsBright.name)], sliders(.colors, .colors),
-            colors(.ansiColors, TerminalColorsSettings.paletteRows),
+            colors(.textAndBackground), [row(.textAndBackground, "bold-as-bright", Preference.terminalColorsBoldAsBright.name)],
+            colors(.cursorColors), colors(.selection), colors(.search), sliders(.search, .colors, fine: true),
+            colors(.ansiColors),
             [
                 row(.typography, "font", Preference.terminalFontFamily.name), row(.typography, "size", Preference.terminalFontSize.name),
                 row(.typography, "ligatures", Preference.terminalFontLigatures.name), row(.typography, "thicken-font", Preference.terminalFontThicken.name),

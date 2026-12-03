@@ -36,15 +36,17 @@ public struct TerminalColorsSettings: Equatable, Codable, Sendable {
     }
 }
 
-/// A row of the Colors groups: what the page draws, the search finds and the preference keeps, so the three cannot disagree.
-/// `title` and `detail` are keys of the copy, read through `Copy.word`.
+/// A row of the Colors screen: what the page draws, the search finds and the preference keeps, so the three cannot disagree.
+/// `title` and `detail` are keys of the copy, read through `Copy.word`; `subsection` is the group it is drawn in.
 public struct TerminalColorRow {
+    public let subsection: TerminalSubsection
     public let id: String
     public let title: String
     public let detail: String
     public let key: OptionalPreferenceKey<String>
 
-    init(_ id: String, _ title: String, _ detail: String, _ key: OptionalPreferenceKey<String>) {
+    init(_ subsection: TerminalSubsection, _ id: String, _ title: String, _ detail: String, _ key: OptionalPreferenceKey<String>) {
+        self.subsection = subsection
         self.id = id
         self.title = title
         self.detail = detail
@@ -53,26 +55,26 @@ public struct TerminalColorRow {
 }
 
 extension TerminalColorsSettings {
-    /// The nine colours that are not the palette's, in the order the page lists them.
+    /// The nine colours that are not the palette's, in a fixed order (`TerminalColorsMappingTests` reads it by index); each subsection draws its own, in this order.
     public static let rows: [TerminalColorRow] = [
-        TerminalColorRow("foreground-color", "terminalSettingsColorsForeground", "terminalSettingsColorsForegroundDetail", Preference.terminalColorsForeground),
-        TerminalColorRow("background-color", "terminalSettingsColorsBackground", "terminalSettingsColorsBackgroundDetail", Preference.terminalColorsBackground),
-        TerminalColorRow("cursor-color", "terminalSettingsColorsCursor", "terminalSettingsColorsCursorDetail", Preference.terminalColorsCursor),
-        TerminalColorRow("cursor-text-color", "terminalSettingsColorsCursorText", "terminalSettingsColorsCursorTextDetail", Preference.terminalColorsCursorText),
-        TerminalColorRow("bold-text-color", "terminalSettingsColorsBold", "terminalSettingsColorsBoldDetail", Preference.terminalColorsBold),
-        TerminalColorRow("selection-color", "terminalSettingsColorsSelection", "terminalSettingsColorsSelectionDetail", Preference.terminalColorsSelection),
-        TerminalColorRow("selection-text-color", "terminalSettingsColorsSelectionText", "terminalSettingsColorsSelectionTextDetail", Preference.terminalColorsSelectionText),
-        TerminalColorRow("search-match-color", "terminalSettingsColorsSearchMatch", "terminalSettingsColorsSearchMatchDetail", Preference.terminalColorsSearchMatch),
-        TerminalColorRow("current-search-match-color", "terminalSettingsColorsSearchCurrent", "terminalSettingsColorsSearchCurrentDetail", Preference.terminalColorsSearchCurrent),
+        TerminalColorRow(.textAndBackground, "foreground-color", "terminalSettingsColorsForeground", "terminalSettingsColorsForegroundDetail", Preference.terminalColorsForeground),
+        TerminalColorRow(.textAndBackground, "background-color", "terminalSettingsColorsBackground", "terminalSettingsColorsBackgroundDetail", Preference.terminalColorsBackground),
+        TerminalColorRow(.cursorColors, "cursor-color", "terminalSettingsColorsCursor", "terminalSettingsColorsCursorDetail", Preference.terminalColorsCursor),
+        TerminalColorRow(.cursorColors, "cursor-text-color", "terminalSettingsColorsCursorText", "terminalSettingsColorsCursorTextDetail", Preference.terminalColorsCursorText),
+        TerminalColorRow(.textAndBackground, "bold-text-color", "terminalSettingsColorsBold", "terminalSettingsColorsBoldDetail", Preference.terminalColorsBold),
+        TerminalColorRow(.selection, "selection-color", "terminalSettingsColorsSelection", "terminalSettingsColorsSelectionDetail", Preference.terminalColorsSelection),
+        TerminalColorRow(.selection, "selection-text-color", "terminalSettingsColorsSelectionText", "terminalSettingsColorsSelectionTextDetail", Preference.terminalColorsSelectionText),
+        TerminalColorRow(.search, "search-match-color", "terminalSettingsColorsSearchMatch", "terminalSettingsColorsSearchMatchDetail", Preference.terminalColorsSearchMatch),
+        TerminalColorRow(.search, "current-search-match-color", "terminalSettingsColorsSearchCurrent", "terminalSettingsColorsSearchCurrentDetail", Preference.terminalColorsSearchCurrent),
     ]
 
-    /// The sixteen ANSI colours, black to bright white.
+    /// The sixteen ANSI colours, black to bright white: the swatches of the grid, each found by its name.
     public static let paletteRows: [TerminalColorRow] = [
         Preference.terminalColorsPalette0, Preference.terminalColorsPalette1, Preference.terminalColorsPalette2, Preference.terminalColorsPalette3,
         Preference.terminalColorsPalette4, Preference.terminalColorsPalette5, Preference.terminalColorsPalette6, Preference.terminalColorsPalette7,
         Preference.terminalColorsPalette8, Preference.terminalColorsPalette9, Preference.terminalColorsPalette10, Preference.terminalColorsPalette11,
         Preference.terminalColorsPalette12, Preference.terminalColorsPalette13, Preference.terminalColorsPalette14, Preference.terminalColorsPalette15,
     ].enumerated().map { index, key in
-        TerminalColorRow("ansi-color-\(index)", "terminalSettingsColorsAnsi\(index)", "terminalSettingsColorsAnsiDetail", key)
+        TerminalColorRow(.ansiColors, "ansi-color-\(index)", "terminalSettingsColorsAnsi\(index)", "terminalSettingsColorsAnsiDetail", key)
     }
 }

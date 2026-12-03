@@ -3,24 +3,18 @@ import CarrierTerminal
 import CarrierUI
 import SwiftUI
 
-/// The preview pinned on Settings › Terminal › Style and theme: the Carrier or the Classic scene, drawn by the package from what the panes are given (`TerminalPreviewView`), so
-/// every control of the screen redraws it at once. Its one simulation, Translucent window, starts on when Translucent windows is on. It shows no highlight, callout or helper text.
-struct TerminalStylePreview: View {
+/// The preview pinned on a Settings › Terminal screen: a scene of the package, drawn by it from what the panes are given (`TerminalPreviewView`), so every control of the screen
+/// redraws it at once. It shows no highlight, callout or helper text; the screen's own simulations are the `controls` under it.
+struct TerminalScenePreview<Controls: View>: View {
+    let screen: TerminalScreen
+    let scene: PreviewScene
+    var simulation = PreviewSimulation()
     @Binding var collapsed: Bool
-    @AppStorage(Preference.terminalStyle) private var style
-    @State private var translucent = TerminalAppearanceMapper.resolveTranslucent(AppPreferences())
+    @ViewBuilder var controls: Controls
     @State private var width: CGFloat = 640
 
-    private var scene: PreviewScene { style == .classic ? .classicStyle : .carrierStyle }
-
-    private var simulation: PreviewSimulation {
-        var simulation = PreviewSimulation()
-        simulation.translucentWindow = translucent
-        return simulation
-    }
-
     var body: some View {
-        PinnedPreview(name: TerminalScreen.styleAndTheme.title(), collapsed: $collapsed, height: scene.height) {
+        PinnedPreview(name: screen.title(), collapsed: $collapsed, height: scene.height) {
             // the pane is 640 wide, and smaller only where the window is narrower
             Color.clear.frame(maxWidth: .infinity)
                 .onGeometryChange(for: CGFloat.self, of: { $0.size.width }) { width = $0 }
@@ -29,20 +23,38 @@ struct TerminalStylePreview: View {
                         preferences: AppPreferences(), scene: scene, simulation: simulation, size: CGSize(width: min(width - Tokens.Space.s20, scene.width(simulation)), height: scene.height))
                 }
         } controls: {
-            Toggle(Copy.terminalSimTranslucentWindow(), isOn: $translucent).toggleStyle(.switch)
+            controls
         }
         .padding(.horizontal, Tokens.Space.s24 + Tokens.Space.s4).padding(.vertical, Tokens.Space.s8)
         .frame(maxWidth: settingsColumnWidth).frame(maxWidth: .infinity)
     }
 }
 
-/// The same scene as the pinned preview, drawn small for the Style and theme card of the home.
-struct TerminalStyleThumbnail: View {
-    let size: CGSize
+/// The preview of Style and theme: the Carrier or the Classic scene. Its one simulation, Translucent window, starts on when Translucent windows is on.
+struct TerminalStylePreview: View {
+    @Binding var collapsed: Bool
     @AppStorage(Preference.terminalStyle) private var style
+    @State private var translucent = TerminalAppearanceMapper.resolveTranslucent(AppPreferences())
+
+    private var simulation: PreviewSimulation {
+        var simulation = PreviewSimulation()
+        simulation.translucentWindow = translucent
+        return simulation
+    }
 
     var body: some View {
-        TerminalPreviewView(preferences: AppPreferences(), scene: style == .classic ? .classicStyle : .carrierStyle, size: size)
-            .clipShape(RoundedRectangle(cornerRadius: Tokens.Radius.tiny))
+        TerminalScenePreview(screen: .styleAndTheme, scene: style == .classic ? .classicStyle : .carrierStyle, simulation: simulation, collapsed: $collapsed) {
+            Toggle(Copy.terminalSimTranslucentWindow(), isOn: $translucent).toggleStyle(.switch)
+        }
+    }
+}
+
+/// The same scene as a pinned preview, drawn small for the card of its screen on the home.
+struct TerminalSceneThumbnail: View {
+    let scene: PreviewScene
+    let size: CGSize
+
+    var body: some View {
+        TerminalPreviewView(preferences: AppPreferences(), scene: scene, size: size).clipShape(RoundedRectangle(cornerRadius: Tokens.Radius.tiny))
     }
 }

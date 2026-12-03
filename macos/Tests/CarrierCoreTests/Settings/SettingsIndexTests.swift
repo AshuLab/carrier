@@ -195,12 +195,20 @@ private func found(_ query: String, _ language: (bundle: Bundle, locale: Locale)
 }
 
 @Test func theSearchFindsTheColorsOfTheTerminalByTheirNames() {
-    #expect(found("cursor text").contains { $0.page == .terminal && $0.groupID == "colors" && $0.rowID == "cursor-text-color" })
-    #expect(found("current search match").contains { $0.groupID == "colors" && $0.rowID == "current-search-match-color" })
+    #expect(found("cursor text").contains { $0.page == .terminal && $0.groupID == "cursor-colors" && $0.rowID == "cursor-text-color" && $0.path == ["colors"] })
+    #expect(found("current search match").contains { $0.groupID == "search" && $0.rowID == "current-search-match-color" })
     #expect(found("bright magenta").contains { $0.page == .terminal && $0.groupID == "ansi-colors" && $0.rowID == "ansi-color-13" })
-    #expect(found("selection").contains { $0.groupID == "colors" && $0.rowID == "selection-color" })
+    #expect(found("selection").contains { $0.groupID == "selection" && $0.rowID == "selection-color" })
     #expect(found("cian brillante", spanish).contains { $0.groupID == "ansi-colors" && $0.rowID == "ansi-color-14" })
-    #expect(found("fondo", spanish).contains { $0.groupID == "colors" && $0.rowID == "background-color" })
+    #expect(found("fondo", spanish).contains { $0.groupID == "text-and-background" && $0.rowID == "background-color" })
+    // the two search tuning rows are fine: the result opens the screen and its Fine tuning, in both languages
+    for (query, language) in [("search tint", english), ("search highlight strength", english), ("tinte búsqueda", spanish), ("intensidad del resaltado", spanish)] {
+        let hit = found(query, language).first { $0.rowID == "search-match-tint" }
+        #expect(hit?.groupID == "search" && hit?.path == ["colors"] && hit?.anchor == "terminal.search.search-match-tint", "\(query)")
+    }
+    var fine = FineTuningState()
+    fine.reveal(rowID: "search-match-tint")
+    #expect(fine.isOpen(.search))
 }
 
 @Test func theSearchFindsTheOpacityAndTheRowsOfNewTerminals() {

@@ -59,4 +59,32 @@ import Testing
             }
         }
     }
+
+    /// Every control of Colors reaches the configuration the colours scene is drawn from: each picked colour, a palette entry, bold as bright, the search tint and the search contrast.
+    @Test func everyControlOfColorsChangesWhatTheColoursSceneIsDrawnFrom() {
+        let (preferences, cleanup) = isolated()
+        defer { cleanup() }
+        let before = TerminalPreviewView.configuration(preferences: preferences, scheme: .dark)
+        let changes: [(String, () -> Void)] = [
+            ("foreground", { preferences.store("#33aa33", for: Preference.terminalColorsForeground) }),
+            ("background", { preferences.store("#223344", for: Preference.terminalColorsBackground) }),
+            ("bold", { preferences.store("#ff8800", for: Preference.terminalColorsBold) }),
+            ("cursor", { preferences.store("#ff0000", for: Preference.terminalColorsCursor) }),
+            ("cursor text", { preferences.store("#00ff00", for: Preference.terminalColorsCursorText) }),
+            ("selection", { preferences.store("#445566", for: Preference.terminalColorsSelection) }),
+            ("selection text", { preferences.store("#667788", for: Preference.terminalColorsSelectionText) }),
+            ("search match", { preferences.store("#778899", for: Preference.terminalColorsSearchMatch) }),
+            ("current search match", { preferences.store("#8899aa", for: Preference.terminalColorsSearchCurrent) }),
+            ("palette", { preferences.store("#ff00ff", for: Preference.terminalColorsPalette3) }),
+            ("bold as bright", { preferences.store(true, for: Preference.terminalColorsBoldAsBright) }),
+            ("search tint", { preferences.store(1.0, for: Preference.terminalColorsSearchMatchTint) }),
+            ("search contrast", { preferences.store(12.0, for: Preference.terminalColorsSearchTextContrast) }),
+        ]
+        for (name, change) in changes {
+            change()
+            #expect(TerminalPreviewView.configuration(preferences: preferences, scheme: .dark) != before, "\(name) does not reach the preview")
+            TerminalRestore.restore(TerminalSettingsTable.rows(of: .colors), in: preferences.defaults)
+            #expect(TerminalPreviewView.configuration(preferences: preferences, scheme: .dark) == before, "\(name) is not taken back by its restore")
+        }
+    }
 }

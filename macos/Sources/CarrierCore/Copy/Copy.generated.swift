@@ -8180,12 +8180,28 @@ public enum Copy {
         String(localized: "terminalSettingsBlocksPickColor", bundle: bundle ?? carrierResources, locale: locale)
     }
 
-    public static func terminalSettingsColors(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "terminalSettingsColors", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
     public static func terminalSettingsColorsAnsi(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "terminalSettingsColorsAnsi", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func terminalSettingsColorsTextAndBackground(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "terminalSettingsColorsTextAndBackground", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func terminalSettingsColorsSearchGroup(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "terminalSettingsColorsSearchGroup", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func terminalSettingsColorsPalette(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "terminalSettingsColorsPalette", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func terminalSettingsColorsPaletteDetail(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "terminalSettingsColorsPaletteDetail", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func settingsIndexTerminalSearchMatchTintKeywords(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "settingsIndexTerminalSearchMatchTintKeywords", bundle: bundle ?? carrierResources, locale: locale)
     }
 
     public static func terminalSettingsColorsForeground(bundle: Bundle? = nil, locale: Locale = .current) -> String {

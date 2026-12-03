@@ -111,3 +111,25 @@ private func isolated() -> (UserDefaults, () -> Void) {
     #expect(Copy.pieceChanges(count: 1, bundle: spanish.bundle, locale: spanish.locale) == "1 cambio")
     #expect(Copy.pieceChanges(count: 3, bundle: spanish.bundle, locale: spanish.locale) == "3 cambios")
 }
+
+@Test func theGridsOneRestoreTakesAllSixteenAndAPickedSwatchIsOneThatHasAStoredColour() {
+    let (defaults, cleanup) = isolated()
+    defer { cleanup() }
+    let palette = TerminalRestore.palette
+    #expect(palette.keys.count == 16 && palette.keys == TerminalColorsSettings.paletteRows.map(\.key.name) && TerminalRestore.row(id: palette.id)?.keys == palette.keys)
+    #expect(TerminalRestore.isModified(palette, in: defaults) == false)
+    defaults.set("#112233", forKey: Preference.terminalColorsPalette3.name)
+    defaults.set("#445566", forKey: Preference.terminalColorsPalette12.name)
+    // the marker of a swatch is the rule of every row: a colour that was picked
+    let marked = TerminalColorsSettings.paletteRows.indices.filter { TerminalRestore.isModified(key: TerminalColorsSettings.paletteRows[$0].key.name, in: defaults) }
+    #expect(marked == [3, 12] && TerminalRestore.isModified(palette, in: defaults))
+    // the card counts each key, and the section's restore and the grid's are the same thing
+    #expect(TerminalRestore.count(of: .colors, in: defaults) == 2)
+    // one swatch back, by its row alone: the other stays
+    TerminalRestore.restore([TerminalSettingsTable.rows.first { $0.id == "ansi-color-3" }!], in: defaults)
+    #expect(defaults.object(forKey: Preference.terminalColorsPalette3.name) == nil && defaults.object(forKey: Preference.terminalColorsPalette12.name) != nil)
+    TerminalRestore.restore([palette], in: defaults)
+    #expect(TerminalRestore.isModified(palette, in: defaults) == false && TerminalRestore.count(of: .colors, in: defaults) == 0)
+    // the grid's row is not a row of the table (the search finds each swatch by its own)
+    #expect(TerminalSettingsTable.rows.contains { $0.id == palette.id } == false)
+}

@@ -52,6 +52,14 @@ private var terminalNames: Set<String> {
         "legibility/minimum-contrast",
     ])
     #expect(TerminalSettingsTable.rows(of: .styleAndTheme).allSatisfy { $0.fine == false })
+    // Colors: five subsections in the spec's order, the tuning rows at the end of Search, and the palette's sixteen keys one by one
+    #expect(TerminalScreen.colors.subsections == [.textAndBackground, .cursorColors, .selection, .search, .ansiColors])
+    #expect(TerminalSettingsTable.rows(of: .colors).filter { $0.subsection != .ansiColors }.map { "\($0.subsection.rawValue)/\($0.id)/\($0.fine)" } == [
+        "text-and-background/foreground-color/false", "text-and-background/background-color/false", "text-and-background/bold-text-color/false", "text-and-background/bold-as-bright/false",
+        "cursor-colors/cursor-color/false", "cursor-colors/cursor-text-color/false", "selection/selection-color/false", "selection/selection-text-color/false",
+        "search/search-match-color/false", "search/current-search-match-color/false", "search/search-match-tint/true", "search/search-text-contrast/true",
+    ])
+    #expect(TerminalSettingsTable.rows(of: .colors).filter { $0.subsection == .ansiColors }.count == 16)
     // the other groups of the old page move whole
     #expect(TerminalScreen.commandLine.subsections == [.commandLine, .find])
     #expect(TerminalScreen.inputAndPanes.subsections == [.panes, .inputAndScrollback] && TerminalScreen.shellAndNewTerminals.subsections == [.shellAndClosing, .newTerminals])
@@ -128,11 +136,15 @@ private var terminalNames: Set<String> {
 // MARK: Fine tuning
 
 @Test func aResultForAFineRowOpensItsDisclosureAndOneThatIsNotFineLeavesItAlone() {
-    // nothing is fine yet: the table says so, and a result for any row leaves every disclosure shut
-    #expect(TerminalSettingsTable.rows.contains(where: \.fine) == false)
+    // the two search tuning rows of Colors are the only fine rows, in Search: a result for one opens it, and one for a colour or for a row of another screen leaves it shut
+    #expect(TerminalSettingsTable.rows.filter(\.fine).map { "\($0.subsection.rawValue)/\($0.id)" } == ["search/search-match-tint", "search/search-text-contrast"])
     var state = FineTuningState()
     state.reveal(rowID: "cursor-thickness")
+    state.reveal(rowID: "search-match-color")
     #expect(state.open.isEmpty)
+    state.reveal(rowID: "search-text-contrast")
+    #expect(state.open == [.search])
+    state = FineTuningState()
     // with a row marked fine, the result opens the subsection it is in, and only that one
     let rows = TerminalSettingsTable.rows.map { row in
         var row = row
@@ -146,9 +158,9 @@ private var terminalNames: Set<String> {
     // it is closed until opened, and opened and closed by hand
     var other = FineTuningState()
     #expect(other.isOpen(.cursor) == false)
-    other.set(.colors, open: true)
-    #expect(other.isOpen(.colors))
-    other.set(.colors, open: false)
+    other.set(.search, open: true)
+    #expect(other.isOpen(.search))
+    other.set(.search, open: false)
     #expect(other.open.isEmpty)
 }
 

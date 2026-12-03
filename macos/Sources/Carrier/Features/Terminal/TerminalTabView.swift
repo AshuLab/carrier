@@ -20,6 +20,9 @@ struct TerminalTabView: View {
     @State private var changed = 0
     /// Whether the pinned preview is collapsed: one for every screen that has it, view state of the page and not a preference.
     @State private var previewCollapsed = false
+    /// Which subsections have their "Fine tuning" open: closed until opened, and opened for the row a search chose when that row is fine.
+    @State private var fine = FineTuningState()
+    @Environment(\.settingsTargetRow) private var targetRow
 
     private var screen: TerminalScreen? { place.path.first.flatMap(TerminalScreen.init(rawValue:)) }
     private var hidden: [TerminalHiddenCause] { terminalHiddenCauses(style: style, integration: integration) }
@@ -43,7 +46,15 @@ struct TerminalTabView: View {
         .environment(\.settingsRestore, Self.rowRestore)
         .onReceive(NotificationCenter.default.publisher(for: UserDefaults.didChangeNotification)) { _ in changed += 1 }
         .onChange(of: screen, initial: true) { publishBack() }
+        .onChange(of: targetRow, initial: true) { if let targetRow { fine.reveal(rowID: targetRow) } }
         .onDisappear { headerAction?.clear(owner) }
+    }
+
+    /// Whether a subsection's Fine tuning is open: by hand, or because the row a search is taking the person to is in it (at once, so the page can scroll to it).
+    private func fineBinding(_ subsection: TerminalSubsection) -> Binding<Bool> {
+        var chosen = FineTuningState()
+        if let targetRow { chosen.reveal(rowID: targetRow) }
+        return Binding(get: { fine.isOpen(subsection) || chosen.isOpen(subsection) }, set: { fine.set(subsection, open: $0) })
     }
 
     /// The way back to the home is in the toolbar, as "‹ Terminal", while a screen is open.
@@ -84,8 +95,10 @@ struct TerminalTabView: View {
 
     /// The preview of the screens that have one, drawn small: what the pinned preview draws, from the same configuration.
     @ViewBuilder private func thumbnail(_ screen: TerminalScreen) -> some View {
-        if screen == .styleAndTheme {
-            TerminalStyleThumbnail(size: Self.thumbnailSize)
+        switch screen {
+        case .styleAndTheme: TerminalSceneThumbnail(scene: style == .classic ? .classicStyle : .carrierStyle, size: Self.thumbnailSize)
+        case .colors: TerminalSceneThumbnail(scene: .colors, size: Self.thumbnailSize)
+        default: EmptyView()
         }
     }
 
@@ -104,7 +117,13 @@ struct TerminalTabView: View {
         return SectionScreen(
             title: screen.title(), detail: screen.detail(), reset: reset,
             restore: visible.isEmpty ? nil : (TerminalRestore.count(of: visible) > 0, { TerminalRestore.restore(visible) }),
-            pinned: { if screen == .styleAndTheme { TerminalStylePreview(collapsed: $previewCollapsed) } }
+            pinned: {
+                switch screen {
+                case .styleAndTheme: TerminalStylePreview(collapsed: $previewCollapsed)
+                case .colors: TerminalScenePreview(screen: .colors, scene: .colors, collapsed: $previewCollapsed) {}
+                default: EmptyView()
+                }
+            }
         ) {
             if terminalScreenIsHidden(screen, hidden: hidden) { SettingsGroup(title: "") { notice(screen) } }
             switch screen {
@@ -114,7 +133,7 @@ struct TerminalTabView: View {
                 TerminalWindowGroup()
                 TerminalLegibilityGroup()
             case .colors:
-                TerminalColorsGroup()
+                TerminalColorsGroup(searchFineOpen: fineBinding(.search))
             case .text:
                 TerminalTypographyGroup()
                 TerminalFallbackFontsGroup()

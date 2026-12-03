@@ -519,9 +519,9 @@ Use for: the sample of what a screen's rows change, under the screen's title and
 
 ### FineTuning
 Kind: Layout · File: `macos/Sources/CarrierUI/Layout/FineTuning.swift` · Web: `<FineTuning>`
-Takes: `isOpen` (a binding: the page keeps it per subsection while it lives, `FineTuningState`), its rows as content.
+Takes: `isOpen` (a binding: the page keeps it per subsection while it lives, `FineTuningState`, and opens it for a row a search chose, as Colors › Search does), its rows as content.
 States: closed (the default); open. VoiceOver reads the line as expanded or collapsed.
-Use for: the rows of a subsection that most people never touch, folded at its end and opened in place. Not for: a group of rows that opens a screen (that is `NavigationRow`).
+Use for: the rows of a subsection that most people never touch, folded at its end and opened in place. In a form the line and the rows are rows of their own (the piece is a `Group`, not a stack), which is what lets a search scroll to a fine row. Not for: a group of rows that opens a screen (that is `NavigationRow`).
 
 ### UnderlineTabs
 Kind: Layout · File: `macos/Sources/CarrierUI/Layout/UnderlineTabs.swift` · Web: `<Tabs>`
@@ -654,6 +654,12 @@ Kind: Selects · File: `macos/Sources/CarrierUI/Selects/SelectChevron.swift` · 
 Takes: Nothing.
 States: normal.
 Use for: the up and down chevrons of a select in their small circle. Not for: a row that opens a screen.
+
+### SwatchGrid
+Kind: Selects · File: `macos/Sources/CarrierUI/Selects/SwatchGrid.swift` · Web: `<SwatchGrid>`
+Takes: `swatches` (`SwatchGrid.Swatch`: an id the search finds it by, the name VoiceOver says, its colour, whether it `changed`), `columns`, `popover` (the content of a swatch's popover, given its index).
+States: normal; with changes (a small accent marker at the corner of each changed swatch); a swatch opens its popover when pressed (live).
+Use for: many colours that are one setting (the terminal's sixteen ANSI colours, 8 by 2), in a row of their own: the page puts the one ↺ for all of them in that row's title (`RestoreIcon`, with a row that has the sixteen keys), and the popover is the caller's, with its own icon-only ↺ shown only for a changed colour. Not for: one colour (that is two `ColorDisc`s) or a choice of one among a few (that is `SegmentedChoice`).
 
 ### ThemeGallery
 Kind: Selects · File: `macos/Sources/CarrierUI/Selects/ThemeGallery.swift` · Web: `<ThemeGallery>`
@@ -863,7 +869,7 @@ A row that opens an editor or a form shows **a chevron `.chevronRight` at its ri
 - **A text field is `TextField(…).settingsField(width:)`** (`CarrierUI/Fields/SettingsField.swift`): a quiet fill with rounded corners of 8, no line while idle, the theme's accent as a 1.5 pt ring while it has the focus, and a click anywhere in the box puts the cursor in it. `width: 240` for a short value, no width to fill the space given (a multi-line field too). Do not use `.textFieldStyle(.roundedBorder)` in a form. In a form that is a page of the window a field is `TextField("", text:, prompt: Text("…"))` with an `.accessibilityLabel`: a form takes the title of a field for its label (at the left of it, with its text at the trailing edge) and `settingsField` hides it, so a title left as the title would show no prompt and leave the field with no name for VoiceOver.
 - **A slider of a row is `settingsSliderWidth`** (210 pt, the width of a field, so the tracks begin on the same line) **with `.labelsHidden()`**: in a form the track is otherwise drawn at about half of its frame, right-aligned in it.
   The Terminal page's sliders are one piece, `TerminalSliderRow` (`Features/Terminal`), which stores only what the setting's clamp allows; a value that follows something else until it is set (the opacity) shows the inherited value in the same readout, and the row's ↺ gives it back once it is set.
-- **A colour a setting may leave to the theme is two discs** (the accent's own piece, `ColorDisc` in `Settings/AccentSwatches.swift`: an 18 pt disc that is a button, the chosen one with a ring; `AccentSwatches` and the terminal's color rows are both made of it, the rows as one view, `TerminalColorPickRow`, that Blocks and Colors share): the first is what the theme gives and is chosen while nothing was picked (clicking it goes back to following the theme), the multicolour one opens the Mac's color panel (`ColorPanelOpener`) and shows the picked colour in its middle. Following the theme stores nothing; it is never a colour that happens to equal the theme's. Both discs have a name for VoiceOver and a tooltip.
+- **A colour a setting may leave to the theme is two discs** (the accent's own piece, `ColorDisc` in `Settings/AccentSwatches.swift`: an 18 pt disc that is a button, the chosen one with a ring; `AccentSwatches` and the terminal's color rows are both made of it, the rows as one view, `TerminalColorPickRow`, that Blocks and Colors share, and the popover of a palette swatch draws the same pair as `TerminalColorDiscs`): the first is what the theme gives and is chosen while nothing was picked (clicking it goes back to following the theme), the multicolour one opens the Mac's color panel (`ColorPanelOpener`) and shows the picked colour in its middle. Following the theme stores nothing; it is never a colour that happens to equal the theme's. Both discs have a name for VoiceOver and a tooltip.
 - **An ordered subset is one row per item, with a switch and two arrows** (Settings › Terminal › Command line's chips, in `TerminalCommandLineGroup`): the items that are on come first in their order, then the ones that are off; each row ends in an arrow up and an arrow down (`IconButton`, `arrowUp` and `arrowDown`) and then the switch. An arrow moves the item one place among the ones that are on and is disabled at the end of the list and while the item is off (its tooltip says to switch it on); a switch that turns an item on puts it at the end. Every arrow is named with the item ("Move Directory up"). There is no drag: no piece of the app orders a list by hand outside the Terminal's own lists, so this is the least built from the pieces that exist, and the rules of the order are pure (`OrderedSubset`, which `TerminalInputSettings` uses) with tests.
   A list of items a person adds (Settings › Terminal › Fallback fonts) is the same rows with a remove button (`IconButton`, `close`) in place of the switch.
   A `ChoicePopUp` in the group's first row adds one: its first option ("Add a font") is the label and picks nothing.

@@ -47,7 +47,10 @@ public enum TerminalRestore {
     /// The row a view calls `id`, if the table has it.
     public static func row(id: String) -> TerminalSettingsRow? { rowsByID[id] }
 
-    private static let rowsByID = Dictionary(TerminalSettingsTable.rows.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+    /// The palette's grid is one row to restore (its ↺ takes all sixteen back); the table has the sixteen, which are what a card counts and a swatch's popover restores one by one.
+    public static let palette = TerminalSettingsRow(subsection: .ansiColors, id: "ansi-palette", keys: TerminalColorsSettings.paletteRows.map(\.key.name))
+
+    private static let rowsByID = Dictionary((TerminalSettingsTable.rows + [palette]).map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
 
     /// The number a card shows: the modified keys of `rows`, hidden and fine ones included, each of the 16 palette keys by itself.
     public static func count(of rows: [TerminalSettingsRow], in defaults: UserDefaults = .standard) -> Int {

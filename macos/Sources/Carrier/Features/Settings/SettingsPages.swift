@@ -71,6 +71,7 @@ struct SettingsPages: View {
         }
         .environment(\.settingsPage, page)
         .environment(\.settingsHighlight, highlight)
+        .environment(\.settingsTargetRow, target.flatMap { $0.page == page ? $0.rowID : nil })
         .onPreferenceChange(SettingsHeaderNoteKey.self) { headerNote = $0 }
         .onPreferenceChange(SettingsTitleKey.self) { title = $0 }
     }

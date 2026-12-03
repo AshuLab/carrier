@@ -56735,6 +56735,23 @@
         }
       }
     },
+    "settingsIndexTerminalSearchMatchTintKeywords": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "search tint, tint, tone"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "tinte de la búsqueda, tinte, tono"
+          }
+        }
+      }
+    },
     "settingsIndexTerminalVerticalPaddingDetail": {
       "extractionState": "manual",
       "localizations": {
@@ -68303,36 +68320,19 @@
         }
       }
     },
-    "terminalSettingsColors": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Colors"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Colores"
-          }
-        }
-      }
-    },
     "terminalSettingsColorsAnsi": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "ANSI colors"
+            "value": "ANSI palette (16)"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Colores ANSI"
+            "value": "Paleta ANSI (16)"
           }
         }
       }
@@ -68796,6 +68796,40 @@
         }
       }
     },
+    "terminalSettingsColorsPalette": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ANSI colors"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Colores ANSI"
+          }
+        }
+      }
+    },
+    "terminalSettingsColorsPaletteDetail": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A color programs ask for by number. Press one to change it."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Un color que los programas piden por número. Toca uno para cambiarlo."
+          }
+        }
+      }
+    },
     "terminalSettingsColorsSearchCurrent": {
       "extractionState": "manual",
       "localizations": {
@@ -68826,6 +68860,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "La coincidencia en la que está la búsqueda"
+          }
+        }
+      }
+    },
+    "terminalSettingsColorsSearchGroup": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Search"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Búsqueda"
           }
         }
       }
@@ -68928,6 +68979,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Reemplaza el color del texto dentro de una selección"
+          }
+        }
+      }
+    },
+    "terminalSettingsColorsTextAndBackground": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Text and background"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Texto y fondo"
           }
         }
       }

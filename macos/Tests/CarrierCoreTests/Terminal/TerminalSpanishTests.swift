@@ -132,8 +132,12 @@ private func ask(
 }
 
 @Test func theColorsOfSettingsAreSaidInSpanishAndEveryRowHasItsWords() {
-    #expect(Copy.terminalSettingsColors(bundle: b, locale: l) == "Colores")
-    #expect(Copy.terminalSettingsColorsAnsi(bundle: b, locale: l) == "Colores ANSI")
+    // the five subsections and the grid's row
+    #expect(TerminalScreen.colors.subsections.map { Copy.word($0.titleKey, bundle: b) } == ["Texto y fondo", "Cursor", "Selección", "Búsqueda", "Paleta ANSI (16)"])
+    #expect(TerminalScreen.colors.subsections.map { Copy.word($0.titleKey, bundle: english.bundle) } == ["Text and background", "Cursor", "Selection", "Search", "ANSI palette (16)"])
+    #expect(Copy.terminalSettingsColorsPalette(bundle: b, locale: l) == "Colores ANSI" && Copy.terminalSettingsColorsPalette(bundle: english.bundle, locale: english.locale) == "ANSI colors")
+    #expect(Copy.terminalSettingsColorsPaletteDetail(bundle: b, locale: l).hasSuffix("Toca uno para cambiarlo."))
+    #expect(Copy.terminalSettingsColorsPaletteDetail(bundle: english.bundle, locale: english.locale).hasSuffix("Press one to change it."))
     let rows = TerminalColorsSettings.rows + TerminalColorsSettings.paletteRows
     #expect(rows.count == 25)
     for row in rows {

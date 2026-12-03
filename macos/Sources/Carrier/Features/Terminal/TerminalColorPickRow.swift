@@ -16,25 +16,34 @@ struct TerminalColorPickRow: View {
     var first = false
 
     var body: some View {
+        SettingsTabRow(id: id, title: title, detail: detail, first: first) {
+            TerminalColorDiscs(stored: $stored, theme: theme).accessibilityElement(children: .contain).accessibilityLabel(title)
+        }
+    }
+}
+
+/// The two discs of `TerminalColorPickRow`, with no row around them (the popover of a palette swatch is the other place they are).
+struct TerminalColorDiscs: View {
+    @Binding var stored: String?
+    let theme: RGBA
+
+    var body: some View {
         let color = Binding<RGBA?>(
             get: { stored.flatMap(RGBA.init(hexString:)) },
             set: { stored = $0?.hexString }
         )
-        SettingsTabRow(id: id, title: title, detail: detail, first: first) {
-            HStack(spacing: Tokens.Space.s8) {
-                ColorDisc(Copy.terminalSettingsBlocksFollowTheme(), chosen: color.wrappedValue == nil) {
-                    Circle().fill(Color(theme)).overlay(Circle().strokeBorder(Color.primary.opacity(0.2), lineWidth: 1))
-                } action: { color.wrappedValue = nil }
-                ColorDisc(Copy.terminalSettingsBlocksPickColor(), chosen: color.wrappedValue != nil) {
-                    MulticolorFace(picked: color.wrappedValue.map { Color($0) })
-                } action: {
-                    ColorPanelOpener.shared.open(color: NSColor(Color(color.wrappedValue ?? theme))) { picked in
-                        guard let rgb = picked.usingColorSpace(.sRGB) else { return }
-                        color.wrappedValue = RGBA(red: rgb.redComponent, green: rgb.greenComponent, blue: rgb.blueComponent)
-                    }
+        HStack(spacing: Tokens.Space.s8) {
+            ColorDisc(Copy.terminalSettingsBlocksFollowTheme(), chosen: color.wrappedValue == nil) {
+                Circle().fill(Color(theme)).overlay(Circle().strokeBorder(Color.primary.opacity(0.2), lineWidth: 1))
+            } action: { color.wrappedValue = nil }
+            ColorDisc(Copy.terminalSettingsBlocksPickColor(), chosen: color.wrappedValue != nil) {
+                MulticolorFace(picked: color.wrappedValue.map { Color($0) })
+            } action: {
+                ColorPanelOpener.shared.open(color: NSColor(Color(color.wrappedValue ?? theme))) { picked in
+                    guard let rgb = picked.usingColorSpace(.sRGB) else { return }
+                    color.wrappedValue = RGBA(red: rgb.redComponent, green: rgb.greenComponent, blue: rgb.blueComponent)
                 }
             }
-            .accessibilityElement(children: .contain).accessibilityLabel(title)
         }
     }
 }

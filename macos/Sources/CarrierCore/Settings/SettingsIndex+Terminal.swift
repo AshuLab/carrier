@@ -19,6 +19,10 @@ extension IndexBuilder {
         return screens + subsections + rows
     }
 
+    private func colorEntries(_ subsection: TerminalSubsection) -> [(id: String, title: String, detail: String)] {
+        TerminalColorsSettings.rows.filter { $0.subsection == subsection }.map { ($0.id, $0.title, $0.detail) }
+    }
+
     /// The rows by the group they were drawn in, before each is given its screen.
     private func groupedRows() -> [SettingsEntry] {
         page(.terminal, "style", "terminalSettingsStyle", [("terminal-style", "terminalSettingsStyleRow", "terminalSettingsStyleDetail")])
@@ -28,8 +32,12 @@ extension IndexBuilder {
                 ("horizontal-padding", "terminalSettingsPaddingX", "settingsIndexTerminalHorizontalPaddingDetail"),
                 ("vertical-padding", "terminalSettingsPaddingY", "settingsIndexTerminalVerticalPaddingDetail"),
             ]) + page(.terminal, "legibility", "terminalSettingsLegibility", [("minimum-contrast", "terminalSettingsContrast", "settingsIndexTerminalMinimumContrastDetail")])
-            + page(.terminal, "colors", "terminalSettingsColors", TerminalColorsSettings.rows.map { ($0.id, $0.title, $0.detail) }
-            + [("bold-as-bright", "terminalSettingsBoldAsBright", "terminalSettingsBoldAsBrightDetail")] + TerminalLookSettings.entries(in: .colors))
+            + page(.terminal, "text-and-background", "terminalSettingsColorsTextAndBackground", colorEntries(.textAndBackground)
+            + [("bold-as-bright", "terminalSettingsBoldAsBright", "terminalSettingsBoldAsBrightDetail")])
+            + page(.terminal, "cursor-colors", "terminalSettingsCursor", colorEntries(.cursorColors))
+            + page(.terminal, "selection", "terminalSettingsColorsSelection", colorEntries(.selection))
+            + page(.terminal, "search", "terminalSettingsColorsSearchGroup", colorEntries(.search) + TerminalLookSettings.entries(in: .colors),
+                keywords: ["search-match-tint": "settingsIndexTerminalSearchMatchTintKeywords"])
             + page(.terminal, "ansi-colors", "terminalSettingsColorsAnsi", TerminalColorsSettings.paletteRows.map { ($0.id, $0.title, $0.detail) })
             + page(.terminal, "typography", "terminalSettingsTypography", [
             ("font", "terminalSettingsFont", "terminalSettingsFontDetail"), ("size", "terminalSettingsSize", "terminalSettingsSizeDetail"),

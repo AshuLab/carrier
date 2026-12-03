@@ -49,6 +49,8 @@ struct TerminalTabView: View {
                     LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: Tokens.Space.s12, alignment: .top), count: family == .behavior ? 3 : 2), spacing: Tokens.Space.s12) {
                         ForEach(family.screens, id: \.self) { card($0) }
                     }
+                    // a form's section header, where the cards sit, draws what it holds in the secondary style, which dimmed the titles of every family but the first
+                    .foregroundStyle(.primary)
                 }
             }
         }

@@ -260,7 +260,7 @@ Use for: a card of the home of a page that has screens (Settings › Terminal): 
 
 ### SectionNotice
 Kind: Cards · File: `macos/Sources/CarrierUI/Cards/SectionNotice.swift` · Web: `<SectionNotice>`
-Takes: `icon`, `text`, `buttons` (a title and an action each), `compact` (the buttons under the text).
+Takes: `icon`, `text`, `buttons` (a title and an action each), `compact` (the buttons under the text, and under each other when they do not fit side by side).
 States: normal; with actions (one button for each cause); small (`compact`, in a `SectionCard`).
 Use for: what a screen, a card or a list of results says when what it would show is hidden, with the button that brings it back. Not for: a notice about the whole page or conversation (that is `NoticeCard`).
 

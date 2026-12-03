@@ -18,7 +18,7 @@ struct TerminalNewTerminalsGroup: View {
         SettingsGroup(id: "new-terminals", title: Copy.terminalSettingsNewTerminals()) {
             SettingsTabRow(
                 id: "start-folder", title: Copy.terminalSettingsStartFolder(), detail: Copy.terminalSettingsStartFolderDetail(),
-                first: true, problem: folderRefusal?.message()
+                first: true, problem: folderRefusal?.message(), wrapsDetail: true
             ) {
                 TextField("", text: $folderDraft, prompt: Text(Copy.terminalSettingsStartFolderPlaceholder()))
                     .settingsField(width: settingsSelectWidth, focused: $folderFocused)

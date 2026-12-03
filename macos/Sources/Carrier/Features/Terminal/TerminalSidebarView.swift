@@ -22,7 +22,7 @@ struct TerminalRows: View {
     @State private var query: String?
     /// The group whose name is open for typing.
     @State private var renaming: UUID?
-    /// The terminal or group whose Change Icon… picker is open.
+    /// The terminal or group whose Change Icon & Color… picker is open.
     @State private var picking: TerminalIconTarget?
     /// The terminals opened on their tabs (or, with one tab, on their splits), and the tabs opened on their splits.
     @State private var expanded: Set<UUID> = []

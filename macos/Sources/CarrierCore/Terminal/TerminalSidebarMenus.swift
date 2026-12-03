@@ -34,7 +34,7 @@ public struct TerminalMenuItem: Equatable, Sendable {
     }
 }
 
-/// The context menu of a terminal as sections the view separates with a divider: Open, New Tab and Duplicate; Rename and Pin or Unpin; Change Icon…, Move to Group
+/// The context menu of a terminal as sections the view separates with a divider: Open, New Tab and Duplicate; Rename and Pin or Unpin; Change Icon & Color… (Change Icon… in a group), Move to Group
 /// (the other groups, then New Group…) and, in a group, Remove from Group; Close.
 /// For a selection of several terminals (`selection`, the terminal clicked among them) only the lines that can act on all of them stay: Pin or Unpin,
 /// Move to Group and Remove from Group.
@@ -55,7 +55,9 @@ public func terminalMenu(
         pinned ? Copy.terminalUnpin(bundle: bundle, locale: locale) : Copy.terminalPin(bundle: bundle, locale: locale), pinned ? .pinOff : .pin,
         pinned ? .unpin : .pin)
     if many { return [[pin], organise] }
-    organise.insert(TerminalMenuItem(Copy.terminalChangeIcon(bundle: bundle, locale: locale), .photo, .changeIcon), at: 0)
+    // A terminal in a group wears the group's colour, so its picker has no colours and the line says only Icon.
+    let words = current == nil ? Copy.terminalChangeIconColor(bundle: bundle, locale: locale) : Copy.terminalChangeIcon(bundle: bundle, locale: locale)
+    organise.insert(TerminalMenuItem(words, .photo, .changeIcon), at: 0)
     return [
         [
             TerminalMenuItem(Copy.terminalOpen(bundle: bundle, locale: locale), .terminal, .open),
@@ -87,7 +89,7 @@ public func terminalPaneMenu(bundle: Bundle? = nil, locale: Locale = .current) -
     ]
 }
 
-/// The context menu of a group's header: Rename, Change Icon…, Pin or Unpin and Collapse or Expand; Save as Template… and Ungroup (both off while the group is empty, with the reason); and Close Group
+/// The context menu of a group's header: Rename, Change Icon & Color…, Pin or Unpin and Collapse or Expand; Save as Template… and Ungroup (both off while the group is empty, with the reason); and Close Group
 /// with the number of terminals it closes, or Delete Group when there are none.
 public func terminalGroupMenu(
     group: TerminalGroup, count: Int, bundle: Bundle? = nil, locale: Locale = .current
@@ -95,7 +97,7 @@ public func terminalGroupMenu(
     [
         [
             TerminalMenuItem(Copy.terminalGroupRename(bundle: bundle, locale: locale), .pencil, .renameGroup),
-            TerminalMenuItem(Copy.terminalChangeIcon(bundle: bundle, locale: locale), .photo, .changeIcon),
+            TerminalMenuItem(Copy.terminalChangeIconColor(bundle: bundle, locale: locale), .photo, .changeIcon),
             TerminalMenuItem(
                 group.pinned ? Copy.terminalUnpin(bundle: bundle, locale: locale) : Copy.terminalPin(bundle: bundle, locale: locale),
                 group.pinned ? .pinOff : .pin, group.pinned ? .unpin : .pin),

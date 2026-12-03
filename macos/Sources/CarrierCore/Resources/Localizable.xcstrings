@@ -60137,6 +60137,23 @@
         }
       }
     },
+    "terminalChangeIconColor": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Change Icon & Color…"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cambiar icono y color…"
+          }
+        }
+      }
+    },
     "terminalClearSearch": {
       "extractionState": "manual",
       "localizations": {

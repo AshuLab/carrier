@@ -74,7 +74,7 @@ struct IconPickerAuto {
 }
 
 /// The Change… popover for a project's icon: eight colours, 24 marks and Choose image…, matching `AccountEditor`'s 30 pt grid.
-/// The terminal list's Change Icon… is the same popover with an Auto cell, its own image shown as a cell, its own words for the upload,
+/// The terminal list's Change Icon & Color… is the same popover with an Auto cell, its own image shown as a cell, its own words for the upload,
 /// no colours for a terminal that wears its group's, and the reason an upload was refused.
 struct ProjectIconPopover: View {
     let selectedColor: ProjectColor?
@@ -145,7 +145,7 @@ struct ProjectIconPopover: View {
                     let on = (auto != nil || hasImage == false) && selectedColor == choice
                     let name = choice.title()
                     Button { setColor(on ? nil : choice) } label: {
-                        Circle().fill(choice.color)
+                        Circle().fill(choice.swatch)
                             .frame(width: 20, height: 20).padding(Tokens.Space.s5)
                             .overlay(Circle().strokeBorder(Color.primary, lineWidth: 2).opacity(on ? 1 : 0))
                             .frame(width: Self.tile, height: Self.tile)
@@ -159,7 +159,7 @@ struct ProjectIconPopover: View {
 
     /// The cells take the chosen colour, so the marks and the colour read as one; with none chosen they are a plain grey a little stronger than the popover's.
     private var cellFill: Color {
-        (hasImage ? nil : selectedColor)?.color.opacity(0.35) ?? Color.primary.opacity(0.14)
+        (hasImage ? nil : selectedColor)?.swatch.opacity(0.3) ?? Color.primary.opacity(0.14)
     }
 
     private func cell<Content: View>(on: Bool, name: String, action: @escaping () -> Void, @ViewBuilder content: () -> Content) -> some View {

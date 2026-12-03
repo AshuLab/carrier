@@ -133,7 +133,7 @@ extension AppDelegate {
                     WindowController.shared.showSettings(place: SettingsPlace(.dictation, path: [screen.rawValue])); return WindowController.shared.settingsStatus
                 })
             }
-            // and every screen of the Terminal page, in the style the fixture has and with the two that hide Blocks and Command line
+            // and every screen of the Terminal page, in the style the fixture has
             let terminal: [(String, () -> String)] = TerminalScreen.allCases.map { screen in
                 ("settings terminal \(screen.rawValue)", {
                     WindowController.shared.showSettings(place: SettingsPlace(.terminal, path: screen.path)); return WindowController.shared.settingsStatus

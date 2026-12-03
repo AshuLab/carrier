@@ -10,8 +10,13 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 - On the Sessions home a session with background processes shows the still mark the sidebar has, naming them ("pnpm dev, tsc +2 more"), and VoiceOver reads how many; the row's hover has Snooze (and Bring back for a snoozed row) beside Pin and Archive.
 - Up and Down in the message box walk back through the messages you sent in the session, as a terminal does: Up brings the one before and Down the next, past the newest Down (or Escape) puts back what you were writing, and with some text typed Up finds only the messages that begin with it, capitals ignored. A message comes back with its pasted texts and files, and a column of ticks at the left of the box shows how far back you are, with a word that fades out. The new session page walks the last 50 first messages you sent from it.
+- The Skills group of Settings, Roles asks the harness which skills a role's account can run (Claude Code and Codex answer; Antigravity is read from its folders and the list says it is approximate) and lets you pick from them: skills are grouped by where they come from, each with its description, the ones that are off are greyed, and you can filter as you type or still use a name that is not on the list. A line under the group says whose list it is, how many skills it holds and when it was read, with a button to ask again.
+- Each stage of a role has an info button that opens a sheet on what Carrier gives the agent in that stage and what it expects back, and from it three steps create a skill of your own, from a template or from nothing: Carrier writes it once in `~/.agents/skills`, links it into every Claude Code account it knows and into Antigravity's folder when a role uses it, and chooses it for the stage when the account's list shows it. `carrier config` can create one too.
 
 ### Changed
+
+- The Skills group shows a dot beside each skill (found, cannot tell or checking) instead of a sentence under it, a sentence above the group only when a name you typed is missing from a list that is not approximate, and a one-line footer.
+- A skill that lives only inside one repo is no longer found, and an epic that names one now stops with `skill_missing`: skills are global, so Carrier asks the harness for those of the account and never looks in a repo's folders. The stop now names the skill, its role and the harness.
 
 - The context menus and the ⋯ and + buttons of the Terminal list, the tabs and the split header are drawn like the Sessions' menu, with grey icons and not the accent's blue.
 - Switching provider in an open session shows it at once: your message appears in the conversation when you press Enter, and the divider between the two providers shows a spinner in place of its arrow until the switch is done, then turns into the arrow.
@@ -19,6 +24,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Fixed
 
+- The check before a stage no longer guesses where Claude Code finds a skill: it used to count `~/.agents/skills` and the plugins that are off, which Claude Code does not read, and to miss the skills synced from claude.ai or bundled that are in no folder.
 - The session hover card stays open while the pointer is on it: it used to close as soon as the pointer left the row, and every move over it logged an "unrecognized selector" error.
 - Choosing another provider in the panel of an open session lists that provider's models, reasoning and access at once, with what you choose there applied when the session switches. The list used to stay empty until a message was sent, and for good if the switch failed.
 - A project whose `origin` is an ssh alias of GitHub (`git@github.com-work:owner/repo.git`) is now recognised as that repository on the Projects page, so its "Let Carrier watch this project" switch is no longer disabled with "No GitHub origin". Carrier asks `ssh -G` once for each host, in the background, as the chat already did.

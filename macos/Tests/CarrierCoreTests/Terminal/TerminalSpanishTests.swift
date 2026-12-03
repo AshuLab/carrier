@@ -452,7 +452,7 @@ private func ask(
         "Separación y divisores", "Encabezado del bloque", "Barras de estado", "Bloque con error", "Al pasar el puntero", "Comando fijado y plegado", "Barra y acciones",
     ])
     #expect(Copy.terminalSimPointerOverBlock(bundle: b, locale: l) == "Simular: puntero sobre un bloque")
-    // Command line: its find bar apart, its five subsections, the preview's modes and lists and its two simulations
+    // Command line: its five subsections (the find bar's is below), the preview's Line and Lists modes, the lists and its two simulations
     #expect(TerminalScreen.commandLine.subsections.dropLast().compactMap { Copy.word($0.titleKey, bundle: b) } == [
         "Contenido", "Tamaño", "Chips", "Sugerencias y línea ocupada", "Listas de historial y completado",
     ])
@@ -460,6 +460,11 @@ private func ask(
     #expect(Copy.terminalListHistory(bundle: b, locale: l) == "Historial · Ctrl+R" && Copy.terminalListCompletion(bundle: b, locale: l) == "Completado · Tab")
     #expect(Copy.terminalSimRunningCommand(bundle: b, locale: l) == "Simular: ejecutando un comando" && Copy.terminalSimEmptyList(bundle: b, locale: l) == "Simular: lista vacía")
     #expect(Copy.terminalPreviewMode(bundle: b, locale: l) == "Qué muestra la vista previa")
+    // the find bar's subsection, the preview's Search mode and its pane width
+    #expect(Copy.word(TerminalSubsection.find.titleKey, bundle: b) == "Barra de búsqueda (⌘F)" && Copy.terminalPreviewSearch(bundle: b, locale: l) == "Búsqueda")
+    #expect(Copy.terminalSimPaneWidth(bundle: b, locale: l) == "Ancho del panel")
+    #expect(Copy.terminalSettingsFindColors(bundle: b, locale: l) == "Colores de coincidencias" && Copy.terminalSettingsFindColorsOpen(bundle: b, locale: l) == "Abrir Colores")
+    #expect(Copy.terminalSettingsFindColorsDetail(bundle: b, locale: l) == "Las coincidencias de la búsqueda se colorean en Colores › Búsqueda")
     #expect(Copy.pieceFineTuning(bundle: b, locale: l) == "Ajuste fino" && Copy.pieceExpanded(bundle: b, locale: l) == "Expandido" && Copy.pieceCollapsed(bundle: b, locale: l) == "Contraído")
 }
 
@@ -486,4 +491,8 @@ private func ask(
     #expect(Copy.terminalListHistory(bundle: english.bundle, locale: english.locale) == "History · Ctrl+R" && Copy.terminalListCompletion(bundle: english.bundle, locale: english.locale) == "Completion · Tab")
     #expect(Copy.terminalSimRunningCommand(bundle: english.bundle, locale: english.locale) == "Simulate: running command")
     #expect(Copy.terminalSimEmptyList(bundle: english.bundle, locale: english.locale) == "Simulate: empty list")
+    #expect(Copy.word(TerminalSubsection.find.titleKey, bundle: english.bundle) == "Find bar (⌘F)" && Copy.terminalPreviewSearch(bundle: english.bundle, locale: english.locale) == "Search")
+    #expect(Copy.terminalSimPaneWidth(bundle: english.bundle, locale: english.locale) == "Pane width")
+    #expect(Copy.terminalSettingsFindColors(bundle: english.bundle, locale: english.locale) == "Colors of matches" && Copy.terminalSettingsFindColorsOpen(bundle: english.bundle, locale: english.locale) == "Open Colors")
+    #expect(Copy.terminalSettingsFindColorsDetail(bundle: english.bundle, locale: english.locale) == "The matches of a search are colored in Colors › Search")
 }

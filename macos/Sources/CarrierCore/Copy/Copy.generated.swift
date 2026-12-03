@@ -8512,6 +8512,26 @@ public enum Copy {
         String(localized: "terminalSimEmptyList", bundle: bundle ?? carrierResources, locale: locale)
     }
 
+    public static func terminalPreviewSearch(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "terminalPreviewSearch", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func terminalSimPaneWidth(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "terminalSimPaneWidth", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func terminalSettingsFindColors(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "terminalSettingsFindColors", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func terminalSettingsFindColorsDetail(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "terminalSettingsFindColorsDetail", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func terminalSettingsFindColorsOpen(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "terminalSettingsFindColorsOpen", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
     public static func terminalSettingsFind(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "terminalSettingsFind", bundle: bundle ?? carrierResources, locale: locale)
     }

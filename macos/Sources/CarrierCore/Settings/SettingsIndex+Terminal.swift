@@ -117,7 +117,10 @@ extension IndexBuilder {
             ])
             + blockEntries()
             + commandLineEntries()
-            + page(.terminal, "find", "terminalSettingsFind", [("find-material", "terminalLookFindMaterial", "terminalLookFindMaterialDetail")] + TerminalLookSettings.entries(in: .find))
+            + page(.terminal, "find", "terminalSettingsFind", [
+                ("find-material", "terminalLookFindMaterial", "terminalLookFindMaterialDetail"),
+                ("find-colors", "terminalSettingsFindColors", "terminalSettingsFindColorsDetail"),
+            ] + TerminalLookSettings.entries(in: .find))
             + page(.terminal, "panes", "terminalSettingsPanes", [
                 ("dim-inactive-panes", "terminalSettingsDim", "terminalSettingsDimDetail"),
                 ("focus-follows-mouse", "terminalSettingsFocusFollows", "terminalSettingsFocusFollowsDetail"),

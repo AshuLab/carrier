@@ -5,7 +5,7 @@ import SwiftUI
 /// Settings page for the embedded terminal (docs/specs/terminal-settings-by-type.md): a home of nine cards in three families, and a screen for each (`TerminalScreen`), each
 /// a place of the window's history (‹ ›) as Dictation's are. A screen is its subsections, in `TerminalSettingsTable`'s order, over the pinned preview of the screens that have one (`SectionScreen`'s `pinned`); each group is its own file, so the
 /// groups a later change adds do not grow this one. Blocks and Command line say why they are hidden while the style is Classic or Shell integration is off, with the button that
-/// fixes it (`terminalHiddenCauses`); the find bar's group stays. The page's Reset is the toolbar's, on the home and on every screen. The page draws no pointer-over effect and
+/// fixes it (`terminalHiddenCauses`); the find bar's subsection stays, under a preview that draws only its Search mode. The page's Reset is the toolbar's, on the home and on every screen. The page draws no pointer-over effect and
 /// no tooltip (`\.pointerEffects`), gives every row its ↺ (`\.settingsRestore`, `TerminalRestore`), each screen its "Restore section" and each card its "N changes".
 struct TerminalTabView: View {
     /// Where the page is: nothing for the home, or the path of one of its screens.
@@ -133,9 +133,9 @@ struct TerminalTabView: View {
                 case .colors: TerminalScenePreview(screen: .colors, scene: .colors, collapsed: $previewCollapsed) {}
                 case .text: TerminalScenePreview(screen: .text, scene: .text, collapsed: $previewCollapsed) {}
                 case .cursor: TerminalCursorPreview(windowWithoutFocus: $windowWithoutFocus, collapsed: $previewCollapsed)
-                // hidden, Blocks and Command line show only their notice: no preview
+                // hidden, Blocks shows only its notice: no preview; Command line keeps the Search mode, for its find bar
                 case .blocks: if terminalScreenIsHidden(.blocks, hidden: hidden) == false { TerminalBlocksPreview(pointerOver: $pointerOverBlock, collapsed: $previewCollapsed) }
-                case .commandLine: if terminalScreenIsHidden(.commandLine, hidden: hidden) == false { TerminalCommandLinePreview(state: $commandLine, collapsed: $previewCollapsed) }
+                case .commandLine: TerminalCommandLinePreview(state: $commandLine, collapsed: $previewCollapsed, hidden: hidden)
                 default: EmptyView()
                 }
             }
@@ -161,7 +161,10 @@ struct TerminalTabView: View {
                 }
             case .commandLine:
                 if terminalScreenIsHidden(.commandLine, hidden: hidden) == false { TerminalCommandLineGroup(fine: fineBinding, touched: { commandLine.touch(rowID: $0) }) }
-                if terminalSubsectionIsVisible(.find, hidden: hidden) { TerminalFindGroup() }
+                if terminalSubsectionIsVisible(.find, hidden: hidden) {
+                    TerminalFindGroup(
+                        fineOpen: fineBinding(.find), openColors: { go(SettingsPlace(.terminal, path: TerminalScreen.colors.path)) }, touched: { commandLine.touch(rowID: $0) })
+                }
             case .inputAndPanes:
                 TerminalPanesGroup()
                 TerminalInputGroup()

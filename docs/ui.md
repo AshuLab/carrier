@@ -513,7 +513,7 @@ Use for: the screen a `SectionCard` opens: the page's body under the screen's ow
 
 ### PinnedPreview
 Kind: Layout · File: `macos/Sources/CarrierUI/Layout/PinnedPreview.swift` · Web: `<PinnedPreview>`
-Takes: `name` (the screen's name), `collapsed` (a binding: view state of the page, one for every screen that has a preview, never a preference), `height` (the body's, fixed for the screen), the sample as content, `controls` (plain small controls under it that put the sample in a state), and optionally a `header` (the control that switches the sample's modes, at the right of its header before "Hide preview", as Command line's Line | Lists).
+Takes: `name` (the screen's name), `collapsed` (a binding: view state of the page, one for every screen that has a preview, never a preference), `height` (the body's, fixed for the screen), the sample as content, `controls` (plain small controls under it that put the sample in a state), and optionally a `header` (the control that switches the sample's modes, at the right of its header before "Hide preview", as Command line's Line | Lists | Search).
 States: open (a "Preview" header with its `header` control and "Hide preview", the sample at its fixed height, the controls under it); closed (a thin bar with "Preview", the screen's name and "Show preview").
 Use for: the sample of what a screen's rows change, under the screen's title and over its rows, which stay scrolling beneath it (`SectionScreen`'s `pinned`; the page must be a form, which scrolls by itself). Not for: a sample inside a group of rows (that is `SettingsPreview`). It draws no highlight, callout, chip or helper text and has no pointer effect, and it is a view above the form, never an `.inspector` of the `NavigationSplitView`.
 

@@ -66450,6 +66450,23 @@
         }
       }
     },
+    "terminalPreviewSearch": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Search"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Búsqueda"
+          }
+        }
+      }
+    },
     "terminalRemoveFromGroup": {
       "extractionState": "manual",
       "localizations": {
@@ -69720,13 +69737,64 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Find"
+            "value": "Find bar (⌘F)"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Búsqueda"
+            "value": "Barra de búsqueda (⌘F)"
+          }
+        }
+      }
+    },
+    "terminalSettingsFindColors": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Colors of matches"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Colores de coincidencias"
+          }
+        }
+      }
+    },
+    "terminalSettingsFindColorsDetail": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The matches of a search are colored in Colors › Search"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Las coincidencias de la búsqueda se colorean en Colores › Búsqueda"
+          }
+        }
+      }
+    },
+    "terminalSettingsFindColorsOpen": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open Colors"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Abrir Colores"
           }
         }
       }
@@ -71046,6 +71114,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Simular: lista vacía"
+          }
+        }
+      }
+    },
+    "terminalSimPaneWidth": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pane width"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ancho del panel"
           }
         }
       }

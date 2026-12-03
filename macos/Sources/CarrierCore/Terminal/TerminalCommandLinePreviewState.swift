@@ -1,10 +1,10 @@
 import Foundation
 
-/// What the pinned preview of Settings › Terminal › Command line shows (docs/specs/terminal-settings-by-type.md): its mode, the list its Lists mode draws and the two
-/// simulations. The person sets it by hand, and `touch` moves it to what a row edits when the person changes or focuses that row (never when the pointer is over it).
+/// What the pinned preview of Settings › Terminal › Command line shows (docs/specs/terminal-settings-by-type.md): its mode, the list its Lists mode draws, the two
+/// simulations and the pane width of its Search mode. The person sets it by hand, and `touch` moves it to what a row edits when the person changes or focuses that row (never when the pointer is over it).
 public struct TerminalCommandLinePreviewState: Equatable, Sendable {
-    /// Line (the editor, the chips and Stop) or Lists (the history or the completion list over a one-line editor).
-    public enum Mode: Sendable { case line, lists }
+    /// Line (the editor, the chips and Stop), Lists (the history or the completion list over a one-line editor) or Search (a pane with highlighted matches and the ⌘F find bar).
+    public enum Mode: Sendable { case line, lists, search }
     public enum List: Sendable { case history, completion }
 
     public var mode = Mode.line
@@ -13,17 +13,24 @@ public struct TerminalCommandLinePreviewState: Equatable, Sendable {
     public var runningCommand = false
     /// "Simulate: empty list": the list shows its empty message.
     public var emptyList = false
+    /// "Pane width" of the Search mode, in points: how much room the find bar has, from 280 to 640 (the package's `PreviewSimulation.paneWidthRange`).
+    public static let paneWidthRange: ClosedRange<Double> = 280...640
+    public var paneWidth = Self.paneWidthRange.upperBound
 
     public init() {}
 
-    /// The mode a row's setting shows in: Lists for the rows of History and completion lists and for Tab completion, Line for the rest of the subsections that are drawn, and none for a row that
-    /// shows in no preview (the history's size and the part of its file that is read) or that another mode owns (the find bar's).
+    /// The mode the preview draws while `causes` hide the screen: Search alone, because the find bar is what the screen still has; otherwise the person's.
+    public func shownMode(hidden causes: [TerminalHiddenCause]) -> Mode { causes.isEmpty ? mode : .search }
+
+    /// The mode a row's setting shows in: Lists for the rows of History and completion lists and for Tab completion, Search for the find bar's, Line for the rest, and none for a row
+    /// that shows in no preview (the history's size and the part of its file that is read).
     public static func mode(ofRow id: String, in rows: [TerminalSettingsRow] = TerminalSettingsTable.rows) -> Mode? {
         guard let row = rows.first(where: { $0.id == id }), id != "history-size", id != "history-file-size" else { return nil }
         if id == "tab-completion" { return .lists }
         switch row.subsection {
         case .commandContent, .commandSize, .commandChips, .suggestionsAndBusyLine: return .line
         case .historyAndCompletionLists: return .lists
+        case .find: return .search
         default: return nil
         }
     }

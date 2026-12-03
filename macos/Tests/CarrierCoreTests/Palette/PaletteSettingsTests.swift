@@ -66,5 +66,5 @@ private func listed(_ query: String, _ language: Language = english, projects: [
         SessionRow(id: id, title: id, workspace: "w", agent: "a", state: .idle, updatedAt: Date(timeIntervalSince1970: 0), archived: archived, base: base)
     }
     let sessions = [session("a", base: "/tmp/code/carrier"), session("b", base: "/tmp/code/carrier/"), session("c", base: "/tmp/code/carrier", archived: true), session("d", base: "/tmp/code/other")]
-    #expect(PaletteProject(row, sessions: sessions) == PaletteProject(path: "/tmp/code/carrier", name: "carrier", sessions: 2))
+    #expect(PaletteProject(row, sessions: sessions) == PaletteProject(path: "/tmp/code/carrier", name: "carrier", sessions: 2, lastActive: Date(timeIntervalSince1970: 0)))
 }

@@ -15,16 +15,20 @@ public struct PaletteContext {
     public let terminal: (PaletteTerminalAction) -> Void
     /// Opens a new standalone terminal, in the group when it has an id.
     public let newTerminal: (UUID?) -> Void
+    /// Opens the draft of a new session with the folder chosen, nothing created.
+    public let startNewSession: (String) -> Void
 
     public init(
         shell: WindowShell, showSettings: @escaping (SettingsPage?, SettingsPlace?) -> Void, perform: ((ShortcutAction) -> Void)? = nil,
-        terminal: @escaping (PaletteTerminalAction) -> Void = { _ in }, newTerminal: @escaping (UUID?) -> Void = { _ in }
+        terminal: @escaping (PaletteTerminalAction) -> Void = { _ in }, newTerminal: @escaping (UUID?) -> Void = { _ in },
+        startNewSession: @escaping (String) -> Void = { _ in }
     ) {
         self.shell = shell
         self.showSettings = showSettings
         self.perform = perform ?? { shell.perform($0) }
         self.terminal = terminal
         self.newTerminal = newTerminal
+        self.startNewSession = startNewSession
     }
 }
 
@@ -44,14 +48,13 @@ public struct PaletteRow: Identifiable {
     public let kind: String?
     /// What else a word of the box may match besides the title (a session's project, a terminal's folder); it is not drawn.
     public let keywords: [String]
-    /// A second step: Return on the row lists these instead of running it (`run` is not called), and the field says `choicesPrompt`.
-    public let choices: [PaletteRow]?
-    public let choicesPrompt: String?
     public let run: (PaletteContext) -> Void
+    /// A step the row opens instead of running (the palette stays open); nil when picking it runs `run`.
+    public let step: PaletteStep?
 
     public init(
         id: String, icon: AppIcon, title: String, key: String? = nil, subtitle: String? = nil, detail: String? = nil, kind: String? = nil,
-        keywords: [String] = [], choices: [PaletteRow]? = nil, choicesPrompt: String? = nil, run: @escaping (PaletteContext) -> Void
+        keywords: [String] = [], step: PaletteStep? = nil, run: @escaping (PaletteContext) -> Void = { _ in }
     ) {
         self.id = id
         self.icon = icon
@@ -61,9 +64,8 @@ public struct PaletteRow: Identifiable {
         self.detail = detail
         self.kind = kind
         self.keywords = keywords
-        self.choices = choices
-        self.choicesPrompt = choicesPrompt
         self.run = run
+        self.step = step
     }
 }
 
@@ -76,6 +78,9 @@ public struct PaletteInput {
     public let selection: Selection
     /// The projects of the Projects list, for the source of Settings pages and projects.
     public var projects: [PaletteProject] = []
+    /// What a new session starts with where the project says nothing, from Settings > Sessions: its agent and where it works.
+    public var defaultAgent = ""
+    public var defaultWorkIn = WorkIn.baseFolder
     /// The sessions the sidebar lists and the sections of its Terminal list, as the window holds them now.
     public let sessions: [SessionRow]
     public let terminals: [TerminalSidebarSection]
@@ -109,11 +114,11 @@ public struct PaletteSource {
 /// The rows to list for what is typed: every row of every source in the order of the groups when the box is empty, and with words in it the rows
 /// every word matches, best first (the order of the list where two are as good).
 public func paletteRows(_ query: String, input: PaletteInput = PaletteInput(), sources: [PaletteSource] = paletteSources) -> [PaletteRow] {
-    paletteNarrow(query, sources.sorted { $0.order < $1.order }.flatMap { $0.rows(input) })
+    paletteNarrow(sources.sorted { $0.order < $1.order }.flatMap { $0.rows(input) }, query)
 }
 
-/// `rows` narrowed to what the words of `query` match, best first; all of them in their order when the box is empty.
-public func paletteNarrow(_ query: String, _ rows: [PaletteRow]) -> [PaletteRow] {
+/// `rows` narrowed by what is typed, as `paletteRows` does: the same list when nothing is, else the rows every word matches, best first.
+public func paletteNarrow(_ rows: [PaletteRow], _ query: String) -> [PaletteRow] {
     guard query.contains(where: { $0.isWhitespace == false }) else { return rows }
     return rows.enumerated().compactMap { index, row in paletteScore(query: query, in: [row.title] + row.keywords).map { (score: $0, index: index, row: row) } }
         .sorted { ($1.score, $0.index) < ($0.score, $1.index) }.map(\.row)

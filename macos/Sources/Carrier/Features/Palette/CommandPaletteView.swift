@@ -12,45 +12,70 @@ struct CommandPaletteView: View {
     let close: () -> Void
     @State private var query = ""
     @State private var selected = 0
-    /// The row whose choices are listed (its second step); nil on the first.
-    @State private var step: String?
+    /// The steps a row opened, the last one on screen; esc goes back one before it closes.
+    @State private var steps: [PaletteStep] = []
     @AppStorage("paletteLastTerminalGroup") private var lastTerminalGroup = ""
     @FocusState private var focused: Bool
 
-    private var input: PaletteInput {
+    private var rows: [PaletteRow] {
+        switch steps.last?.content {
+        case .list(let listed): return paletteNarrow(listed, query)
+        case .message: return []
+        case nil: break
+        }
         let listed = sessions()
         var input = PaletteInput(selection: shell.selection, sessions: listed, terminals: terminals())
         input.projects = ProjectsModel.shared.rows.map { PaletteProject($0, sessions: listed) }
         input.lastTerminalGroup = UUID(uuidString: lastTerminalGroup)
-        return input
+        let preferences = AppPreferences()
+        input.defaultAgent = preferences.newSessionStart.agent
+        input.defaultWorkIn = preferences.workIn
+        return paletteRows(query, input: input)
     }
 
-    /// The row whose choices are listed, read again each time so they follow the groups.
-    private var parent: PaletteRow? { step.flatMap { id in paletteRows("", input: input).first { $0.id == id } } }
+    private var context: PaletteContext {
+        PaletteContext(
+            shell: shell, showSettings: { WindowController.shared.showSettings($0, place: $1) }, perform: { WindowController.shared.perform($0) },
+            terminal: { TerminalMenuControls.shared.run($0) },
+            newTerminal: { group in
+                if let group { lastTerminalGroup = group.uuidString }
+                WindowController.shared.openNewTerminal(group: group)
+            },
+            startNewSession: { WindowController.shared.startNewSession(in: $0, branch: nil) })
+    }
 
-    private var rows: [PaletteRow] { parent?.choices.map { paletteNarrow(query, $0) } ?? paletteRows(query, input: input) }
-
-    /// The box closes first, so the keyboard is back where it was before the row goes to its place, which takes the focus if it has a use for it.
+    /// A row with a step opens it and the box stays. Any other closes the box first, so the keyboard is back where it was before the row goes to its place,
+    /// which takes the focus if it has a use for it.
     private func pick(_ row: PaletteRow) {
-        if row.choices != nil {
-            (step, query, selected) = (row.id, "", 0)
+        if let next = row.step {
+            steps.append(next)
+            query = ""
+            selected = 0
             return
         }
         close()
-        row.run(
-            PaletteContext(
-                shell: shell, showSettings: { WindowController.shared.showSettings($0, place: $1) }, perform: { WindowController.shared.perform($0) },
-                terminal: { TerminalMenuControls.shared.run($0) },
-                newTerminal: { group in
-                    if let group { lastTerminalGroup = group.uuidString }
-                    WindowController.shared.openNewTerminal(group: group)
-                }))
+        row.run(context)
     }
 
-    /// Esc goes back to the first step before it closes.
     private func back() {
-        guard step != nil else { return close() }
-        (step, query, selected) = (nil, "", 0)
+        guard steps.isEmpty == false else { return close() }
+        steps.removeLast()
+        query = ""
+        selected = 0
+    }
+
+    /// Return in the first message: with no text the draft opens with the project chosen. Sending a message from here is not wired yet, so text does nothing.
+    private func submit() {
+        guard case .message(let message)? = steps.last?.content else {
+            if rows.indices.contains(selected) { pick(rows[selected]) }
+            return
+        }
+        if query.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty { openDraft(message) }
+    }
+
+    private func openDraft(_ message: PaletteMessage) {
+        close()
+        message.openDraft(context)
     }
 
     private func move(_ step: Int) -> KeyPress.Result {
@@ -65,15 +90,15 @@ struct CommandPaletteView: View {
                 .onTapGesture(perform: close)
                 .accessibilityHidden(true)
             VStack(spacing: Tokens.Space.none) {
-                TextField(parent?.choicesPrompt ?? Copy.paletteField(), text: $query)
+                TextField(steps.last?.field ?? Copy.paletteField(), text: $query)
                     .settingsField(icon: .search, focused: $focused)
                     .scaledFont(15)
                     .padding(Tokens.Space.s12)
-                    .onSubmit { if rows.indices.contains(selected) { pick(rows[selected]) } }
+                    .onSubmit(submit)
                 Divider()
                 list
                 Divider()
-                Text(Copy.paletteCloseHint())
+                Text(steps.last?.hint ?? Copy.paletteCloseHint())
                     .scaledFont(11.5)
                     .foregroundStyle(.secondary)
                     .frame(maxWidth: .infinity, alignment: .leading)
@@ -88,6 +113,11 @@ struct CommandPaletteView: View {
                 back()
                 return .handled
             }
+            .onKeyPress(keys: [.return]) { press in
+                guard press.modifiers.contains(.command), case .message(let message)? = steps.last?.content else { return .ignored }
+                openDraft(message)
+                return .handled
+            }
             .onKeyPress(.downArrow) { move(1) }
             .onKeyPress(.upArrow) { move(-1) }
             .onChange(of: query) { selected = 0 }
@@ -100,7 +130,15 @@ struct CommandPaletteView: View {
 
     @ViewBuilder private var list: some View {
         let rows = rows
-        if rows.isEmpty {
+        if case .message(let message)? = steps.last?.content {
+            VStack(alignment: .leading, spacing: Tokens.Space.s10) {
+                Text(message.title).scaledFont(12, weight: .semibold).foregroundStyle(.secondary)
+                CardFactsGrid(facts: message.plan.map { CardFactsGrid<EmptyView>.Fact(label: $0.label, value: $0.value, detail: $0.detail) }).scaledFont(13)
+                Text(message.note).scaledFont(11.5).foregroundStyle(.secondary)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(Tokens.Space.s16)
+        } else if rows.isEmpty {
             Text(Copy.paletteNoMatch(query: query.trimmingCharacters(in: .whitespaces)))
                 .scaledFont(13)
                 .foregroundStyle(.secondary)

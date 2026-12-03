@@ -19,7 +19,8 @@ let newTerminalSource = PaletteSource(order: 40) { input in
         }
     return [
         PaletteRow(
-            id: "create.newTerminal", icon: .plus, title: title, key: "⌥⌘T", choices: choices,
-            choicesPrompt: Copy.paletteNewTerminalWhere(bundle: bundle, locale: locale), run: { _ in })
+            id: "create.newTerminal", icon: .plus, title: title, key: "⌥⌘T",
+            step: PaletteStep(
+                field: Copy.paletteNewTerminalWhere(bundle: bundle, locale: locale), hint: Copy.paletteBackHint(bundle: bundle, locale: locale), content: .list(choices)))
     ]
 }

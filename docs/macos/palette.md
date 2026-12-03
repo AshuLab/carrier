@@ -3,7 +3,7 @@
 A box over the window, opened by ⌘P, to go to places and run actions from the keyboard.
 Why it exists, the whole list it will hold and what was left out: the [spec](../specs/command-palette.md); the term is in the [glossary](../glossary/app.md).
 This page says what is built.
-The list holds the seven views, the Settings pages, the projects, every open session and terminal and New terminal so far; the rest of what the spec lists is added a group at a time.
+The list holds the seven views, the Settings pages, the projects, every open session and terminal, New session and New terminal so far; the rest of what the spec lists is added a group at a time.
 
 ## What the person sees
 
@@ -27,7 +27,7 @@ The list holds the seven views, the Settings pages, the projects, every open ses
 - **New terminal ⌥⌘T** is listed after the things.
   With no terminal groups Return opens a standalone terminal at once and the palette closes, asking nothing.
   With groups Return shows a second step in the same box, its field saying "Where should the terminal open?": Standalone, then each group in the order of the sidebar's list, the last one a terminal was opened in from the palette first and tagged "Last used" at the right.
-  Return or a click on a choice opens the terminal there (in a group, it lands in that group of the sidebar's Terminal list, and a folded group opens) and the palette closes; typing narrows the choices; esc goes back to the first step, and esc again closes.
+  Return or a click on a choice opens the terminal there (in a group, it lands in that group of the sidebar's Terminal list, and a folded group opens) and the palette closes; typing narrows the choices; the footer says "esc to go back"; esc goes back to the first step, and esc again closes.
 - **Typing** narrows the list; a row stays when every word of the box matches its name, ignoring case and accents, and the best match goes first (the start of the name, then the start of one of its words, then inside it).
   A word also matches a name by its letters in order, but only when the word has at least three letters and its first and last matched letters are no further apart than twice its length: "home" finds Home and not "Switch to the light theme".
   With no match it says "Nothing matches" and the words.
@@ -48,7 +48,7 @@ The list holds the seven views, the Settings pages, the projects, every open ses
   A row has a stable `id`, an icon, its name, its key and what it does with a `PaletteContext` (the window's shell and the Settings opener); the keys come from `ShortcutTable`, so a moved one shows moved.
   `PaletteSettings.swift` makes the Settings pages and the projects (`PaletteInput.projects`, which the view fills from `ProjectsModel` and the sessions of the panel; `PaletteProject` counts the sessions of a folder); a row may have a `subtitle`, shown after its title and never searched.
   `PaletteThings.swift` makes the open sessions and terminals from `PaletteInput.sessions` and `PaletteInput.terminals`, which `PanelView` hands the view as closures over the sidebar's lists; a row can also have a `detail` line, a `kind` word and `keywords` (found by, not drawn).
-  `PaletteNewTerminal.swift` makes New terminal; a row with `choices` is a step: Return lists them (`CommandPaletteView` keeps the row's id as its `step`, so the choices follow the groups, and `paletteNarrow` narrows them), and `PaletteContext.newTerminal` opens the terminal through `WindowController.openNewTerminal(group:)`.
+  `PaletteNewTerminal.swift` makes New terminal; its row opens a `PaletteStep` (see New session below) with the choices as a list, which `paletteNarrow` narrows, and `PaletteContext.newTerminal` opens the terminal through `WindowController.openNewTerminal(group:)`.
   The last group is kept by the view in the `paletteLastTerminalGroup` default and read as `PaletteInput.lastTerminalGroup`.
   Tested in `Tests/CarrierCoreTests/Palette/` with fixture groups, Settings pages, projects, sessions and terminals, in both languages.
 - The words are copy keys (`shortcutPalette`, `menuItem` `commandPalette`, `paletteField`, `paletteNoMatch`, `paletteCloseHint`, `paletteThingSession`, `paletteThingTerminal`, `paletteActionNewTerminal`, `paletteNewTerminalStandalone`, `paletteNewTerminalWhere`, `paletteLastUsed`) plus the names of the views (`shortcutHome` and its siblings, `sidebarUsage`, `sidebarSettings`) in English and Spanish; the menu item is in `MainMenu.swift` (`MainMenuShortcutsTests`).
@@ -69,3 +69,18 @@ The list holds the seven views, the Settings pages, the projects, every open ses
   `PaletteTerminalAction.selector` (`Carrier/App/TerminalMenuControls.swift`) names the menu method each one runs.
   The words are the copy keys `paletteAction…` in English and Spanish.
   Tested in `PaletteOpenActionsTests` (which actions for each open view, both languages, the keys moved or cleared, what a row runs) and `MainMenuShortcutsTests` (each terminal action has a Terminal menu item with the key the palette shows).
+
+## New session
+
+- **The row**: New session ⌘N sits after the views, with the key the person has set; Return or a click opens a second step in the same box, and the palette stays open.
+- **Which project**: the field says "Which project?" and the list is the projects of the Projects list, the last one a session worked in first and tagged "Last used", then the rest by the order of the list; a project hidden in the Projects list is left out, as in the sheet ⌘N opens.
+  Typing narrows them as in the first list; the footer says "esc to go back".
+- **The first message**: Return on a project opens the third step, a field ("First message…") over the plan the project's defaults give: its project and folder, its agent and where it works (the project's own, else what Settings > Sessions says; a folder that is not a git repository works in the base folder).
+- **Opening the draft**: Return with no text, or ⌘↵, closes the palette and opens the new session draft with that project chosen and its defaults applied, as the draft opens today after choosing a project; nothing is created until a message is sent there.
+  Return with text does nothing yet: sending from the palette is a later slice.
+- **Esc** goes back one step (the message to the projects, the projects to the list) and clears the field; on the list it closes the palette.
+  ⌘N outside the palette opens the draft as it always did.
+- **In the code**: `newSessionSource` and `PaletteStep` (`CarrierCore/Palette/PaletteNewSession.swift`): a row may carry a `step` instead of running, either another list of rows or a message with its plan; the view keeps the steps it opened and draws the last.
+  `PaletteContext.startNewSession` is `WindowController.startNewSession(in:branch:)`.
+  The words are the copy keys `paletteProjectField`, `paletteLastUsed`, `paletteBackHint`, `paletteMessage…` and `paletteLine…`.
+  Tested in `PaletteNewSessionTests` (project order and tag, the plan each project gives, the folder the draft opens with, both languages); the overlay is looked at in the app, not unit tested.

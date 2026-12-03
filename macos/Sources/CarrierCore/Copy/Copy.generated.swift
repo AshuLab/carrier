@@ -15451,6 +15451,46 @@ public enum Copy {
         String(localized: "paletteCloseHint", bundle: bundle ?? carrierResources, locale: locale)
     }
 
+    public static func paletteProjectField(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "paletteProjectField", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func paletteLastUsed(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "paletteLastUsed", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func paletteBackHint(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "paletteBackHint", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func paletteMessageField(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "paletteMessageField", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func paletteMessageHint(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "paletteMessageHint", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func paletteMessageTitle(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "paletteMessageTitle", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func paletteMessageNote(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "paletteMessageNote", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func paletteLineProject(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "paletteLineProject", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func paletteLineAgent(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "paletteLineAgent", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func paletteLineWorksIn(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "paletteLineWorksIn", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
     public static func paletteThingSession(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "paletteThingSession", bundle: bundle ?? carrierResources, locale: locale)
     }
@@ -15545,10 +15585,6 @@ public enum Copy {
 
     public static func paletteNewTerminalStandalone(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "paletteNewTerminalStandalone", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
-    public static func paletteLastUsed(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "paletteLastUsed", bundle: bundle ?? carrierResources, locale: locale)
     }
 
     public static func paletteNewTerminalWhere(bundle: Bundle? = nil, locale: Locale = .current) -> String {

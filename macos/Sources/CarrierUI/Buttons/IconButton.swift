@@ -38,7 +38,7 @@ public struct IconButton: View {
         }
         .buttonStyle(HoverFillButtonStyle(open: pressed))
         .disabled(enabled == false)
-        .help(enabled ? name + (shortcut.map { " (\($0))" } ?? "") : why ?? name)
+        .tooltip(enabled ? name + (shortcut.map { " (\($0))" } ?? "") : why ?? name)
         .accessibilityLabel(name)
         .accessibilityHint(enabled ? "" : why ?? "")
         .accessibilityAddTraits(pressed ? .isSelected : [])

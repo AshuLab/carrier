@@ -153,6 +153,12 @@ export function emitPreferencesSwift(preferences: Preference[]): string {
         : `    public static let ${preference.property} = PreferenceKey<${type}>(${JSON.stringify(preference.key)}, default: ${swiftDefault(preference)})`,
     );
   }
+  lines.push('', '    /// What each preference that has a default reads as while none is saved, as user defaults hold it (an enum by its raw value), by name.', '    public static let defaultValues: [String: AnyHashable] = [');
+  for (const preference of preferences.filter((entry) => entry.optional === false && entry.kind !== 'map')) {
+    const literal = JSON.stringify(preference.default);
+    lines.push(`        ${JSON.stringify(preference.key)}: ${preference.kind === 'double' && Number.isInteger(preference.default) ? `${literal}.0` : literal},`);
+  }
+  lines.push('    ]');
   lines.push('', '    /// The names each page\'s Reset takes out of user defaults, so the page reads as its defaults again.', '    public static let resetNames: [SettingsPage: [String]] = [');
   for (const page of PAGES.filter((name) => name !== 'none')) {
     const members = preferences.filter((preference) => preference.page === page);

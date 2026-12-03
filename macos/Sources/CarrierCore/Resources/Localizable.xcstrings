@@ -37648,6 +37648,67 @@
         }
       }
     },
+    "pieceChanges %lld": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%#@count@"
+          },
+          "substitutions": {
+            "count": {
+              "argNum": 1,
+              "formatSpecifier": "lld",
+              "variations": {
+                "plural": {
+                  "one": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%arg change"
+                    }
+                  },
+                  "other": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%arg changes"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%#@count@"
+          },
+          "substitutions": {
+            "count": {
+              "argNum": 1,
+              "formatSpecifier": "lld",
+              "variations": {
+                "plural": {
+                  "one": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%arg cambio"
+                    }
+                  },
+                  "other": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%arg cambios"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "pieceCheckAgain": {
       "extractionState": "manual",
       "localizations": {
@@ -38123,6 +38184,40 @@
           "stringUnit": {
             "state": "translated",
             "value": "PR #%1$@"
+          }
+        }
+      }
+    },
+    "pieceRestoreRow %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Restore %1$@"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Restaurar %1$@"
+          }
+        }
+      }
+    },
+    "pieceRestoreSection": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Restore section"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Restaurar sección"
           }
         }
       }
@@ -67449,13 +67544,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Follows the theme's red until you pick a color"
+            "value": "The color of the bar of a command that failed"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Sigue el rojo del tema hasta que elijas un color"
+            "value": "El color de la barra de un comando que falló"
           }
         }
       }
@@ -67483,13 +67578,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Follows the theme's yellow until you pick a color"
+            "value": "The color of the bar of a command that is running"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Sigue el amarillo del tema hasta que elijas un color"
+            "value": "El color de la barra de un comando en ejecución"
           }
         }
       }
@@ -67517,13 +67612,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Follows the theme's green until you pick a color"
+            "value": "The color of the bar of a command that succeeded"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Sigue el verde del tema hasta que elijas un color"
+            "value": "El color de la barra de un comando que terminó bien"
           }
         }
       }
@@ -67704,13 +67799,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Fills the block under the pointer; follows the theme until you pick a color"
+            "value": "Fills the block under the pointer"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Rellena el bloque bajo el puntero; sigue al tema hasta que elijas un color"
+            "value": "Rellena el bloque bajo el puntero"
           }
         }
       }
@@ -68571,13 +68666,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "A color programs ask for by number; follows the theme until you pick a color"
+            "value": "A color programs ask for by number"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Un color que los programas piden por número; sigue al tema hasta que elijas un color"
+            "value": "Un color que los programas piden por número"
           }
         }
       }
@@ -68605,13 +68700,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "The pane's fill on opaque windows, and on translucent ones once Opacity is set; follows the theme until you pick a color"
+            "value": "The pane's fill on opaque windows, and on translucent ones once Opacity is set"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "El relleno del panel en ventanas opacas, y en las translúcidas una vez fijada la Opacidad; sigue al tema hasta que elijas un color"
+            "value": "El relleno del panel en ventanas opacas, y en las translúcidas una vez fijada la Opacidad"
           }
         }
       }
@@ -68639,13 +68734,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Bold text in the default color; follows the theme until you pick a color"
+            "value": "Bold text in the default color"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "El texto en negrita con el color por defecto; sigue al tema hasta que elijas un color"
+            "value": "El texto en negrita con el color por defecto"
           }
         }
       }
@@ -68673,13 +68768,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "The cursor itself; follows the theme until you pick a color"
+            "value": "The cursor itself"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "El cursor mismo; sigue al tema hasta que elijas un color"
+            "value": "El cursor mismo"
           }
         }
       }
@@ -68707,13 +68802,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "The text under a block cursor; follows the theme until you pick a color"
+            "value": "The text under a block cursor"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "El texto bajo un cursor de bloque; sigue al tema hasta que elijas un color"
+            "value": "El texto bajo un cursor de bloque"
           }
         }
       }
@@ -68758,13 +68853,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Text a program leaves in the default color; follows the theme until you pick a color"
+            "value": "Text a program leaves in the default color"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "El texto que un programa deja en el color por defecto; sigue al tema hasta que elijas un color"
+            "value": "El texto que un programa deja en el color por defecto"
           }
         }
       }
@@ -68792,13 +68887,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "The match the search is on; follows the theme until you pick a color"
+            "value": "The match the search is on"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "La coincidencia en la que está la búsqueda; sigue al tema hasta que elijas un color"
+            "value": "La coincidencia en la que está la búsqueda"
           }
         }
       }
@@ -68826,13 +68921,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Every match of a search; follows the theme until you pick a color"
+            "value": "Every match of a search"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Cada coincidencia de una búsqueda; sigue al tema hasta que elijas un color"
+            "value": "Cada coincidencia de una búsqueda"
           }
         }
       }
@@ -68860,13 +68955,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Behind selected text; follows the theme until you pick a color"
+            "value": "Behind selected text"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Detrás del texto seleccionado; sigue al tema hasta que elijas un color"
+            "value": "Detrás del texto seleccionado"
           }
         }
       }
@@ -68894,13 +68989,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Replaces the color of text inside a selection; follows the theme until you pick a color"
+            "value": "Replaces the color of text inside a selection"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Reemplaza el color del texto dentro de una selección; sigue al tema hasta que elijas un color"
+            "value": "Reemplaza el color del texto dentro de una selección"
           }
         }
       }
@@ -69771,64 +69866,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "%1$lld %%, set by you. It shows as glass behind the pane when Translucent windows is on. Applies at once to open panes"
+            "value": "%1$lld %%. It shows as glass behind the pane when Translucent windows is on. Applies at once to open panes"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "%1$lld %%, fijada por ti. Se ve como cristal detrás del panel cuando Ventanas translúcidas está activo. Se aplica al instante a los paneles abiertos"
-          }
-        }
-      }
-    },
-    "terminalSettingsOpacityFollow": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Follow windows"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Seguir ventanas"
-          }
-        }
-      }
-    },
-    "terminalSettingsOpacityFollowName": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Follow Translucent windows"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Seguir Ventanas translúcidas"
-          }
-        }
-      }
-    },
-    "terminalSettingsOpacityFollowingDetail": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Follows Translucent windows: clear with them on, solid with them off. Move the slider to set your own. Applies at once to open panes"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Sigue a Ventanas translúcidas: transparente con ellas y sólida sin ellas. Mueve el control para fijar la tuya. Se aplica al instante a los paneles abiertos"
+            "value": "%1$lld %%. Se ve como cristal detrás del panel cuando Ventanas translúcidas está activo. Se aplica al instante a los paneles abiertos"
           }
         }
       }

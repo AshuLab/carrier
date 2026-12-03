@@ -28,7 +28,7 @@ public struct NoticeActionStyle: ButtonStyle {
                 .background(Capsule().fill(pill))
                 .opacity(enabled ? 1 : 0.4)
                 .contentShape(Capsule())
-                .onHover { hovered = $0 }
+                .onPointerOver { hovered = $0 }
                 .animation(.easeOut(duration: 0.12), value: hovered)
         }
     }

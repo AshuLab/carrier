@@ -3,18 +3,24 @@ import SwiftUI
 
 /// A card of the home of a page that has screens: a tile in the screen's colour with its icon, its title and one line about what it holds, and under them whatever the
 /// card has to say about its state (`status`: a notice with a button). It opens its screen on a click anywhere on the tile, title and line; `status` is outside that button,
-/// so a button in it is its own. `compact` is the smaller card of a screen that has no preview.
+/// so a button in it is its own. `compact` is the smaller card of a screen that has no preview. `changes` is how many of its screen's settings differ from their default: a blue
+/// "N changes" pill at the bottom left while it is more than none, and nothing otherwise.
 public struct SectionCard<Status: View>: View {
     let title: String
     let detail: String
     let icon: AppIcon
     let tint: Color
     var compact = false
+    var changes = 0
     let action: () -> Void
     @ViewBuilder var status: Status
+    @Environment(\.colorScheme) private var scheme
+    @Environment(\.pieceTheme) private var theme
 
-    public init(title: String, detail: String, icon: AppIcon, tint: Color, compact: Bool = false, action: @escaping () -> Void, @ViewBuilder status: () -> Status) {
-        (self.title, self.detail, self.icon, self.tint, self.compact, self.action, self.status) = (title, detail, icon, tint, compact, action, status())
+    public init(
+        title: String, detail: String, icon: AppIcon, tint: Color, compact: Bool = false, changes: Int = 0, action: @escaping () -> Void, @ViewBuilder status: () -> Status
+    ) {
+        (self.title, self.detail, self.icon, self.tint, self.compact, self.changes, self.action, self.status) = (title, detail, icon, tint, compact, changes, action, status())
     }
 
     public var body: some View {
@@ -37,7 +43,12 @@ public struct SectionCard<Status: View>: View {
             }
             .buttonStyle(.plain)
             .accessibilityElement(children: .combine)
+            Spacer(minLength: Tokens.Space.none)
             status
+            if changes > 0 {
+                Text(Copy.pieceChanges(count: changes)).scaledFont(10.5, weight: .semibold).foregroundStyle(theme.accentInk(scheme))
+                    .padding(.horizontal, Tokens.Space.s8).padding(.vertical, Tokens.Space.s1).background(Capsule().fill(.tint.opacity(0.2)))
+            }
         }
         .padding(Tokens.Space.s12)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
@@ -47,7 +58,7 @@ public struct SectionCard<Status: View>: View {
 }
 
 extension SectionCard where Status == EmptyView {
-    public init(title: String, detail: String, icon: AppIcon, tint: Color, compact: Bool = false, action: @escaping () -> Void) {
-        self.init(title: title, detail: detail, icon: icon, tint: tint, compact: compact, action: action, status: { EmptyView() })
+    public init(title: String, detail: String, icon: AppIcon, tint: Color, compact: Bool = false, changes: Int = 0, action: @escaping () -> Void) {
+        self.init(title: title, detail: detail, icon: icon, tint: tint, compact: compact, changes: changes, action: action, status: { EmptyView() })
     }
 }

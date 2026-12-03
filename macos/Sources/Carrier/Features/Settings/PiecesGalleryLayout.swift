@@ -56,6 +56,18 @@ struct PiecesGalleryLayout: View {
                     }
                     .frame(width: 420)
                 }
+                GalleryState(.withActions) {
+                    SectionScreen(title: sample(.title), detail: sample(.detail), restore: (enabled: true, action: {})) {
+                        SettingsGroup(title: sample(.group)) { SettingsTabRow(title: sample(.row), detail: sample(.rowDetail), first: true) { EmptyView() } }
+                    }
+                    .frame(width: 420)
+                }
+                GalleryState(.disabled) {
+                    SectionScreen(title: sample(.title), detail: sample(.detail), restore: (enabled: false, action: {})) {
+                        SettingsGroup(title: sample(.group)) { SettingsTabRow(title: sample(.row), detail: sample(.rowDetail), first: true) { EmptyView() } }
+                    }
+                    .frame(width: 420)
+                }
             }
             GalleryEntry("FineTuning") {
                 GalleryState(.closed) { FineTuningSample(open: false).frame(width: 320) }

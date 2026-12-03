@@ -52,7 +52,7 @@ public struct SettingsTabRow<Control: View>: View {
 
     private var words: some View {
         VStack(alignment: .leading, spacing: Tokens.Space.s1) {
-            Text(title).fontWeight(.medium)
+            Text(title).fontWeight(.medium).restoreIcon(id: id, title: title)
             if detail.isEmpty == false || problem != nil {
                 Group {
                     if let problem { Label(problem, icon: .warningFilled, size: 11).foregroundStyle(.orange) } else { Text(detail).foregroundStyle(.secondary) }
@@ -62,7 +62,7 @@ public struct SettingsTabRow<Control: View>: View {
             if let note {
                 // cut in the middle to one line: the whole of it (a long PATH) is in the tooltip, and it can be selected to copy
                 Text(note).scaledFont(10.5, design: .monospaced).foregroundStyle(.secondary).lineLimit(1).truncationMode(.middle).padding(.top, Tokens.Space.s1)
-                    .help(note).textSelection(.enabled)
+                    .tooltip(note).textSelection(.enabled)
             }
         }
     }

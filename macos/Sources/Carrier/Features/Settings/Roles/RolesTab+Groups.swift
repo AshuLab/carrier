@@ -88,33 +88,48 @@ extension RolesTabView {
         let editable = row.editsSkills(engineAnnounces: canEditSkills)
         // the stages pick from the account's list when the engine can list it and the role is in the file (the reviewer being added has no account to ask)
         let picks = canListSkills && role != .draft
-        // a Lead reviewer that is not in the file shows what it would take; the lead's switch on this screen is what puts it there
-        let footer = editable ? Copy.rolesSkillsFooterEditable() : row.off && canEditSkills ? Copy.rolesSkillsFooterLeadOff() : Copy.rolesSkillsFooter()
-        return SettingsGroup(id: "skills", title: Copy.rolesGroupSkills(), footer: footer) {
+        let list = skillLists.state(for: role)
+        // a skill the person named that a list that is not approximate does not hold: said above the group, once for each
+        let missing = canListSkills ? row.missingSkills(list: list) : []
+        return Group {
+            if missing.isEmpty == false {
+                SettingsGroup(title: "") {
+                    VStack(alignment: .leading, spacing: Tokens.Space.s8) {
+                        ForEach(missing, id: \.self) { ProblemLine(text: skillMissingSentence($0), size: 12).textSelection(.enabled) }
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading).padding(.vertical, Tokens.Space.s8)
+                }
+            }
+            skillsGroup(row, role: role, editable: editable, picks: picks, list: list)
+        }
+    }
+
+    private func skillsGroup(_ row: RoleRow, role: RoleSlot, editable: Bool, picks: Bool, list: SkillListState?) -> some View {
+        // the answer beside a stage: from the account's list, so an engine that cannot list says nothing
+        func answer(_ resolved: ResolvedStage) -> SkillAnswer? { canListSkills ? row.skillAnswer(for: resolved, list: list) : nil }
+        return SettingsGroup(id: "skills", title: Copy.rolesGroupSkills(), footer: Copy.rolesSkillsFooter()) {
             ForEach(Array(zip(role.skillStages, row.resolvedStages())), id: \.1.id) { stage, resolved in
                 SettingsTabRow(
                     id: resolved.id, title: resolved.stage.title, detail: resolved.stage.detail,
                     note: resolved.note(icon: row.fields.provider.flatMap { icons[$0] })
                 ) {
                     if editable {
-                        SkillField(stage: resolved, which: stage, label: Copy.rolesSkill(), picks: picks, list: skillLists.state(for: role), answer: row.skillAnswer(for: resolved, doctor: doctor.state)) {
+                        SkillField(stage: resolved, which: stage, label: Copy.rolesSkill(), picks: picks, list: list, answer: answer(resolved)) {
                             let saved = await saveDetails(role.skill(stage, typed: $0), group: "skills")
                             if saved {
                                 // the file may hold another spelling of what was typed (a leading `/` goes, an empty field is the default again): this stage's field starts over from it, and no other
                                 skillFields["\(row.id).\(resolved.id)", default: 0] += 1
-                                // the doctor's answer was about the name that was there: ask it again about the one that is
-                                runSettingsDoctor()
                             }
                             return saved
                         }
                         .id("\(row.id).\(resolved.id).\(skillFields["\(row.id).\(resolved.id)", default: 0])")
                     } else {
-                        SkillValue(stage: resolved, answer: row.skillAnswer(for: resolved, doctor: doctor.state))
+                        SkillValue(stage: resolved, answer: answer(resolved))
                     }
                 }
             }
             // an engine that cannot list the skills of an account leaves the group as it was; a role that is not in the file has no account to ask for
-            if canListSkills, row.off == false, role != .draft { SkillListRow(state: skillLists.state(for: role)) { Task { await skillLists.askAgain(role) } } }
+            if canListSkills, row.off == false, role != .draft { SkillListRow(state: list) { Task { await skillLists.askAgain(role) } } }
             SkillsGuideRow()
             refusal("skills")
         }

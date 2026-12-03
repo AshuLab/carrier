@@ -25,6 +25,7 @@ struct PiecesGallerySelects: View {
                 GalleryState(.long) { SkillPickerSample(list: PiecesGalleryData.pickerList(long: true)) }
                 GalleryState(.noResults) { SkillPickerSample(list: PiecesGalleryData.pickerList(), query: "/my-new-skill") }
                 GalleryState(.empty) { SkillPickerSample(list: .read(SkillListReply(harness: "claude", account: "work", skills: [], approximate: false, at: 0))) }
+                GalleryState(.approximate) { SkillPickerSample(list: PiecesGalleryData.pickerList(approximate: true)) }
                 GalleryState(.loading) { SkillPickerSample(list: .reading) }
                 GalleryState(.failed) { SkillPickerSample(list: .failed) }
                 GalleryState(.disabled) { SkillPicker(list: PiecesGalleryData.pickerList(), stage: PiecesGalleryData.pickerStage, which: .publish, label: sample(.label)) { _ in }.disabled(true) }

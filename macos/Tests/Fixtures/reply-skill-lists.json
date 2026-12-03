@@ -233,8 +233,8 @@
         "on": true
       },
       {
-        "name": "code-review",
-        "description": "Review a PR; turned off in this account.",
+        "name": "my-review",
+        "description": "The review skill of the Reviewer; turned off in this account.",
         "origin": "own",
         "on": false
       },

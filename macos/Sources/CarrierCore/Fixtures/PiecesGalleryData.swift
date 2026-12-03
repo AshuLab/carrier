@@ -53,8 +53,8 @@ public enum PiecesGalleryData {
     /// The stage the skill picker is drawn for: a publish stage that runs a skill of the person's, with Solve's `code-post` as its default.
     public static let pickerStage = ResolvedStage(stage: RoleStage(title: "Publish", detail: "", skill: "code-post"), skill: StageSkill(name: "team-lint", origin: .role))
 
-    /// The skills of an account, made up: Solve's, the person's own (one that is off), a plugin's and claude.ai's; or forty of them with names and descriptions as long as they come.
-    public static func pickerList(long: Bool = false) -> SkillListState {
+    /// The skills of an account, made up: Solve's, the person's own (one that is off), a plugin's and claude.ai's; or forty of them with names and descriptions as long as they come; `approximate` is the list read from folders because the harness did not answer.
+    public static func pickerList(long: Bool = false, approximate: Bool = false) -> SkillListState {
         func skill(_ name: String, _ origin: ListedSkill.Origin, _ description: String, on: Bool = true) -> ListedSkill { ListedSkill(name: name, description: description, origin: origin, on: on) }
         var skills = [
             skill("solve:code-review", .solve, "Adversarially review a PR, a branch or a diff."),
@@ -68,6 +68,6 @@ public enum PiecesGalleryData {
             skills += (1...30).map { skill("team-routine-\($0)", .own, "The team's routine number \($0), as it was written down once and kept.") }
             skills.append(skill("write-the-weekly-engineering-update-for-the-whole-company-ok", .own, "Collect what every team shipped this week, group it by product and write the update the whole company reads on Friday, with the numbers that moved and the ones that did not, in plain words."))
         }
-        return .read(SkillListReply(harness: "claude", account: "work", skills: skills, approximate: false, at: 1_764_750_000_000))
+        return .read(SkillListReply(harness: "claude", account: "work", skills: skills, approximate: approximate, at: 1_764_750_000_000))
     }
 }

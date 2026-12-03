@@ -76,6 +76,10 @@ public struct SkillPickerPanel: View {
                 Text(count).scaledFont(11).foregroundStyle(.secondary).frame(maxWidth: .infinity, alignment: .leading)
                     .padding(.horizontal, Tokens.Space.s14).padding(.bottom, Tokens.Space.s4)
             }
+            if let approximate = menu.approximate {
+                Text(approximate).scaledFont(11).foregroundStyle(.secondary).frame(maxWidth: .infinity, alignment: .leading).fixedSize(horizontal: false, vertical: true)
+                    .padding(.horizontal, Tokens.Space.s14).padding(.bottom, Tokens.Space.s4)
+            }
             ScrollViewReader { proxy in
                 // as tall as its rows, up to a height where it scrolls
                 ScrollView { rows(menu, on: on) }.frame(maxHeight: 380)

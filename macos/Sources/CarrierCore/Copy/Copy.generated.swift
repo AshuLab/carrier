@@ -15451,6 +15451,14 @@ public enum Copy {
         String(localized: "paletteCloseHint", bundle: bundle ?? carrierResources, locale: locale)
     }
 
+    public static func paletteThingSession(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "paletteThingSession", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func paletteThingTerminal(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "paletteThingTerminal", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
     public static func shortcutNewSession(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "shortcutNewSession", bundle: bundle ?? carrierResources, locale: locale)
     }

@@ -4005,6 +4005,8 @@
   "paletteField": "Ir a algo o ejecutar una acción…",
   "paletteNoMatch": "Nada coincide con “{query}”.",
   "paletteCloseHint": "esc para cerrar",
+  "paletteThingSession": "Sesión",
+  "paletteThingTerminal": "Terminal",
   "shortcutNewSession": "Nueva sesión",
   "shortcutSearch": "Buscar",
   "shortcutNextSession": "Sesión siguiente",

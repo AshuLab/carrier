@@ -23,19 +23,19 @@ private let terminalTitles = [
     let rows = listed(.session(id: "s1")).filter { $0.id.hasPrefix("session.") }
     #expect(rows.map(\.title) == sessionTitles)
     #expect(rows.map(\.key) == ["⌘.", "⇧⌘A", "⌘F", "⌘L", "⇧⌘C", "⌥⌘E"])
-    #expect(rows.count == listed(.session(id: "s1")).count - 7)
+    #expect(listed(.session(id: "s1")).count == listed(.home).count + 6)
 }
 
 @Test func withATerminalOpenThePaletteListsItsSevenActionsWithTheTerminalMenusKeys() {
     let rows = listed(.terminal(id: UUID())).filter { $0.id.hasPrefix("terminal.") }
     #expect(rows.map(\.title) == terminalTitles)
     #expect(rows.map(\.key) == ["F2", "⌘T", "⌘D", "⇧⌘D", "⇧⌘↵", "⇧⌘W", "⌃⌘T"])
-    #expect(rows.count == listed(.terminal(id: UUID())).count - 7)
+    #expect(listed(.terminal(id: UUID())).count == listed(.home).count + 7)
 }
 
 @Test func withNeitherOpenNoneOfThemIsListed() {
     for selection in [Selection.home, .sessions, .terminals, .newSession, .archive, .carrier, .usage, .epic(repo: "a/b", issue: 1)] {
-        #expect(listed(selection).count == 7)
+        #expect(listed(selection).contains { $0.id.hasPrefix("session.") || $0.id.hasPrefix("terminal.") } == false)
     }
 }
 

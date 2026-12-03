@@ -46,7 +46,7 @@ public enum PaletteTerminalAction: String, CaseIterable {
 
 /// The actions on what is open: on a session, the six of the shortcut table (keys as the person set them); on a terminal, the seven of the Terminal menu.
 /// With neither open, none.
-let openActionsSource = PaletteSource(order: 50) { input in
+let openActionsSource = PaletteSource(order: 60) { input in
     switch input.selection {
     case .session:
         let bundle = input.bundle, locale = input.locale

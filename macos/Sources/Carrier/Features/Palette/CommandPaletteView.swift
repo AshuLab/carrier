@@ -6,12 +6,20 @@ import SwiftUI
 /// window. It draws `paletteRows` and runs the row picked; ⌘P is the window's and closes it as esc does.
 struct CommandPaletteView: View {
     let shell: WindowShell
+    /// What the sidebar lists now, read where the list is drawn so the rows follow a session or a terminal that opens, closes or is renamed.
+    let sessions: () -> [SessionRow]
+    let terminals: () -> [TerminalSidebarSection]
     let close: () -> Void
     @State private var query = ""
     @State private var selected = 0
     @FocusState private var focused: Bool
 
-    private var rows: [PaletteRow] { paletteRows(query, input: PaletteInput(selection: shell.selection)) }
+    private var rows: [PaletteRow] {
+        let listed = sessions()
+        var input = PaletteInput(selection: shell.selection, sessions: listed, terminals: terminals())
+        input.projects = ProjectsModel.shared.rows.map { PaletteProject($0, sessions: listed) }
+        return paletteRows(query, input: input)
+    }
 
     /// The box closes first, so the keyboard is back where it was before the row goes to its place, which takes the focus if it has a use for it.
     private func pick(_ row: PaletteRow) {
@@ -91,7 +99,7 @@ struct CommandPaletteView: View {
     }
 }
 
-/// One line of the list: its icon, its name and its key at the right.
+/// One line of the list: its icon, its name (and under it its detail), its kind and its key at the right.
 private struct PaletteRowView: View {
     let row: PaletteRow
     let selected: Bool
@@ -102,8 +110,17 @@ private struct PaletteRowView: View {
         HoverRow(action: action, fill: selected ? theme.accent.opacity(0.18) : nil) { _ in
             HStack(spacing: Tokens.Space.s10) {
                 Glyph(row.icon, size: 15).foregroundStyle(.secondary)
-                Text(row.title).scaledFont(13.5)
+                VStack(alignment: .leading, spacing: Tokens.Space.s1) {
+                    HStack(spacing: Tokens.Space.s10) {
+                        Text(row.title).scaledFont(13.5).lineLimit(1)
+                        if let subtitle = row.subtitle {
+                            Text(subtitle).scaledFont(12).foregroundStyle(.secondary).lineLimit(1).truncationMode(.head)
+                        }
+                    }
+                    if let detail = row.detail { Text(detail).scaledFont(11.5).foregroundStyle(.secondary).lineLimit(1) }
+                }
                 Spacer(minLength: Tokens.Space.s12)
+                if let kind = row.kind { Text(kind).scaledFont(11.5).foregroundStyle(.secondary) }
                 if let key = row.key { Text(key).scaledFont(12, weight: .semibold, design: .monospaced).foregroundStyle(.secondary) }
             }
             .padding(.horizontal, Tokens.Space.s10)

@@ -31,11 +31,12 @@ func paletteScore(_ word: String, in title: String) -> Int? {
     return nil
 }
 
-/// The sum of what each word of `query` scores in `title`; nil when a word does not match. An empty `query` matches everything with 0.
-func paletteScore(query: String, in title: String) -> Int? {
+/// The sum of what each word of `query` scores, taking for each the best of `texts` (a row's title and what else it is found by); nil when a word
+/// matches none of them. An empty `query` matches everything with 0.
+func paletteScore(query: String, in texts: [String]) -> Int? {
     var total = 0
     for word in query.split(whereSeparator: \.isWhitespace) {
-        guard let score = paletteScore(String(word), in: title) else { return nil }
+        guard let score = texts.compactMap({ paletteScore(String(word), in: $0) }).max() else { return nil }
         total += score
     }
     return total

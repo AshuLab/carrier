@@ -3,4 +3,6 @@
 public let paletteSources: [PaletteSource] = [
     viewsSource,
     openActionsSource,
+    settingsSource,
+    thingsSource,
 ]

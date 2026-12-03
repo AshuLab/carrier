@@ -7839,22 +7839,6 @@ public enum Copy {
         String(localized: "terminalStopHelp", bundle: bundle ?? carrierResources, locale: locale)
     }
 
-    public static func terminalPreviewTests(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "terminalPreviewTests", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
-    public static func terminalPreviewDim(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "terminalPreviewDim", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
-    public static func terminalPreviewSelected(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "terminalPreviewSelected", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
-    public static func terminalPreviewAnsi(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "terminalPreviewAnsi", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
     public enum TerminalCursorStyle: Sendable { case block; case bar; case other }
     public static func terminalCursorStyle(style: TerminalCursorStyle, bundle: Bundle? = nil, locale: Locale = .current) -> String {
         switch style {
@@ -7976,8 +7960,16 @@ public enum Copy {
         String(localized: "terminalSettingsStyleDetail", bundle: bundle ?? carrierResources, locale: locale)
     }
 
-    public static func terminalSettingsAppearance(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "terminalSettingsAppearance", bundle: bundle ?? carrierResources, locale: locale)
+    public static func terminalSettingsThemeGroup(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "terminalSettingsThemeGroup", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func terminalSettingsWindowAndMargins(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "terminalSettingsWindowAndMargins", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func terminalSettingsLegibility(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "terminalSettingsLegibility", bundle: bundle ?? carrierResources, locale: locale)
     }
 
     public static func terminalSettingsTheme(bundle: Bundle? = nil, locale: Locale = .current) -> String {
@@ -8018,6 +8010,10 @@ public enum Copy {
 
     public static func terminalSettingsOpacityDetail(percent: Int, bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "terminalSettingsOpacityDetail \(percent)", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func terminalSimTranslucentWindow(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "terminalSimTranslucentWindow", bundle: bundle ?? carrierResources, locale: locale)
     }
 
     public static func terminalSettingsTypography(bundle: Bundle? = nil, locale: Locale = .current) -> String {
@@ -8186,10 +8182,6 @@ public enum Copy {
 
     public static func terminalSettingsColors(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "terminalSettingsColors", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
-    public static func terminalSettingsColorsFooter(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "terminalSettingsColorsFooter", bundle: bundle ?? carrierResources, locale: locale)
     }
 
     public static func terminalSettingsColorsAnsi(bundle: Bundle? = nil, locale: Locale = .current) -> String {
@@ -14557,6 +14549,14 @@ public enum Copy {
 
     public static func piecePreview(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "piecePreview", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func piecePreviewHide(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "piecePreviewHide", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func piecePreviewShow(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "piecePreviewShow", bundle: bundle ?? carrierResources, locale: locale)
     }
 
     public static func pieceFineTuning(bundle: Bundle? = nil, locale: Locale = .current) -> String {

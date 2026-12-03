@@ -134,7 +134,6 @@ private func ask(
 @Test func theColorsOfSettingsAreSaidInSpanishAndEveryRowHasItsWords() {
     #expect(Copy.terminalSettingsColors(bundle: b, locale: l) == "Colores")
     #expect(Copy.terminalSettingsColorsAnsi(bundle: b, locale: l) == "Colores ANSI")
-    #expect(Copy.terminalSettingsColorsFooter(bundle: b, locale: l).hasPrefix("La vista previa de arriba"))
     let rows = TerminalColorsSettings.rows + TerminalColorsSettings.paletteRows
     #expect(rows.count == 25)
     for row in rows {
@@ -440,6 +439,9 @@ private func ask(
     #expect(TerminalHiddenCause.classic.button(bundle: b, locale: l) == "Cambiar al estilo Carrier")
     #expect(TerminalHiddenCause.noIntegration.button(bundle: b, locale: l) == "Activar la integración con el shell")
     #expect(Copy.terminalFindStaysAvailable(bundle: b, locale: l) == "⌘F sigue disponible" && Copy.terminalResultsHidden(bundle: b, locale: l) == "Hay resultados ocultos")
+    // the subsections of Style and theme, and the one simulation of its preview
+    #expect(TerminalScreen.styleAndTheme.subsections.compactMap { Copy.word($0.titleKey, bundle: b) } == ["Estilo", "Tema", "Ventana y márgenes", "Legibilidad"])
+    #expect(Copy.terminalSimTranslucentWindow(bundle: b, locale: l) == "Ventana translúcida")
     #expect(Copy.pieceFineTuning(bundle: b, locale: l) == "Ajuste fino" && Copy.pieceExpanded(bundle: b, locale: l) == "Expandido" && Copy.pieceCollapsed(bundle: b, locale: l) == "Contraído")
 }
 
@@ -450,4 +452,6 @@ private func ask(
     ])
     #expect(TerminalScreen.allCases.allSatisfy { $0.detail(bundle: english.bundle, locale: english.locale).isEmpty == false })
     #expect(Copy.terminalFindStaysAvailable(bundle: english.bundle, locale: english.locale) == "⌘F stays available")
+    #expect(TerminalScreen.styleAndTheme.subsections.compactMap { Copy.word($0.titleKey, bundle: english.bundle) } == ["Style", "Theme", "Window and margins", "Legibility"])
+    #expect(Copy.terminalSimTranslucentWindow(bundle: english.bundle, locale: english.locale) == "Translucent window")
 }

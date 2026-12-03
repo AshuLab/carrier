@@ -69,6 +69,12 @@ struct PiecesGalleryCards: View {
                 GalleryState(.normal) { SectionCard(title: sample(.title), detail: sample(.detail), icon: .brush, tint: .blue, action: {}).frame(width: 300) }
                 GalleryState(.small) { SectionCard(title: sample(.title), detail: sample(.detail), icon: .bell, tint: .gray, compact: true, action: {}).frame(width: 220) }
                 GalleryState(.changes) { SectionCard(title: sample(.title), detail: sample(.detail), icon: .brush, tint: .blue, changes: 3, action: {}).frame(width: 300) }
+                GalleryState(.image) {
+                    SectionCard(title: sample(.title), detail: sample(.detail), icon: .brush, tint: .blue, action: {}, status: { EmptyView() }) {
+                        RoundedRectangle(cornerRadius: Tokens.Radius.control).fill(LinearGradient(colors: [.blue, .purple], startPoint: .topLeading, endPoint: .bottomTrailing)).frame(width: 138, height: 46)
+                    }
+                    .frame(width: 400)
+                }
                 GalleryState(.withActions) {
                     SectionCard(title: sample(.title), detail: sample(.detail), icon: .layoutRows, tint: .pink, action: {}) {
                         SectionNotice(icon: .lock, text: sample(.hint), buttons: [.init(sample(.action)) {}], compact: true)

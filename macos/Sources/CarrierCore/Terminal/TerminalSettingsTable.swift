@@ -30,9 +30,9 @@ public enum TerminalSettingsTable {
         return [
             [row(.style, "terminal-style", Preference.terminalStyle.name)],
             [
-                row(.appearance, "theme", Preference.terminalTheme.name), row(.appearance, "minimum-contrast", Preference.terminalMinimumContrast.name),
-                row(.appearance, "horizontal-padding", Preference.terminalPaddingX.name), row(.appearance, "vertical-padding", Preference.terminalPaddingY.name),
-                row(.appearance, "terminal-opacity", Preference.terminalOpacity.name),
+                row(.theme, "theme", Preference.terminalTheme.name), row(.windowAndMargins, "terminal-opacity", Preference.terminalOpacity.name),
+                row(.windowAndMargins, "horizontal-padding", Preference.terminalPaddingX.name), row(.windowAndMargins, "vertical-padding", Preference.terminalPaddingY.name),
+                row(.legibility, "minimum-contrast", Preference.terminalMinimumContrast.name),
             ],
             colors(.colors, TerminalColorsSettings.rows), [row(.colors, "bold-as-bright", Preference.terminalColorsBoldAsBright.name)], sliders(.colors, .colors),
             colors(.ansiColors, TerminalColorsSettings.paletteRows),

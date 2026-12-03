@@ -3,7 +3,7 @@ import CarrierUI
 import SwiftUI
 
 /// Settings page for the embedded terminal (docs/specs/terminal-settings-by-type.md): a home of nine cards in three families, and a screen for each (`TerminalScreen`), each
-/// a place of the window's history (‹ ›) as Dictation's are. A screen is the groups the page had, whole, in `TerminalSettingsTable`'s order; each group is its own file, so the
+/// a place of the window's history (‹ ›) as Dictation's are. A screen is its subsections, in `TerminalSettingsTable`'s order, over the pinned preview of the screens that have one (`SectionScreen`'s `pinned`); each group is its own file, so the
 /// groups a later change adds do not grow this one. Blocks and Command line say why they are hidden while the style is Classic or Shell integration is off, with the button that
 /// fixes it (`terminalHiddenCauses`); the find bar's group stays. The page's Reset is the toolbar's, on the home and on every screen. The page draws no pointer-over effect and
 /// no tooltip (`\.pointerEffects`), gives every row its ↺ (`\.settingsRestore`, `TerminalRestore`), each screen its "Restore section" and each card its "N changes".
@@ -18,9 +18,13 @@ struct TerminalTabView: View {
     @State private var owner = UUID()
     /// Counted again whenever a preference changes, so the pills and the Restore section button follow the values.
     @State private var changed = 0
+    /// Whether the pinned preview is collapsed: one for every screen that has it, view state of the page and not a preference.
+    @State private var previewCollapsed = false
 
     private var screen: TerminalScreen? { place.path.first.flatMap(TerminalScreen.init(rawValue:)) }
     private var hidden: [TerminalHiddenCause] { terminalHiddenCauses(style: style, integration: integration) }
+    /// A card's thumbnail of its screen's preview, drawn small by the preview engine.
+    private static let thumbnailSize = CGSize(width: 138, height: 84)
     private let reset = { AppPreferences().reset(.terminal) }
 
     /// What a row's ↺ asks: is the row modified, and give it its default back. A constant, so the rows do not redraw when the page does.
@@ -73,8 +77,16 @@ struct TerminalTabView: View {
             title: screen.title(), detail: screen.detail(), icon: screen.icon, tint: screen.tint, compact: screen.hasPreview == false,
             changes: terminalScreenIsHidden(screen, hidden: hidden) ? 0 : TerminalRestore.count(of: screen),
             action: { go(SettingsPlace(.terminal, path: screen.path)) },
-            status: { if terminalScreenIsHidden(screen, hidden: hidden) { notice(screen, compact: true) } }
+            status: { if terminalScreenIsHidden(screen, hidden: hidden) { notice(screen, compact: true) } },
+            thumbnail: { thumbnail(screen) }
         )
+    }
+
+    /// The preview of the screens that have one, drawn small: what the pinned preview draws, from the same configuration.
+    @ViewBuilder private func thumbnail(_ screen: TerminalScreen) -> some View {
+        if screen == .styleAndTheme {
+            TerminalStyleThumbnail(size: Self.thumbnailSize)
+        }
     }
 
     /// Why the screen is hidden, and the button of each cause; Command line also says ⌘F stays, because its find bar does.
@@ -91,13 +103,16 @@ struct TerminalTabView: View {
         let visible = TerminalRestore.visibleRows(of: screen, hidden: hidden)
         return SectionScreen(
             title: screen.title(), detail: screen.detail(), reset: reset,
-            restore: visible.isEmpty ? nil : (TerminalRestore.count(of: visible) > 0, { TerminalRestore.restore(visible) })
+            restore: visible.isEmpty ? nil : (TerminalRestore.count(of: visible) > 0, { TerminalRestore.restore(visible) }),
+            pinned: { if screen == .styleAndTheme { TerminalStylePreview(collapsed: $previewCollapsed) } }
         ) {
             if terminalScreenIsHidden(screen, hidden: hidden) { SettingsGroup(title: "") { notice(screen) } }
             switch screen {
             case .styleAndTheme:
                 TerminalStyleGroup()
-                TerminalAppearanceGroup()
+                TerminalThemeGroup()
+                TerminalWindowGroup()
+                TerminalLegibilityGroup()
             case .colors:
                 TerminalColorsGroup()
             case .text:

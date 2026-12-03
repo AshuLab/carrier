@@ -40,6 +40,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 - Settings › Terminal shows a restore icon next to any setting that differs from its default, each screen has a "Restore section" button, each home card an "N changes" pill, and the page draws no hover effects or tooltips; Opacity no longer has a "Follow windows" button, since its icon takes it back.
 - Settings › Terminal opens on a home of nine cards in three families (Appearance, Blocks and command line, Behavior), each opening a screen with the rows it had; Blocks and Command line say so, with a button that turns it on, while the style is Classic or Shell integration is off, and Sidebar list moved to Settings › Sidebar.
+- Settings › Terminal › Style and theme has four subsections (Style, Theme, Window and margins, Legibility) under a preview that stays at the top while you scroll and redraws as you change a setting; "Hide preview" folds it to a bar, "Translucent window" under it shows a backdrop behind the pane, and the screen's card on the home shows the preview as a thumbnail.
 
 ### Removed
 

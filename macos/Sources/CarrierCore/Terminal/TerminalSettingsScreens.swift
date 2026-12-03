@@ -88,13 +88,13 @@ public enum TerminalScreen: String, CaseIterable, Sendable {
 
 /// A group of rows of a screen. The raw value is the identifier the group's view carries (`SettingsGroup(id:)`), and `titleKey` the copy key of its title.
 public enum TerminalSubsection: String, CaseIterable, Sendable {
-    case style, appearance, colors, ansiColors = "ansi-colors", typography, fallbackFonts = "fallback-fonts", cursor, blocks
+    case style, theme = "pane-theme", windowAndMargins = "window-and-margins", legibility, colors, ansiColors = "ansi-colors", typography, fallbackFonts = "fallback-fonts", cursor, blocks
     case commandLine = "command-line", find, panes, inputAndScrollback = "input-and-scrollback", bellAndSafety = "bell-and-safety"
     case shellAndClosing = "shell-and-closing", newTerminals = "new-terminals"
 
     public var screen: TerminalScreen {
         switch self {
-        case .style, .appearance: .styleAndTheme
+        case .style, .theme, .windowAndMargins, .legibility: .styleAndTheme
         case .colors, .ansiColors: .colors
         case .typography, .fallbackFonts: .text
         case .cursor: .cursor
@@ -109,7 +109,9 @@ public enum TerminalSubsection: String, CaseIterable, Sendable {
     public var titleKey: String {
         switch self {
         case .style: "terminalSettingsStyle"
-        case .appearance: "terminalSettingsAppearance"
+        case .theme: "terminalSettingsThemeGroup"
+        case .windowAndMargins: "terminalSettingsWindowAndMargins"
+        case .legibility: "terminalSettingsLegibility"
         case .colors: "terminalSettingsColors"
         case .ansiColors: "terminalSettingsColorsAnsi"
         case .typography: "terminalSettingsTypography"

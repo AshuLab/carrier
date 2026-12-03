@@ -11,7 +11,7 @@ private let fixtures = testPaths().fixtures
 private struct Home {
     let server: FixtureServer
     let places: CarrierPlaces
-    var sender: EngineConfigSender { EngineConfigSender(socketPath: { places.controlSocket }) }
+    var sender: EngineConfigSender { EngineConfigSender(socketPath: { places.controlSocket }, hostSocketPath: { server.chatSocketPath }) }
 
     init(announcesSkills: Bool = true) throws {
         server = try FixtureServer(fixtures: fixtures.path, announcesSkills: announcesSkills)
@@ -136,20 +136,50 @@ private struct Home {
     #expect(try Data(contentsOf: URL(fileURLWithPath: home.places.engineConfig)) == before)
 }
 
-@Test func anEngineThatDoesNotAnnounceSkillsTakesNoSkillRequestAndTheSocketSaysNothingWasSent() async throws {
+@Test func aHostThatDoesNotAnnounceSkillsTakesNoSkillRequestAndTheSocketSaysNothingWasSent() async throws {
     let home = try Home(announcesSkills: false)
     defer { home.server.stop() }
-    let client = try #require(ControlClient.connect(path: home.places.controlSocket, timeout: 5))
+    let client = try #require(ControlClient.connect(path: home.server.chatSocketPath, timeout: 5))
     defer { client.close() }
     let hello = try client.supportedHello()
-    #expect(hello.capabilities.contains(.skills) == false && hello.capabilities.contains(.config))
-    // the sender asks for `skills` and does not send to an engine without it
+    #expect(hello.capabilities.contains(.skills) == false && hello.capabilities.contains(.engineConfig))
+    // the sender asks the host for `skills` and does not send to one without it
     #expect(try home.sender.sendToSocket(RoleSlot.author.skill(.ship, typed: "x")) == nil)
-    #expect(home.server.engineRequests["editSkills"] == nil)
+    #expect(home.server.chatRequests["editSkills"] == nil)
     // the announcing one takes it
     let announcing = try Home()
     defer { announcing.server.stop() }
     #expect(try announcing.sender.sendToSocket(RoleSlot.author.skill(.ship, typed: "x"))?.engine == .applied)
+}
+
+@Test func withTheEngineStoppedTheHostWritesTheSkillOfAStageAndSaysNobodyWasAsked() async throws {
+    let server = try FixtureServer(fixtures: fixtures.path, engineRunning: false)
+    defer { server.stop() }
+    #expect(ControlClient.connect(path: server.socketPath, timeout: 1) == nil)
+    let sender = EngineConfigSender(socketPath: { server.socketPath }, hostSocketPath: { server.chatSocketPath })
+    #expect(try await sender.send(RoleSlot.author.skill(.ship, typed: "/my-ship")).outcome == .nobody)
+    #expect(try await sender.send(RoleSlot.extra(key: "seguridad-api").skill(.review, typed: "my-sec")).outcome == .nobody)
+    #expect(server.chatRequests["editSkills"] == 2 && server.engineRequests.isEmpty)
+    let file = CarrierPlaces(folder: server.home).engineConfig
+    let text = try String(contentsOfFile: file, encoding: .utf8)
+    #expect(text.contains("my-ship") && text.contains("my-sec"))
+}
+
+@Test func theFlagsOfTheSkillsGroupsFollowTheHostsHelloAndNotTheEnginesWhichMayBeStopped() async throws {
+    let server = try FixtureServer(fixtures: fixtures.path, engineRunning: false)
+    defer { server.stop() }
+    let store = EpicStore()
+    #expect(store.canEditSkills == false && store.canListSkills == false && store.canCreateSkills == false)
+    await store.learnHostSkills(from: SocketChatHost(socketPath: { server.chatSocketPath }))
+    #expect(store.canEditSkills && store.canListSkills && store.canCreateSkills)
+    // a host that does not answer leaves them as they were
+    await store.learnHostSkills(from: SocketChatHost(socketPath: { "/tmp/cc-none-\(UUID().uuidString.prefix(8)).sock" }))
+    #expect(store.canEditSkills && store.canListSkills && store.canCreateSkills)
+
+    let older = try FixtureServer(fixtures: fixtures.path, announcesSkills: false, announcesSkillList: false)
+    defer { older.stop() }
+    await store.learnHostSkills(from: SocketChatHost(socketPath: { older.chatSocketPath }))
+    #expect(store.canEditSkills == false && store.canListSkills == false && store.canCreateSkills == false)
 }
 
 @Test func whatThePickerWritesForARowLandsAsTheTicketSaysAndTheDefaultClearsTheEntry() async throws {

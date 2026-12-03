@@ -190,7 +190,7 @@ extension FixtureServer {
             return nil
         }
         // `saved` stays empty: the real engine answers the part it changed, but the app reads the file itself and never decodes it.
-        guard let words = refusal else { return Self.answer(id, ["saved": [String: Any](), "engine": "applied"]) }
+        guard let words = refusal else { return Self.answer(id, ["saved": [String: Any](), "engine": engineRunning ? "applied" : "notRunning"]) }
         return Self.refused(id, "config.problem", words, ["path": .string("(engine.json)"), "problem": .string("invalid")])
     }
 

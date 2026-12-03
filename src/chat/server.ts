@@ -5,7 +5,8 @@ import { z } from 'zod';
 import { chatSocketIn } from '../config/places.ts';
 import { repoNamePattern } from '../config/schema.ts';
 import { harnessNames } from '../harnesses/names.ts';
-import { refused, socketPathFits, version, type Hello, type Reply } from '../control/server.ts';
+import { ConfigRefused } from '../config/engine-edit.ts';
+import { editBehaviorRequest, refused, setWatchedReposRequest, socketPathFits, version, type Hello, type Reply } from '../control/server.ts';
 import { plan } from './plan.ts';
 import { projectNamePattern } from './projects.ts';
 import { ChatRefused } from './runner.ts';
@@ -16,8 +17,8 @@ const log = createScopedLogger('chat');
 const MAX_LINE_BYTES = 1024 * 1024;
 
 /** The requests a chat host answers; each slice that adds one adds its name here. */
-export type ChatCapability = 'agents' | 'list' | 'open' | 'resume' | 'send' | 'answer' | 'interrupt' | 'setOption' | 'agentOptions' | 'events' | 'close' | 'archive' | 'delete' | 'workspace' | 'fetch' | 'suggestName' | 'checkName' | 'deletePreview' | 'cloneRepo' | 'createProject' | 'githubRepos' | 'repoBranches' | 'health' | 'providers' | 'plan' | 'stop' | 'reasoning' | 'rename' | 'usage' | 'usageOverride' | 'accountIdentity' | 'accountPalette' | 'switchAgent' | 'stopTask' | 'worktreeStart' | 'fetchIfStale' | 'listsRev' | 'projects' | 'worktreeIntegration' | 'textGenerators' | 'regenerateTitle' | 'regenerateTitles' | 'config';
-export const capabilities: ChatCapability[] = ['agents', 'list', 'open', 'resume', 'send', 'answer', 'interrupt', 'setOption', 'agentOptions', 'events', 'close', 'archive', 'delete', 'workspace', 'fetch', 'suggestName', 'checkName', 'deletePreview', 'cloneRepo', 'createProject', 'githubRepos', 'repoBranches', 'health', 'providers', 'plan', 'stop', 'reasoning', 'rename', 'usage', 'usageOverride', 'accountIdentity', 'accountPalette', 'switchAgent', 'stopTask', 'worktreeStart', 'fetchIfStale', 'listsRev', 'projects', 'worktreeIntegration', 'textGenerators', 'regenerateTitle', 'regenerateTitles', 'config'];
+export type ChatCapability = 'agents' | 'list' | 'open' | 'resume' | 'send' | 'answer' | 'interrupt' | 'setOption' | 'agentOptions' | 'events' | 'close' | 'archive' | 'delete' | 'workspace' | 'fetch' | 'suggestName' | 'checkName' | 'deletePreview' | 'cloneRepo' | 'createProject' | 'githubRepos' | 'repoBranches' | 'health' | 'providers' | 'plan' | 'stop' | 'reasoning' | 'rename' | 'usage' | 'usageOverride' | 'accountIdentity' | 'accountPalette' | 'switchAgent' | 'stopTask' | 'worktreeStart' | 'fetchIfStale' | 'listsRev' | 'projects' | 'worktreeIntegration' | 'textGenerators' | 'regenerateTitle' | 'regenerateTitles' | 'config' | 'engineConfig';
+export const capabilities: ChatCapability[] = ['agents', 'list', 'open', 'resume', 'send', 'answer', 'interrupt', 'setOption', 'agentOptions', 'events', 'close', 'archive', 'delete', 'workspace', 'fetch', 'suggestName', 'checkName', 'deletePreview', 'cloneRepo', 'createProject', 'githubRepos', 'repoBranches', 'health', 'providers', 'plan', 'stop', 'reasoning', 'rename', 'usage', 'usageOverride', 'accountIdentity', 'accountPalette', 'switchAgent', 'stopTask', 'worktreeStart', 'fetchIfStale', 'listsRev', 'projects', 'worktreeIntegration', 'textGenerators', 'regenerateTitle', 'regenerateTitles', 'config', 'engineConfig'];
 
 const id = z.number().int().positive();
 const sessionId = z.uuid();
@@ -140,6 +141,9 @@ export const chatRequest = z.union([
   removeAccountRequest,
   setTextGeneratorRequest,
   ...projectRequests,
+  // the `engineConfig` capability: the requests that write `engine.json`, with the engine's schemas
+  setWatchedReposRequest,
+  editBehaviorRequest,
   z.strictObject({ id, cmd: z.literal('stop') }),
 ]);
 type Request = z.infer<typeof chatRequest>;
@@ -229,6 +233,9 @@ export type ChatControls = {
   editProjectTags(args: Args<'editProjectTags'>): unknown;
   setProjectActions(args: Args<'setProjectActions'>): unknown;
   setProjectsFolder(args: Args<'setProjectsFolder'>): unknown;
+  /** Each writes `engine.json` and answers `{ saved, engine, reason? }`: the part it changed, and whether the running engine applied it, kept its settings (`reason`) or is not running; refused with `config.problem` for a file or a result the engine's schema refuses. */
+  setWatchedRepos(args: Args<'setWatchedRepos'>): Promise<unknown>;
+  editBehavior(args: Args<'editBehavior'>): Promise<unknown>;
 };
 
 async function run(request: Exclude<Request, { cmd: 'stop' }>, controls: ChatControls, gone: AbortSignal): Promise<unknown> {
@@ -345,6 +352,10 @@ async function run(request: Exclude<Request, { cmd: 'stop' }>, controls: ChatCon
       return controls.setProjectActions({ path: request.path, actions: request.actions });
     case 'setProjectsFolder':
       return controls.setProjectsFolder({ folder: request.folder });
+    case 'setWatchedRepos':
+      return controls.setWatchedRepos({ repos: request.repos });
+    case 'editBehavior':
+      return controls.editBehavior({ changes: request.changes });
   }
 }
 
@@ -368,7 +379,7 @@ async function answer(line: string, controls: ChatControls, gone: AbortSignal, s
   try {
     return { id: parsed.data.id, ok: true, data: await run(parsed.data, controls, gone) };
   } catch (error) {
-    if (error instanceof ChatRefused) return refused(parsed.data.id, error.code, error.message, error.params);
+    if (error instanceof ChatRefused || error instanceof ConfigRefused) return refused(parsed.data.id, error.code, error.message, error.params);
     log.error(`${parsed.data.cmd} failed`, error);
     return refused(parsed.data.id, 'request.internal', 'internal error');
   }

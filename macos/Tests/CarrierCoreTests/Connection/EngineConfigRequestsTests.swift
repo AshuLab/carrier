@@ -106,6 +106,16 @@ private func launcher(_ runner: FakeRunner) -> CarrierConfigLauncher { CarrierCo
     #expect(try decode(#"{"saved":{},"engine":"notRunning"}"#).outcome == .nobody)
     let refused = try decode(#"{"saved":{"repos":[]},"engine":"refused","reason":{"code":"config.problem","params":{"path":"repos[2]","problem":"notARepo"},"error":"repos.2.name: must be owner/name"}}"#)
     #expect(refused.outcome == .refused(Refusal(code: "config.problem", params: ["path": "repos[2]", "problem": "notARepo"], text: "repos.2.name: must be owner/name")))
+    // the host asked the engine to reload and it was there and did not answer
+    let silent = try decode(#"{"saved":{},"engine":"refused","reason":{"code":"providers.engineNoAnswer","params":{},"error":"The engine did not answer, so it may not have applied the change"}}"#)
+    #expect(silent.outcome == .noAnswer)
+}
+
+@Test func theWatchedReposAndBehaviorAreTheHostsToAnswerAndTheRoleRequestsStillTheEngines() {
+    #expect(goldenRepos.answeredByHost && goldenRepos.capability == .engineConfig)
+    #expect(EngineConfigChange.behavior(EngineConfig()).answeredByHost && EngineConfigChange.behavior(EngineConfig()).capability == .engineConfig)
+    #expect(EngineConfigChange.orchestratorProfile(nil).answeredByHost == false && EngineConfigChange.orchestratorProfile(nil).capability == .config)
+    #expect(EngineConfigChange.skills(role: .author, [:]).capability == .skills)
 }
 
 @Test func theBehaviorValuesAreAllSentAndNodeTakesOutTheDefaults() throws {
@@ -208,11 +218,11 @@ private func launcher(_ runner: FakeRunner) -> CarrierConfigLauncher { CarrierCo
     #expect(built == [[], ["a"]] && file.read == ["a", "b"])
 }
 
-@Test func theSocketGetsTheGoldenRequestWithAnIdWhenTheHelloListsConfig() async throws {
+@Test func theHostGetsTheGoldenRequestWithAnIdWhenItsHelloListsEngineConfig() async throws {
     let (request, reply) = try golden("engine-set-watched-repos.json")
     let asked = Asked()
     let server = TestServer { connection in
-        connection.send(hello("\"reload\",\"config\""))
+        connection.send(hello("\"config\",\"engineConfig\""))
         guard let line = connection.readLine(), let id = (try? JSONSerialization.jsonObject(with: Data(line.utf8)) as? [String: Any])?["id"] as? Int else { return }
         asked.add(line)
         var answer = reply
@@ -221,7 +231,7 @@ private func launcher(_ runner: FakeRunner) -> CarrierConfigLauncher { CarrierCo
     }
     defer { server.stop() }
     let runner = FakeRunner(.success(ProcessResult(output: "", status: 0)))
-    let answer = try await EngineConfigSender(socketPath: { server.path }, launcher: launcher(runner)).send(goldenRepos)
+    let answer = try await EngineConfigSender(hostSocketPath: { server.path }, launcher: launcher(runner)).send(goldenRepos)
     let line = try #require(asked.all.first)
     var sent = try #require(JSONSerialization.jsonObject(with: Data(line.utf8)) as? [String: Any])
     #expect(sent.removeValue(forKey: "id") != nil)
@@ -229,17 +239,17 @@ private func launcher(_ runner: FakeRunner) -> CarrierConfigLauncher { CarrierCo
     #expect(answer.outcome == .applied && runner.ran.isEmpty)
 }
 
-@Test func anEngineThatDoesNotListConfigIsNotSentTheRequestAndCarrierConfigGetsItOnStandardInput() async throws {
+@Test func aHostThatDoesNotListEngineConfigIsNotSentTheRequestAndCarrierConfigGetsItOnStandardInput() async throws {
     let (request, reply) = try golden("engine-edit-behavior.json")
     var asked = false
     let older = TestServer { connection in
-        connection.send(hello("\"reload\""))
+        connection.send(hello("\"config\""))
         asked = connection.readRequestId() != nil
     }
     defer { older.stop() }
     let output = String(decoding: try JSONSerialization.data(withJSONObject: reply), as: UTF8.self) + "\n"
     let runner = FakeRunner(.success(ProcessResult(output: output, status: 0)))
-    let answer = try await EngineConfigSender(socketPath: { older.path }, launcher: launcher(runner)).send(.behavior(goldenBehavior()))
+    let answer = try await EngineConfigSender(hostSocketPath: { older.path }, launcher: launcher(runner)).send(.behavior(goldenBehavior()))
     #expect(asked == false && answer.outcome == .applied)
     let command = try #require(runner.ran.first)
     #expect(runner.ran.count == 1 && command.program == launched.program && command.arguments == ["config"] && command.environment == launched.environment)
@@ -247,9 +257,9 @@ private func launcher(_ runner: FakeRunner) -> CarrierConfigLauncher { CarrierCo
     #expect(try object(input) == request as NSDictionary)
 }
 
-@Test func withNoEngineRunningCarrierConfigGetsTheRequestAndItsNotRunningIsNobodyToAsk() async throws {
+@Test func withNoHostAnsweringCarrierConfigGetsTheRequestAndItsNotRunningIsNobodyToAsk() async throws {
     let runner = FakeRunner(.success(ProcessResult(output: "{\"ok\":true,\"data\":{\"saved\":{\"repos\":[]},\"engine\":\"notRunning\"}}\n", status: 0)))
-    let sender = EngineConfigSender(socketPath: { "/tmp/cc-none-\(UUID().uuidString.prefix(8)).sock" }, launcher: launcher(runner))
+    let sender = EngineConfigSender(hostSocketPath: { "/tmp/cc-none-\(UUID().uuidString.prefix(8)).sock" }, launcher: launcher(runner))
     let answer = try await sender.send(.watchedRepos([]))
     #expect(answer.outcome == .nobody && runner.ran.count == 1)
 }
@@ -258,21 +268,21 @@ private func launcher(_ runner: FakeRunner) -> CarrierConfigLauncher { CarrierCo
     let words = "nope must be owner/name"
     let refusal = Refusal(code: "config.problem", params: ["path": "repos[1]", "problem": "notARepo"], text: words)
     let server = TestServer { connection in
-        connection.send(hello("\"config\""))
+        connection.send(hello("\"engineConfig\""))
         guard let id = connection.readRequestId() else { return }
         connection.send("{\"id\":\(id),\"ok\":false,\"error\":\"\(words)\",\"code\":\"config.problem\",\"params\":{\"path\":\"repos[1]\",\"problem\":\"notARepo\"}}\n")
     }
     defer { server.stop() }
-    await #expect(throws: ControlError.remote(refusal)) { _ = try await EngineConfigSender(socketPath: { server.path }).send(.watchedRepos(["a/b", "nope"])) }
+    await #expect(throws: ControlError.remote(refusal)) { _ = try await EngineConfigSender(hostSocketPath: { server.path }).send(.watchedRepos(["a/b", "nope"])) }
     let printed = "{\"ok\":false,\"error\":\"\(words)\",\"code\":\"config.problem\",\"params\":{\"path\":\"repos[1]\",\"problem\":\"notARepo\"}}\n"
     let none = { "/tmp/cc-none-\(UUID().uuidString.prefix(8)).sock" }
     await #expect(throws: ControlError.remote(refusal)) {
-        _ = try await EngineConfigSender(socketPath: none, launcher: launcher(FakeRunner(.success(ProcessResult(output: printed, status: 1))))).send(.watchedRepos(["a/b", "nope"]))
+        _ = try await EngineConfigSender(hostSocketPath: none, launcher: launcher(FakeRunner(.success(ProcessResult(output: printed, status: 1))))).send(.watchedRepos(["a/b", "nope"]))
     }
     // no carrier to run, a program that could not start, and a sender with no way to run `carrier`
-    await #expect(throws: ControlError.remote(.configNotRun)) { _ = try await EngineConfigSender(socketPath: none).send(.watchedRepos([])) }
+    await #expect(throws: ControlError.remote(.configNotRun)) { _ = try await EngineConfigSender(hostSocketPath: none).send(.watchedRepos([])) }
     await #expect(throws: ControlError.remote(.configNotRun)) {
-        _ = try await EngineConfigSender(socketPath: none, launcher: launcher(FakeRunner(.failure(CocoaError(.fileNoSuchFile))))).send(.watchedRepos([]))
+        _ = try await EngineConfigSender(hostSocketPath: none, launcher: launcher(FakeRunner(.failure(CocoaError(.fileNoSuchFile))))).send(.watchedRepos([]))
     }
 }
 

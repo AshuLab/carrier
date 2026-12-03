@@ -39,6 +39,8 @@ extension FixtureServer {
         if let cmd = request?["cmd"] as? String { locked { chatAsked[cmd, default: 0] += 1 } }
         guard let id = request?["id"] as? Int else { return Self.refused(nil, "request.invalid", "invalid request") }
         switch request?["cmd"] as? String {
+        case "setWatchedRepos", "editBehavior":
+            if let answer = engineConfigReply(id, request ?? [:]) { return answer }
         case "agents":
             return Self.line("{\"id\":\(id),\"ok\":true,\"data\":" + String(decoding: chatAgents, as: UTF8.self) + "}")
         case "list":

@@ -62,6 +62,7 @@
     "textGenerators",
     "regenerateTitle",
     "regenerateTitles",
-    "config"
+    "config",
+    "engineConfig"
   ]
 }

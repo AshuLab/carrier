@@ -1,8 +1,8 @@
 import Foundation
 
-// The `config` capability of the engine (docs/specs/macos-app-as-the-base-for-a-web-front-end.md, section 6; ADR 0053): a change to `engine.json` is a request, and
-// Node's code writes the file and makes the engine run on it. The engine answers it when its hello lists `config`; otherwise (Carrier is stopped, or an older engine)
-// `carrier config` takes the same request, without its `id`, and prints the reply the socket would give.
+// A change to `engine.json` is a request, and Node's code writes the file and makes the engine run on it (docs/specs/macos-app-as-the-base-for-a-web-front-end.md, section 6; ADR 0053).
+// The watched repos and Behavior are the chat host's to answer, with the engine stopped or running, when its hello lists `engineConfig` (ADR 0067); the other requests are still the engine's
+// while they move, when its hello lists `config`. Otherwise `carrier config` takes the same request, without its `id`, and prints the reply the socket would give.
 
 /// What the person has chosen for an extra reviewer they are adding: the engine refuses it, naming the field, when one is empty.
 public struct ExtraReviewerDraft: Equatable, Sendable {
@@ -95,9 +95,18 @@ public enum EngineConfigChange: Equatable, Sendable {
         }
     }
 
-    /// What the engine's hello has to list for the socket to take it: `skills` for a role's skills, `config` for the rest (an engine that lacks it gets the request through `carrier config`).
+    /// The chat host answers it (and the engine does not): it writes the file and asks the engine to read it, whether or not one runs.
+    var answeredByHost: Bool {
+        switch self {
+        case .watchedRepos, .behavior: true
+        default: false
+        }
+    }
+
+    /// What the hello of the process that answers has to list for its socket to take it: `engineConfig` of the host's for the ones it answers, else the engine's `skills` for a role's skills and `config` for the rest (a process that lacks it gets the request through `carrier config`).
     var capability: ControlClient.Capability {
         switch self {
+        case .watchedRepos, .behavior: .engineConfig
         case .skills, .extraReviewerSkills: .skills
         default: .config
         }
@@ -212,6 +221,9 @@ public enum EngineConfigChange: Equatable, Sendable {
 public struct EngineConfigReply: Decodable, Equatable, Sendable {
     public enum Engine: String, Decodable, Sendable { case applied, refused, notRunning }
 
+    /// The code of the reason the host gives when the engine was there and did not answer its reload.
+    static let noAnswerCode = "providers.engineNoAnswer"
+
     /// Why the engine kept its settings: a text code and its words, the same a refused `reload` gives.
     public struct Reason: Decodable, Equatable, Sendable {
         public let code: String
@@ -229,19 +241,22 @@ public struct EngineConfigReply: Decodable, Equatable, Sendable {
         switch engine {
         case .applied: .applied
         case .notRunning: .nobody
-        case .refused: .refused(Refusal(code: reason?.code, params: reason?.params ?? [:], text: reason?.error ?? "the engine refused the saved settings"))
+        case .refused:
+            reason?.code == Self.noAnswerCode
+                ? .noAnswer : .refused(Refusal(code: reason?.code, params: reason?.params ?? [:], text: reason?.error ?? "the engine refused the saved settings"))
         }
     }
 }
 
-/// How the app sends a change of `engine.json`: to the engine's socket when its hello lists `config`, to `carrier config` otherwise (through the process runner).
+/// How the app sends a change of `engine.json`: to the socket of the process that answers it (the chat host's for the watched repos and Behavior, the engine's for the rest) when its hello lists the capability, to `carrier config` otherwise (through the process runner).
 public struct EngineConfigSender {
     public let socketPath: () -> String
+    public let hostSocketPath: () -> String
     /// nil in a context that makes no request through `carrier`.
     public let launcher: CarrierConfigLauncher?
 
-    public init(socketPath: @escaping () -> String = { controlSocketPath() }, launcher: CarrierConfigLauncher? = nil) {
-        (self.socketPath, self.launcher) = (socketPath, launcher)
+    public init(socketPath: @escaping () -> String = { controlSocketPath() }, hostSocketPath: @escaping () -> String = { chatSocketPath() }, launcher: CarrierConfigLauncher? = nil) {
+        (self.socketPath, self.hostSocketPath, self.launcher) = (socketPath, hostSocketPath, launcher)
     }
 
     /// Answers when the file is saved and the engine has run on it, or kept its settings (the reply says which); throws `ControlError.remote` with the code and the key
@@ -252,10 +267,10 @@ public struct EngineConfigSender {
         return try await launcher.run(change.request, as: EngineConfigReply.self)
     }
 
-    /// The socket's answer; nil, with nothing sent, when no engine answers or its hello does not list `config`. Blocks until the engine has run on the file (10 s at most), so
+    /// The socket's answer; nil, with nothing sent, when no process answers or its hello does not list the capability. Blocks until the engine has run on the file (10 s at most), so
     /// the app runs it off the main thread, or, when it quits, in place.
     public func sendToSocket(_ change: EngineConfigChange) throws -> EngineConfigReply? {
-        guard let client = ControlClient.connect(path: socketPath(), timeout: 10) else { return nil }
+        guard let client = ControlClient.connect(path: change.answeredByHost ? hostSocketPath() : socketPath(), timeout: 10) else { return nil }
         defer { client.close() }
         _ = try client.supportedHello()
         return try client.request(change.command, requires: change.capability, fields: change.fields, as: EngineConfigReply.self)

@@ -72,7 +72,10 @@ public final class FixtureServer {
     public var socketPath: String { CarrierPlaces(folder: home).controlSocket }
     public var chatSocketPath: String { CarrierPlaces(folder: home).chatSocket }
 
-    let listener: Int32
+    /// nil when the engine is off (`engineRunning: false`): nothing listens on its socket.
+    let listener: Int32?
+    /// The chat host answers the writes of `engine.json` that moved to it with `notRunning` for the engine when it is off, and `applied` when it runs.
+    let engineRunning: Bool
     private let chatListener: Int32
     let announcesSkills: Bool
     let announcesSkillList: Bool
@@ -116,7 +119,7 @@ public final class FixtureServer {
     var longChat: [[String: Any]]?
     /// Sessions already titled by `regenerateTitle` or `regenerateTitles`, so a second bulk ask sees 0 left.
     var regeneratedSessionIds: Set<String> = []
-    let chatHello = Data("{\"event\":\"hello\",\"protocol\":1,\"pid\":0,\"startedAt\":0,\"version\":\"fixture\",\"capabilities\":[\"agents\",\"list\",\"open\",\"resume\",\"send\",\"events\",\"answer\",\"setOption\",\"archive\",\"delete\",\"deletePreview\",\"workspace\",\"fetch\",\"suggestName\",\"checkName\",\"cloneRepo\",\"createProject\",\"githubRepos\",\"repoBranches\",\"providers\",\"plan\",\"usage\",\"usageOverride\",\"accountIdentity\",\"accountPalette\",\"switchAgent\",\"interrupt\",\"stopTask\",\"worktreeStart\",\"fetchIfStale\",\"projects\",\"worktreeIntegration\",\"textGenerators\",\"regenerateTitle\",\"regenerateTitles\",\"config\"]}\n".utf8)
+    let chatHello = Data("{\"event\":\"hello\",\"protocol\":1,\"pid\":0,\"startedAt\":0,\"version\":\"fixture\",\"capabilities\":[\"agents\",\"list\",\"open\",\"resume\",\"send\",\"events\",\"answer\",\"setOption\",\"archive\",\"delete\",\"deletePreview\",\"workspace\",\"fetch\",\"suggestName\",\"checkName\",\"cloneRepo\",\"createProject\",\"githubRepos\",\"repoBranches\",\"providers\",\"plan\",\"usage\",\"usageOverride\",\"accountIdentity\",\"accountPalette\",\"switchAgent\",\"interrupt\",\"stopTask\",\"worktreeStart\",\"fetchIfStale\",\"projects\",\"worktreeIntegration\",\"textGenerators\",\"regenerateTitle\",\"regenerateTitles\",\"config\",\"engineConfig\"]}\n".utf8)
     let data: [String: Data]
     let hello: Data
     var stopped = false
@@ -149,7 +152,9 @@ public final class FixtureServer {
     /// `announcesSkills`: the hello lists `skills` and `editSkills` is answered, as the engine that writes a role's skills does; false is an older engine, whose Skills groups the app shows read only.
     /// `announcesSkillList`: the hello lists `skillList` and `listSkills` is answered from `reply-skill-lists.json`; false is an engine that cannot be asked, whose Skills groups have no line about the list.
     /// It also decides `skillCreate`: `createSkill` is answered from `reply-skill-created.json` and the Skills groups can create a skill; false has neither entry.
-    public init(fixtures: String, longTranscript: Bool = false, announcesSkills: Bool = true, announcesSkillList: Bool = true) throws {
+    /// `engineRunning`: false is Carrier stopped: nothing listens on the engine's socket, and the host answers alone, as it does (`setWatchedRepos` and `editBehavior` write the file and say `notRunning`).
+    public init(fixtures: String, longTranscript: Bool = false, announcesSkills: Bool = true, announcesSkillList: Bool = true, engineRunning: Bool = true) throws {
+        self.engineRunning = engineRunning
         self.announcesSkills = announcesSkills
         self.announcesSkillList = announcesSkillList
         var data: [String: Data] = [:]
@@ -251,16 +256,16 @@ public final class FixtureServer {
             let accounts = #"{"providers":{"claude":{"harness":"claude"},"claude-work":{"harness":"claude","displayName":"Work","configDir":"/Users/demo/.claude-work"},"codex":{"harness":"codex","command":"/opt/homebrew/bin/codex"}}}"#
             try Data(accounts.utf8).write(to: URL(fileURLWithPath: places.providers))
             try Self.writeProjects(home: home)
-            listener = try Self.listen(path: places.controlSocket)
+            listener = engineRunning ? try Self.listen(path: places.controlSocket) : nil
             do { chatListener = try Self.listen(path: places.chatSocket) } catch {
-                Darwin.close(listener)
+                if let listener { Darwin.close(listener) }
                 throw error
             }
         } catch {
             try? FileManager.default.removeItem(atPath: home)
             throw error
         }
-        Thread.detachNewThread { [self] in accept(listener, chat: false) }
+        if let listener { Thread.detachNewThread { [self] in accept(listener, chat: false) } }
         Thread.detachNewThread { [self] in accept(chatListener, chat: true) }
     }
 

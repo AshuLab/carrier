@@ -227,17 +227,31 @@ test.each([['{"cmd":"setWatchedRepos"}'], ['{"cmd":"editBehavior","changes":{"no
   expect(JSON.parse(readFileSync(engineFile(), 'utf8'))).toEqual(validEngineFile);
 });
 
-test('with the engine answering on its socket, it forwards the request, prints the engine\'s reply (with what the engine did) and writes nothing', async () => {
+test('with the chat host answering on its socket, setWatchedRepos and editBehavior are forwarded to it, its reply (with what the engine did) is printed and nothing is written here', async () => {
   const seen: unknown[] = [];
-  await engineOwner({ setWatchedRepos: (repos) => (seen.push(repos), { saved: { repos: [{ name: 'a/b' }] }, engine: 'applied' }) });
+  await owner({ setWatchedRepos: async (args) => (seen.push(args), { saved: { repos: [{ name: 'a/b' }] }, engine: 'applied' }), editBehavior: async (args) => (seen.push(args), { saved: { logLevel: 'debug' }, engine: 'notRunning' }) });
   expect(await run(engineRequest('setWatchedRepos', { repos: ['a/b'] }))).toBe(0);
-  expect(seen).toEqual([['a/b']]);
+  expect(seen).toEqual([{ repos: ['a/b'] }]);
   expect(printed()).toEqual({ ok: true, data: { saved: { repos: [{ name: 'a/b' }] }, engine: 'applied' } });
   expect(() => readFileSync(engineFile())).toThrow();
+  written.length = 0;
+  expect(await run(engineRequest('editBehavior', { changes: { logLevel: 'debug' } }))).toBe(0);
+  expect(seen[1]).toEqual({ changes: { logLevel: 'debug' } });
+  expect(printed()).toEqual({ ok: true, data: { saved: { logLevel: 'debug' }, engine: 'notRunning' } });
 });
 
-test("the engine's refusal of a value is printed with its code and params, exit 1", async () => {
-  await engineOwner({ editBehavior: () => { throw new ConfigRefused('config.problem', 'Must be 1 or more', { path: 'limits.maxReviews', problem: 'tooSmall' }); } });
+test('with no host but an engine answering, setWatchedRepos writes engine.json here and asks the engine to reload, which it says applied', async () => {
+  writeFileSync(engineFile(), JSON.stringify(validEngineFile));
+  const engine = await fakeEngine(folder, 'applied');
+  closers.push(engine.close);
+  expect(await run(engineRequest('setWatchedRepos', { repos: ['acme/web', 'new/one'] }))).toBe(0);
+  expect(printed()).toMatchObject({ ok: true, data: { engine: 'applied' } });
+  expect(engine.reloads).toBe(1);
+  expect(JSON.parse(readFileSync(engineFile(), 'utf8')).repos.map((repo: { name: string }) => repo.name)).toEqual(['acme/web', 'new/one']);
+});
+
+test("the host's refusal of a value of engine.json is printed with its code and params, exit 1", async () => {
+  await owner({ editBehavior: async () => { throw new ConfigRefused('config.problem', 'Must be 1 or more', { path: 'limits.maxReviews', problem: 'tooSmall' }); } });
   expect(await run(engineRequest('editBehavior', { changes: { limits: { maxReviews: 0 } } }))).toBe(1);
   expect(printed()).toEqual({ ok: false, error: 'Must be 1 or more', code: 'config.problem', params: { path: 'limits.maxReviews', problem: 'tooSmall' } });
 });

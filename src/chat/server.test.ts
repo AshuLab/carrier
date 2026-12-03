@@ -5,7 +5,9 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { chatConfigPathOf, engineConfigPathOf, projectsPathOf, providersPathOf } from '../config/places.ts';
+import { validEngineFile, validEngineRepos, addProjects } from '../config/testing.ts';
 import { editChatSettings } from './config.ts';
+import { engineRequests } from './engine-requests.ts';
 import { fakeEngine } from './fake-engine.ts';
 import { projectEdits } from './project-edits.ts';
 import { providersRequests } from './providers-requests.ts';
@@ -108,6 +110,7 @@ const controls = (): ChatControls => ({
   // the real writing code, over a scratch Carrier folder
   editChatSettings: ({ changes }) => editChatSettings(changes, home()),
   ...providersRequests(home()),
+  ...engineRequests(home()),
   addProject: (args) => projectEdits.addProject(args, home()),
   removeProject: (args) => projectEdits.removeProject(args, home()),
   editProject: (args) => projectEdits.editProject(args, home()),
@@ -155,7 +158,7 @@ test('the socket is 0600, and a client gets a hello and the empty list', async (
   await open();
   expect(statSync(join(dir, 'chat.sock')).mode & 0o777).toBe(0o600);
   const c = await client();
-  expect(c.hello).toMatchObject({ event: 'hello', protocol: 1, pid: process.pid, startedAt: 1234, capabilities: ['agents', 'list', 'open', 'resume', 'send', 'answer', 'interrupt', 'setOption', 'agentOptions', 'events', 'close', 'archive', 'delete', 'workspace', 'fetch', 'suggestName', 'checkName', 'deletePreview', 'cloneRepo', 'createProject', 'githubRepos', 'repoBranches', 'health', 'providers', 'plan', 'stop', 'reasoning', 'rename', 'usage', 'usageOverride', 'accountIdentity', 'accountPalette', 'switchAgent', 'stopTask', 'worktreeStart', 'fetchIfStale', 'listsRev', 'projects', 'worktreeIntegration', 'textGenerators', 'regenerateTitle', 'regenerateTitles', 'config'] });
+  expect(c.hello).toMatchObject({ event: 'hello', protocol: 1, pid: process.pid, startedAt: 1234, capabilities: ['agents', 'list', 'open', 'resume', 'send', 'answer', 'interrupt', 'setOption', 'agentOptions', 'events', 'close', 'archive', 'delete', 'workspace', 'fetch', 'suggestName', 'checkName', 'deletePreview', 'cloneRepo', 'createProject', 'githubRepos', 'repoBranches', 'health', 'providers', 'plan', 'stop', 'reasoning', 'rename', 'usage', 'usageOverride', 'accountIdentity', 'accountPalette', 'switchAgent', 'stopTask', 'worktreeStart', 'fetchIfStale', 'listsRev', 'projects', 'worktreeIntegration', 'textGenerators', 'regenerateTitle', 'regenerateTitles', 'config', 'engineConfig'] });
   expect(typeof c.hello.version).toBe('string');
   expect(await c.ask('{"id":1,"cmd":"list"}')).toEqual({ id: 1, ok: true, data: { sessions: [] } });
 });
@@ -801,6 +804,59 @@ test('the five requests and their replies are the golden files', async () => {
   kept.close();
   rmSync(join(home(), 'engine'), { recursive: true });
   await check('chat-set-text-generator', { cmd: 'setTextGenerator', choice: { server: 'ollama', model: 'qwen3:8b' } });
+});
+
+// engine.json (ADR 0067): the two requests of the `engineConfig` capability, answered whether or not an engine runs
+const engineFile = () => engineConfigPathOf(home());
+const seedEngine = (value: unknown = validEngineFile) => (mkdirSync(home(), { recursive: true }), addProjects(home(), [...validEngineRepos, 'new/one']), writeFileSync(engineFile(), typeof value === 'string' ? value : JSON.stringify(value)));
+const engineAfter = () => JSON.parse(readFileSync(engineFile(), 'utf8'));
+const watchNew = { cmd: 'setWatchedRepos', repos: ['acme/web', 'new/one'] };
+const behave = { cmd: 'editBehavior', changes: { logLevel: 'debug' } };
+
+test('with no engine running, setWatchedRepos and editBehavior write engine.json and answer that the engine is not running', async () => {
+  seedEngine();
+  expect(await ask(watchNew)).toEqual({ id: 1, ok: true, data: { saved: { repos: [validEngineFile.repos[1], { name: 'new/one' }] }, engine: 'notRunning' } });
+  expect(await ask(behave)).toEqual({ id: 1, ok: true, data: { saved: { logLevel: 'debug' }, engine: 'notRunning' } });
+  expect(engineAfter()).toEqual({ ...validEngineFile, repos: [validEngineFile.repos[1], { name: 'new/one' }], logLevel: 'debug' });
+});
+
+test('with an engine running they answer applied, or refused with the engine reason when it kept its settings, the file written either way', async () => {
+  seedEngine();
+  const applied = await fakeEngine(home(), 'applied');
+  closers.push(applied.close);
+  expect(await ask(behave)).toMatchObject({ ok: true, data: { engine: 'applied' } });
+  expect(applied.reloads).toBe(1);
+  applied.close();
+  rmSync(join(home(), 'engine'), { recursive: true });
+  const reason = { error: 'repos[1]: is not a project', code: 'config.problem', params: { path: 'repos[1]', problem: 'notAProject' } };
+  closers.push((await fakeEngine(home(), reason)).close);
+  expect(await ask(watchNew)).toMatchObject({ ok: true, data: { engine: 'refused', reason } });
+  expect(engineAfter().repos.map((repo: { name: string }) => repo.name)).toEqual(['acme/web', 'new/one']);
+});
+
+test('a value the engine schema refuses is refused with its key path and kind, and engine.json is left as it was', async () => {
+  seedEngine();
+  const text = readFileSync(engineFile(), 'utf8');
+  expect(await ask({ cmd: 'editBehavior', changes: { limits: { maxReviews: 0 } } })).toMatchObject({ ok: false, code: 'config.problem', params: { path: 'limits.maxReviews', problem: 'tooSmall' } });
+  expect(await ask({ cmd: 'setWatchedRepos', repos: ['nope'] })).toMatchObject({ ok: false, code: 'config.problem', params: { path: 'repos[0]', problem: 'notARepo' } });
+  expect(readFileSync(engineFile(), 'utf8')).toBe(text);
+});
+
+test.each([[{ cmd: 'setWatchedRepos' }], [{ cmd: 'setWatchedRepos', repos: [3] }], [{ cmd: 'editBehavior' }], [{ cmd: 'editBehavior', changes: { nope: 1 } }]])('%o is refused as an invalid request', async (request) => {
+  seedEngine();
+  expect(await ask(request)).toMatchObject({ ok: false, code: 'request.invalid' });
+  expect(engineAfter()).toEqual(validEngineFile);
+});
+
+test('the reply of each is the one the engine gave: the same golden files carry it', async () => {
+  seedEngine();
+  const engine = await fakeEngine(home(), 'applied');
+  closers.push(engine.close);
+  for (const name of ['engine-set-watched-repos', 'engine-edit-behavior']) {
+    const golden = JSON.parse(readFileSync(fileURLToPath(new URL(`../../macos/Tests/Fixtures/${name}.json`, import.meta.url)), 'utf8'));
+    const { id, ...reply } = await ask({ ...golden.request });
+    expect(reply).toEqual(golden.reply);
+  }
 });
 
 test.each([

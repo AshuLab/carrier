@@ -105,9 +105,7 @@ private func ask(
     #expect(Copy.terminalSettingsBlocksPinCommand(bundle: b, locale: l) == "Comando fijado")
 }
 
-@Test func theCommandLineGroupOfSettingsIsSaidInSpanish() {
-    #expect(Copy.terminalSettingsCommandLine(bundle: b, locale: l) == "Línea de comandos")
-    #expect(Copy.terminalSettingsCommandLineFooter(bundle: b, locale: l).hasSuffix("ni donde el shell no tiene ganchos"))
+@Test func theRowsOfTheCommandLineAreSaidInSpanish() {
     #expect(TerminalContextChip.gitBranch.title(bundle: b, locale: l) == "Rama de git" && TerminalContextChip.time.title(bundle: b, locale: l) == "Hora")
     #expect(TerminalContextChip.directory.detail(bundle: b, locale: l) == "La carpeta actual del shell")
     #expect(Copy.terminalSettingsChipMoveUp(chip: "Hora", bundle: b, locale: l) == "Subir Hora")
@@ -454,6 +452,14 @@ private func ask(
         "Separación y divisores", "Encabezado del bloque", "Barras de estado", "Bloque con error", "Al pasar el puntero", "Comando fijado y plegado", "Barra y acciones",
     ])
     #expect(Copy.terminalSimPointerOverBlock(bundle: b, locale: l) == "Simular: puntero sobre un bloque")
+    // Command line: its find bar apart, its five subsections, the preview's modes and lists and its two simulations
+    #expect(TerminalScreen.commandLine.subsections.dropLast().compactMap { Copy.word($0.titleKey, bundle: b) } == [
+        "Contenido", "Tamaño", "Chips", "Sugerencias y línea ocupada", "Listas de historial y completado",
+    ])
+    #expect(Copy.terminalPreviewLine(bundle: b, locale: l) == "Línea" && Copy.terminalPreviewLists(bundle: b, locale: l) == "Listas")
+    #expect(Copy.terminalListHistory(bundle: b, locale: l) == "Historial · Ctrl+R" && Copy.terminalListCompletion(bundle: b, locale: l) == "Completado · Tab")
+    #expect(Copy.terminalSimRunningCommand(bundle: b, locale: l) == "Simular: ejecutando un comando" && Copy.terminalSimEmptyList(bundle: b, locale: l) == "Simular: lista vacía")
+    #expect(Copy.terminalPreviewMode(bundle: b, locale: l) == "Qué muestra la vista previa")
     #expect(Copy.pieceFineTuning(bundle: b, locale: l) == "Ajuste fino" && Copy.pieceExpanded(bundle: b, locale: l) == "Expandido" && Copy.pieceCollapsed(bundle: b, locale: l) == "Contraído")
 }
 
@@ -473,4 +479,11 @@ private func ask(
         "Spacing and dividers", "Block header", "Status bars", "Failed block", "Pointer over a block", "Pinned and folded command", "Bar and actions",
     ])
     #expect(Copy.terminalSimPointerOverBlock(bundle: english.bundle, locale: english.locale) == "Simulate: pointer over a block")
+    #expect(TerminalScreen.commandLine.subsections.dropLast().compactMap { Copy.word($0.titleKey, bundle: english.bundle) } == [
+        "Content", "Size", "Chips", "Suggestions and busy line", "History and completion lists",
+    ])
+    #expect(Copy.terminalPreviewLine(bundle: english.bundle, locale: english.locale) == "Line" && Copy.terminalPreviewLists(bundle: english.bundle, locale: english.locale) == "Lists")
+    #expect(Copy.terminalListHistory(bundle: english.bundle, locale: english.locale) == "History · Ctrl+R" && Copy.terminalListCompletion(bundle: english.bundle, locale: english.locale) == "Completion · Tab")
+    #expect(Copy.terminalSimRunningCommand(bundle: english.bundle, locale: english.locale) == "Simulate: running command")
+    #expect(Copy.terminalSimEmptyList(bundle: english.bundle, locale: english.locale) == "Simulate: empty list")
 }

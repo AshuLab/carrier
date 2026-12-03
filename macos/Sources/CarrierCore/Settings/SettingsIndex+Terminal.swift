@@ -23,11 +23,14 @@ extension IndexBuilder {
         TerminalColorsSettings.rows.filter { $0.subsection == subsection }.map { ($0.id, $0.title, $0.detail) }
     }
 
-    /// The seven subsections of Blocks, each with its rows in the table's order: the slider rows are listed from `TerminalLookSettings` by identifier, as the table does.
+    /// The slider rows of `group` with these identifiers, in this order: listed from `TerminalLookSettings` by identifier, as the table does.
+    private func looks(_ group: TerminalLookSettings.Group, _ ids: [String]) -> [(id: String, title: String, detail: String)] {
+        ids.compactMap { id in TerminalLookSettings.entries(in: group).first { $0.id == id } }
+    }
+
+    /// The seven subsections of Blocks, each with its rows in the table's order.
     private func blockEntries() -> [SettingsEntry] {
-        func looks(_ ids: [String]) -> [(id: String, title: String, detail: String)] {
-            ids.compactMap { id in TerminalLookSettings.entries(in: .blocks).first { $0.id == id } }
-        }
+        func looks(_ ids: [String]) -> [(id: String, title: String, detail: String)] { self.looks(.blocks, ids) }
         return page(.terminal, "spacing-and-dividers", "terminalSettingsBlocksSpacingAndDividers", [
             ("block-spacing", "terminalSettingsBlocksSpacing", "settingsIndexTerminalBlocksSpacingDetail"),
             ("show-dividers", "terminalSettingsBlocksDividers", "terminalSettingsBlocksDividersDetail"),
@@ -65,6 +68,28 @@ extension IndexBuilder {
             ] + looks(["running-reveal-delay"]))
     }
 
+    /// The five subsections of Command line, each with its rows in the table's order (its find bar's subsection is listed apart).
+    private func commandLineEntries() -> [SettingsEntry] {
+        page(.terminal, "command-content", "terminalSettingsCommandContent", [
+            ("context-chips", "terminalSettingsChips", "terminalSettingsChipsDetail"),
+            ("chip-node-version", "terminalSettingsChipNodeVersion", "terminalSettingsChipNodeVersionDetail"),
+            ("chip-directory", "terminalSettingsChipDirectory", "terminalSettingsChipDirectoryDetail"),
+            ("chip-git-branch", "terminalSettingsChipGitBranch", "terminalSettingsChipGitBranchDetail"),
+            ("chip-git-changes", "terminalSettingsChipGitChanges", "terminalSettingsChipGitChangesDetail"),
+            ("chip-time", "terminalSettingsChipTime", "terminalSettingsChipTimeDetail"),
+            ("autosuggestions", "terminalSettingsAutosuggestions", "terminalSettingsAutosuggestionsDetail"),
+            ("tab-completion", "terminalSettingsCompletions", "terminalSettingsCompletionsDetail"),
+            ("stop-button", "terminalSettingsStop", "terminalSettingsStopDetail"),
+            ("history-size", "terminalSettingsHistory", "terminalSettingsHistoryDetail"),
+        ])
+            + page(.terminal, "command-size", "terminalSettingsCommandSize", looks(.commandLine, ["editor-max-lines"]))
+            + page(.terminal, "command-chips", "terminalSettingsCommandChips", [("chip-weight", "terminalLookChipWeight", "terminalLookChipWeightDetail")]
+                + looks(.chips, ["chip-corner-radius", "chip-gap", "chip-icon-gap", "chip-font-step", "chip-padding-x", "chip-padding-y", "chip-background-opacity", "chip-border-opacity", "chip-dimmed-opacity"]))
+            + page(.terminal, "suggestions-and-busy-line", "terminalSettingsCommandSuggestions", looks(.commandLine, ["suggestion-opacity", "inactive-opacity"]))
+            + page(.terminal, "history-and-completion-lists", "terminalSettingsCommandLists",
+                looks(.commandLine, ["menu-rows", "history-menu-matches", "completion-limit", "history-file-size"]) + TerminalLookSettings.entries(in: .menu))
+    }
+
     /// The rows by the group they were drawn in, before each is given its screen.
     private func groupedRows() -> [SettingsEntry] {
         page(.terminal, "style", "terminalSettingsStyle", [("terminal-style", "terminalSettingsStyleRow", "terminalSettingsStyleDetail")])
@@ -91,19 +116,7 @@ extension IndexBuilder {
                 ("blink-cursor", "terminalSettingsBlink", "terminalSettingsBlinkDetail"), ("blink-interval", "terminalSettingsBlinkInterval", "settingsIndexTerminalBlinkIntervalDetail"),
             ])
             + blockEntries()
-            + page(.terminal, "command-line", "terminalSettingsCommandLine", [
-                ("context-chips", "terminalSettingsChips", "terminalSettingsChipsDetail"),
-                ("chip-node-version", "terminalSettingsChipNodeVersion", "terminalSettingsChipNodeVersionDetail"),
-                ("chip-directory", "terminalSettingsChipDirectory", "terminalSettingsChipDirectoryDetail"),
-                ("chip-git-branch", "terminalSettingsChipGitBranch", "terminalSettingsChipGitBranchDetail"),
-                ("chip-git-changes", "terminalSettingsChipGitChanges", "terminalSettingsChipGitChangesDetail"),
-                ("chip-time", "terminalSettingsChipTime", "terminalSettingsChipTimeDetail"),
-                ("history-size", "terminalSettingsHistory", "terminalSettingsHistoryDetail"),
-                ("autosuggestions", "terminalSettingsAutosuggestions", "terminalSettingsAutosuggestionsDetail"),
-                ("tab-completion", "terminalSettingsCompletions", "terminalSettingsCompletionsDetail"),
-                ("stop-button", "terminalSettingsStop", "terminalSettingsStopDetail"),
-                ("chip-weight", "terminalLookChipWeight", "terminalLookChipWeightDetail"),
-            ] + TerminalLookSettings.entries(in: .commandLine) + TerminalLookSettings.entries(in: .chips) + TerminalLookSettings.entries(in: .menu))
+            + commandLineEntries()
             + page(.terminal, "find", "terminalSettingsFind", [("find-material", "terminalLookFindMaterial", "terminalLookFindMaterialDetail")] + TerminalLookSettings.entries(in: .find))
             + page(.terminal, "panes", "terminalSettingsPanes", [
                 ("dim-inactive-panes", "terminalSettingsDim", "terminalSettingsDimDetail"),

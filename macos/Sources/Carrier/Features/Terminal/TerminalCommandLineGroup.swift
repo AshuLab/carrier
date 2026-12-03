@@ -2,10 +2,14 @@ import CarrierCore
 import CarrierUI
 import SwiftUI
 
-/// Settings › Terminal › Command line: which context chips show and in what order, the history, the autosuggestions and Tab completion, the look of the chips and of the history and completions list, and how tall the command line grows.
-/// The command line exists only in the Carrier style and where the shell has our hooks, so the footer says the group has no effect elsewhere.
-/// Every change applies to the open panes at once.
+/// Settings › Terminal › Command line: which context chips show and in what order, the history, the autosuggestions and Tab completion, how tall the line grows, the look of the chips,
+/// of the suggestion and the busy line, and of the history and completion lists, in five subsections (`TerminalSubsection`, in the table's order), each with its finer rows behind
+/// "Fine tuning". `fine` says whether a subsection's disclosure is open, and `touched` is told the identifier of a row the person changes or focuses, which the page turns into the
+/// preview's mode and simulations. The command line exists only in the Carrier style and where the shell has our hooks, which is why the screen shows only a notice (and the find
+/// bar) elsewhere (`terminalScreenIsHidden`). Every change applies to the open panes at once.
 struct TerminalCommandLineGroup: View {
+    var fine: (TerminalSubsection) -> Binding<Bool>
+    var touched: (String) -> Void = { _ in }
     @AppStorage(Preference.terminalInputChips) private var storedChips
     @AppStorage(Preference.terminalInputHistorySize) private var historySize
     @AppStorage(Preference.terminalInputAutosuggestions) private var autosuggestions
@@ -23,8 +27,9 @@ struct TerminalCommandLineGroup: View {
     }
 
     var body: some View {
-        SettingsGroup(id: "command-line", title: Copy.terminalSettingsCommandLine(), footer: Copy.terminalSettingsCommandLineFooter()) {
+        SettingsGroup(id: "command-content", title: Copy.terminalSettingsCommandContent()) {
             SettingsTabRow(id: "context-chips", title: Copy.terminalSettingsChips(), detail: Copy.terminalSettingsChipsDetail(), first: true) { EmptyView() }
+                .onChange(of: storedChips) { touched("context-chips") }
             ForEach(TerminalInputSettings.listed(shown), id: \.self) { chip in
                 switch chip {
                 case .nodeVersion: row(id: "chip-node-version", chip)
@@ -34,6 +39,9 @@ struct TerminalCommandLineGroup: View {
                 case .time: row(id: "chip-time", chip)
                 }
             }
+            toggleRow(id: "autosuggestions", Copy.terminalSettingsAutosuggestions(), Copy.terminalSettingsAutosuggestionsDetail(), $autosuggestions)
+            toggleRow(id: "tab-completion", Copy.terminalSettingsCompletions(), Copy.terminalSettingsCompletionsDetail(), $completions)
+            toggleRow(id: "stop-button", Copy.terminalSettingsStop(), Copy.terminalSettingsStopDetail(), $showStop)
             SettingsTabRow(
                 id: "history-size", title: Copy.terminalSettingsHistory(), detail: Copy.terminalSettingsHistoryDetail(),
                 problem: unparsable.isEmpty
@@ -52,22 +60,29 @@ struct TerminalCommandLineGroup: View {
                     Text(Copy.terminalSettingsHistoryUnit(count: history.wrappedValue)).scaledFont(11).foregroundStyle(.secondary)
                 }
             }
-            SettingsTabRow(id: "autosuggestions", title: Copy.terminalSettingsAutosuggestions(), detail: Copy.terminalSettingsAutosuggestionsDetail()) {
-                Toggle(Copy.terminalSettingsAutosuggestions(), isOn: $autosuggestions).labelsHidden().toggleStyle(.switch)
-            }
-            SettingsTabRow(id: "tab-completion", title: Copy.terminalSettingsCompletions(), detail: Copy.terminalSettingsCompletionsDetail()) {
-                Toggle(Copy.terminalSettingsCompletions(), isOn: $completions).labelsHidden().toggleStyle(.switch)
-            }
-            SettingsTabRow(id: "stop-button", title: Copy.terminalSettingsStop(), detail: Copy.terminalSettingsStopDetail()) {
-                Toggle(Copy.terminalSettingsStop(), isOn: $showStop).labelsHidden().toggleStyle(.switch)
-            }
-            TerminalLookRows(group: .commandLine)
-            SettingsTabRow(id: "chip-weight", title: Copy.terminalLookChipWeight(), detail: Copy.terminalLookChipWeightDetail()) {
+        }
+        SettingsGroup(id: "command-size", title: Copy.terminalSettingsCommandSize()) {
+            TerminalLookRows(subsection: .commandSize, first: true, touched: touched)
+        }
+        SettingsGroup(id: "command-chips", title: Copy.terminalSettingsCommandChips()) {
+            SettingsTabRow(id: "chip-weight", title: Copy.terminalLookChipWeight(), detail: Copy.terminalLookChipWeightDetail(), first: true) {
                 ChoicePopUp(label: Copy.terminalLookChipWeight(), options: TerminalChipWeight.allCases.map { (value: $0, title: $0.title()) }, selection: $chipWeight)
             }
-            TerminalLookRows(group: .chips)
-            TerminalLookRows(group: .menu)
+            .onChange(of: chipWeight) { touched("chip-weight") }
+            TerminalLookRows(subsection: .commandChips, touched: touched)
+            FineTuning(isOpen: fine(.commandChips)) { TerminalLookRows(subsection: .commandChips, fine: true, touched: touched) }
         }
+        SettingsGroup(id: "suggestions-and-busy-line", title: Copy.terminalSettingsCommandSuggestions()) {
+            TerminalLookRows(subsection: .suggestionsAndBusyLine, first: true, touched: touched)
+        }
+        SettingsGroup(id: "history-and-completion-lists", title: Copy.terminalSettingsCommandLists()) {
+            TerminalLookRows(subsection: .historyAndCompletionLists, first: true, touched: touched)
+            FineTuning(isOpen: fine(.historyAndCompletionLists)) { TerminalLookRows(subsection: .historyAndCompletionLists, fine: true, touched: touched) }
+        }
+    }
+
+    private func toggleRow(id: String, _ title: String, _ detail: String, _ isOn: Binding<Bool>) -> some View {
+        TerminalToggleRow(id: id, title: title, detail: detail, isOn: isOn, touched: { touched(id) })
     }
 
     /// A chip: its switch, and the arrows that move it among the ones that show (a chip that is off does not move).

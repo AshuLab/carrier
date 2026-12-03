@@ -87,8 +87,7 @@ public struct TerminalLookSettings: Equatable, Codable, Sendable {
 
     public init() {}
 
-    /// The group of Settings › Terminal a row sits in.
-    /// `chips` and `menu` are drawn in the Command line group, each after its own choice.
+    /// The group a row has in this table of looks; the subsection a screen draws it in is `TerminalSettingsTable`'s.
     public enum Group: Sendable { case input, typography, cursor, colors, blocks, commandLine, chips, menu, find, safety }
 
     /// What a number is measured in, which decides how its value is written.

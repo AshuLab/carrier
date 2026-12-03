@@ -26,6 +26,8 @@ struct TerminalTabView: View {
     @State private var windowWithoutFocus = false
     /// The blocks preview's "Simulate: pointer over a block": on when the person changes or focuses a hover row, the bar or an action, and off by hand.
     @State private var pointerOverBlock = false
+    /// The command line preview's mode, list and simulations: moved to what a row edits when the person changes or focuses it, and set by hand.
+    @State private var commandLine = TerminalCommandLinePreviewState()
     @Environment(\.settingsTargetRow) private var targetRow
 
     private var screen: TerminalScreen? { place.path.first.flatMap(TerminalScreen.init(rawValue:)) }
@@ -105,6 +107,7 @@ struct TerminalTabView: View {
         case .text: TerminalSceneThumbnail(scene: .text, size: Self.thumbnailSize)
         case .cursor: TerminalSceneThumbnail(scene: .cursor, size: Self.thumbnailSize)
         case .blocks: if terminalScreenIsHidden(.blocks, hidden: hidden) == false { TerminalSceneThumbnail(scene: .blocks, size: Self.thumbnailSize) }
+        case .commandLine: if terminalScreenIsHidden(.commandLine, hidden: hidden) == false { TerminalSceneThumbnail(scene: .commandLine, size: Self.thumbnailSize) }
         default: EmptyView()
         }
     }
@@ -130,8 +133,9 @@ struct TerminalTabView: View {
                 case .colors: TerminalScenePreview(screen: .colors, scene: .colors, collapsed: $previewCollapsed) {}
                 case .text: TerminalScenePreview(screen: .text, scene: .text, collapsed: $previewCollapsed) {}
                 case .cursor: TerminalCursorPreview(windowWithoutFocus: $windowWithoutFocus, collapsed: $previewCollapsed)
-                // hidden, Blocks shows only its notice: no preview
+                // hidden, Blocks and Command line show only their notice: no preview
                 case .blocks: if terminalScreenIsHidden(.blocks, hidden: hidden) == false { TerminalBlocksPreview(pointerOver: $pointerOverBlock, collapsed: $previewCollapsed) }
+                case .commandLine: if terminalScreenIsHidden(.commandLine, hidden: hidden) == false { TerminalCommandLinePreview(state: $commandLine, collapsed: $previewCollapsed) }
                 default: EmptyView()
                 }
             }
@@ -156,7 +160,7 @@ struct TerminalTabView: View {
                         fine: fineBinding, touched: { if TerminalSettingsTable.simulatesPointerOverBlock.contains($0) { pointerOverBlock = true } })
                 }
             case .commandLine:
-                if terminalSubsectionIsVisible(.commandLine, hidden: hidden) { TerminalCommandLineGroup() }
+                if terminalScreenIsHidden(.commandLine, hidden: hidden) == false { TerminalCommandLineGroup(fine: fineBinding, touched: { commandLine.touch(rowID: $0) }) }
                 if terminalSubsectionIsVisible(.find, hidden: hidden) { TerminalFindGroup() }
             case .inputAndPanes:
                 TerminalPanesGroup()

@@ -2,7 +2,7 @@ import Foundation
 
 /// A row of Settings › Terminal: the identifier its view carries (`SettingsTabRow(id:)`), the preference keys it edits (none for a row that only lists, as each chip's),
 /// the subsection it is drawn in, and whether it is fine tuning, which a screen folds behind its "Fine tuning" disclosure (the search tuning rows of Colors,
-/// the styles of Text, the thicknesses of Cursor and the finer rows of each subsection of Blocks).
+/// the styles of Text, the thicknesses of Cursor and the finer rows of each subsection of Blocks and Command line).
 public struct TerminalSettingsRow: Equatable, Sendable {
     public let subsection: TerminalSubsection
     public let id: String
@@ -25,6 +25,11 @@ public enum TerminalSettingsTable {
         "hover-fill-color", "hover-tint", "hover-border", "hover-border-darkening", "hover-margin", "hover-corner-radius",
         "block-controls", "block-action-copy-command", "block-action-copy-output", "block-action-select-output", "block-action-run-again",
     ]
+
+    /// The rows of Command line that turn on the preview's "Simulate: running command" when the person changes or focuses them: Stop, the dimmed chip and the busy line.
+    public static let simulatesRunningCommand: Set<String> = ["stop-button", "chip-dimmed-opacity", "inactive-opacity"]
+    /// The rows of Command line that make the Lists mode draw the completion list (`history-menu-matches` makes it draw the history).
+    public static let choosesCompletionList: Set<String> = ["tab-completion", "completion-limit"]
 
     public static let rows: [TerminalSettingsRow] = {
         func row(_ subsection: TerminalSubsection, _ id: String, _ keys: String..., fine: Bool = false) -> TerminalSettingsRow {
@@ -87,14 +92,21 @@ public enum TerminalSettingsTable {
                 row(.barAndActions, "block-action-run-again", Preference.terminalBlocksActionsRunAgain.name),
             ],
             looks(.barAndActions, "running-reveal-delay", fine: false),
+            // Command line: five subsections, the everyday rows of each and then its fine tuning (the sliders are listed from `TerminalLookSettings` by identifier)
             [
-                row(.commandLine, "context-chips", Preference.terminalInputChips.name), row(.commandLine, "chip-node-version"), row(.commandLine, "chip-directory"),
-                row(.commandLine, "chip-git-branch"), row(.commandLine, "chip-git-changes"), row(.commandLine, "chip-time"),
-                row(.commandLine, "history-size", Preference.terminalInputHistorySize.name), row(.commandLine, "autosuggestions", Preference.terminalInputAutosuggestions.name),
-                row(.commandLine, "tab-completion", Preference.terminalInputCompletions.name), row(.commandLine, "stop-button", Preference.terminalInputShowStop.name),
+                row(.commandContent, "context-chips", Preference.terminalInputChips.name), row(.commandContent, "chip-node-version"), row(.commandContent, "chip-directory"),
+                row(.commandContent, "chip-git-branch"), row(.commandContent, "chip-git-changes"), row(.commandContent, "chip-time"),
+                row(.commandContent, "autosuggestions", Preference.terminalInputAutosuggestions.name), row(.commandContent, "tab-completion", Preference.terminalInputCompletions.name),
+                row(.commandContent, "stop-button", Preference.terminalInputShowStop.name), row(.commandContent, "history-size", Preference.terminalInputHistorySize.name),
             ],
-            sliders(.commandLine, .commandLine), [row(.commandLine, "chip-weight", Preference.terminalInputChipWeight.name)],
-            sliders(.commandLine, .chips), sliders(.commandLine, .menu),
+            looks(.commandSize, "editor-max-lines", fine: false),
+            [row(.commandChips, "chip-weight", Preference.terminalInputChipWeight.name)], looks(.commandChips, "chip-corner-radius", fine: false),
+            looks(.commandChips, "chip-gap", "chip-icon-gap", "chip-font-step", "chip-padding-x", "chip-padding-y", "chip-background-opacity", "chip-border-opacity", "chip-dimmed-opacity"),
+            looks(.suggestionsAndBusyLine, "suggestion-opacity", "inactive-opacity", fine: false),
+            looks(.historyAndCompletionLists, "menu-rows", "history-menu-matches", "completion-limit", "history-file-size", fine: false),
+            looks(
+                .historyAndCompletionLists, "menu-row-extra", "menu-row-gap", "menu-row-corner-radius", "menu-padding-x", "menu-icon-gap", "menu-icon-width", "menu-icon-opacity",
+                "menu-icon-font-step", "menu-text-opacity", "menu-empty-opacity", "menu-footer-opacity", "menu-footer-font-step"),
             [row(.find, "find-material", Preference.terminalFindMaterial.name)], sliders(.find, .find),
             [row(.panes, "dim-inactive-panes", Preference.terminalPanesDimInactive.name), row(.panes, "focus-follows-mouse", Preference.terminalPanesFocusFollowsMouse.name)],
             [

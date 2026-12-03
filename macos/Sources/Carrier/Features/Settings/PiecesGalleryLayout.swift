@@ -89,12 +89,15 @@ struct PiecesGalleryLayout: View {
 private struct PinnedPreviewSample: View {
     @State var collapsed: Bool
     @State private var simulated = false
+    @State private var mode = 0
 
     var body: some View {
         PinnedPreview(name: sample(.title), collapsed: $collapsed, height: 80) {
             RoundedRectangle(cornerRadius: Tokens.Radius.control).fill(LinearGradient(colors: [.blue, .purple], startPoint: .topLeading, endPoint: .bottomTrailing)).frame(width: 240)
         } controls: {
             Toggle(sample(.row), isOn: $simulated)
+        } header: {
+            SegmentedChoice(options: [(0, sample(.label), nil), (1, sample(.title), nil)], selection: $mode)
         }
     }
 

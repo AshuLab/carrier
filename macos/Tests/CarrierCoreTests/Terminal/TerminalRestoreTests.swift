@@ -61,7 +61,7 @@ private func isolated() -> (UserDefaults, () -> Void) {
         TerminalSettingsRow(subsection: .blinking, id: "blink-cursor", keys: [Preference.terminalCursorBlink.name]),
         TerminalSettingsRow(subsection: .ansiColors, id: "palette-0", keys: [Preference.terminalColorsPalette0.name]),
         TerminalSettingsRow(subsection: .ansiColors, id: "palette-1", keys: [Preference.terminalColorsPalette1.name]),
-        TerminalSettingsRow(subsection: .commandLine, id: "chip-time", keys: []),
+        TerminalSettingsRow(subsection: .commandContent, id: "chip-time", keys: []),
     ]
     #expect(TerminalRestore.count(of: fixture, in: defaults) == 0)
     defaults.set("bar", forKey: Preference.terminalCursorStyle.name)

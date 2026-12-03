@@ -259,9 +259,24 @@ private func found(_ query: String, _ language: (bundle: Bundle, locale: Locale)
     #expect(found("integración", spanish).contains { $0.groupID == "new-terminals" && $0.rowID == "shell-integration" })
 }
 
-@Test func theSearchFindsTheRowsOfTheCommandLineGroup() {
-    #expect(found("autosuggestions").contains { $0.page == .terminal && $0.groupID == "command-line" && $0.rowID == "autosuggestions" })
-    #expect(found("history size").contains { $0.groupID == "command-line" && $0.rowID == "history-size" })
-    #expect(found("git branch").contains { $0.groupID == "command-line" && $0.rowID == "chip-git-branch" })
-    #expect(found("autosugerencias", spanish).contains { $0.groupID == "command-line" && $0.rowID == "autosuggestions" })
+@Test func theSearchFindsTheRowsOfTheCommandLineBySubsectionAndOpensTheDisclosureOfTheFineOnes() {
+    // each row is on the Command line screen, in its subsection and with its anchor, in both languages; the list's icon width is fine and the list's rows are not
+    for (query, language, row, group) in [
+        ("autosuggestions", english, "autosuggestions", "command-content"), ("autosugerencias", spanish, "autosuggestions", "command-content"),
+        ("history size", english, "history-size", "command-content"), ("git branch", english, "chip-git-branch", "command-content"),
+        ("command line height", english, "editor-max-lines", "command-size"), ("chip corners", english, "chip-corner-radius", "command-chips"),
+        ("chip text weight", english, "chip-weight", "command-chips"), ("opacidad de la sugerencia", spanish, "suggestion-opacity", "suggestions-and-busy-line"),
+        ("list icon width", english, "menu-icon-width", "history-and-completion-lists"), ("history file", english, "history-file-size", "history-and-completion-lists"),
+    ] {
+        let hit = found(query, language).first { $0.rowID == row }
+        #expect(hit?.groupID == group && hit?.path == TerminalScreen.commandLine.path && hit?.anchor == "terminal.\(group).\(row)", "\(query)")
+    }
+    var fine = FineTuningState()
+    fine.reveal(rowID: "menu-icon-width")
+    fine.reveal(rowID: "menu-rows")
+    fine.reveal(rowID: "chip-corner-radius")
+    #expect(fine.open == [.historyAndCompletionLists])
+    // while the style is Classic the search lists none of them, and still lists the find bar's and the screen
+    let listed = found("a").filter { terminalResultIsListed($0, hidden: [.classic]) && $0.path == TerminalScreen.commandLine.path }
+    #expect(listed.contains { $0.rowID == TerminalScreen.commandLine.rawValue } && listed.allSatisfy { $0.rowID == TerminalScreen.commandLine.rawValue || $0.groupID == "find" })
 }

@@ -13,6 +13,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Changed
 
+- The window's section shortcuts follow the sidebar: ⌘1 Home, ⌘2 Sessions, ⌘3 Terminal (it had none), ⌘4 Carrier and ⌘5 Archive; they were ⌘3 Carrier and ⌘4 Archive. The View menu and the row tooltips say the new keys.
 - The context menus and the ⋯ and + buttons of the Terminal list, the tabs and the split header are drawn like the Sessions' menu, with grey icons and not the accent's blue.
 - Switching provider in an open session shows it at once: your message appears in the conversation when you press Enter, and the divider between the two providers shows a spinner in place of its arrow until the switch is done, then turns into the arrow.
 - - On the Sessions home a session whose turn runs says "Working" in violet, as its icon does, with the subagent it waits for beside it in cyan, instead of a cyan "Waiting on ..." line next to a violet icon; the line under the title takes up to two lines of what the agent last wrote.

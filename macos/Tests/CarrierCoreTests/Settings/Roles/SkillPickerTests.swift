@@ -6,6 +6,8 @@ import Testing
 // The menu the Skills group's picker draws for a stage and what each row writes (`SkillPickerMenu`, over the account's skill list): the groups by origin, the filter, the skills that are off, Solve's default, none and a typed name. The view is looked at, not tested.
 // What a written name does to the file is the engine's (`RoleSkillsEditTests` sends it through the fixture engine); here only what is written.
 
+private let fixtures = testPaths().fixtures
+
 private func skill(_ name: String, _ origin: ListedSkill.Origin = .own, _ description: String = "", on: Bool = true) -> ListedSkill {
     ListedSkill(name: name, description: description, origin: origin, on: on)
 }
@@ -202,4 +204,20 @@ private func rows(_ menu: SkillPickerMenu) -> [SkillPickerMenu.Row] { menu.secti
     #expect(rows(menu(account, query: "team-lint", canCreate: true)).map(\.kind).contains(.create) == false)
     // a filter that leads nowhere still offers the way to a new skill
     #expect(rows(menu(account, query: "zzz-nothing", canCreate: true)).map(\.kind) == [.use, .create, .new])
+}
+
+@MainActor @Test func withTheEngineStoppedThePickerIsDrawnFromTheHostsListWithTheDotOfEachSkillAndWriteASkill() async throws {
+    let server = try FixtureServer(fixtures: fixtures.path, engineRunning: false)
+    defer { server.stop() }
+    #expect(ControlClient.connect(path: server.socketPath, timeout: 1) == nil)
+    // the Reviewer's list has a skill that is off: its dot is off and it cannot be chosen
+    let fetched = try #require(try await SkillLists.socketFetch(socketPath: { server.chatSocketPath })(.reviewer, false))
+    let picker = menu(.read(fetched), stage("code-review", running: "my-review"), .review, canCreate: true)
+    let all = rows(picker)
+    #expect(all.contains { $0.title == "ship" && $0.on })
+    #expect(try #require(all.first { $0.title == "my-review" }).on == false)
+    #expect(picker.choosable.contains { $0.title == "my-review" } == false)
+    // "Write a skill" is offered last, since the host can create one
+    #expect(try #require(all.last).kind == .new)
+    #expect(server.chatRequests["listSkills"] == 1 && server.engineRequests.isEmpty)
 }

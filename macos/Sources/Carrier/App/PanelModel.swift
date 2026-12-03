@@ -15,8 +15,6 @@ import SwiftUI
     }
     let shell = WindowShell(open: SidebarStore().open)
     let epics = EpicStore()
-    /// What the chat host's hello says Settings may offer (`HostCapabilities`).
-    let hostCapabilities = MainActor.assumeIsolated { HostCapabilities(host: SocketChatHost()) }
     /// Archive, restore and delete; `startMonitor` makes the lists read again after each.
     let actions: SessionActions = {
         let actions = SessionActions(host: SocketChatHost())
@@ -68,7 +66,6 @@ import SwiftUI
     func adopt(_ rows: [SessionRow]) {
         hostRows = rows
         Task { await actions.learnHost() }
-        Task { @MainActor in await hostCapabilities.refresh() }
         refreshUnread()
     }
 

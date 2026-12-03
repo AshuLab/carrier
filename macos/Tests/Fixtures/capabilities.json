@@ -64,6 +64,9 @@
     "regenerateTitles",
     "config",
     "engineConfig",
-    "extraReviewers"
+    "extraReviewers",
+    "skills",
+    "skillList",
+    "skillCreate"
   ]
 }

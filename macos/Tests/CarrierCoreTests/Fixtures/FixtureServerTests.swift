@@ -351,6 +351,27 @@ private func sameJSON(_ a: Data, _ b: Data) throws -> Bool {
     #expect(server.chatRequests["setWatchedRepos"] == 1 && server.chatRequests["editBehavior"] == 1 && server.engineRequests.isEmpty)
 }
 
+@Test func withTheFixtureEngineOffTheHostStillWritesTheRolesRequestsAndSaysNobodyWasAsked() async throws {
+    let server = try FixtureServer(fixtures: testPaths().fixtures.path, engineRunning: false)
+    defer { server.stop() }
+    let file = CarrierPlaces(folder: server.home).engineConfig
+    func written() throws -> [String: Any] { try #require(JSONSerialization.jsonObject(with: Data(contentsOf: URL(fileURLWithPath: file))) as? [String: Any]) }
+    let sender = EngineConfigSender(socketPath: { server.socketPath }, hostSocketPath: { server.chatSocketPath })
+    #expect(try await sender.send(.role(.author, [.model(" gpt-5 ")])).outcome == .nobody)
+    #expect(try ((written()["agents"] as? [String: Any])?["author"] as? [String: Any])?["model"] as? String == "gpt-5")
+    #expect(try await sender.send(.persona(role: .reviewer, name: "Ada", prompt: nil)).outcome == .nobody)
+    #expect(try await sender.send(.failover(role: .reviewer, first: FailoverStep(provider: "codex"), second: nil)).outcome == .nobody)
+    #expect(try await sender.send(.orchestratorProfile("gh")).outcome == .nobody)
+    #expect(try written()["orchestratorProfile"] as? String == "gh")
+    #expect(try await sender.send(.repoRole(repo: "acme/web", role: .reviewer, fields: nil)).outcome == .nobody)
+    #expect(try await sender.send(.leadReviewer(nil)).outcome == .nobody)
+    // a refusal is the engine's words, the file as it was
+    let before = try Data(contentsOf: URL(fileURLWithPath: file))
+    await #expect(throws: ControlError.self) { _ = try await sender.send(.role(.author, [.provider("nope")])) }
+    #expect(try Data(contentsOf: URL(fileURLWithPath: file)) == before)
+    #expect(server.engineRequests.isEmpty && server.chatRequests["editRole"] == 2 && server.chatRequests["setOrchestratorProfile"] == 1)
+}
+
 @Test func withTheFixtureEngineOffTheHostStillAddsEditsAndRemovesAnExtraReviewerAndSavesARepoListAndSaysNobodyWasAsked() async throws {
     let server = try FixtureServer(fixtures: testPaths().fixtures.path, engineRunning: false)
     defer { server.stop() }
@@ -380,7 +401,7 @@ private func sameJSON(_ a: Data, _ b: Data) throws -> Bool {
     #expect(server.engineRequests.isEmpty)
 }
 
-/// The fixture's `engine.json`, read again after each request, and a sender to the sockets of the engine and the host.
+/// The fixture's `engine.json`, read again after each request, and a sender to its engine's socket and its host's.
 private struct ScratchEngine {
     let server: FixtureServer
     let file: String
@@ -389,8 +410,8 @@ private struct ScratchEngine {
     init() throws {
         server = try FixtureServer(fixtures: testPaths().fixtures.path)
         file = CarrierPlaces(folder: server.home).engineConfig
-        let (path, host) = (server.socketPath, server.chatSocketPath)
-        sender = EngineConfigSender(socketPath: { path }, hostSocketPath: { host })
+        let (path, hostPath) = (server.socketPath, server.chatSocketPath)
+        sender = EngineConfigSender(socketPath: { path }, hostSocketPath: { hostPath })
     }
 
     func written() throws -> [String: Any] { try #require(JSONSerialization.jsonObject(with: Data(contentsOf: URL(fileURLWithPath: file))) as? [String: Any]) }

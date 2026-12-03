@@ -277,17 +277,32 @@ private func withExtras(_ entries: String, as shape: (open: String, close: Strin
     #expect(jsonKeys(in: Data(#"{"agents": {"extraReviewers": {}}}"#.utf8), at: ["agents", "extraReviewers"]) == [])
 }
 
+@Test func withNoEngineRunningARoleSaveGoesToTheHostAndThePageReadFromTheFileShowsIt() async throws {
+    let server = try FixtureServer(fixtures: testPaths().fixtures.path, engineRunning: false)
+    defer { server.stop() }
+    let sender = EngineConfigSender(socketPath: { server.socketPath }, hostSocketPath: { server.chatSocketPath })
+    let file = URL(fileURLWithPath: CarrierPlaces(folder: server.home).engineConfig)
+    func shown() throws -> RolesPage { try #require(rolesPage(config: Data(contentsOf: file), providers: nil, bots: ForgeBots(names: [], note: nil), bundle: english.bundle, locale: english.locale)) }
+
+    let saved = try await sender.send(.role(.author, [.model("gpt-5")]))
+    #expect(saved.outcome == .nobody)
+    #expect(try row(shown(), .author).fields.model == "gpt-5")
+    #expect(try await sender.send(.persona(role: .reviewer, name: "Ada", prompt: nil)).outcome == .nobody)
+    #expect(try row(shown(), .reviewer).fields.persona?.name == "Ada")
+    #expect(server.chatRequests["editRole"] == 1 && server.engineRequests.isEmpty)
+}
+
 @MainActor @Test func withTheFixtureHostAnsweringAndNoEngineRolesOffersAddAReviewerAndEditsAndRemovesOneAndWatchingSavesARepoList() async throws {
     let server = try FixtureServer(fixtures: testPaths().fixtures.path, engineRunning: false)
     defer { server.stop() }
     // the engine's hello is not there, the host's is: the flag the pages read comes from the host's
     #expect(ControlClient.connect(path: server.socketPath, timeout: 1) == nil)
-    let capabilities = HostCapabilities(host: SocketChatHost(socketPath: { server.chatSocketPath }))
-    #expect(capabilities.canEditExtraReviewers == false)
-    await capabilities.refresh()
-    #expect(capabilities.canEditExtraReviewers)
+    let store = EpicStore()
+    #expect(store.canEditExtraReviewers == false)
+    await store.learnHostCapabilities(from: SocketChatHost(socketPath: { server.chatSocketPath }))
+    #expect(store.canEditExtraReviewers)
     let found = try #require(rolesPage(config: Data(contentsOf: URL(fileURLWithPath: CarrierPlaces(folder: server.home).engineConfig)), providers: nil, bots: bots))
-    #expect(ExtraReviewerOffer(canEdit: capabilities.canEditExtraReviewers, page: found).canAdd)
+    #expect(ExtraReviewerOffer(canEdit: store.canEditExtraReviewers, page: found).canAdd)
 
     let sender = EngineConfigSender(socketPath: { server.socketPath }, hostSocketPath: { server.chatSocketPath })
     let status = ReloadStatus(reload: { .nobody })
@@ -299,7 +314,7 @@ private func withExtras(_ entries: String, as shape: (open: String, close: Strin
     #expect(status.outcome == .nobody)
 
     // a host that is not there offers nothing
-    let none = HostCapabilities(host: SocketChatHost(socketPath: { "/tmp/cc-none-\(UUID().uuidString.prefix(8)).sock" }))
-    await none.refresh()
+    let none = EpicStore()
+    await none.learnHostCapabilities(from: SocketChatHost(socketPath: { "/tmp/cc-none-\(UUID().uuidString.prefix(8)).sock" }))
     #expect(none.canEditExtraReviewers == false)
 }

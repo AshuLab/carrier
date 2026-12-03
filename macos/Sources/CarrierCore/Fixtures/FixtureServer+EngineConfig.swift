@@ -76,9 +76,9 @@ extension FixtureServer {
     }
 }
 
-// `editRole`, `editRepoRole`, `editPersona`, `editFailover`, `setLeadReviewer`, `setOrchestratorProfile` and the extra reviewers' requests (`FixtureServer+ExtraReviewers.swift`, which the fixture host answers too): the fixture makes the checks Node's `config/role-edit.ts` makes (with its words)
+// `editRole`, `editRepoRole`, `editPersona`, `editFailover`, `setLeadReviewer` and `setOrchestratorProfile` (answered on the chat socket, as the host does, and still on the engine's) and the extra reviewers' requests (`FixtureServer+ExtraReviewers.swift`, answered on the chat socket too): the fixture makes the checks Node's `config/role-edit.ts` makes (with its words)
 // against the fixture home's `engine.json`, `providers.json` and `agent-forge.json`. What Node refuses is refused with the same words; the code is `config.problem` with a key path
-// of `(engine.json)`, the exact path and kind being the real engine's.
+// of `(engine.json)`, the exact path and kind being the real engine's. The reply says `notRunning` when the fixture's engine is off.
 
 extension FixtureServer {
     func engineRolesReply(_ id: Int, _ request: [String: Any]) -> Data? {

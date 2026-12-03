@@ -80,6 +80,18 @@ private func listed(_ names: [String], approximate: Bool = false) -> SkillListSt
     #expect(try old.createSkill(name: "x", description: "y", instructions: "z") == nil)
 }
 
+@MainActor @Test func withTheEngineStoppedTheHostCreatesTheSkillAndItIsOnTheListItAnswersFromThen() async throws {
+    let server = try FixtureServer(fixtures: fixtures.path, engineRunning: false)
+    defer { server.stop() }
+    #expect(ControlClient.connect(path: server.socketPath, timeout: 1) == nil)
+    let create = NewSkillSheet.socketCreate(socketPath: { server.chatSocketPath })
+    let made = try #require(try await create("weekly-notes", "d", "i"))
+    #expect(made.name == "weekly-notes" && made.links.allSatisfy(\.linked))
+    let list = try #require(try await SkillLists.socketFetch(socketPath: { server.chatSocketPath })(.author, true))
+    #expect(list.skills.contains { $0.name == "weekly-notes" && $0.origin == .own })
+    #expect(server.chatRequests["createSkill"] == 1 && server.engineRequests.isEmpty)
+}
+
 // the words of what the engine refuses
 
 @Test(arguments: [(english, "The skill name is not valid: use 1 to 64 letters, digits, “_”, “.” or “-”, starting with a letter or a digit."), (spanish, "El nombre de la skill no es válido: usa de 1 a 64 letras, dígitos, «_», «.» o «-», empezando con una letra o un dígito.")])

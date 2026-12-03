@@ -76,20 +76,27 @@ export const setRepoExtraReviewersRequest = z.strictObject({
   repo,
   reviewers: z.record(field, z.strictObject({ type: field.optional(), name: field.optional(), profile: field.optional(), provider: field.optional(), model: field.optional(), effort: field.optional() })).nullable(),
 });
+export const editRoleRequest = z.strictObject({ id, cmd: z.literal('editRole'), role: roleTarget, changes: roleChanges.extend({ name: field.optional(), type: field.optional() }) });
+export const editRepoRoleRequest = z.strictObject({
+  id,
+  cmd: z.literal('editRepoRole'),
+  repo,
+  role: roleName,
+  fields: z.strictObject({ profile: field.optional(), provider: field.optional(), model: field.optional(), effort: field.optional(), persona: z.strictObject({ name: personaName.optional(), prompt: personaPrompt.optional() }).optional() }).nullable(),
+});
+export const editPersonaRequest = z.strictObject({ id, cmd: z.literal('editPersona'), role: roleTarget, name: personaName.nullable(), prompt: personaPrompt.nullable() });
+export const editFailoverRequest = z.strictObject({ id, cmd: z.literal('editFailover'), role: roleTarget, first: failoverStep, second: failoverStep });
+export const setLeadReviewerRequest = z.strictObject({ id, cmd: z.literal('setLeadReviewer'), draft: roleChanges.nullable() });
+export const setOrchestratorProfileRequest = z.strictObject({ id, cmd: z.literal('setOrchestratorProfile'), name: field.nullable() });
+export const editSkillsRequest = z.strictObject({ id, cmd: z.literal('editSkills'), role: roleTarget, skills: z.strictObject({ ship: skillValue, fix: skillValue, review: skillValue, publish: skillValue }) });
 export const engineFileRequests = [
-  z.strictObject({ id, cmd: z.literal('editRole'), role: roleTarget, changes: roleChanges.extend({ name: field.optional(), type: field.optional() }) }),
-  z.strictObject({
-    id,
-    cmd: z.literal('editRepoRole'),
-    repo,
-    role: roleName,
-    fields: z.strictObject({ profile: field.optional(), provider: field.optional(), model: field.optional(), effort: field.optional(), persona: z.strictObject({ name: personaName.optional(), prompt: personaPrompt.optional() }).optional() }).nullable(),
-  }),
-  z.strictObject({ id, cmd: z.literal('editPersona'), role: roleTarget, name: personaName.nullable(), prompt: personaPrompt.nullable() }),
-  z.strictObject({ id, cmd: z.literal('editFailover'), role: roleTarget, first: failoverStep, second: failoverStep }),
-  z.strictObject({ id, cmd: z.literal('editSkills'), role: roleTarget, skills: z.strictObject({ ship: skillValue, fix: skillValue, review: skillValue, publish: skillValue }) }),
-  z.strictObject({ id, cmd: z.literal('setLeadReviewer'), draft: roleChanges.nullable() }),
-  z.strictObject({ id, cmd: z.literal('setOrchestratorProfile'), name: field.nullable() }),
+  editRoleRequest,
+  editRepoRoleRequest,
+  editPersonaRequest,
+  editFailoverRequest,
+  editSkillsRequest,
+  setLeadReviewerRequest,
+  setOrchestratorProfileRequest,
   addExtraReviewerRequest,
   removeExtraReviewerRequest,
   setRepoExtraReviewersRequest,

@@ -8,6 +8,8 @@ enum AppHealth {
     @MainActor static let providers = ProvidersStore(host: SocketChatHost(configLauncher: .app))
     /// The engine's setup: runs only when the Health tab opens and on Check again.
     @MainActor static let doctor = DoctorStore(run: runProcess)
+    /// The chat host, asked for its hello when Settings opens: which extra reviewers and skills requests it answers.
+    @MainActor static let host = SocketChatHost()
     /// The skills each role's account has, as its harness lists them: asked when Roles opens and when the person asks again.
     @MainActor static let skillLists = SkillLists(fetch: SkillLists.socketFetch())
 }

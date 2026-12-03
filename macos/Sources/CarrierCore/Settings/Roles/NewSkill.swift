@@ -270,8 +270,8 @@ public struct SkillHint: Equatable, Identifiable, Sendable {
         }
     }
 
-    /// The app's request: the engine's socket, one connection for each request, off the cooperative pool.
-    public static func socketCreate(socketPath: @escaping @Sendable () -> String = { controlSocketPath() }) -> @Sendable (String, String, String) async throws -> SkillCreatedReply? {
+    /// The app's request: the chat host's socket, one connection for each request, off the cooperative pool.
+    public static func socketCreate(socketPath: @escaping @Sendable () -> String = { chatSocketPath() }) -> @Sendable (String, String, String) async throws -> SkillCreatedReply? {
         { name, description, instructions in
             try await withCheckedThrowingContinuation { answer in
                 skillCreateQueue.async {

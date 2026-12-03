@@ -111,21 +111,23 @@ private func launcher(_ runner: FakeRunner) -> CarrierConfigLauncher { CarrierCo
     #expect(silent.outcome == .noAnswer)
 }
 
-@Test func theWatchedReposAndBehaviorAreTheHostsToAnswerAndTheRoleRequestsStillTheEngines() {
-    #expect(goldenRepos.answeredByHost && goldenRepos.capability == .engineConfig)
-    #expect(EngineConfigChange.behavior(EngineConfig()).answeredByHost && EngineConfigChange.behavior(EngineConfig()).capability == .engineConfig)
-    #expect(EngineConfigChange.orchestratorProfile(nil).answeredByHost == false && EngineConfigChange.orchestratorProfile(nil).capability == .config)
-    #expect(EngineConfigChange.skills(role: .author, [:]).capability == .skills)
+@Test func theWatchedReposBehaviorAndTheRolesRequestsAreTheHostsToAnswerUnderEngineConfig() throws {
+    let hostAnswers: [EngineConfigChange] = [
+        goldenRepos, .behavior(EngineConfig()), .role(.author, [.model("m")]), .repoRole(repo: "a/b", role: .reviewer, fields: nil), .persona(role: .author, name: nil, prompt: nil),
+        .failover(role: .author, first: nil, second: nil), .leadReviewer(nil), .orchestratorProfile(nil),
+    ]
+    for change in hostAnswers { #expect(change.answeredByHost && change.capability == .engineConfig, Comment(rawValue: change.command)) }
+    #expect(EngineConfigChange.skills(role: .author, [:]).answeredByHost && EngineConfigChange.skills(role: .author, [:]).capability == .skills)
 }
 
 @Test func theExtraReviewersRequestsAreTheHostsToAnswerWhateverScreenSendsThemAndTheirCapabilityIsExtraReviewers() {
-    let extras = goldenRoleChanges.map(\.1).filter(\.answeredByHost)
+    let extras = goldenRoleChanges.map(\.1).filter { $0.capability == .extraReviewers }
     #expect(extras.map(\.command) == ["addExtraReviewer", "editRole", "editPersona", "editFailover", "removeExtraReviewer", "setRepoExtraReviewers", "setRepoExtraReviewers", "setRepoExtraReviewers"])
-    #expect(extras.allSatisfy { $0.capability == .extraReviewers })
-    // the persona, steps and skills of the reviewer being added go to the host as well, one request each
-    #expect(EngineConfigChange.extraReviewerSkills(key: "docs", [:]).answeredByHost && EngineConfigChange.extraReviewerSkills(key: "docs", [:]).capability == .extraReviewers)
-    // a fixed role's skills, persona and failover are not the extra reviewers'
-    #expect(EngineConfigChange.skills(role: .author, [:]).answeredByHost == false && EngineConfigChange.persona(role: .author, name: nil, prompt: nil).answeredByHost == false)
+    #expect(extras.allSatisfy { $0.answeredByHost })
+    // the persona and steps of the reviewer being added go to the host as well, one request each, and so do its skills, under `skills` as a fixed role's do
+    #expect(EngineConfigChange.extraReviewerSkills(key: "docs", [:]).answeredByHost && EngineConfigChange.extraReviewerSkills(key: "docs", [:]).capability == .skills)
+    // a fixed role's persona and failover are announced by `engineConfig`, not by the extra reviewers' capability
+    #expect(EngineConfigChange.persona(role: .author, name: nil, prompt: nil).capability == .engineConfig && EngineConfigChange.skills(role: .author, [:]).capability == .skills)
 }
 
 @Test func theBehaviorValuesAreAllSentAndNodeTakesOutTheDefaults() throws {
@@ -309,12 +311,12 @@ private func launcher(_ runner: FakeRunner) -> CarrierConfigLauncher { CarrierCo
     #expect(status.outcome == .nobody)
 }
 
-@Test func aRoleRequestGoesToTheSocketAsItsGoldenSaysAndToCarrierConfigWithoutAnIdWhenTheEngineIsOlder() async throws {
+@Test func aRoleRequestGoesToTheHostAsItsGoldenSaysAndToCarrierConfigWithoutAnIdWhenTheHostIsOlder() async throws {
     let (request, reply) = try golden("engine-edit-role.json")
     let change = try #require(goldenRoleChanges.first { $0.0 == "engine-edit-role.json" }?.1)
     let asked = Asked()
     let server = TestServer { connection in
-        connection.send(hello("\"reload\",\"config\""))
+        connection.send(hello("\"config\",\"engineConfig\""))
         guard let line = connection.readLine(), let id = (try? JSONSerialization.jsonObject(with: Data(line.utf8)) as? [String: Any])?["id"] as? Int else { return }
         asked.add(line)
         var answer = reply
@@ -323,22 +325,22 @@ private func launcher(_ runner: FakeRunner) -> CarrierConfigLauncher { CarrierCo
     }
     defer { server.stop() }
     let runner = FakeRunner(.success(ProcessResult(output: "", status: 0)))
-    #expect(try await EngineConfigSender(socketPath: { server.path }, launcher: launcher(runner)).send(change).outcome == .applied && runner.ran.isEmpty)
+    #expect(try await EngineConfigSender(hostSocketPath: { server.path }, launcher: launcher(runner)).send(change).outcome == .applied && runner.ran.isEmpty)
     let line = try #require(asked.all.first)
     var sent = try #require(JSONSerialization.jsonObject(with: Data(line.utf8)) as? [String: Any])
     #expect(sent.removeValue(forKey: "id") != nil && sent as NSDictionary == request as NSDictionary)
 
-    let older = TestServer { $0.send(hello("\"reload\"")) }
+    let older = TestServer { $0.send(hello("\"config\"")) }
     defer { older.stop() }
     let output = String(decoding: try JSONSerialization.data(withJSONObject: reply), as: UTF8.self) + "\n"
     let runner2 = FakeRunner(.success(ProcessResult(output: output, status: 0)))
-    #expect(try await EngineConfigSender(socketPath: { older.path }, launcher: launcher(runner2)).send(change).outcome == .applied)
+    #expect(try await EngineConfigSender(hostSocketPath: { older.path }, launcher: launcher(runner2)).send(change).outcome == .applied)
     let input = try #require(runner2.ran.first?.input)
     #expect(try object(input) == request as NSDictionary)
 }
 
 @Test func anExtraReviewerRequestGoesToTheHostAsItsGoldenSaysAndToCarrierConfigWithoutAnIdWhenTheHostDoesNotListExtraReviewers() async throws {
-    for (name, change) in goldenRoleChanges where change.answeredByHost {
+    for (name, change) in goldenRoleChanges where change.capability == .extraReviewers {
         let (request, reply) = try golden(name)
         let asked = Asked()
         let host = TestServer { connection in

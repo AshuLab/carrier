@@ -2,17 +2,17 @@ import CarrierCore
 import CarrierUI
 import SwiftUI
 
-/// Settings › Terminal › Shell and closing: the program new panes run, and the question before closing a pane that is running something.
-/// The shell is fixed when a pane starts, so a change here is for the panes opened after it.
+/// Settings › Terminal › Shell and new terminals › Shell: the program new panes run and Shell integration, which is the cause the "Turn on shell integration" button of the hidden
+/// Blocks and Command line screens sets (the same key). The shell is fixed when a pane starts, so a change here is for the panes opened after it.
 struct TerminalShellGroup: View {
     @AppStorage(Preference.terminalShellPath) private var shellPath
-    @AppStorage(Preference.terminalConfirmCloseRunningProcess) private var confirmCloseRunningProcess
+    @AppStorage(Preference.terminalShellIntegration) private var integration
     @State private var draft = ""
     @State private var refusal: TerminalShellPathRefusal?
     @FocusState private var focused: Bool
 
     var body: some View {
-        SettingsGroup(id: "shell-and-closing", title: Copy.terminalSettingsShell()) {
+        SettingsGroup(id: "shell", title: Copy.terminalSettingsShellGroup()) {
             SettingsTabRow(
                 id: "shell-program", title: Copy.terminalSettingsShellProgram(),
                 detail: Copy.terminalSettingsShellProgramDetail(),
@@ -28,12 +28,8 @@ struct TerminalShellGroup: View {
                     .onKeyPress(.escape) { draft = shellPath ?? ""; focused = false; return .handled }
                     .accessibilityLabel(Copy.terminalSettingsShellProgram())
             }
-            SettingsTabRow(
-                id: "confirm-before-closing-running-commands", title: Copy.terminalSettingsConfirm(),
-                detail: Copy.terminalSettingsConfirmDetail()
-            ) {
-                Toggle(Copy.terminalSettingsConfirm(), isOn: $confirmCloseRunningProcess)
-                    .labelsHidden().toggleStyle(.switch)
+            SettingsTabRow(id: "shell-integration", title: Copy.terminalSettingsIntegration(), detail: Copy.terminalSettingsIntegrationDetail(), wrapsDetail: true) {
+                Toggle(Copy.terminalSettingsIntegration(), isOn: $integration).labelsHidden().toggleStyle(.switch)
             }
         }
         .onAppear { draft = shellPath ?? "" }

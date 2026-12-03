@@ -187,11 +187,11 @@ private func found(_ query: String, _ language: (bundle: Bundle, locale: Locale)
 }
 
 @Test func theSearchFindsTheBellTheSafetyRowsTheFallbackFontsAndTheBlinkInterval() {
-    #expect(found("secure keyboard").contains { $0.page == .terminal && $0.groupID == "bell-and-safety" && $0.rowID == "secure-keyboard-entry" })
-    #expect(found("clipboard").contains { $0.groupID == "bell-and-safety" && $0.rowID == "clipboard-write" })
+    #expect(found("secure keyboard").contains { $0.page == .terminal && $0.groupID == "safety" && $0.rowID == "secure-keyboard-entry" })
+    #expect(found("clipboard").contains { $0.groupID == "safety" && $0.rowID == "clipboard-write" })
     #expect(found("fallback fonts").contains { $0.page == .terminal && $0.groupID == "fallback-fonts" && $0.rowID == "fallback-font-list" })
     #expect(found("blink interval").contains { $0.groupID == "blinking" && $0.rowID == "blink-interval" })
-    #expect(found("campana", spanish).contains { $0.groupID == "bell-and-safety" && $0.rowID == "bell" })
+    #expect(found("campana", spanish).contains { $0.groupID == "bell-group" && $0.rowID == "bell" })
 }
 
 @Test func theSearchFindsTheColorsOfTheTerminalByTheirNames() {
@@ -250,13 +250,13 @@ private func found(_ query: String, _ language: (bundle: Bundle, locale: Locale)
 
 @Test func theSearchFindsTheOpacityAndTheRowsOfNewTerminals() {
     #expect(found("opacity").contains { $0.page == .terminal && $0.groupID == "window-and-margins" && $0.rowID == "terminal-opacity" })
-    #expect(found("start folder").contains { $0.page == .terminal && $0.groupID == "new-terminals" && $0.rowID == "start-folder" })
-    #expect(found("environment").contains { $0.groupID == "new-terminals" && $0.rowID == "environment" })
-    #expect(found("removed variables").contains { $0.groupID == "new-terminals" && $0.rowID == "removed-variables" })
-    #expect(found("shell integration").contains { $0.groupID == "new-terminals" && $0.rowID == "shell-integration" })
+    #expect(found("start folder").contains { $0.page == .terminal && $0.groupID == "when-a-terminal-opens" && $0.rowID == "start-folder" })
+    #expect(found("environment").contains { $0.groupID == "when-a-terminal-opens" && $0.rowID == "environment" })
+    #expect(found("removed variables").contains { $0.groupID == "when-a-terminal-opens" && $0.rowID == "removed-variables" })
+    #expect(found("shell integration").contains { $0.groupID == "shell" && $0.rowID == "shell-integration" })
     #expect(found("opacidad", spanish).contains { $0.groupID == "window-and-margins" && $0.rowID == "terminal-opacity" })
-    #expect(found("carpeta de inicio", spanish).contains { $0.groupID == "new-terminals" && $0.rowID == "start-folder" })
-    #expect(found("integración", spanish).contains { $0.groupID == "new-terminals" && $0.rowID == "shell-integration" })
+    #expect(found("carpeta de inicio", spanish).contains { $0.groupID == "when-a-terminal-opens" && $0.rowID == "start-folder" })
+    #expect(found("integración", spanish).contains { $0.groupID == "shell" && $0.rowID == "shell-integration" })
 }
 
 @Test func theSearchFindsTheRowsOfTheCommandLineBySubsectionAndOpensTheDisclosureOfTheFineOnes() {
@@ -301,4 +301,28 @@ private func found(_ query: String, _ language: (bundle: Bundle, locale: Locale)
     // the subsection's own title is the words "Find bar (⌘F)" in both languages
     #expect(found("find bar", english).contains { $0.groupID == "find" && $0.title == "Find bar (⌘F)" })
     #expect(found("barra de búsqueda", spanish).contains { $0.groupID == "find" && $0.title == "Barra de búsqueda (⌘F)" })
+}
+
+@Test func theSearchFindsTheRowsOfTheThreeBehaviorScreensBySubsectionAndOpensTheBellsFineTuning() {
+    // each row is on its screen, in its subsection and with its anchor, in both languages
+    for (query, language, row, group, screen) in [
+        ("option as alt", english, "option-as-alt", "keyboard-and-mouse", TerminalScreen.inputAndPanes), ("scroll speed", english, "scroll-speed", "keyboard-and-mouse", .inputAndPanes),
+        ("scrollback limit", english, "scrollback-limit", "memory", .inputAndPanes), ("dim inactive panes", english, "dim-inactive-panes", "panes", .inputAndPanes),
+        ("bell flash", english, "bell-flash-opacity", "bell-group", .alertsAndSafety), ("bell interval", english, "bell-min-interval", "bell-group", .alertsAndSafety),
+        ("unsafe paste", english, "confirm-unsafe-paste", "safety", .alertsAndSafety), ("shell program", english, "shell-program", "shell", .shellAndNewTerminals),
+        ("shell integration", english, "shell-integration", "shell", .shellAndNewTerminals), ("removed variables", english, "removed-variables", "when-a-terminal-opens", .shellAndNewTerminals),
+        ("confirm before closing", english, "confirm-before-closing-running-commands", "on-closing", .shellAndNewTerminals),
+        ("separadores de palabra", spanish, "word-separators", "keyboard-and-mouse", .inputAndPanes), ("carpeta de inicio", spanish, "start-folder", "when-a-terminal-opens", .shellAndNewTerminals),
+    ] {
+        let hit = found(query, language).first { $0.rowID == row }
+        #expect(hit?.groupID == group && hit?.path == screen.path && hit?.anchor == "terminal.\(group).\(row)", "\(query)")
+    }
+    // the subsections are entries of their screens, and the bell's least interval is the only row of the three that opens a Fine tuning
+    #expect(found("keyboard and mouse").contains { $0.rowID == "keyboard-and-mouse" && $0.path == ["inputAndPanes"] })
+    #expect(found("when a terminal opens").contains { $0.rowID == "when-a-terminal-opens" && $0.path == ["shellAndNewTerminals"] })
+    #expect(TerminalFamily.behavior.screens.flatMap { TerminalSettingsTable.rows(of: $0) }.filter(\.fine).map(\.id) == ["bell-min-interval"])
+    // the three screens never hide: the search lists their rows in every combination of style and Shell integration
+    for causes in [[TerminalHiddenCause.classic], [.noIntegration], [.classic, .noIntegration]] {
+        #expect(found("shell integration").contains { terminalResultIsListed($0, hidden: causes) && $0.rowID == "shell-integration" })
+    }
 }

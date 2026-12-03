@@ -2,7 +2,8 @@ import CarrierCore
 import CarrierUI
 import SwiftUI
 
-/// Settings › Terminal › Input and scrollback: the Option key, copying on select, the mouse, the words a double click selects, how far the wheel scrolls and how much history a pane keeps.
+/// Settings › Terminal › Input and panes: its Keyboard and mouse subsection (the Option key, copying on select, the mouse, the words a double click selects and how far the wheel scrolls)
+/// and its Memory one (how much history a pane keeps); the Panes subsection is `TerminalPanesGroup`.
 struct TerminalInputGroup: View {
     @AppStorage(Preference.terminalInputOptionAsAlt) private var optionAsAlt
     @AppStorage(Preference.terminalInputCopyOnSelect) private var copyOnSelect
@@ -28,7 +29,7 @@ struct TerminalInputGroup: View {
     }
 
     var body: some View {
-        SettingsGroup(id: "input-and-scrollback", title: Copy.terminalSettingsInput()) {
+        SettingsGroup(id: "keyboard-and-mouse", title: Copy.terminalSettingsKeyboardAndMouse()) {
             SettingsTabRow(
                 id: "option-as-alt", title: Copy.terminalSettingsOptionAsAlt(),
                 detail: Copy.terminalSettingsOptionAsAltDetail(),
@@ -61,13 +62,16 @@ struct TerminalInputGroup: View {
                     .onKeyPress(.escape) { draft = wordSeparators; focused = false; return .handled }
                     .accessibilityLabel(Copy.terminalSettingsWordSeparators())
             }
+            TerminalLookRows(subsection: .keyboardAndMouse)
+        }
+        SettingsGroup(id: "memory", title: Copy.terminalSettingsMemory()) {
             SettingsTabRow(
                 id: "scrollback-limit", title: Copy.terminalSettingsScrollback(),
-                detail: Copy.terminalSettingsScrollbackDetail()
+                detail: Copy.terminalSettingsScrollbackDetail(),
+                first: true
             ) {
                 ChoicePopUp(label: Copy.terminalSettingsScrollback(), options: scrollbackLimitOptions, selection: scrollbackLimitSelection)
             }
-            TerminalLookRows(group: .input)
         }
         .onAppear { draft = wordSeparators }
         .onChange(of: wordSeparators) { _, now in if focused == false { draft = now } }

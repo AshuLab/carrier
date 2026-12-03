@@ -1,6 +1,6 @@
 import Foundation
 
-/// Why Settings › Terminal › New terminals does not take what was typed.
+/// Why Settings › Terminal › Shell and new terminals does not take what was typed.
 public enum TerminalShellRefusal: Error, Equatable, Sendable {
     case notAFolder
     /// A line of the environment (numbered from 1 as the person typed it) that is not `NAME=value`.
@@ -24,7 +24,7 @@ public enum TerminalShellRefusal: Error, Equatable, Sendable {
     }
 }
 
-/// The rows of Settings › Terminal › New terminals, as the preferences keep them.
+/// The rows of Settings › Terminal › Shell and new terminals (When a terminal opens), as the preferences keep them.
 /// The variables are the text the person typed (one per line, kept as `normalized` has it), so the row shows what it stores.
 public struct TerminalShellSettings: Equatable, Codable, Sendable {
     /// The folder a new terminal starts in when it has none to inherit; `nil` is the home folder.

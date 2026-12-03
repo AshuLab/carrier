@@ -25,7 +25,7 @@ extension CarrierTerminalStore {
 
     /// What a pane runs: the person's shell (the one Settings names, else the login shell) with the hooks, or the pane's command through it as a classic terminal.
     /// The Claude variables of another session are taken out of this shell's environment only, and the folders of the account a pane resumes stay.
-    /// Settings › Terminal › New terminals adds the person's variables under the app's own and their removed ones to the app's, and with Shell integration off
+    /// Settings › Terminal › Shell and new terminals (When a terminal opens) adds the person's variables under the app's own and their removed ones to the app's, and with Shell integration off
     /// the person's shell gets no hooks and is classic.
     func sessionConfiguration(for pane: CarrierCore.TerminalPane) -> TerminalConfiguration {
         let settings = preferences.terminal

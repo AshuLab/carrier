@@ -3,17 +3,13 @@ import CarrierUI
 import SwiftUI
 
 /// The slider rows of Settings › Terminal that tune how a pane looks (`TerminalLookSettings.rows`): each in the package's own range, with its value in its detail. A subsection that
-/// folds some of them (`init(subsection:fine:)`) draws the ones the table says are fine or everyday (`TerminalSettingsTable`), so the screen and the search cannot disagree; a group
-/// that does not (`init(group:)`) draws all the rows of its group. The words come from the copy by key. `first` is for a subsection these rows open. `touched` is told the row's
+/// folds some of them (`init(subsection:fine:)`) draws the ones the table says are fine or everyday (`TerminalSettingsTable`), so the screen and the search cannot disagree.
+/// The words come from the copy by key. `first` is for a subsection these rows open. `touched` is told the row's
 /// identifier when it is changed or gets the focus, for the preview's simulations. Every change applies to the open panes at once.
 struct TerminalLookRows: View {
     private let rows: [TerminalLookSettings.Row]
     private let first: Bool
     private let touched: (String) -> Void
-
-    init(group: TerminalLookSettings.Group) {
-        (rows, first, touched) = (TerminalLookSettings.rows(in: group), false, { _ in })
-    }
 
     init(subsection: TerminalSubsection, fine: Bool = false, first: Bool = false, touched: @escaping (String) -> Void = { _ in }) {
         let ids = TerminalSettingsTable.rows.filter { $0.subsection == subsection && $0.fine == fine }.map(\.id)

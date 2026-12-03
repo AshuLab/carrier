@@ -3,7 +3,7 @@ import Testing
 
 @testable import CarrierCore
 
-// The rows of Settings › Terminal › New terminals and the opacity: what each stores for what was typed, and what a new pane gets from them. No pane: the parsers and merges are pure.
+// The rows of Settings › Terminal › Shell and new terminals (When a terminal opens) and the opacity: what each stores for what was typed, and what a new pane gets from them. No pane: the parsers and merges are pure.
 
 @Suite struct TerminalShellSettingsTests {
     private func scratch() -> (AppPreferences, () -> Void) {

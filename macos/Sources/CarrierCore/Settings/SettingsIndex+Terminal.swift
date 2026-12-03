@@ -121,28 +121,40 @@ extension IndexBuilder {
                 ("find-material", "terminalLookFindMaterial", "terminalLookFindMaterialDetail"),
                 ("find-colors", "terminalSettingsFindColors", "terminalSettingsFindColorsDetail"),
             ] + TerminalLookSettings.entries(in: .find))
+            + behaviorEntries()
+    }
+
+    /// The three screens of the Behavior family, each subsection with its rows in the table's order: Input and panes, Alerts and safety, and Shell and new terminals.
+    private func behaviorEntries() -> [SettingsEntry] {
+        page(.terminal, "keyboard-and-mouse", "terminalSettingsKeyboardAndMouse", [
+            ("option-as-alt", "terminalSettingsOptionAsAlt", "terminalSettingsOptionAsAltDetail"),
+            ("copy-on-select", "terminalSettingsCopyOnSelect", "terminalSettingsCopyOnSelectDetail"),
+            ("programs-use-mouse", "terminalSettingsProgramsUseMouse", "terminalSettingsProgramsUseMouseDetail"),
+            ("word-separators", "terminalSettingsWordSeparators", "terminalSettingsWordSeparatorsDetail"),
+        ] + looks(.input, ["scroll-speed"]))
+            + page(.terminal, "memory", "terminalSettingsMemory", [("scrollback-limit", "terminalSettingsScrollback", "terminalSettingsScrollbackDetail")])
             + page(.terminal, "panes", "terminalSettingsPanes", [
                 ("dim-inactive-panes", "terminalSettingsDim", "terminalSettingsDimDetail"),
                 ("focus-follows-mouse", "terminalSettingsFocusFollows", "terminalSettingsFocusFollowsDetail"),
-            ]) + page(.terminal, "input-and-scrollback", "terminalSettingsInput", [
-                ("option-as-alt", "terminalSettingsOptionAsAlt", "terminalSettingsOptionAsAltDetail"),
-                ("copy-on-select", "terminalSettingsCopyOnSelect", "terminalSettingsCopyOnSelectDetail"),
-                ("programs-use-mouse", "terminalSettingsProgramsUseMouse", "terminalSettingsProgramsUseMouseDetail"),
-                ("word-separators", "terminalSettingsWordSeparators", "terminalSettingsWordSeparatorsDetail"),
-                ("scrollback-limit", "terminalSettingsScrollback", "terminalSettingsScrollbackDetail"),
-            ] + TerminalLookSettings.entries(in: .input)) + page(.terminal, "bell-and-safety", "terminalSettingsSafety", [
-                ("bell", "terminalSettingsBell", "terminalSettingsBellDetail"),
+            ])
+            + page(.terminal, "bell-group", "terminalSettingsBellGroup", [("bell", "terminalSettingsBell", "terminalSettingsBellDetail")]
+                + looks(.safety, ["bell-flash-opacity", "bell-flash-duration", "bell-min-interval"]))
+            + page(.terminal, "safety", "terminalSettingsSafetyGroup", [
                 ("confirm-unsafe-paste", "terminalSettingsUnsafePaste", "terminalSettingsUnsafePasteDetail"),
                 ("clipboard-write", "terminalSettingsClipboardWrite", "terminalSettingsClipboardWriteDetail"),
                 ("secure-keyboard-entry", "terminalSettingsSecureKeyboard", "terminalSettingsSecureKeyboardDetail"),
-            ] + TerminalLookSettings.entries(in: .safety)) + page(.terminal, "shell-and-closing", "terminalSettingsShell", [
+            ])
+            + page(.terminal, "shell", "terminalSettingsShellGroup", [
                 ("shell-program", "terminalSettingsShellProgram", "terminalSettingsShellProgramDetail"),
-                ("confirm-before-closing-running-commands", "terminalSettingsConfirm", "terminalSettingsConfirmDetail"),
-            ]) + page(.terminal, "new-terminals", "terminalSettingsNewTerminals", [
+                ("shell-integration", "terminalSettingsIntegration", "terminalSettingsIntegrationDetail"),
+            ])
+            + page(.terminal, "when-a-terminal-opens", "terminalSettingsWhenOpens", [
                 ("start-folder", "terminalSettingsStartFolder", "terminalSettingsStartFolderDetail"),
                 ("environment", "terminalSettingsEnvironment", "terminalSettingsEnvironmentDetail"),
                 ("removed-variables", "terminalSettingsUnsetEnvironment", "terminalSettingsUnsetEnvironmentDetail"),
-                ("shell-integration", "terminalSettingsIntegration", "terminalSettingsIntegrationDetail"),
+            ])
+            + page(.terminal, "on-closing", "terminalSettingsOnClosing", [
+                ("confirm-before-closing-running-commands", "terminalSettingsConfirm", "terminalSettingsConfirmDetail"),
             ])
     }
 }

@@ -115,7 +115,6 @@ private func ask(
 }
 
 @Test func theBellSafetyFallbackFontAndBlinkRowsOfSettingsAreSaidInSpanish() {
-    #expect(Copy.terminalSettingsSafety(bundle: b, locale: l) == "Campana y seguridad")
     #expect(TerminalBell.allCases.map { $0.title(bundle: b, locale: l) } == ["Sonido", "Visual", "Ambos", "Ninguno"])
     #expect(TerminalClipboardWrite.allCases.map { $0.title(bundle: b, locale: l) } == ["Permitir", "Preguntar", "Denegar"])
     #expect(TerminalSecureKeyboardEntry.allCases.map { $0.title(bundle: b, locale: l) } == ["Desactivada", "Contraseñas", "Siempre"])
@@ -359,7 +358,6 @@ private func ask(
 @Test func theOpacityAndTheRowsOfNewTerminalsAreSaidInSpanish() {
     #expect(Copy.terminalSettingsOpacity(bundle: b, locale: l) == "Opacidad")
     #expect(Copy.terminalSettingsOpacityDetail(percent: 40, bundle: b, locale: l).hasPrefix("40 %. Se ve como cristal"))
-    #expect(Copy.terminalSettingsNewTerminals(bundle: b, locale: l) == "Terminales nuevas")
     #expect(Copy.terminalSettingsStartFolder(bundle: b, locale: l) == "Carpeta de inicio")
     #expect(Copy.terminalSettingsStartFolderPlaceholder(bundle: b, locale: l) == "Carpeta personal")
     #expect(Copy.terminalSettingsEnvironment(bundle: b, locale: l) == "Entorno")
@@ -465,6 +463,10 @@ private func ask(
     #expect(Copy.terminalSimPaneWidth(bundle: b, locale: l) == "Ancho del panel")
     #expect(Copy.terminalSettingsFindColors(bundle: b, locale: l) == "Colores de coincidencias" && Copy.terminalSettingsFindColorsOpen(bundle: b, locale: l) == "Abrir Colores")
     #expect(Copy.terminalSettingsFindColorsDetail(bundle: b, locale: l) == "Las coincidencias de la búsqueda se colorean en Colores › Búsqueda")
+    // Input and panes, Alerts and safety, and Shell and new terminals: their subsections, one screen after the other
+    #expect(TerminalFamily.behavior.screens.flatMap(\.subsections).compactMap { Copy.word($0.titleKey, bundle: b) } == [
+        "Teclado y ratón", "Memoria", "Paneles", "Campana", "Seguridad", "Shell", "Al abrir una terminal", "Al cerrar",
+    ])
     #expect(Copy.pieceFineTuning(bundle: b, locale: l) == "Ajuste fino" && Copy.pieceExpanded(bundle: b, locale: l) == "Expandido" && Copy.pieceCollapsed(bundle: b, locale: l) == "Contraído")
 }
 
@@ -495,4 +497,7 @@ private func ask(
     #expect(Copy.terminalSimPaneWidth(bundle: english.bundle, locale: english.locale) == "Pane width")
     #expect(Copy.terminalSettingsFindColors(bundle: english.bundle, locale: english.locale) == "Colors of matches" && Copy.terminalSettingsFindColorsOpen(bundle: english.bundle, locale: english.locale) == "Open Colors")
     #expect(Copy.terminalSettingsFindColorsDetail(bundle: english.bundle, locale: english.locale) == "The matches of a search are colored in Colors › Search")
+    #expect(TerminalFamily.behavior.screens.flatMap(\.subsections).compactMap { Copy.word($0.titleKey, bundle: english.bundle) } == [
+        "Keyboard and mouse", "Memory", "Panes", "Bell", "Safety", "Shell", "When a terminal opens", "On closing",
+    ])
 }

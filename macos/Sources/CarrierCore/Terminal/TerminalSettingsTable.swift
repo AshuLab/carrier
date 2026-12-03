@@ -2,7 +2,7 @@ import Foundation
 
 /// A row of Settings › Terminal: the identifier its view carries (`SettingsTabRow(id:)`), the preference keys it edits (none for a row that only lists, as each chip's),
 /// the subsection it is drawn in, and whether it is fine tuning, which a screen folds behind its "Fine tuning" disclosure (the search tuning rows of Colors,
-/// the styles of Text, the thicknesses of Cursor and the finer rows of each subsection of Blocks and Command line and of the find bar).
+/// the styles of Text, the thicknesses of Cursor, the finer rows of each subsection of Blocks and Command line and of the find bar, and the bell's least interval).
 public struct TerminalSettingsRow: Equatable, Sendable {
     public let subsection: TerminalSubsection
     public let id: String
@@ -109,24 +109,25 @@ public enum TerminalSettingsTable {
                 "menu-icon-font-step", "menu-text-opacity", "menu-empty-opacity", "menu-footer-opacity", "menu-footer-font-step"),
             // the find bar: its material, the link row to Colors (no key of its own), and its seven finer rows
             [row(.find, "find-material", Preference.terminalFindMaterial.name), row(.find, "find-colors")], sliders(.find, .find, fine: true),
+            // Input and panes, Alerts and safety, Shell and new terminals: rows only; the scroll speed and the bell's flash are listed from `TerminalLookSettings` by identifier
+            [
+                row(.keyboardAndMouse, "option-as-alt", Preference.terminalInputOptionAsAlt.name), row(.keyboardAndMouse, "copy-on-select", Preference.terminalInputCopyOnSelect.name),
+                row(.keyboardAndMouse, "programs-use-mouse", Preference.terminalInputProgramsUseMouse.name),
+                row(.keyboardAndMouse, "word-separators", Preference.terminalInputWordSeparators.name),
+            ],
+            looks(.keyboardAndMouse, "scroll-speed", fine: false),
+            [row(.memory, "scrollback-limit", Preference.terminalScrollbackLimit.name)],
             [row(.panes, "dim-inactive-panes", Preference.terminalPanesDimInactive.name), row(.panes, "focus-follows-mouse", Preference.terminalPanesFocusFollowsMouse.name)],
+            [row(.bell, "bell", Preference.terminalBehaviorBell.name)], looks(.bell, "bell-flash-opacity", "bell-flash-duration", fine: false), looks(.bell, "bell-min-interval"),
             [
-                row(.inputAndScrollback, "option-as-alt", Preference.terminalInputOptionAsAlt.name), row(.inputAndScrollback, "copy-on-select", Preference.terminalInputCopyOnSelect.name),
-                row(.inputAndScrollback, "programs-use-mouse", Preference.terminalInputProgramsUseMouse.name),
-                row(.inputAndScrollback, "word-separators", Preference.terminalInputWordSeparators.name), row(.inputAndScrollback, "scrollback-limit", Preference.terminalScrollbackLimit.name),
+                row(.safety, "confirm-unsafe-paste", Preference.terminalBehaviorConfirmUnsafePaste.name), row(.safety, "clipboard-write", Preference.terminalBehaviorClipboardWrite.name),
+                row(.safety, "secure-keyboard-entry", Preference.terminalBehaviorSecureKeyboardEntry.name),
             ],
-            sliders(.inputAndScrollback, .input),
+            [row(.shell, "shell-program", Preference.terminalShellPath.name), row(.shell, "shell-integration", Preference.terminalShellIntegration.name)],
             [
-                row(.bellAndSafety, "bell", Preference.terminalBehaviorBell.name), row(.bellAndSafety, "confirm-unsafe-paste", Preference.terminalBehaviorConfirmUnsafePaste.name),
-                row(.bellAndSafety, "clipboard-write", Preference.terminalBehaviorClipboardWrite.name),
-                row(.bellAndSafety, "secure-keyboard-entry", Preference.terminalBehaviorSecureKeyboardEntry.name),
-            ],
-            sliders(.bellAndSafety, .safety),
-            [
-                row(.shellAndClosing, "shell-program", Preference.terminalShellPath.name),
-                row(.shellAndClosing, "confirm-before-closing-running-commands", Preference.terminalConfirmCloseRunningProcess.name),
-                row(.newTerminals, "start-folder", Preference.terminalShellStartFolder.name), row(.newTerminals, "environment", Preference.terminalShellEnvironment.name),
-                row(.newTerminals, "removed-variables", Preference.terminalShellUnsetEnvironment.name), row(.newTerminals, "shell-integration", Preference.terminalShellIntegration.name),
+                row(.whenOpens, "start-folder", Preference.terminalShellStartFolder.name), row(.whenOpens, "environment", Preference.terminalShellEnvironment.name),
+                row(.whenOpens, "removed-variables", Preference.terminalShellUnsetEnvironment.name),
+                row(.onClosing, "confirm-before-closing-running-commands", Preference.terminalConfirmCloseRunningProcess.name),
             ],
         ].flatMap { $0 }
     }()

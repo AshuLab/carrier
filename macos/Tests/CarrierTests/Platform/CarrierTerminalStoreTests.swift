@@ -1518,7 +1518,7 @@ extension CarrierTerminalStoreTests {
     }
 }
 
-// The opacity and the rows of Settings › Terminal › New terminals, through the store.
+// The opacity and the rows of Settings › Terminal › Shell and new terminals (When a terminal opens), through the store.
 extension CarrierTerminalStoreTests {
     @Test func theOpacityOfSettingsReachesTheOpenPanesAtOnceAndGoingBackToTranslucentWindowsTakesItBack() throws {
         let (prefs, cleanup) = makeIsolatedPreferences()

@@ -3,97 +3,123 @@ import Testing
 
 @testable import CarrierCore
 
-// Whether a skill a role runs is installed, taken from the doctor's checks: one answer for a role and skill, the worst of the watched repos
-// (`skillAnswer`), over checks built by hand and over the contract fixture the doctor test writes.
+// Whether the harness finds a skill a role runs, taken from the account's skill list: found, cannot tell, checking, and an approximate list that never says missing (`skillAnswer`), the sentence for a named skill that is missing
+// (`RoleRow.missingSkills`) and the words of each. The view (the dot and the sentence above the group) is looked at, not tested.
 
-private func check(_ repo: String, _ role: String, _ skill: String, _ status: DoctorCheck.Status, code: String? = nil) -> DoctorCheck {
-    DoctorCheck(
-        name: "\(repo) \(role) can use the skill \(skill)", status: status, detail: code == nil ? nil : "words", repo: repo, profiles: ["p"], role: role, skill: skill,
-        detailCode: code, detailParams: code == nil ? nil : [:]
-    )
+private func skill(_ name: String, _ origin: ListedSkill.Origin = .own, on: Bool = true) -> ListedSkill { ListedSkill(name: name, description: "", origin: origin, on: on) }
+
+private func list(_ skills: [ListedSkill], approximate: Bool = false, harness: String = "claude") -> SkillListState {
+    .read(SkillListReply(harness: harness, account: "work", skills: skills, approximate: approximate, at: 0))
 }
 
-private let missing = "doctor.skillNotFound", missingDefault = "doctor.skillNotFoundDefault", unreadable = "doctor.skillUnreadable"
+private let account = list([skill("solve:ship", .solve), skill("team-lint"), skill("superpowers:brainstorming", .plugin), skill("old-notes", on: false)])
 
-private func answer(_ checks: [DoctorCheck], _ role: RoleSlot = .reviewer, _ skill: String = "my-review") -> SkillAnswer {
-    skillAnswer(.checks(checks), role: role, skill: skill)
+@Test func aSkillTheListHoldsIsFound() {
+    #expect(skillAnswer(account, skill: "team-lint") == .found(harness: "Claude Code"))
+    #expect(skillAnswer(account, skill: "solve:ship") == .found(harness: "Claude Code"))
 }
 
-@Test func foundInEveryRepoReadsAsFound() {
-    #expect(answer([check("a/x", "reviewer", "my-review", .ok), check("a/y", "reviewer", "my-review", .ok)]) == .found)
+@Test func aNameWithNoPluginIsFoundUnderAnyPluginAndOneWithAPluginOnlyUnderThatOne() {
+    #expect(skillAnswer(account, skill: "ship") == .found(harness: "Claude Code"))
+    #expect(skillAnswer(account, skill: "brainstorming") == .found(harness: "Claude Code"))
+    #expect(skillAnswer(account, skill: "solve:brainstorming") == .missing(harness: "Claude Code", solveDefault: false))
+    #expect(skillAnswer(account, skill: "other:team-lint") == .missing(harness: "Claude Code", solveDefault: false))
+    // a bare name is the skill part of a listed name, never a piece of it
+    #expect(skillAnswer(account, skill: "lint") == .missing(harness: "Claude Code", solveDefault: false))
 }
 
-@Test func notFoundInAnyRepoReadsAsNotFoundWhateverTheOthersSay() {
-    let others: [DoctorCheck] = [check("a/x", "reviewer", "my-review", .ok), check("a/y", "reviewer", "my-review", .warn, code: unreadable)]
-    #expect(answer(others + [check("a/z", "reviewer", "my-review", .fail, code: missing)]) == .notFound(note: false))
-    #expect(answer([check("a/z", "reviewer", "my-review", .fail, code: missing)] + others) == .notFound(note: false))
+@Test func aSkillTheListHoldsAndHasTurnedOffIsOffAndOneThatIsOnWins() {
+    #expect(skillAnswer(account, skill: "old-notes") == .off(harness: "Claude Code"))
+    let both = list([skill("notes", on: false), skill("tools:notes", .plugin)])
+    #expect(skillAnswer(both, skill: "notes") == .found(harness: "Claude Code"))
 }
 
-@Test func cannotTellInAnyRepoReadsAsCannotTellWhenNoneIsNotFound() {
-    #expect(answer([check("a/x", "reviewer", "my-review", .ok), check("a/y", "reviewer", "my-review", .warn, code: unreadable)]) == .cannotTell)
+@Test func aSkillTheListDoesNotHoldIsMissingAndASolveDefaultSaysItRunsAnyway() {
+    #expect(skillAnswer(account, skill: "my-review") == .missing(harness: "Claude Code", solveDefault: false))
+    #expect(skillAnswer(account, skill: "code-post", solveDefault: true) == .missing(harness: "Claude Code", solveDefault: true))
 }
 
-@Test func aSolveDefaultThatIsNotFoundIsANoteAndNeverAnError() {
-    let found = [check("a/x", "reviewer", "code-post", .warn, code: missingDefault), check("a/y", "reviewer", "code-post", .ok)]
-    #expect(answer(found, .reviewer, "code-post") == .notFound(note: true))
-    #expect(answer(found, .reviewer, "code-post").mark == .warn)
-    // not found as an error in one repo wins over the note of another (a repo's override can name it)
-    #expect(answer(found + [check("a/z", "reviewer", "code-post", .fail, code: missing)], .reviewer, "code-post") == .notFound(note: false))
+@Test func anApproximateListNeverSaysMissingAndStillFindsWhatItHolds() {
+    let folders = list([skill("team-lint")], approximate: true, harness: "agy")
+    #expect(skillAnswer(folders, skill: "my-review") == .approximate)
+    #expect(skillAnswer(folders, skill: "code-post", solveDefault: true) == .approximate)
+    #expect(skillAnswer(folders, skill: "team-lint") == .found(harness: "Antigravity"))
+    #expect(skillAnswer(list([], approximate: true), skill: "anything") == .approximate)
 }
 
-@Test func theAnswerIsOfTheRoleAndSkillAskedAndNoOther() {
-    let checks = [check("a/x", "reviewer", "my-review", .fail, code: missing), check("a/x", "author", "ship", .ok), check("a/x", "usabilidad", "ship", .warn, code: unreadable)]
-    #expect(answer(checks, .author, "ship") == .found)
-    #expect(answer(checks, .extra(key: "usabilidad"), "ship") == .cannotTell)
-    #expect(answer(checks, .reviewer, "my-review") == .notFound(note: false))
-    #expect(answer(checks, .lead, "my-review") == .notChecked)
-    #expect(answer(checks, .reviewer, "another") == .notChecked)
+@Test func whileTheListIsReadOrCannotBeReadNothingIsShownAsMissing() {
+    #expect(skillAnswer(nil, skill: "x") == .checking)
+    #expect(skillAnswer(.reading, skill: "x") == .checking)
+    #expect(skillAnswer(.failed, skill: "x") == .unreadable)
 }
 
-@Test func theLeadIsNamedLeadByTheDoctorAndAnExtraReviewerByItsKey() {
-    let checks = [check("a/x", "lead", "lead-review", .ok), check("a/x", "ux", "ux-review", .fail, code: missing)]
-    #expect(answer(checks, .lead, "lead-review") == .found)
-    #expect(answer(checks, .extra(key: "ux"), "ux-review") == .notFound(note: false))
+@Test func theDotIsGreenForFoundOrangeOnlyForANamedMissingSkillAndGreyOtherwise() {
+    #expect(SkillAnswer.found(harness: "h").dot == .green)
+    #expect(SkillAnswer.missing(harness: "h", solveDefault: false).dot == .orange)
+    #expect(SkillAnswer.missing(harness: "h", solveDefault: true).dot == .grey)
+    for quiet in [SkillAnswer.off(harness: "h"), .approximate, .unreadable] { #expect(quiet.dot == .grey) }
+    #expect(SkillAnswer.checking.dot == .reading)
 }
 
-@Test func whileTheDoctorRunsOrCannotAnswerNothingIsShownAsFailed() {
-    for state in [DoctorState.idle, .running] { #expect(skillAnswer(state, role: .reviewer, skill: "x") == .checking) }
-    for state in [DoctorState.unknown("no carrier"), .refused("Invalid config")] { #expect(skillAnswer(state, role: .reviewer, skill: "x") == .unavailable) }
-    for answer in [SkillAnswer.checking, .unavailable, .notChecked] { #expect(answer.mark == .waiting) }
-}
-
-@Test func theWordsSayTheGlobalInstallInEnglishAndSpanish() {
-    let all: [SkillAnswer] = [.checking, .unavailable, .notChecked, .found, .notFound(note: false), .notFound(note: true), .cannotTell]
-    for answer in all {
-        let en = answer.text(bundle: english.bundle, locale: english.locale)
-        #expect(en.isEmpty == false)
-        if answer != .notChecked { #expect(en.contains("global install")) }
-    }
+@Test func theWordsSayWhyInEnglishAndSpanish() {
+    let all: [SkillAnswer] = [
+        .checking, .found(harness: "Codex"), .off(harness: "Codex"), .approximate, .unreadable, .missing(harness: "Codex", solveDefault: false), .missing(harness: "Codex", solveDefault: true),
+    ]
+    let en = all.map { $0.text(bundle: english.bundle, locale: english.locale) }
+    #expect(Set(en).count == all.count)
+    #expect(en[1] == "Codex lists this skill." && en[2] == "Codex lists this skill, but it is turned off." && en[5] == "Codex does not list this skill.")
+    #expect(en[6].contains("Solve’s default") && en[3].contains("cannot tell") && en[0] == "Reading the skill list…")
     let es = all.map { $0.text(bundle: spanish.bundle, locale: spanish.locale) }
     #expect(Set(es).count == all.count)
-    #expect(es.filter { $0.contains("instalación global") }.count == all.count - 1)
-    #expect(SkillAnswer.notFound(note: true).text(bundle: english.bundle, locale: english.locale).contains("Solve's default"))
+    #expect(es[1] == "Codex lista esta skill." && es.allSatisfy { $0.isEmpty == false })
 }
 
-@Test func theGoldenDoctorOutputGivesEachFixtureRoleItsAnswer() throws {
-    let path = testPaths().fixtures.appendingPathComponent("doctor.json")
-    let doctor = doctorState(from: ProcessOutcome(exitCode: 1, stdout: String(decoding: try Data(contentsOf: path), as: UTF8.self)))
-    #expect(skillAnswer(doctor, role: .author, skill: "ship") == .found)
-    #expect(skillAnswer(doctor, role: .author, skill: "my-fix") == .notFound(note: false))
-    #expect(skillAnswer(doctor, role: .reviewer, skill: "my-review") == .cannotTell)
-    #expect(skillAnswer(doctor, role: .reviewer, skill: "code-post") == .notFound(note: true))
-    #expect(skillAnswer(doctor, role: .lead, skill: "lead-review") == .found)
-    #expect(skillAnswer(doctor, role: .extra(key: "usabilidad"), skill: "ux-review") == .found)
-}
+private let config = #"{"profiles": {"a": {"kind": "gh"}}, "agents": {"author": {"profile": "a", "provider": "claude", "model": "m", "skills": {"ship": "my-ship"}}, "reviewer": {"profile": "a", "provider": "claude", "model": "m", "skills": {"review": {"review": "my-review", "publish": null}}}}, "skills": {"fix": "my-fix"}}"#
 
-@Test func aRoleThatIsNotInTheFileHasNoAnswerAndNeitherDoesAPublishSkillThatIsNone() throws {
-    let json = #"{"profiles": {"a": {"kind": "gh"}}, "agents": {"author": {"profile": "a", "provider": "claude", "model": "m"}, "reviewer": {"profile": "a", "provider": "claude", "model": "m"}}}"#
+private func row(_ slot: RoleSlot, _ json: String = config) throws -> RoleRow {
     let page = try #require(rolesPage(config: Data(json.utf8), providers: nil, bots: ForgeBots(names: []), bundle: english.bundle, locale: english.locale))
-    let lead = try #require(page.rows.first { $0.slot == .lead })
-    let reviewer = try #require(page.rows.first { $0.slot == .reviewer })
-    let doctor = DoctorState.checks([check("a/x", "reviewer", "code-review", .ok)])
-    #expect(lead.skillAnswer(for: lead.resolvedStages()[0], doctor: doctor) == nil)
-    #expect(reviewer.skillAnswer(for: reviewer.resolvedStages()[0], doctor: doctor) == .found)
-    let none = ResolvedStage(stage: reviewer.resolvedStages()[1].stage, skill: StageSkill(name: nil, origin: .role))
-    #expect(reviewer.skillAnswer(for: none, doctor: doctor) == nil)
+    return try #require(page.rows.first { $0.slot == slot })
+}
+
+@Test func theStagesOfARoleEachGetTheirAnswerAndAPublishSkillThatIsNoneHasNone() throws {
+    let list = list([skill("my-ship"), skill("my-review", on: false), skill("code-post", .solve)])
+    let author = try row(.author)
+    let stages = author.resolvedStages()
+    #expect(author.skillAnswer(for: stages[0], list: list) == .found(harness: "Claude Code"))
+    #expect(author.skillAnswer(for: stages[1], list: list) == .missing(harness: "Claude Code", solveDefault: false))
+    let reviewer = try row(.reviewer)
+    let review = reviewer.resolvedStages()
+    #expect(reviewer.skillAnswer(for: review[0], list: list) == .off(harness: "Claude Code"))
+    #expect(review[1].skill.name == nil && reviewer.skillAnswer(for: review[1], list: list) == nil)
+}
+
+@Test func aNamedSkillThatIsMissingOnAListThatIsNotApproximateIsSaidOnceAndASolveDefaultNever() throws {
+    let author = try row(.author)
+    #expect(author.missingSkills(list: list([skill("team-lint")])) == ["my-ship", "my-fix"])
+    #expect(author.missingSkills(list: list([skill("my-ship")])) == ["my-fix"])
+    #expect(author.missingSkills(list: list([skill("my-ship"), skill("my-fix")])) == [])
+    // the Reviewer's review skill is its own and its publish skill is none: only the first can be said
+    let reviewer = try row(.reviewer)
+    #expect(reviewer.missingSkills(list: list([skill("team-lint")])) == ["my-review"])
+    // Solve's defaults are not named by the person: a role that names nothing says nothing, whatever the list holds
+    let plain = #"{"profiles": {"a": {"kind": "gh"}}, "agents": {"author": {"profile": "a", "provider": "claude", "model": "m"}, "reviewer": {"profile": "a", "provider": "claude", "model": "m"}}}"#
+    #expect(try row(.author, plain).missingSkills(list: list([])) == [])
+}
+
+@Test func noSentenceForAnApproximateListAListBeingReadOrOneThatCouldNotBeRead() throws {
+    let author = try row(.author)
+    for state in [list([], approximate: true), .reading, .failed, nil] as [SkillListState?] { #expect(author.missingSkills(list: state) == []) }
+}
+
+@Test func aRoleThatIsNotInTheFileHasNoAnswerAndNoSentence() throws {
+    let lead = try row(.lead)
+    let none = list([])
+    #expect(lead.off)
+    #expect(lead.skillAnswer(for: lead.resolvedStages()[0], list: none) == nil)
+    #expect(lead.missingSkills(list: none) == [])
+}
+
+@Test func theSentenceNamesTheSkillAndSaysAnEpicThatStartsWithItStopsWithSkillMissing() {
+    #expect(skillMissingSentence("my-fix", bundle: english.bundle, locale: english.locale) == "“my-fix” is not on this account’s skill list. An epic that starts with it stops with “skill missing”.")
+    #expect(skillMissingSentence("my-fix", bundle: spanish.bundle, locale: spanish.locale).contains("“falta un skill”"))
 }

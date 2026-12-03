@@ -42,6 +42,8 @@ public struct SkillPickerMenu: Equatable {
     public let count: String?
     /// what stands where the skills would be: the list is being read, could not be read or is empty
     public let note: String?
+    /// said above the rows of a list the harness did not answer, read from folders: it may not have every skill, and nothing on it says one is missing
+    public let approximate: String?
 
     /// The rows that can be chosen, in the order they are drawn: what Up and Down walk through.
     public var choosable: [Row] { sections.flatMap(\.rows).filter(\.on) }
@@ -109,6 +111,11 @@ public struct SkillPickerMenu: Equatable {
         self.sections = sections
         filtering = needle.isEmpty == false
         self.note = note
+        if case .read(let reply) = list, reply.approximate {
+            approximate = Copy.rolesSkillListApproximateHelp(harness: harnessTitle(reply.harness), bundle: bundle, locale: locale)
+        } else {
+            approximate = nil
+        }
         if case .read(let reply) = list, reply.skills.isEmpty == false {
             let shown = sections.flatMap(\.rows).filter { $0.kind == .skill }.count
             count = needle.isEmpty ? Copy.rolesPickerCount(count: reply.skills.count, bundle: bundle, locale: locale)

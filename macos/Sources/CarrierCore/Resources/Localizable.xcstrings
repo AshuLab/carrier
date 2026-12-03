@@ -38416,6 +38416,23 @@
         }
       }
     },
+    "pieceState.approximate": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Approximate"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aproximada"
+          }
+        }
+      }
+    },
     "pieceState.atEnd": {
       "extractionState": "manual",
       "localizations": {
@@ -50698,121 +50715,121 @@
         }
       }
     },
-    "rolesSkillAnswer.cannotTell": {
+    "rolesSkillDot.approximate": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Cannot tell if it is in the global install"
+            "value": "This list was read from folders and may not have every skill, so Carrier cannot tell."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "No se puede saber si está en la instalación global"
+            "value": "Esta lista se leyó de las carpetas y puede no tener todas las skills, así que Carrier no puede saberlo."
           }
         }
       }
     },
-    "rolesSkillAnswer.checking": {
+    "rolesSkillDot.checking": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Checking the global install…"
+            "value": "Reading the skill list…"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Comprobando la instalación global…"
+            "value": "Leyendo la lista de skills…"
           }
         }
       }
     },
-    "rolesSkillAnswer.found": {
+    "rolesSkillDot.found %@": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Found in the global install"
+            "value": "%1$@ lists this skill."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Encontrada en la instalación global"
+            "value": "%1$@ lista esta skill."
           }
         }
       }
     },
-    "rolesSkillAnswer.notChecked": {
+    "rolesSkillDot.missing %@": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Not checked yet"
+            "value": "%1$@ does not list this skill."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Aún sin comprobar"
+            "value": "%1$@ no lista esta skill."
           }
         }
       }
     },
-    "rolesSkillAnswer.notFound": {
+    "rolesSkillDot.missingDefault %@": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Not found in the global install"
+            "value": "%1$@ does not list this skill. It is Solve’s default, so an epic runs anyway."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "No encontrada en la instalación global"
+            "value": "%1$@ no lista esta skill. Es la de Solve, así que un epic corre igual."
           }
         }
       }
     },
-    "rolesSkillAnswer.note": {
+    "rolesSkillDot.off %@": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Not found in the global install (Solve's default, so the epic runs anyway)"
+            "value": "%1$@ lists this skill, but it is turned off."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "No encontrada en la instalación global (es la de Solve, así que el epic corre igual)"
+            "value": "%1$@ lista esta skill, pero está desactivada."
           }
         }
       }
     },
-    "rolesSkillAnswer.unavailable": {
+    "rolesSkillDot.unreadable": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Could not check the global install"
+            "value": "The skill list could not be read, so Carrier cannot tell."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "No se pudo comprobar la instalación global"
+            "value": "No se pudo leer la lista de skills, así que Carrier no puede saberlo."
           }
         }
       }
@@ -51048,6 +51065,23 @@
         }
       }
     },
+    "rolesSkillMissing %@ %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "“%1$@” is not on this account’s skill list. An epic that starts with it stops with “%2$@”."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "“%1$@” no está en la lista de skills de esta cuenta. Un epic que empiece con ella se detiene con “%2$@”."
+          }
+        }
+      }
+    },
     "rolesSkillNoPublish": {
       "extractionState": "manual",
       "localizations": {
@@ -51139,47 +51173,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Each stage runs the skill shown, and the label says where its name comes from: Solve's default, the global skills of engine.json or this role's own. They are read from the file and cannot be changed here yet. An epic that is running keeps the skills it was saved with. Under each skill, Carrier says whether the account's harness finds it in the global install, taking the worst answer of the repos it watches, as carrier doctor reads it."
+            "value": "A change applies to the epics that start from now on."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Cada etapa ejecuta la skill indicada, y la etiqueta dice de dónde viene su nombre: la de Solve, las skills globales de engine.json o las propias de este rol. Se leen del archivo y todavía no se pueden cambiar aquí. Un epic en curso conserva las skills con las que se guardó. Bajo cada skill, Carrier dice si el harness de la cuenta la encuentra en la instalación global, con la peor respuesta de los repos que vigila, tal como la lee carrier doctor."
-          }
-        }
-      }
-    },
-    "rolesSkillsFooterEditable": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Type another skill's name to run it in a stage, and leave the field empty to go back to what the role takes without its own. The label says where each name comes from. On a publish stage, none means the review skill publishes by itself. A skill of yours has to be installed globally, for the account this role runs on. A change applies to the epics that start from then on: an epic that is running keeps the skills it was saved with. Under each skill, Carrier says whether the account's harness finds it in the global install, taking the worst answer of the repos it watches, as carrier doctor reads it."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Escribe el nombre de otra skill para ejecutarla en una etapa, y deja el campo vacío para volver a lo que el rol toma sin una propia. La etiqueta dice de dónde viene cada nombre. En una etapa de publicación, none significa que la skill de revisión publica por sí misma. Una skill tuya tiene que estar instalada globalmente, para la cuenta con la que corre este rol. Un cambio se aplica a los epics que empiecen desde ese momento: un epic en curso conserva las skills con las que se guardó. Bajo cada skill, Carrier dice si el harness de la cuenta la encuentra en la instalación global, con la peor respuesta de los repos que vigila, tal como la lee carrier doctor."
-          }
-        }
-      }
-    },
-    "rolesSkillsFooterLeadOff": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "The Lead reviewer is not in engine.json, so these are the skills it would take: the global lead skills of the file, then its review skills, then Solve's. Turn it on to name its own. An epic that is running keeps the skills it was saved with."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "El Revisor líder no está en engine.json, así que estas son las skills que tomaría: las skills globales del líder en el archivo, luego sus skills de revisión y luego las de Solve. Actívalo para indicar las suyas. Un epic en curso conserva las skills con las que se guardó."
+            "value": "Un cambio se aplica a los epics que empiecen desde ahora."
           }
         }
       }

@@ -251,7 +251,7 @@ test('the listSkills replies equal reply-skill-lists.json: a long list, a short 
   const short: SkillListReply = { harness: 'codex', account: 'codex', skills: [own('ship', 'Ship a ticket.'), own('code-review', 'Review a PR.'), own('code-post', 'Post the review.')], approximate: false, at };
   const empty: SkillListReply = { harness: 'claude', account: 'work', skills: [], approximate: false, at };
   const approximate: SkillListReply = { harness: 'agy', account: 'agy', skills: [own('ship', 'Ship a ticket.'), own('notes', '')], approximate: true, at };
-  const off: SkillListReply = { harness: 'codex', account: 'codex', skills: [own('ship', 'Ship a ticket.'), { name: 'code-review', description: 'Review a PR; turned off in this account.', origin: 'own', on: false }, plugin('superpowers:brainstorming', 'Explore the intent before building anything.')], approximate: false, at };
+  const off: SkillListReply = { harness: 'codex', account: 'codex', skills: [own('ship', 'Ship a ticket.'), { name: 'my-review', description: 'The review skill of the Reviewer; turned off in this account.', origin: 'own', on: false }, plugin('superpowers:brainstorming', 'Explore the intent before building anything.')], approximate: false, at };
   golden('skill-lists', { long, short, empty, approximate, off }, true);
 });
 

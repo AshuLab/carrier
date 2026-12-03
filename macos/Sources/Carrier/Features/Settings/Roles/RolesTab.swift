@@ -17,7 +17,7 @@ struct RolesTabView: View {
     var canEditExtras = false
     /// The engine's hello lists `skills`: the Skills group is a field per stage; without it the group shows what the file has and cannot change it.
     var canEditSkills = false
-    /// The engine's hello lists `skillList`: the Skills group says whose list it is, how many skills it holds and when it was read; without it the group is as it was.
+    /// The engine's hello lists `skillList`: the Skills group picks from the list and shows a dot for each skill, and says whose list it is, how many skills it holds and when it was read; without it the group is as it was.
     var canListSkills = false
     @ObservedObject private var start = StartController.shared
     @State private var page: RolesPage?
@@ -45,8 +45,6 @@ struct RolesTabView: View {
     @State var icons: [String: String] = [:]
     let catalog = ModelCatalog.shared
     let providers = AppHealth.providers
-    /// the doctor's checks, which say whether each skill a role names is installed: asked when the page opens and after a skill is saved
-    let doctor = AppHealth.doctor
     /// the skills each role's account has, as its harness lists them: asked when the page opens, when a role's provider changes and when the person asks again
     let skillLists = AppHealth.skillLists
 
@@ -60,7 +58,7 @@ struct RolesTabView: View {
                     detail(row, role: .draft, page: page.adding(row))
                 } else if let role, let row = page.rows.first(where: { $0.slot == role }) {
                     if row.slot.isExtra, canEditExtras == false {
-                        ExtraReviewerScreen(row: row, page: page, icons: icons, doctor: doctor.state, open: open)
+                        ExtraReviewerScreen(row: row, page: page, icons: icons, skillList: canListSkills ? skillLists.state(for: role) : nil, answers: canListSkills, open: open)
                     } else {
                         detail(turningOnLead && role == .lead ? leadDraft.shown(in: row) : row, role: role, page: page)
                     }
@@ -83,7 +81,6 @@ struct RolesTabView: View {
         .onChange(of: canListSkills) { askSkillLists() }
         // which accounts can work now is the Providers page's answer, asked again here so the picker does not offer one that was signed out
         .task { await providers.load() }
-        .task { runSettingsDoctor() }
         .onChange(of: start.configExists) { load() }
         // what a screen said or was waiting for (a refusal, the lead reviewer being turned on) belongs to that screen
         .onChange(of: place) {
@@ -317,39 +314,43 @@ struct SkillField: View {
     /// the stage picks from the account's list, whose state is `list` (nil before anything was asked); else it is a text field
     var picks = false
     var list: SkillListState?
-    /// whether the skill is installed, under the field; nil where there is nothing to say
+    /// whether the list holds the skill, as a dot at the start; nil where there is nothing to say
     var answer: SkillAnswer?
     let commit: (String) async -> Bool
 
     var body: some View {
-        VStack(alignment: .trailing, spacing: Tokens.Space.s4) {
-            HStack(spacing: Tokens.Space.s8) {
-                StatusChip(text: stage.skill.origin.text(), tint: stage.skill.origin == .solve ? .secondary : theme.accent)
-                if picks {
-                    SkillPicker(list: list, stage: stage, which: which, label: "\(stage.stage.title), \(label)") { writes in Task { _ = await commit(writes) } }
-                } else {
-                    CommitField(label: "\(stage.stage.title), \(label)", text: stage.typed, width: 160, mono: true, commit: commit)
-                }
+        HStack(spacing: Tokens.Space.s8) {
+            SkillDot(answer: answer)
+            StatusChip(text: stage.skill.origin.text(), tint: stage.skill.origin == .solve ? .secondary : theme.accent)
+            if picks {
+                SkillPicker(list: list, stage: stage, which: which, label: "\(stage.stage.title), \(label)") { writes in Task { _ = await commit(writes) } }
+            } else {
+                CommitField(label: "\(stage.stage.title), \(label)", text: stage.typed, width: 160, mono: true, commit: commit)
             }
-            SkillAnswerLine(answer: answer)
         }
     }
 }
 
-/// Whether the skill of a stage is installed, as the doctor's checks say it: a mark and a line, in the colour of the answer (orange only for a named skill that is not found). It says it is about the global install.
-struct SkillAnswerLine: View {
+/// Whether the list holds the skill of a stage: one small dot, green found, orange a named skill the list lacks, grey for what cannot be told (an approximate list, a list that could not be read), for a skill that is off and for a Solve
+/// default the list lacks, and a ring while the list is read. Why is in its tip and in what VoiceOver reads; with "Tell states apart by shape" on it is the state's symbol in its colour (`Disc`).
+struct SkillDot: View {
     let answer: SkillAnswer?
 
     var body: some View {
         if let answer {
-            HStack(alignment: .top, spacing: Tokens.Space.s4) {
-                CheckMark(status: answer.mark, spinning: answer == .checking)
-                Text(answer.text()).scaledFont(11).foregroundStyle(answer.mark == .fail ? Color.orange : .secondary)
-                    .multilineTextAlignment(.trailing).fixedSize(horizontal: false, vertical: true)
+            let text = answer.text()
+            Group {
+                switch answer.dot {
+                case .reading: ProgressView().controlSize(.mini)
+                case .green: Disc(color: .green, mark: "", symbol: .check, size: 9)
+                case .orange: Disc(color: .orange, mark: "", symbol: .close, size: 9)
+                case .grey: Disc(color: .gray, mark: "", symbol: .dots, size: 9)
+                }
             }
-            .frame(maxWidth: 300, alignment: .trailing)
+            .frame(width: 12, height: 12)
+            .help(text)
             .accessibilityElement(children: .ignore)
-            .accessibilityLabel(answer.text())
+            .accessibilityLabel(text)
         }
     }
 }
@@ -364,15 +365,16 @@ struct SkillsGuideRow: View {
     }
 }
 
-/// The skill of a stage as a value for an engine that cannot change it: its name in the box of a field, with the label of where the name comes from before it.
+/// The skill of a stage as a value for an engine that cannot change it: its name in the box of a field, with the label of where the name comes from before it and, first, the dot of the list's answer.
 struct SkillValue: View {
     @Environment(\.pieceTheme) private var theme
     let stage: ResolvedStage
     var answer: SkillAnswer?
 
     var body: some View {
-        VStack(alignment: .trailing, spacing: Tokens.Space.s4) {
-            HStack(spacing: Tokens.Space.s8) {
+        HStack(spacing: Tokens.Space.s8) {
+            SkillDot(answer: answer)
+            Group {
                 StatusChip(text: stage.skill.origin.text(), tint: stage.skill.origin == .solve ? .secondary : theme.accent)
                 Text(stage.shown()).scaledFont(11.5, design: .monospaced).foregroundStyle(.secondary).lineLimit(1).truncationMode(.middle)
                     .textSelection(.enabled).help(stage.shown()) // a namespaced name is longer than the box: the whole of it in the tip, and it can be copied
@@ -382,7 +384,6 @@ struct SkillValue: View {
             .accessibilityElement(children: .ignore)
             .accessibilityLabel(Copy.rolesSkill())
             .accessibilityValue(stage.spoken())
-            SkillAnswerLine(answer: answer)
         }
     }
 }

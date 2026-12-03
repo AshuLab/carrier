@@ -9,7 +9,9 @@ struct ExtraReviewerScreen: View {
     let row: RoleRow
     let page: RolesPage
     let icons: [String: String]
-    let doctor: DoctorState
+    /// the skill list of the reviewer's account, and whether the engine can list it at all (without it there is no dot)
+    let skillList: SkillListState?
+    let answers: Bool
     let open: (RoleSlot) -> Void
 
     var body: some View {
@@ -38,7 +40,7 @@ struct ExtraReviewerScreen: View {
                         id: resolved.id, title: resolved.stage.title, detail: resolved.stage.detail,
                         note: resolved.note(icon: row.fields.provider.flatMap { icons[$0] })
                     ) {
-                        SkillValue(stage: resolved, answer: row.skillAnswer(for: resolved, doctor: doctor))
+                        SkillValue(stage: resolved, answer: answers ? row.skillAnswer(for: resolved, list: skillList) : nil)
                     }
                 }
                 SkillsGuideRow()

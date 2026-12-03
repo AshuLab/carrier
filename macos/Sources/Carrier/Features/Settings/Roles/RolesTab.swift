@@ -9,6 +9,12 @@ import SwiftUI
 /// in `RolesPageTests`); a role's screen sends one field of one role as it changes (`editRole` and the other requests of `EngineConfigChange`: the engine writes `engine.json`,
 /// and `carrier config` does when none answers, `src/config/role-edit.ts`). The page has no automated test; what its screens send is `RoleEdits.swift` (`RoleEditsTests`).
 /// An extra reviewer's screen is the same as the Reviewer's with its name and type, and Remove (the draft of one being added has every group but Remove, and Add in the toolbar): editable when the engine announces `extraReviewers` (`canEditExtras`), else shown only (`ExtraReviewerScreen`).
+/// The sheet of a stage that is open: which stage and the name it was opened to create.
+struct SkillSheetRequest: Equatable {
+    let stage: SkillStage
+    var name: String?
+}
+
 struct RolesTabView: View {
     /// Where the page is: nothing for the first screen, or the path of a role (`RoleSlot.name`).
     var place = SettingsPlace(.roles)
@@ -19,6 +25,8 @@ struct RolesTabView: View {
     var canEditSkills = false
     /// The engine's hello lists `skillList`: the Skills group picks from the list and shows a dot for each skill, and says whose list it is, how many skills it holds and when it was read; without it the group is as it was.
     var canListSkills = false
+    /// The engine's hello lists `skillCreate` (and `skillList`, which says whether the new skill is there): the sheet of a stage writes a skill, and the picker, the sentence for a missing name and the group offer it; without it the sheet only reads.
+    var canCreateSkills = false
     @ObservedObject private var start = StartController.shared
     @State private var page: RolesPage?
     /// why the last change was refused, in words and under the group it was made in (`who`, `persona`, `skills`, `tokens`, `remove`); nothing was written
@@ -29,6 +37,8 @@ struct RolesTabView: View {
     @State var turningOnLead = false
     /// counts the saves of a skill: each starts the fields of the Skills group over from the file, so a field shows what was resolved and not what was typed
     @State var skillFields: [String: Int] = [:]
+    /// the stage whose sheet is open, and the name it was opened to create (a typed name the list lacks); nil while none is. A sheet is the stage's own, so the info button, the picker's New skill, the sentence's button and the group's New skill all set this.
+    @State var skillSheet: SkillSheetRequest?
     @State var leadDraft = LeadReviewerDraft()
     /// Add was chosen: what is filled in waits here, as the lead's does, until the person presses Add in the toolbar (it needs what the engine wants to write the entry whole). nil on any other screen.
     @State var newReviewer: NewExtraReviewer?
@@ -300,90 +310,6 @@ struct RolesTabView: View {
             }
             // while the lead reviewer is off the rest of its page is shown, dimmed and not usable
             .opacity(row.usable(turningOn: turningOnLead) ? 1 : 0.4).disabled(row.usable(turningOn: turningOnLead) == false)
-        }
-    }
-}
-
-/// The skill of a stage as a field, with the label of where its name comes from before it: what the file resolves to, which the person types over (`CommitField`); an empty field is the role's default again.
-/// With `picks` (the engine announces `skillList` and the role is in the file) it is a picker over the account's skill list instead (`SkillPicker`), which also takes a typed name; a choice is saved as a typed name is.
-struct SkillField: View {
-    @Environment(\.pieceTheme) private var theme
-    let stage: ResolvedStage
-    let which: SkillStage
-    let label: String
-    /// the stage picks from the account's list, whose state is `list` (nil before anything was asked); else it is a text field
-    var picks = false
-    var list: SkillListState?
-    /// whether the list holds the skill, as a dot at the start; nil where there is nothing to say
-    var answer: SkillAnswer?
-    let commit: (String) async -> Bool
-
-    var body: some View {
-        HStack(spacing: Tokens.Space.s8) {
-            SkillDot(answer: answer)
-            StatusChip(text: stage.skill.origin.text(), tint: stage.skill.origin == .solve ? .secondary : theme.accent)
-            if picks {
-                SkillPicker(list: list, stage: stage, which: which, label: "\(stage.stage.title), \(label)") { writes in Task { _ = await commit(writes) } }
-            } else {
-                CommitField(label: "\(stage.stage.title), \(label)", text: stage.typed, width: 160, mono: true, commit: commit)
-            }
-        }
-    }
-}
-
-/// Whether the list holds the skill of a stage: one small dot, green found, orange a named skill the list lacks, grey for what cannot be told (an approximate list, a list that could not be read), for a skill that is off and for a Solve
-/// default the list lacks, and a ring while the list is read. Why is in its tip and in what VoiceOver reads; with "Tell states apart by shape" on it is the state's symbol in its colour (`Disc`).
-struct SkillDot: View {
-    let answer: SkillAnswer?
-
-    var body: some View {
-        if let answer {
-            let text = answer.text()
-            Group {
-                switch answer.dot {
-                case .reading: ProgressView().controlSize(.mini)
-                case .green: Disc(color: .green, mark: "", symbol: .check, size: 9)
-                case .orange: Disc(color: .orange, mark: "", symbol: .close, size: 9)
-                case .grey: Disc(color: .gray, mark: "", symbol: .dots, size: 9)
-                }
-            }
-            .frame(width: 12, height: 12)
-            .help(text)
-            .accessibilityElement(children: .ignore)
-            .accessibilityLabel(text)
-        }
-    }
-}
-
-/// The last row of a role's Skills group, editable or not: it opens the guide to writing a skill on GitHub.
-struct SkillsGuideRow: View {
-    var body: some View {
-        SettingsTabRow(id: "skills-guide", title: Copy.rolesSkillsGuideTitle(), detail: Copy.rolesSkillsGuideDetail()) {
-            Button { if let url = browserURL(skillGuideURL) { NSWorkspace.shared.open(url) } } label: { Label(Copy.rolesSkillsGuideButton(), icon: .externalLink) }
-                .buttonStyle(SecondaryCapsuleButtonStyle()).controlSize(.small)
-        }
-    }
-}
-
-/// The skill of a stage as a value for an engine that cannot change it: its name in the box of a field, with the label of where the name comes from before it and, first, the dot of the list's answer.
-struct SkillValue: View {
-    @Environment(\.pieceTheme) private var theme
-    let stage: ResolvedStage
-    var answer: SkillAnswer?
-
-    var body: some View {
-        HStack(spacing: Tokens.Space.s8) {
-            SkillDot(answer: answer)
-            Group {
-                StatusChip(text: stage.skill.origin.text(), tint: stage.skill.origin == .solve ? .secondary : theme.accent)
-                Text(stage.shown()).scaledFont(11.5, design: .monospaced).foregroundStyle(.secondary).lineLimit(1).truncationMode(.middle)
-                    .textSelection(.enabled).help(stage.shown()) // a namespaced name is longer than the box: the whole of it in the tip, and it can be copied
-                    .padding(.horizontal, Tokens.Space.s8).padding(.vertical, Tokens.Space.s5).frame(width: 124, alignment: .leading)
-                    .background(RoundedRectangle(cornerRadius: Tokens.Radius.control, style: .continuous).fill(Color.primary.opacity(0.06)))
-            }
-            .accessibilityElement(children: .ignore)
-            .accessibilityLabel(Copy.rolesSkill())
-            .accessibilityValue(stage.spoken())
         }
     }
 }

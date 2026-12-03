@@ -261,5 +261,5 @@ test('the createSkill replies equal reply-skill-created.json: every link made, a
   const linked = (harness: 'claude' | 'agy', folder: string) => ({ harness, path: `${folder}/my-ship`, linked: true }) as const;
   const all: SkillCreatedReply = { name: 'my-ship', path, links: [linked('claude', `${home}/.claude/skills`), linked('claude', `${home}/.carrier/accounts/work/skills`), linked('agy', `${home}/.gemini/skills`)] };
   const oneFailed: SkillCreatedReply = { name: 'my-ship', path, links: [linked('claude', `${home}/.claude/skills`), { harness: 'claude', path: `${home}/.carrier/accounts/work/skills/my-ship`, linked: false, error: 'EACCES' }] };
-  golden('skill-created', { all, oneFailed });
+  golden('skill-created', { all, oneFailed }, true);
 });

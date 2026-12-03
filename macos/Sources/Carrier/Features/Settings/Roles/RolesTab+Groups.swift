@@ -88,39 +88,52 @@ extension RolesTabView {
         let editable = row.editsSkills(engineAnnounces: canEditSkills)
         // the stages pick from the account's list when the engine can list it and the role is in the file (the reviewer being added has no account to ask)
         let picks = canListSkills && role != .draft
+        // and a skill can be written for a stage when the engine can create one, the list can say it is there afterwards and the stage can be chosen
+        let creates = picks && canCreateSkills && editable && row.off == false
         let list = skillLists.state(for: role)
-        // a skill the person named that a list that is not approximate does not hold: said above the group, once for each
+        // a skill the person named that a list that is not approximate does not hold: said above the group, once for each, with a way to create it where a skill may have that name
         let missing = canListSkills ? row.missingSkills(list: list) : []
         return Group {
             if missing.isEmpty == false {
                 SettingsGroup(title: "") {
                     VStack(alignment: .leading, spacing: Tokens.Space.s8) {
-                        ForEach(missing, id: \.self) { ProblemLine(text: skillMissingSentence($0), size: 12).textSelection(.enabled) }
+                        ForEach(missing, id: \.name) { item in
+                            HStack(alignment: .firstTextBaseline, spacing: Tokens.Space.s12) {
+                                ProblemLine(text: skillMissingSentence(item.name), size: 12).textSelection(.enabled)
+                                Spacer(minLength: 0)
+                                if creates, skillNameProblem(item.name) == nil {
+                                    Button { skillSheet = SkillSheetRequest(stage: item.stage, name: item.name) } label: { Label(Copy.rolesPickerCreate(name: item.name), icon: .plus).labelStyle(.titleAndIcon) }
+                                        .buttonStyle(SecondaryCapsuleButtonStyle()).controlSize(.small)
+                                }
+                            }
+                        }
                     }
                     .frame(maxWidth: .infinity, alignment: .leading).padding(.vertical, Tokens.Space.s8)
                 }
             }
-            skillsGroup(row, role: role, editable: editable, picks: picks, list: list)
+            skillsGroup(row, role: role, editable: editable, picks: picks, creates: creates, list: list)
         }
     }
 
-    private func skillsGroup(_ row: RoleRow, role: RoleSlot, editable: Bool, picks: Bool, list: SkillListState?) -> some View {
+    private func skillsGroup(_ row: RoleRow, role: RoleSlot, editable: Bool, picks: Bool, creates: Bool, list: SkillListState?) -> some View {
         // the answer beside a stage: from the account's list, so an engine that cannot list says nothing
         func answer(_ resolved: ResolvedStage) -> SkillAnswer? { canListSkills ? row.skillAnswer(for: resolved, list: list) : nil }
         return SettingsGroup(id: "skills", title: Copy.rolesGroupSkills(), footer: Copy.rolesSkillsFooter()) {
             ForEach(Array(zip(row.guides(), row.resolvedStages())), id: \.1.id) { guide, resolved in
                 let stage = guide.stage
+                let presented = Binding(get: { skillSheet?.stage == stage }, set: { skillSheet = $0 ? SkillSheetRequest(stage: stage) : nil })
                 SettingsTabRow(
                     id: resolved.id, title: resolved.stage.title, detail: resolved.stage.detail,
-                    note: resolved.note(icon: row.fields.provider.flatMap { icons[$0] }), titleAccessory: AnyView(StageInfoButton(guide: guide))
+                    note: resolved.note(icon: row.fields.provider.flatMap { icons[$0] }),
+                    titleAccessory: AnyView(StageInfoButton(guide: guide, open: presented) { SkillSheet(guide: guide, model: sheetModel(row, role: role, guide: guide, resolved: resolved, creates: creates)) })
                 ) {
                     if editable {
-                        SkillField(stage: resolved, which: stage, label: Copy.rolesSkill(), picks: picks, list: list, answer: answer(resolved)) {
+                        SkillField(
+                            stage: resolved, which: stage, label: Copy.rolesSkill(), picks: picks, list: list, answer: answer(resolved),
+                            create: creates ? { skillSheet = SkillSheetRequest(stage: stage, name: $0) } : nil
+                        ) {
                             let saved = await saveDetails(role.skill(stage, typed: $0), group: "skills")
-                            if saved {
-                                // the file may hold another spelling of what was typed (a leading `/` goes, an empty field is the default again): this stage's field starts over from it, and no other
-                                skillFields["\(row.id).\(resolved.id)", default: 0] += 1
-                            }
+                            if saved { bumpSkillField(row, resolved) }
                             return saved
                         }
                         .id("\(row.id).\(resolved.id).\(skillFields["\(row.id).\(resolved.id)", default: 0])")
@@ -131,9 +144,34 @@ extension RolesTabView {
             }
             // an engine that cannot list the skills of an account leaves the group as it was; a role that is not in the file has no account to ask for
             if canListSkills, row.off == false, role != .draft { SkillListRow(state: list) { Task { await skillLists.askAgain(role) } } }
-            SkillsGuideRow()
+            SkillsGuideRow(stages: creates ? zip(row.guides(), row.resolvedStages()).map { (stage: $0.stage, title: $1.stage.title) } : []) { skillSheet = SkillSheetRequest(stage: $0) }
             refusal("skills")
         }
+    }
+
+    /// the file may hold another spelling of what was typed (a leading `/` goes, an empty field is the default again): this stage's field starts over from it, and no other
+    private func bumpSkillField(_ row: RoleRow, _ resolved: ResolvedStage) {
+        skillFields["\(row.id).\(resolved.id)", default: 0] += 1
+    }
+
+    /// The writing of a skill for a stage, for the sheet to hold while it is open: nil where the engine cannot create one. Once the account's list holds the new skill the stage is saved with it, as a typed name is.
+    private func sheetModel(_ row: RoleRow, role: RoleSlot, guide: SkillGuide, resolved: ResolvedStage, creates: Bool) -> NewSkillSheet? {
+        guard creates else { return nil }
+        let names: [String]
+        if case .read(let reply)? = skillLists.state(for: role) { names = reply.skills.map(\.name) } else { names = [] }
+        return NewSkillSheet(
+            stage: guide.stage, stageTitle: guide.title, icon: row.fields.provider.flatMap { icons[$0] }, listed: names, name: skillSheet?.name,
+            actions: NewSkillSheet.Actions(
+                create: NewSkillSheet.socketCreate(),
+                list: {
+                    await skillLists.askAgain(role)
+                    return skillLists.state(for: role)
+                },
+                choose: { name in
+                    let saved = await saveDetails(role.skill(guide.stage, typed: name), group: "skills")
+                    if saved { bumpSkillField(row, resolved) }
+                    return saved ? .saved : .refused(problems["skills"] ?? "")
+                }))
     }
 
     func tokens(_ row: RoleRow, role: RoleSlot, page: RolesPage) -> some View {

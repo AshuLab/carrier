@@ -120,6 +120,8 @@ public final class FixtureServer {
     let data: [String: Data]
     let hello: Data
     var stopped = false
+    /// the skills `createSkill` wrote so far, which every list the engine answers then holds (`skillListReply`)
+    var createdSkills: [(name: String, description: String)] = []
     let lock = NSLock()
 
     /// request name -> golden file
@@ -146,6 +148,7 @@ public final class FixtureServer {
     /// `longTranscript`: `events` answers with a made-up transcript of thousands of events instead of the golden file.
     /// `announcesSkills`: the hello lists `skills` and `editSkills` is answered, as the engine that writes a role's skills does; false is an older engine, whose Skills groups the app shows read only.
     /// `announcesSkillList`: the hello lists `skillList` and `listSkills` is answered from `reply-skill-lists.json`; false is an engine that cannot be asked, whose Skills groups have no line about the list.
+    /// It also decides `skillCreate`: `createSkill` is answered from `reply-skill-created.json` and the Skills groups can create a skill; false has neither entry.
     public init(fixtures: String, longTranscript: Bool = false, announcesSkills: Bool = true, announcesSkillList: Bool = true) throws {
         self.announcesSkills = announcesSkills
         self.announcesSkillList = announcesSkillList
@@ -173,6 +176,11 @@ public final class FixtureServer {
             let lists = try JSONSerialization.jsonObject(with: Data(contentsOf: URL(fileURLWithPath: fixtures + "/reply-skill-lists.json"))) as? [String: Any] ?? [:]
             for (name, list) in lists { data["skillList:" + name] = try JSONSerialization.data(withJSONObject: list, options: .sortedKeys) }
         } catch { throw FixtureError.unreadable("\(fixtures)/reply-skill-lists.json") }
+        // the two replies of `reply-skill-created.json`, by name, for `createSkill`
+        do {
+            let created = try JSONSerialization.jsonObject(with: Data(contentsOf: URL(fileURLWithPath: fixtures + "/reply-skill-created.json"))) as? [String: Any] ?? [:]
+            for (name, reply) in created { data["skillCreated:" + name] = try JSONSerialization.data(withJSONObject: reply, options: .sortedKeys) }
+        } catch { throw FixtureError.unreadable("\(fixtures)/reply-skill-created.json") }
         do {
             chatAgents = try JSONSerialization.data(withJSONObject: JSONSerialization.jsonObject(with: Data(contentsOf: URL(fileURLWithPath: fixtures + "/chat-agents.json"))), options: .sortedKeys)
             let list = try JSONSerialization.jsonObject(with: Data(contentsOf: URL(fileURLWithPath: fixtures + "/chat-list.json"))) as? [String: Any]
@@ -220,7 +228,7 @@ public final class FixtureServer {
             longChat = try JSONSerialization.jsonObject(with: JSONEncoder().encode(longChatEvents(rounds: 500))) as? [[String: Any]]
         }
         self.data = data
-        let announced = ["sessions", "events", "epic", "files", "fileDiff", "availableRepos", "availableReposPaged", "resumeEpic", "resumeFromStage", "resumeReviewerOptions", "recoverEpic", "dismissEpic", "reload", "config", "extraReviewers"] + (announcesSkills ? ["skills"] : []) + (announcesSkillList ? ["skillList"] : [])
+        let announced = ["sessions", "events", "epic", "files", "fileDiff", "availableRepos", "availableReposPaged", "resumeEpic", "resumeFromStage", "resumeReviewerOptions", "recoverEpic", "dismissEpic", "reload", "config", "extraReviewers"] + (announcesSkills ? ["skills"] : []) + (announcesSkillList ? ["skillList", "skillCreate"] : [])
         let names = announced.map { "\"\($0)\"" }.joined(separator: ",")
         hello = Data("{\"event\":\"hello\",\"protocol\":1,\"pid\":\(getpid()),\"startedAt\":0,\"version\":\"fixture\",\"capabilities\":[\(names)]}\n".utf8)
 

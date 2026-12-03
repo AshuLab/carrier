@@ -51,7 +51,7 @@ public enum PiecesGalleryData {
     }
 
     /// The stage the skill picker is drawn for: a publish stage that runs a skill of the person's, with Solve's `code-post` as its default.
-    public static let pickerStage = ResolvedStage(stage: RoleStage(title: "Publish", detail: "", skill: "code-post"), skill: StageSkill(name: "team-lint", origin: .role))
+    public static let pickerStage = ResolvedStage(stage: RoleSlot.reviewer.stages()[1], skill: StageSkill(name: "team-lint", origin: .role))
 
     /// The skills of an account, made up: Solve's, the person's own (one that is off), a plugin's and claude.ai's; or forty of them with names and descriptions as long as they come; `approximate` is the list read from folders because the harness did not answer.
     public static func pickerList(long: Bool = false, approximate: Bool = false) -> SkillListState {

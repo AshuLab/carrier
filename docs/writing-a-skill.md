@@ -169,7 +169,11 @@ The usual ones:
 
 Then run `carrier doctor`: it says for each role whether its harness lists each skill (a skill you just installed can take a minute to show).
 
-You can also let Carrier make the skill instead of making the folders yourself: the engine's `createSkill` request (`echo '{"cmd":"createSkill","name":"my-ship","description":"...","instructions":"..."}' | carrier config`, see [the CLI](cli.md#carrier-config)) writes it once, in `~/.agents/skills/<name>/SKILL.md`, and makes a link to that folder in `<account>/skills` of every Claude Code account in `providers.json` and of `~/.claude`, and in `~/.gemini/skills` when a role uses Antigravity.
+You can also let Carrier make the skill instead of making the folders yourself.
+In the app, Settings, Roles, the Skills group of a role does it in three steps: the stage's info button, New skill in a stage's picker, or New skill at the end of the group opens a sheet that says how the stage fits, asks for a name, a line of description and the instructions (from the minimal skill below for the stage's kind, or from nothing) and shows the folders it will write and link before anything is written.
+Create and use then writes it, asks the account's harness for its list again and, once the list holds the skill, chooses it for the stage; if a link failed it says which and offers to try again, and the skill is not chosen.
+It applies to the epics that start from then on, and you can try it in a chat first with `/my-ship` (`$my-ship` on Codex).
+The app and the command line both use the engine's `createSkill` request (`echo '{"cmd":"createSkill","name":"my-ship","description":"...","instructions":"..."}' | carrier config`, see [the CLI](cli.md#carrier-config)), which writes the skill once, in `~/.agents/skills/<name>/SKILL.md`, and makes a link to that folder in `<account>/skills` of every Claude Code account in `providers.json` and of `~/.claude`, and in `~/.gemini/skills` when a role uses Antigravity.
 Codex reads `~/.agents/skills` itself, so it gets no link.
 It refuses a name that is not a letter or digit followed by up to 63 letters, digits, `_`, `.` or `-`, and one that is already taken in any of those folders, and it never overwrites; a link that cannot be made is reported and the skill is kept.
 A Claude Code account you add later has no link until you make one.
@@ -220,6 +224,21 @@ You are given a pull request number and its head commit.
 
 For a review skill that publishes by itself, add a step that posts the findings on the pull request and set `publish` to `null`.
 Otherwise write a second skill that posts them, and name it in `publish`.
+
+### `my-post`
+
+```markdown
+---
+name: my-post
+description: Post the review's findings on the pull request.
+---
+
+You are given a pull request number and the findings of a review.
+
+1. Post each finding on the pull request with `gh pr review` or `gh pr comment`, with its title, its link and its id.
+2. Do not approve, merge or resolve anything.
+3. Say plainly what you posted and what you could not post.
+```
 
 The lead's skill can be the same one: the lead is told its role in the prompt.
 

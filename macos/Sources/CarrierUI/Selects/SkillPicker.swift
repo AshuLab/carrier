@@ -1,7 +1,8 @@
 import CarrierCore
 import SwiftUI
 
-/// The skill of a stage as a select: the skill's name in the face of `SelectButtonStyle`, which opens `SkillPickerPanel` in a popover. Choosing a row closes it and hands what the row writes to `pick`.
+/// The skill of a stage as a select: the skill's name in the face of `SelectButtonStyle`, which opens `SkillPickerPanel` in a popover. Choosing a row closes it and hands what the row writes to `pick`;
+/// the rows that create a skill hand the name typed (nil for a new skill with none) to `create`, which is nil for an engine that cannot create one.
 public struct SkillPicker: View {
     let list: SkillListState?
     let stage: ResolvedStage
@@ -9,10 +10,11 @@ public struct SkillPicker: View {
     /// the name of the button for VoiceOver (the stage and "Skill")
     let label: String
     let pick: (String) -> Void
+    let create: ((String?) -> Void)?
     @State private var open = false
 
-    public init(list: SkillListState?, stage: ResolvedStage, which: SkillStage, label: String, pick: @escaping (String) -> Void) {
-        (self.list, self.stage, self.which, self.label, self.pick) = (list, stage, which, label, pick)
+    public init(list: SkillListState?, stage: ResolvedStage, which: SkillStage, label: String, create: ((String?) -> Void)? = nil, pick: @escaping (String) -> Void) {
+        (self.list, self.stage, self.which, self.label, self.create, self.pick) = (list, stage, which, label, create, pick)
     }
 
     public var body: some View {
@@ -25,7 +27,10 @@ public struct SkillPicker: View {
         }
         .buttonStyle(SelectButtonStyle())
         .popover(isPresented: $open, arrowEdge: .bottom) {
-            SkillPickerPanel(list: list, stage: stage, which: which) { writes in
+            SkillPickerPanel(list: list, stage: stage, which: which, create: create == nil ? nil : { name in
+                open = false
+                create?(name)
+            }) { writes in
                 open = false
                 pick(writes)
             }
@@ -39,23 +44,24 @@ public struct SkillPicker: View {
 
 /// What the picker opens: a filter, the count and the skills of the list by where they come from, with the way back to Solve's default, none on a publish stage and the typed name that is not on the list.
 /// Up and Down move through the rows that can be chosen from the filter, Return chooses the one they are on and Escape closes it; a skill that is off is drawn and cannot be reached.
-/// `query` is what the filter starts with (the gallery draws a filtered menu); `choose` gets what the row writes.
+/// `query` is what the filter starts with (the gallery draws a filtered menu); `choose` gets what the row writes. With `create` the menu also has New skill and Create «name», which hand it the name (nil for none) instead.
 public struct SkillPickerPanel: View {
     @Environment(\.pieceTheme) private var theme
     let list: SkillListState?
     let stage: ResolvedStage
     let which: SkillStage
     let choose: (String) -> Void
+    let create: ((String?) -> Void)?
     @State private var query: String
     @State private var highlighted: String?
     @FocusState private var filtering: Bool
 
-    public init(list: SkillListState?, stage: ResolvedStage, which: SkillStage, query: String = "", choose: @escaping (String) -> Void) {
-        (self.list, self.stage, self.which, self.choose) = (list, stage, which, choose)
+    public init(list: SkillListState?, stage: ResolvedStage, which: SkillStage, query: String = "", create: ((String?) -> Void)? = nil, choose: @escaping (String) -> Void) {
+        (self.list, self.stage, self.which, self.create, self.choose) = (list, stage, which, create, choose)
         _query = State(initialValue: query)
     }
 
-    private var menu: SkillPickerMenu { SkillPickerMenu(list: list, stage: stage, which: which, query: query) }
+    private var menu: SkillPickerMenu { SkillPickerMenu(list: list, stage: stage, which: which, query: query, canCreate: create != nil) }
 
     /// The row the keyboard is on: the one it moved to, else the one the filter leads to.
     private func current(in menu: SkillPickerMenu) -> String? {
@@ -69,7 +75,7 @@ public struct SkillPickerPanel: View {
             TextField(Copy.rolesPickerFilter(), text: $query).settingsField(icon: .search).focused($filtering)
                 .onKeyPress(.downArrow) { move(1, in: menu) }
                 .onKeyPress(.upArrow) { move(-1, in: menu) }
-                .onSubmit { if let on, let row = menu.choosable.first(where: { $0.id == on }) { choose(row.writes) } }
+                .onSubmit { if let on, let row = menu.choosable.first(where: { $0.id == on }) { activate(row) } }
                 .accessibilityLabel(Copy.rolesPickerFilter())
                 .padding(.horizontal, Tokens.Space.s12).padding(.top, Tokens.Space.s10).padding(.bottom, Tokens.Space.s4)
             if let count = menu.count {
@@ -110,6 +116,15 @@ public struct SkillPickerPanel: View {
         .padding(.horizontal, Tokens.Space.s8).padding(.vertical, Tokens.Space.s8)
     }
 
+    /// A row of a skill, Solve's default, none or the typed name writes; the rows that create hand the name over.
+    private func activate(_ row: SkillPickerMenu.Row) {
+        switch row.kind {
+        case .create: create?(row.writes)
+        case .new: create?(nil)
+        case .solveDefault, .none, .skill, .use: choose(row.writes)
+        }
+    }
+
     private func move(_ step: Int, in menu: SkillPickerMenu) -> KeyPress.Result {
         let ids = menu.choosable.map(\.id)
         guard ids.isEmpty == false else { return .ignored }
@@ -119,7 +134,7 @@ public struct SkillPickerPanel: View {
     }
 
     private func row(_ row: SkillPickerMenu.Row, highlighted: Bool) -> some View {
-        HoverRow(action: { choose(row.writes) }, fill: row.chosen ? theme.accent.opacity(0.18) : highlighted ? Color.secondary.opacity(0.14) : nil) { _ in
+        HoverRow(action: { activate(row) }, fill: row.chosen ? theme.accent.opacity(0.18) : highlighted ? Color.secondary.opacity(0.14) : nil) { _ in
             HStack(alignment: .top, spacing: Tokens.Space.s8) {
                 VStack(alignment: .leading, spacing: Tokens.Space.s2) {
                     HStack(spacing: Tokens.Space.s6) {

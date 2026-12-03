@@ -4,6 +4,8 @@ import Foundation
 // the same refusals with the same words. Only an engine that announces `skills` takes it (`FixtureServer.announcesSkills`).
 // `listSkills` answers the golden `reply-skill-lists.json` by role, so each state of the Skills group's line is on a screen of Roles: the Author has the long list (and a shorter one when it is asked again), the Reviewer one with a skill that is off,
 // Seguridad API none, Usabilidad an approximate list and the Lead reviewer a read that fails. Only an engine that announces `skillList` takes it (`FixtureServer.announcesSkillList`).
+// `createSkill` answers the golden `reply-skill-created.json` with the engine's checks and words: every link made, or one that fails for a name that ends in `-readonly` (the skill is kept and the account's list does not hold it),
+// and a name that is taken in a folder the list does not show (`legacy-notes`) is refused; what it wrote is on every list it answers from then on.
 
 extension FixtureServer {
     /// A skill name as the config reads it (`skillName` of src/config/schema.ts): up to 64 letters, digits and `_ . : -`, starting with a letter or a digit.
@@ -85,7 +87,32 @@ extension FixtureServer {
         // read just now, as a list the engine asks the harness for is
         guard let body = data["skillList:" + name], var list = (try? JSONSerialization.jsonObject(with: body)) as? [String: Any] else { return nil }
         list["at"] = Int(Date().timeIntervalSince1970 * 1000)
+        // a skill made here is the person's own, on the account's list unless its link failed
+        let made = locked { createdSkills }.filter { $0.name.hasSuffix("-readonly") == false }.map { ["name": $0.name, "description": $0.description, "origin": "own", "on": true] as [String: Any] }
+        list["skills"] = (list["skills"] as? [[String: Any]] ?? []) + made
         guard let fresh = try? JSONSerialization.data(withJSONObject: list, options: .sortedKeys) else { return nil }
         return Self.line("{\"id\":\(id),\"ok\":true,\"data\":" + String(decoding: fresh, as: UTF8.self) + "}")
+    }
+
+    /// `createSkill`: the engine's checks in its order, with its words and codes (`createSkill` of src/control/skill-create.ts), then the golden reply for the name.
+    func skillCreateReply(_ id: Int, _ request: [String: Any]) -> Data? {
+        guard announcesSkillList else { return nil }
+        let name = request["name"] as? String ?? ""
+        let description = (request["description"] as? String ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+        let instructions = (request["instructions"] as? String ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+        func refuse(_ path: String, _ problem: String, _ words: String) -> Data { Self.refused(id, "config.problem", words, ["path": .string(path), "problem": .string(problem)]) }
+        guard skillNameProblem(name) == nil else {
+            return refuse("name", "invalidName", "\(String(decoding: (try? JSONEncoder().encode(name)) ?? Data(), as: UTF8.self)) is not a valid skill name: use 1 to 64 letters, digits, \"_\", \".\" or \"-\", starting with a letter or a digit.")
+        }
+        if description.isEmpty || description.contains(where: { $0 == "\n" || $0 == "\r" }) { return refuse("description", "invalid", "The description is one line of text.") }
+        if instructions.isEmpty { return refuse("instructions", "empty", "The instructions are empty.") }
+        let path = "/Users/demo/.agents/skills/" + name
+        if name == "legacy-notes" || locked({ createdSkills.contains { $0.name == name } }) {
+            return refuse(path, "exists", "There is already something at \(path), so the skill was not created and nothing was written.")
+        }
+        guard let body = data["skillCreated:" + (name.hasSuffix("-readonly") ? "oneFailed" : "all")] else { return nil }
+        locked { createdSkills.append((name, description)) }
+        let reply = String(decoding: body, as: UTF8.self).replacingOccurrences(of: "my-ship", with: name)
+        return Self.line("{\"id\":\(id),\"ok\":true,\"data\":" + reply + "}")
     }
 }

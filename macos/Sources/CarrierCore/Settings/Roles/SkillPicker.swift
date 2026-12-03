@@ -6,7 +6,7 @@ import Foundation
 /// The menu of one stage: sections of rows, the count line and a note for the states that have no rows.
 public struct SkillPickerMenu: Equatable {
     public struct Row: Equatable, Identifiable {
-        public enum Kind: Equatable { case solveDefault, none, skill, use }
+        public enum Kind: Equatable { case solveDefault, none, skill, use, create, new }
 
         public let id: String
         public let kind: Kind
@@ -19,7 +19,7 @@ public struct SkillPickerMenu: Equatable {
         public let on: Bool
         /// it is what the stage runs now
         public let chosen: Bool
-        /// what `RoleSlot.skill(_:typed:)` is given when the row is chosen
+        /// what `RoleSlot.skill(_:typed:)` is given when the row is chosen; for `create` the name the sheet opens with, for `new` nothing
         public let writes: String
 
         /// What VoiceOver reads: the name, where it comes from and whether it is off, then what it is.
@@ -54,7 +54,8 @@ public struct SkillPickerMenu: Equatable {
     public var firstMatch: Row? { filtering ? choosable.first { $0.kind == .skill || $0.kind == .use } ?? choosable.first : choosable.first }
 
     /// `list` is the state of the role's account (nil before anything was asked), `stage` the stage with what it runs now, `which` its place in the role (only a publish stage may be none) and `query` what was typed in the filter.
-    public init(list: SkillListState?, stage: ResolvedStage, which: SkillStage, query: String, bundle: Bundle? = nil, locale: Locale = .current) {
+    /// With `canCreate` (the engine announces `skillCreate`) the menu also offers New skill and, for a typed name that is not on the list and a skill may be called, Create «name».
+    public init(list: SkillListState?, stage: ResolvedStage, which: SkillStage, query: String, canCreate: Bool = false, bundle: Bundle? = nil, locale: Locale = .current) {
         // what is typed is read as a typed name is: a leading `/` or `$` is not part of what is looked for
         let needle = typedSkillName(query)
         func matches(_ text: String) -> Bool { needle.isEmpty || text.range(of: needle, options: [.caseInsensitive, .diacriticInsensitive]) != nil }
@@ -103,9 +104,21 @@ public struct SkillPickerMenu: Equatable {
 
         // a name that is not on the list can still be used, written by the rule of a typed name
         if needle.isEmpty == false, listed.contains(where: { $0.name == needle }) == false, (which == .publish && needle == "none") == false {
-            sections.append(Section(title: nil, rows: [Row(
+            var typed = [Row(
                 id: "use", kind: .use, title: Copy.rolesPickerUse(name: needle, bundle: bundle, locale: locale), detail: Copy.rolesPickerUseDetail(bundle: bundle, locale: locale),
-                origin: nil, on: true, chosen: false, writes: needle)]))
+                origin: nil, on: true, chosen: false, writes: needle)]
+            // the name a skill made here may have is narrower than a typed one (no `:`): offered only when it is one
+            if canCreate, skillNameProblem(needle) == nil {
+                typed.append(Row(
+                    id: "create", kind: .create, title: Copy.rolesPickerCreate(name: needle, bundle: bundle, locale: locale), detail: Copy.rolesPickerCreateDetail(bundle: bundle, locale: locale),
+                    origin: nil, on: true, chosen: false, writes: needle))
+            }
+            sections.append(Section(title: nil, rows: typed))
+        }
+        if canCreate {
+            sections.append(Section(title: nil, rows: [Row(
+                id: "new", kind: .new, title: Copy.rolesPickerNew(bundle: bundle, locale: locale), detail: Copy.rolesPickerNewDetail(bundle: bundle, locale: locale),
+                origin: nil, on: true, chosen: false, writes: "")]))
         }
 
         self.sections = sections

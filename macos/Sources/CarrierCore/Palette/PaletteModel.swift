@@ -13,17 +13,21 @@ public struct PaletteContext {
     public let perform: (ShortcutAction) -> Void
     /// Runs an action of the Terminal menu on the pane that has the keyboard.
     public let terminal: (PaletteTerminalAction) -> Void
+    /// Opens a new standalone terminal, in the group when it has an id.
+    public let newTerminal: (UUID?) -> Void
     /// Opens the draft of a new session with the folder chosen, nothing created.
     public let startNewSession: (String) -> Void
 
     public init(
         shell: WindowShell, showSettings: @escaping (SettingsPage?, SettingsPlace?) -> Void, perform: ((ShortcutAction) -> Void)? = nil,
-        terminal: @escaping (PaletteTerminalAction) -> Void = { _ in }, startNewSession: @escaping (String) -> Void = { _ in }
+        terminal: @escaping (PaletteTerminalAction) -> Void = { _ in }, newTerminal: @escaping (UUID?) -> Void = { _ in },
+        startNewSession: @escaping (String) -> Void = { _ in }
     ) {
         self.shell = shell
         self.showSettings = showSettings
         self.perform = perform ?? { shell.perform($0) }
         self.terminal = terminal
+        self.newTerminal = newTerminal
         self.startNewSession = startNewSession
     }
 }
@@ -80,6 +84,8 @@ public struct PaletteInput {
     /// The sessions the sidebar lists and the sections of its Terminal list, as the window holds them now.
     public let sessions: [SessionRow]
     public let terminals: [TerminalSidebarSection]
+    /// The terminal group a terminal was last opened in from the palette, listed first and tagged when it still exists.
+    public var lastTerminalGroup: UUID?
 
     public init(
         table: ShortcutTable = ShortcutTable(), bundle: Bundle? = nil, locale: Locale = .current, selection: Selection = .home,

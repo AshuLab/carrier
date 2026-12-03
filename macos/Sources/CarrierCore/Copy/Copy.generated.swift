@@ -15579,6 +15579,18 @@ public enum Copy {
         String(localized: "paletteActionRenameTerminal", bundle: bundle ?? carrierResources, locale: locale)
     }
 
+    public static func paletteActionNewTerminal(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "paletteActionNewTerminal", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func paletteNewTerminalStandalone(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "paletteNewTerminalStandalone", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func paletteNewTerminalWhere(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "paletteNewTerminalWhere", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
     public static func paletteActionNewTerminalTab(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "paletteActionNewTerminalTab", bundle: bundle ?? carrierResources, locale: locale)
     }

@@ -37580,6 +37580,23 @@
         }
       }
     },
+    "paletteActionNewTerminal": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "New terminal"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nueva terminal"
+          }
+        }
+      }
+    },
     "paletteActionNewTerminalTab": {
       "extractionState": "manual",
       "localizations": {
@@ -37899,6 +37916,40 @@
           "stringUnit": {
             "state": "translated",
             "value": "Abre el borrador"
+          }
+        }
+      }
+    },
+    "paletteNewTerminalStandalone": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Standalone"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Independiente"
+          }
+        }
+      }
+    },
+    "paletteNewTerminalWhere": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Where should the terminal open?"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "¿Dónde abrir la terminal?"
           }
         }
       }

@@ -6,4 +6,5 @@ public let paletteSources: [PaletteSource] = [
     openActionsSource,
     settingsSource,
     thingsSource,
+    newTerminalSource,
 ]

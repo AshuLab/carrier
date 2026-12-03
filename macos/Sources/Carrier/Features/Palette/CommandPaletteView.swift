@@ -14,6 +14,7 @@ struct CommandPaletteView: View {
     @State private var selected = 0
     /// The steps a row opened, the last one on screen; esc goes back one before it closes.
     @State private var steps: [PaletteStep] = []
+    @AppStorage("paletteLastTerminalGroup") private var lastTerminalGroup = ""
     @FocusState private var focused: Bool
 
     private var rows: [PaletteRow] {
@@ -25,6 +26,7 @@ struct CommandPaletteView: View {
         let listed = sessions()
         var input = PaletteInput(selection: shell.selection, sessions: listed, terminals: terminals())
         input.projects = ProjectsModel.shared.rows.map { PaletteProject($0, sessions: listed) }
+        input.lastTerminalGroup = UUID(uuidString: lastTerminalGroup)
         let preferences = AppPreferences()
         input.defaultAgent = preferences.newSessionStart.agent
         input.defaultWorkIn = preferences.workIn
@@ -34,7 +36,12 @@ struct CommandPaletteView: View {
     private var context: PaletteContext {
         PaletteContext(
             shell: shell, showSettings: { WindowController.shared.showSettings($0, place: $1) }, perform: { WindowController.shared.perform($0) },
-            terminal: { TerminalMenuControls.shared.run($0) }, startNewSession: { WindowController.shared.startNewSession(in: $0, branch: nil) })
+            terminal: { TerminalMenuControls.shared.run($0) },
+            newTerminal: { group in
+                if let group { lastTerminalGroup = group.uuidString }
+                WindowController.shared.openNewTerminal(group: group)
+            },
+            startNewSession: { WindowController.shared.startNewSession(in: $0, branch: nil) })
     }
 
     /// A row with a step opens it and the box stays. Any other closes the box first, so the keyboard is back where it was before the row goes to its place,

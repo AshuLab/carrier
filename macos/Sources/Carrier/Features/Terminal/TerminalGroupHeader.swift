@@ -36,9 +36,7 @@ struct TerminalGroupHeader: View {
 
     var body: some View {
         row
-            .contextMenu {
-                TerminalMenuContent(sections: terminalGroupMenu(group: group, count: count), perform: perform)
-            }
+            .nativeContextMenu(enabled: editing == false) { nativeTerminalMenu(terminalGroupMenu(group: group, count: count), perform: perform) }
             // while the name is typed the field is its own element
             .accessibilityElement(children: editing ? .contain : .combine)
             .accessibilityLabel(Copy.terminalGroupLabel(name: group.name, count: count))
@@ -148,14 +146,12 @@ struct TerminalRowButtons: View {
     var body: some View {
         HStack(spacing: Tokens.Space.none) {
             IconButton(icon: pinned ? .pinOff : .pin, name: pinned ? Copy.terminalUnpin() : Copy.terminalPin()) { perform(pinned ? .unpin : .pin) }
-            Menu {
-                TerminalMenuContent(sections: sections(), perform: perform)
+            NativeMenuButton {
+                nativeTerminalMenu(sections(), perform: perform)
             } label: {
                 Glyph(.dots, size: 14).frame(width: 24, height: 24).contentShape(Rectangle())
             }
-            .menuStyle(.button)
             .buttonStyle(HoverFillButtonStyle())
-            .menuIndicator(.hidden)
             .fixedSize()
             .help(Copy.terminalMoreActions())
             .accessibilityLabel(Copy.terminalMoreActions())

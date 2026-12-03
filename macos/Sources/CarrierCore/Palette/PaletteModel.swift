@@ -13,15 +13,24 @@ public struct PaletteContext {
     public let perform: (ShortcutAction) -> Void
     /// Runs an action of the Terminal menu on the pane that has the keyboard.
     public let terminal: (PaletteTerminalAction) -> Void
+    /// Runs a Carrier control or an App action as its menu bar item does.
+    public let app: (PaletteAppAction) -> Void
+    /// Where "Switch light and dark theme" writes, and whether the Mac shows dark now (what "System" flips from).
+    public let preferences: AppPreferences
+    public let systemIsDark: Bool
 
     public init(
         shell: WindowShell, showSettings: @escaping (SettingsPage?, SettingsPlace?) -> Void, perform: ((ShortcutAction) -> Void)? = nil,
-        terminal: @escaping (PaletteTerminalAction) -> Void = { _ in }
+        terminal: @escaping (PaletteTerminalAction) -> Void = { _ in }, app: @escaping (PaletteAppAction) -> Void = { _ in },
+        preferences: AppPreferences = AppPreferences(), systemIsDark: Bool = false
     ) {
         self.shell = shell
         self.showSettings = showSettings
         self.perform = perform ?? { shell.perform($0) }
         self.terminal = terminal
+        self.app = app
+        self.preferences = preferences
+        self.systemIsDark = systemIsDark
     }
 }
 
@@ -68,6 +77,8 @@ public struct PaletteInput {
     public let selection: Selection
     /// The projects of the Projects list, for the source of Settings pages and projects.
     public var projects: [PaletteProject] = []
+    /// What the engine is doing, for the Carrier controls.
+    public var carrier = PaletteCarrier.stopped
     /// The sessions the sidebar lists and the sections of its Terminal list, as the window holds them now.
     public let sessions: [SessionRow]
     public let terminals: [TerminalSidebarSection]

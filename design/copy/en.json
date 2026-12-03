@@ -4020,6 +4020,8 @@
   "shortcutStartOrStop": "Start or stop Carrier",
   "shortcutPauseOrResume": "Pause or resume intake",
   "shortcutCheckNow": "Look for ready epics now",
+  "paletteActionKeepAwake": "Keep the Mac awake for one hour",
+  "paletteActionSwitchTheme": "Switch light and dark theme",
   "paletteActionStopAgent": "Stop agent",
   "paletteActionArchiveSession": "Archive session",
   "paletteActionSearchSessions": "Search sessions",

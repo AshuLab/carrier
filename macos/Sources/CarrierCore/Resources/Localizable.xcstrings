@@ -37784,6 +37784,74 @@
         }
       }
     },
+    "paletteBrowseBackHint": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "← or esc to go back"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "← o esc para volver"
+          }
+        }
+      }
+    },
+    "paletteBrowseHint": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "→ to browse · esc to close"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "→ para explorar · esc para cerrar"
+          }
+        }
+      }
+    },
+    "paletteBrowseSessionsField": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Filter sessions…"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Filtrar sesiones…"
+          }
+        }
+      }
+    },
+    "paletteBrowseTerminalsField": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Filter terminals…"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Filtrar terminales…"
+          }
+        }
+      }
+    },
     "paletteCloseHint": {
       "extractionState": "manual",
       "localizations": {

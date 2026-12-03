@@ -8,7 +8,7 @@ let viewsSource = PaletteSource(order: 10) { input in
     let tabled = views.map { view in
         PaletteRow(
             id: "view.\(view.command.rawValue)", icon: view.icon, title: view.command.title(bundle: input.bundle, locale: input.locale),
-            key: input.table.combo(for: view.command)?.text, run: { $0.shell.selection = view.selection })
+            key: input.table.combo(for: view.command)?.text, browse: browseStep(of: view.command, input), run: { $0.shell.selection = view.selection })
     }
     return tabled + [
         PaletteRow(id: "view.usage", icon: .chartBar, title: Copy.sidebarUsage(bundle: input.bundle, locale: input.locale), run: { $0.shell.selection = .usage }),

@@ -15499,6 +15499,22 @@ public enum Copy {
         String(localized: "paletteThingTerminal", bundle: bundle ?? carrierResources, locale: locale)
     }
 
+    public static func paletteBrowseHint(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "paletteBrowseHint", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func paletteBrowseBackHint(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "paletteBrowseBackHint", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func paletteBrowseSessionsField(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "paletteBrowseSessionsField", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func paletteBrowseTerminalsField(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "paletteBrowseTerminalsField", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
     public static func shortcutNewSession(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "shortcutNewSession", bundle: bundle ?? carrierResources, locale: locale)
     }

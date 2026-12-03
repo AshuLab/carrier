@@ -239,6 +239,7 @@ test('the listSkills replies equal reply-skill-lists.json: a long list, a short 
       solve('tdd', 'Write code test first, in an agreed seam.'),
       own('write-changelog-entry', 'Write the line a user reads under Unreleased from the diff and the ticket, one sentence per line, never a list of files.'),
       ...topics.map((topic) => own(`team-${topic}`, `The team's own ${topic} routine, as it was written down once and kept.`)),
+      own('write-the-weekly-engineering-update-for-the-whole-company-ok', 'Collect what every team shipped this week, group it by product and write the update the whole company reads on Friday, with the numbers that moved and the ones that did not, in plain words and never as a list of tickets.'),
       plugin('superpowers:brainstorming', 'Explore the intent before building anything.'),
       plugin('superpowers:systematic-debugging', 'Find the cause before proposing a fix.'),
       plugin('vercel:deploy', 'Deploy the project to Vercel.'),

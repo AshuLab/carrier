@@ -640,6 +640,14 @@ describe('the preferences', () => {
           public static let dictationSoundStart = PreferenceKey<String>("dictation.sound.start", default: "Tink")
           public static let sessionsSeen = PreferenceKey<[String: Double]>("sessions.seen", default: [:])
 
+          /// What each preference that has a default reads as while none is saved, as user defaults hold it (an enum by its raw value), by name.
+          public static let defaultValues: [String: AnyHashable] = [
+              "menu.animate": true,
+              "appearance.density": "comfortable",
+              "sidebar.width": 360.0,
+              "dictation.sound.start": "Tink",
+          ]
+
           /// The names each page's Reset takes out of user defaults, so the page reads as its defaults again.
           public static let resetNames: [SettingsPage: [String]] = [
               .general: [menuAnimate.name],
@@ -692,6 +700,14 @@ describe('the preferences', () => {
       } as const;
       "
     `);
+  });
+
+  it('takes a numeric segment after a dot, and refuses a key that starts with a digit or is only digits', () => {
+    const preference = { type: 'string', optional: true, page: 'terminal' };
+    expect(compilePreferences({ 'terminal.colors.palette.0': preference }).map((p) => p.key)).toEqual(['terminal.colors.palette.0']);
+    for (const key of ['0palette', '0', '12']) {
+      expect(() => compilePreferences({ [key]: preference })).toThrow(`preference "${key}"`);
+    }
   });
 
   const refused: Record<string, [Record<string, unknown>, string]> = {

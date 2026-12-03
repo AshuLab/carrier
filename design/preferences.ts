@@ -32,7 +32,7 @@ export interface Preference {
   page: (typeof PAGES)[number];
 }
 
-const KEY = /^[a-z][A-Za-z0-9]*(\.[a-z][A-Za-z0-9]*)*$/;
+const KEY = /^[a-z][A-Za-z0-9]*(\.([a-z][A-Za-z0-9]*|[0-9]+))*$/;
 const SWIFT_NAME = /^[A-Z][A-Za-z0-9]*$/;
 
 function isObject(value: unknown): value is Record<string, unknown> {
@@ -58,7 +58,7 @@ export function compilePreferences(source: unknown): Preference[] {
     const refuse = (message: string): never => {
       throw new PreferenceError(`preference "${key}": ${message}`);
     };
-    if (KEY.test(key) === false) refuse('the name is not dotted camelCase words');
+    if (KEY.test(key) === false) refuse('the name is not dotted camelCase words (a word may be a number)');
     if (isObject(entry) === false) return refuse('is not an object');
     const table = entry as Record<string, unknown>;
     for (const field of Object.keys(table)) if (FIELDS.includes(field) === false) refuse(`unknown field "${field}"`);
@@ -153,6 +153,12 @@ export function emitPreferencesSwift(preferences: Preference[]): string {
         : `    public static let ${preference.property} = PreferenceKey<${type}>(${JSON.stringify(preference.key)}, default: ${swiftDefault(preference)})`,
     );
   }
+  lines.push('', '    /// What each preference that has a default reads as while none is saved, as user defaults hold it (an enum by its raw value), by name.', '    public static let defaultValues: [String: AnyHashable] = [');
+  for (const preference of preferences.filter((entry) => entry.optional === false && entry.kind !== 'map')) {
+    const literal = JSON.stringify(preference.default);
+    lines.push(`        ${JSON.stringify(preference.key)}: ${preference.kind === 'double' && Number.isInteger(preference.default) ? `${literal}.0` : literal},`);
+  }
+  lines.push('    ]');
   lines.push('', '    /// The names each page\'s Reset takes out of user defaults, so the page reads as its defaults again.', '    public static let resetNames: [SettingsPage: [String]] = [');
   for (const page of PAGES.filter((name) => name !== 'none')) {
     const members = preferences.filter((preference) => preference.page === page);

@@ -138,7 +138,7 @@ private struct ThemeCellButton: View {
             .contentShape(RoundedRectangle(cornerRadius: Tokens.Radius.card))
         }
         .buttonStyle(ThemeCellButtonStyle())
-        .help(cell.title)
+        .tooltip(cell.title)
         .accessibilityLabel(cell.title).accessibilityAddTraits(chosen ? .isSelected : [])
     }
 }
@@ -155,7 +155,7 @@ private struct ThemeCellButtonStyle: ButtonStyle {
             let fill = configuration.isPressed ? 0.2 : hovered ? 0.1 : 0
             configuration.label
                 .background(RoundedRectangle(cornerRadius: Tokens.Radius.card).fill(Color.primary.opacity(fill)))
-                .onHover { hovered = $0 }
+                .onPointerOver { hovered = $0 }
                 .animation(.easeOut(duration: 0.12), value: fill)
         }
     }

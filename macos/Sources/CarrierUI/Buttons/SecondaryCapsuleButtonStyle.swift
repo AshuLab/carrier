@@ -23,7 +23,7 @@ public struct SecondaryCapsuleButtonStyle: ButtonStyle {
                 .overlay(Capsule().strokeBorder(Color.primary.opacity(0.1), lineWidth: 0.5))
                 .opacity(enabled ? 1 : 0.5)
                 .contentShape(Capsule())
-                .onHover { hovered = $0 }
+                .onPointerOver { hovered = $0 }
                 .animation(.easeOut(duration: 0.12), value: hovered)
         }
     }

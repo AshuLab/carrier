@@ -75,6 +75,7 @@ struct SettingsPages: View {
         }
         .environment(\.settingsPage, page)
         .environment(\.settingsHighlight, highlight)
+        .environment(\.settingsTargetRow, target.flatMap { $0.page == page ? $0.rowID : nil })
         .onPreferenceChange(SettingsHeaderNoteKey.self) { headerNote = $0 }
         .onPreferenceChange(SettingsTitleKey.self) { title = $0 }
     }
@@ -100,7 +101,7 @@ struct SettingsPages: View {
         switch page {
         case .general: GeneralTabView()
         case .appearance: AppearanceTabView()
-        case .terminal: TerminalTabView()
+        case .terminal: TerminalTabView(place: navigator.place, go: navigator.go)
         case .sidebar: SidebarTabView()
         case .chat: ChatTabView()
         case .dictation: DictationTabView(place: navigator.place, go: navigator.go)

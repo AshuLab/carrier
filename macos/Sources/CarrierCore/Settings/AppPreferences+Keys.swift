@@ -90,7 +90,6 @@ extension AppPreferences {
     public static let terminalPaddingYKey = Preference.terminalPaddingY.name
     public static let terminalMinimumContrastKey = Preference.terminalMinimumContrast.name
     public static let terminalConfirmCloseKey = Preference.terminalConfirmCloseRunningProcess.name
-    public static let terminalPinPromptToBottomKey = Preference.terminalPinPromptToBottom.name
     public static let terminalDrawerHeightKey = Preference.terminalDrawerHeight.name
     public static let defaultTerminalDrawerHeight = Preference.terminalDrawerHeight.defaultValue
     public static let terminalFontThickenKey = Preference.terminalFontThicken.name

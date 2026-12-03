@@ -1,112 +1,131 @@
 import AppKit
 import CarrierCore
-import Combine
+import CarrierTerminal
 import Foundation
-import GhosttyTerminal
 
-/// The store's per-pane Ghostty views, search, input and appearance sync.
+/// The store's per-pane sessions, search, input and appearance sync.
 extension CarrierTerminalStore {
-    func state(for paneId: UUID) -> TerminalViewState? {
+    /// The session of a pane, made the first time it is asked for and kept under the pane's id until the pane closes.
+    /// It starts its shell when its `TerminalPane` is first shown (`start()` does nothing a second time).
+    func session(for paneId: UUID) -> TerminalSession? {
         guard isTornDown == false, let pane = registry.pane(id: paneId) else { return nil }
-        if let existing = viewStates[paneId] { return existing }
-
-        let state = buildState(for: pane)
-        viewStates[paneId] = state
-        return state
+        if let existing = sessions[paneId] { return existing }
+        let session: TerminalSession
+        do {
+            session = try TerminalSession(configuration: sessionConfiguration(for: pane))
+        } catch {
+            NSLog("Carrier: the terminal of a pane could not be made: %@", String(describing: error))
+            return nil
+        }
+        sessions[paneId] = session
+        observed[paneId] = PaneObservation(session)
+        observe(session, paneId: paneId)
+        return session
     }
 
-    func platformView(for paneId: UUID) -> TerminalView? {
-        platformViews[paneId]
+    /// What a pane runs: the person's shell (the one Settings names, else the login shell) with the hooks, or the pane's command through it as a classic terminal.
+    /// The Claude variables of another session are taken out of this shell's environment only, and the folders of the account a pane resumes stay.
+    /// Settings › Terminal › Shell and new terminals (When a terminal opens) adds the person's variables under the app's own and their removed ones to the app's, and with Shell integration off
+    /// the person's shell gets no hooks and is classic.
+    func sessionConfiguration(for pane: CarrierCore.TerminalPane) -> TerminalConfiguration {
+        let settings = preferences.terminal
+        var shell = TerminalConfiguration.Shell()
+        // the program Settings names is for the person's own shells; a command runs through the login shell, which any `-lc` suits
+        shell.path = pane.command == nil
+            ? settings.shellProgram(environment: processEnvironment)
+            : TerminalSettings().shellProgram(environment: processEnvironment)
+        shell.workingDirectory = pane.workingDirectory
+        shell.unsetEnvironment = TerminalShellEnvironment.unset(
+            app: ["CLAUDECODE", "CLAUDE_*"], person: TerminalShellEnvironment.removed(in: settings.shell.unsetEnvironment)
+        )
+        var own = pane.envVars
+        for name in ["CLAUDE_CONFIG_DIR", "CODEX_HOME"] where own[name] == nil {
+            own[name] = processEnvironment[name]
+        }
+        shell.environment = TerminalShellEnvironment.merged(person: TerminalShellEnvironment.variables(in: settings.shell.environment), app: own)
+        if let command = pane.command {
+            shell.arguments = ["-lc", command]
+        } else if settings.shell.integration {
+            shell.integrationDirectory = integrationDirectory.path
+        }
+        return paneLook(for: pane.id, shell: shell)
     }
+
+    /// The look every pane is given with the pane's own shell and, when it has one, its own text size (⌘+, ⌘- and ⌘0).
+    func paneLook(for paneId: UUID, shell: TerminalConfiguration.Shell) -> TerminalConfiguration {
+        var result = Self.configuration(configuration, shell: shell)
+        if let size = fontSizeOverrides[paneId] { result.appearance.fontSize = CGFloat(size) }
+        return result
+    }
+
+    /// ⌘+, ⌘- and ⌘0: the pane's text one point bigger or smaller or back at the preference's size; the blocks, the command line and the cursor follow.
+    /// The size is the pane's alone and in memory: the preference, the other panes and the next ones are not touched.
+    @discardableResult
+    func zoomText(_ zoom: TerminalTextZoom, paneId: UUID) -> Bool {
+        guard let session = sessions[paneId] else { return false }
+        let preference = Double(configuration.appearance.fontSize)
+        fontSizeOverrides[paneId] = zoom.size(from: fontSizeOverrides[paneId] ?? preference, preference: preference)
+        session.configuration = paneLook(for: paneId, shell: session.shell)
+        return true
+    }
+
+    /// The look every pane is given, with the shell of this one. The person's own shell with no hooks (Shell integration was off when it started)
+    /// has no blocks and no command line, so it is classic whatever the style says; a pane that runs a command keeps the style, which the package ignores for it.
+    static func configuration(_ look: TerminalConfiguration, shell: TerminalConfiguration.Shell) -> TerminalConfiguration {
+        var configuration = look
+        configuration.shell = shell
+        if shell.arguments == nil, shell.integrationDirectory == nil { configuration.style = .classic }
+        return configuration
+    }
+
+    /// Where a terminal with no folder to inherit starts: the one Settings names while it is still a folder, else the home folder.
+    var startFolder: String { preferences.terminal.startFolder() }
 
     func focus(paneId: UUID) {
-        viewStates[paneId]?.requestFocus()
+        guard let session = sessions[paneId] else { return }
+        // the view may not be in its window yet when a pane is made and focused in one turn
+        Task { @MainActor in session.focus() }
     }
 
-    @discardableResult
-    func beginVisibilityMount(for paneId: UUID) -> UUID {
-        let token = UUID()
-        visibleMountsByPane[paneId, default: []].insert(token)
-        viewStates[paneId]?.isSurfaceVisible = true
-        return token
-    }
-
-    func endVisibilityMount(_ token: UUID, for paneId: UUID) {
-        guard var tokens = visibleMountsByPane[paneId] else { return }
-        tokens.remove(token)
-        if tokens.isEmpty {
-            visibleMountsByPane.removeValue(forKey: paneId)
-            viewStates[paneId]?.isSurfaceVisible = false
-        } else {
-            visibleMountsByPane[paneId] = tokens
-        }
-    }
-
-    func setVisible(_ visible: Bool, paneId: UUID) {
-        if visible {
-            viewStates[paneId]?.isSurfaceVisible = true
-        } else {
-            visibleMountsByPane.removeValue(forKey: paneId)
-            viewStates[paneId]?.isSurfaceVisible = false
-        }
+    /// The pane that has the keys in the key window, if any.
+    func focusedPaneId() -> UUID? {
+        sessions.first { $0.value.hasFocus }?.key
     }
 
     @discardableResult
     func startSearch(paneId: UUID) -> Bool {
-        viewStates[paneId]?.performBindingAction("start_search") ?? false
+        guard let session = sessions[paneId] else { return false }
+        session.isFindOpen = true
+        return true
     }
 
     @discardableResult
     func search(_ needle: String, paneId: UUID) -> Bool {
-        viewStates[paneId]?.performBindingAction("search:\(needle)") ?? false
+        guard let session = sessions[paneId] else { return false }
+        session.search(needle)
+        return true
     }
 
     @discardableResult
     func navigateSearch(next: Bool, paneId: UUID) -> Bool {
-        let action = next ? "navigate_search:next" : "navigate_search:previous"
-        return viewStates[paneId]?.performBindingAction(action) ?? false
+        guard let session = sessions[paneId], session.searchState != nil else { return false }
+        if next { session.selectNextMatch() } else { session.selectPreviousMatch() }
+        return true
     }
 
     @discardableResult
     func endSearch(paneId: UUID) -> Bool {
-        viewStates[paneId]?.performBindingAction("end_search") ?? false
-    }
-
-    @discardableResult
-    func clearScrollback(paneId: UUID) -> Bool {
-        guard let state = viewStates[paneId] else { return false }
-        guard preferences.terminal.pinPromptToBottom,
-              registry.pane(id: paneId)?.command == nil
-        else {
-            return state.performBindingAction("clear_screen")
-        }
-
-        let input = TerminalPaneInspectionInput(
-            paneId: paneId,
-            state: state,
-            platformView: platformViews[paneId]
-        )
-        Task { @MainActor [weak self] in
-            guard let self, self.isTornDown == false, let liveState = self.viewStates[paneId] else { return }
-            let result = await self.processInspector.inspectActiveCommands(in: [input])
-            guard self.isTornDown == false, self.viewStates[paneId] === liveState else { return }
-            let cleared = performClearScreenForTests?(paneId) ?? liveState.performBindingAction("clear_screen")
-            let hasForegroundCommand = (result.commandsByPane[paneId]?.isEmpty == false)
-            if cleared, result.inspectionError == nil, hasForegroundCommand == false, self.preferences.terminal.pinPromptToBottom {
-                _ = sendControlLForTests?(paneId) ?? liveState.sendKey(.l, modifiers: .ctrl)
-            }
-        }
+        guard let session = sessions[paneId] else { return false }
+        session.isFindOpen = false
         return true
     }
 
-    func focusedPaneId(for responder: NSResponder?) -> UUID? {
-        guard let responderView = responder as? NSView else { return nil }
-        for (paneId, terminalView) in platformViews {
-            if responderView === terminalView || responderView.isDescendant(of: terminalView) {
-                return paneId
-            }
-        }
-        return nil
+    /// ⌘K: the screen and the history gone, the prompt on top, whatever the other settings say.
+    @discardableResult
+    func clearScrollback(paneId: UUID) -> Bool {
+        guard let session = sessions[paneId] else { return false }
+        session.clearScreen()
+        return true
     }
 
     private struct MainThreadEventBox: @unchecked Sendable {
@@ -131,33 +150,54 @@ extension CarrierTerminalStore {
         }
     }
 
+    /// The keys of the focused pane that the menu would otherwise take: Return closes a held pane, ⌘K clears, ⌘F opens find, ⌘G / ⇧⌘G step through the matches
+    /// and ⌘= is Bigger Text (the menu has ⌘+, which is ⇧⌘= on most keyboards).
+    /// Returns nil when the event is used, else the event.
     func handleKeyDownEvent(_ event: NSEvent) -> NSEvent? {
-        let relevantModifiers = event.modifierFlags.intersection([.command, .shift, .option, .control])
         guard isTornDown == false,
               event.type == .keyDown,
-              relevantModifiers == .command,
-              event.charactersIgnoringModifiers?.lowercased() == "k",
-              preferences.terminal.pinPromptToBottom,
-              let paneId = focusedPaneResolverForTests?() ?? focusedPaneId(for: NSApp?.keyWindow?.firstResponder)
+              let paneId = focusedPaneResolverForTests?() ?? focusedPaneId(),
+              let session = sessions[paneId]
         else {
             return event
         }
-        clearScrollback(paneId: paneId)
+        let modifiers = event.modifierFlags.intersection([.command, .shift, .option, .control])
+        let key = event.charactersIgnoringModifiers?.lowercased()
+        switch (modifiers, key) {
+        case ([], "\r"), ([], "\u{3}"):
+            guard held[paneId] != nil else { return event }
+            forceClosePane(id: paneId)
+        case (.command, "k"):
+            session.clearScreen()
+        case (.command, "f"):
+            session.isFindOpen = true
+        case (.command, "="):
+            zoomText(.bigger, paneId: paneId)
+        case (.command, "g"), ([.command, .shift], "g"):
+            guard session.searchState != nil else { return event }
+            if modifiers == .command { session.selectNextMatch() } else { session.selectPreviousMatch() }
+        default:
+            return event
+        }
         return nil
     }
 
     func selectedText(paneId: UUID) -> String? {
-        viewStates[paneId]?.surface?.readSelection()
+        sessions[paneId]?.engine.selectedText
     }
 
     @discardableResult
     func paste(_ text: String, paneId: UUID) -> Bool {
-        viewStates[paneId]?.paste(text: text) ?? false
+        guard let session = sessions[paneId] else { return false }
+        session.paste(text)
+        return true
     }
 
     @discardableResult
     func sendInterrupt(paneId: UUID) -> Bool {
-        viewStates[paneId]?.sendKey(.c, modifiers: .ctrl) ?? false
+        guard let session = sessions[paneId] else { return false }
+        session.interrupt()
+        return true
     }
 
     // MARK: - Appearance & Settings Sync
@@ -165,26 +205,13 @@ extension CarrierTerminalStore {
     func syncAppearance(preferences customPreferences: AppPreferences? = nil, scheme: ThemeScheme? = nil) {
         let prefs = customPreferences ?? preferences
         let look = Self.appearanceLook(preferences: prefs, scheme: scheme)
-        // most changes to the defaults are not the terminal's: they stop here, before the theme and the configuration are built
+        // most changes to the defaults are not the terminal's: they stop here, before the configuration is built
         guard look.profile != lastAppliedAppearance else { return }
         lastAppliedAppearance = look.profile
         appearanceProfile = look.profile
-
-        let drawn = Self.ghosttyAppearance(look, preferences: prefs)
-        controller.setColorScheme(TerminalAppearanceMapper.ghosttyColorScheme(look.scheme))
-        _ = controller.setTheme(drawn.theme)
-        _ = controller.setTerminalConfiguration(drawn.configuration)
-    }
-
-    /// The theme and the configuration Ghostty is given for a look: built only once the profile is known to have changed.
-    private static func ghosttyAppearance(
-        _ look: (scheme: ThemeScheme, profile: TerminalAppearanceProfile, translucent: Bool),
-        preferences: AppPreferences
-    ) -> (theme: TerminalTheme, configuration: TerminalConfiguration) {
-        (
-            TerminalAppearanceMapper.ghosttyTheme(for: look.profile.theme, preferences: preferences, translucent: look.translucent),
-            TerminalAppearanceMapper.ghosttyBaseConfiguration(for: look.profile)
-        )
+        configuration = TerminalAppearanceMapper.configuration(for: look.profile)
+        // each session keeps its own shell; everything else applies to the panes that are open now
+        for (paneId, session) in sessions { session.configuration = paneLook(for: paneId, shell: session.shell) }
     }
 
     /// The scheme, the profile and whether the terminal is translucent: what decides whether anything changed.
@@ -206,9 +233,8 @@ extension CarrierTerminalStore {
     static func makeAppearanceState(
         preferences: AppPreferences,
         scheme: ThemeScheme?
-    ) -> (scheme: ThemeScheme, profile: TerminalAppearanceProfile, theme: TerminalTheme, configuration: TerminalConfiguration) {
+    ) -> (scheme: ThemeScheme, profile: TerminalAppearanceProfile, configuration: TerminalConfiguration) {
         let look = appearanceLook(preferences: preferences, scheme: scheme)
-        let drawn = ghosttyAppearance(look, preferences: preferences)
-        return (look.scheme, look.profile, drawn.theme, drawn.configuration)
+        return (look.scheme, look.profile, TerminalAppearanceMapper.configuration(for: look.profile))
     }
 }

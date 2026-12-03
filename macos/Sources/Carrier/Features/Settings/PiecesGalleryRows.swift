@@ -46,6 +46,16 @@ struct PiecesGalleryRows: View {
                 }
                 GalleryState(.disabled) { card { SettingsTabRow(title: sample(.row), detail: sample(.rowDetail), first: true) { Toggle(sample(.label), isOn: .constant(true)).labelsHidden() } }.disabled(true) }
             }
+            GalleryEntry("RestoreIcon", "SettingsRowRestore") {
+                GalleryState(.normal) {
+                    card { SettingsTabRow(id: "blink-cursor", title: sample(.row), detail: sample(.rowDetail), first: true) { Toggle(sample(.label), isOn: .constant(true)).labelsHidden() } }
+                        .environment(\.settingsRestore, SettingsRowRestore(isModified: { _ in false }, restore: { _ in }))
+                }
+                GalleryState(.changes) {
+                    card { SettingsTabRow(id: "blink-cursor", title: sample(.row), detail: sample(.rowDetail), first: true) { Toggle(sample(.label), isOn: .constant(false)).labelsHidden() } }
+                        .environment(\.settingsRestore, SettingsRowRestore(isModified: { _ in true }, restore: { _ in }))
+                }
+            }
             GalleryEntry("SettingsStackedRow") {
                 GalleryState(.normal) { card { SettingsStackedRow(title: sample(.row), detail: sample(.rowDetail), first: true) { TextField(sample(.placeholder), text: .constant("")).settingsField() } } }
             }

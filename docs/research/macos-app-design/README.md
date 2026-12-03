@@ -6,6 +6,9 @@ The visual design of the Carrier macOS app, as clickable HTML with fake data. Op
 
 `explorations/` holds the option pages that led to it, one per question (sidebar, overview, centre, files, review, slices, details, output, settings, about). Each shows several alternatives side by side with a situation switcher. They are history: read them to see what was tried and why something was dropped, not to build from.
 
+`explorations/terminal-settings-by-type.html` is the one exception to "several alternatives": the final prototype of Settings › Terminal by type, the design source of [its spec](../../specs/terminal-settings-by-type.md).
+It is one self-contained page: nothing in it is saved, and its ribbon of proposed changes and its "prototype notes" are not part of the app.
+
 ## What is deliberately not final
 
 The icons are placeholders (letters in tiles for file types, simple glyphs elsewhere); a proper icon set comes later. All data is invented. Several things the mockup shows are not in the engine's snapshot yet; the list is in the epic that implements this design.

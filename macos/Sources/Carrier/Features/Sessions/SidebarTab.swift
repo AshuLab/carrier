@@ -2,7 +2,7 @@ import CarrierCore
 import CarrierUI
 import SwiftUI
 
-/// The sidebar's grouping and sorts, which its own menus change too (one preference, two controls), and what each session row shows.
+/// The sidebar's grouping and sorts, which its own menus change too (one preference, two controls), what each session row shows, and how the Terminal list is drawn (`TerminalListGroup`).
 struct SidebarTabView: View {
     @AppStorage(Preference.sidebarGroupBy) private var groupBy
     @AppStorage(Preference.sidebarSessionSort) private var sessionSort
@@ -66,6 +66,7 @@ struct SidebarTabView: View {
                     }
                 }
             }
+            TerminalListGroup()
         }
     }
 

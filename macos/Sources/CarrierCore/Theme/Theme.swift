@@ -1,7 +1,7 @@
 import Foundation
 
 /// A color the theme hands out: components from 0 to 1, so the value is pure and the app turns it into a `Color`.
-public struct RGBA: Equatable, Sendable {
+public struct RGBA: Equatable, Codable, Sendable {
     public var red: Double, green: Double, blue: Double, alpha: Double
 
     public init(red: Double, green: Double, blue: Double, alpha: Double = 1) {

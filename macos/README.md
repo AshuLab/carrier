@@ -47,8 +47,9 @@ open Carrier.app
 `CFBundleVersion`, the number Sparkle compares, is `X*10000 + Y*100 + Z` for the version given (1 when none is given); a minor or patch of 100 or more is refused.
 The app starts Sparkle's updater and asks for a background check when it opens from a bundle that has `SUFeedURL`, never under `--fixture` or `--selftest`.
 It also writes `NSMicrophoneUsageDescription` (dictation's microphone prompt) and fails when it is missing or empty, as it does for a missing icon.
-FluidAudio, WhisperKit and `libghostty-spm` (`GhosttyTerminal`) are linked by the `Carrier` target only, pinned with `exact:`.
-`build-app.sh` copies `GhosttyKit_GhosttyTerminal.bundle` into `Contents/Resources`.
+FluidAudio and WhisperKit are linked by the `Carrier` target only, pinned with `exact:`, and so is `CarrierTerminal`, the repository's own terminal package (`terminal/`, built on libghostty-vt).
+libghostty-vt is not in git: `build-app.sh` and `scripts/test-ci.sh` run `terminal/fetch-vt.sh`, which downloads it with its sha256 checked, and it is linked statically, so the bundle has no extra resource bundle for it (the terminal sets `TERM=xterm-256color`).
+The libghostty-vt licence ships in `Contents/Resources/Licenses/libghostty-vt`.
 `scripts/check-app.sh` builds the app and asserts all of this (CI runs it on a pull request that touches the packaging, and the release workflow runs it before anything reaches the tap or the update feed).
 `update-key.pub` holds the update key's public half (the private half is the repository secret `SPARKLE_PRIVATE_KEY`, see [releasing](../docs/releasing.md#4-the-update-key)); change it only to start a new key pair.
 The build number is that `CFBundleVersion`: the same version always gives the same number, and a build with no version is `1`, so a local build is older than any release.
@@ -59,6 +60,7 @@ Check the signature with `codesign --verify Carrier.app` and `codesign -dv Carri
 
 ```sh
 cd macos
+terminal/fetch-vt.sh   # once on a clean checkout: libghostty-vt is not in git
 swift build && swift test
 ```
 
@@ -169,7 +171,7 @@ How the app looks is in [ui](../docs/ui.md); what it does, area by area, is in `
 - [Epics](../docs/macos/epics.md): the resume card, the pipeline, slices and findings, and the Agent output.
 - [Projects](../docs/macos/projects.md): the Projects page, a new project and a project's defaults.
 - [New session](../docs/macos/new-session.md): the plan, the workspace and the preparation.
-- [Terminal](../docs/macos/terminal.md): standalone terminals, tabs and splits, the session drawer and the bottom-anchored Zsh prompt.
+- [Terminal](../docs/macos/terminal.md): standalone terminals, tabs and splits, the session drawer and Settings › Terminal.
 - [Usage](../docs/macos/usage.md): the quotas and the consumption.
 - [Dictation](../docs/macos/dictation.md): the recognizers, the speech models and the capture.
 - [Keep awake](../docs/macos/keep-awake.md): the Mac kept from sleeping by hand or while agents work.

@@ -209,6 +209,11 @@ private let spanish = (bundle: Copy.bundle("es"), locale: Locale(identifier: "es
         let moveLeftItem = try item(menu, "Terminal", "Move Tab Left")
         let moveRightItem = try item(menu, "Terminal", "Move Tab Right")
         let closeItem = try item(menu, "Terminal", "Close Pane")
+        let biggerItem = try item(menu, "Terminal", "Bigger Text")
+        let smallerItem = try item(menu, "Terminal", "Smaller Text")
+        let actualItem = try item(menu, "Terminal", "Actual Size")
+        #expect([biggerItem, smallerItem, actualItem].map(\.keyEquivalent) == ["+", "-", "0"])
+        #expect([biggerItem, smallerItem, actualItem].allSatisfy { $0.keyEquivalentModifierMask == .command })
 
         // New Terminal stays available globally even before any terminal exists.
         #expect(terminalControls.validateMenuItem(newTerminalItem) == true)
@@ -230,6 +235,7 @@ private let spanish = (bundle: Copy.bundle("es"), locale: Locale(identifier: "es
         #expect(terminalControls.validateMenuItem(newTabItem) == false)
         #expect(terminalControls.validateMenuItem(splitRightItem) == false)
         #expect(terminalControls.validateMenuItem(zoomItem) == false)
+        #expect([biggerItem, smallerItem, actualItem].allSatisfy { terminalControls.validateMenuItem($0) == false })
 
         let firstTab = store.openTab(for: owner, workingDirectory: "/tmp")
         activeOwner = owner
@@ -246,12 +252,30 @@ private let spanish = (bundle: Copy.bundle("es"), locale: Locale(identifier: "es
         #expect(terminalControls.validateMenuItem(moveRightItem) == false)
         #expect(terminalControls.validateMenuItem(closeItem) == true)
         #expect(closeItem.title == "Close Tab")
+        let activePane = try #require(store.activeTab(for: owner)?.activePaneId)
+        let paneSession = try #require(store.session(for: activePane))
+        let preference = paneSession.configuration.appearance.fontSize
+        // the text size needs a pane that has the keyboard: the fallback to the active pane does not enable it nor act
+        #expect([biggerItem, smallerItem, actualItem].allSatisfy { terminalControls.validateMenuItem($0) == false })
+        run(biggerItem)
+        #expect(paneSession.configuration.appearance.fontSize == preference)
+        store.focusedPaneResolverForTests = { activePane }
+        #expect([biggerItem, smallerItem, actualItem].allSatisfy { terminalControls.validateMenuItem($0) == true })
+        run(biggerItem)
+        #expect(paneSession.configuration.appearance.fontSize == preference + 1)
+        run(smallerItem)
+        run(smallerItem)
+        #expect(paneSession.configuration.appearance.fontSize == preference - 1)
+        run(actualItem)
+        #expect(paneSession.configuration.appearance.fontSize == preference)
+        store.focusedPaneResolverForTests = nil
 
         // Blocked fallback (e.g. text field / popover / secondary window) refuses preferred-owner actions.
         allowFallback = false
         #expect(terminalControls.validateMenuItem(newTabItem) == false)
         #expect(terminalControls.validateMenuItem(splitRightItem) == false)
         #expect(terminalControls.validateMenuItem(closeItem) == false)
+        #expect([biggerItem, smallerItem, actualItem].allSatisfy { terminalControls.validateMenuItem($0) == false })
         run(splitRightItem)
         #expect(store.activeTab(for: owner)?.paneCount == 1)
 

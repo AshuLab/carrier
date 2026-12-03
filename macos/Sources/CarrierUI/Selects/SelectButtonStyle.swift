@@ -22,7 +22,7 @@ public struct SelectButtonStyle: ButtonStyle {
                 .padding(.horizontal, -Tokens.Space.s6)
                 .opacity(enabled ? 1 : 0.5)
                 .contentShape(Rectangle())
-                .onHover { hovered = $0 }
+                .onPointerOver { hovered = $0 }
                 .animation(.easeOut(duration: 0.12), value: hovered)
         }
     }

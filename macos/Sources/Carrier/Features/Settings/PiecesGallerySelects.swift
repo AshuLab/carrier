@@ -20,6 +20,10 @@ struct PiecesGallerySelects: View {
                 GalleryState(.atEnd) { ThemeGallerySample(count: 40, chosen: 39) }
                 GalleryState(.withLeadingCell) { ThemeGallerySample(count: 0, chosen: 0, leading: true) }
             }
+            GalleryEntry("SwatchGrid") {
+                GalleryState(.normal) { SwatchGridSample(changed: []) }
+                GalleryState(.changes) { SwatchGridSample(changed: [2, 9]) }
+            }
             GalleryEntry("SkillPicker", "SkillPickerPanel", "SkillPickerFooter") {
                 GalleryState(.normal) { SkillPickerSample(list: PiecesGalleryData.pickerList()) }
                 GalleryState(.long) { SkillPickerSample(list: PiecesGalleryData.pickerList(long: true)) }
@@ -39,6 +43,20 @@ struct PiecesGallerySelects: View {
 
     private func select(disabled: Bool) -> some View {
         Button {} label: { HStack(spacing: Tokens.Space.s6) { Text(sample(.label)); SelectChevron() } }.buttonStyle(SelectButtonStyle()).disabled(disabled)
+    }
+}
+
+private struct SwatchGridSample: View {
+    let changed: Set<Int>
+    private let hues: [Color] = [.red, .orange, .yellow, .green, .mint, .teal, .blue, .purple]
+
+    var body: some View {
+        SwatchGrid(
+            swatches: (0..<16).map { .init(id: "swatch-\($0)", name: "\($0)", color: hues[$0 % 8].opacity($0 < 8 ? 1 : 0.6), changed: changed.contains($0)) }, columns: 8
+        ) { index in
+            Text(sample(.label) + " " + "\(index)").scaledFont(12).padding(Tokens.Space.s12)
+        }
+        .frame(width: 320)
     }
 }
 

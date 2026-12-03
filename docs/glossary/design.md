@@ -9,7 +9,7 @@ _Avoid_: module, feature (a feature is what a spec ships), tab, page (a page is 
 **Piece** - A reusable building block of a front-end's look (a kind of button, a row, a select, a meter, an empty state), named and explained in `docs/ui.md`; it takes values and actions, gets its theme and text size from the environment, and knows nothing of sessions, epics, sockets or the app's shared state ([0052](../adr/design/0052-the-macos-app-is-split-into-three-targets-by-layer-and-each-target-by-area.md)).
 _Avoid_: component, control, widget (the dictation widget is a thing of its own).
 
-**Platform adapter** - The code that does, for one front-end, what only its platform can (a recognizer, keep awake, a notification, an update, a global shortcut, a terminal surface), behind a protocol of the core.
+**Platform adapter** - The code that does, for one front-end, what only its platform can (a recognizer, keep awake, a notification, an update, a global shortcut, a terminal), behind a protocol of the core.
 _Avoid_: service, helper, bridge.
 
 **Design token** - A named value of the look (a colour of a theme, a text size, a spacing, a radius, a duration) that every front-end takes from `design/tokens.json` ([0054](../adr/design/0054-the-look-the-words-and-the-apps-preferences-have-one-neutral-source-generated-for-each-front-end.md)).

@@ -1,6 +1,6 @@
 # 0027 - The embedded terminal runs in-process with GhosttyKit and restores layout across launches
 
-- Status: accepted; owner types and epic drawer integration are extended by [0028](0028-epic-continue-in-terminal-runs-in-embedded-ghostty-drawer.md)
+- Status: superseded by [0064](0064-the-embedded-terminal-is-carriers-own-on-libghostty-vt-and-ghostty-is-removed.md); owner types and epic drawer integration were extended by [0028](0028-epic-continue-in-terminal-runs-in-embedded-ghostty-drawer.md)
 - Date: 2026-11-13
 
 ## Context

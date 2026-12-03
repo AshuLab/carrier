@@ -53,6 +53,16 @@ final class CommandTextViewTests: XCTestCase {
         XCTAssertEqual(try XCTUnwrap(view.textContainer).size.width, 600, accuracy: 1)
     }
 
+    /// The chat's box grows to 10 lines and then scrolls: it is not the terminal's command line and does not read its setting.
+    func testTheBoxGrowsToTenLinesAndThenScrolls() throws {
+        let box = CommandTextView(
+            text: .constant(String(repeating: "line\n", count: 40)), cursor: .constant(0), focus: .constant(false),
+            placeholder: "", minLines: 3, commands: [], onKey: { _ in false }
+        )
+        XCTAssertEqual(box.maxLines, 10)
+        XCTAssertEqual(NSHostingView(rootView: box.frame(width: 600)).fittingSize.height, 10 * CommandTextView.lineHeight, accuracy: 0.5)
+    }
+
     /// Measuring at a trial width does not change how the box wraps: the same text is taller when narrower, and measured twice is the same.
     func testHeightIsMeasuredOnACopy() {
         let text = NSAttributedString(string: String(repeating: "word ", count: 40), attributes: CommandTextView.attributes)

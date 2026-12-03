@@ -24,7 +24,7 @@ Specs and research are history (each says whether it was built); the area docs s
 - [chat](macos/chat.md): Chat: the conversation, changing the agent, and the context and limits beside the microphone.
 - [epics](macos/epics.md): Epics: the resume card, the pipeline, slices and findings, and the Agent output.
 - [projects](macos/projects.md): Projects: the Projects page, a new project, a folder chosen for a session and a project's defaults.
-- [terminal](macos/terminal.md): Terminal: the embedded Ghostty terminal.
+- [terminal](macos/terminal.md): Terminal: the terminal of the app, Carrier's own.
 - [dictation](macos/dictation.md): Dictation: recognizers, the microphone, the global shortcut and the Dictation page.
 - [usage](macos/usage.md): Usage: the quotas and the history of what was used.
 - [keep-awake](macos/keep-awake.md): KeepAwake: keeping the Mac from sleeping.
@@ -138,7 +138,9 @@ Images used by the README: [assets](assets/) (`carrier-logo.png`, `app-overview.
 
 ### macOS app: terminal
 
-- [embedded-terminal-core](specs/embedded-terminal-core.md): native `GhosttyKit` terminal core with tabs, split panes, persistence, settings, and process close guards. Implemented (core only; UI unwired, unreleased).
+- [embedded-terminal-core](specs/embedded-terminal-core.md): native `GhosttyKit` terminal core with tabs, split panes, persistence, settings, and process close guards. Implemented (core and app UI wired), superseded in part by [carrier-terminal-replaces-ghostty](specs/carrier-terminal-replaces-ghostty.md) and ADR 0064: the Ghostty surface is replaced by `CarrierTerminal`; the tabs, split tree and persistence stand.
+- [carrier-terminal-replaces-ghostty](specs/carrier-terminal-replaces-ghostty.md): Carrier's own terminal, `CarrierTerminal`, replaces the Ghostty surface in the app. Implemented (epic #1696, unreleased).
+- [terminal-settings-by-type](specs/terminal-settings-by-type.md): Settings › Terminal reorganised by type into nine screens with a pinned live preview, fine-tuning folds and restore icons, drawn by the terminal package. Implemented (epic #1696, unreleased).
 
 ### macOS app: structure
 
@@ -222,6 +224,7 @@ Images used by the README: [assets](assets/) (`carrier-logo.png`, `app-overview.
 - [0054 The look, the words and the app's preferences have one neutral source, generated for each front-end](adr/design/0054-the-look-the-words-and-the-apps-preferences-have-one-neutral-source-generated-for-each-front-end.md)
 - [0055 A refusal, and every text Node sends a person, carries a code and its parameters, and its English words are the fallback](adr/design/0055-a-refusal-carries-a-code-and-its-parameters-and-its-english-words-are-the-fallback.md)
 - [0058 Settings splits roles from identities, and a role holds everything it runs with](adr/app/0058-settings-splits-roles-from-identities-and-a-role-holds-everything-it-runs-with.md)
+- [0064 The embedded terminal is Carrier's own, on libghostty-vt, and Ghostty's surface is removed](adr/app/0064-the-embedded-terminal-is-carriers-own-on-libghostty-vt-and-ghostty-is-removed.md)
 
 ### The Carrier folder and its files
 

@@ -48,10 +48,11 @@ import Testing
         let views = try viewsText()
         let core = try text(of: "CarrierCore")
         // a view (or the helper of a page that draws rows) given the identifier as its first argument, and the model groups and rows that carry one
-        let carriers = "\(rowViews)|soundRow|row|HealthRow|HealthSection|BehaviorGroup|EngineGroup"
+        let carriers = "\(rowViews)|soundRow|row|HealthRow|HealthSection|BehaviorGroup|EngineGroup|toggleRow|sliderRow|colorRow|TerminalSliderRow|TerminalColorPickRow|TerminalVariablesRow"
         let literal = try matches(#"\b(?:\#(carriers))\(\s*id:\s*"([^"]+)""#, in: views + core) + matches(#"settingsAnchored\("([^"]+)""#, in: views)
         let models = ShortcutCommand.allCases.map(\.rawValue) + behaviorGroups().flatMap { $0.rows.map(\.key) } + AgentRole.allCases.flatMap { [$0.rawValue] + $0.stages().map(\.id) }
             + EngineRowID.allCases.map(\.rawValue) + DictationScreen.allCases.map(\.rawValue)
+            + (TerminalColorsSettings.rows + TerminalColorsSettings.paletteRows).map(\.id) + TerminalLookSettings.rows.map(\.id) + TerminalScreen.allCases.map(\.rawValue)
         return Set(literal + models)
     }
 
@@ -67,7 +68,7 @@ import Testing
 
     @Test func everyRowTheViewsDrawIsAnEntryOfTheIndexByItsIdentifier() throws {
         let missing = Self.drawnWithNoEntry(try Self.drawnIdentifiers(), entries: settingsIndex)
-        #expect(missing.isEmpty, "drawn by a page but not in settingsIndex (add it in CarrierCore/SettingsIndex.swift): \(missing)")
+        #expect(missing.isEmpty, "drawn by a page but not in settingsIndex (add it in CarrierCore/Settings/SettingsIndex.swift or SettingsIndex+Terminal.swift): \(missing)")
     }
 
     @Test func aRowThatIsSearchedCarriesAnIdentifier() throws {
@@ -109,7 +110,12 @@ import Testing
 
     @Test func theGroupTheTitleAndTheDetailOfEveryRowAreKeysAndNeverWords() throws {
         // the words of the index are copy keys: the group of a `page(...)` call and the title and detail of a row tuple are names of keys, of one word or of many
-        let file = try String(contentsOf: Self.sources.appendingPathComponent("CarrierCore/Settings/SettingsIndex.swift"), encoding: .utf8)
+        // every SettingsIndex*.swift: the rows of a page may live in an extension file of their own (SettingsIndex+Terminal.swift)
+        let folder = Self.sources.appendingPathComponent("CarrierCore/Settings")
+        let files = try FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil)
+            .filter { $0.lastPathComponent.hasPrefix("SettingsIndex") && $0.pathExtension == "swift" }.sorted { $0.path < $1.path }
+        #expect(files.count >= 2, "SettingsIndex.swift and SettingsIndex+Terminal.swift were found")
+        let file = try files.map { try String(contentsOf: $0, encoding: .utf8) }.joined(separator: "\n")
         let code = file.split(separator: "\n").filter { $0.trimmingCharacters(in: .whitespaces).hasPrefix("//") == false }.joined(separator: "\n")
         let literal = #""((?:[^"\\\n]|\\.)*)""#
         let groups = try Self.matches(#"(?:page|screen)\(\.\w+,\s*\#(literal),\s*\#(literal)"#, in: code, group: 2)
@@ -118,7 +124,7 @@ import Testing
         #expect(groups.count > 50 && titles.count > 100 && titles.count == details.count, "the calls and the rows of the index were read")
         let keys = try Self.copyKeys("en")
         let words = (groups + titles + details).filter { $0.isEmpty == false && keys.contains($0) == false }
-        #expect(words.isEmpty, "in SettingsIndex.swift a group, title or detail that is not a key of design/copy/en.json (give it one): \(words)")
+        #expect(words.isEmpty, "in a SettingsIndex*.swift file a group, title or detail that is not a key of design/copy/en.json (give it one): \(words)")
     }
 
     @Test func readingAnEmptyFolderFails() throws {

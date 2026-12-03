@@ -418,7 +418,7 @@ struct TerminalCoreTests {
         }
     }
 
-    @Test func theTerminalListIsLargeUntilChosenOtherwiseAndResetPutsItBack() {
+    @Test func theTerminalListIsLargeUntilChosenOtherwiseAndTheSidebarPagesResetPutsItBack() {
         let suiteName = "carrier.terminal.tests.\(UUID().uuidString)"
         let defaults = UserDefaults(suiteName: suiteName)!
         defer { defaults.removePersistentDomain(forName: suiteName) }
@@ -426,7 +426,10 @@ struct TerminalCoreTests {
         #expect(prefs.value(Preference.terminalListSize) == .large)
         prefs.store(.small, for: Preference.terminalListSize)
         #expect(prefs.value(Preference.terminalListSize) == .small)
+        // the list is a row of the Sidebar page now: the Terminal page's Reset leaves it
         prefs.resetTerminal()
+        #expect(prefs.value(Preference.terminalListSize) == .small)
+        prefs.reset(.sidebar)
         #expect(prefs.value(Preference.terminalListSize) == .large)
         #expect(TerminalListSize.allCases.map { $0.title(bundle: english.bundle, locale: english.locale) } == ["Large", "Small"])
     }
@@ -440,6 +443,7 @@ struct TerminalCoreTests {
         let defaultSettings = prefs.terminal
         #expect(defaultSettings.themeOverride == nil)
         #expect(defaultSettings.cursorStyle == .block)
+        #expect(defaultSettings.style == .carrier && defaultSettings.shellPath == nil)
         #expect(defaultSettings.cursorBlink == true)
         #expect(defaultSettings.confirmCloseRunningProcess == true)
         #expect(defaultSettings.effectiveFontFamily(appMonospace: MonospaceSettings()) == nil)
@@ -449,6 +453,8 @@ struct TerminalCoreTests {
             fontFamilyOverride: "SF Mono",
             fontSizeOverride: 30,
             fontLigaturesOverride: false,
+            style: .classic,
+            shellPath: "/bin/zsh",
             cursorStyle: .underline,
             cursorBlink: false,
             paddingX: -5,
@@ -462,6 +468,7 @@ struct TerminalCoreTests {
         #expect(stored.fontFamilyOverride == "SF Mono")
         #expect(stored.fontSizeOverride == 24)
         #expect(stored.fontLigaturesOverride == false)
+        #expect(stored.style == .classic && stored.shellPath == "/bin/zsh")
         #expect(stored.cursorStyle == .underline)
         #expect(stored.cursorBlink == false)
         #expect(stored.paddingX == 0)
@@ -624,6 +631,20 @@ struct TerminalCoreTests {
         #expect(restored.standaloneTerminals().map(\.id) == [firstStandaloneId, secondStandaloneId])
     }
 
+    @Test func aStoredBottomPromptSettingFromAnOlderVersionIsIgnored() throws {
+        let suiteName = "com.ashulab.carrier.tests.old-pin-prompt.\(UUID().uuidString)"
+        let defaults = try #require(UserDefaults(suiteName: suiteName))
+        defer { defaults.removePersistentDomain(forName: suiteName) }
+
+        // the old key, spelled in two pieces so that no file under macos names the removed setting
+        defaults.set(true, forKey: "terminal.pinPrompt" + "ToBottom")
+        let prefs = AppPreferences(defaults: defaults)
+        #expect(prefs.terminal == TerminalSettings())
+
+        prefs.resetTerminal()
+        #expect(prefs.terminal == TerminalSettings())
+    }
+
     @Test func terminalSettingsPageResetAndPickerOptionsPreserveAndRestoreSafely() throws {
         let suiteName = "com.ashulab.carrier.tests.terminal-settings.\(UUID().uuidString)"
         let defaults = try #require(UserDefaults(suiteName: suiteName))
@@ -647,8 +668,7 @@ struct TerminalCoreTests {
             optionAsAlt: .right,
             copyOnSelect: true,
             scrollbackLimit: .mb100,
-            confirmCloseRunningProcess: false,
-            pinPromptToBottom: false
+            confirmCloseRunningProcess: false
         )
         prefs.terminal = custom
         #expect(prefs.terminal == custom)

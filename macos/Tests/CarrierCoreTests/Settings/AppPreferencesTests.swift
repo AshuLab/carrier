@@ -903,6 +903,13 @@ private let todaysKeys: [KeyRow] = [
     row(Preference.engineCarrier, "engine.carrier", "", nil),
     mapRow(Preference.shellSetup, "shellSetup", nil),
     mapRow(Preference.carrierInstalledVersion, "carrier.installedVersion", nil),
+    row(Preference.terminalStyle, "terminal.style", TerminalStyleChoice(rawValue: "carrier")!, .terminal),
+    optionalRow(Preference.terminalShellPath, "terminal.shell.path", .terminal, sample: "/bin/zsh"),
+    optionalRow(Preference.terminalShellStartFolder, "terminal.shell.startFolder", .terminal, sample: "/tmp"),
+    optionalRow(Preference.terminalShellEnvironment, "terminal.shell.environment", .terminal, sample: "A=1"),
+    optionalRow(Preference.terminalShellUnsetEnvironment, "terminal.shell.unsetEnvironment", .terminal, sample: "AWS_*"),
+    row(Preference.terminalShellIntegration, "terminal.shell.integration", true, .terminal),
+    optionalRow(Preference.terminalOpacity, "terminal.opacity", .terminal, sample: 0.5),
     optionalRow(Preference.terminalTheme, "terminal.theme", .terminal, sample: Theme(rawValue: "graphite")!),
     optionalRow(Preference.terminalFontFamily, "terminal.font.family", .terminal, sample: "sample"),
     optionalRow(Preference.terminalFontSize, "terminal.font.size", .terminal, sample: 14),
@@ -910,18 +917,79 @@ private let todaysKeys: [KeyRow] = [
     row(Preference.terminalFontThicken, "terminal.font.thicken", false, .terminal),
     row(Preference.terminalCursorStyle, "terminal.cursor.style", TerminalCursorStyleChoice(rawValue: "block")!, .terminal),
     row(Preference.terminalCursorBlink, "terminal.cursor.blink", true, .terminal),
+    row(Preference.terminalCursorBlinkInterval, "terminal.cursor.blinkInterval", 0.6, .terminal),
+    row(Preference.terminalFontFallbacks, "terminal.font.fallbacks", "Symbols Nerd Font Mono,Symbols Nerd Font", .terminal),
+    row(Preference.terminalBehaviorBell, "terminal.behavior.bell", TerminalBell.sound, .terminal),
+    row(Preference.terminalBehaviorConfirmUnsafePaste, "terminal.behavior.confirmUnsafePaste", true, .terminal),
+    row(Preference.terminalBehaviorClipboardWrite, "terminal.behavior.clipboardWrite", TerminalClipboardWrite.allow, .terminal),
+    row(Preference.terminalBehaviorSecureKeyboardEntry, "terminal.behavior.secureKeyboardEntry", TerminalSecureKeyboardEntry.passwords, .terminal),
     row(Preference.terminalPaddingX, "terminal.padding.x", 10, .terminal),
     row(Preference.terminalPaddingY, "terminal.padding.y", 8, .terminal),
+    optionalRow(Preference.terminalColorsForeground, "terminal.colors.foreground", .terminal, sample: "#123456"),
+    optionalRow(Preference.terminalColorsBackground, "terminal.colors.background", .terminal, sample: "#123456"),
+    optionalRow(Preference.terminalColorsCursor, "terminal.colors.cursor", .terminal, sample: "#123456"),
+    optionalRow(Preference.terminalColorsCursorText, "terminal.colors.cursorText", .terminal, sample: "#123456"),
+    optionalRow(Preference.terminalColorsBold, "terminal.colors.bold", .terminal, sample: "#123456"),
+    optionalRow(Preference.terminalColorsSelection, "terminal.colors.selection", .terminal, sample: "#123456"),
+    optionalRow(Preference.terminalColorsSelectionText, "terminal.colors.selectionText", .terminal, sample: "#123456"),
+    optionalRow(Preference.terminalColorsSearchMatch, "terminal.colors.searchMatch", .terminal, sample: "#123456"),
+    optionalRow(Preference.terminalColorsSearchCurrent, "terminal.colors.searchCurrent", .terminal, sample: "#123456"),
+    optionalRow(Preference.terminalColorsPalette0, "terminal.colors.palette.0", .terminal, sample: "#654321"),
+    optionalRow(Preference.terminalColorsPalette1, "terminal.colors.palette.1", .terminal, sample: "#654321"),
+    optionalRow(Preference.terminalColorsPalette2, "terminal.colors.palette.2", .terminal, sample: "#654321"),
+    optionalRow(Preference.terminalColorsPalette3, "terminal.colors.palette.3", .terminal, sample: "#654321"),
+    optionalRow(Preference.terminalColorsPalette4, "terminal.colors.palette.4", .terminal, sample: "#654321"),
+    optionalRow(Preference.terminalColorsPalette5, "terminal.colors.palette.5", .terminal, sample: "#654321"),
+    optionalRow(Preference.terminalColorsPalette6, "terminal.colors.palette.6", .terminal, sample: "#654321"),
+    optionalRow(Preference.terminalColorsPalette7, "terminal.colors.palette.7", .terminal, sample: "#654321"),
+    optionalRow(Preference.terminalColorsPalette8, "terminal.colors.palette.8", .terminal, sample: "#654321"),
+    optionalRow(Preference.terminalColorsPalette9, "terminal.colors.palette.9", .terminal, sample: "#654321"),
+    optionalRow(Preference.terminalColorsPalette10, "terminal.colors.palette.10", .terminal, sample: "#654321"),
+    optionalRow(Preference.terminalColorsPalette11, "terminal.colors.palette.11", .terminal, sample: "#654321"),
+    optionalRow(Preference.terminalColorsPalette12, "terminal.colors.palette.12", .terminal, sample: "#654321"),
+    optionalRow(Preference.terminalColorsPalette13, "terminal.colors.palette.13", .terminal, sample: "#654321"),
+    optionalRow(Preference.terminalColorsPalette14, "terminal.colors.palette.14", .terminal, sample: "#654321"),
+    optionalRow(Preference.terminalColorsPalette15, "terminal.colors.palette.15", .terminal, sample: "#654321"),
+    row(Preference.terminalBlocksSpacing, "terminal.blocks.spacing", 8, .terminal),
+    row(Preference.terminalBlocksShowDividers, "terminal.blocks.showDividers", true, .terminal),
+    row(Preference.terminalBlocksDividerOpacity, "terminal.blocks.dividerOpacity", 0.12, .terminal),
+    row(Preference.terminalBlocksStatusBarsSucceeded, "terminal.blocks.statusBars.succeeded", false, .terminal),
+    row(Preference.terminalBlocksStatusBarsFailed, "terminal.blocks.statusBars.failed", true, .terminal),
+    row(Preference.terminalBlocksStatusBarsRunning, "terminal.blocks.statusBars.running", true, .terminal),
+    row(Preference.terminalBlocksStatusBarWidth, "terminal.blocks.statusBarWidth", 3, .terminal),
+    optionalRow(Preference.terminalBlocksColorsSucceeded, "terminal.blocks.colors.succeeded", .terminal, sample: "#33aa55"),
+    optionalRow(Preference.terminalBlocksColorsFailed, "terminal.blocks.colors.failed", .terminal, sample: "#cc3344"),
+    optionalRow(Preference.terminalBlocksColorsRunning, "terminal.blocks.colors.running", .terminal, sample: "#ddaa22"),
+    optionalRow(Preference.terminalBlocksHoverColor, "terminal.blocks.hover.color", .terminal, sample: "#223344"),
+    row(Preference.terminalBlocksHoverBorder, "terminal.blocks.hover.border", false, .terminal),
+    row(Preference.terminalBlocksHoverMargin, "terminal.blocks.hover.margin", 0, .terminal),
+    row(Preference.terminalBlocksHoverCornerRadius, "terminal.blocks.hover.cornerRadius", 6, .terminal),
+    row(Preference.terminalBlocksTintFailures, "terminal.blocks.tintFailures", true, .terminal),
+    row(Preference.terminalBlocksShowDuration, "terminal.blocks.showDuration", true, .terminal),
+    row(Preference.terminalBlocksPinCommand, "terminal.blocks.pinCommand", true, .terminal),
+    row(Preference.terminalBlocksShowBar, "terminal.blocks.showBar", true, .terminal),
+    row(Preference.terminalBlocksActionsCopyCommand, "terminal.blocks.actions.copyCommand", true, .terminal),
+    row(Preference.terminalBlocksActionsCopyOutput, "terminal.blocks.actions.copyOutput", true, .terminal),
+    row(Preference.terminalBlocksActionsSelectOutput, "terminal.blocks.actions.selectOutput", true, .terminal),
+    row(Preference.terminalBlocksActionsRunAgain, "terminal.blocks.actions.runAgain", true, .terminal),
+    row(Preference.terminalInputShowStop, "terminal.input.showStop", true, .terminal),
+    row(Preference.terminalInputChips, "terminal.input.chips", "nodeVersion,directory,gitBranch,gitChanges,time", .terminal),
+    row(Preference.terminalInputHistorySize, "terminal.input.historySize", 10000, .terminal),
+    row(Preference.terminalInputAutosuggestions, "terminal.input.autosuggestions", true, .terminal),
+    row(Preference.terminalInputCompletions, "terminal.input.completions", true, .terminal),
     row(Preference.terminalMinimumContrast, "terminal.minimumContrast", 3, .terminal),
     row(Preference.terminalPanesDimInactive, "terminal.panes.dimInactive", false, .terminal),
     row(Preference.terminalPanesFocusFollowsMouse, "terminal.panes.focusFollowsMouse", false, .terminal),
     row(Preference.terminalInputOptionAsAlt, "terminal.input.optionAsAlt", TerminalOptionAsAlt(rawValue: "false")!, .terminal),
     row(Preference.terminalInputCopyOnSelect, "terminal.input.copyOnSelect", false, .terminal),
+    row(Preference.terminalInputProgramsUseMouse, "terminal.input.programsUseMouse", true, .terminal),
+    row(Preference.terminalInputWordSeparators, "terminal.input.wordSeparators", "'\"│`|:;,()[]{}<>$", .terminal),
+    row(Preference.terminalColorsBoldAsBright, "terminal.colors.boldAsBright", false, .terminal),
     row(Preference.terminalScrollbackLimit, "terminal.scrollback.limit", 10000000, .terminal),
     row(Preference.terminalConfirmCloseRunningProcess, "terminal.confirmCloseRunningProcess", true, .terminal),
-    row(Preference.terminalPinPromptToBottom, "terminal.pinPromptToBottom", false, .terminal),
     row(Preference.terminalDrawerHeight, "terminal.drawerHeight", 260, .terminal),
-    row(Preference.terminalListSize, "terminal.listSize", TerminalListSize(rawValue: "large")!, .terminal),
+    row(Preference.terminalListSize, "terminal.listSize", TerminalListSize(rawValue: "large")!, .sidebar),
+    row(Preference.terminalGroupStyle, "terminal.groupStyle", TerminalGroupStyle(rawValue: "header")!, .terminal),
     row(Preference.sidebarGroupBy, "sidebar.groupBy", GroupBy(rawValue: "status")!, .sidebar),
     row(Preference.sidebarSessionSort, "sidebar.sessionSort", SessionSort(rawValue: "workspace")!, .sidebar),
     row(Preference.sidebarArchiveSort, "sidebar.archiveSort", ArchiveSort(rawValue: "dateArchived")!, .sidebar),
@@ -983,7 +1051,7 @@ private func scratchDefaults() -> UserDefaults { UserDefaults(suiteName: "prefer
 
 @Test func anOptionalPreferenceIsAbsentUntilSetAndRemovedByItsAccessor() {
     let optionals = todaysKeys.compactMap(\.behavesAsOptional)
-    #expect(optionals.count == 14)
+    #expect(optionals.count == 48)
     for behaves in optionals { #expect(behaves(scratchDefaults())) }
     let store = AppPreferences(defaults: scratchDefaults())
     #expect(store.value(Preference.terminalFontSize) == nil)
@@ -1010,4 +1078,21 @@ private func scratchDefaults() -> UserDefaults { UserDefaults(suiteName: "prefer
     for key in todaysKeys { defaults.set("saved", forKey: key.name) }
     AppPreferences(defaults: defaults).resetTerminal()
     for key in todaysKeys { #expect((defaults.object(forKey: key.name) == nil) == (key.page == .terminal), "\(key.name)") }
+}
+
+/// The typography group and the preview re-read `terminal.font.size` when `UserDefaults.didChangeNotification` arrives, so Reset must clear it and post that.
+@Test func resettingTheTerminalClearsTheFontSizeAndTellsTheViewsToReadAgain() {
+    let defaults = scratchDefaults()
+    let store = AppPreferences(defaults: defaults)
+    store.store(17, for: Preference.terminalFontSize)
+    var heard = false
+    let token = NotificationCenter.default.addObserver(forName: UserDefaults.didChangeNotification, object: defaults, queue: nil) { _ in
+        // What the views do on this notification.
+        if store.value(Preference.terminalFontSize) == nil { heard = true }
+    }
+    defer { NotificationCenter.default.removeObserver(token) }
+    store.resetTerminal()
+    #expect(defaults.object(forKey: "terminal.font.size") == nil)
+    #expect(store.value(Preference.terminalFontSize) == nil)
+    #expect(heard)
 }

@@ -1,6 +1,6 @@
 import Foundation
 
-/// Complete high-contrast appearance & typography profile fed into Ghostty's `TerminalConfiguration`.
+/// Complete high-contrast appearance & typography profile the terminal's configuration is made from.
 public struct TerminalAppearanceProfile: Equatable, Sendable {
     public let theme: Theme
     public let scheme: ThemeScheme
@@ -8,7 +8,7 @@ public struct TerminalAppearanceProfile: Equatable, Sendable {
     public let tint: Tint
     public let translucent: Bool
     public let isSurfaceTranslucent: Bool
-    /// Solid effective RGB background used by Ghostty for contrast calculations and subpixel blending.
+    /// Solid effective RGB background used by the terminal for contrast calculations and subpixel blending.
     public let background: RGBA
     /// Window surface color matching `themeSurfaces(..., translucent: translucent)` for SwiftUI chrome behind/around panes.
     public let chromeBackground: RGBA
@@ -17,16 +17,25 @@ public struct TerminalAppearanceProfile: Equatable, Sendable {
     public let boldColor: RGBA
     public let selectionBackground: RGBA
     public let selectionForeground: RGBA
+    /// The colour of text inside a selection; `nil` leaves each character its own, which only the person can change.
+    public let selectionText: RGBA?
     public let cursorColor: RGBA
     public let cursorText: RGBA
+    /// The colours of a search; `nil` is the terminal's own (the palette's yellow over the background, and its bright yellow), which only the person can replace.
+    public let searchMatch: RGBA?
+    public let searchCurrent: RGBA?
     /// 16-color ANSI palette (0...15) tailored for the active Carrier theme and light/dark scheme.
     public let palette: [RGBA]
     public let fontFamily: String?
     public let fontSize: Double
     public let ligatures: Bool
     public let fontThicken: Bool
+    public let boldAsBright: Bool
+    public let style: TerminalStyleChoice
     public let cursorStyle: TerminalCursorStyleChoice
     public let cursorBlink: Bool
+    public let cursorBlinkInterval: Double
+    public let fallbackFonts: [String]
     public let paddingX: Double
     public let paddingY: Double
     public let minimumContrast: Double
@@ -35,6 +44,10 @@ public struct TerminalAppearanceProfile: Equatable, Sendable {
     public let optionAsAlt: TerminalOptionAsAlt
     public let copyOnSelect: Bool
     public let scrollbackLimit: TerminalScrollbackLimit
+    public let blocks: TerminalBlocksSettings
+    public let input: TerminalInputSettings
+    public let behavior: TerminalBehaviorSettings
+    public let look: TerminalLookSettings
 
     public init(
         theme: Theme,
@@ -102,22 +115,32 @@ public struct TerminalAppearanceProfile: Equatable, Sendable {
         self.tint = tint
         self.translucent = translucent
         self.isSurfaceTranslucent = isSurfaceTranslucent
-        self.background = background
+        // a colour the person picked (Settings › Terminal › Colors) replaces that colour of the theme in use, and nothing derived from it
+        let colors = terminalSettings.colors
+        self.background = colors.background ?? background
         self.chromeBackground = chromeSurfaces.window
-        self.backgroundOpacity = isSurfaceTranslucent ? 0.0 : 1.0
-        self.foreground = bestInk
-        self.boldColor = boldColor
-        self.selectionBackground = selectionBackground
+        // the person's opacity as it is; until set, glass shows through when windows are translucent and the pane is solid when they are not
+        self.backgroundOpacity = terminalSettings.opacity ?? (isSurfaceTranslucent ? 0.0 : 1.0)
+        self.foreground = colors.foreground ?? bestInk
+        self.boldColor = colors.bold ?? boldColor
+        self.selectionBackground = colors.selection ?? selectionBackground
         self.selectionForeground = selectionForeground
-        self.cursorColor = cursorColor
-        self.cursorText = cursorText
-        self.palette = themeTerminalPalette(for: resolvedTheme, scheme: scheme)
+        self.selectionText = colors.selectionText
+        self.cursorColor = colors.cursor ?? cursorColor
+        self.cursorText = colors.cursorText ?? cursorText
+        self.searchMatch = colors.searchMatch
+        self.searchCurrent = colors.searchCurrent
+        self.palette = themeTerminalPalette(for: resolvedTheme, scheme: scheme).enumerated().map { colors.palette[$0] ?? $1 }
         self.fontFamily = terminalSettings.effectiveFontFamily(appMonospace: monospace)
         self.fontSize = terminalSettings.effectiveFontSize(appMonospace: monospace)
         self.ligatures = terminalSettings.effectiveLigatures(appMonospace: monospace)
         self.fontThicken = terminalSettings.fontThicken
+        self.boldAsBright = terminalSettings.boldAsBright
+        self.style = terminalSettings.style
         self.cursorStyle = terminalSettings.cursorStyle
         self.cursorBlink = terminalSettings.cursorBlink
+        self.cursorBlinkInterval = terminalSettings.cursorBlinkInterval
+        self.fallbackFonts = terminalSettings.fallbackFonts
         self.paddingX = terminalSettings.paddingX
         self.paddingY = terminalSettings.paddingY
         self.minimumContrast = terminalSettings.minimumContrast
@@ -126,6 +149,10 @@ public struct TerminalAppearanceProfile: Equatable, Sendable {
         self.optionAsAlt = terminalSettings.optionAsAlt
         self.copyOnSelect = terminalSettings.copyOnSelect
         self.scrollbackLimit = terminalSettings.scrollbackLimit
+        self.blocks = terminalSettings.blocks
+        self.input = terminalSettings.input
+        self.behavior = terminalSettings.behavior
+        self.look = terminalSettings.look
     }
 
     /// Adjusts a terminal foreground color toward `foreground` until it meets `minimumContrast` against `background`.

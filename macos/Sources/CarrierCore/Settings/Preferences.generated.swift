@@ -45,10 +45,16 @@ extension DictationWidgetStyle: PreferenceValue {}
 extension DictationWidgetPosition: PreferenceValue {}
 extension DictationWidgetTheme: PreferenceValue {}
 extension BatteryRule: PreferenceValue {}
+extension TerminalStyleChoice: PreferenceValue {}
 extension TerminalCursorStyleChoice: PreferenceValue {}
 extension TerminalOptionAsAlt: PreferenceValue {}
 extension TerminalListSize: PreferenceValue {}
 extension TerminalGroupStyle: PreferenceValue {}
+extension TerminalChipWeight: PreferenceValue {}
+extension TerminalFindMaterial: PreferenceValue {}
+extension TerminalBell: PreferenceValue {}
+extension TerminalClipboardWrite: PreferenceValue {}
+extension TerminalSecureKeyboardEntry: PreferenceValue {}
 extension GroupBy: PreferenceValue {}
 extension SessionSort: PreferenceValue {}
 extension ArchiveSort: PreferenceValue {}
@@ -153,26 +159,158 @@ public enum Preference {
     public static let engineCarrier = PreferenceKey<String>("engine.carrier", default: "")
     public static let shellSetup = PreferenceKey<[String: String]>("shellSetup", default: [:])
     public static let carrierInstalledVersion = PreferenceKey<[String: String]>("carrier.installedVersion", default: [:])
+    public static let terminalStyle = PreferenceKey<TerminalStyleChoice>("terminal.style", default: TerminalStyleChoice(rawValue: "carrier")!)
     public static let terminalTheme = OptionalPreferenceKey<Theme>("terminal.theme")
     public static let terminalFontFamily = OptionalPreferenceKey<String>("terminal.font.family")
     public static let terminalFontSize = OptionalPreferenceKey<Double>("terminal.font.size")
     public static let terminalFontLigatures = OptionalPreferenceKey<Bool>("terminal.font.ligatures")
     public static let terminalFontThicken = PreferenceKey<Bool>("terminal.font.thicken", default: false)
+    public static let terminalFontFaintOpacity = PreferenceKey<Double>("terminal.font.faintOpacity", default: 0.5)
+    public static let terminalFontUnderlineThickness = PreferenceKey<Double>("terminal.font.underlineThickness", default: 1)
+    public static let terminalFontStrikethroughThickness = PreferenceKey<Double>("terminal.font.strikethroughThickness", default: 1)
+    public static let terminalFontLineHeight = PreferenceKey<Double>("terminal.font.lineHeight", default: 1)
     public static let terminalCursorStyle = PreferenceKey<TerminalCursorStyleChoice>("terminal.cursor.style", default: TerminalCursorStyleChoice(rawValue: "block")!)
     public static let terminalCursorBlink = PreferenceKey<Bool>("terminal.cursor.blink", default: true)
+    public static let terminalCursorBlinkInterval = PreferenceKey<Double>("terminal.cursor.blinkInterval", default: 0.6)
+    public static let terminalCursorThickness = PreferenceKey<Double>("terminal.cursor.thickness", default: 2)
+    public static let terminalCursorUnfocusedStroke = PreferenceKey<Double>("terminal.cursor.unfocusedStroke", default: 1)
+    public static let terminalFontFallbacks = PreferenceKey<String>("terminal.font.fallbacks", default: "Symbols Nerd Font Mono,Symbols Nerd Font")
     public static let terminalPaddingX = PreferenceKey<Double>("terminal.padding.x", default: 10)
     public static let terminalPaddingY = PreferenceKey<Double>("terminal.padding.y", default: 8)
     public static let terminalMinimumContrast = PreferenceKey<Double>("terminal.minimumContrast", default: 3)
+    public static let terminalColorsForeground = OptionalPreferenceKey<String>("terminal.colors.foreground")
+    public static let terminalColorsBackground = OptionalPreferenceKey<String>("terminal.colors.background")
+    public static let terminalColorsCursor = OptionalPreferenceKey<String>("terminal.colors.cursor")
+    public static let terminalColorsCursorText = OptionalPreferenceKey<String>("terminal.colors.cursorText")
+    public static let terminalColorsBold = OptionalPreferenceKey<String>("terminal.colors.bold")
+    public static let terminalColorsSelection = OptionalPreferenceKey<String>("terminal.colors.selection")
+    public static let terminalColorsSelectionText = OptionalPreferenceKey<String>("terminal.colors.selectionText")
+    public static let terminalColorsSearchMatch = OptionalPreferenceKey<String>("terminal.colors.searchMatch")
+    public static let terminalColorsSearchCurrent = OptionalPreferenceKey<String>("terminal.colors.searchCurrent")
+    public static let terminalColorsPalette0 = OptionalPreferenceKey<String>("terminal.colors.palette.0")
+    public static let terminalColorsPalette1 = OptionalPreferenceKey<String>("terminal.colors.palette.1")
+    public static let terminalColorsPalette2 = OptionalPreferenceKey<String>("terminal.colors.palette.2")
+    public static let terminalColorsPalette3 = OptionalPreferenceKey<String>("terminal.colors.palette.3")
+    public static let terminalColorsPalette4 = OptionalPreferenceKey<String>("terminal.colors.palette.4")
+    public static let terminalColorsPalette5 = OptionalPreferenceKey<String>("terminal.colors.palette.5")
+    public static let terminalColorsPalette6 = OptionalPreferenceKey<String>("terminal.colors.palette.6")
+    public static let terminalColorsPalette7 = OptionalPreferenceKey<String>("terminal.colors.palette.7")
+    public static let terminalColorsPalette8 = OptionalPreferenceKey<String>("terminal.colors.palette.8")
+    public static let terminalColorsPalette9 = OptionalPreferenceKey<String>("terminal.colors.palette.9")
+    public static let terminalColorsPalette10 = OptionalPreferenceKey<String>("terminal.colors.palette.10")
+    public static let terminalColorsPalette11 = OptionalPreferenceKey<String>("terminal.colors.palette.11")
+    public static let terminalColorsPalette12 = OptionalPreferenceKey<String>("terminal.colors.palette.12")
+    public static let terminalColorsPalette13 = OptionalPreferenceKey<String>("terminal.colors.palette.13")
+    public static let terminalColorsPalette14 = OptionalPreferenceKey<String>("terminal.colors.palette.14")
+    public static let terminalColorsPalette15 = OptionalPreferenceKey<String>("terminal.colors.palette.15")
+    public static let terminalColorsSearchMatchTint = PreferenceKey<Double>("terminal.colors.searchMatchTint", default: 0.35)
+    public static let terminalColorsSearchTextContrast = PreferenceKey<Double>("terminal.colors.searchTextContrast", default: 4.5)
+    public static let terminalColorsBoldAsBright = PreferenceKey<Bool>("terminal.colors.boldAsBright", default: false)
     public static let terminalPanesDimInactive = PreferenceKey<Bool>("terminal.panes.dimInactive", default: false)
     public static let terminalPanesFocusFollowsMouse = PreferenceKey<Bool>("terminal.panes.focusFollowsMouse", default: false)
     public static let terminalInputOptionAsAlt = PreferenceKey<TerminalOptionAsAlt>("terminal.input.optionAsAlt", default: TerminalOptionAsAlt(rawValue: "false")!)
     public static let terminalInputCopyOnSelect = PreferenceKey<Bool>("terminal.input.copyOnSelect", default: false)
     public static let terminalScrollbackLimit = PreferenceKey<Int>("terminal.scrollback.limit", default: 10000000)
+    public static let terminalShellPath = OptionalPreferenceKey<String>("terminal.shell.path")
+    public static let terminalShellStartFolder = OptionalPreferenceKey<String>("terminal.shell.startFolder")
+    public static let terminalShellEnvironment = OptionalPreferenceKey<String>("terminal.shell.environment")
+    public static let terminalShellUnsetEnvironment = OptionalPreferenceKey<String>("terminal.shell.unsetEnvironment")
+    public static let terminalShellIntegration = PreferenceKey<Bool>("terminal.shell.integration", default: true)
+    public static let terminalOpacity = OptionalPreferenceKey<Double>("terminal.opacity")
     public static let terminalConfirmCloseRunningProcess = PreferenceKey<Bool>("terminal.confirmCloseRunningProcess", default: true)
-    public static let terminalPinPromptToBottom = PreferenceKey<Bool>("terminal.pinPromptToBottom", default: false)
     public static let terminalDrawerHeight = PreferenceKey<Double>("terminal.drawerHeight", default: 260)
     public static let terminalListSize = PreferenceKey<TerminalListSize>("terminal.listSize", default: TerminalListSize(rawValue: "large")!)
     public static let terminalGroupStyle = PreferenceKey<TerminalGroupStyle>("terminal.groupStyle", default: TerminalGroupStyle(rawValue: "header")!)
+    public static let terminalBlocksSpacing = PreferenceKey<Double>("terminal.blocks.spacing", default: 8)
+    public static let terminalBlocksShowDividers = PreferenceKey<Bool>("terminal.blocks.showDividers", default: true)
+    public static let terminalBlocksDividerOpacity = PreferenceKey<Double>("terminal.blocks.dividerOpacity", default: 0.12)
+    public static let terminalBlocksStatusBarsSucceeded = PreferenceKey<Bool>("terminal.blocks.statusBars.succeeded", default: false)
+    public static let terminalBlocksStatusBarsFailed = PreferenceKey<Bool>("terminal.blocks.statusBars.failed", default: true)
+    public static let terminalBlocksStatusBarsRunning = PreferenceKey<Bool>("terminal.blocks.statusBars.running", default: true)
+    public static let terminalBlocksStatusBarWidth = PreferenceKey<Double>("terminal.blocks.statusBarWidth", default: 3)
+    public static let terminalBlocksColorsSucceeded = OptionalPreferenceKey<String>("terminal.blocks.colors.succeeded")
+    public static let terminalBlocksColorsFailed = OptionalPreferenceKey<String>("terminal.blocks.colors.failed")
+    public static let terminalBlocksColorsRunning = OptionalPreferenceKey<String>("terminal.blocks.colors.running")
+    public static let terminalBlocksHoverColor = OptionalPreferenceKey<String>("terminal.blocks.hover.color")
+    public static let terminalBlocksHoverBorder = PreferenceKey<Bool>("terminal.blocks.hover.border", default: false)
+    public static let terminalBlocksHoverMargin = PreferenceKey<Double>("terminal.blocks.hover.margin", default: 0)
+    public static let terminalBlocksHoverCornerRadius = PreferenceKey<Double>("terminal.blocks.hover.cornerRadius", default: 6)
+    public static let terminalBlocksTintFailures = PreferenceKey<Bool>("terminal.blocks.tintFailures", default: true)
+    public static let terminalBlocksShowDuration = PreferenceKey<Bool>("terminal.blocks.showDuration", default: true)
+    public static let terminalBlocksPinCommand = PreferenceKey<Bool>("terminal.blocks.pinCommand", default: true)
+    public static let terminalBlocksShowBar = PreferenceKey<Bool>("terminal.blocks.showBar", default: true)
+    public static let terminalBlocksActionsCopyCommand = PreferenceKey<Bool>("terminal.blocks.actions.copyCommand", default: true)
+    public static let terminalBlocksActionsCopyOutput = PreferenceKey<Bool>("terminal.blocks.actions.copyOutput", default: true)
+    public static let terminalBlocksActionsSelectOutput = PreferenceKey<Bool>("terminal.blocks.actions.selectOutput", default: true)
+    public static let terminalBlocksActionsRunAgain = PreferenceKey<Bool>("terminal.blocks.actions.runAgain", default: true)
+    public static let terminalBlocksFailureTintOpacity = PreferenceKey<Double>("terminal.blocks.failureTintOpacity", default: 0.08)
+    public static let terminalBlocksDividerThickness = PreferenceKey<Double>("terminal.blocks.dividerThickness", default: 1)
+    public static let terminalBlocksStatusBarGap = PreferenceKey<Double>("terminal.blocks.statusBarGap", default: 3)
+    public static let terminalBlocksStatusBarInset = PreferenceKey<Double>("terminal.blocks.statusBarInset", default: 1)
+    public static let terminalBlocksHeaderFontStep = PreferenceKey<Double>("terminal.blocks.headerFontStep", default: 2)
+    public static let terminalBlocksHeaderGap = PreferenceKey<Double>("terminal.blocks.headerGap", default: 3)
+    public static let terminalBlocksHeaderOpacity = PreferenceKey<Double>("terminal.blocks.headerOpacity", default: 0.5)
+    public static let terminalBlocksRunningRevealDelay = PreferenceKey<Double>("terminal.blocks.runningRevealDelay", default: 0.25)
+    public static let terminalBlocksPinnedInset = PreferenceKey<Double>("terminal.blocks.pinnedInset", default: 6)
+    public static let terminalBlocksFoldedTabWidth = PreferenceKey<Double>("terminal.blocks.foldedTabWidth", default: 30)
+    public static let terminalBlocksFoldedTabHeight = PreferenceKey<Double>("terminal.blocks.foldedTabHeight", default: 16)
+    public static let terminalBlocksFoldedTabCornerRadius = PreferenceKey<Double>("terminal.blocks.foldedTabCornerRadius", default: 4)
+    public static let terminalBlocksFoldedTabBorderWidth = PreferenceKey<Double>("terminal.blocks.foldedTabBorderWidth", default: 1)
+    public static let terminalBlocksChevronWidth = PreferenceKey<Double>("terminal.blocks.chevronWidth", default: 1.5)
+    public static let terminalBlocksHoverTint = PreferenceKey<Double>("terminal.blocks.hover.tint", default: 0.05)
+    public static let terminalBlocksHoverBorderDarkening = PreferenceKey<Double>("terminal.blocks.hover.borderDarkening", default: 0.3)
+    public static let terminalInputChips = PreferenceKey<String>("terminal.input.chips", default: "nodeVersion,directory,gitBranch,gitChanges,time")
+    public static let terminalInputHistorySize = PreferenceKey<Int>("terminal.input.historySize", default: 10000)
+    public static let terminalInputAutosuggestions = PreferenceKey<Bool>("terminal.input.autosuggestions", default: true)
+    public static let terminalInputCompletions = PreferenceKey<Bool>("terminal.input.completions", default: true)
+    public static let terminalInputShowStop = PreferenceKey<Bool>("terminal.input.showStop", default: true)
+    public static let terminalInputSuggestionOpacity = PreferenceKey<Double>("terminal.input.suggestionOpacity", default: 0.4)
+    public static let terminalInputInactiveOpacity = PreferenceKey<Double>("terminal.input.inactiveOpacity", default: 0.45)
+    public static let terminalInputHistoryMenuMatches = PreferenceKey<Double>("terminal.input.historyMenuMatches", default: 200)
+    public static let terminalInputCompletionLimit = PreferenceKey<Double>("terminal.input.completionLimit", default: 200)
+    public static let terminalInputMenuRows = PreferenceKey<Double>("terminal.input.menuRows", default: 8)
+    public static let terminalInputHistoryFileMaxBytes = PreferenceKey<Double>("terminal.input.historyFileMaxBytes", default: 4000000)
+    public static let terminalInputScrollSpeed = PreferenceKey<Double>("terminal.input.scrollSpeed", default: 1)
+    public static let terminalInputProgramsUseMouse = PreferenceKey<Bool>("terminal.input.programsUseMouse", default: true)
+    public static let terminalInputWordSeparators = PreferenceKey<String>("terminal.input.wordSeparators", default: "'\"│`|:;,()[]{}<>$")
+    public static let terminalInputChipGap = PreferenceKey<Double>("terminal.input.chipGap", default: 6)
+    public static let terminalInputChipIconGap = PreferenceKey<Double>("terminal.input.chipIconGap", default: 4)
+    public static let terminalInputChipFontStep = PreferenceKey<Double>("terminal.input.chipFontStep", default: 2)
+    public static let terminalInputChipWeight = PreferenceKey<TerminalChipWeight>("terminal.input.chipWeight", default: TerminalChipWeight(rawValue: "regular")!)
+    public static let terminalInputChipPaddingX = PreferenceKey<Double>("terminal.input.chipPaddingX", default: 6)
+    public static let terminalInputChipPaddingY = PreferenceKey<Double>("terminal.input.chipPaddingY", default: 3)
+    public static let terminalInputChipBackgroundOpacity = PreferenceKey<Double>("terminal.input.chipBackgroundOpacity", default: 0.04)
+    public static let terminalInputChipCornerRadius = PreferenceKey<Double>("terminal.input.chipCornerRadius", default: 4)
+    public static let terminalInputChipBorderOpacity = PreferenceKey<Double>("terminal.input.chipBorderOpacity", default: 0.12)
+    public static let terminalInputChipDimmedOpacity = PreferenceKey<Double>("terminal.input.chipDimmedOpacity", default: 0.55)
+    public static let terminalInputMenuRowExtra = PreferenceKey<Double>("terminal.input.menuRowExtra", default: 8)
+    public static let terminalInputMenuRowGap = PreferenceKey<Double>("terminal.input.menuRowGap", default: 4)
+    public static let terminalInputMenuRowCornerRadius = PreferenceKey<Double>("terminal.input.menuRowCornerRadius", default: 4)
+    public static let terminalInputMenuPaddingX = PreferenceKey<Double>("terminal.input.menuPaddingX", default: 8)
+    public static let terminalInputMenuIconGap = PreferenceKey<Double>("terminal.input.menuIconGap", default: 8)
+    public static let terminalInputMenuIconWidth = PreferenceKey<Double>("terminal.input.menuIconWidth", default: 14)
+    public static let terminalInputMenuIconOpacity = PreferenceKey<Double>("terminal.input.menuIconOpacity", default: 0.5)
+    public static let terminalInputMenuIconFontStep = PreferenceKey<Double>("terminal.input.menuIconFontStep", default: 3)
+    public static let terminalInputMenuTextOpacity = PreferenceKey<Double>("terminal.input.menuTextOpacity", default: 0.75)
+    public static let terminalInputMenuEmptyOpacity = PreferenceKey<Double>("terminal.input.menuEmptyOpacity", default: 0.45)
+    public static let terminalInputMenuFooterOpacity = PreferenceKey<Double>("terminal.input.menuFooterOpacity", default: 0.4)
+    public static let terminalInputMenuFooterFontStep = PreferenceKey<Double>("terminal.input.menuFooterFontStep", default: 3)
+    public static let terminalInputEditorMaxLines = PreferenceKey<Double>("terminal.input.editorMaxLines", default: 8)
+    public static let terminalFindMaterial = PreferenceKey<TerminalFindMaterial>("terminal.find.material", default: TerminalFindMaterial(rawValue: "regular")!)
+    public static let terminalFindPadding = PreferenceKey<Double>("terminal.find.padding", default: 6)
+    public static let terminalFindCornerRadius = PreferenceKey<Double>("terminal.find.cornerRadius", default: 8)
+    public static let terminalFindMargin = PreferenceKey<Double>("terminal.find.margin", default: 8)
+    public static let terminalFindSpacing = PreferenceKey<Double>("terminal.find.spacing", default: 6)
+    public static let terminalFindFieldMinWidth = PreferenceKey<Double>("terminal.find.fieldMinWidth", default: 120)
+    public static let terminalFindFieldMaxWidth = PreferenceKey<Double>("terminal.find.fieldMaxWidth", default: 240)
+    public static let terminalFindCountMinWidth = PreferenceKey<Double>("terminal.find.countMinWidth", default: 56)
+    public static let terminalBehaviorBell = PreferenceKey<TerminalBell>("terminal.behavior.bell", default: TerminalBell(rawValue: "sound")!)
+    public static let terminalBehaviorConfirmUnsafePaste = PreferenceKey<Bool>("terminal.behavior.confirmUnsafePaste", default: true)
+    public static let terminalBehaviorClipboardWrite = PreferenceKey<TerminalClipboardWrite>("terminal.behavior.clipboardWrite", default: TerminalClipboardWrite(rawValue: "allow")!)
+    public static let terminalBehaviorSecureKeyboardEntry = PreferenceKey<TerminalSecureKeyboardEntry>("terminal.behavior.secureKeyboardEntry", default: TerminalSecureKeyboardEntry(rawValue: "passwords")!)
+    public static let terminalBehaviorBellFlashOpacity = PreferenceKey<Double>("terminal.behavior.bellFlashOpacity", default: 0.12)
+    public static let terminalBehaviorBellFlashDuration = PreferenceKey<Double>("terminal.behavior.bellFlashDuration", default: 0.15)
+    public static let terminalBehaviorBellMinInterval = PreferenceKey<Double>("terminal.behavior.bellMinInterval", default: 0.2)
     public static let sidebarGroupBy = PreferenceKey<GroupBy>("sidebar.groupBy", default: GroupBy(rawValue: "status")!)
     public static let sidebarSessionSort = PreferenceKey<SessionSort>("sidebar.sessionSort", default: SessionSort(rawValue: "workspace")!)
     public static let sidebarArchiveSort = PreferenceKey<ArchiveSort>("sidebar.archiveSort", default: ArchiveSort(rawValue: "dateArchived")!)
@@ -191,6 +329,225 @@ public enum Preference {
     public static let sessionsSeen = PreferenceKey<[String: Double]>("sessions.seen", default: [:])
     public static let inspectorTab = OptionalPreferenceKey<InspectorTab>("inspector.tab")
 
+    /// What each preference that has a default reads as while none is saved, as user defaults hold it (an enum by its raw value), by name.
+    public static let defaultValues: [String: AnyHashable] = [
+        "menu.iconStyle": "countAndBar",
+        "menu.animate": true,
+        "menu.showEpics": true,
+        "display.timeStyle": "relative",
+        "display.clock": "system",
+        "stop.confirm": true,
+        "appearance.colorScheme": "system",
+        "appearance.textSize": 100,
+        "appearance.iconWeight": 1.5,
+        "appearance.iconSet": "tabler",
+        "appearance.density": "comfortable",
+        "appearance.theme": "carrier",
+        "appearance.tint": "off",
+        "appearance.statesByShape": false,
+        "appearance.mono.family": "System",
+        "appearance.mono.size": 12.0,
+        "appearance.mono.lineHeight": "normal",
+        "appearance.mono.ligatures": true,
+        "appearance.mono.wrap": true,
+        "appearance.mono.lineNumbers": false,
+        "appearance.messageWidth": "medium",
+        "chat.textSize": 13.0,
+        "chat.lineSpacing": "normal",
+        "chat.messageSpacing": "comfortable",
+        "chat.surface": "glass",
+        "chat.sendKey": "return",
+        "chat.whileWorking": "queue",
+        "chat.writingTools": false,
+        "chat.checkSpelling": true,
+        "chat.correctSpelling": false,
+        "chat.showsContextUsage": true,
+        "chat.followOutput": true,
+        "chat.messageTimes": "hover",
+        "chat.toolOutput": "collapsed",
+        "chat.opensFailedCalls": true,
+        "chat.diffStyle": "unified",
+        "chat.outputLength": 20,
+        "chat.showReasoning": true,
+        "chat.confirmDelete": true,
+        "chat.newSession.agent": "",
+        "chat.newSession.model": "",
+        "chat.newSession.effort": "",
+        "chat.newSession.access": "",
+        "chat.newSession.workIn": "baseFolder",
+        "notify.needsYou": true,
+        "notify.readyForTest": true,
+        "notify.problem": false,
+        "notify.chatNeedsAttention": true,
+        "notify.chatDone": false,
+        "notify.onlyWhenAway": true,
+        "notify.dockBadge": true,
+        "notify.sound": true,
+        "notify.reminder": 0,
+        "notify.quiet": false,
+        "notify.quietStart": 1320,
+        "notify.quietEnd": 480,
+        "dictation.enabled": true,
+        "dictation.cleanup.enabled": false,
+        "dictation.cleanup.prompt": "Clean up this dictated text: remove filler words and false starts, fix the punctuation and capitalization, and keep the language that was spoken. Do not translate, add or explain anything. Reply with the cleaned text only.",
+        "dictation.model.keepReady": true,
+        "dictation.model.releaseAfter": 15,
+        "dictation.global": true,
+        "dictation.history.keepText": true,
+        "dictation.history.keepAudio": false,
+        "dictation.history.deleteAudioAfter": 30,
+        "dictation.statistics.wpm": 40,
+        "dictation.shortcut": "6:49:Space",
+        "dictation.activation": "toggle",
+        "dictation.widget.style": "medium",
+        "dictation.widget.position": "bottom",
+        "dictation.widget.theme": "accent",
+        "dictation.widget.preview": true,
+        "dictation.sound.start.on": true,
+        "dictation.sound.start": "Tink",
+        "dictation.sound.end.on": true,
+        "dictation.sound.end": "Pop",
+        "dictation.sound.volume": 60,
+        "dictation.accessibilityExplained": false,
+        "awake.screen": false,
+        "awake.minutes": 60,
+        "awake.agents": false,
+        "awake.grace": 5,
+        "awake.battery": "below20",
+        "awake.notify": true,
+        "updates.delayDays": 0,
+        "engine.startOnOpen": false,
+        "engine.carrier": "",
+        "terminal.style": "carrier",
+        "terminal.font.thicken": false,
+        "terminal.font.faintOpacity": 0.5,
+        "terminal.font.underlineThickness": 1.0,
+        "terminal.font.strikethroughThickness": 1.0,
+        "terminal.font.lineHeight": 1.0,
+        "terminal.cursor.style": "block",
+        "terminal.cursor.blink": true,
+        "terminal.cursor.blinkInterval": 0.6,
+        "terminal.cursor.thickness": 2.0,
+        "terminal.cursor.unfocusedStroke": 1.0,
+        "terminal.font.fallbacks": "Symbols Nerd Font Mono,Symbols Nerd Font",
+        "terminal.padding.x": 10.0,
+        "terminal.padding.y": 8.0,
+        "terminal.minimumContrast": 3.0,
+        "terminal.colors.searchMatchTint": 0.35,
+        "terminal.colors.searchTextContrast": 4.5,
+        "terminal.colors.boldAsBright": false,
+        "terminal.panes.dimInactive": false,
+        "terminal.panes.focusFollowsMouse": false,
+        "terminal.input.optionAsAlt": "false",
+        "terminal.input.copyOnSelect": false,
+        "terminal.scrollback.limit": 10000000,
+        "terminal.shell.integration": true,
+        "terminal.confirmCloseRunningProcess": true,
+        "terminal.drawerHeight": 260.0,
+        "terminal.listSize": "large",
+        "terminal.groupStyle": "header",
+        "terminal.blocks.spacing": 8.0,
+        "terminal.blocks.showDividers": true,
+        "terminal.blocks.dividerOpacity": 0.12,
+        "terminal.blocks.statusBars.succeeded": false,
+        "terminal.blocks.statusBars.failed": true,
+        "terminal.blocks.statusBars.running": true,
+        "terminal.blocks.statusBarWidth": 3.0,
+        "terminal.blocks.hover.border": false,
+        "terminal.blocks.hover.margin": 0.0,
+        "terminal.blocks.hover.cornerRadius": 6.0,
+        "terminal.blocks.tintFailures": true,
+        "terminal.blocks.showDuration": true,
+        "terminal.blocks.pinCommand": true,
+        "terminal.blocks.showBar": true,
+        "terminal.blocks.actions.copyCommand": true,
+        "terminal.blocks.actions.copyOutput": true,
+        "terminal.blocks.actions.selectOutput": true,
+        "terminal.blocks.actions.runAgain": true,
+        "terminal.blocks.failureTintOpacity": 0.08,
+        "terminal.blocks.dividerThickness": 1.0,
+        "terminal.blocks.statusBarGap": 3.0,
+        "terminal.blocks.statusBarInset": 1.0,
+        "terminal.blocks.headerFontStep": 2.0,
+        "terminal.blocks.headerGap": 3.0,
+        "terminal.blocks.headerOpacity": 0.5,
+        "terminal.blocks.runningRevealDelay": 0.25,
+        "terminal.blocks.pinnedInset": 6.0,
+        "terminal.blocks.foldedTabWidth": 30.0,
+        "terminal.blocks.foldedTabHeight": 16.0,
+        "terminal.blocks.foldedTabCornerRadius": 4.0,
+        "terminal.blocks.foldedTabBorderWidth": 1.0,
+        "terminal.blocks.chevronWidth": 1.5,
+        "terminal.blocks.hover.tint": 0.05,
+        "terminal.blocks.hover.borderDarkening": 0.3,
+        "terminal.input.chips": "nodeVersion,directory,gitBranch,gitChanges,time",
+        "terminal.input.historySize": 10000,
+        "terminal.input.autosuggestions": true,
+        "terminal.input.completions": true,
+        "terminal.input.showStop": true,
+        "terminal.input.suggestionOpacity": 0.4,
+        "terminal.input.inactiveOpacity": 0.45,
+        "terminal.input.historyMenuMatches": 200.0,
+        "terminal.input.completionLimit": 200.0,
+        "terminal.input.menuRows": 8.0,
+        "terminal.input.historyFileMaxBytes": 4000000.0,
+        "terminal.input.scrollSpeed": 1.0,
+        "terminal.input.programsUseMouse": true,
+        "terminal.input.wordSeparators": "'\"│`|:;,()[]{}<>$",
+        "terminal.input.chipGap": 6.0,
+        "terminal.input.chipIconGap": 4.0,
+        "terminal.input.chipFontStep": 2.0,
+        "terminal.input.chipWeight": "regular",
+        "terminal.input.chipPaddingX": 6.0,
+        "terminal.input.chipPaddingY": 3.0,
+        "terminal.input.chipBackgroundOpacity": 0.04,
+        "terminal.input.chipCornerRadius": 4.0,
+        "terminal.input.chipBorderOpacity": 0.12,
+        "terminal.input.chipDimmedOpacity": 0.55,
+        "terminal.input.menuRowExtra": 8.0,
+        "terminal.input.menuRowGap": 4.0,
+        "terminal.input.menuRowCornerRadius": 4.0,
+        "terminal.input.menuPaddingX": 8.0,
+        "terminal.input.menuIconGap": 8.0,
+        "terminal.input.menuIconWidth": 14.0,
+        "terminal.input.menuIconOpacity": 0.5,
+        "terminal.input.menuIconFontStep": 3.0,
+        "terminal.input.menuTextOpacity": 0.75,
+        "terminal.input.menuEmptyOpacity": 0.45,
+        "terminal.input.menuFooterOpacity": 0.4,
+        "terminal.input.menuFooterFontStep": 3.0,
+        "terminal.input.editorMaxLines": 8.0,
+        "terminal.find.material": "regular",
+        "terminal.find.padding": 6.0,
+        "terminal.find.cornerRadius": 8.0,
+        "terminal.find.margin": 8.0,
+        "terminal.find.spacing": 6.0,
+        "terminal.find.fieldMinWidth": 120.0,
+        "terminal.find.fieldMaxWidth": 240.0,
+        "terminal.find.countMinWidth": 56.0,
+        "terminal.behavior.bell": "sound",
+        "terminal.behavior.confirmUnsafePaste": true,
+        "terminal.behavior.clipboardWrite": "allow",
+        "terminal.behavior.secureKeyboardEntry": "passwords",
+        "terminal.behavior.bellFlashOpacity": 0.12,
+        "terminal.behavior.bellFlashDuration": 0.15,
+        "terminal.behavior.bellMinInterval": 0.2,
+        "sidebar.groupBy": "status",
+        "sidebar.sessionSort": "workspace",
+        "sidebar.archiveSort": "dateArchived",
+        "sidebar.archiveListSort": "age",
+        "sidebar.pinned": "",
+        "sidebar.snoozed": "",
+        "sidebar.row.icon": true,
+        "sidebar.row.branch": true,
+        "sidebar.row.providers": true,
+        "sidebar.row.age": true,
+        "sidebar.row.pullRequest": true,
+        "sidebar.row.diff": true,
+        "sidebar.open": "sessions",
+        "sidebar.width": 360.0,
+    ]
+
     /// The names each page's Reset takes out of user defaults, so the page reads as its defaults again.
     public static let resetNames: [SettingsPage: [String]] = [
         .general: [menuIconStyle.name, menuAnimate.name, menuShowEpics.name, displayTimeStyle.name, displayClock.name],
@@ -201,8 +558,8 @@ public enum Preference {
         .keepAwake: [awakeScreen.name, awakeMinutes.name, awakeAgents.name, awakeGrace.name, awakeBattery.name, awakeNotify.name, awakeShortcut.name],
         .chat: [appearanceMessageWidth.name, chatTextSize.name, chatLineSpacing.name, chatMessageSpacing.name, chatSurface.name, chatSendKey.name, chatWhileWorking.name, chatWritingTools.name, chatCheckSpelling.name, chatCorrectSpelling.name, chatShowsContextUsage.name, chatFollowOutput.name, chatMessageTimes.name, chatToolOutput.name, chatOpensFailedCalls.name, chatDiffStyle.name, chatOutputLength.name, chatShowReasoning.name],
         .sessions: [chatConfirmDelete.name, chatNewSessionAgent.name, chatNewSessionModel.name, chatNewSessionEffort.name, chatNewSessionAccess.name, chatNewSessionWorkIn.name],
-        .sidebar: [sidebarGroupBy.name, sidebarSessionSort.name, sidebarArchiveSort.name, sidebarArchiveListSort.name, sidebarRowIcon.name, sidebarRowBranch.name, sidebarRowProviders.name, sidebarRowAge.name, sidebarRowPullRequest.name, sidebarRowDiff.name, sidebarWidth.name],
-        .terminal: [terminalTheme.name, terminalFontFamily.name, terminalFontSize.name, terminalFontLigatures.name, terminalFontThicken.name, terminalCursorStyle.name, terminalCursorBlink.name, terminalPaddingX.name, terminalPaddingY.name, terminalMinimumContrast.name, terminalPanesDimInactive.name, terminalPanesFocusFollowsMouse.name, terminalInputOptionAsAlt.name, terminalInputCopyOnSelect.name, terminalScrollbackLimit.name, terminalConfirmCloseRunningProcess.name, terminalPinPromptToBottom.name, terminalDrawerHeight.name, terminalListSize.name, terminalGroupStyle.name],
+        .sidebar: [terminalListSize.name, sidebarGroupBy.name, sidebarSessionSort.name, sidebarArchiveSort.name, sidebarArchiveListSort.name, sidebarRowIcon.name, sidebarRowBranch.name, sidebarRowProviders.name, sidebarRowAge.name, sidebarRowPullRequest.name, sidebarRowDiff.name, sidebarWidth.name],
+        .terminal: [terminalStyle.name, terminalTheme.name, terminalFontFamily.name, terminalFontSize.name, terminalFontLigatures.name, terminalFontThicken.name, terminalFontFaintOpacity.name, terminalFontUnderlineThickness.name, terminalFontStrikethroughThickness.name, terminalFontLineHeight.name, terminalCursorStyle.name, terminalCursorBlink.name, terminalCursorBlinkInterval.name, terminalCursorThickness.name, terminalCursorUnfocusedStroke.name, terminalFontFallbacks.name, terminalPaddingX.name, terminalPaddingY.name, terminalMinimumContrast.name, terminalColorsForeground.name, terminalColorsBackground.name, terminalColorsCursor.name, terminalColorsCursorText.name, terminalColorsBold.name, terminalColorsSelection.name, terminalColorsSelectionText.name, terminalColorsSearchMatch.name, terminalColorsSearchCurrent.name, terminalColorsPalette0.name, terminalColorsPalette1.name, terminalColorsPalette2.name, terminalColorsPalette3.name, terminalColorsPalette4.name, terminalColorsPalette5.name, terminalColorsPalette6.name, terminalColorsPalette7.name, terminalColorsPalette8.name, terminalColorsPalette9.name, terminalColorsPalette10.name, terminalColorsPalette11.name, terminalColorsPalette12.name, terminalColorsPalette13.name, terminalColorsPalette14.name, terminalColorsPalette15.name, terminalColorsSearchMatchTint.name, terminalColorsSearchTextContrast.name, terminalColorsBoldAsBright.name, terminalPanesDimInactive.name, terminalPanesFocusFollowsMouse.name, terminalInputOptionAsAlt.name, terminalInputCopyOnSelect.name, terminalScrollbackLimit.name, terminalShellPath.name, terminalShellStartFolder.name, terminalShellEnvironment.name, terminalShellUnsetEnvironment.name, terminalShellIntegration.name, terminalOpacity.name, terminalConfirmCloseRunningProcess.name, terminalDrawerHeight.name, terminalGroupStyle.name, terminalBlocksSpacing.name, terminalBlocksShowDividers.name, terminalBlocksDividerOpacity.name, terminalBlocksStatusBarsSucceeded.name, terminalBlocksStatusBarsFailed.name, terminalBlocksStatusBarsRunning.name, terminalBlocksStatusBarWidth.name, terminalBlocksColorsSucceeded.name, terminalBlocksColorsFailed.name, terminalBlocksColorsRunning.name, terminalBlocksHoverColor.name, terminalBlocksHoverBorder.name, terminalBlocksHoverMargin.name, terminalBlocksHoverCornerRadius.name, terminalBlocksTintFailures.name, terminalBlocksShowDuration.name, terminalBlocksPinCommand.name, terminalBlocksShowBar.name, terminalBlocksActionsCopyCommand.name, terminalBlocksActionsCopyOutput.name, terminalBlocksActionsSelectOutput.name, terminalBlocksActionsRunAgain.name, terminalBlocksFailureTintOpacity.name, terminalBlocksDividerThickness.name, terminalBlocksStatusBarGap.name, terminalBlocksStatusBarInset.name, terminalBlocksHeaderFontStep.name, terminalBlocksHeaderGap.name, terminalBlocksHeaderOpacity.name, terminalBlocksRunningRevealDelay.name, terminalBlocksPinnedInset.name, terminalBlocksFoldedTabWidth.name, terminalBlocksFoldedTabHeight.name, terminalBlocksFoldedTabCornerRadius.name, terminalBlocksFoldedTabBorderWidth.name, terminalBlocksChevronWidth.name, terminalBlocksHoverTint.name, terminalBlocksHoverBorderDarkening.name, terminalInputChips.name, terminalInputHistorySize.name, terminalInputAutosuggestions.name, terminalInputCompletions.name, terminalInputShowStop.name, terminalInputSuggestionOpacity.name, terminalInputInactiveOpacity.name, terminalInputHistoryMenuMatches.name, terminalInputCompletionLimit.name, terminalInputMenuRows.name, terminalInputHistoryFileMaxBytes.name, terminalInputScrollSpeed.name, terminalInputProgramsUseMouse.name, terminalInputWordSeparators.name, terminalInputChipGap.name, terminalInputChipIconGap.name, terminalInputChipFontStep.name, terminalInputChipWeight.name, terminalInputChipPaddingX.name, terminalInputChipPaddingY.name, terminalInputChipBackgroundOpacity.name, terminalInputChipCornerRadius.name, terminalInputChipBorderOpacity.name, terminalInputChipDimmedOpacity.name, terminalInputMenuRowExtra.name, terminalInputMenuRowGap.name, terminalInputMenuRowCornerRadius.name, terminalInputMenuPaddingX.name, terminalInputMenuIconGap.name, terminalInputMenuIconWidth.name, terminalInputMenuIconOpacity.name, terminalInputMenuIconFontStep.name, terminalInputMenuTextOpacity.name, terminalInputMenuEmptyOpacity.name, terminalInputMenuFooterOpacity.name, terminalInputMenuFooterFontStep.name, terminalInputEditorMaxLines.name, terminalFindMaterial.name, terminalFindPadding.name, terminalFindCornerRadius.name, terminalFindMargin.name, terminalFindSpacing.name, terminalFindFieldMinWidth.name, terminalFindFieldMaxWidth.name, terminalFindCountMinWidth.name, terminalBehaviorBell.name, terminalBehaviorConfirmUnsafePaste.name, terminalBehaviorClipboardWrite.name, terminalBehaviorSecureKeyboardEntry.name, terminalBehaviorBellFlashOpacity.name, terminalBehaviorBellFlashDuration.name, terminalBehaviorBellMinInterval.name],
     ]
 
     /// Takes the preferences of one page out, and no other.

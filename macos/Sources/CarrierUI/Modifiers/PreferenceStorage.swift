@@ -35,6 +35,10 @@ extension AppStorage {
         self.init(key.name, store: store)
     }
 
+    public init(_ key: OptionalPreferenceKey<Double>, store: UserDefaults? = nil) where Value == Double? {
+        self.init(key.name, store: store)
+    }
+
     public init<Wrapped>(_ key: OptionalPreferenceKey<Wrapped>, store: UserDefaults? = nil) where Value == Wrapped?, Wrapped: RawRepresentable, Wrapped.RawValue == String {
         self.init(key.name, store: store)
     }

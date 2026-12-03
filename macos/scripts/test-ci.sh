@@ -5,6 +5,8 @@
 set -uo pipefail
 cd "$(dirname "$0")/.."
 LIMIT="${1:-420}"
+# libghostty-vt is not in git: this downloads it (sha256 checked) and does nothing when it is already there, so a clean checkout builds
+terminal/fetch-vt.sh || exit $?
 swift build --build-tests --build-system swiftbuild || exit $?
 # CarrierTests loads Sparkle.framework through an rpath into the products' PackageFrameworks, and Swift 6.3's swiftbuild leaves it out of there (6.4 does not):
 # without it the bundle fails to load, XCTest runs 0 tests and the job fails with every Swift Testing test green.

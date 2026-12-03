@@ -21,6 +21,21 @@ struct TerminalStatusTests {
         #expect(model.lastCommands.isEmpty)
     }
 
+    @MainActor @Test func theModelKeepsTheLastBellAndNotificationOfEachPaneAndForgetsTheGone() {
+        let now = Date(timeIntervalSince1970: 1_000_000)
+        let (a, b) = (UUID(), UUID())
+        let model = TerminalStatusModel()
+        model.bell(pane: a, at: now)
+        model.notice(pane: a, TerminalNotice(title: "t", body: "first", at: now))
+        model.notice(pane: a, TerminalNotice(title: "t", body: "second", at: now))
+        model.bell(pane: b, at: now)
+        #expect(model.lastNotices[a]?.body == "second" && model.lastNotices[b] == nil)
+        model.forget(pane: b)
+        #expect(model.lastBells.keys.sorted { $0.uuidString < $1.uuidString } == [a])
+        model.keep(panes: [])
+        #expect(model.lastBells.isEmpty && model.lastNotices.isEmpty)
+    }
+
     @Test func aTabAndASplitHaveTheirOwnMenusAndOnlyATerminalOffersTheOthers() {
         let tab = terminalTabMenu(bundle: english.bundle, locale: english.locale)
         #expect(tab.map { $0.map(\.title) } == [["Rename Tab"], ["Close Tab"]])

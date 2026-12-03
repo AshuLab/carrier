@@ -185,3 +185,146 @@ private func found(_ query: String, _ language: (bundle: Bundle, locale: Locale)
         #expect(found(guide, language).first?.anchor == "roles.skills.new-skill")
     }
 }
+
+@Test func theSearchFindsTheBellTheSafetyRowsTheFallbackFontsAndTheBlinkInterval() {
+    #expect(found("secure keyboard").contains { $0.page == .terminal && $0.groupID == "safety" && $0.rowID == "secure-keyboard-entry" })
+    #expect(found("clipboard").contains { $0.groupID == "safety" && $0.rowID == "clipboard-write" })
+    #expect(found("fallback fonts").contains { $0.page == .terminal && $0.groupID == "fallback-fonts" && $0.rowID == "fallback-font-list" })
+    #expect(found("blink interval").contains { $0.groupID == "blinking" && $0.rowID == "blink-interval" })
+    #expect(found("campana", spanish).contains { $0.groupID == "bell-group" && $0.rowID == "bell" })
+}
+
+@Test func theSearchFindsTheColorsOfTheTerminalByTheirNames() {
+    #expect(found("cursor text").contains { $0.page == .terminal && $0.groupID == "cursor-colors" && $0.rowID == "cursor-text-color" && $0.path == ["colors"] })
+    #expect(found("current search match").contains { $0.groupID == "search" && $0.rowID == "current-search-match-color" })
+    #expect(found("bright magenta").contains { $0.page == .terminal && $0.groupID == "ansi-colors" && $0.rowID == "ansi-color-13" })
+    #expect(found("selection").contains { $0.groupID == "selection" && $0.rowID == "selection-color" })
+    #expect(found("cian brillante", spanish).contains { $0.groupID == "ansi-colors" && $0.rowID == "ansi-color-14" })
+    #expect(found("fondo", spanish).contains { $0.groupID == "text-and-background" && $0.rowID == "background-color" })
+    // the two search tuning rows are fine: the result opens the screen and its Fine tuning, in both languages
+    for (query, language) in [("search tint", english), ("search highlight strength", english), ("tinte búsqueda", spanish), ("intensidad del resaltado", spanish)] {
+        let hit = found(query, language).first { $0.rowID == "search-match-tint" }
+        #expect(hit?.groupID == "search" && hit?.path == ["colors"] && hit?.anchor == "terminal.search.search-match-tint", "\(query)")
+    }
+    var fine = FineTuningState()
+    fine.reveal(rowID: "search-match-tint")
+    #expect(fine.isOpen(.search))
+}
+
+@Test func theSearchFindsTheFineRowsOfTextAndCursorAndOpensTheirDisclosure() {
+    // a fine row's result is on its screen, in its subsection and with its anchor, in both languages; an everyday one is not fine
+    for (query, language, row, group, screen) in [
+        ("underline thickness", english, "underline-thickness", "line-height-and-styles", "text"), ("grosor del subrayado", spanish, "underline-thickness", "line-height-and-styles", "text"),
+        ("cursor thickness", english, "cursor-thickness", "cursor-shape", "cursor"), ("contorno del cursor", spanish, "unfocused-cursor-stroke", "cursor-shape", "cursor"),
+    ] {
+        let hit = found(query, language).first { $0.rowID == row }
+        #expect(hit?.groupID == group && hit?.path == [screen] && hit?.anchor == "terminal.\(group).\(row)", "\(query)")
+    }
+    #expect(found("line height").contains { $0.groupID == "line-height-and-styles" && $0.rowID == "line-height" && $0.path == ["text"] })
+    #expect(found("blink interval").contains { $0.groupID == "blinking" && $0.rowID == "blink-interval" && $0.path == ["cursor"] })
+    #expect(found("font size").contains { $0.groupID == "font-group" && $0.rowID == "size" && $0.path == ["text"] })
+    var fine = FineTuningState()
+    fine.reveal(rowID: "unfocused-cursor-stroke")
+    #expect(fine.isOpen(.cursorShape) && fine.isOpen(.lineHeightAndStyles) == false)
+}
+
+@Test func theSearchFindsTheRowsOfBlocksBySubsectionAndOpensTheDisclosureOfTheFineOnes() {
+    // each row is on the Blocks screen, in its subsection and with its anchor, in both languages; the folded tab's width is fine and the running delay is not
+    for (query, language, row, group) in [
+        ("folded tab width", english, "folded-tab-width", "pinned-and-folded-command"), ("ancho de la pestaña plegada", spanish, "folded-tab-width", "pinned-and-folded-command"),
+        ("hover fill color", english, "hover-fill-color", "pointer-over-block"), ("tinte del bloque fallido", spanish, "failure-tint-opacity", "failed-block"),
+        ("running delay", english, "running-reveal-delay", "bar-and-actions"), ("divider thickness", english, "divider-thickness", "spacing-and-dividers"),
+    ] {
+        let hit = found(query, language).first { $0.rowID == row }
+        #expect(hit?.groupID == group && hit?.path == ["blocks"] && hit?.anchor == "terminal.\(group).\(row)", "\(query)")
+    }
+    var fine = FineTuningState()
+    fine.reveal(rowID: "folded-tab-width")
+    fine.reveal(rowID: "running-reveal-delay")
+    fine.reveal(rowID: "hover-fill-color")
+    #expect(fine.open == [.pinnedAndFolded])
+    // while the style is Classic the search lists none of them, and still lists the screen
+    let listed = found("block").filter { terminalResultIsListed($0, hidden: [.classic]) }
+    #expect(listed.contains { $0.rowID == "blocks" } && listed.contains { $0.path == ["blocks"] && $0.rowID != "blocks" } == false)
+}
+
+@Test func theSearchFindsTheOpacityAndTheRowsOfShellAndNewTerminals() {
+    #expect(found("opacity").contains { $0.page == .terminal && $0.groupID == "window-and-margins" && $0.rowID == "terminal-opacity" })
+    #expect(found("group color").contains { $0.page == .terminal && $0.groupID == "pane-theme" && $0.rowID == "group-style" && $0.path == TerminalScreen.styleAndTheme.path })
+    #expect(found("color de los grupos", spanish).contains { $0.groupID == "pane-theme" && $0.rowID == "group-style" })
+    #expect(found("start folder").contains { $0.page == .terminal && $0.groupID == "when-a-terminal-opens" && $0.rowID == "start-folder" })
+    #expect(found("environment").contains { $0.groupID == "when-a-terminal-opens" && $0.rowID == "environment" })
+    #expect(found("removed variables").contains { $0.groupID == "when-a-terminal-opens" && $0.rowID == "removed-variables" })
+    #expect(found("shell integration").contains { $0.groupID == "shell" && $0.rowID == "shell-integration" })
+    #expect(found("opacidad", spanish).contains { $0.groupID == "window-and-margins" && $0.rowID == "terminal-opacity" })
+    #expect(found("carpeta de inicio", spanish).contains { $0.groupID == "when-a-terminal-opens" && $0.rowID == "start-folder" })
+    #expect(found("integración", spanish).contains { $0.groupID == "shell" && $0.rowID == "shell-integration" })
+}
+
+@Test func theSearchFindsTheRowsOfTheCommandLineBySubsectionAndOpensTheDisclosureOfTheFineOnes() {
+    // each row is on the Command line screen, in its subsection and with its anchor, in both languages; the list's icon width is fine and the list's rows are not
+    for (query, language, row, group) in [
+        ("autosuggestions", english, "autosuggestions", "command-content"), ("autosugerencias", spanish, "autosuggestions", "command-content"),
+        ("history size", english, "history-size", "command-content"), ("git branch", english, "chip-git-branch", "command-content"),
+        ("command line height", english, "editor-max-lines", "command-size"), ("chip corners", english, "chip-corner-radius", "command-chips"),
+        ("chip text weight", english, "chip-weight", "command-chips"), ("opacidad de la sugerencia", spanish, "suggestion-opacity", "suggestions-and-busy-line"),
+        ("list icon width", english, "menu-icon-width", "history-and-completion-lists"), ("history file", english, "history-file-size", "history-and-completion-lists"),
+    ] {
+        let hit = found(query, language).first { $0.rowID == row }
+        #expect(hit?.groupID == group && hit?.path == TerminalScreen.commandLine.path && hit?.anchor == "terminal.\(group).\(row)", "\(query)")
+    }
+    var fine = FineTuningState()
+    fine.reveal(rowID: "menu-icon-width")
+    fine.reveal(rowID: "menu-rows")
+    fine.reveal(rowID: "chip-corner-radius")
+    #expect(fine.open == [.historyAndCompletionLists])
+    // while the style is Classic the search lists none of them, and still lists the find bar's and the screen
+    let listed = found("a").filter { terminalResultIsListed($0, hidden: [.classic]) && $0.path == TerminalScreen.commandLine.path }
+    #expect(listed.contains { $0.rowID == TerminalScreen.commandLine.rawValue } && listed.allSatisfy { $0.rowID == TerminalScreen.commandLine.rawValue || $0.groupID == "find" })
+}
+
+@Test func theSearchFindsTheEightFindRowsAndTheLinkRowOnTheCommandLineScreenAndOpensTheDisclosureOfTheSeven() {
+    for (query, language, row) in [
+        ("find bar material", english, "find-material"), ("colors of matches", english, "find-colors"), ("find bar padding", english, "find-padding"),
+        ("find bar corners", english, "find-corner-radius"), ("find bar margin", english, "find-margin"), ("find bar spacing", english, "find-spacing"),
+        ("search field least width", english, "find-field-min-width"), ("search field widest", english, "find-field-max-width"), ("match count width", english, "find-count-min-width"),
+        ("colores de coincidencias", spanish, "find-colors"), ("margen interno de la barra", spanish, "find-padding"),
+    ] {
+        let hit = found(query, language).first { $0.rowID == row }
+        #expect(hit?.groupID == "find" && hit?.path == TerminalScreen.commandLine.path && hit?.anchor == "terminal.find.\(row)", "\(query)")
+    }
+    // the seven finer rows open the disclosure of the find bar's subsection, and the material and the link row leave it shut
+    var fine = FineTuningState()
+    fine.reveal(rowID: "find-material")
+    fine.reveal(rowID: "find-colors")
+    #expect(fine.open.isEmpty)
+    fine.reveal(rowID: "find-count-min-width")
+    #expect(fine.open == [.find])
+    // the subsection's own title is the words "Find bar (⌘F)" in both languages
+    #expect(found("find bar", english).contains { $0.groupID == "find" && $0.title == "Find bar (⌘F)" })
+    #expect(found("barra de búsqueda", spanish).contains { $0.groupID == "find" && $0.title == "Barra de búsqueda (⌘F)" })
+}
+
+@Test func theSearchFindsTheRowsOfTheThreeBehaviorScreensBySubsectionAndOpensTheBellsFineTuning() {
+    // each row is on its screen, in its subsection and with its anchor, in both languages
+    for (query, language, row, group, screen) in [
+        ("option as alt", english, "option-as-alt", "keyboard-and-mouse", TerminalScreen.inputAndPanes), ("scroll speed", english, "scroll-speed", "keyboard-and-mouse", .inputAndPanes),
+        ("scrollback limit", english, "scrollback-limit", "memory", .inputAndPanes), ("dim inactive panes", english, "dim-inactive-panes", "panes", .inputAndPanes),
+        ("bell flash", english, "bell-flash-opacity", "bell-group", .alertsAndSafety), ("bell interval", english, "bell-min-interval", "bell-group", .alertsAndSafety),
+        ("unsafe paste", english, "confirm-unsafe-paste", "safety", .alertsAndSafety), ("shell program", english, "shell-program", "shell", .shellAndNewTerminals),
+        ("shell integration", english, "shell-integration", "shell", .shellAndNewTerminals), ("removed variables", english, "removed-variables", "when-a-terminal-opens", .shellAndNewTerminals),
+        ("confirm before closing", english, "confirm-before-closing-running-commands", "on-closing", .shellAndNewTerminals),
+        ("separadores de palabra", spanish, "word-separators", "keyboard-and-mouse", .inputAndPanes), ("carpeta de inicio", spanish, "start-folder", "when-a-terminal-opens", .shellAndNewTerminals),
+    ] {
+        let hit = found(query, language).first { $0.rowID == row }
+        #expect(hit?.groupID == group && hit?.path == screen.path && hit?.anchor == "terminal.\(group).\(row)", "\(query)")
+    }
+    // the subsections are entries of their screens, and the bell's least interval is the only row of the three that opens a Fine tuning
+    #expect(found("keyboard and mouse").contains { $0.rowID == "keyboard-and-mouse" && $0.path == ["inputAndPanes"] })
+    #expect(found("when a terminal opens").contains { $0.rowID == "when-a-terminal-opens" && $0.path == ["shellAndNewTerminals"] })
+    #expect(TerminalFamily.behavior.screens.flatMap { TerminalSettingsTable.rows(of: $0) }.filter(\.fine).map(\.id) == ["bell-min-interval"])
+    // the three screens never hide: the search lists their rows in every combination of style and Shell integration
+    for causes in [[TerminalHiddenCause.classic], [.noIntegration], [.classic, .noIntegration]] {
+        #expect(found("shell integration").contains { terminalResultIsListed($0, hidden: causes) && $0.rowID == "shell-integration" })
+    }
+}

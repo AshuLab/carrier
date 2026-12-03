@@ -30,7 +30,7 @@ import SwiftUI
 
     /// A new terminal in the group, which opens if it was folded; the new terminal is the one shown.
     func newTerminal(in group: TerminalGroup) {
-        let id = store.createStandaloneTerminal(workingDirectory: NSHomeDirectory())
+        let id = store.createStandaloneTerminal(workingDirectory: nil)
         store.move(terminals: [id], toGroup: group.id)
         if group.collapsed { store.setGroupCollapsed(group.id, false) }
         select(id)

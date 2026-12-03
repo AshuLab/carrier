@@ -123,6 +123,15 @@ public enum Tokens {
 
     public enum Tile {
         public static let terminal = SchemePair<UInt32>(light: 0x404040, dark: 0x404040)
+        public static let terminalStyle = SchemePair<UInt32>(light: 0x0a84ff, dark: 0x0a84ff)
+        public static let terminalColors = SchemePair<UInt32>(light: 0xbf5af2, dark: 0xbf5af2)
+        public static let terminalText = SchemePair<UInt32>(light: 0xff9f0a, dark: 0xff9f0a)
+        public static let terminalCursor = SchemePair<UInt32>(light: 0x30d158, dark: 0x30d158)
+        public static let terminalBlocks = SchemePair<UInt32>(light: 0xff375f, dark: 0xff375f)
+        public static let terminalCommandLine = SchemePair<UInt32>(light: 0x64d2ff, dark: 0x64d2ff)
+        public static let terminalInput = SchemePair<UInt32>(light: 0x5e5ce6, dark: 0x5e5ce6)
+        public static let terminalAlerts = SchemePair<UInt32>(light: 0xff9f0a, dark: 0xff9f0a)
+        public static let terminalShell = SchemePair<UInt32>(light: 0x8e8e93, dark: 0x8e8e93)
     }
 
     public enum ProjectColor {

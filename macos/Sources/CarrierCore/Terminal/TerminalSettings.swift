@@ -1,7 +1,7 @@
 import Foundation
 
 public extension RGBA {
-    /// Lowercase `#rrggbb` hex string accepted by Ghostty configuration fields.
+    /// Lowercase `#rrggbb` hex string for a colour in a configuration.
     var hexString: String {
         func byte(_ value: Double) -> Int {
             Int((min(max(value, 0), 1) * 255).rounded())
@@ -38,7 +38,17 @@ public extension RGBA {
     }
 }
 
-/// Shape of Ghostty's terminal cursor.
+/// How a terminal pane works: Carrier's own (a block per command and a command line of its own) or a classic grid with the shell's prompt.
+public enum TerminalStyleChoice: String, CaseIterable, Codable, Sendable {
+    case carrier
+    case classic
+
+    public func title(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        Copy.terminalStyle(style: self == .carrier ? .carrier : .other, bundle: bundle, locale: locale)
+    }
+}
+
+/// Shape of the terminal's cursor.
 public enum TerminalCursorStyleChoice: String, CaseIterable, Codable, Sendable {
     case block
     case bar
@@ -73,7 +83,7 @@ public enum TerminalGroupStyle: String, CaseIterable, Codable, Sendable {
     }
 }
 
-/// How macOS Option keys map to Alt/Meta inside Ghostty.
+/// How macOS Option keys map to Alt/Meta inside the terminal.
 public enum TerminalOptionAsAlt: String, CaseIterable, Codable, Sendable {
     case off = "false"
     case left = "left"
@@ -90,7 +100,7 @@ public enum TerminalOptionAsAlt: String, CaseIterable, Codable, Sendable {
     }
 }
 
-/// Scrollback history limit passed to Ghostty (`scrollback-limit`, in bytes).
+/// Scrollback history limit given to the terminal (in bytes).
 public enum TerminalScrollbackLimit: Int, CaseIterable, Codable, Sendable {
     case mb1 = 1_000_000
     case mb10 = 10_000_000
@@ -107,14 +117,19 @@ public struct TerminalSettings: Equatable, Codable, Sendable {
     public static let fontSizeRange: ClosedRange<Double> = 9...24
     public static let paddingRange: ClosedRange<Double> = 0...32
     public static let minimumContrastRange: ClosedRange<Double> = 1...21
+    /// Seconds the cursor stays on, then off: the package's `Appearance.cursorBlinkIntervalRange` (`TerminalBehaviorMappingTests` compares them).
+    public static let cursorBlinkIntervalRange: ClosedRange<Double> = 0.2...2
+    /// The pane's own background: the package's `Appearance.opacityRange` (`TerminalBehaviorMappingTests` compares them).
+    public static let opacityRange: ClosedRange<Double> = 0...1
 
+    public static let defaultStyle: TerminalStyleChoice = .carrier
     public static let defaultCursorStyle: TerminalCursorStyleChoice = .block
     public static let defaultCursorBlink = true
+    public static let defaultCursorBlinkInterval = 0.6
     public static let defaultPaddingX: Double = 10
     public static let defaultPaddingY: Double = 8
     public static let defaultMinimumContrast: Double = 3.0
     public static let defaultConfirmCloseRunningProcess = true
-    public static let defaultPinPromptToBottom = false
     public static let defaultFontThicken = false
     public static let defaultDimInactivePanes = false
     public static let defaultFocusFollowsMouse = false
@@ -131,8 +146,20 @@ public struct TerminalSettings: Equatable, Codable, Sendable {
     /// Explicit ligature override; `nil` follows Carrier's monospace ligatures setting.
     public var fontLigaturesOverride: Bool?
     public var fontThicken: Bool
+    /// Bold text in the palette's first eight colours is drawn in the bright one.
+    public var boldAsBright: Bool
+    public var style: TerminalStyleChoice
+    /// The program new panes run as their shell, an absolute path; `nil` is the person's login shell.
+    public var shellPath: String?
+    /// The folder, variables and shell integration of a new terminal.
+    public var shell: TerminalShellSettings
+    /// How opaque the pane's own background is; `nil` follows Translucent windows (0 with it, 1 without), a number is used as it is.
+    public var opacity: Double?
     public var cursorStyle: TerminalCursorStyleChoice
     public var cursorBlink: Bool
+    public var cursorBlinkInterval: Double
+    /// The fonts tried, in order, for a character the font lacks; an empty list is allowed and is not the default list.
+    public var fallbackFonts: [String]
     public var paddingX: Double
     public var paddingY: Double
     public var minimumContrast: Double
@@ -142,8 +169,12 @@ public struct TerminalSettings: Equatable, Codable, Sendable {
     public var copyOnSelect: Bool
     public var scrollbackLimit: TerminalScrollbackLimit
     public var confirmCloseRunningProcess: Bool
-    /// Anchors new interactive Zsh prompts at the bottom row of the viewport (Warp-style) without touching user dotfiles.
-    public var pinPromptToBottom: Bool
+    public var colors: TerminalColorsSettings
+    public var blocks: TerminalBlocksSettings
+    public var input: TerminalInputSettings
+    public var behavior: TerminalBehaviorSettings
+    /// The numbers that tune how a pane looks; each is a slider row.
+    public var look: TerminalLookSettings
 
     public init(
         themeOverride: Theme? = nil,
@@ -151,8 +182,15 @@ public struct TerminalSettings: Equatable, Codable, Sendable {
         fontSizeOverride: Double? = nil,
         fontLigaturesOverride: Bool? = nil,
         fontThicken: Bool = Self.defaultFontThicken,
+        boldAsBright: Bool = false,
+        style: TerminalStyleChoice = Self.defaultStyle,
+        shellPath: String? = nil,
+        shell: TerminalShellSettings = TerminalShellSettings(),
+        opacity: Double? = nil,
         cursorStyle: TerminalCursorStyleChoice = Self.defaultCursorStyle,
         cursorBlink: Bool = Self.defaultCursorBlink,
+        cursorBlinkInterval: Double = Self.defaultCursorBlinkInterval,
+        fallbackFonts: [String] = TerminalFallbackFonts.defaults,
         paddingX: Double = Self.defaultPaddingX,
         paddingY: Double = Self.defaultPaddingY,
         minimumContrast: Double = Self.defaultMinimumContrast,
@@ -162,15 +200,26 @@ public struct TerminalSettings: Equatable, Codable, Sendable {
         copyOnSelect: Bool = Self.defaultCopyOnSelect,
         scrollbackLimit: TerminalScrollbackLimit = Self.defaultScrollbackLimit,
         confirmCloseRunningProcess: Bool = Self.defaultConfirmCloseRunningProcess,
-        pinPromptToBottom: Bool = Self.defaultPinPromptToBottom
+        colors: TerminalColorsSettings = TerminalColorsSettings(),
+        blocks: TerminalBlocksSettings = TerminalBlocksSettings(),
+        input: TerminalInputSettings = TerminalInputSettings(),
+        behavior: TerminalBehaviorSettings = TerminalBehaviorSettings(),
+        look: TerminalLookSettings = TerminalLookSettings()
     ) {
         self.themeOverride = themeOverride
         self.fontFamilyOverride = Self.cleanFontFamily(fontFamilyOverride)
         self.fontSizeOverride = fontSizeOverride.map(Self.clampFontSize)
         self.fontLigaturesOverride = fontLigaturesOverride
         self.fontThicken = fontThicken
+        self.boldAsBright = boldAsBright
+        self.style = style
+        self.shellPath = shellPath
+        self.shell = shell
+        self.opacity = opacity.map(Self.clampOpacity)
         self.cursorStyle = cursorStyle
         self.cursorBlink = cursorBlink
+        self.cursorBlinkInterval = Self.clampCursorBlinkInterval(cursorBlinkInterval)
+        self.fallbackFonts = OrderedSubset.cleaned(fallbackFonts)
         self.paddingX = Self.clampPadding(paddingX)
         self.paddingY = Self.clampPadding(paddingY)
         self.minimumContrast = Self.clampMinimumContrast(minimumContrast)
@@ -180,7 +229,11 @@ public struct TerminalSettings: Equatable, Codable, Sendable {
         self.copyOnSelect = copyOnSelect
         self.scrollbackLimit = scrollbackLimit
         self.confirmCloseRunningProcess = confirmCloseRunningProcess
-        self.pinPromptToBottom = pinPromptToBottom
+        self.colors = colors
+        self.blocks = blocks
+        self.input = input
+        self.behavior = behavior
+        self.look = look.clamped
     }
 
     public static func cleanFontFamily(_ raw: String?) -> String? {
@@ -199,6 +252,13 @@ public struct TerminalSettings: Equatable, Codable, Sendable {
         guard value.isFinite else { return Double(MonospaceSettings.defaultSize) }
         return min(max(value, fontSizeRange.lowerBound), fontSizeRange.upperBound)
     }
+
+    /// Inside the package's range, and its lower bound for a number that is not finite, as the package does.
+    public static func clampCursorBlinkInterval(_ value: Double) -> Double {
+        value.isFinite ? min(max(value, cursorBlinkIntervalRange.lowerBound), cursorBlinkIntervalRange.upperBound) : cursorBlinkIntervalRange.lowerBound
+    }
+
+    public static func clampOpacity(_ value: Double) -> Double { TerminalBlocksSettings.clamp(value, opacityRange) }
 
     public static func clampPadding(_ value: Double) -> Double {
         guard value.isFinite else { return defaultPaddingX }

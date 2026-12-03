@@ -15,6 +15,7 @@ struct TerminalPaneHostView: View {
     @State private var dropZone: TerminalDropZone?
     @State private var topAreaHovered = false
     @State private var controlsHovered = false
+    @State private var controlsSize = CGSize.zero
 
     private static let hoverRevealHeight: CGFloat = 56
 
@@ -40,7 +41,9 @@ struct TerminalPaneHostView: View {
             autoFocus: autoFocus && tab.activePaneId == paneId,
             isActivePane: tab.activePaneId == paneId,
             isSplit: isSplit,
-            focusWhenActivated: store.appearanceProfile.focusFollowsMouse && isSplit
+            focusWhenActivated: store.appearanceProfile.focusFollowsMouse && isSplit,
+            controlsSize: controlsSize,
+            controlsTopInset: topControlsInset
         ) { focused in
             if focused { store.selectPane(paneId) }
         }
@@ -99,6 +102,7 @@ struct TerminalPaneHostView: View {
                     },
                     close: closeCurrentPane
                 )
+                .onGeometryChange(for: CGSize.self, of: \.size) { controlsSize = $0 }
                 .padding(.top, Tokens.Space.s8 + topControlsInset)
                 .padding(.trailing, Tokens.Space.s8)
                 .onHover { controlsHovered = $0 }

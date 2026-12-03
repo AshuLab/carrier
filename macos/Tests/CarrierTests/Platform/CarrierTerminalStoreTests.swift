@@ -1,6 +1,6 @@
 import AppKit
+import CarrierTerminal
 import Foundation
-import GhosttyTerminal
 import SwiftUI
 import Testing
 @testable import Carrier
@@ -8,9 +8,10 @@ import Testing
 
 private let english = (bundle: Copy.bundle("en"), locale: Locale(identifier: "en_US"))
 
+/// Says what runs in a pane by the id of its session, in place of the sampler.
 @MainActor
 private final class FakeProcessInspector: TerminalProcessInspecting {
-    var runningByStateId: [ObjectIdentifier: [String]] = [:]
+    var runningBySessionId: [UUID: [String]] = [:]
     var inspectionError: String?
     var delayNanoseconds: UInt64 = 0
 
@@ -23,7 +24,7 @@ private final class FakeProcessInspector: TerminalProcessInspecting {
         }
         var mapped: [UUID: [String]] = [:]
         for pane in panes {
-            if let cmds = runningByStateId[ObjectIdentifier(pane.state)], cmds.isEmpty == false {
+            if let cmds = runningBySessionId[pane.session.id], cmds.isEmpty == false {
                 mapped[pane.paneId] = cmds
             }
         }
@@ -32,7 +33,7 @@ private final class FakeProcessInspector: TerminalProcessInspecting {
 }
 
 @MainActor
-private func waitUntil(timeoutSeconds: TimeInterval = 1.0, _ condition: @MainActor () -> Bool) async -> Bool {
+private func waitUntil(timeoutSeconds: TimeInterval = 10.0, _ condition: @MainActor () -> Bool) async -> Bool {
     let deadline = Date().addingTimeInterval(timeoutSeconds)
     while condition() == false {
         if Date() >= deadline { return false }
@@ -40,6 +41,13 @@ private func waitUntil(timeoutSeconds: TimeInterval = 1.0, _ condition: @MainAct
         try? await Task.sleep(nanoseconds: 5_000_000)
     }
     return true
+}
+
+private func keyEvent(_ key: String, _ modifiers: NSEvent.ModifierFlags = .command, keyCode: UInt16 = 40) throws -> NSEvent {
+    try #require(NSEvent.keyEvent(
+        with: .keyDown, location: .zero, modifierFlags: modifiers, timestamp: 0, windowNumber: 0, context: nil,
+        characters: key, charactersIgnoringModifiers: key, isARepeat: false, keyCode: keyCode
+    ))
 }
 
 @MainActor
@@ -50,7 +58,25 @@ struct CarrierTerminalStoreTests {
         return (AppPreferences(defaults: defaults), { defaults.removePersistentDomain(forName: suite) })
     }
 
-    @Test func preservesPaneKeyedSurfaceCacheAcrossTabReorderAndPaneMoves() {
+    /// A store whose command panes run through `/bin/sh`, so a test needs neither the person's shell nor its hooks.
+    private func makeCommandStore(_ prefs: AppPreferences, inspector: FakeProcessInspector? = nil) -> CarrierTerminalStore {
+        CarrierTerminalStore(
+            fileStore: TerminalWorkspaceFileStore(fileURL: nil), preferences: prefs, scheme: .dark,
+            processInspector: inspector ?? FakeProcessInspector(), processEnvironment: ["SHELL": "/bin/sh"]
+        )
+    }
+
+    /// Opens a command pane in a standalone terminal and starts its real session.
+    private func startCommandPane(
+        _ store: CarrierTerminalStore, _ command: String, waitAfterCommand: Bool = false, owner: TerminalOwner = .terminal(UUID())
+    ) throws -> (paneId: UUID, session: TerminalSession) {
+        let tab = store.openTab(for: owner, workingDirectory: "/tmp", command: command, waitAfterCommand: waitAfterCommand)
+        let session = try #require(store.session(for: tab.activePaneId))
+        try session.start()
+        return (tab.activePaneId, session)
+    }
+
+    @Test func oneSessionPerPaneIsKeptAcrossTabReorderAndPaneMoves() {
         let (prefs, cleanup) = makeIsolatedPreferences()
         defer { cleanup() }
 
@@ -59,6 +85,7 @@ struct CarrierTerminalStoreTests {
             preferences: prefs,
             scheme: .dark
         )
+        defer { store.teardownAll() }
 
         let session = TerminalOwner.session("s-cache")
         let t1 = store.openTab(for: session, workingDirectory: "/tmp")
@@ -67,42 +94,25 @@ struct CarrierTerminalStoreTests {
         let t2 = store.openTab(for: session, workingDirectory: "/tmp")
         let p3 = t2.activePaneId
 
-        let s1 = store.state(for: p1)!
-        let s2 = store.state(for: p2)!
-        let s3 = store.state(for: p3)!
-        let v1 = s1.makePlatformView!()
-        let v2 = s2.makePlatformView!()
-
-        store.setVisible(false, paneId: p2)
-        #expect(s2.isSurfaceVisible == false)
-        store.setVisible(true, paneId: p2)
-        #expect(s2.isSurfaceVisible == true)
-
-        // Overlapping mount/unmount from SwiftUI transitions keeps the surface visible until the last mount leaves.
-        let mountA = store.beginVisibilityMount(for: p2)
-        let mountB = store.beginVisibilityMount(for: p2)
-        store.endVisibilityMount(mountA, for: p2)
-        #expect(s2.isSurfaceVisible == true)
-        store.endVisibilityMount(mountB, for: p2)
-        #expect(s2.isSurfaceVisible == false)
+        let s1 = store.session(for: p1)!
+        let s2 = store.session(for: p2)!
+        let s3 = store.session(for: p3)!
+        #expect(Set([s1.id, s2.id, s3.id]).count == 3)
 
         #expect(store.moveTab(t2.id, toIndex: 0))
-        #expect(store.state(for: p1) === s1)
-        #expect(store.state(for: p2) === s2)
-        #expect(store.state(for: p3) === s3)
-        #expect(store.platformView(for: p1) === v1)
-        #expect(store.platformView(for: p2) === v2)
+        #expect(store.session(for: p1) === s1)
+        #expect(store.session(for: p2) === s2)
+        #expect(store.session(for: p3) === s3)
 
         #expect(store.movePane(p2, toTarget: p3, edge: .bottom))
-        #expect(store.state(for: p2) === s2)
-        #expect(store.platformView(for: p2) === v2)
+        #expect(store.session(for: p2) === s2)
 
         #expect(store.swapPanes(p1, p3))
-        #expect(store.state(for: p1) === s1)
-        #expect(store.state(for: p3) === s3)
+        #expect(store.session(for: p1) === s1)
+        #expect(store.session(for: p3) === s3)
     }
 
-    @Test func closesTearDownPlatformViewsAndSaveWorkspaceToTempFile() {
+    @Test func closesTearDownSessionsAndSaveWorkspaceToTempFile() throws {
         let (prefs, cleanup) = makeIsolatedPreferences()
         defer { cleanup() }
 
@@ -126,25 +136,15 @@ struct CarrierTerminalStoreTests {
         store.renamePane(right.id, customTitle: "Runner")
         _ = store.openTab(for: dropSession, workingDirectory: "/tmp")
 
-        let state = store.state(for: leftId)!
-        state.isSurfaceVisible = true
-        let view = state.makePlatformView!()
-        view.controller = store.controller
-        #expect(state.onClose != nil)
-        #expect(state.onOpenURL != nil)
-        #expect(state.makePlatformView != nil)
-        #expect(view.controller != nil)
+        let session = store.session(for: leftId)!
+        #expect(store.hasLiveSurfaces)
 
-        // Quit teardown must flush workspace to disk AND detach live state/callbacks/platform views.
+        // Quit teardown must flush workspace to disk and hang up the live shells.
         store.teardownAll()
-        #expect(store.state(for: leftId) == nil)
-        #expect(store.platformView(for: leftId) == nil)
-        #expect(state.onClose == nil)
-        #expect(state.onOpenURL == nil)
-        #expect(state.makePlatformView == nil)
-        #expect(state.isSurfaceVisible == false)
-        #expect(view.controller == nil)
+        #expect(store.session(for: leftId) == nil)
+        #expect(store.hasLiveSurfaces == false)
         #expect(FileManager.default.fileExists(atPath: fileURL.path))
+        _ = session
 
         // Reloading with knownSessionIds prunes removed sessions and keeps remaining split layout.
         let reloaded = CarrierTerminalStore(
@@ -159,6 +159,70 @@ struct CarrierTerminalStoreTests {
         #expect(restoredTabs.count == 1)
         #expect(restoredTabs[0].paneCount == 2)
         #expect(reloaded.pane(id: right.id)?.customTitle == "Runner")
+    }
+
+    @Test func closingAPaneHangsItsShellUp() async throws {
+        let (prefs, cleanup) = makeIsolatedPreferences()
+        defer { cleanup() }
+        let store = makeCommandStore(prefs)
+        defer { store.teardownAll() }
+
+        let (paneId, session) = try startCommandPane(store, #"/bin/sh -c "sleep 60""#, owner: .session("s-hangup"))
+        let pid = try #require(session.shellProcessID)
+        #expect(Darwin.kill(pid, 0) == 0)
+
+        #expect(await store.closePane(id: paneId, force: true))
+        // the exit status says so at once, and the process is gone once it was collected
+        #expect(session.exitStatus == 129)
+        #expect(store.session(for: paneId) == nil)
+        #expect(await waitUntil { Darwin.kill(pid, 0) != 0 })
+    }
+
+    @Test func aCommandPaneClosesOnExitZeroHoldsAFailureUntilReturnAndExits127ForAMissingProgram() async throws {
+        let (prefs, cleanup) = makeIsolatedPreferences()
+        defer { cleanup() }
+        let store = makeCommandStore(prefs)
+        defer { store.teardownAll() }
+
+        // exit 0 closes the pane, and with it the tab and the terminal
+        let ok = try startCommandPane(store, #"/bin/sh -c "exit 0""#, waitAfterCommand: true)
+        #expect(await waitUntil { store.pane(id: ok.paneId) == nil })
+        #expect(store.held.isEmpty)
+
+        // a failure holds the pane, with its status, until Return
+        let failed = try startCommandPane(store, #"/bin/sh -c "exit 3""#, waitAfterCommand: true)
+        #expect(await waitUntil { store.held[failed.paneId] == 3 })
+        #expect(store.pane(id: failed.paneId) != nil)
+        store.focusedPaneResolverForTests = { failed.paneId }
+        let other = try keyEvent("a", [])
+        #expect(store.handleKeyDownEvent(other) === other)
+        #expect(store.pane(id: failed.paneId) != nil)
+        #expect(store.handleKeyDownEvent(try keyEvent("\r", [], keyCode: 36)) == nil)
+        #expect(store.pane(id: failed.paneId) == nil)
+        #expect(store.held.isEmpty)
+
+        // a program that was not found is 127, and holds the same way
+        let missing = try startCommandPane(store, "/carrier-tests/no-such-program", waitAfterCommand: true)
+        #expect(await waitUntil { store.held[missing.paneId] == 127 })
+        #expect(missing.session.exitStatus == 127)
+
+        // a command that holds itself (Continue in Terminal's script waits for Return) is closed when it ends, whatever its status
+        let selfHolding = try startCommandPane(store, #"/bin/sh -c "exit 3""#, waitAfterCommand: false)
+        #expect(await waitUntil { store.pane(id: selfHolding.paneId) == nil })
+    }
+
+    @Test func aShellThatEndsClosesItsPane() async throws {
+        let (prefs, cleanup) = makeIsolatedPreferences()
+        defer { cleanup() }
+        let store = makeCommandStore(prefs)
+        defer { store.teardownAll() }
+        // a pane with no command is the person's shell: here `/bin/sh` reading the end of its input, so no hooks are needed
+        let tab = store.openTab(for: .terminal(UUID()), workingDirectory: "/tmp")
+        let paneId = tab.activePaneId
+        let session = try #require(store.session(for: paneId))
+        try session.start()
+        session.send("exit 4\n")
+        #expect(await waitUntil { store.pane(id: paneId) == nil })
     }
 
     @Test func gatesCloseAndQuitOnRunningProcessConfirmationWithForceAndPrefOverrides() async {
@@ -184,18 +248,16 @@ struct CarrierTerminalStoreTests {
         let idlePane = tab.activePaneId
         let busyPane = store.splitPane(idlePane, edge: .trailing, customTitle: "Dev server")!.id
 
-        let idleState = store.state(for: idlePane)!
-        let busyState = store.state(for: busyPane)!
-        let busyView = busyState.makePlatformView!()
-        busyView.controller = store.controller
-        inspector.runningByStateId[ObjectIdentifier(busyState)] = ["vite", "vitest"]
+        let idleSession = store.session(for: idlePane)!
+        let busySession = store.session(for: busyPane)!
+        inspector.runningBySessionId[busySession.id] = ["vite", "vitest"]
 
         // Idle pane closes cleanly without confirmation.
         #expect(await store.pendingConfirmation(for: .pane(idlePane), bundle: english.bundle, locale: english.locale) == nil)
         #expect(await store.closePane(id: idlePane, force: false))
         #expect(store.pane(id: idlePane) == nil)
-        #expect(store.state(for: idlePane) == nil)
-        #expect(idleState.onClose == nil)
+        #expect(store.session(for: idlePane) == nil)
+        _ = idleSession
 
         // Busy pane, tab, owner, delete context, and app quit all produce consistent confirmations and refuse non-forced closes.
         let paneQuestion = await store.pendingConfirmation(for: .pane(busyPane), bundle: english.bundle, locale: english.locale)
@@ -222,7 +284,7 @@ struct CarrierTerminalStoreTests {
         #expect(await store.closeTab(id: tab.id, force: false) == false)
         #expect(await store.closeAll(for: session, force: false) == false)
         #expect(store.pane(id: busyPane) != nil)
-        #expect(busyView.controller != nil)
+        #expect(store.session(for: busyPane) === busySession)
 
         // Switching confirmation off allows closing even with running command reported.
         var settings = prefs.terminal
@@ -233,7 +295,7 @@ struct CarrierTerminalStoreTests {
         // Inspector failure fails safe conservatively without leaking raw process error details into user copy.
         settings.confirmCloseRunningProcess = true
         prefs.terminal = settings
-        inspector.runningByStateId = [:]
+        inspector.runningBySessionId = [:]
         inspector.inspectionError = "ps failed"
         let errorQuestion = await store.pendingConfirmation(for: .pane(busyPane), bundle: english.bundle, locale: english.locale)
         #expect(errorQuestion?.message.contains("Could not verify running commands") == true)
@@ -245,7 +307,7 @@ struct CarrierTerminalStoreTests {
 
         // Many running commands summarize to at most 3 and use the singular/plural pronoun consistently.
         inspector.inspectionError = nil
-        inspector.runningByStateId[ObjectIdentifier(busyState)] = ["cmd-a", "cmd-b", "cmd-c", "cmd-d", "cmd-e"]
+        inspector.runningBySessionId[busySession.id] = ["cmd-a", "cmd-b", "cmd-c", "cmd-d", "cmd-e"]
         let manyCommandsQuestion = await store.pendingConfirmation(for: .owners([session]), removalKind: .archive, bundle: english.bundle, locale: english.locale)
         #expect(manyCommandsQuestion?.title.hasPrefix("Archive session with running terminal") == true)
         #expect(manyCommandsQuestion?.confirm == "Archive")
@@ -276,31 +338,139 @@ struct CarrierTerminalStoreTests {
         #expect(await store.closeAll(for: session, force: false) == false)
         #expect(promptedTargets == [.pane(busyPane), .tab(tab.id), .owner(session)])
 
-        // Forced close tears down state, callbacks, and view synchronously.
+        // Forced close tears down sessions synchronously.
         #expect(await store.closeAll(for: session, force: true))
         #expect(store.tabs(for: session).isEmpty)
-        #expect(store.state(for: busyPane) == nil)
-        #expect(store.platformView(for: busyPane) == nil)
-        #expect(busyState.onClose == nil)
-        #expect(busyView.controller == nil)
+        #expect(store.session(for: busyPane) == nil)
     }
 
-    @Test func syncsTerminalSettingsAndThemesIntoGhosttyController() {
+    @Test func aPaneAsksBeforeClosingExactlyWhileSomethingRunsInIt() async throws {
+        let (prefs, cleanup) = makeIsolatedPreferences()
+        defer { cleanup() }
+        // the fake sampler names nothing: what the session says is enough
+        let store = makeCommandStore(prefs)
+        defer { store.teardownAll() }
+
+        let running = try startCommandPane(store, #"/bin/sh -c "sleep 60""#)
+        let question = await store.pendingConfirmation(for: .pane(running.paneId), bundle: english.bundle, locale: english.locale)
+        #expect(question?.message.contains("sleep 60") == true)
+        #expect(await store.pendingConfirmation(for: .all, bundle: english.bundle, locale: english.locale) != nil)
+
+        // a pane whose program ended asks nothing, and so does one with the setting off
+        let done = try startCommandPane(store, #"/bin/sh -c "exit 0""#, waitAfterCommand: true)
+        #expect(await waitUntil { done.session.exitStatus != nil })
+        #expect(await store.pendingConfirmation(for: .pane(done.paneId)) == nil)
+        var settings = prefs.terminal
+        settings.confirmCloseRunningProcess = false
+        prefs.terminal = settings
+        #expect(await store.pendingConfirmation(for: .pane(running.paneId)) == nil)
+    }
+
+    @Test func theConfigurationOfAPaneHasItsShellItsHooksAndTheClaudeScrub() throws {
+        let (prefs, cleanup) = makeIsolatedPreferences()
+        defer { cleanup() }
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent("carrier-config-\(UUID().uuidString)", isDirectory: true)
+        defer { try? FileManager.default.removeItem(at: root) }
+        let store = CarrierTerminalStore(
+            fileStore: TerminalWorkspaceFileStore(fileURL: terminalWorkspaceURL(carrierFolder: root.path)),
+            preferences: prefs, scheme: .dark,
+            processEnvironment: ["SHELL": "/bin/bash", "CLAUDE_CONFIG_DIR": "/mine/claude", "CODEX_HOME": "/mine/codex", "CLAUDECODE": "1"]
+        )
+        defer { store.teardownAll() }
+
+        // a standalone shell: the person's login shell, the hooks under the Carrier folder, the Claude variables of another session out, the accounts' folders given back
+        let shellTab = store.openTab(for: .terminal(UUID()), workingDirectory: "/tmp", envVars: ["FOO": "bar", "CODEX_HOME": "/pane/codex"])
+        let shell = try #require(store.session(for: shellTab.activePaneId)).shell
+        #expect(shell.path == "/bin/bash" && shell.arguments == nil && shell.workingDirectory == "/tmp")
+        #expect(shell.integrationDirectory == root.appendingPathComponent("app/cache/terminal-shell").path)
+        #expect(shell.unsetEnvironment == ["CLAUDECODE", "CLAUDE_*"])
+        #expect(shell.environment == ["FOO": "bar", "CLAUDE_CONFIG_DIR": "/mine/claude", "CODEX_HOME": "/pane/codex"])
+        #expect(store.registry.pane(id: shellTab.activePaneId)?.envVars == ["FOO": "bar", "CODEX_HOME": "/pane/codex"])
+
+        // a pane with a command is a classic terminal: no hooks, the command through the login shell
+        let commandTab = store.openTab(for: .terminal(UUID()), workingDirectory: "/tmp", command: "pnpm dev")
+        let command = try #require(store.session(for: commandTab.activePaneId)).shell
+        #expect(command.arguments == ["-lc", "pnpm dev"] && command.integrationDirectory == nil)
+        #expect(command.unsetEnvironment == ["CLAUDECODE", "CLAUDE_*"])
+
+        // the person's shell is only taken when it is a path, else the system's
+        let relative = CarrierTerminalStore(fileStore: TerminalWorkspaceFileStore(fileURL: nil), preferences: prefs, scheme: .dark, processEnvironment: ["SHELL": "zsh"])
+        let tab = relative.openTab(for: .terminal(UUID()), workingDirectory: "/tmp")
+        #expect(try #require(relative.session(for: tab.activePaneId)).shell.path == "/bin/zsh")
+        relative.teardownAll()
+    }
+
+    @Test func theEnvironmentOfSettingsNeverReplacesWhatCarrierManagesOrSets() throws {
+        let (prefs, cleanup) = makeIsolatedPreferences()
+        defer { cleanup() }
+        var settings = prefs.terminal
+        // the stored text as a hand-edit could leave it: managed names, a control character and a prefix that would remove a managed name
+        settings.shell.environment = "FOO=bar\nTERM=dumb\nLANG=C\nTERM_PROGRAM=x\nCOLORTERM=no\nZDOTDIR=/z\nXDG_DATA_DIRS=/x\nCARRIER_TERM_TOKEN=t\nBAD=a\u{0}b\nCODEX_HOME=/theirs\nCLAUDE_CONFIG_DIR=/theirs"
+        settings.shell.unsetEnvironment = "AWS_*\nTERM*\nCARRIER_TERM_*\nLANG\nCODEX_HOME"
+        prefs.terminal = settings
+
+        // no CODEX_HOME or CLAUDE_CONFIG_DIR in the app's own environment: the person's passes through
+        let bare = CarrierTerminalStore(fileStore: TerminalWorkspaceFileStore(fileURL: nil), preferences: prefs, scheme: .dark, processEnvironment: ["SHELL": "/bin/bash"])
+        defer { bare.teardownAll() }
+        let freePane = try #require(bare.openTab(for: .terminal(UUID()), workingDirectory: "/tmp").activePane)
+        let free = bare.sessionConfiguration(for: freePane).shell
+        #expect(free.environment == ["FOO": "bar", "CODEX_HOME": "/theirs", "CLAUDE_CONFIG_DIR": "/theirs"])
+        #expect(free.unsetEnvironment == ["CLAUDECODE", "CLAUDE_*", "AWS_*", "CODEX_HOME"])
+
+        // the app's own win, and the person cannot remove them
+        let own = CarrierTerminalStore(
+            fileStore: TerminalWorkspaceFileStore(fileURL: nil), preferences: prefs, scheme: .dark,
+            processEnvironment: ["SHELL": "/bin/bash", "CODEX_HOME": "/mine/codex", "CLAUDE_CONFIG_DIR": "/mine/claude"]
+        )
+        defer { own.teardownAll() }
+        let tab = own.openTab(for: .terminal(UUID()), workingDirectory: "/tmp", envVars: ["CLAUDE_CONFIG_DIR": "/pane/claude"])
+        let shell = own.sessionConfiguration(for: try #require(tab.activePane)).shell
+        #expect(shell.environment == ["FOO": "bar", "CODEX_HOME": "/mine/codex", "CLAUDE_CONFIG_DIR": "/pane/claude"])
+    }
+
+    @Test func aNewTerminalOfTheDrawerStartsInTheStartFolderWhileItExists() throws {
+        let (prefs, cleanup) = makeIsolatedPreferences()
+        defer { cleanup() }
+        let store = CarrierTerminalStore(fileStore: TerminalWorkspaceFileStore(fileURL: nil), preferences: prefs, scheme: .dark, processEnvironment: ["SHELL": "/bin/bash"])
+        defer { store.teardownAll() }
+        #expect(store.startFolder == NSHomeDirectory())
+
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent("start-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        var settings = prefs.terminal
+        settings.shell.startFolder = folder.path
+        prefs.terminal = settings
+        #expect(store.startFolder == folder.path, "read when the drawer opens a terminal, not when the store was made")
+
+        settings.shell.startFolder = "relative/folder"
+        prefs.terminal = settings
+        #expect(store.startFolder == NSHomeDirectory(), "a stored relative path is ignored")
+        try FileManager.default.removeItem(at: folder)
+        settings.shell.startFolder = folder.path
+        prefs.terminal = settings
+        #expect(store.startFolder == NSHomeDirectory(), "a folder that is gone")
+    }
+
+    @Test func syncsTerminalSettingsAndThemesIntoOpenPanesWithoutRestart() throws {
         let (prefs, cleanup) = makeIsolatedPreferences()
         defer { cleanup() }
 
         let store = CarrierTerminalStore(
             fileStore: TerminalWorkspaceFileStore(fileURL: nil),
             preferences: prefs,
-            scheme: .dark
+            scheme: .dark,
+            processEnvironment: ["SHELL": "/bin/sh"]
         )
+        defer { store.teardownAll() }
+        let tab = store.openTab(for: .terminal(UUID()), workingDirectory: "/tmp", command: "true")
+        let session = try #require(store.session(for: tab.activePaneId))
 
         // Every theme follows Translucent windows: glass when it is on, an opaque surface when it is off.
         prefs.setTranslucent(true)
         store.syncAppearance(preferences: prefs, scheme: .dark)
         #expect(store.appearanceProfile.theme == .carrier)
-        #expect(store.appearanceProfile.isSurfaceTranslucent == true)
-        #expect(store.controller.renderedConfig.contains("background-opacity = 0"))
+        #expect(session.configuration.appearance.backgroundOpacity == 0)
 
         prefs.theme = .ocean
         prefs.accent = .orange
@@ -309,13 +479,11 @@ struct CarrierTerminalStoreTests {
         #expect(store.appearanceProfile.theme == .ocean)
         #expect(store.appearanceProfile.accent == .orange)
         #expect(store.appearanceProfile.tint == .strong)
-        #expect(store.appearanceProfile.isSurfaceTranslucent == true)
-        #expect(store.controller.renderedConfig.contains("background-opacity = 0"))
+        #expect(session.configuration.appearance.backgroundOpacity == 0)
 
         prefs.setTranslucent(false)
         store.syncAppearance(preferences: prefs, scheme: .dark)
-        #expect(store.appearanceProfile.isSurfaceTranslucent == false)
-        #expect(store.controller.renderedConfig.contains("background-opacity = 1"))
+        #expect(session.configuration.appearance.backgroundOpacity == 1)
         prefs.setTranslucent(true)
         store.syncAppearance(preferences: prefs, scheme: .dark)
 
@@ -329,7 +497,6 @@ struct CarrierTerminalStoreTests {
         terminal.fontFamilyOverride = "Menlo"
         terminal.fontSizeOverride = 15
         terminal.fontLigaturesOverride = false
-        terminal.fontThicken = true
         terminal.dimInactivePanes = true
         terminal.focusFollowsMouse = true
         terminal.optionAsAlt = .left
@@ -338,198 +505,161 @@ struct CarrierTerminalStoreTests {
         prefs.terminal = terminal
 
         store.syncAppearance(preferences: prefs, scheme: .light)
-        let rendered = store.controller.renderedConfig
-        #expect(store.controller.lastConfigurationIssue == nil)
+        let look = session.configuration
         #expect(store.appearanceProfile.theme == .forest)
         #expect(store.appearanceProfile.scheme == .light)
         #expect(store.appearanceProfile.dimInactivePanes == true)
         #expect(store.appearanceProfile.focusFollowsMouse == true)
-        #expect(rendered.contains("cursor-style = bar"))
-        #expect(rendered.contains("cursor-style-blink = false"))
-        #expect(rendered.contains("window-padding-x = 14"))
-        #expect(rendered.contains("window-padding-y = 12"))
-        #expect(rendered.contains("minimum-contrast = 4.5"))
-        #expect(rendered.contains("font-family = Menlo"))
-        #expect(rendered.contains("font-size = 15"))
-        #expect(rendered.contains("font-thicken = true"))
-        #expect(rendered.contains("macos-option-as-alt = left"))
-        #expect(rendered.contains("copy-on-select = clipboard"))
-        #expect(rendered.contains("scrollback-limit = 50000000"))
-        #expect(rendered.contains("bold-color = #"))
-        #expect(rendered.contains("cursor-text = #"))
-        #expect(rendered.contains("palette = 0=#"))
-        #expect(rendered.contains("palette = 15=#"))
-        #expect(rendered.contains("background-opacity = 0"))
+        #expect(look.appearance.cursorShape == .bar && look.appearance.cursorBlink == false)
+        #expect(look.appearance.horizontalPadding == 14 && look.appearance.verticalPadding == 12)
+        #expect(look.appearance.minimumContrast == 4.5)
+        #expect(look.appearance.fontName == "Menlo" && look.appearance.fontSize == 15 && look.appearance.ligatures == false)
+        #expect(look.behavior.optionAsAlt == .left && look.behavior.copyOnSelect && look.behavior.scrollbackBytes == 50_000_000)
+        #expect(look.appearance.theme.palette.count == 16)
+        #expect(look.appearance.backgroundOpacity == 0)
+        // the shell is the pane's own: a change of look does not reach it
+        #expect(look.shell.arguments == ["-lc", "true"] && session.shell.arguments == ["-lc", "true"])
     }
 
-    @Test(.enabled(if: ProcessInfo.processInfo.environment["CARRIER_IT_TERMINAL"] != nil))
-    func liveGhosttySurfaceSupportsSearchInterruptAndProcessDetection() async throws {
+    @Test func theMapperGivesEveryThemeInBothSchemesItsColoursAndTheSettingsOfThePage() {
+        let (prefs, cleanup) = makeIsolatedPreferences()
+        defer { cleanup() }
+        var terminal = prefs.terminal
+        terminal.cursorStyle = .underline
+        terminal.cursorBlink = false
+        terminal.paddingX = 3
+        terminal.paddingY = 5
+        terminal.minimumContrast = 7
+        terminal.fontFamilyOverride = "Menlo"
+        terminal.fontSizeOverride = 17
+        terminal.fontLigaturesOverride = false
+        terminal.optionAsAlt = .both
+        terminal.copyOnSelect = true
+        terminal.scrollbackLimit = .mb100
+        prefs.terminal = terminal
+
+        #expect(Theme.allCases.count == 20)
+        for theme in Theme.allCases {
+            for scheme in [ThemeScheme.light, .dark] {
+                for translucent in [true, false] {
+                    let profile = TerminalAppearanceMapper.makeProfile(theme: theme, scheme: scheme, preferences: prefs, translucent: translucent)
+                    let config = TerminalAppearanceMapper.configuration(for: profile)
+                    let name = "\(theme) \(scheme) translucent \(translucent)"
+                    let colours = config.appearance.theme
+                    #expect(colours.foreground == RGB(profile.foreground) && colours.background == RGB(profile.background), Comment(rawValue: name))
+                    #expect(colours.cursor == RGB(profile.cursorColor) && colours.cursorText == RGB(profile.cursorText), Comment(rawValue: name))
+                    #expect(colours.bold == RGB(profile.boldColor) && colours.selection == RGB(profile.selectionBackground), Comment(rawValue: name))
+                    #expect(colours.palette == profile.palette.map(RGB.init) && colours.palette.count == 16, Comment(rawValue: name))
+                    #expect(config.appearance.backgroundOpacity == (translucent ? 0 : 1), Comment(rawValue: name))
+                    #expect(config.appearance.cursorShape == .underline && config.appearance.cursorBlink == false)
+                    #expect(config.appearance.fontName == "Menlo" && config.appearance.fontSize == 17 && config.appearance.ligatures == false)
+                    #expect(config.appearance.horizontalPadding == 3 && config.appearance.verticalPadding == 5)
+                    #expect(config.appearance.minimumContrast == 7)
+                    #expect(config.behavior.optionAsAlt == .both && config.behavior.copyOnSelect && config.behavior.scrollbackBytes == 100_000_000)
+                }
+            }
+        }
+        // Reduce Transparency, when the person never chose: the surface is opaque
+        let reduced = TerminalAppearanceProfile(theme: .carrier, scheme: .dark, translucent: prefs.translucent(systemReducesTransparency: true))
+        #expect(TerminalAppearanceMapper.configuration(for: reduced).appearance.backgroundOpacity == 1)
+    }
+
+    @Test func theKeysOfTheFocusedPaneAreCommandKFindAndTheMatchesAndOtherwisePassThrough() async throws {
         let (prefs, cleanup) = makeIsolatedPreferences()
         defer { cleanup() }
 
-        let store = CarrierTerminalStore(
-            fileStore: TerminalWorkspaceFileStore(fileURL: nil),
-            preferences: prefs,
-            scheme: .dark
-        )
+        let store = makeCommandStore(prefs)
+        defer { store.teardownAll() }
+        let (paneId, session) = try startCommandPane(store, #"/bin/sh -c "echo hello-clear; sleep 30""#)
+        #expect(await waitUntil { session.engine.snapshot().lines.joined().contains("hello-clear") })
 
-        let ptyOwner = TerminalOwner.terminal(UUID())
-        let tab = store.openTab(for: ptyOwner, workingDirectory: "/tmp")
-        let paneId = tab.activePaneId
-        let state = store.state(for: paneId)!
+        // outside a focused terminal the keys pass through untouched
+        let clear = try keyEvent("k")
+        #expect(store.handleKeyDownEvent(clear) === clear)
 
-        let window = NSWindow(
-            contentRect: NSRect(x: -4000, y: -4000, width: 640, height: 360),
-            styleMask: [.titled],
-            backing: .buffered,
-            defer: false
-        )
-        window.contentView = NSHostingView(rootView: CarrierTerminalView(store: store, paneId: paneId, autoFocus: true))
-        window.orderBack(nil)
-        defer {
-            _ = store.forceCloseAll(for: ptyOwner)
-            window.orderOut(nil)
-        }
-
-        // Wait up to 3s for Ghostty surface & PTY initialization.
-        let surfaceReady = await waitUntil(timeoutSeconds: 3.0) {
-            state.surface != nil && state.attachedPlatformView?.ttyName != nil
-        }
-        #expect(surfaceReady)
-
-        // Wait for user shell startup (.zshrc prompt hooks) to reach an idle prompt.
-        var reachedIdle = false
-        for _ in 0..<25 {
-            if await store.pendingConfirmation(for: .pane(paneId)) == nil {
-                reachedIdle = true
-                break
-            }
-            try? await Task.sleep(nanoseconds: 100_000_000)
-        }
-        #expect(reachedIdle)
-
-        // Paste command + Enter and wait on scrollback output instead of a blind sleep.
-        #expect(store.paste("echo CARRIER_SEARCH_NEEDLE_42", paneId: paneId))
-        #expect(state.sendKey(.enter))
-        var needleVisible = false
-        for _ in 0..<25 {
-            _ = state.performBindingAction("select_all")
-            if store.selectedText(paneId: paneId)?.contains("CARRIER_SEARCH_NEEDLE_42") == true {
-                needleVisible = true
-                break
-            }
-            try? await Task.sleep(nanoseconds: 100_000_000)
-        }
-        #expect(needleVisible)
-
-        _ = store.startSearch(paneId: paneId)
-        #expect(store.search("CARRIER_SEARCH_NEEDLE_42", paneId: paneId))
-        #expect(store.navigateSearch(next: true, paneId: paneId))
-        _ = store.endSearch(paneId: paneId)
-
-        // Spawn a foreground sleep child process and confirm detection catches it cleanly.
-        #expect(store.paste("sleep 3", paneId: paneId))
-        #expect(state.sendKey(.enter))
-        var detected = false
-        for _ in 0..<25 {
-            if let question = await store.pendingConfirmation(for: .pane(paneId)),
-               question.message.contains("sleep") {
-                detected = true
-                break
-            }
-            try? await Task.sleep(nanoseconds: 100_000_000)
-        }
-        #expect(detected)
-
-        // Send Ctrl+C to terminate sleep and verify clearScrollback dispatches cleanly.
-        #expect(store.sendInterrupt(paneId: paneId))
+        store.focusedPaneResolverForTests = { paneId }
+        // nothing to clear over a program that owns the terminal; the key is the pane's all the same
+        #expect(store.handleKeyDownEvent(clear) == nil)
         #expect(store.clearScrollback(paneId: paneId))
 
-        // Start a child process, capture its PID, force-close the workspace, and confirm child process exits.
-        #expect(store.paste("sleep 30", paneId: paneId))
-        #expect(state.sendKey(.enter))
-        var runningChildPid: pid_t?
-        if let tty = store.platformView(for: paneId)?.ttyName, tty.isEmpty == false {
-            for _ in 0..<25 {
-                if let pid = Self.findChildPID(named: "sleep", tty: tty) {
-                    runningChildPid = pid
-                    break
-                }
-                try? await Task.sleep(nanoseconds: 100_000_000)
-            }
-        }
-        let capturedPid = try #require(runningChildPid)
-        #expect(await store.closeAll(for: ptyOwner, force: true))
-        let exited = await waitUntil(timeoutSeconds: 3.0) {
-            Darwin.kill(capturedPid, 0) != 0 && errno == ESRCH
-        }
-        #expect(exited)
+        #expect(session.isFindOpen == false)
+        #expect(store.handleKeyDownEvent(try keyEvent("f", .command, keyCode: 3)) == nil)
+        #expect(session.isFindOpen)
+        // ⌘G and ⇧⌘G are the pane's once there is a search, and the menu's before
+        let next = try keyEvent("g", .command, keyCode: 5)
+        #expect(store.handleKeyDownEvent(next) === next)
+        #expect(store.search("hello", paneId: paneId))
+        #expect(store.handleKeyDownEvent(next) == nil)
+        #expect(store.handleKeyDownEvent(try keyEvent("g", [.command, .shift], keyCode: 5)) == nil)
+        #expect(store.endSearch(paneId: paneId))
+        #expect(session.isFindOpen == false)
     }
 
-    /// With "pin prompt to bottom" on, our `ZDOTDIR` is the shell's and Ghostty's own is not: the shim has to chain the integration, or Ghostty never hears a command end.
+    /// With the person's own shell (zsh, hooks written under a throwaway folder): a typed command is a block and the row hears how it ended.
     @Test(.enabled(if: ProcessInfo.processInfo.environment["CARRIER_IT_TERMINAL"] != nil))
-    func liveShellWithThePinOnStillTellsTheRowWhenACommandEnded() async throws {
+    func liveShellReportsABlockAndTellsTheRowWhenACommandEnded() async throws {
         let (prefs, cleanup) = makeIsolatedPreferences()
-        let shim = FileManager.default.temporaryDirectory.appendingPathComponent("carrier-live-shim-\(UUID().uuidString)", isDirectory: true)
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent("carrier-live-\(UUID().uuidString)", isDirectory: true)
         defer {
             cleanup()
-            try? FileManager.default.removeItem(at: shim)
+            try? FileManager.default.removeItem(at: root)
         }
-        var terminal = prefs.terminal
-        terminal.pinPromptToBottom = true
-        prefs.terminal = terminal
-
-        let store = CarrierTerminalStore(fileStore: TerminalWorkspaceFileStore(fileURL: nil), preferences: prefs, scheme: .dark, zshShimDirectory: shim)
-        let owner = TerminalOwner.terminal(UUID())
-        let tab = store.openTab(for: owner, workingDirectory: "/tmp")
+        let store = CarrierTerminalStore(
+            fileStore: TerminalWorkspaceFileStore(fileURL: terminalWorkspaceURL(carrierFolder: root.path)), preferences: prefs, scheme: .dark,
+            processEnvironment: ["SHELL": "/bin/zsh"]
+        )
+        defer { store.teardownAll() }
+        let tab = store.openTab(for: .terminal(UUID()), workingDirectory: "/tmp")
         let paneId = tab.activePaneId
-        let state = store.state(for: paneId)!
+        let session = try #require(store.session(for: paneId))
+        try session.start()
+        #expect(await waitUntil { session.isNativeInputActive })
+        #expect(store.ttyName(of: paneId)?.hasPrefix("ttys") == true)
+
+        session.inputText = "false"
+        session.submit()
+        #expect(await waitUntil { store.status.lastCommands[paneId]?.exitCode == 1 })
+        #expect(session.blocks.last?.command == "false")
+    }
+
+    /// The pane as the window shows it, with the person's own shell (zsh, its hooks under a throwaway folder): the `carrier` style, a typed command as a block, ↑ recalls it and the grid follows the window.
+    @Test(.enabled(if: ProcessInfo.processInfo.environment["CARRIER_IT_TERMINAL"] != nil))
+    func livePaneInAWindowShowsTheCommandLineBlocksAndFollowsTheSize() async throws {
+        let (prefs, cleanup) = makeIsolatedPreferences()
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent("carrier-live-view-\(UUID().uuidString)", isDirectory: true)
+        defer {
+            cleanup()
+            try? FileManager.default.removeItem(at: root)
+        }
+        let store = CarrierTerminalStore(
+            fileStore: TerminalWorkspaceFileStore(fileURL: terminalWorkspaceURL(carrierFolder: root.path)), preferences: prefs, scheme: .dark,
+            processEnvironment: ["SHELL": "/bin/zsh"]
+        )
+        let tab = store.openTab(for: .terminal(UUID()), workingDirectory: "/tmp")
+        let paneId = tab.activePaneId
+        let session = try #require(store.session(for: paneId))
         let window = NSWindow(contentRect: NSRect(x: -4000, y: -4000, width: 640, height: 360), styleMask: [.titled], backing: .buffered, defer: false)
         window.contentView = NSHostingView(rootView: CarrierTerminalView(store: store, paneId: paneId, autoFocus: true))
         window.orderBack(nil)
         defer {
-            _ = store.forceCloseAll(for: owner)
+            store.teardownAll()
             window.orderOut(nil)
         }
-        #expect(await waitUntil(timeoutSeconds: 3.0) { state.surface != nil && state.attachedPlatformView?.ttyName != nil })
-        // the first prompt is when the shell has read the shim and, through it, Ghostty's integration
-        var reachedIdle = false
-        for _ in 0..<40 where reachedIdle == false {
-            reachedIdle = await store.pendingConfirmation(for: .pane(paneId)) == nil
-            try? await Task.sleep(nanoseconds: 100_000_000)
-        }
-        #expect(reachedIdle)
+        #expect(await waitUntil { session.isStarted && session.showsInputPanel && session.isNativeInputActive })
 
-        #expect(store.paste("false", paneId: paneId))
-        #expect(state.sendKey(.enter))
-        let told = await waitUntil(timeoutSeconds: 5.0) { store.status.lastCommands[paneId]?.exitCode == 1 }
-        #expect(told, "no command-finished mark reached the row: the shim did not chain Ghostty's integration")
+        let narrow = session.engine.size
+        window.setContentSize(NSSize(width: 1000, height: 500))
+        #expect(await waitUntil { session.engine.size.cols > narrow.cols && session.engine.size.rows > narrow.rows })
+
+        session.inputText = "echo carrier-block"
+        session.submit()
+        #expect(await waitUntil { session.blocks.last?.command == "echo carrier-block" && session.blocks.last?.finishedAt != nil })
+        #expect(await waitUntil { session.isNativeInputActive })
+        #expect(session.showOlderCommand())
+        #expect(session.inputText == "echo carrier-block")
     }
 
-    private static func findChildPID(named command: String, tty: String) -> pid_t? {
-        let shortTTY = tty.hasPrefix("/dev/") ? String(tty.dropFirst(5)) : tty
-        let process = Process()
-        process.executableURL = URL(fileURLWithPath: "/bin/ps")
-        process.arguments = ["-o", "pid=", "-o", "comm=", "-t", shortTTY]
-        let pipe = Pipe()
-        process.standardOutput = pipe
-        process.standardError = FileHandle.nullDevice
-        guard (try? process.run()) != nil else { return nil }
-        let data = pipe.fileHandleForReading.readDataToEndOfFile()
-        process.waitUntilExit()
-        guard let output = String(data: data, encoding: .utf8) else { return nil }
-        for line in output.split(whereSeparator: \.isNewline) {
-            let parts = line.trimmingCharacters(in: .whitespaces).split(separator: " ", maxSplits: 1, omittingEmptySubsequences: true)
-            guard parts.count == 2, let pid = Int32(parts[0]) else { continue }
-            let name = URL(fileURLWithPath: String(parts[1])).lastPathComponent
-            if name == command {
-                return pid
-            }
-        }
-        return nil
-    }
-
-    @Test func theInspectorAsksTheSamplerForTheProgramsOnEachPanesTTYAndLogsAFailure() async {
+    @Test func theInspectorAsksTheSamplerForTheProgramsOnEachPanesTTYAndLogsAFailure() async throws {
         struct Sampler: ProcessSampler {
             var fails = false
             func sample(ttys: [String]) throws -> [String: TTYProcesses] {
@@ -551,68 +681,45 @@ struct CarrierTerminalStoreTests {
             var count: Int { lock.lock(); defer { lock.unlock() }; return items.count }
         }
         let (idle, busy, bare) = (UUID(), UUID(), UUID())
-        let controller = TerminalController(configSource: .none)
-        func input(_ id: UUID) -> TerminalPaneInspectionInput {
-            TerminalPaneInspectionInput(paneId: id, state: TerminalViewState(controller: controller), platformView: nil)
+        func input(_ id: UUID) throws -> TerminalPaneInspectionInput {
+            TerminalPaneInspectionInput(paneId: id, session: try TerminalSession())
         }
         let ttys = [busy: "ttys001", idle: "ttys002"]
         #expect(shortTTYName("/dev/ttys001") == "ttys001" && shortTTYName(" ttys001\n") == "ttys001" && shortTTYName("") == nil)
-        #expect(shortTTYName(of: input(bare)) == nil)
+        // a session whose shell did not start has no tty
+        #expect(shortTTYName(of: try input(bare)) == nil)
 
         let logs = Logs()
         let inspector = SamplerProcessInspector(sampler: Sampler(), tty: { ttys[$0.paneId] }, log: { logs.append($0) })
         // the programs that are not a shell, each once; an idle prompt and a pane with no shell say nothing and are no error
-        let result = await inspector.inspectActiveCommands(in: [input(busy), input(idle), input(bare)])
+        let result = await inspector.inspectActiveCommands(in: [try input(busy), try input(idle), try input(bare)])
         #expect(result == TerminalProcessInspectionResult(commandsByPane: [busy: ["vite", "node"]]))
         #expect(logs.count == 0)
         // a machine that cannot list processes is an error, which the confirmation takes for "could not verify", and it is logged
         let failing = SamplerProcessInspector(sampler: Sampler(fails: true), tty: { ttys[$0.paneId] }, log: { logs.append($0) })
-        #expect(await failing.inspectActiveCommands(in: [input(busy)]).inspectionError != nil)
+        #expect(await failing.inspectActiveCommands(in: [try input(busy)]).inspectionError != nil)
         #expect(logs.count == 1)
     }
 
-    @Test func handlesSurfaceCloseCallbackAndPrunesOrPreservesUnknownSchema() async throws {
+    @Test func theSamplerIsGivenTheShortNameOfTheTTYOfTheSession() throws {
+        let (prefs, cleanup) = makeIsolatedPreferences()
+        defer { cleanup() }
+        let store = makeCommandStore(prefs)
+        defer { store.teardownAll() }
+        let tab = store.openTab(for: .terminal(UUID()), workingDirectory: "/tmp", command: #"/bin/sh -c "sleep 30""#)
+        #expect(store.ttyName(of: tab.activePaneId) == nil)
+        let session = try #require(store.session(for: tab.activePaneId))
+        #expect(store.ttyName(of: tab.activePaneId) == nil)
+        try session.start()
+        let tty = try #require(store.ttyName(of: tab.activePaneId))
+        #expect(tty.hasPrefix("ttys") && tty.contains("/") == false)
+        #expect(session.ttyName == "/dev/" + tty)
+    }
+
+    @Test func pruneSessionsTearsDownTheSessionsOfOwnersThatAreGone() async throws {
         let (prefs, cleanup) = makeIsolatedPreferences()
         defer { cleanup() }
 
-        let tempDir = FileManager.default.temporaryDirectory
-            .appendingPathComponent("carrier-store-lifecycle-\(UUID().uuidString)", isDirectory: true)
-        defer { try? FileManager.default.removeItem(at: tempDir) }
-        let fileURL = terminalWorkspaceURL(carrierFolder: tempDir.path)
-
-        // Future schema on disk must remain untouched even when the downgraded run opens tabs and tears down.
-        let futureJSON = Data(#"{"schemaVersion":999,"workspaces":[]}"#.utf8)
-        try FileManager.default.createDirectory(at: fileURL.deletingLastPathComponent(), withIntermediateDirectories: true)
-        try futureJSON.write(to: fileURL)
-
-        let futureStore = CarrierTerminalStore(
-            fileStore: TerminalWorkspaceFileStore(fileURL: fileURL, log: { _ in }),
-            preferences: prefs,
-            scheme: .dark,
-            fallbackDirectory: "/tmp"
-        )
-        _ = futureStore.openTab(for: .terminal(UUID()), workingDirectory: "/tmp")
-        futureStore.teardownAll()
-        #expect(try Data(contentsOf: fileURL) == futureJSON)
-
-        // Corrupt JSON is backed up before recovering persistence for new tabs.
-        let corruptJSON = Data("{not-json".utf8)
-        try corruptJSON.write(to: fileURL)
-        let recoveredStore = CarrierTerminalStore(
-            fileStore: TerminalWorkspaceFileStore(fileURL: fileURL, log: { _ in }),
-            preferences: prefs,
-            scheme: .dark,
-            fallbackDirectory: "/tmp"
-        )
-        let healedTab = recoveredStore.openTab(for: .terminal(UUID()), workingDirectory: "/tmp")
-        recoveredStore.teardownAll()
-        let dirItems = try FileManager.default.contentsOfDirectory(atPath: fileURL.deletingLastPathComponent().path)
-        let backupFile = try #require(dirItems.first { $0.hasPrefix("terminals.json.bak.") })
-        #expect(try Data(contentsOf: fileURL.deletingLastPathComponent().appendingPathComponent(backupFile)) == corruptJSON)
-        let healedLoaded = TerminalWorkspaceFileStore(fileURL: fileURL, log: { _ in }).load()
-        #expect(healedLoaded?.workspaces.first?.tabs.first?.id == healedTab.id)
-
-        // Store with live sessions handles state.onClose(processAlive: true/false) and pruneSessions.
         let store = CarrierTerminalStore(
             fileStore: TerminalWorkspaceFileStore(fileURL: nil),
             preferences: prefs,
@@ -625,51 +732,14 @@ struct CarrierTerminalStoreTests {
         let t2 = store.openTab(for: dropSession, workingDirectory: "/tmp")
         let p1 = t1.activePaneId
         let p2 = t2.activePaneId
-
-        let s1 = store.state(for: p1)!
-        let s2 = store.state(for: p2)!
-        let v2 = s2.makePlatformView!()
-        v2.controller = store.controller
-
-        var confirmPrompts: [Question] = []
-        var approveClose = false
-        store.onCloseConfirmationNeeded = { _, question in
-            confirmPrompts.append(question)
-            return approveClose
-        }
-
-        // processAlive == true without ps match still prompts fallback instead of silently force-closing.
-        s1.onClose?(true)
-        #expect(await waitUntil { confirmPrompts.count == 1 })
-        #expect(store.pane(id: p1) != nil)
-
-        approveClose = true
-        s1.onClose?(true)
-        #expect(await waitUntil { store.pane(id: p1) == nil })
-        #expect(store.state(for: p1) == nil)
-        #expect(s1.onClose == nil)
-
-        // Repeated onClose callback for an already-closed pane does not re-prompt.
-        let promptsAfterFirstClose = confirmPrompts.count
-        s1.onClose?(true)
-        await Task.yield()
-        #expect(confirmPrompts.count == promptsAfterFirstClose)
-
-        // processAlive == false closes immediately without prompting.
-        let t3 = store.openTab(for: keepSession, workingDirectory: "/tmp")
-        let s3 = store.state(for: t3.activePaneId)!
-        let beforePrompts = confirmPrompts.count
-        s3.onClose?(false)
-        #expect(await waitUntil { store.pane(id: t3.activePaneId) == nil })
-        #expect(confirmPrompts.count == beforePrompts)
+        _ = store.session(for: p1)
+        _ = store.session(for: p2)
 
         // pruneSessions tears down unlisted sessions synchronously.
         store.pruneSessions(keeping: ["s-keep"])
         #expect(store.tabs(for: dropSession).isEmpty)
-        #expect(store.state(for: p2) == nil)
-        #expect(store.platformView(for: p2) == nil)
-        #expect(s2.onClose == nil)
-        #expect(v2.controller == nil)
+        #expect(store.session(for: p2) == nil)
+        #expect(store.session(for: p1) != nil)
 
         store.teardownAll()
     }
@@ -704,7 +774,7 @@ struct CarrierTerminalStoreTests {
         #expect(store.tabs(for: s2).isEmpty)
     }
 
-    @Test func concurrentOnCloseCallbacksCoalesceIntoSingleConfirmationPrompt() async {
+    @Test func concurrentClosesOfTheSamePaneCoalesceIntoSingleConfirmationPrompt() async {
         let (prefs, cleanup) = makeIsolatedPreferences()
         defer { cleanup() }
 
@@ -718,8 +788,8 @@ struct CarrierTerminalStoreTests {
         )
         let tab = store.openTab(for: .terminal(UUID()), workingDirectory: "/tmp")
         let paneId = tab.activePaneId
-        let state = store.state(for: paneId)!
-        inspector.runningByStateId[ObjectIdentifier(state)] = ["node"]
+        let session = store.session(for: paneId)!
+        inspector.runningBySessionId[session.id] = ["node"]
 
         var prompts: [Question] = []
         store.onCloseConfirmationNeeded = { _, question in
@@ -727,12 +797,10 @@ struct CarrierTerminalStoreTests {
             return false
         }
 
-        // Overlapping close triggers on the same pane while inspection is in flight must produce only one prompt.
-        state.onClose?(true)
-        state.onClose?(true)
-        // The first prompt comes after the inspection (60 ms here). The wait is wide because the real terminal can keep the main actor busy for seconds on a CI runner (this test took 9-28 s there), and a 1 s window failed on it.
-        #expect(await waitUntil(timeoutSeconds: 10) { prompts.count >= 1 })
-        try? await Task.sleep(nanoseconds: 120_000_000)
+        // Overlapping closes of the same pane while inspection is in flight must produce only one prompt.
+        async let first = store.closePane(id: paneId)
+        async let second = store.closePane(id: paneId)
+        #expect(await [first, second].filter { $0 }.isEmpty)
         #expect(prompts.count == 1)
         #expect(store.pane(id: paneId) != nil)
 
@@ -797,149 +865,9 @@ struct CarrierTerminalStoreTests {
         store.teardownAll()
     }
 
-    @Test func injectsBottomPromptZshShimWithoutMutatingPersistedPaneEnv() {
+    @Test func selectPaneSkipsNoopWrites() throws {
         let (prefs, cleanup) = makeIsolatedPreferences()
         defer { cleanup() }
-
-        let tempRoot = FileManager.default.temporaryDirectory
-            .appendingPathComponent("carrier-store-shim-\(UUID().uuidString)", isDirectory: true)
-        defer { try? FileManager.default.removeItem(at: tempRoot) }
-
-        let shimDir = tempRoot.appendingPathComponent("shim", isDirectory: true)
-        let store = CarrierTerminalStore(
-            fileStore: TerminalWorkspaceFileStore(fileURL: nil),
-            preferences: prefs,
-            scheme: .dark,
-            processInspector: FakeProcessInspector(),
-            zshShimDirectory: shimDir,
-            processEnvironment: ["SHELL": "/bin/zsh"]
-        )
-
-        // Opted out by default so user dotfiles and ZDOTDIR stay untouched.
-        let shimOwner = TerminalOwner.terminal(UUID())
-        let defaultTab = store.openTab(for: shimOwner, workingDirectory: "/tmp", envVars: ["FOO": "default"])
-        #expect(store.state(for: defaultTab.activePaneId)?.configuration.envVars == ["FOO": "default"])
-
-        var enabledTerminal = prefs.terminal
-        enabledTerminal.pinPromptToBottom = true
-        prefs.terminal = enabledTerminal
-
-        let tab = store.openTab(
-            for: shimOwner,
-            workingDirectory: "/tmp",
-            envVars: ["FOO": "bar"]
-        )
-        let state = store.state(for: tab.activePaneId)
-        #expect(state?.configuration.envVars["ZDOTDIR"] == shimDir.path)
-        #expect(state?.configuration.envVars["FOO"] == "bar")
-        #expect(store.registry.pane(id: tab.activePaneId)?.envVars == ["FOO": "bar"])
-        #expect(FileManager.default.fileExists(atPath: shimDir.appendingPathComponent(".zshrc").path))
-
-        // Explicit commands skip the interactive prompt shim.
-        let cmdTab = store.openTab(
-            for: shimOwner,
-            workingDirectory: "/tmp",
-            envVars: ["FOO": "baz"],
-            command: "/bin/echo ok"
-        )
-        let cmdState = store.state(for: cmdTab.activePaneId)
-        #expect(cmdState?.configuration.envVars == ["FOO": "baz"])
-
-        // Disabling the preference disables shim injection on newly created panes.
-        var terminal = prefs.terminal
-        terminal.pinPromptToBottom = false
-        prefs.terminal = terminal
-        let optOutTab = store.openTab(for: shimOwner, workingDirectory: "/tmp")
-        let optOutState = store.state(for: optOutTab.activePaneId)
-        #expect(optOutState?.configuration.envVars["ZDOTDIR"] == nil)
-
-        store.teardownAll()
-    }
-
-    @Test func cmdKKeyMonitorPassesThroughOutsideFocusedTerminalAndHonorsClearScrollbackToggle() async throws {
-        let (prefs, cleanup) = makeIsolatedPreferences()
-        defer { cleanup() }
-
-        var enabledTerminal = prefs.terminal
-        enabledTerminal.pinPromptToBottom = true
-        prefs.terminal = enabledTerminal
-
-        let inspector = FakeProcessInspector()
-        let store = CarrierTerminalStore(
-            fileStore: TerminalWorkspaceFileStore(fileURL: nil),
-            preferences: prefs,
-            scheme: .dark,
-            processInspector: inspector
-        )
-        let tab = store.openTab(for: .terminal(UUID()), workingDirectory: "/tmp")
-        let paneId = tab.activePaneId
-        // Realize the cached TerminalViewState just as MountedTerminalSurface does on appear.
-        let state = try #require(store.state(for: paneId))
-        let event = try #require(NSEvent.keyEvent(
-            with: .keyDown,
-            location: .zero,
-            modifierFlags: .command,
-            timestamp: 0,
-            windowNumber: 0,
-            context: nil,
-            characters: "k",
-            charactersIgnoringModifiers: "k",
-            isARepeat: false,
-            keyCode: 40
-        ))
-
-        // Outside a focused terminal view, Cmd+K passes through untouched.
-        #expect(store.focusedPaneId(for: NSTextView()) == nil)
-        #expect(store.handleKeyDownEvent(event) === event)
-
-        var clearScreenCalls = 0
-        var ctrlLCalls = 0
-        store.performClearScreenForTests = { id in
-            clearScreenCalls += 1
-            return id == paneId
-        }
-        store.sendControlLForTests = { id in
-            if id == paneId { ctrlLCalls += 1 }
-            return true
-        }
-        store.focusedPaneResolverForTests = { paneId }
-
-        // Focused terminal view consumes Cmd+K and sends clear_screen + Ctrl+L when idle.
-        #expect(store.handleKeyDownEvent(event) == nil)
-        let idleCompleted = await waitUntil { clearScreenCalls == 1 && ctrlLCalls == 1 }
-        #expect(idleCompleted)
-
-        // When a foreground command is running, clear_screen still runs but Ctrl+L is suppressed.
-        inspector.runningByStateId = [ObjectIdentifier(state): ["vim"]]
-        #expect(store.handleKeyDownEvent(event) == nil)
-        let busyCompleted = await waitUntil { clearScreenCalls == 2 }
-        #expect(busyCompleted)
-        #expect(ctrlLCalls == 1)
-
-        // When process inspection fails, fail safely and suppress Ctrl+L so running TUIs never receive stray input.
-        inspector.runningByStateId = [:]
-        inspector.inspectionError = "ps timed out"
-        #expect(store.handleKeyDownEvent(event) == nil)
-        let errorCompleted = await waitUntil { clearScreenCalls == 3 }
-        #expect(errorCompleted)
-        #expect(ctrlLCalls == 1)
-
-        var terminal = prefs.terminal
-        terminal.pinPromptToBottom = false
-        prefs.terminal = terminal
-        #expect(store.handleKeyDownEvent(event) === event)
-        #expect(store.clearScrollback(paneId: paneId) == false)
-
-        store.teardownAll()
-    }
-
-    @Test func zshShimDefaultsUnderCarrierAppFolderAndSelectPaneSkipsNoopWrites() async throws {
-        let (prefs, cleanup) = makeIsolatedPreferences()
-        defer { cleanup() }
-
-        var enabledTerminal = prefs.terminal
-        enabledTerminal.pinPromptToBottom = true
-        prefs.terminal = enabledTerminal
 
         let tempRoot = FileManager.default.temporaryDirectory
             .appendingPathComponent("carrier-shim-root-\(UUID().uuidString)", isDirectory: true)
@@ -951,23 +879,41 @@ struct CarrierTerminalStoreTests {
             fileStore: TerminalWorkspaceFileStore(fileURL: workspaceFile),
             preferences: prefs,
             scheme: .dark,
-            processInspector: FakeProcessInspector(),
-            processEnvironment: ["SHELL": "/bin/zsh"]
+            processInspector: FakeProcessInspector()
         )
         let firstTab = store.openTab(for: .terminal(UUID()), workingDirectory: "/tmp")
-        let firstPaneId = firstTab.activePaneId
-        let realized = try #require(store.state(for: firstPaneId))
-        #expect(realized.configuration.envVars["ZDOTDIR"] == tempRoot.appendingPathComponent("app/cache/zsh-bottom-prompt").path)
+        #expect(store.integrationDirectory.path == tempRoot.appendingPathComponent("app/cache/terminal-shell").path)
 
         // Selecting an already-active pane must not trigger redundant synchronous writes.
         try? FileManager.default.removeItem(at: workspaceFile)
-        store.selectPane(firstPaneId)
+        store.selectPane(firstTab.activePaneId)
         #expect(FileManager.default.fileExists(atPath: workspaceFile.path) == false)
 
         store.teardownAll()
     }
 
-    @Test func epicContinueInTerminalSkipsPersistenceAndAutoClosesOnProcessExit() async throws {
+    @Test func continuingASessionThatAlreadyRunsInTheDrawerFocusesItsTabAndPaneInsteadOfOpeningASecondOne() {
+        let (prefs, cleanup) = makeIsolatedPreferences()
+        defer { cleanup() }
+        let store = CarrierTerminalStore(
+            preferences: prefs, scheme: .dark, processInspector: FakeProcessInspector(), processEnvironment: ["SHELL": "/bin/sh"]
+        )
+        defer { store.teardownAll() }
+        let owner = TerminalOwner.epic(repo: "AshuLab/carrier", issue: 42)
+        let resumed = store.openTab(for: owner, workingDirectory: "/tmp", command: "claude --resume a")
+        let other = store.openTab(for: owner, workingDirectory: "/tmp", command: "claude --resume b")
+        #expect(store.activeTab(for: owner)?.id == other.id)
+
+        #expect(store.focusPane(running: "claude --resume a", for: owner))
+        #expect(store.tabs(for: owner).count == 2)
+        #expect(store.activeTab(for: owner)?.id == resumed.id)
+        #expect(store.activeTab(for: owner)?.activePaneId == resumed.activePaneId)
+
+        #expect(store.focusPane(running: "claude --resume c", for: owner) == false)
+        #expect(store.tabs(for: owner).count == 2)
+    }
+
+    @Test func epicContinueInTerminalSkipsPersistenceAndClosesOnAProcessExit() async throws {
         let (prefs, cleanup) = makeIsolatedPreferences()
         defer { cleanup() }
 
@@ -998,61 +944,38 @@ struct CarrierTerminalStoreTests {
             fileStore: fileStore,
             preferences: prefs,
             scheme: .dark,
-            processInspector: FakeProcessInspector()
+            processInspector: FakeProcessInspector(),
+            processEnvironment: ["SHELL": "/bin/sh"]
         )
+        defer { store.teardownAll() }
         let tab = store.openTab(
             for: owner,
             workingDirectory: launch.workingDirectory,
             command: launch.command,
             title: "Claude · Author"
         )
-        let state = try #require(store.state(for: tab.activePaneId) as TerminalViewState?)
-        #expect(state.configuration.workingDirectory == launch.workingDirectory)
-        #expect(state.configuration.command == launch.command)
-        #expect(state.configuration.envVars.isEmpty)
+        let shell = try #require(store.session(for: tab.activePaneId)).shell
+        #expect(shell.workingDirectory == launch.workingDirectory)
+        #expect(shell.arguments == ["-lc", launch.command])
+        #expect(shell.environment.isEmpty)
 
         // Epic resume tabs remain ephemeral in terminals.json even when saved synchronously.
         store.saveWorkspaceNow()
         let saved = fileStore.load()
         #expect(saved?.workspaces.contains { $0.owner == owner } != true)
 
-        // When the resumed CLI exits cleanly, Ghostty invokes onClose(false) and the tab closes automatically.
-        state.onClose?(false)
-        let autoClosed = await waitUntil { store.tabs(for: owner).isEmpty }
-        #expect(autoClosed)
+        // The pane that was never started is closed the way the person closes it, and the drawer has no tab left.
+        #expect(await store.closeTab(id: tab.id, force: true))
+        #expect(store.tabs(for: owner).isEmpty)
 
-        store.teardownAll()
+        // A resumed CLI that exits cleanly closes its pane and the drawer is left with no tab; one that fails ends its pane too, because the script holds for Return itself.
+        let clean = try startCommandPane(store, #"/bin/sh -c "exit 0""#, owner: owner)
+        #expect(await waitUntil { store.tabs(for: owner).isEmpty && store.pane(id: clean.paneId) == nil })
+        let failing = try startCommandPane(store, #"/bin/sh -c "exit 3""#, owner: owner)
+        #expect(await waitUntil { store.tabs(for: owner).isEmpty && store.pane(id: failing.paneId) == nil })
     }
 
-    @Test func ghosttyBaseConfigurationUnbindsMenuShortcutsCleanly() {
-        let suite = "ghostty-unbinds-\(UUID().uuidString)"
-        let defaults = UserDefaults(suiteName: suite)!
-        defer { defaults.removePersistentDomain(forName: suite) }
-
-        let prefs = AppPreferences(defaults: defaults)
-        let profile = TerminalAppearanceMapper.makeProfile(
-            theme: .carrier,
-            scheme: .dark,
-            preferences: prefs,
-            translucent: true
-        )
-        let config = TerminalAppearanceMapper.ghosttyBaseConfiguration(for: profile)
-        let rendered = config.rendered
-        #expect(rendered.contains("keybind = super+t=unbind"))
-        #expect(rendered.contains("keybind = super+d=unbind"))
-        #expect(rendered.contains("keybind = super+shift+d=unbind"))
-        #expect(rendered.contains("keybind = super+shift+enter=unbind"))
-        #expect(rendered.contains("keybind = super+shift+w=unbind"))
-        #expect(rendered.contains("keybind = super+shift+left_bracket=unbind"))
-        #expect(rendered.contains("keybind = super+shift+right_bracket=unbind"))
-        #expect(rendered.contains("keybind = super+alt+left_bracket=unbind"))
-        #expect(rendered.contains("keybind = super+alt+right_bracket=unbind"))
-
-        let controller = TerminalController(configuration: config)
-        #expect(controller.lastConfigurationIssue == nil)
-    }
-
-    @Test func ephemeralStoreIsolatesShimInTempDirectoryAndLiveObserversReloadDefaults() async {
+    @Test func ephemeralStoreIsolatesHooksInTempDirectoryAndLiveObserversReloadDefaults() async {
         let (prefs, cleanup) = makeIsolatedPreferences()
         defer { cleanup() }
 
@@ -1065,7 +988,7 @@ struct CarrierTerminalStoreTests {
         defer { store.teardownAll() }
 
         let tempPrefix = FileManager.default.temporaryDirectory.resolvingSymlinksInPath().path
-        #expect(store.zshShimDirectory.resolvingSymlinksInPath().path.hasPrefix(tempPrefix))
+        #expect(store.integrationDirectory.resolvingSymlinksInPath().path.hasPrefix(tempPrefix))
 
         let initialTheme = store.appearanceProfile.theme
         let nextTheme: Theme = initialTheme == .ocean ? .forest : .ocean
@@ -1123,7 +1046,7 @@ extension CarrierTerminalStoreTests {
         #expect(store.displayedTerminals().first?.id == second)
     }
 
-    @Test func aCommandGhosttyReportsFinishedIsReadPerPane() async throws {
+    @Test func aCommandTheSessionReportsFinishedIsReadPerPane() throws {
         let (prefs, cleanup) = makeIsolatedPreferences()
         defer { cleanup() }
         let store = makeStore(prefs)
@@ -1134,19 +1057,15 @@ extension CarrierTerminalStoreTests {
         let openPane = try #require(store.standaloneTerminal(id: open)?.activeTab.activePaneId)
         let otherPane = try #require(store.standaloneTerminal(id: other)?.activeTab.activePaneId)
 
-        // what the surface does when the shell's integration marks the end of a command: its title is the command, then the end mark
-        let openState = try #require(store.state(for: openPane))
-        let otherState = try #require(store.state(for: otherPane))
-        for state in [openState, otherState] { state.terminalDidChangeTitle("swift build") }
-        #expect(await waitUntil { openState.title == "swift build" && otherState.title == "swift build" })
-        openState.terminalDidFinishCommand(exitCode: 0, durationNanos: 3_000_000_000)
-        otherState.terminalDidFinishCommand(exitCode: 2, durationNanos: 9_000_000_000)
-        #expect(await waitUntil { store.status.lastCommands.count == 2 })
+        // what the session's blocks say when the shell's hooks mark the end of a command
+        store.commandFinished(paneId: openPane, block: .init(id: 0, command: "swift build", exitCode: 0, duration: 3))
+        store.commandFinished(paneId: otherPane, block: .init(id: 0, command: "  ", exitCode: 2, duration: 9))
+        #expect(store.status.lastCommands.count == 2)
 
         let opened = try #require(store.status.lastCommands[openPane])
         #expect(opened.exitCode == 0 && opened.durationNanos == 3_000_000_000 && opened.command == "swift build")
         let elsewhere = try #require(store.status.lastCommands[otherPane])
-        #expect(elsewhere.exitCode == 2 && elsewhere.durationNanos == 9_000_000_000)
+        #expect(elsewhere.exitCode == 2 && elsewhere.durationNanos == 9_000_000_000 && elsewhere.command == nil)
     }
 
     @Test func theRowOfATabOrASplitIsTheOpenOneAndFollowsAClickOnItsRow() throws {
@@ -1233,21 +1152,58 @@ extension CarrierTerminalStoreTests {
         #expect(store.duplicateTerminal(UUID()) == nil)
     }
 
-    @Test func aPaneWithACommandOfItsOwnOrOutsideTheTerminalListSaysNothingAboutAFinishedCommand() async throws {
+    @Test func withDimAndFocusFollowsMouseOnTheOtherPaneBecomesTheActiveOneAndTheFirstIsTheDimmedOne() throws {
+        let (prefs, cleanup) = makeIsolatedPreferences()
+        defer { cleanup() }
+        var terminal = prefs.terminal
+        terminal.dimInactivePanes = true
+        terminal.focusFollowsMouse = true
+        prefs.terminal = terminal
+        let store = makeCommandStore(prefs)
+        defer { store.teardownAll() }
+
+        let tab = store.openTab(for: .terminal(UUID()), workingDirectory: "/tmp")
+        let left = tab.activePaneId
+        let right = try #require(store.splitPane(left, edge: .trailing)).id
+        #expect(store.appearanceProfile.dimInactivePanes && store.appearanceProfile.focusFollowsMouse)
+        // the host view dims a split pane that is not its tab's active one, and the pointer entering a pane selects it, which focuses its session
+        store.selectPane(right)
+        let location = try #require(store.registry.location(ofPaneId: right))
+        #expect(store.registry.tab(id: location.tabId)?.activePaneId == right)
+        #expect(store.session(for: left) != nil && store.session(for: right) != nil)
+    }
+
+    @Test func aBellAndANotificationOfAProgramReachTheStatusModelPerPaneAndAreForgottenWithIt() async throws {
+        let (prefs, cleanup) = makeIsolatedPreferences()
+        defer { cleanup() }
+        let store = makeCommandStore(prefs)
+        defer { store.teardownAll() }
+
+        // a real program rings the bell and asks for a desktop notification (OSC 9), then stays
+        let ringing = try startCommandPane(store, #"/bin/sh -c "printf '\a\033]9;Build done\007'; sleep 60""#)
+        let quiet = try startCommandPane(store, #"/bin/sh -c "sleep 60""#)
+        #expect(await waitUntil { store.status.lastBells[ringing.paneId] != nil && store.status.lastNotices[ringing.paneId] != nil })
+        #expect(store.status.lastNotices[ringing.paneId]?.body == "Build done")
+        #expect(store.status.lastBells[quiet.paneId] == nil && store.status.lastNotices[quiet.paneId] == nil)
+
+        // closing the pane takes them away
+        #expect(await store.closePane(id: ringing.paneId, force: true))
+        #expect(store.status.lastBells[ringing.paneId] == nil && store.status.lastNotices[ringing.paneId] == nil)
+    }
+
+    @Test func aPaneWithACommandOfItsOwnOrOutsideTheTerminalListSaysNothingAboutAFinishedCommand() throws {
         let (prefs, cleanup) = makeIsolatedPreferences()
         defer { cleanup() }
         let store = makeStore(prefs)
         defer { store.teardownAll() }
 
-        // a command pane has no shell integration, so Ghostty says nothing; were it to, the row still does not pretend
+        // a command pane has no shell hooks, so its session says nothing; were it to, the row still does not pretend
         let terminal = TerminalOwner.terminal(UUID())
         let commandTab = store.openTab(for: terminal, workingDirectory: "/tmp", command: "claude")
         let session = store.openTab(for: .session("s-status"), workingDirectory: "/tmp")
-        let commandState = try #require(store.state(for: commandTab.activePaneId))
-        let sessionState = try #require(store.state(for: session.activePaneId))
-        commandState.terminalDidFinishCommand(exitCode: 1, durationNanos: 1)
-        sessionState.terminalDidFinishCommand(exitCode: 1, durationNanos: 1)
-        #expect(await waitUntil { commandState.lastCommandDurationNanos != nil && sessionState.lastCommandDurationNanos != nil })
+        let block = PaneObservation.Finished(id: 0, command: "x", exitCode: 1, duration: 1)
+        store.commandFinished(paneId: commandTab.activePaneId, block: block)
+        store.commandFinished(paneId: session.activePaneId, block: block)
         #expect(store.status.lastCommands.isEmpty)
     }
 
@@ -1366,5 +1322,352 @@ extension CarrierTerminalStoreTests {
         #expect(FileManager.default.fileExists(atPath: sidebarURL.path) == false)
         #expect(second.sidebarSections().map { $0.group?.id } == [nil])
         #expect(second.displayedTerminals().map(\.id) == [terminal])
+    }
+}
+
+// The style and the shell of Settings › Terminal, through the store.
+extension CarrierTerminalStoreTests {
+    @Test func theStyleOfSettingsReachesTheOpenPanesAtOnce() throws {
+        let (prefs, cleanup) = makeIsolatedPreferences()
+        defer { cleanup() }
+        let store = makeCommandStore(prefs)
+        defer { store.teardownAll() }
+        let tab = store.openTab(for: .terminal(UUID()), workingDirectory: "/tmp", command: "true")
+        let session = try #require(store.session(for: tab.activePaneId))
+        #expect(session.configuration.style == .carrier)
+
+        var terminal = prefs.terminal
+        terminal.style = .classic
+        prefs.terminal = terminal
+        store.syncAppearance(preferences: prefs, scheme: .dark)
+        #expect(session.configuration.style == .classic)
+
+        terminal.style = .carrier
+        prefs.terminal = terminal
+        store.syncAppearance(preferences: prefs, scheme: .dark)
+        #expect(session.configuration.style == .carrier)
+    }
+
+    @Test func theShellOfSettingsIsTheOneOfNewPanesAndOpenOnesKeepTheirs() throws {
+        let (prefs, cleanup) = makeIsolatedPreferences()
+        defer { cleanup() }
+        let store = makeCommandStore(prefs)
+        defer { store.teardownAll() }
+        let first = store.openTab(for: .terminal(UUID()), workingDirectory: "/tmp")
+        let open = try #require(store.session(for: first.activePaneId))
+        #expect(open.shell.path == "/bin/sh")
+
+        var terminal = prefs.terminal
+        terminal.shellPath = "/bin/bash"
+        prefs.terminal = terminal
+        store.syncAppearance(preferences: prefs, scheme: .dark)
+        #expect(open.shell.path == "/bin/sh")
+        let second = store.openTab(for: .terminal(UUID()), workingDirectory: "/tmp")
+        #expect(try #require(store.session(for: second.activePaneId)).shell.path == "/bin/bash")
+
+        // a command goes through the login shell whatever Settings names: it is run with `-lc`
+        let command = store.openTab(for: .terminal(UUID()), workingDirectory: "/tmp", command: "true")
+        #expect(try #require(store.session(for: command.activePaneId)).shell.path == "/bin/sh")
+
+        // a program that is gone since it was chosen falls back to the login shell
+        terminal.shellPath = "/nowhere/fish"
+        prefs.terminal = terminal
+        let third = store.openTab(for: .terminal(UUID()), workingDirectory: "/tmp")
+        #expect(try #require(store.session(for: third.activePaneId)).shell.path == "/bin/sh")
+    }
+}
+
+// The blocks group of Settings › Terminal, through the store.
+extension CarrierTerminalStoreTests {
+    @Test func theBlocksOfSettingsReachTheOpenPanesAtOnce() throws {
+        let (prefs, cleanup) = makeIsolatedPreferences()
+        defer { cleanup() }
+        let store = makeCommandStore(prefs)
+        defer { store.teardownAll() }
+        let tab = store.openTab(for: .terminal(UUID()), workingDirectory: "/tmp", command: "true")
+        let session = try #require(store.session(for: tab.activePaneId))
+        #expect(session.configuration.blocks == TerminalConfiguration().blocks)
+
+        var terminal = prefs.terminal
+        terminal.blocks.spacing = 0
+        terminal.blocks.showDividers = false
+        terminal.blocks.statusBarSucceeded = true
+        terminal.blocks.failedColor = RGBA(hex: 0xff00ff)
+        terminal.blocks.hoverColor = RGBA(hex: 0x102030)
+        terminal.blocks.hoverMargin = 4
+        terminal.blocks.pinCommand = false
+        terminal.blocks.showBar = false
+        terminal.blocks.copyCommand = false
+        terminal.blocks.runAgain = false
+        prefs.terminal = terminal
+        store.syncAppearance(preferences: prefs, scheme: .dark)
+        let blocks = session.configuration.blocks
+        #expect(blocks.spacing == 0 && blocks.showDividers == false && blocks.statusBars.succeeded && blocks.pinCommand == false)
+        #expect(blocks.colors?.failed == RGB(0xff, 0x00, 0xff))
+        #expect(blocks.hover.color == RGB(0x10, 0x20, 0x30) && blocks.hover.margin == 4)
+        #expect(blocks.showBar == false && blocks.actions == [.copyOutput, .selectOutput])
+
+        // back to following the theme: the package is given nothing, not the theme's colours
+        terminal.blocks.failedColor = nil
+        terminal.blocks.hoverColor = nil
+        prefs.terminal = terminal
+        store.syncAppearance(preferences: prefs, scheme: .dark)
+        #expect(session.configuration.blocks.colors == nil && session.configuration.blocks.hover.color == nil)
+    }
+}
+
+// The command line group of Settings › Terminal, through the store.
+extension CarrierTerminalStoreTests {
+    @Test func theCommandLineOfSettingsReachesTheOpenPanesAtOnce() throws {
+        let (prefs, cleanup) = makeIsolatedPreferences()
+        defer { cleanup() }
+        let store = makeCommandStore(prefs)
+        defer { store.teardownAll() }
+        let tab = store.openTab(for: .terminal(UUID()), workingDirectory: "/tmp", command: "true")
+        let session = try #require(store.session(for: tab.activePaneId))
+        #expect(session.configuration.input == TerminalConfiguration().input)
+
+        var terminal = prefs.terminal
+        terminal.input.chips = [.time, .directory]
+        terminal.input.historySize = 0
+        terminal.input.autosuggestions = false
+        terminal.input.completions = false
+        terminal.input.showStop = false
+        prefs.terminal = terminal
+        store.syncAppearance(preferences: prefs, scheme: .dark)
+        #expect(session.configuration.input.chips == [.time, .directory])
+        #expect(session.configuration.input.historySize == 0 && session.configuration.input.autosuggestions == false && session.configuration.input.completions == false)
+        #expect(session.configuration.input.showStop == false)
+
+        // no chip at all is an empty list in the pane, not the package's default
+        terminal.input.chips = []
+        prefs.terminal = terminal
+        store.syncAppearance(preferences: prefs, scheme: .dark)
+        #expect(session.configuration.input.chips.isEmpty)
+    }
+}
+
+// The bell, safety, fallback font and blink interval rows of Settings › Terminal, through the store.
+extension CarrierTerminalStoreTests {
+    @Test func theBellTheSafetyRowsTheFallbackFontsAndTheBlinkIntervalReachTheOpenPanesAtOnce() throws {
+        let (prefs, cleanup) = makeIsolatedPreferences()
+        defer { cleanup() }
+        let store = makeCommandStore(prefs)
+        defer { store.teardownAll() }
+        let tab = store.openTab(for: .terminal(UUID()), workingDirectory: "/tmp", command: "true")
+        let session = try #require(store.session(for: tab.activePaneId))
+        #expect(session.configuration.behavior == TerminalConfiguration().behavior)
+        #expect(session.configuration.appearance.fallbackFonts == TerminalConfiguration().appearance.fallbackFonts)
+
+        var terminal = prefs.terminal
+        terminal.behavior = TerminalBehaviorSettings(bell: .both, confirmUnsafePaste: false, clipboardWrite: .deny, secureKeyboardEntry: .always)
+        terminal.fallbackFonts = ["Menlo"]
+        terminal.cursorBlinkInterval = 1.5
+        prefs.terminal = terminal
+        store.syncAppearance(preferences: prefs, scheme: .dark)
+        let applied = session.configuration
+        #expect(applied.behavior.bell == .both && applied.behavior.confirmUnsafePaste == false)
+        #expect(applied.behavior.clipboardWrite == .deny && applied.behavior.secureKeyboardEntry == .always)
+        #expect(applied.appearance.fallbackFonts == ["Menlo"] && applied.appearance.cursorBlinkInterval == 1.5)
+
+        // no fallback font is an empty list in the pane, not the package's default
+        terminal.fallbackFonts = []
+        prefs.terminal = terminal
+        store.syncAppearance(preferences: prefs, scheme: .dark)
+        #expect(session.configuration.appearance.fallbackFonts.isEmpty)
+    }
+}
+
+// The colors of Settings › Terminal, through the store.
+extension CarrierTerminalStoreTests {
+    @Test func aPickedColourReachesTheOpenPanesAtOnceAndFollowingTheThemeTakesItBack() throws {
+        let (prefs, cleanup) = makeIsolatedPreferences()
+        defer { cleanup() }
+        let store = makeCommandStore(prefs)
+        defer { store.teardownAll() }
+        let tab = store.openTab(for: .terminal(UUID()), workingDirectory: "/tmp", command: "true")
+        let session = try #require(store.session(for: tab.activePaneId))
+        let own = session.configuration.appearance.theme
+        #expect(own.searchMatch == nil && own.searchCurrent == nil)
+
+        let picked = RGBA(hex: 0x123456)
+        var terminal = prefs.terminal
+        terminal.colors.foreground = picked
+        terminal.colors.palette[4] = picked
+        terminal.colors.searchMatch = picked
+        prefs.terminal = terminal
+        store.syncAppearance(preferences: prefs, scheme: .dark)
+        let applied = session.configuration.appearance.theme
+        #expect(applied.foreground == RGB(picked) && applied.palette[4] == RGB(picked) && applied.searchMatch == RGB(picked))
+        #expect(applied.background == own.background && applied.palette[5] == own.palette[5] && applied.searchCurrent == nil, "only the picked colours changed")
+        #expect(store.appearanceProfile.foreground == picked, "the card and the preview that read the profile follow it too")
+
+        // the chosen theme changes, and the picked colours stay while the rest follows the new theme
+        terminal.themeOverride = .dracula
+        prefs.terminal = terminal
+        store.syncAppearance(preferences: prefs, scheme: .dark)
+        let dracula = session.configuration.appearance.theme
+        #expect(dracula.foreground == RGB(picked) && dracula.palette[4] == RGB(picked) && dracula.background != own.background)
+
+        // each colour goes back to following the theme
+        terminal.colors = TerminalColorsSettings()
+        prefs.terminal = terminal
+        store.syncAppearance(preferences: prefs, scheme: .dark)
+        let followed = session.configuration.appearance.theme
+        #expect(followed.foreground != RGB(picked) && followed.searchMatch == nil && followed.palette[4] != RGB(picked))
+    }
+}
+
+// The opacity and the rows of Settings › Terminal › Shell and new terminals (When a terminal opens), through the store.
+extension CarrierTerminalStoreTests {
+    @Test func theOpacityOfSettingsReachesTheOpenPanesAtOnceAndGoingBackToTranslucentWindowsTakesItBack() throws {
+        let (prefs, cleanup) = makeIsolatedPreferences()
+        defer { cleanup() }
+        prefs.setTranslucent(true)
+        let store = makeCommandStore(prefs)
+        defer { store.teardownAll() }
+        let tab = store.openTab(for: .terminal(UUID()), workingDirectory: "/tmp", command: "true")
+        let session = try #require(store.session(for: tab.activePaneId))
+        #expect(session.configuration.appearance.backgroundOpacity == 0, "glass until the person sets one")
+
+        var terminal = prefs.terminal
+        terminal.opacity = 0.6
+        prefs.terminal = terminal
+        store.syncAppearance(preferences: prefs, scheme: .dark)
+        #expect(session.configuration.appearance.backgroundOpacity == 0.6, "an open pane, at once, with Translucent windows on")
+        #expect(store.appearanceProfile.backgroundOpacity == 0.6)
+
+        prefs.setTranslucent(false)
+        store.syncAppearance(preferences: prefs, scheme: .dark)
+        #expect(session.configuration.appearance.backgroundOpacity == 0.6, "a set opacity is used as it is, whatever Translucent windows says")
+
+        terminal.opacity = nil
+        prefs.terminal = terminal
+        store.syncAppearance(preferences: prefs, scheme: .dark)
+        #expect(session.configuration.appearance.backgroundOpacity == 1, "following again: solid with Translucent windows off")
+        prefs.setTranslucent(true)
+        store.syncAppearance(preferences: prefs, scheme: .dark)
+        #expect(session.configuration.appearance.backgroundOpacity == 0, "and glass with it on")
+    }
+
+    @Test func withTheShellIntegrationOffANewPaneIsClassicWithNoHooksAndOpenPanesKeepTheirs() throws {
+        let (prefs, cleanup) = makeIsolatedPreferences()
+        defer { cleanup() }
+        let store = makeCommandStore(prefs)
+        defer { store.teardownAll() }
+        let first = try #require(store.session(for: store.openTab(for: .terminal(UUID()), workingDirectory: "/tmp").activePaneId))
+        #expect(first.shell.integrationDirectory == store.integrationDirectory.path && first.configuration.style == .carrier)
+
+        var terminal = prefs.terminal
+        terminal.shell.integration = false
+        prefs.terminal = terminal
+        store.syncAppearance(preferences: prefs, scheme: .dark)
+        #expect(first.shell.integrationDirectory != nil && first.configuration.style == .carrier, "an open pane keeps its hooks")
+
+        let off = try #require(store.session(for: store.openTab(for: .terminal(UUID()), workingDirectory: "/tmp").activePaneId))
+        #expect(off.shell.integrationDirectory == nil && off.shell.arguments == nil, "the person's shell, with no hooks")
+        #expect(off.configuration.style == .classic, "classic, with the Settings style on carrier")
+
+        // the style row and every other change of the look reach it, and it stays classic
+        terminal.style = .classic
+        prefs.terminal = terminal
+        store.syncAppearance(preferences: prefs, scheme: .dark)
+        terminal.style = .carrier
+        prefs.terminal = terminal
+        store.syncAppearance(preferences: prefs, scheme: .dark)
+        #expect(off.configuration.style == .classic && first.configuration.style == .carrier)
+
+        // a command pane has no hooks either way and keeps the style the package ignores for it
+        let command = try #require(store.session(for: store.openTab(for: .terminal(UUID()), workingDirectory: "/tmp", command: "true").activePaneId))
+        #expect(command.shell.integrationDirectory == nil && command.configuration.style == .carrier)
+
+        terminal.shell.integration = true
+        prefs.terminal = terminal
+        let on = try #require(store.session(for: store.openTab(for: .terminal(UUID()), workingDirectory: "/tmp").activePaneId))
+        #expect(on.shell.integrationDirectory == store.integrationDirectory.path && on.configuration.style == .carrier)
+        store.syncAppearance(preferences: prefs, scheme: .dark)
+        #expect(off.configuration.style == .classic, "the pane that started without hooks cannot get them back")
+    }
+
+    @Test func theVariablesOfSettingsReachNewPanesUnderTheAppsOwnAndOpenPanesKeepTheirs() throws {
+        let (prefs, cleanup) = makeIsolatedPreferences()
+        defer { cleanup() }
+        let store = CarrierTerminalStore(
+            fileStore: TerminalWorkspaceFileStore(fileURL: nil), preferences: prefs, scheme: .dark,
+            processEnvironment: ["SHELL": "/bin/sh", "CLAUDE_CONFIG_DIR": "/mine/claude"]
+        )
+        defer { store.teardownAll() }
+        let open = try #require(store.session(for: store.openTab(for: .terminal(UUID()), workingDirectory: "/tmp").activePaneId))
+        #expect(open.shell.environment == ["CLAUDE_CONFIG_DIR": "/mine/claude"] && open.shell.unsetEnvironment == ["CLAUDECODE", "CLAUDE_*"])
+
+        var terminal = prefs.terminal
+        terminal.shell.environment = "FOO=person\nCLAUDE_CONFIG_DIR=/theirs\nCODEX_HOME=/theirs-codex\nBAR=1\nFOO=again"
+        terminal.shell.unsetEnvironment = "AWS_*\nCLAUDECODE\nNODE_ENV"
+        prefs.terminal = terminal
+        store.syncAppearance(preferences: prefs, scheme: .dark)
+        #expect(open.shell.environment == ["CLAUDE_CONFIG_DIR": "/mine/claude"], "an open pane keeps the environment it started with")
+
+        let shell = try #require(store.session(for: store.openTab(for: .terminal(UUID()), workingDirectory: "/tmp", envVars: ["BAR": "pane"]).activePaneId)).shell
+        #expect(shell.environment == [
+            "FOO": "again", "BAR": "pane", "CLAUDE_CONFIG_DIR": "/mine/claude", "CODEX_HOME": "/theirs-codex",
+        ], "the last of a repeated name wins, the pane's and the account's win over the person's, the rest stays")
+        #expect(shell.unsetEnvironment == ["CLAUDECODE", "CLAUDE_*", "AWS_*", "NODE_ENV"], "the app's own removed first, the person's added")
+
+        // a command pane is started by the same rule
+        let command = try #require(store.session(for: store.openTab(for: .terminal(UUID()), workingDirectory: "/tmp", command: "true").activePaneId)).shell
+        #expect(command.environment["FOO"] == "again" && command.environment["CLAUDE_CONFIG_DIR"] == "/mine/claude")
+        #expect(command.unsetEnvironment == shell.unsetEnvironment && command.arguments == ["-lc", "true"])
+    }
+
+    /// The real child of a command pane, so the environment is read where a program reads it: the person's variable is there, the one they removed is not, and the app's own wins.
+    @Test func aRealPaneSeesThePersonsVariablesTheirRemovedOnesGoneAndTheAppsOwnOverThem() async throws {
+        let (prefs, cleanup) = makeIsolatedPreferences()
+        defer { cleanup() }
+        let store = makeCommandStore(prefs)
+        defer { store.teardownAll() }
+        setenv("S1716_GONE", "inherited", 1)
+        defer { unsetenv("S1716_GONE") }
+        var terminal = prefs.terminal
+        terminal.shell.environment = "S1716_HELLO=hello world\nCODEX_HOME=/theirs"
+        terminal.shell.unsetEnvironment = "S1716_GONE"
+        prefs.terminal = terminal
+        let check = #"[ "$S1716_HELLO" = "hello world" ] && [ -z "${S1716_GONE+x}" ] && [ "$CODEX_HOME" = /accounts/codex ] || exit 3"#
+        let tab = store.openTab(for: .terminal(UUID()), workingDirectory: "/tmp", envVars: ["CODEX_HOME": "/accounts/codex"], command: check, waitAfterCommand: true)
+        let session = try #require(store.session(for: tab.activePaneId))
+        try session.start()
+        #expect(await waitUntil { store.pane(id: tab.activePaneId) == nil }, "exit 0 closes the pane; a wrong environment would hold it with status 3")
+        #expect(store.held.isEmpty)
+    }
+
+    @Test func aNewTerminalStartsInTheStartFolderOnlyWhenItHasNoFolderToInherit() throws {
+        let (prefs, cleanup) = makeIsolatedPreferences()
+        defer { cleanup() }
+        let store = makeCommandStore(prefs)
+        defer { store.teardownAll() }
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent("start-folder-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        func folderOfNewTerminal() throws -> String {
+            let id = store.createStandaloneTerminal(workingDirectory: nil)
+            return try #require(store.activeTab(for: .terminal(id))).workingDirectory
+        }
+
+        #expect(try folderOfNewTerminal() == NSHomeDirectory(), "nothing set: the home folder")
+        var terminal = prefs.terminal
+        terminal.shell.startFolder = folder.path
+        prefs.terminal = terminal
+        #expect(try folderOfNewTerminal() == folder.path)
+
+        // a folder that is given, or inherited, wins
+        let owner = TerminalOwner.terminal(UUID())
+        #expect(store.openTab(for: owner, workingDirectory: "/tmp").workingDirectory == "/tmp")
+        let target = try #require(store.activePane(for: owner))
+        let inherited = try #require(store.splitPane(target.id, edge: .trailing))
+        #expect(inherited.workingDirectory == "/tmp")
+        #expect(store.activeTab(for: .terminal(store.createStandaloneTerminal(workingDirectory: "/tmp")))?.workingDirectory == "/tmp")
+
+        // a folder that is gone since it was chosen is the home folder, not a pane that starts nowhere
+        try FileManager.default.removeItem(at: folder)
+        #expect(try folderOfNewTerminal() == NSHomeDirectory())
     }
 }

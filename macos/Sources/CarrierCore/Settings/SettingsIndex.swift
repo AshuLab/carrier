@@ -69,7 +69,7 @@ public let settingsIndex: [SettingsEntry] = buildSettingsIndex()
 
 /// What reads the words of an entry: a row says its group, title and detail by copy key, and a row whose words a model of the page gives (a
 /// shortcut, a behavior row, a role, a dictation screen) says them as they are.
-private struct IndexBuilder {
+struct IndexBuilder {
     let bundle: Bundle?
     let locale: Locale
 
@@ -238,26 +238,9 @@ private struct IndexBuilder {
                 ("project-icon", "sidebarSettingsProjectIcon", "sidebarSettingsProjectIconDetail"), ("branch", "sidebarSettingsBranch", "sidebarSettingsBranchDetail"),
                 ("pull-request", "sidebarSettingsPullRequest", "settingsIndexSidebarPullRequestDetail"), ("lines-changed", "sidebarSettingsLinesChanged", "settingsIndexSidebarLinesChangedDetail"),
                 ("providers", "sidebarSettingsProviders", "sidebarSettingsProvidersDetail"), ("age", "sidebarSettingsAge", "settingsIndexSidebarAgeDetail"),
-            ])
+            ]) + page(.sidebar, "list", "terminalSettingsList", [("list-size", "terminalSettingsListSize", "terminalSettingsListSizeDetail")])
         case .terminal:
-            return page(.terminal, "appearance", "terminalSettingsAppearance", [
-                ("theme", "terminalSettingsTheme", "terminalSettingsThemeDetail"), ("minimum-contrast", "terminalSettingsContrast", "settingsIndexTerminalMinimumContrastDetail"),
-                ("horizontal-padding", "terminalSettingsPaddingX", "settingsIndexTerminalHorizontalPaddingDetail"), ("vertical-padding", "terminalSettingsPaddingY", "settingsIndexTerminalVerticalPaddingDetail"),
-            ]) + page(.terminal, "typography", "terminalSettingsTypography", [
-                ("font", "terminalSettingsFont", "terminalSettingsFontDetail"), ("size", "terminalSettingsSize", "terminalSettingsSizeDetail"),
-                ("ligatures", "terminalSettingsLigatures", "terminalSettingsLigaturesDetail"), ("thicken-font", "terminalSettingsThicken", "terminalSettingsThickenDetail"),
-            ]) + page(.terminal, "cursor", "terminalSettingsCursor", [("cursor-style", "terminalSettingsCursorStyle", "terminalSettingsCursorStyleDetail"), ("blink-cursor", "terminalSettingsBlink", "terminalSettingsBlinkDetail")])
-                + page(.terminal, "list", "terminalSettingsList", [("list-size", "terminalSettingsListSize", "terminalSettingsListSizeDetail"), ("group-style", "terminalSettingsGroupStyle", "terminalSettingsGroupStyleDetail")])
-                + page(.terminal, "panes", "terminalSettingsPanes", [
-                    ("dim-inactive-panes", "terminalSettingsDim", "terminalSettingsDimDetail"),
-                    ("focus-follows-mouse", "terminalSettingsFocusFollows", "terminalSettingsFocusFollowsDetail"),
-                ]) + page(.terminal, "input-and-scrollback", "terminalSettingsInput", [
-                    ("option-as-alt", "terminalSettingsOptionAsAlt", "terminalSettingsOptionAsAltDetail"),
-                    ("copy-on-select", "terminalSettingsCopyOnSelect", "terminalSettingsCopyOnSelectDetail"), ("scrollback-limit", "terminalSettingsScrollback", "terminalSettingsScrollbackDetail"),
-                ]) + page(.terminal, "shell-and-closing", "terminalSettingsShell", [
-                    ("pin-zsh-prompt-to-bottom", "terminalSettingsPinPrompt", "terminalSettingsPinPromptDetail"),
-                    ("confirm-before-closing-running-commands", "terminalSettingsConfirm", "terminalSettingsConfirmDetail"),
-                ])
+            return terminalEntries()
         case .roles:
             // the rows of a role's screen are the same for the three roles: the search opens the Author's, and the Lead reviewer's switch opens its own
             let role = [AgentRole.author.rawValue]

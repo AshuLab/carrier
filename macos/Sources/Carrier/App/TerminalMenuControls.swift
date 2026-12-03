@@ -62,6 +62,16 @@ final class TerminalMenuControls: NSObject, NSMenuItemValidation {
         return nil
     }
 
+    /// The pane that has the keyboard, and only it: the text size has no active-pane fallback, like `⌘=` in the store's key monitor.
+    @MainActor
+    private func resolveFocusedTarget() -> (store: CarrierTerminalStore, paneId: UUID)? {
+        guard NSApp?.keyWindow?.attachedSheet == nil,
+              let store = storeProvider(),
+              let focused = store.focusedPaneTarget()
+        else { return nil }
+        return (store, focused.paneId)
+    }
+
     @MainActor @objc func newTerminal() {
         newTerminalAction()
     }
@@ -141,6 +151,21 @@ final class TerminalMenuControls: NSObject, NSMenuItemValidation {
         _ = target.store.moveTabRelative(target.tab.id, offset: 1)
     }
 
+    @MainActor @objc func biggerText() {
+        guard let target = resolveFocusedTarget() else { return }
+        target.store.zoomText(.bigger, paneId: target.paneId)
+    }
+
+    @MainActor @objc func smallerText() {
+        guard let target = resolveFocusedTarget() else { return }
+        target.store.zoomText(.smaller, paneId: target.paneId)
+    }
+
+    @MainActor @objc func actualSize() {
+        guard let target = resolveFocusedTarget() else { return }
+        target.store.zoomText(.actual, paneId: target.paneId)
+    }
+
     @MainActor @objc func closePane() {
         guard let target = resolveTarget() else { return }
         let isSplit = target.tab.panes.count > 1
@@ -167,6 +192,8 @@ final class TerminalMenuControls: NSObject, NSMenuItemValidation {
                 }
                 item.title = Copy.menuItem(which: drawer.isOpen ? .hideTerminal : .showTerminal, bundle: bundle, locale: locale)
                 return true
+            case #selector(biggerText), #selector(smallerText), #selector(actualSize):
+                return resolveFocusedTarget() != nil
             default:
                 break
             }

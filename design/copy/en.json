@@ -240,6 +240,7 @@
   "text.agent.startFailed": "{agent} could not be started",
   "text.agent.unknown": "There is no chat agent named \"{agent}\"",
   "text.app.chatHost.commandUnsupported": "the chat host does not support {command}",
+  "text.app.chatHost.configNeedsNewer": "The chat host that is running is older than this app and cannot save this setting. Restart the chat host (when no session is working) to use it.",
   "text.app.chatHost.notAnswering": "The chat host is not answering",
   "text.app.chatHost.notRunning": "The chat host is not running",
   "text.app.chatHost.notUnderstood": "The chat host sent something that was not understood",

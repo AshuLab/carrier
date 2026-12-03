@@ -27,6 +27,10 @@ What Carrier is missing (`carrier` or `node` not found, or being looked for) sho
 The Health row also shows a count of the doctor's failed checks, from the one run that opening the Settings window makes (`SettingsWindowController.show`, only when the window was closed; changing page, asking for another page of an open window and saving run nothing); a doctor that could not run, refused the config or found only warnings leaves no count, and a failure never opens a dialog and never blocks a page.
 Its tooltip says how many checks failed ("3 checks failed", `healthSidebarFailedChecks`, also in Spanish), and a repo of `engine.json` that is not a project of `projects.json` is one of those checks, with the engine stopped or running.
 
+A chat host older than the app that a working session keeps alive (`ChatHostStarter.restartAdvised`, [lifecycle](lifecycle.md#version-checks-and-replacement)) is said at the top of every page of Settings, in the same orange notice the Sessions section shows (`chatHostRestartNotice`: "The chat host is older than Carrier", and to restart it when the session finishes); it is there while `restartAdvised` holds and not otherwise, and a host that is idle is replaced as before.
+A save the older host cannot answer (its hello does not list the request's capability) sends nothing and is refused in the words "The chat host that is running is older than this app and cannot save this setting. Restart the chat host (when no session is working) to use it." (`app.chatHost.configNeedsNewer`, also in Spanish), shown where the save's answer is shown; the page stays as it is and nothing is written through `carrier config` in its place, which only runs when no host answers.
+`--fixture-older-engine` shows both (`EngineConfigRequestsTests` and `RoleSkillsEditTests` run the refusal against a fixture host that lacks the capability).
+
 ## The pages
 
 - App: [settings-app](settings-app.md) (General, Providers, Appearance, Notifications, Keybindings), [dictation](dictation.md#the-dictation-page) (Dictation, after Keybindings: it is global, not of the chat) and [keep-awake](keep-awake.md) (Keep awake, last of the group).

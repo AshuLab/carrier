@@ -89,6 +89,10 @@ extension Refusal {
         Refusal(code: "project.repoInvalid", params: ["repo": .string(repo)], text: "\"\(repo)\" is not a repository; write it as owner/name")
     }
 
+    static let configNeedsNewerHost = Refusal(
+        code: "app.chatHost.configNeedsNewer",
+        text: "The chat host that is running is older than this app and cannot save this setting. Restart the chat host (when no session is working) to use it."
+    )
     static let projectsNeedNewerHost = Refusal(code: "app.chatHost.projectsNeedNewer", text: CarrierCore.projectsNeedNewerHost)
     public static let usageNeedsNewerHost = Refusal(code: "app.chatHost.usageNeedsNewer", text: CarrierCore.usageNeedsNewerHost)
     static let folderGone = Refusal(code: "app.session.folderGone", text: "Its folder was deleted, so it cannot go on")

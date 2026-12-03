@@ -74841,6 +74841,23 @@
         }
       }
     },
+    "text.app.chatHost.configNeedsNewer": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The chat host that is running is older than this app and cannot save this setting. Restart the chat host (when no session is working) to use it."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El host de chat que se está ejecutando es más antiguo que esta app y no puede guardar este ajuste. Reinicia el host de chat (cuando ninguna sesión esté trabajando) para usarlo."
+          }
+        }
+      }
+    },
     "text.app.chatHost.notAnswering": {
       "extractionState": "manual",
       "localizations": {

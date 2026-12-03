@@ -14,11 +14,14 @@ struct TerminalColorPickRow: View {
     /// What following the theme gives, shown on the first disc and as the color the panel opens on.
     let theme: RGBA
     var first = false
+    /// Called when the person picks a colour or goes back to the theme's.
+    var touched: () -> Void = {}
 
     var body: some View {
         SettingsTabRow(id: id, title: title, detail: detail, first: first) {
             TerminalColorDiscs(stored: $stored, theme: theme).accessibilityElement(children: .contain).accessibilityLabel(title)
         }
+        .onChange(of: stored) { touched() }
     }
 }
 

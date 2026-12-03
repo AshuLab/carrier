@@ -58,7 +58,7 @@ private func isolated() -> (UserDefaults, () -> Void) {
     defer { cleanup() }
     let fixture = [
         TerminalSettingsRow(subsection: .cursorShape, id: "cursor-style", keys: [Preference.terminalCursorStyle.name]),
-        TerminalSettingsRow(subsection: .cursorShape, id: "blink-cursor", keys: [Preference.terminalCursorBlink.name], fine: true),
+        TerminalSettingsRow(subsection: .blinking, id: "blink-cursor", keys: [Preference.terminalCursorBlink.name]),
         TerminalSettingsRow(subsection: .ansiColors, id: "palette-0", keys: [Preference.terminalColorsPalette0.name]),
         TerminalSettingsRow(subsection: .ansiColors, id: "palette-1", keys: [Preference.terminalColorsPalette1.name]),
         TerminalSettingsRow(subsection: .commandLine, id: "chip-time", keys: []),

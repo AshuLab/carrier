@@ -94,8 +94,7 @@ private func ask(
     #expect(Copy.terminalPercentValue(percent: 50, bundle: b, locale: l) == "50 por ciento")
 }
 
-@Test func theBlocksGroupOfSettingsIsSaidInSpanish() {
-    #expect(Copy.terminalSettingsBlocks(bundle: b, locale: l) == "Bloques")
+@Test func theRowsOfBlocksAreSaidInSpanish() {
     #expect(Copy.terminalSettingsBlocksSpacingDetail(size: 8, bundle: b, locale: l) == "Espacio sobre el encabezado de cada bloque y bajo su salida · 8 pt")
     #expect(Copy.terminalSettingsBlocksDividerOpacityDetail(percent: 12, bundle: b, locale: l) == "Qué tan marcada es la línea entre bloques · 12 %")
     #expect(Copy.terminalSettingsBlocksBarWidthDetail(size: 3, bundle: b, locale: l) == "Grosor de la barra · 3 pt")
@@ -450,6 +449,11 @@ private func ask(
     #expect(TerminalScreen.text.subsections.compactMap { Copy.word($0.titleKey, bundle: b) } == ["Fuente", "Interlineado y estilos", "Fuentes de respaldo"])
     #expect(TerminalScreen.cursor.subsections.compactMap { Copy.word($0.titleKey, bundle: b) } == ["Forma", "Parpadeo"])
     #expect(Copy.terminalSimWindowWithoutFocus(bundle: b, locale: l) == "Ventana sin foco")
+    // Blocks: its seven subsections and the preview's simulation
+    #expect(TerminalScreen.blocks.subsections.compactMap { Copy.word($0.titleKey, bundle: b) } == [
+        "Separación y divisores", "Encabezado del bloque", "Barras de estado", "Bloque con error", "Al pasar el puntero", "Comando fijado y plegado", "Barra y acciones",
+    ])
+    #expect(Copy.terminalSimPointerOverBlock(bundle: b, locale: l) == "Simular: puntero sobre un bloque")
     #expect(Copy.pieceFineTuning(bundle: b, locale: l) == "Ajuste fino" && Copy.pieceExpanded(bundle: b, locale: l) == "Expandido" && Copy.pieceCollapsed(bundle: b, locale: l) == "Contraído")
 }
 
@@ -465,4 +469,8 @@ private func ask(
     #expect(TerminalScreen.text.subsections.compactMap { Copy.word($0.titleKey, bundle: english.bundle) } == ["Font", "Line height and styles", "Fallback fonts"])
     #expect(TerminalScreen.cursor.subsections.compactMap { Copy.word($0.titleKey, bundle: english.bundle) } == ["Shape", "Blinking"])
     #expect(Copy.terminalSimWindowWithoutFocus(bundle: english.bundle, locale: english.locale) == "Window without focus")
+    #expect(TerminalScreen.blocks.subsections.compactMap { Copy.word($0.titleKey, bundle: english.bundle) } == [
+        "Spacing and dividers", "Block header", "Status bars", "Failed block", "Pointer over a block", "Pinned and folded command", "Bar and actions",
+    ])
+    #expect(Copy.terminalSimPointerOverBlock(bundle: english.bundle, locale: english.locale) == "Simulate: pointer over a block")
 }

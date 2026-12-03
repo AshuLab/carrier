@@ -1,13 +1,13 @@
 import Foundation
 
-/// The numbers that tune how a terminal pane looks and scrolls (Settings › Terminal › Input and scrollback, Typography, Cursor, Colors, Blocks, Command line, Find and Bell and safety), as the preferences keep them.
+/// The numbers that tune how a terminal pane looks and scrolls (Settings › Terminal: Input and scrollback, Text, Cursor, Colors, Blocks, Command line, Find and Bell and safety), as the preferences keep them.
 /// Each is a slider row, and `rows` is the one table the page, the search, the preferences and the mapper read, so they cannot disagree.
 /// The ranges and the defaults are the terminal package's (`TerminalConfiguration`), which `CarrierCore` cannot import:
 /// `TerminalLookMappingTests` and `TerminalDefaultsTests` compare each with the package's, so they cannot drift apart.
 public struct TerminalLookSettings: Equatable, Codable, Sendable {
     // Input and scrollback
     public var scrollSpeed = 1.0
-    // Typography
+    // Text (line height and styles)
     public var lineHeight = 1.0
     public var faintOpacity = 0.5
     public var underlineThickness = 1.0

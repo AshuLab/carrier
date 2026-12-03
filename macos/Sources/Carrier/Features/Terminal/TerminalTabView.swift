@@ -24,6 +24,8 @@ struct TerminalTabView: View {
     @State private var fine = FineTuningState()
     /// The cursor preview's "Window without focus": on when the person changes or focuses "Cursor outline when unfocused", and off by hand.
     @State private var windowWithoutFocus = false
+    /// The blocks preview's "Simulate: pointer over a block": on when the person changes or focuses a hover row, the bar or an action, and off by hand.
+    @State private var pointerOverBlock = false
     @Environment(\.settingsTargetRow) private var targetRow
 
     private var screen: TerminalScreen? { place.path.first.flatMap(TerminalScreen.init(rawValue:)) }
@@ -102,6 +104,7 @@ struct TerminalTabView: View {
         case .colors: TerminalSceneThumbnail(scene: .colors, size: Self.thumbnailSize)
         case .text: TerminalSceneThumbnail(scene: .text, size: Self.thumbnailSize)
         case .cursor: TerminalSceneThumbnail(scene: .cursor, size: Self.thumbnailSize)
+        case .blocks: if terminalScreenIsHidden(.blocks, hidden: hidden) == false { TerminalSceneThumbnail(scene: .blocks, size: Self.thumbnailSize) }
         default: EmptyView()
         }
     }
@@ -127,6 +130,8 @@ struct TerminalTabView: View {
                 case .colors: TerminalScenePreview(screen: .colors, scene: .colors, collapsed: $previewCollapsed) {}
                 case .text: TerminalScenePreview(screen: .text, scene: .text, collapsed: $previewCollapsed) {}
                 case .cursor: TerminalCursorPreview(windowWithoutFocus: $windowWithoutFocus, collapsed: $previewCollapsed)
+                // hidden, Blocks shows only its notice: no preview
+                case .blocks: if terminalScreenIsHidden(.blocks, hidden: hidden) == false { TerminalBlocksPreview(pointerOver: $pointerOverBlock, collapsed: $previewCollapsed) }
                 default: EmptyView()
                 }
             }
@@ -146,7 +151,10 @@ struct TerminalTabView: View {
             case .cursor:
                 TerminalCursorGroup(shapeFineOpen: fineBinding(.cursorShape), touched: { if $0 == "unfocused-cursor-stroke" { windowWithoutFocus = true } })
             case .blocks:
-                if terminalSubsectionIsVisible(.blocks, hidden: hidden) { TerminalBlocksGroup() }
+                if terminalScreenIsHidden(.blocks, hidden: hidden) == false {
+                    TerminalBlocksGroup(
+                        fine: fineBinding, touched: { if TerminalSettingsTable.simulatesPointerOverBlock.contains($0) { pointerOverBlock = true } })
+                }
             case .commandLine:
                 if terminalSubsectionIsVisible(.commandLine, hidden: hidden) { TerminalCommandLineGroup() }
                 if terminalSubsectionIsVisible(.find, hidden: hidden) { TerminalFindGroup() }

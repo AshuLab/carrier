@@ -23,6 +23,11 @@ struct PreviewContent {
     static func make(scene: PreviewScene, configuration given: TerminalConfiguration, simulation: PreviewSimulation) throws -> PreviewContent {
         var config = given.validated()
         config.style = scene.style
+        // four blocks in a pane of fixed height: a larger text or padding leaves the long block too little under the pinned bar to have one, so this scene keeps the defaults' size
+        if scene == .blocks {
+            config.appearance.fontSize = min(config.appearance.fontSize, TerminalConfiguration.Appearance().fontSize)
+            config.appearance.verticalPadding = min(config.appearance.verticalPadding, TerminalConfiguration.Appearance().verticalPadding)
+        }
         let hasBackdrop = simulation.translucentWindow && (scene == .carrierStyle || scene == .classicStyle)
         if hasBackdrop == false { config.appearance.backgroundOpacity = 1 }
         let renderer = GridRenderer(appearance: config.appearance, blocks: config.blocks)

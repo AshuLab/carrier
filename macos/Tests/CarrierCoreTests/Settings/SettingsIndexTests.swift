@@ -228,6 +228,26 @@ private func found(_ query: String, _ language: (bundle: Bundle, locale: Locale)
     #expect(fine.isOpen(.cursorShape) && fine.isOpen(.lineHeightAndStyles) == false)
 }
 
+@Test func theSearchFindsTheRowsOfBlocksBySubsectionAndOpensTheDisclosureOfTheFineOnes() {
+    // each row is on the Blocks screen, in its subsection and with its anchor, in both languages; the folded tab's width is fine and the running delay is not
+    for (query, language, row, group) in [
+        ("folded tab width", english, "folded-tab-width", "pinned-and-folded-command"), ("ancho de la pestaña plegada", spanish, "folded-tab-width", "pinned-and-folded-command"),
+        ("hover fill color", english, "hover-fill-color", "pointer-over-block"), ("tinte del bloque fallido", spanish, "failure-tint-opacity", "failed-block"),
+        ("running delay", english, "running-reveal-delay", "bar-and-actions"), ("divider thickness", english, "divider-thickness", "spacing-and-dividers"),
+    ] {
+        let hit = found(query, language).first { $0.rowID == row }
+        #expect(hit?.groupID == group && hit?.path == ["blocks"] && hit?.anchor == "terminal.\(group).\(row)", "\(query)")
+    }
+    var fine = FineTuningState()
+    fine.reveal(rowID: "folded-tab-width")
+    fine.reveal(rowID: "running-reveal-delay")
+    fine.reveal(rowID: "hover-fill-color")
+    #expect(fine.open == [.pinnedAndFolded])
+    // while the style is Classic the search lists none of them, and still lists the screen
+    let listed = found("block").filter { terminalResultIsListed($0, hidden: [.classic]) }
+    #expect(listed.contains { $0.rowID == "blocks" } && listed.contains { $0.path == ["blocks"] && $0.rowID != "blocks" } == false)
+}
+
 @Test func theSearchFindsTheOpacityAndTheRowsOfNewTerminals() {
     #expect(found("opacity").contains { $0.page == .terminal && $0.groupID == "window-and-margins" && $0.rowID == "terminal-opacity" })
     #expect(found("start folder").contains { $0.page == .terminal && $0.groupID == "new-terminals" && $0.rowID == "start-folder" })

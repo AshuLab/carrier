@@ -82,6 +82,12 @@ struct TerminalPreviewLayoutTests {
         #expect(found.hover == nil)
     }
 
+    @Test func theBlocksSceneKeepsItsPinnedCommandAtAnySizeOfTextAndPadding() {
+        let found = layout(.blocks) { $0.appearance.fontSize = 20; $0.appearance.verticalPadding = 20 }
+        #expect(found.blocks.map(\.isPinned) == [true, false, false, false] && found.foldTab != nil)
+        #expect(found.cell == layout(.blocks).cell, "the text is the defaults' size")
+    }
+
     @Test func theLineModeHasOutputChipsAMultiLineEditorAndASuggestion() {
         let found = layout(.commandLine)
         #expect(found.rows == ["✓ built in 1.2 s", "dist/index.js  12 kB"] && found.blocks.isEmpty)

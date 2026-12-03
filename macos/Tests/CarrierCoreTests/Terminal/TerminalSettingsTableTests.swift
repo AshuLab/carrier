@@ -69,6 +69,27 @@ private var terminalNames: Set<String> {
         "cursor-shape/cursor-style/false", "cursor-shape/cursor-thickness/true", "cursor-shape/unfocused-cursor-stroke/true",
         "blinking/blink-cursor/false", "blinking/blink-interval/false",
     ])
+    // Blocks: seven subsections in the spec's order, 21 everyday rows and 17 behind each subsection's Fine tuning, the finer rows after the everyday ones
+    #expect(TerminalScreen.blocks.subsections == [.spacingAndDividers, .blockHeader, .statusBars, .failedBlock, .pointerOverBlock, .pinnedAndFolded, .barAndActions])
+    let blocks = TerminalSettingsTable.rows(of: .blocks)
+    #expect(blocks.count == 38 && blocks.filter { $0.fine == false }.count == 21 && blocks.filter(\.fine).count == 17)
+    #expect(blocks.map { "\($0.subsection.rawValue)/\($0.id)/\($0.fine)" } == [
+        "spacing-and-dividers/block-spacing/false", "spacing-and-dividers/show-dividers/false", "spacing-and-dividers/divider-opacity/true", "spacing-and-dividers/divider-thickness/true",
+        "block-header/show-duration/false", "block-header/header-font-step/true", "block-header/header-gap/true", "block-header/header-opacity/true",
+        "status-bars/status-bar-succeeded/false", "status-bars/status-bar-failed/false", "status-bars/status-bar-running/false", "status-bars/succeeded-bar-color/false",
+        "status-bars/failed-bar-color/false", "status-bars/running-bar-color/false", "status-bars/status-bar-width/false", "status-bars/status-bar-gap/true", "status-bars/status-bar-inset/true",
+        "failed-block/tint-failures/false", "failed-block/failure-tint-opacity/true",
+        "pointer-over-block/hover-fill-color/false", "pointer-over-block/hover-tint/false", "pointer-over-block/hover-border/false", "pointer-over-block/hover-border-darkening/true",
+        "pointer-over-block/hover-margin/true", "pointer-over-block/hover-corner-radius/true",
+        "pinned-and-folded-command/pinned-command/false", "pinned-and-folded-command/pinned-inset/true", "pinned-and-folded-command/folded-tab-width/true",
+        "pinned-and-folded-command/folded-tab-height/true", "pinned-and-folded-command/folded-tab-corner-radius/true", "pinned-and-folded-command/folded-tab-border/true",
+        "pinned-and-folded-command/folded-tab-arrow/true",
+        "bar-and-actions/block-controls/false", "bar-and-actions/block-action-copy-command/false", "bar-and-actions/block-action-copy-output/false",
+        "bar-and-actions/block-action-select-output/false", "bar-and-actions/block-action-run-again/false", "bar-and-actions/running-reveal-delay/false",
+    ])
+    // the rows that turn on the preview's pointer simulation are the hover's, the bar and its four actions, and each is a row of Blocks
+    #expect(TerminalSettingsTable.simulatesPointerOverBlock.count == 11 && TerminalSettingsTable.simulatesPointerOverBlock.allSatisfy { id in blocks.contains { $0.id == id } })
+    #expect(blocks.filter { $0.subsection == .pointerOverBlock && $0.id.hasPrefix("hover") }.count == 6 && TerminalSettingsTable.simulatesPointerOverBlock.contains("running-reveal-delay") == false)
     // the other groups of the old page move whole
     #expect(TerminalScreen.commandLine.subsections == [.commandLine, .find])
     #expect(TerminalScreen.inputAndPanes.subsections == [.panes, .inputAndScrollback] && TerminalScreen.shellAndNewTerminals.subsections == [.shellAndClosing, .newTerminals])
@@ -109,7 +130,7 @@ private var terminalNames: Set<String> {
             let goes = hidden && (row.screen == .blocks || row.screen == .commandLine) && row.subsection != .find
             #expect(terminalRowIsVisible(row, hidden: causes) == (goes == false), "\(row.id) \(causes)")
         }
-        #expect(terminalSubsectionIsVisible(.find, hidden: causes) && terminalSubsectionIsVisible(.blocks, hidden: causes) == (hidden == false))
+        #expect(terminalSubsectionIsVisible(.find, hidden: causes) && TerminalScreen.blocks.subsections.allSatisfy { terminalSubsectionIsVisible($0, hidden: causes) == (hidden == false) })
     }
 }
 
@@ -145,12 +166,13 @@ private var terminalNames: Set<String> {
 // MARK: Fine tuning
 
 @Test func aResultForAFineRowOpensItsDisclosureAndOneThatIsNotFineLeavesItAlone() {
-    // the fine rows are the two search tuning rows of Colors, the three styles of Text and the two thicknesses of Cursor: a result for one opens its subsection, and one for a colour or
-    // for an everyday row leaves it shut
-    #expect(TerminalSettingsTable.rows.filter(\.fine).map { "\($0.subsection.rawValue)/\($0.id)" } == [
+    // the fine rows are the two search tuning rows of Colors, the three styles of Text, the two thicknesses of Cursor and the 17 finer rows of Blocks: a result for one opens its
+    // subsection, and one for a colour or for an everyday row leaves it shut
+    #expect(TerminalSettingsTable.rows.filter(\.fine).filter { $0.screen != .blocks }.map { "\($0.subsection.rawValue)/\($0.id)" } == [
         "search/search-match-tint", "search/search-text-contrast", "line-height-and-styles/faint-text-opacity", "line-height-and-styles/underline-thickness",
         "line-height-and-styles/strikethrough-thickness", "cursor-shape/cursor-thickness", "cursor-shape/unfocused-cursor-stroke",
     ])
+    #expect(TerminalSettingsTable.rows.filter(\.fine).filter { $0.screen == .blocks }.count == 17)
     var state = FineTuningState()
     state.reveal(rowID: "line-height")
     state.reveal(rowID: "search-match-color")

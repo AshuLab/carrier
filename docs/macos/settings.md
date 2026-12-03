@@ -24,6 +24,8 @@ Behavior and Sessions keep what a Reset did before (the engine's eight values ba
 ## Where something that needs fixing shows
 
 What Carrier is missing (`carrier` or `node` not found, or being looked for) shows as a banner on the Engine and Health pages only, and as a badge on their rows in the sidebar; it no longer sits over every page.
+The Health row also shows a count of the doctor's failed checks, from the one run that opening the Settings window makes (`SettingsWindowController.show`, only when the window was closed; changing page, asking for another page of an open window and saving run nothing); a doctor that could not run, refused the config or found only warnings leaves no count, and a failure never opens a dialog and never blocks a page.
+Its tooltip says how many checks failed ("3 checks failed", `healthSidebarFailedChecks`, also in Spanish), and a repo of `engine.json` that is not a project of `projects.json` is one of those checks, with the engine stopped or running.
 
 ## The pages
 

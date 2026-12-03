@@ -497,6 +497,10 @@ public enum Copy {
         String(localized: "healthSetupRunning", bundle: bundle ?? carrierResources, locale: locale)
     }
 
+    public static func healthSidebarFailedChecks(count: Int, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "healthSidebarFailedChecks \(count)", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
     public static func healthDoctorCouldNotCheck(reason: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "healthDoctorCouldNotCheck \(reason)", bundle: bundle ?? carrierResources, locale: locale)
     }

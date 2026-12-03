@@ -96,6 +96,7 @@
   "healthSetupNeedsConfig": "The engine's setup needs the config: there is no engine.json in the Carrier folder.",
   "healthSetupNotChecked": "Not checked yet.",
   "healthSetupRunning": "Running carrier doctor…",
+  "healthSidebarFailedChecks": "{count, plural, one {# check failed} other {# checks failed}}",
   "healthDoctorCouldNotCheck": "Could not check: {reason}",
   "healthDoctorRefused": "Carrier refuses the config: {reason}",
   "healthToolsInstalled": "Tools installed",

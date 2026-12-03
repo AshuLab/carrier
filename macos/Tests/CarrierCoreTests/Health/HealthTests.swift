@@ -19,3 +19,9 @@ import Testing
 @Test func onlyMissingAndSignedOutBlock() {
     #expect([ToolState.ready, .missing, .signedOut, .unknown].filter(\.blocks) == [.missing, .signedOut])
 }
+
+@Test func showingSettingsRunsTheDoctorOnlyWhenTheWindowWasClosed() {
+    #expect(shouldRunSettingsDoctor(windowShown: false))
+    // another page asked of a window already open is not a new opening
+    #expect(shouldRunSettingsDoctor(windowShown: true) == false)
+}

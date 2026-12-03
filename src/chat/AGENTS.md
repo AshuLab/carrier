@@ -1,7 +1,7 @@
 # src/chat
 
 The chat host ([ADR 0013](../../docs/adr/sessions/0013-the-chat-host-is-its-own-process-with-an-adapter-per-provider.md)), a process of its own that holds user sessions and shares no state with the engine.
-It starts from the Carrier folder alone (ADR 0016) and needs no engine config: it reads `providers.json` at each request through `account.ts` (ADR 0020) and writes the watched repos and Behavior of `engine.json` (`engine-requests.ts`) and a role's skills, the list its harness gives and a skill made in the skill home (`skill-requests.ts`, which keeps each account's list for the minute the engine kept it).
+It starts from the Carrier folder alone (ADR 0016) and needs no engine config: it reads `providers.json` at each request through `account.ts` (ADR 0020) and writes the watched repos, Behavior and roles of `engine.json` (`engine-requests.ts`) and a role's skills, the list its harness gives and a skill made in the skill home (`skill-requests.ts`, which keeps each account's list for the minute the engine kept it).
 It keeps its state in `<folder>/chat/`, settings in `<folder>/chat.json` (paths: `config/places.ts`).
 
 Adding a request to `chat.sock`: follow the checklist in [`src/control/AGENTS.md`](../control/AGENTS.md#adding-a-request-to-a-socket).

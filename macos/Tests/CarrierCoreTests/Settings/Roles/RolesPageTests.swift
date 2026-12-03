@@ -276,3 +276,18 @@ private func withExtras(_ entries: String, as shape: (open: String, close: Strin
     #expect(jsonKeys(in: Data(#"{"agents": {"extraReviewers": []}}"#.utf8), at: ["agents", "extraReviewers"]) == nil)
     #expect(jsonKeys(in: Data(#"{"agents": {"extraReviewers": {}}}"#.utf8), at: ["agents", "extraReviewers"]) == [])
 }
+
+@Test func withNoEngineRunningARoleSaveGoesToTheHostAndThePageReadFromTheFileShowsIt() async throws {
+    let server = try FixtureServer(fixtures: testPaths().fixtures.path, engineRunning: false)
+    defer { server.stop() }
+    let sender = EngineConfigSender(socketPath: { server.socketPath }, hostSocketPath: { server.chatSocketPath })
+    let file = URL(fileURLWithPath: CarrierPlaces(folder: server.home).engineConfig)
+    func shown() throws -> RolesPage { try #require(rolesPage(config: Data(contentsOf: file), providers: nil, bots: ForgeBots(names: [], note: nil), bundle: english.bundle, locale: english.locale)) }
+
+    let saved = try await sender.send(.role(.author, [.model("gpt-5")]))
+    #expect(saved.outcome == .nobody)
+    #expect(try row(shown(), .author).fields.model == "gpt-5")
+    #expect(try await sender.send(.persona(role: .reviewer, name: "Ada", prompt: nil)).outcome == .nobody)
+    #expect(try row(shown(), .reviewer).fields.persona?.name == "Ada")
+    #expect(server.chatRequests["editRole"] == 1 && server.engineRequests.isEmpty)
+}

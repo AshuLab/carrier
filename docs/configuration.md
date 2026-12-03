@@ -29,8 +29,8 @@ One process writes each of the four config files, and a front-end (the Mac app) 
 
 | File | Written by | Requests (the `config` capability of its socket, `engineConfig` and `skills` for the first row) |
 |---|---|---|
-| `engine.json` | the chat host (`engineConfig` and `skills`, with the engine stopped or running) | `setWatchedRepos`, `editBehavior`, `editSkills` |
-| `engine.json` | the engine, until the rest moves to the host | `editRole`, `editRepoRole`, `editPersona`, `editFailover`, `setLeadReviewer`, `setOrchestratorProfile`, `addExtraReviewer`, `removeExtraReviewer`, `setRepoExtraReviewers` |
+| `engine.json` | the chat host (`engineConfig` and `skills`, with the engine stopped or running) | `setWatchedRepos`, `editBehavior`, `editRole`, `editRepoRole`, `editPersona`, `editFailover`, `setLeadReviewer`, `setOrchestratorProfile`, `editSkills` |
+| `engine.json` | the engine, until the rest moves to the host | `addExtraReviewer`, `removeExtraReviewer`, `setRepoExtraReviewers` |
 | `providers.json` | the chat host | `setAccounts`, `addAccount`, `editAccount`, `removeAccount`, `setTextGenerator` |
 | `projects.json` | the chat host | `addProject`, `removeProject`, `editProject`, `moveProject`, `editProjectIcon`, `editProjectDefaults`, `editProjectTags`, `setProjectActions` |
 | `chat.json` | the chat host | `editChatSettings`, `setProjectsFolder` |

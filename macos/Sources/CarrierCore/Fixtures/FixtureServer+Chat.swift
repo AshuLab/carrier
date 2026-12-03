@@ -41,7 +41,7 @@ extension FixtureServer {
         switch request?["cmd"] as? String {
         case "setWatchedRepos", "editBehavior":
             if let answer = engineConfigReply(id, request ?? [:]) { return answer }
-        case "editSkills":
+        case "editRole", "editRepoRole", "editPersona", "editFailover", "setLeadReviewer", "setOrchestratorProfile", "editSkills":
             if let answer = engineRolesReply(id, request ?? [:]) { return answer }
         case "listSkills":
             if let answer = skillListReply(id, request ?? [:]) { return answer }

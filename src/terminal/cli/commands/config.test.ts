@@ -213,12 +213,20 @@ test('a refused skills change prints the stage and the rule, exits 1 and leaves 
   expect(readFileSync(engineFile(), 'utf8')).toBe(text);
 });
 
-test('with the engine answering, a role request is forwarded and nothing is written here', async () => {
+test.each([
+  ['editRole', { role: 'author', changes: { model: 'm2' } }],
+  ['editRepoRole', { repo: 'acme/web', role: 'reviewer', fields: null }],
+  ['editPersona', { role: 'author', name: 'Ada', prompt: null }],
+  ['editFailover', { role: 'author', first: { provider: 'codex' }, second: null }],
+  ['setLeadReviewer', { draft: null }],
+  ['setOrchestratorProfile', { name: 'x' }],
+])('with the chat host answering, %s is forwarded to it, its reply is printed and nothing is written here', async (cmd, fields) => {
   const seen: unknown[] = [];
-  await engineOwner({ editEngineFile: (command) => (seen.push(command.cmd), { saved: {}, engine: 'applied' }) });
-  expect(await run(engineRequest('setOrchestratorProfile', { name: 'x' }))).toBe(0);
-  expect(seen).toEqual(['setOrchestratorProfile']);
-  expect(printed()).toEqual({ ok: true, data: { saved: {}, engine: 'applied' } });
+  const reply = { saved: {}, engine: 'notRunning' };
+  await owner({ [cmd]: async (args: unknown) => (seen.push(args), reply) });
+  expect(await run(engineRequest(cmd, fields))).toBe(0);
+  expect(seen).toEqual([fields]);
+  expect(printed()).toEqual({ ok: true, data: reply });
   expect(() => readFileSync(engineFile())).toThrow();
 });
 

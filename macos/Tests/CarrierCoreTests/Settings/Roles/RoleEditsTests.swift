@@ -92,9 +92,10 @@ private actor Sent {
     #expect(RoleSlot.reviewer.skill(.publish, typed: "none") == .skills(role: .reviewer, [.publish: "none"]))
 }
 
-@Test func aSkillRequestNeedsTheSkillsCapabilityAndTheOthersTheConfigOne() {
+@Test func aSkillRequestNeedsTheSkillsCapabilityARoleOneTheHostsAndAnExtraReviewersTheEnginesConfigOne() {
     #expect(RoleSlot.author.skill(.ship, typed: "x").capability == .skills && reviewer.skill(.review, typed: "x").capability == .skills)
-    #expect(RoleSlot.author.persona(name: "n", prompt: nil).capability == .config && reviewer.edit([.gh]).capability == .config)
+    #expect(RoleSlot.author.persona(name: "n", prompt: nil).capability == .engineConfig && RoleSlot.reviewer.edit([.gh]).capability == .engineConfig)
+    #expect(reviewer.persona(name: "n", prompt: nil).capability == .config && reviewer.edit([.gh]).capability == .config)
 }
 
 @Test func aPublishSkillThatIsNullIsTypedAsNoneAndTheOthersAsTheirName() {

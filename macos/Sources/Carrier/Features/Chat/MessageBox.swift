@@ -209,7 +209,8 @@ struct MessageBox<Selects: View>: View {
         // the note of a miss goes out of the tree once it has faded
         .task(id: misses) {
             guard misses > 0 else { return }
-            try? await Task.sleep(for: .seconds(2))
+            // a newer miss cancels this wait: it must not take the note that miss raised
+            do { try await Task.sleep(for: .seconds(2)) } catch { return }
             misses = 0
         }
         // switching session: the box of the one left stops listening and keeps what it heard

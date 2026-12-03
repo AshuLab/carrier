@@ -70,7 +70,8 @@ struct PromptRecallRail: View {
         .task(id: back) {
             // the word shows at each step and goes after a moment of rest, so only the column stays
             labelShown = true
-            try? await Task.sleep(for: .seconds(1.5))
+            // a newer step cancels this wait: the word it showed stays for that step's own moment
+            do { try await Task.sleep(for: .seconds(1.5)) } catch { return }
             labelShown = false
         }
         .task(id: nudges) {

@@ -1,9 +1,9 @@
-import { chmodSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { chmodSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import type { query } from '@anthropic-ai/claude-agent-sdk';
 import { afterEach, beforeEach, expect, test } from 'vitest';
-import { claudeCommandsOver, createSkills, type SkillsDeps } from './skills.ts';
+import { claudeCommandsOver, codexSkillsOver, createSkills, type SkillsDeps } from './skills.ts';
 
 let root: string;
 beforeEach(() => {
@@ -33,6 +33,7 @@ const fakeDeps = (over: Partial<SkillsDeps> = {}): SkillsDeps => ({
   now: () => clock,
   timeoutMs: 20_000,
   claudeCommands: silent,
+  codexSkills: silent,
   pluginList: async () => '[]',
   agyPluginList: async () => '[]',
   codexSystemSkills: system(),
@@ -255,7 +256,164 @@ test('the process is stopped when the reader is told to give up', async () => {
   expect((calls[0]!.options.abortController as AbortController).signal.aborted).toBe(true);
 });
 
-// --- Codex and Antigravity are read from folders for now ---
+// --- Codex answers ---
+
+type CodexSkill = { name: string; description: string; enabled?: boolean; scope?: string; pluginId?: string | null };
+const reply = (...skills: CodexSkill[]) => ({ data: [{ cwd: '/the/carrier/folder', skills, errors: [] }] });
+const listedBy = (skills: unknown | ((configDir: string | undefined) => unknown), over: Partial<SkillsDeps> = {}) => {
+  const asked: { configDir: string | undefined; folder: string }[] = [];
+  const api = createSkills(
+    fakeDeps({
+      codexSkills: async (configDir, folder) => {
+        asked.push({ configDir, folder });
+        return typeof skills === 'function' ? (skills as (c: string | undefined) => unknown)(configDir) : skills;
+      },
+      ...over,
+    }),
+  );
+  return { asked, api, list: (configDir: string | undefined = account(), options?: { fresh?: boolean }) => api.list('codex', configDir, options), has: (name: string, configDir: string | undefined = account()) => api.has('codex', configDir, name) };
+};
+
+test('Codex\'s list has each skill with its description and where it comes from, and the ones that are off are marked off', async () => {
+  const { list } = listedBy(
+    reply(
+      { name: 'mine', description: 'my own' },
+      { name: 'imagegen', description: 'Codex\'s own', scope: 'system' },
+      { name: 'solve:ship', description: 'builds an epic', pluginId: 'solve@market' },
+      { name: 'other:thing', description: 'from another plugin', pluginId: 'other@market' },
+      { name: 'quiet', description: 'turned off', enabled: false },
+      { name: 'mine', description: 'the same name from another folder' },
+    ),
+  );
+  expect(await list()).toEqual({
+    skills: [
+      { name: 'mine', description: 'my own', origin: 'own', on: true },
+      { name: 'imagegen', description: 'Codex\'s own', origin: 'own', on: true },
+      { name: 'solve:ship', description: 'builds an epic', origin: 'solve', on: true },
+      { name: 'other:thing', description: 'from another plugin', origin: 'plugin', on: true },
+      { name: 'quiet', description: 'turned off', origin: 'own', on: false },
+    ],
+    approximate: false,
+    at: clock,
+  });
+});
+
+test('Codex is asked as the account of the role, from the Carrier folder, and the list is kept for 60 seconds', async () => {
+  const { list, asked } = listedBy(reply());
+  await list(account());
+  await list(account());
+  expect(asked).toEqual([{ configDir: account(), folder: carrier() }]);
+  await list(account(), { fresh: true });
+  expect(asked).toHaveLength(2);
+  clock += 60_000;
+  await list(account());
+  expect(asked).toHaveLength(3);
+});
+
+test('Codex does not read folders when it answers: a skill only in a folder is not on its list', async () => {
+  skill(join(account(), 'skills'), 'on-disk');
+  const { list } = listedBy(reply());
+  expect(await list()).toMatchObject({ skills: [], approximate: false });
+});
+
+test('has for Codex is the list: present when it holds the name (a bare name matches a plugin\'s), absent when it does not, and a skill that is off is still held', async () => {
+  const { has } = listedBy(reply({ name: 'mine', description: 'x' }, { name: 'solve:ship', description: 'x', pluginId: 'solve@market' }, { name: 'quiet', description: 'x', enabled: false }));
+  expect(await has('mine')).toBe('present');
+  expect(await has('ship')).toBe('present');
+  expect(await has('solve:ship')).toBe('present');
+  expect(await has('quiet')).toBe('present');
+  expect(await has('review')).toBe('absent');
+  expect(await has('other:ship')).toBe('absent');
+});
+
+test.each([
+  ['a reply with no data', { skills: [] }],
+  ['a reply that is not an object', 'nope'],
+  ['an entry with no skills', { data: [{ cwd: 'x' }] }],
+  ['a skill with no name', reply({ description: 'x' } as CodexSkill)],
+  ['a skill with no description', reply({ name: 'x' } as CodexSkill)],
+])('%s cannot be read: the list is read from folders and is approximate', async (_what, answer) => {
+  skill(join(account(), 'skills'), 'mine');
+  const { list, has } = listedBy(answer);
+  expect(await list()).toMatchObject({ skills: [{ name: 'mine' }], approximate: true });
+  expect(await has('review')).toBe('cannot-tell');
+});
+
+test('Codex failing or not answering in time falls back to folders, and the process is stopped', async () => {
+  skill(join(account(), 'skills'), 'mine');
+  expect(await createSkills(fakeDeps({ codexSkills: async () => Promise.reject(new Error('codex is not installed')) })).list('codex', account())).toMatchObject({ skills: [{ name: 'mine' }], approximate: true });
+  let signal: AbortSignal | undefined;
+  const slow = createSkills(
+    fakeDeps({
+      timeoutMs: 20,
+      codexSkills: (_configDir, _folder, given) => {
+        signal = given;
+        return new Promise(() => {});
+      },
+    }),
+  );
+  expect(await slow.list('codex', account())).toMatchObject({ skills: [{ name: 'mine' }], approximate: true });
+  expect(signal?.aborted).toBe(true);
+});
+
+// --- the reader of `codex app-server`, against a stand-in that speaks its protocol ---
+
+/** A `codex` that answers like `app-server` and writes what it was given (arguments, CODEX_HOME, cwd and every line) to `seen.json`. */
+const fakeCodex = (mode: 'ok' | 'error' | 'exit' | 'hang' = 'ok') => {
+  const bin = join(root, 'bin', `codex-${mode}.mjs`);
+  touch(
+    bin,
+    `#!/usr/bin/env node
+import { writeFileSync } from 'node:fs';
+import { createInterface } from 'node:readline';
+const seen = { args: process.argv.slice(2), home: process.env.CODEX_HOME, cwd: process.cwd(), lines: [] };
+const out = (m) => process.stdout.write(JSON.stringify(m) + '\\n');
+createInterface({ input: process.stdin }).on('line', (line) => {
+  const m = JSON.parse(line);
+  seen.lines.push(m);
+  writeFileSync(${JSON.stringify(join(root, 'seen.json'))}, JSON.stringify(seen));
+  if ('${mode}' === 'exit') process.exit(3);
+  if ('${mode}' === 'hang') return;
+  if (m.method === 'initialize') out({ method: 'remoteControl/status/changed', params: {} }), out({ id: m.id, result: { codexHome: process.env.CODEX_HOME } });
+  if (m.method === 'skills/list') out('${mode}' === 'error' ? { id: m.id, error: { code: -1, message: 'boom' } } : { id: m.id, result: { data: [{ cwd: m.params.cwds[0], skills: [{ name: 'mine', description: 'x', enabled: true }], errors: [] }] } });
+});
+`,
+  );
+  chmodSync(bin, 0o755);
+  return bin;
+};
+const seen = () => JSON.parse(readFileSync(join(root, 'seen.json'), 'utf8')) as { args: string[]; home: string; cwd: string; lines: { id?: number; method?: string; params?: { cwds?: string[] } }[] };
+
+test('Codex is started as app-server with the account\'s CODEX_HOME in the Carrier folder, sent initialize and then skills/list for that folder and nothing else', async () => {
+  mkdirSync(carrier(), { recursive: true });
+  const reply = await codexSkillsOver(() => fakeCodex())(account(), carrier(), new AbortController().signal);
+  expect(reply).toEqual({ data: [{ cwd: carrier(), skills: [{ name: 'mine', description: 'x', enabled: true }], errors: [] }] });
+  const { args, home, cwd, lines } = seen();
+  expect(args).toEqual(['app-server']);
+  expect(home).toBe(account());
+  expect(realpathSync(cwd)).toBe(realpathSync(carrier()));
+  expect(lines.map((line) => line.method)).toEqual(['initialize', 'initialized', 'skills/list']);
+  expect(lines[2]!.params).toEqual({ cwds: [carrier()] });
+});
+
+test('the reader rejects on an error reply, on the process leaving before it answers, on no binary, and when told to give up', async () => {
+  mkdirSync(carrier(), { recursive: true });
+  const signal = () => new AbortController().signal;
+  await expect(codexSkillsOver(() => fakeCodex('error'))(account(), carrier(), signal())).rejects.toThrow(/skills\/list failed: boom/);
+  await expect(codexSkillsOver(() => fakeCodex('exit'))(account(), carrier(), signal())).rejects.toThrow(/exited with 3/);
+  await expect(codexSkillsOver(() => join(root, 'nope'))(account(), carrier(), signal())).rejects.toThrow();
+  await expect(
+    codexSkillsOver(() => {
+      throw new Error('cannot find the real "codex" binary on PATH');
+    })(account(), carrier(), signal()),
+  ).rejects.toThrow(/cannot find/);
+  const controller = new AbortController();
+  const hung = codexSkillsOver(() => fakeCodex('hang'))(account(), carrier(), controller.signal);
+  setTimeout(() => controller.abort(), 100);
+  await expect(hung).rejects.toThrow(/given up/);
+});
+
+// --- Codex does not answer, and Antigravity is not asked yet: the folders are read ---
 
 const codex = (over: Partial<SkillsDeps> = {}) => {
   const skills = createSkills(fakeDeps(over));

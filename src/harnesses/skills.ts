@@ -1,13 +1,14 @@
-import { execFile } from 'node:child_process';
+import { execFile, spawn } from 'node:child_process';
 import { existsSync } from 'node:fs';
 import { readdir, readFile, stat } from 'node:fs/promises';
 import { homedir } from 'node:os';
 import { join, resolve } from 'node:path';
+import { createInterface } from 'node:readline';
 import { query as sdkQuery } from '@anthropic-ai/claude-agent-sdk';
 import { createScopedLogger } from '@ashulab/universal-logger';
 import { carrierHome } from '../config/places.ts';
 import { resolveBinary } from './common.ts';
-import { configDirVariable, type HarnessName } from './names.ts';
+import { configDirVariable, type HarnessName, harnessLabel } from './names.ts';
 
 /** `cannot-tell` is never a reason to stop anything: it means the list is approximate and does not hold the name. */
 export type SkillAnswer = 'present' | 'absent' | 'cannot-tell';
@@ -20,7 +21,7 @@ export interface ListedSkill {
   name: string;
   description: string;
   origin: SkillOrigin;
-  /** False for a skill the harness lists and has turned off. Claude Code's initialization never lists an off skill (a disabled plugin's are left out), so only the harnesses that do (Codex's `enabled: false`, #1755) will set it. */
+  /** False for a skill the harness lists and has turned off (Codex's `enabled: false`). Claude Code's initialization never lists an off skill: a disabled plugin's are left out. */
   on: boolean;
 }
 
@@ -50,6 +51,8 @@ export interface SkillsDeps {
   timeoutMs: number;
   /** The `commands` of Claude Code's initialization, started as the account of `configDir` from `folder`, with no turn, hooks off and no MCP servers; rejects when it fails, and stops what it started when `signal` aborts. */
   claudeCommands: (configDir: string | undefined, folder: string, signal: AbortSignal) => Promise<unknown>;
+  /** The `result` of Codex's `skills/list` for `folder`, after `initialize`, from `codex app-server` started with `CODEX_HOME` set to `configDir` (the process environment when none); rejects when it fails, and stops what it started when `signal` aborts. */
+  codexSkills: (configDir: string | undefined, folder: string, signal: AbortSignal) => Promise<unknown>;
   /** The output of `claude plugin list --json` run with `CLAUDE_CONFIG_DIR` set to `configDir` (the process environment when none); rejects when it fails. */
   pluginList: (configDir: string | undefined, folder: string) => Promise<string>;
   /** The output of `agy plugin list --json` run in `folder`; rejects when it fails. */
@@ -108,6 +111,21 @@ function claudeSkillsOf(reply: unknown): ListedSkill[] {
     const ending = typeof entry.descriptionEnding === 'string' ? entry.descriptionEnding : undefined;
     const description = ending && entry.description.endsWith(ending) ? entry.description.slice(0, -ending.length) : entry.description;
     listed.set(entry.name, { name: entry.name, description, origin: originOf(entry.name, ending), on: true });
+  }
+  return [...listed.values()];
+}
+
+/** The skills of `reply`, the `result` of Codex's `skills/list`: `data` holds one entry for each folder asked, with its `skills`; `enabled: false` is a skill that is off. Codex names a plugin's skill `plugin:name` itself. Throws on a reply that is not what it should be. */
+function codexSkillsOf(reply: unknown): ListedSkill[] {
+  const data = (reply as { data?: unknown } | null)?.data;
+  if (!Array.isArray(data)) throw new Error('the reply has no data');
+  const listed = new Map<string, ListedSkill>();
+  for (const entry of data as { skills?: unknown }[]) {
+    if (!Array.isArray(entry?.skills)) throw new Error('an entry has no skills');
+    for (const found of entry.skills as { name?: unknown; description?: unknown; enabled?: unknown }[]) {
+      if (typeof found !== 'object' || found === null || typeof found.name !== 'string' || typeof found.description !== 'string') throw new Error('a skill has no name or no description');
+      if (!listed.has(found.name)) listed.set(found.name, { name: found.name, description: found.description, origin: originOf(found.name, undefined), on: found.enabled !== false });
+    }
   }
   return [...listed.values()];
 }
@@ -234,19 +252,21 @@ async function listFromFolders(deps: SkillsDeps, harness: HarnessName, configDir
   return [...new Map(found.map((skill) => [skill.name, skill])).values()];
 }
 
-/** The list the harness gives, or null when it is not asked (only Claude Code is for now), does not answer in time or answers what cannot be read. */
+/** The list the harness gives, or null when it is not asked (Antigravity is not yet), does not answer in time or answers what cannot be read. */
 async function listFromHarness(deps: SkillsDeps, harness: HarnessName, configDir: string | undefined): Promise<ListedSkill[] | null> {
-  if (harness !== 'claude') return null;
+  if (harness === 'agy') return null;
+  const ask = harness === 'claude' ? deps.claudeCommands : deps.codexSkills;
+  const read = harness === 'claude' ? claudeSkillsOf : codexSkillsOf;
   const controller = new AbortController();
   let timer: NodeJS.Timeout | undefined;
   try {
     const timeout = new Promise<never>((_, reject) => {
       timer = setTimeout(() => reject(new Error(`no answer in ${deps.timeoutMs} ms`)), deps.timeoutMs);
     });
-    return claudeSkillsOf(await Promise.race([deps.claudeCommands(configDir, deps.folder, controller.signal), timeout]));
+    return read(await Promise.race([ask(configDir, deps.folder, controller.signal), timeout]));
   } catch (error) {
     controller.abort();
-    log.warn('Claude Code did not list its skills; they are read from folders', { account: configDir ?? '', error: error instanceof Error ? error.message : String(error) });
+    log.warn(`${harnessLabel[harness]} did not list its skills; they are read from folders`, { account: configDir ?? '', error: error instanceof Error ? error.message : String(error) });
     return null;
   } finally {
     clearTimeout(timer);
@@ -307,12 +327,51 @@ export function claudeCommandsOver(query: typeof sdkQuery): SkillsDeps['claudeCo
   };
 }
 
+/** The reader of Codex's `skills/list`, over the user's own `codex` binary: `app-server` started as the account (`CODEX_HOME`) from the folder, sent `initialize` and `skills/list` and nothing else. It opens no thread, so no turn runs and no hook of the account does (docs/research/skill-listing-hooks-and-antigravity.md). The process is stopped when it has answered, fails or is told to give up. */
+export function codexSkillsOver(binary: () => string): SkillsDeps['codexSkills'] {
+  return (configDir, folder, signal) =>
+    new Promise((resolve, reject) => {
+      const env = configDir ? { ...process.env, [configDirVariable.codex]: configDir } : process.env;
+      const child = spawn(binary(), ['app-server'], { cwd: existsSync(folder) ? folder : undefined, env, stdio: ['pipe', 'pipe', 'ignore'] });
+      const lines = createInterface({ input: child.stdout });
+      const done = (error: Error | undefined, result?: unknown) => {
+        signal.removeEventListener('abort', onAbort);
+        lines.close();
+        child.kill();
+        if (error) reject(error);
+        else resolve(result);
+      };
+      const onAbort = () => done(new Error('given up'));
+      const send = (message: object) => child.stdin.write(`${JSON.stringify(message)}\n`);
+      signal.addEventListener('abort', onAbort, { once: true });
+      child.on('error', (error) => done(error));
+      child.on('exit', (code) => done(new Error(`codex app-server exited with ${code} before it answered`)));
+      child.stdin.on('error', (error) => done(error));
+      lines.on('line', (line) => {
+        let message: { id?: unknown; result?: unknown; error?: { message?: string } };
+        try {
+          message = JSON.parse(line);
+        } catch {
+          return; // not a message of the protocol
+        }
+        if (message.id === 1 && message.error) return done(new Error(`initialize failed: ${message.error.message}`));
+        if (message.id === 1) {
+          send({ method: 'initialized' });
+          send({ id: 2, method: 'skills/list', params: { cwds: [folder] } });
+        }
+        if (message.id === 2) done(message.error ? new Error(`skills/list failed: ${message.error.message}`) : undefined, message.result);
+      });
+      send({ id: 1, method: 'initialize', params: { clientInfo: { name: 'carrier', title: 'Carrier', version: '0.0.0' } } });
+    });
+}
+
 const realDeps = (): SkillsDeps => ({
   home: homedir(),
   folder: carrierHome(),
   now: Date.now,
   timeoutMs: 20_000,
   claudeCommands: claudeCommandsOver(sdkQuery),
+  codexSkills: codexSkillsOver(() => resolveBinary('codex')),
   codexSystemSkills: '/etc/codex/skills',
   agyPluginList: (folder) =>
     new Promise((resolve, reject) => {

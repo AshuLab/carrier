@@ -78,6 +78,7 @@ extension FixtureServer {
         if Self.controls.contains(cmd) { return Self.line("{\"id\":\(id),\"ok\":true}") }
         if cmd == "setWatchedRepos" || cmd == "editBehavior", let answer = engineConfigReply(id, request ?? [:]) { return answer }
         if cmd == "listSkills", let answer = skillListReply(id, request ?? [:]) { return answer }
+        if cmd == "createSkill", let answer = skillCreateReply(id, request ?? [:]) { return answer }
         if Self.roleRequests.contains(cmd), let answer = engineRolesReply(id, request ?? [:]) { return answer }
         return Self.refused(id, "request.invalid", "unknown request")
     }

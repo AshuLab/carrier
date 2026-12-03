@@ -66,14 +66,15 @@ extension RoleRow {
         return CarrierCore.skillAnswer(list, skill: name, solveDefault: stage.skill.origin == .solve)
     }
 
-    /// The skills the person named (not Solve's defaults) that a list that is not approximate does not hold, each once: an epic that starts with one stops with `skill missing`.
-    public func missingSkills(list: SkillListState?) -> [String] {
-        var names: [String] = []
-        for stage in resolvedStages() where stage.skill.origin != .solve {
-            guard case .missing? = skillAnswer(for: stage, list: list), let name = stage.skill.name, names.contains(name) == false else { continue }
-            names.append(name)
+    /// The skills the person named (not Solve's defaults) that a list that is not approximate does not hold, each once with the first stage that runs it: an epic that starts with one stops with `skill missing`,
+    /// and the sentence's button opens the sheet that creates it for that stage.
+    public func missingSkills(list: SkillListState?) -> [(name: String, stage: SkillStage)] {
+        var found: [(name: String, stage: SkillStage)] = []
+        for (resolved, stage) in zip(resolvedStages(), slot.skillStages) where resolved.skill.origin != .solve {
+            guard case .missing? = skillAnswer(for: resolved, list: list), let name = resolved.skill.name, found.contains(where: { $0.name == name }) == false else { continue }
+            found.append((name, stage))
         }
-        return names
+        return found
     }
 }
 

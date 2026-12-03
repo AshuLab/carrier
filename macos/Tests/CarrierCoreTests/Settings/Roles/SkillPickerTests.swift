@@ -30,8 +30,8 @@ private func stage(_ solve: String, running name: String?, _ origin: SkillOrigin
     ResolvedStage(stage: RoleStage(title: title, detail: "", skill: solve), skill: StageSkill(name: name, origin: origin))
 }
 
-private func menu(_ state: SkillListState?, _ stage: ResolvedStage = stage("ship", running: "team-lint"), _ which: SkillStage = .ship, query: String = "") -> SkillPickerMenu {
-    SkillPickerMenu(list: state, stage: stage, which: which, query: query, bundle: english.bundle, locale: english.locale)
+private func menu(_ state: SkillListState?, _ stage: ResolvedStage = stage("ship", running: "team-lint"), _ which: SkillStage = .ship, query: String = "", canCreate: Bool = false) -> SkillPickerMenu {
+    SkillPickerMenu(list: state, stage: stage, which: which, query: query, canCreate: canCreate, bundle: english.bundle, locale: english.locale)
 }
 
 private func rows(_ menu: SkillPickerMenu) -> [SkillPickerMenu.Row] { menu.sections.flatMap(\.rows) }
@@ -174,4 +174,32 @@ private func rows(_ menu: SkillPickerMenu) -> [SkillPickerMenu.Row] { menu.secti
     #expect(folders.approximate == "Claude Code did not answer, so this list was read from folders and may not have every skill. Nothing on it says a skill is missing.")
     #expect(menu(account).approximate == nil)
     for state in [SkillListState.reading, .failed] { #expect(menu(state).approximate == nil) }
+}
+
+@Test func anEngineThatCanCreateAddsNewSkillAndForATypedNameThatIsNotOnTheListCreateIt() throws {
+    let plain = menu(account)
+    #expect(rows(plain).contains { $0.kind == .new || $0.kind == .create } == false)
+
+    let open = menu(account, canCreate: true)
+    let last = try #require(rows(open).last)
+    #expect(last.kind == .new && last.title == "New skill" && last.writes == "" && last.on)
+    #expect(rows(open).filter { $0.kind == .create }.isEmpty)
+
+    let typed = menu(account, query: "my-new-skill", canCreate: true)
+    #expect(rows(typed).map(\.kind) == [.use, .create, .new])
+    let create = rows(typed)[1]
+    #expect(create.title == "Create “my-new-skill”" && create.writes == "my-new-skill" && create.id == "create")
+    // the first match is still the typed name, written as a typed name is
+    #expect(typed.firstMatch?.kind == .use)
+    #expect(typed.choosable.map(\.kind).contains(.create) && typed.choosable.contains { $0.kind == .new })
+}
+
+@Test func aTypedNameThatCannotBeASkillMadeHereOnlyOffersUseAndNameOnTheListIsNotCreatedAgain() {
+    // a plugin's name has a colon, which a skill of the person's does not take
+    #expect(rows(menu(account, query: "my:skill", canCreate: true)).map(\.kind) == [.use, .new])
+    #expect(rows(menu(account, query: "bad name", canCreate: true)).map(\.kind) == [.use, .new])
+    // a name the list holds is a skill to choose, not one to create
+    #expect(rows(menu(account, query: "team-lint", canCreate: true)).map(\.kind).contains(.create) == false)
+    // a filter that leads nowhere still offers the way to a new skill
+    #expect(rows(menu(account, query: "zzz-nothing", canCreate: true)).map(\.kind) == [.use, .create, .new])
 }

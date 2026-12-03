@@ -95,20 +95,21 @@ private func row(_ slot: RoleSlot, _ json: String = config) throws -> RoleRow {
 
 @Test func aNamedSkillThatIsMissingOnAListThatIsNotApproximateIsSaidOnceAndASolveDefaultNever() throws {
     let author = try row(.author)
-    #expect(author.missingSkills(list: list([skill("team-lint")])) == ["my-ship", "my-fix"])
-    #expect(author.missingSkills(list: list([skill("my-ship")])) == ["my-fix"])
-    #expect(author.missingSkills(list: list([skill("my-ship"), skill("my-fix")])) == [])
+    #expect(author.missingSkills(list: list([skill("team-lint")])).map(\.name) == ["my-ship", "my-fix"])
+    #expect(author.missingSkills(list: list([skill("team-lint")])).map(\.stage) == [.ship, .fix])
+    #expect(author.missingSkills(list: list([skill("my-ship")])).map(\.name) == ["my-fix"])
+    #expect(author.missingSkills(list: list([skill("my-ship"), skill("my-fix")])).map(\.name) == [])
     // the Reviewer's review skill is its own and its publish skill is none: only the first can be said
     let reviewer = try row(.reviewer)
-    #expect(reviewer.missingSkills(list: list([skill("team-lint")])) == ["my-review"])
+    #expect(reviewer.missingSkills(list: list([skill("team-lint")])).map(\.name) == ["my-review"])
     // Solve's defaults are not named by the person: a role that names nothing says nothing, whatever the list holds
     let plain = #"{"profiles": {"a": {"kind": "gh"}}, "agents": {"author": {"profile": "a", "provider": "claude", "model": "m"}, "reviewer": {"profile": "a", "provider": "claude", "model": "m"}}}"#
-    #expect(try row(.author, plain).missingSkills(list: list([])) == [])
+    #expect(try row(.author, plain).missingSkills(list: list([])).map(\.name) == [])
 }
 
 @Test func noSentenceForAnApproximateListAListBeingReadOrOneThatCouldNotBeRead() throws {
     let author = try row(.author)
-    for state in [list([], approximate: true), .reading, .failed, nil] as [SkillListState?] { #expect(author.missingSkills(list: state) == []) }
+    for state in [list([], approximate: true), .reading, .failed, nil] as [SkillListState?] { #expect(author.missingSkills(list: state).map(\.name) == []) }
 }
 
 @Test func aRoleThatIsNotInTheFileHasNoAnswerAndNoSentence() throws {
@@ -116,7 +117,7 @@ private func row(_ slot: RoleSlot, _ json: String = config) throws -> RoleRow {
     let none = list([])
     #expect(lead.off)
     #expect(lead.skillAnswer(for: lead.resolvedStages()[0], list: none) == nil)
-    #expect(lead.missingSkills(list: none) == [])
+    #expect(lead.missingSkills(list: none).map(\.name) == [])
 }
 
 @Test func theSentenceNamesTheSkillAndSaysAnEpicThatStartsWithItStopsWithSkillMissing() {

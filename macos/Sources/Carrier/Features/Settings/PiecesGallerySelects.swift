@@ -88,15 +88,15 @@ private struct ThemeGallerySample: View {
     }
 }
 
-/// The picker's panel drawn open, as a popover draws it: the live picker is the first sample of each state's button, and the panel filters and moves with the keyboard as it does there.
+/// The picker's panel drawn open, as a popover draws it, for an engine that can create a skill (its New skill and Create rows): the live picker is the first sample of each state's button, and the panel filters and moves with the keyboard as it does there.
 private struct SkillPickerSample: View {
     let list: SkillListState
     var query = ""
 
     var body: some View {
         VStack(alignment: .leading, spacing: Tokens.Space.s8) {
-            SkillPicker(list: list, stage: PiecesGalleryData.pickerStage, which: .publish, label: sample(.label)) { _ in }
-            SkillPickerPanel(list: list, stage: PiecesGalleryData.pickerStage, which: .publish, query: query) { _ in }
+            SkillPicker(list: list, stage: PiecesGalleryData.pickerStage, which: .publish, label: sample(.label), create: { _ in }) { _ in }
+            SkillPickerPanel(list: list, stage: PiecesGalleryData.pickerStage, which: .publish, query: query, create: { _ in }) { _ in }
                 .background(.regularMaterial, in: RoundedRectangle(cornerRadius: Tokens.Radius.card, style: .continuous))
                 .overlay(RoundedRectangle(cornerRadius: Tokens.Radius.card, style: .continuous).strokeBorder(Color.primary.opacity(0.12), lineWidth: 1))
         }

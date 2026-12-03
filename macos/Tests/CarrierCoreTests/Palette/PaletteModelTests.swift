@@ -122,3 +122,104 @@ private func source(_ order: Int, _ titles: [String]) -> PaletteSource {
     #expect(settings.count == 1 && settings[0].0 == nil && settings[0].1 == nil)
     #expect(shell.selection == .home)
 }
+
+// MARK: the open sessions and terminals
+
+private func session(_ id: String, _ title: String, in project: String, _ state: SessionState = .idle, at seconds: Double, archived: Bool = false) -> SessionRow {
+    SessionRow(id: id, title: title, workspace: project, agent: "claude", state: state, updatedAt: Date(timeIntervalSince1970: seconds), archived: archived)
+}
+
+private let fixtureSessions = [
+    session("a", "Fix login", in: "carrier", at: 100),
+    session("b", "Write docs", in: "carrier", .waiting, at: 300),
+    session("c", "Old login", in: "carrier", at: 400, archived: true),
+    session("d", "Refactor router", in: "web", .working, at: 200),
+]
+
+/// Three terminals, the first named by the person and the second in the group Servers.
+private func fixtureTerminals() -> (sections: [TerminalSidebarSection], ids: [UUID]) {
+    var registry = TerminalRegistry()
+    for (name, folder) in [("shell", "/Users/me/code/carrier"), ("logs", "/var/log"), ("shell", "/tmp/scratch")] {
+        _ = registry.openTab(owner: .terminal(UUID()), spec: TerminalLaunchSpec(workingDirectory: folder, title: name))
+    }
+    var terminals = registry.standaloneTerminals()
+    terminals[0].customName = "Builds"
+    var layout = TerminalSidebarLayout()
+    layout.move(terminals[1].id, toGroup: layout.createGroup(named: "Servers"))
+    return (terminalSidebarSections(terminals: terminals, layout: layout), terminals.map(\.id))
+}
+
+private func things(_ query: String, _ language: Language = english, sessions: [SessionRow] = fixtureSessions, terminals: [TerminalSidebarSection] = fixtureTerminals().sections) -> [PaletteRow] {
+    paletteRows(
+        query, input: PaletteInput(table: freshTable(), bundle: language.bundle, locale: language.locale, sessions: sessions, terminals: terminals), sources: [thingsSource])
+}
+
+@Test func theOpenSessionsAreListedMostRecentFirstWithTheirProjectAndStateAndNeverTheArchivedOnes() {
+    let rows = things("", terminals: [])
+    #expect(rows.map(\.title) == ["Write docs", "Refactor router", "Fix login"])
+    #expect(rows.map(\.id) == ["session.b", "session.d", "session.a"])
+    #expect(rows.map(\.detail) == ["carrier · Needs you", "web · Working", "carrier · Idle"])
+    #expect(rows.map(\.kind) == ["Session", "Session", "Session"])
+    #expect(rows.allSatisfy { $0.key == nil })
+}
+
+@Test func aSessionIsFoundByItsTitleOrItsProjectAndAnArchivedOneByNeither() {
+    #expect(things("login").map(\.id) == ["session.a"])
+    #expect(things("rout").map(\.id) == ["session.d"])
+    // a project lists its sessions, the most recent first
+    #expect(things("carrier").filter { $0.id.hasPrefix("session.") }.map(\.id) == ["session.b", "session.a"])
+    // a word of the title and one of the project, together
+    #expect(things("login carr").map(\.id) == ["session.a"])
+    #expect(things("old").isEmpty)
+}
+
+@Test func theSessionsStateAndKindAreSaidInSpanish() {
+    let rows = things("", spanish, terminals: [])
+    #expect(rows.map(\.detail) == ["carrier · Te necesita", "web · Trabajando", "carrier · Inactiva"])
+    #expect(rows.map(\.kind) == ["Sesión", "Sesión", "Sesión"])
+    #expect(things("carrier", spanish, terminals: []).map(\.id) == ["session.b", "session.a"])
+}
+
+@Test func theOpenTerminalsAreListedInTheOrderOfTheSidebarWithTheirFolderAndGroup() {
+    let fixture = fixtureTerminals()
+    let rows = things("", sessions: [], terminals: fixture.sections)
+    // the sidebar lists the terminals in no group first, then each group
+    #expect(rows.map(\.title) == ["Builds", "shell", "logs"])
+    #expect(rows.map(\.id) == [fixture.ids[0], fixture.ids[2], fixture.ids[1]].map { "terminal.\($0.uuidString)" })
+    #expect(rows.map(\.detail) == ["/Users/me/code/carrier", "/tmp/scratch", "/var/log · Servers"])
+    #expect(rows.map(\.kind) == ["Terminal", "Terminal", "Terminal"])
+}
+
+@Test func aTerminalIsFoundByItsNameOrItsFolderAndPickingItSelectsIt() {
+    let fixture = fixtureTerminals()
+    #expect(things("builds", sessions: [], terminals: fixture.sections).map(\.title) == ["Builds"])
+    let logs = things("var", sessions: [], terminals: fixture.sections)
+    #expect(logs.map(\.title) == ["logs"])
+    // its folder as the sidebar writes it, and its group when it has one
+    #expect(logs.map(\.detail) == ["/var/log · Servers"])
+    #expect(things("scratch", sessions: [], terminals: fixture.sections).map(\.detail) == ["/tmp/scratch"])
+    let shell = WindowShell()
+    logs[0].run(PaletteContext(shell: shell, showSettings: { _, _ in }))
+    #expect(shell.selection == .terminal(id: fixture.ids[1]))
+}
+
+@Test func pickingASessionSelectsItAsTheSidebarDoes() {
+    let shell = WindowShell()
+    things("fix").first?.run(PaletteContext(shell: shell, showSettings: { _, _ in }))
+    #expect(shell.selection == .session(id: "a"))
+}
+
+@Test func theRowsFollowTheListsTheyAreMadeFrom() {
+    var sessions = fixtureSessions
+    #expect(things("login", sessions: sessions).map(\.id) == ["session.a"])
+    // a session is renamed, another is archived and a new one opens
+    sessions[0].title = "Fix signup"
+    sessions[1].archived = true
+    sessions.append(session("e", "Login again", in: "web", at: 500))
+    #expect(things("login", sessions: sessions).map(\.id) == ["session.e"])
+    #expect(things("docs", sessions: sessions).isEmpty)
+    // a terminal that closed is gone
+    var terminals = fixtureTerminals().sections
+    terminals.removeAll { $0.group != nil }
+    #expect(things("logs", sessions: [], terminals: terminals).isEmpty)
+}

@@ -20,7 +20,7 @@ export interface ListedSkill {
   name: string;
   description: string;
   origin: SkillOrigin;
-  /** False for a skill the harness lists and has turned off. */
+  /** False for a skill the harness lists and has turned off. Claude Code's initialization never lists an off skill (a disabled plugin's are left out), so only the harnesses that do (Codex's `enabled: false`, #1755) will set it. */
   on: boolean;
 }
 

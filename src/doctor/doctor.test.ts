@@ -600,8 +600,8 @@ test.each([['codex', 'Codex'], ['agy', 'Antigravity']] as const)('the three answ
     ['AshuLab/carrier reviewer can use the skill code-post', 'warn'],
   ]);
   expect(checks[2]!.detail).toBe(`${label} does not find it for the account of the reviewer (it is Solve's default, so the epic runs anyway)`);
-  expect(checks[3]!.detail).toBe(`could not tell whether ${label} finds it: some place it looks could not be read`);
-  expect(checks[3]!.fix).toContain('plugin list');
+  expect(checks[3]!.detail).toBe(`could not tell whether ${label} finds it: it did not give its list of skills, so they were read from folders, which may miss some`);
+  expect(checks[3]!.fix).toContain('check that the harness starts and answers');
 });
 
 test('a review that does not publish with another skill has no check for it', async () => {

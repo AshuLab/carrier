@@ -66579,13 +66579,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "check the output of the harness's plugin list, the permissions of the folders it reads and any skills manifest (include_only and exclude hide skills from the check); troubleshooting.md lists where each harness is read"
+            "value": "check that the harness starts and answers (run it by hand as the account of the role) and look again; Codex and Antigravity are read from folders until their own list lands, so a name they do not show may still exist"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "revisa la salida de la lista de plugins del harness, los permisos de las carpetas que lee y cualquier manifiesto de skills (include_only y exclude ocultan skills de la comprobación); troubleshooting.md indica dónde lee cada harness"
+            "value": "comprueba que el harness arranca y responde (ejecútalo a mano como la cuenta del rol) y vuelve a mirar; Codex y Antigravity se leen de carpetas hasta que tengan su propia lista, así que un nombre que no muestran puede existir"
           }
         }
       }
@@ -66885,13 +66885,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "could not tell whether %1$@ finds it: some place it looks could not be read"
+            "value": "could not tell whether %1$@ finds it: it did not give its list of skills, so they were read from folders, which may miss some"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "no se pudo saber si %1$@ la encuentra: no se pudo leer algún lugar donde busca"
+            "value": "no se pudo saber si %1$@ la encuentra: no dio su lista de skills, así que se leyeron de las carpetas, que pueden omitir alguna"
           }
         }
       }

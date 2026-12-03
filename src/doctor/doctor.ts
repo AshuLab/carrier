@@ -341,7 +341,7 @@ export async function runDoctor(config: Config, folder: string, overrides: Parti
         const answer = await deps.skills.has(agent.harness, agent.configDir, skill.name);
         const where = { repo: repo.name, profiles: [agent.profile], role, skill: skill.name };
         if (answer === 'present') report({ name, status: 'ok', ...where });
-        else if (answer === 'cannot-tell') report({ name, status: 'warn', ...said({ code: 'doctor.skillUnreadable', text: `could not tell whether ${harnessLabel[agent.harness]} finds it: some place it looks could not be read`, params: { harness: harnessLabel[agent.harness] } }), ...remedy(fixes.skillUnread), ...where });
+        else if (answer === 'cannot-tell') report({ name, status: 'warn', ...said({ code: 'doctor.skillUnreadable', text: `could not tell whether ${harnessLabel[agent.harness]} finds it: it did not give its list of skills, so they were read from folders, which may miss some`, params: { harness: harnessLabel[agent.harness] } }), ...remedy(fixes.skillUnread), ...where });
         else if (skill.named) report({ name, status: 'fail', ...said({ code: 'doctor.skillNotFound', text: `${harnessLabel[agent.harness]} does not find it for the account of the ${who}`, params: { harness: harnessLabel[agent.harness], role: who } }), ...remedy(fixes.skill(skill.name)), ...where });
         else report({ name, status: 'warn', ...said({ code: 'doctor.skillNotFoundDefault', text: `${harnessLabel[agent.harness]} does not find it for the account of the ${who} (it is Solve's default, so the epic runs anyway)`, params: { harness: harnessLabel[agent.harness], role: who } }), ...remedy(fixes.skill(skill.name)), ...where });
       }

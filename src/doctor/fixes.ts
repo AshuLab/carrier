@@ -46,7 +46,7 @@ export const fixes = {
   },
   command: (provider: string): CodedText => ({ code: 'doctor.fix.command', text: `fix "command" of the account ${provider} in providers.json: an absolute path to the CLI that runs`, params: { provider } }),
   skill: (name: string): CodedText => ({ code: 'doctor.fix.skill', text: `install the skill ${name} where that account finds it, or name another one in "skills" of engine.json`, params: { skill: name } }),
-  skillUnread: { code: 'doctor.fix.skillUnread', text: 'check the output of the harness\'s plugin list, the permissions of the folders it reads and any skills manifest (include_only and exclude hide skills from the check); troubleshooting.md lists where each harness is read', params: {} } as CodedText,
+  skillUnread: { code: 'doctor.fix.skillUnread', text: 'check that the harness starts and answers (run it by hand as the account of the role) and look again; Codex and Antigravity are read from folders until their own list lands, so a name they do not show may still exist', params: {} } as CodedText,
   addProject: (repo: string): CodedText => ({ code: 'doctor.fix.addProject', text: `add ${repo} as a project (Settings > Projects, or open its folder in a session), then turn on its Carrier switch`, params: { repo } }),
   socketPath: { code: 'doctor.fix.socketPath', text: 'move the Carrier folder to a shorter path (CARRIER_HOME, at most 77 bytes)', params: { max: 77 } } as CodedText,
   serverDown: { code: 'doctor.fix.serverDown', text: 'start the server (LM Studio: lms server start, Ollama: ollama serve) and download the model', params: {} } as CodedText,

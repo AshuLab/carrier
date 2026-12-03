@@ -704,7 +704,7 @@ export function createEngine({ db, github, clock, repos, settings, runner, works
   const launchStage = (epic: Epic, stage: 'review' | 'fix' | 'lead') => (stage === 'review' ? launchRound(epic) : execute(epic, stage));
 
   // The reason to stop for the first skill the person named and the role's harness does not list for its account, none when every one is listed, default or cannot be told.
-  // The list is the global one, the same the Roles page offers: a skill that exists only inside a repo is not on it.
+  // The list is the account's global one, asked from the Carrier folder: a skill that exists only inside a repo is not on it.
   async function missingSkill(epic: Epic, slot: Slot | null): Promise<CodedText | undefined> {
     const { ship, review, fix, lead } = skillsOfSlot(epic.config!, slot);
     const agent = agentOfSlot(epic.config!, slot)!;

@@ -287,6 +287,11 @@ The engine announces `addExtraReviewer`, `removeExtraReviewer`, `setRepoExtraRev
 A stage with a name sets it (a leading `/` or `$` is dropped), `none` on `publish` writes `null` (no publish skill), `null` or an empty value clears it, and a stage left out is untouched.
 The engine announces it under the capability `skills`; see [Skills](configuration.md#skills) for what is written and the refusals.
 
+`listSkills { role, fresh? }` is a read, not a write: it takes the same `role` and answers `{ harness, account, skills, approximate, at }`, the skills the harness lists for the account that role runs on (`harness` is `claude`, `codex` or `agy`; `account` is the account's display name, else its key; each skill has `name`, `description`, `origin` (`solve`, `own`, `plugin` or `claude.ai`) and `on`; `approximate` is true when the list was read from folders because the harness did not answer; `at` is when it was read, in ms).
+The engine keeps an answer for 60 seconds per harness and account, and `"fresh": true` asks the harness again.
+A role or key `engine.json` does not hold, or a provider that is not an account of `providers.json`, is refused with `config.problem` naming it.
+`carrier config` runs it like the others, printing `{ "ok": true, "data": { … } }`, and asks the harness itself when no engine answers; the engine announces it under the capability `skillList`.
+
 A reply that saved has `saved`, the part of the file it changed (`addProject` also says `added`, `removeProject` says `removed`).
 For `engine.json` and `providers.json` it also has `engine`: `applied` when the running engine read the file again, `refused` (with its `reason` for `engine.json`, `engineReason` for `providers.json`: words, code and params) when it kept its settings and the file is saved all the same, and `notRunning` when no engine answers.
 

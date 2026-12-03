@@ -497,6 +497,7 @@ An empty value, blanks or `null` clear the stage, and so does a name equal to wh
 `none` on `publish` writes `null`, and on any other stage it is refused.
 A stage the role does not run, a lead the file does not have and an extra reviewer key that does not exist are refused naming what was wrong, and a `skills` object or a role entry left empty by a clear is taken out of the file.
 The engine announces it with the capability `skills`, and reloads after the write as it does for the other role edits.
+The skills the account of a role has, as its harness lists them, are read with `listSkills` (it writes nothing; see [the socket's requests](cli.md#carrier-config)), which the Roles page shows as a line under the stage rows.
 `carrier init` writes the same entries with the same rule (see [`carrier init`](cli.md#carrier-init)): its skill flags and its skills question go through the one rule `editSkills` uses (`storedSkill`), so the file is the same whichever one you used.
 
 Carrier remembers which skills you named at any level (a global one that is Solve's own name counts as not named) and which are Solve's defaults.

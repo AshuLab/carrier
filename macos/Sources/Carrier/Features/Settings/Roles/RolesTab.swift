@@ -17,6 +17,8 @@ struct RolesTabView: View {
     var canEditExtras = false
     /// The engine's hello lists `skills`: the Skills group is a field per stage; without it the group shows what the file has and cannot change it.
     var canEditSkills = false
+    /// The engine's hello lists `skillList`: the Skills group says whose list it is, how many skills it holds and when it was read; without it the group is as it was.
+    var canListSkills = false
     @ObservedObject private var start = StartController.shared
     @State private var page: RolesPage?
     /// why the last change was refused, in words and under the group it was made in (`who`, `persona`, `skills`, `tokens`, `remove`); nothing was written
@@ -45,6 +47,8 @@ struct RolesTabView: View {
     let providers = AppHealth.providers
     /// the doctor's checks, which say whether each skill a role names is installed: asked when the page opens and after a skill is saved
     let doctor = AppHealth.doctor
+    /// the skills each role's account has, as its harness lists them: asked when the page opens, when a role's provider changes and when the person asks again
+    let skillLists = AppHealth.skillLists
 
     private var role: RoleSlot? { place.path.first.flatMap(RoleSlot.init(name:)) }
 
@@ -72,7 +76,11 @@ struct RolesTabView: View {
         .id(place.path.first)
         .preference(key: SettingsTitleKey.self, value: title)
         .writingToolsBehavior(.disabled)
-        .onAppear(perform: load)
+        .onAppear {
+            load()
+            askSkillLists(refresh: true)
+        }
+        .onChange(of: canListSkills) { askSkillLists() }
         // which accounts can work now is the Providers page's answer, asked again here so the picker does not offer one that was signed out
         .task { await providers.load() }
         .task { runSettingsDoctor() }
@@ -119,11 +127,19 @@ struct RolesTabView: View {
         icons = accountIcons(providersJSON: providers)
         page = currentConfig().flatMap { rolesPage(config: $0, providers: providers, bots: forgeBots(registry: currentForgeRegistry())) }
         loaded = true
+        askSkillLists()
         publish()
         // a role that is gone from the file (removed, or the file changed), or a draft that is gone, takes the window back to Roles instead of leaving a screen with no title
         if let page, let name = place.path.first, name == RoleSlot.draftPlaceName ? newReviewer == nil : page.rows.contains(where: { $0.slot.name == name }) == false {
             go(SettingsPlace(.roles))
         }
+    }
+
+    /// Asks the engine for the skill list of each role that is in the file and has none, or whose provider changed (`refresh`: of every one, as when the page opens). The engine keeps an answer for 60 seconds.
+    private func askSkillLists(refresh: Bool = false) {
+        guard canListSkills, let page else { return }
+        let roles = page.rows.filter { $0.off == false && $0.slot != .draft }.map { (slot: $0.slot, provider: $0.fields.provider) }
+        Task { await skillLists.ensure(roles, refresh: refresh) }
     }
 
     /// Sends the change, then reads the file back so the page shows what is there, whether it was saved or refused.

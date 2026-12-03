@@ -10487,6 +10487,34 @@ public enum Copy {
         String(localized: "rolesSkillsGuideButton", bundle: bundle ?? carrierResources, locale: locale)
     }
 
+    public static func rolesSkillListTitle(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "rolesSkillListTitle", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func rolesSkillListLine(harness: String, account: String, count: Int, when: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "rolesSkillListLine \(harness) \(account) \(count) \(when)", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func rolesSkillListLineApproximate(harness: String, account: String, count: Int, when: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "rolesSkillListLineApproximate \(harness) \(account) \(count) \(when)", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func rolesSkillListApproximateHelp(harness: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "rolesSkillListApproximateHelp \(harness)", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func rolesSkillListReading(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "rolesSkillListReading", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func rolesSkillListFailed(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "rolesSkillListFailed", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func rolesSkillListNow(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "rolesSkillListNow", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
     public static func watchingMustBeOwnerName(name: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "watchingMustBeOwnerName \(name)", bundle: bundle ?? carrierResources, locale: locale)
     }

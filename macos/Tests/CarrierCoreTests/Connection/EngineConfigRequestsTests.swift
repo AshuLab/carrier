@@ -321,6 +321,6 @@ private func launcher(_ runner: FakeRunner) -> CarrierConfigLauncher { CarrierCo
     let status = ReloadStatus(reload: { .nobody })
     let engine = FakeEngineConfig()
     engine.failure = ControlError.remote(Refusal(code: "config.problem", params: ["path": "agents.author.model", "problem": "empty"], text: "The model cannot be empty."))
-    #expect(await saveEngineConfig(.role(.author, [.model(" ")]), send: engine.send, status: status, bundle: english.bundle, locale: english.locale) == .refused("There is a problem in agents.author.model"))
+    #expect(await saveEngineConfig(.role(.author, [.model(" ")]), send: engine.send, status: status, bundle: english.bundle, locale: english.locale) == .refused("agents.author.model cannot be empty"))
     #expect(status.outcome == nil && engine.sent == [.role(.author, [.model(" ")])])
 }

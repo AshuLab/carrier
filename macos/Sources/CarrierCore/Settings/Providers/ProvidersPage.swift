@@ -220,7 +220,7 @@ public struct ProvidersPage: Equatable {
     }
 }
 
-private let harnesses: [(id: String, title: String, icon: String)] = [("claude", "Claude Code", "claude"), ("codex", "Codex", "codex"), ("agy", "Antigravity", "antigravity")]
+let harnesses: [(id: String, title: String, icon: String)] = [("claude", "Claude Code", "claude"), ("codex", "Codex", "codex"), ("agy", "Antigravity", "antigravity")]
 private let localServers: [(id: String, title: String)] = [("lmstudio", "LM Studio"), ("ollama", "Ollama")]
 
 /// The rows of the page: every tool with its state, version and path and its accounts with who uses them, and the local servers with their models.

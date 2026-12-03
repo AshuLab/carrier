@@ -57,7 +57,7 @@ const isExtra = (target: Target): target is { extraReviewer: string } => typeof 
 const atOf = (target: Target) => (isExtra(target) ? `${extrasAt}.${target.extraReviewer}` : `agents.${target}`);
 
 /** A copy of the target's entry, or the refusal of a role or a key the file does not hold. */
-function entryOf(current: Json, target: Target): Json {
+export function entryOf(current: Json, target: Target): Json {
   const agents = object(current.agents);
   if (isExtra(target) === false) {
     if (isObject(agents[target]) === false) throw noEntry(target);

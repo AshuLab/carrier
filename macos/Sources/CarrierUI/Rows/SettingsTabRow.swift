@@ -21,6 +21,8 @@ public struct SettingsTabRow<Control: View>: View {
     var wrapsDetail = false
     /// A tile at the row's left, before the title (an account's avatar); the text keeps its place after it.
     var leading: AnyView?
+    /// A small control beside the title (an info button that opens what the row is about); the detail stays under the title alone.
+    var titleAccessory: AnyView?
     @ViewBuilder var control: Control
 
     public init(
@@ -34,6 +36,7 @@ public struct SettingsTabRow<Control: View>: View {
         problem: String? = nil,
         wrapsDetail: Bool = false,
         leading: AnyView? = nil,
+        titleAccessory: AnyView? = nil,
         @ViewBuilder control: () -> Control
     ) {
         self.id = id
@@ -46,13 +49,17 @@ public struct SettingsTabRow<Control: View>: View {
         self.problem = problem
         self.wrapsDetail = wrapsDetail
         self.leading = leading
+        self.titleAccessory = titleAccessory
         self.control = control()
     }
     @Environment(\.settingsForm) private var form
 
     private var words: some View {
         VStack(alignment: .leading, spacing: Tokens.Space.s1) {
-            Text(title).fontWeight(.medium).restoreIcon(id: id, title: title)
+            HStack(spacing: Tokens.Space.s4) {
+                Text(title).fontWeight(.medium).restoreIcon(id: id, title: title)
+                if let titleAccessory { titleAccessory }
+            }
             if detail.isEmpty == false || problem != nil {
                 Group {
                     if let problem { Label(problem, icon: .warningFilled, size: 11).foregroundStyle(.orange) } else { Text(detail).foregroundStyle(.secondary) }

@@ -158,14 +158,14 @@ Without `--author` and `--reviewer`, `--yes` gives the author the first account 
 It checks a config of yours or a hand-written one at any time.
 `carrier schema` prints the JSON Schema of the config for your editor.
 
-For each role of each repo it also asks whether each skill the role invokes exists for the account the role runs on: the author's `ship` and `fix`, the reviewer's `review` and `publish` (none when `publish` is `null`), as `skills` in the config names them.
+For each role of each repo it also asks whether the skills the harness lists for the account the role runs on hold each skill the role invokes: the author's `ship` and `fix`, the reviewer's `review` and `publish` (none when `publish` is `null`), as `skills` in the config names them.
 Each skill gets one check with one of three answers.
 Present is ok.
-Absent means Carrier read every place the harness looks and none had the skill: it fails when you named the skill, and only warns when it is Solve's default, because an epic runs without it today.
-Cannot tell is a warning: a place the harness may read could not be read (the plugin list failed or was unreadable, a manifest could not be parsed, or a manifest filters skills with `include_only` or `exclude`).
-For Claude Code the places are the account's `skills/<name>/SKILL.md` and `commands/<name>.md` (its `configDir`, or `~/.claude`), `.claude/skills/<name>` in the repo and its parent folders up to the repo root, and the skills of each plugin `claude plugin list --json` reports for that account.
+Absent means the harness listed its skills and this one is not among them: it fails when you named the skill, and only warns when it is Solve's default, because an epic runs without it today.
+Cannot tell is a warning: the harness could not be asked, or did not answer in 20 seconds, so the list was read from folders and a skill it does not hold may still exist.
+Claude Code is asked for its skills as that account (its `configDir`, or `~/.claude`) from the Carrier folder, never from a repo: a skill that exists only inside a repo is not on the list.
 A bare name matches `<name>` or `<plugin>:<name>`.
-Codex and Antigravity are read the same way, in their own places; [troubleshooting](troubleshooting.md) lists them.
+Codex and Antigravity are read from folders for now; [troubleshooting](troubleshooting.md) lists them.
 
 `carrier doctor --json` prints the checks as a JSON array (`{ name, status, detail?, fix?, repo?, profiles?, role?, skill? }`, `status` `ok`, `warn` or `fail`; `repo` and `profiles`, the names under `config.profiles` the check stands for, are set together on the checks about one repo; the check of a skill a role invokes also carries `role` (`author`, `reviewer`, an extra reviewer's key or `lead`) and `skill`, its name, beside the `repo` it is about) and nothing else, with the same exit code (1 when any fails); the macOS app's Health tab reads it.
 
@@ -286,6 +286,17 @@ The engine announces `addExtraReviewer`, `removeExtraReviewer`, `setRepoExtraRev
 `editSkills` takes the same `role` (a role name, or `{ "extraReviewer": "<key>" }`) and `skills`, an object with the stages the role runs: `ship` and `fix` for the author, `review` and `publish` for the reviewer, each extra reviewer and the lead.
 A stage with a name sets it (a leading `/` or `$` is dropped), `none` on `publish` writes `null` (no publish skill), `null` or an empty value clears it, and a stage left out is untouched.
 The engine announces it under the capability `skills`; see [Skills](configuration.md#skills) for what is written and the refusals.
+
+`listSkills { role, fresh? }` is a read, not a write: it takes the same `role` and answers `{ harness, account, skills, approximate, at }`, the skills the harness lists for the account that role runs on (`harness` is `claude`, `codex` or `agy`; `account` is the account's display name, else its key; each skill has `name`, `description`, `origin` (`solve`, `own`, `plugin` or `claude.ai`) and `on`; `approximate` is true when the list was read from folders because the harness did not answer; `at` is when it was read, in ms).
+The engine keeps an answer for 60 seconds per harness and account, and `"fresh": true` asks the harness again.
+A role or key `engine.json` does not hold, or a provider that is not an account of `providers.json`, is refused with `config.problem` naming it.
+`carrier config` runs it like the others, printing `{ "ok": true, "data": { … } }`, and asks the harness itself when no engine answers; the engine announces it under the capability `skillList`.
+
+`createSkill { name, description, instructions }` makes a skill ([ADR 0066](adr/orchestration/0066-a-skill-created-in-the-app-lives-in-the-skill-home-the-engine-links-it-into-each-harness-and-the-name-is-checked-before-anything-is-written.md)): it writes `~/.agents/skills/<name>/SKILL.md` (the name and the description in its front matter, the instructions after it) through a temporary folder renamed into place, and makes a link to that folder in `<account>/skills` of every Claude Code account in `providers.json` and of `~/.claude`, and in `~/.gemini/skills` when a role uses Antigravity (its provider, or a failover step's, is an `agy` account); Codex reads the skill home and gets none.
+The name must match `^[A-Za-z0-9][A-Za-z0-9_.-]{0,63}$` (a letter or digit first, then letters, digits, `_`, `.` or `-`, at most 64: no `/`, no `:`, no leading `.`, no trailing newline), the description is one line, and the instructions are not empty; a request that fails any of these is refused with `config.problem` (`name` with the kind `invalidName`, `description` with `invalid`, `instructions` with `empty`) and nothing is written. The socket also caps the size: a description of more than 1024 characters or instructions of more than 12000 is refused as `request.invalid` (the same refusal as a malformed request, before the engine acts on it), and nothing is written.
+A name already taken in the skill home or in any folder a link would go in, a link that points nowhere included, is refused with the kind `exists` and the path, and nothing is overwritten; a skill that could not be written is `notWritten`.
+The answer is `{ name, path, links }`, where each link is `{ harness, path, linked }` and, when it could not be made (a read-only folder), `linked: false` with `error`, the code of the failure: one link failing does not undo the skill nor the others, so ask `listSkills` with `"fresh": true` to see which accounts hold it.
+`carrier config` runs it like the others and writes in the home of the person who runs it when no engine answers; the engine announces it under the capability `skillCreate`.
 
 A reply that saved has `saved`, the part of the file it changed (`addProject` also says `added`, `removeProject` says `removed`).
 For `engine.json` and `providers.json` it also has `engine`: `applied` when the running engine read the file again, `refused` (with its `reason` for `engine.json`, `engineReason` for `providers.json`: words, code and params) when it kept its settings and the file is saved all the same, and `notRunning` when no engine answers.

@@ -69,9 +69,14 @@ public enum Copy {
         }
     }
 
-    public enum PieceState: Sendable { case atEnd; case bold; case byShape; case changes; case checking; case closed; case danger; case disabled; case done; case empty; case error; case failed; case finished; case folded; case high; case idle; case image; case info; case initials; case inline; case large; case loading; case long; case noResults; case normal; case open; case plain; case quiet; case record; case selected; case sets; case small; case still; case symbol; case tinted; case tool; case waiting; case warning; case withActions; case withBadge; case withDetail; case withFooter; case withIcon; case withLeadingCell; case withLink; case withoutDetail; case working }
+    public enum PieceState: Sendable { case fix; case publish; case review; case ship; case approximate; case atEnd; case bold; case byShape; case changes; case checking; case closed; case danger; case disabled; case done; case empty; case error; case failed; case finished; case folded; case high; case idle; case image; case info; case initials; case inline; case large; case loading; case long; case noResults; case normal; case open; case plain; case quiet; case record; case selected; case sets; case small; case still; case symbol; case tinted; case tool; case waiting; case warning; case withActions; case withBadge; case withDetail; case withFooter; case withIcon; case withInfo; case withLeadingCell; case withLink; case withoutDetail; case working }
     public static func pieceState(which: PieceState, bundle: Bundle? = nil, locale: Locale = .current) -> String {
         switch which {
+        case .fix: return String(localized: "pieceState.fix", bundle: bundle ?? carrierResources, locale: locale)
+        case .publish: return String(localized: "pieceState.publish", bundle: bundle ?? carrierResources, locale: locale)
+        case .review: return String(localized: "pieceState.review", bundle: bundle ?? carrierResources, locale: locale)
+        case .ship: return String(localized: "pieceState.ship", bundle: bundle ?? carrierResources, locale: locale)
+        case .approximate: return String(localized: "pieceState.approximate", bundle: bundle ?? carrierResources, locale: locale)
         case .atEnd: return String(localized: "pieceState.atEnd", bundle: bundle ?? carrierResources, locale: locale)
         case .bold: return String(localized: "pieceState.bold", bundle: bundle ?? carrierResources, locale: locale)
         case .byShape: return String(localized: "pieceState.byShape", bundle: bundle ?? carrierResources, locale: locale)
@@ -115,6 +120,7 @@ public enum Copy {
         case .withDetail: return String(localized: "pieceState.withDetail", bundle: bundle ?? carrierResources, locale: locale)
         case .withFooter: return String(localized: "pieceState.withFooter", bundle: bundle ?? carrierResources, locale: locale)
         case .withIcon: return String(localized: "pieceState.withIcon", bundle: bundle ?? carrierResources, locale: locale)
+        case .withInfo: return String(localized: "pieceState.withInfo", bundle: bundle ?? carrierResources, locale: locale)
         case .withLeadingCell: return String(localized: "pieceState.withLeadingCell", bundle: bundle ?? carrierResources, locale: locale)
         case .withLink: return String(localized: "pieceState.withLink", bundle: bundle ?? carrierResources, locale: locale)
         case .withoutDetail: return String(localized: "pieceState.withoutDetail", bundle: bundle ?? carrierResources, locale: locale)
@@ -11919,37 +11925,452 @@ public enum Copy {
         String(localized: "rolesSkillNoPublish", bundle: bundle ?? carrierResources, locale: locale)
     }
 
-    public enum RolesSkillAnswer: Sendable { case found; case notFound; case note; case cannotTell; case checking; case unavailable; case notChecked }
-    public static func rolesSkillAnswer(which: RolesSkillAnswer, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+    public enum RolesSkillDot: Sendable { case found; case off; case missing; case missingDefault; case approximate; case unreadable; case checking }
+    public static func rolesSkillDot(which: RolesSkillDot, harness: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
         switch which {
-        case .found: return String(localized: "rolesSkillAnswer.found", bundle: bundle ?? carrierResources, locale: locale)
-        case .notFound: return String(localized: "rolesSkillAnswer.notFound", bundle: bundle ?? carrierResources, locale: locale)
-        case .note: return String(localized: "rolesSkillAnswer.note", bundle: bundle ?? carrierResources, locale: locale)
-        case .cannotTell: return String(localized: "rolesSkillAnswer.cannotTell", bundle: bundle ?? carrierResources, locale: locale)
-        case .checking: return String(localized: "rolesSkillAnswer.checking", bundle: bundle ?? carrierResources, locale: locale)
-        case .unavailable: return String(localized: "rolesSkillAnswer.unavailable", bundle: bundle ?? carrierResources, locale: locale)
-        case .notChecked: return String(localized: "rolesSkillAnswer.notChecked", bundle: bundle ?? carrierResources, locale: locale)
+        case .found: return String(localized: "rolesSkillDot.found \(harness)", bundle: bundle ?? carrierResources, locale: locale)
+        case .off: return String(localized: "rolesSkillDot.off \(harness)", bundle: bundle ?? carrierResources, locale: locale)
+        case .missing: return String(localized: "rolesSkillDot.missing \(harness)", bundle: bundle ?? carrierResources, locale: locale)
+        case .missingDefault: return String(localized: "rolesSkillDot.missingDefault \(harness)", bundle: bundle ?? carrierResources, locale: locale)
+        case .approximate: return String(localized: "rolesSkillDot.approximate", bundle: bundle ?? carrierResources, locale: locale)
+        case .unreadable: return String(localized: "rolesSkillDot.unreadable", bundle: bundle ?? carrierResources, locale: locale)
+        case .checking: return String(localized: "rolesSkillDot.checking", bundle: bundle ?? carrierResources, locale: locale)
         }
     }
 
-    public static func rolesSkillsFooterEditable(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "rolesSkillsFooterEditable", bundle: bundle ?? carrierResources, locale: locale)
+    public static func rolesSkillMissing(name: String, reason: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "rolesSkillMissing \(name) \(reason)", bundle: bundle ?? carrierResources, locale: locale)
     }
 
-    public static func rolesSkillsFooterLeadOff(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "rolesSkillsFooterLeadOff", bundle: bundle ?? carrierResources, locale: locale)
+    public static func rolesSkillsNewTitle(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "rolesSkillsNewTitle", bundle: bundle ?? carrierResources, locale: locale)
     }
 
-    public static func rolesSkillsGuideTitle(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "rolesSkillsGuideTitle", bundle: bundle ?? carrierResources, locale: locale)
+    public static func rolesSkillsNewDetail(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "rolesSkillsNewDetail", bundle: bundle ?? carrierResources, locale: locale)
     }
 
-    public static func rolesSkillsGuideDetail(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "rolesSkillsGuideDetail", bundle: bundle ?? carrierResources, locale: locale)
+    public enum RolesNewStepCaption: Sendable { case fits; case write; case create }
+    public static func rolesNewStepCaption(which: RolesNewStepCaption, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        switch which {
+        case .fits: return String(localized: "rolesNewStepCaption.fits", bundle: bundle ?? carrierResources, locale: locale)
+        case .write: return String(localized: "rolesNewStepCaption.write", bundle: bundle ?? carrierResources, locale: locale)
+        case .create: return String(localized: "rolesNewStepCaption.create", bundle: bundle ?? carrierResources, locale: locale)
+        }
     }
 
-    public static func rolesSkillsGuideButton(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "rolesSkillsGuideButton", bundle: bundle ?? carrierResources, locale: locale)
+    public enum RolesNewStepSpoken: Sendable { case done; case current; case todo }
+    public static func rolesNewStepSpoken(step: Int, count: Int, name: String, state: RolesNewStepSpoken, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        switch state {
+        case .done: return String(localized: "rolesNewStepSpoken.done", bundle: bundle ?? carrierResources, locale: locale)
+        case .current: return String(localized: "rolesNewStepSpoken.current", bundle: bundle ?? carrierResources, locale: locale)
+        case .todo: return String(localized: "rolesNewStepSpoken.todo", bundle: bundle ?? carrierResources, locale: locale)
+        }
+    }
+
+    public enum RolesNewStepLine: Sendable { case write; case create }
+    public static func rolesNewStepLine(which: RolesNewStepLine, stage: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        switch which {
+        case .write: return String(localized: "rolesNewStepLine.write", bundle: bundle ?? carrierResources, locale: locale)
+        case .create: return String(localized: "rolesNewStepLine.create \(stage)", bundle: bundle ?? carrierResources, locale: locale)
+        }
+    }
+
+    public static func rolesNewStartHeading(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "rolesNewStartHeading", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func rolesNewStartRecommended(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "rolesNewStartRecommended", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func rolesNewGroupIdentity(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "rolesNewGroupIdentity", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func rolesNewGroupWritten(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "rolesNewGroupWritten", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func rolesNewGroupResult(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "rolesNewGroupResult", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func rolesPickerRefresh(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "rolesPickerRefresh", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func rolesSkillsNewMenu(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "rolesSkillsNewMenu", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func rolesGuideIn(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "rolesGuideIn", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func rolesGuideOut(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "rolesGuideOut", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func rolesGuideOpen(stage: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "rolesGuideOpen \(stage)", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func rolesGuideFits(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "rolesGuideFits", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func rolesGuideLead(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "rolesGuideLead", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func rolesGuideGivesTitle(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "rolesGuideGivesTitle", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func rolesGuideWritesTitle(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "rolesGuideWritesTitle", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func rolesGuideWritesMark(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "rolesGuideWritesMark", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func rolesGuideExpectsTitle(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "rolesGuideExpectsTitle", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public enum RolesGuideGives: Sendable { case ship; case fix; case review; case publish }
+    public static func rolesGuideGives(which: RolesGuideGives, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        switch which {
+        case .ship: return String(localized: "rolesGuideGives.ship", bundle: bundle ?? carrierResources, locale: locale)
+        case .fix: return String(localized: "rolesGuideGives.fix", bundle: bundle ?? carrierResources, locale: locale)
+        case .review: return String(localized: "rolesGuideGives.review", bundle: bundle ?? carrierResources, locale: locale)
+        case .publish: return String(localized: "rolesGuideGives.publish", bundle: bundle ?? carrierResources, locale: locale)
+        }
+    }
+
+    public enum RolesGuideWrites: Sendable { case ship; case fix; case review; case publish }
+    public static func rolesGuideWrites(which: RolesGuideWrites, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        switch which {
+        case .ship: return String(localized: "rolesGuideWrites.ship", bundle: bundle ?? carrierResources, locale: locale)
+        case .fix: return String(localized: "rolesGuideWrites.fix", bundle: bundle ?? carrierResources, locale: locale)
+        case .review: return String(localized: "rolesGuideWrites.review", bundle: bundle ?? carrierResources, locale: locale)
+        case .publish: return String(localized: "rolesGuideWrites.publish", bundle: bundle ?? carrierResources, locale: locale)
+        }
+    }
+
+    public enum RolesGuideExpects: Sendable { case ship; case fix; case review; case publish }
+    public static func rolesGuideExpects(which: RolesGuideExpects, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        switch which {
+        case .ship: return String(localized: "rolesGuideExpects.ship", bundle: bundle ?? carrierResources, locale: locale)
+        case .fix: return String(localized: "rolesGuideExpects.fix", bundle: bundle ?? carrierResources, locale: locale)
+        case .review: return String(localized: "rolesGuideExpects.review", bundle: bundle ?? carrierResources, locale: locale)
+        case .publish: return String(localized: "rolesGuideExpects.publish", bundle: bundle ?? carrierResources, locale: locale)
+        }
+    }
+
+    public static func rolesSkillListLine(harness: String, account: String, count: Int, when: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "rolesSkillListLine \(harness) \(account) \(count) \(when)", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func rolesSkillListLineApproximate(harness: String, account: String, count: Int, when: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "rolesSkillListLineApproximate \(harness) \(account) \(count) \(when)", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func rolesSkillListApproximateHelp(harness: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "rolesSkillListApproximateHelp \(harness)", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func rolesSkillListReading(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "rolesSkillListReading", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func rolesSkillListFailed(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "rolesSkillListFailed", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func rolesSkillListNow(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "rolesSkillListNow", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func rolesPickerFilter(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "rolesPickerFilter", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public enum RolesPickerGroup: Sendable { case solve; case own; case plugin; case claudeAI }
+    public static func rolesPickerGroup(which: RolesPickerGroup, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        switch which {
+        case .solve: return String(localized: "rolesPickerGroup.solve", bundle: bundle ?? carrierResources, locale: locale)
+        case .own: return String(localized: "rolesPickerGroup.own", bundle: bundle ?? carrierResources, locale: locale)
+        case .plugin: return String(localized: "rolesPickerGroup.plugin", bundle: bundle ?? carrierResources, locale: locale)
+        case .claudeAI: return String(localized: "rolesPickerGroup.claudeAI", bundle: bundle ?? carrierResources, locale: locale)
+        }
+    }
+
+    public static func rolesPickerDefault(name: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "rolesPickerDefault \(name)", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func rolesPickerDefaultDetail(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "rolesPickerDefaultDetail", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func rolesPickerUse(name: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "rolesPickerUse \(name)", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func rolesPickerUseDetail(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "rolesPickerUseDetail", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func rolesPickerCount(count: Int, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "rolesPickerCount \(count)", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func rolesPickerCountOf(shown: Int, count: Int, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "rolesPickerCountOf \(shown) \(count)", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func rolesPickerEmpty(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "rolesPickerEmpty", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func rolesPickerFailed(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "rolesPickerFailed", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public enum RolesPickerRowSpoken: Sendable { case on; case off }
+    public static func rolesPickerRowSpoken(state: RolesPickerRowSpoken, name: String, origin: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        switch state {
+        case .on: return String(localized: "rolesPickerRowSpoken.on \(name) \(origin)", bundle: bundle ?? carrierResources, locale: locale)
+        case .off: return String(localized: "rolesPickerRowSpoken.off \(name) \(origin)", bundle: bundle ?? carrierResources, locale: locale)
+        }
+    }
+
+    public enum RolesNewStepName: Sendable { case write; case create }
+    public static func rolesNewStepName(which: RolesNewStepName, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        switch which {
+        case .write: return String(localized: "rolesNewStepName.write", bundle: bundle ?? carrierResources, locale: locale)
+        case .create: return String(localized: "rolesNewStepName.create", bundle: bundle ?? carrierResources, locale: locale)
+        }
+    }
+
+    public enum RolesNewStartTitle: Sendable { case template; case nothing; case existing }
+    public static func rolesNewStartTitle(which: RolesNewStartTitle, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        switch which {
+        case .template: return String(localized: "rolesNewStartTitle.template", bundle: bundle ?? carrierResources, locale: locale)
+        case .nothing: return String(localized: "rolesNewStartTitle.nothing", bundle: bundle ?? carrierResources, locale: locale)
+        case .existing: return String(localized: "rolesNewStartTitle.existing", bundle: bundle ?? carrierResources, locale: locale)
+        }
+    }
+
+    public enum RolesNewStartDetail: Sendable { case template; case nothing; case existing }
+    public static func rolesNewStartDetail(which: RolesNewStartDetail, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        switch which {
+        case .template: return String(localized: "rolesNewStartDetail.template", bundle: bundle ?? carrierResources, locale: locale)
+        case .nothing: return String(localized: "rolesNewStartDetail.nothing", bundle: bundle ?? carrierResources, locale: locale)
+        case .existing: return String(localized: "rolesNewStartDetail.existing", bundle: bundle ?? carrierResources, locale: locale)
+        }
+    }
+
+    public static func rolesNewName(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "rolesNewName", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func rolesNewNameDetail(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "rolesNewNameDetail", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func rolesNewNamePrompt(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "rolesNewNamePrompt", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func rolesNewDescription(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "rolesNewDescription", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func rolesNewDescriptionDetail(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "rolesNewDescriptionDetail", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func rolesNewInstructions(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "rolesNewInstructions", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func rolesNewInstructionsDetail(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "rolesNewInstructionsDetail", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public enum RolesNewNameProblem: Sendable { case badStart; case badCharacters; case tooLong; case taken }
+    public static func rolesNewNameProblem(which: RolesNewNameProblem, limit: Int, name: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        switch which {
+        case .badStart: return String(localized: "rolesNewNameProblem.badStart", bundle: bundle ?? carrierResources, locale: locale)
+        case .badCharacters: return String(localized: "rolesNewNameProblem.badCharacters", bundle: bundle ?? carrierResources, locale: locale)
+        case .tooLong: return String(localized: "rolesNewNameProblem.tooLong \(limit)", bundle: bundle ?? carrierResources, locale: locale)
+        case .taken: return String(localized: "rolesNewNameProblem.taken \(name)", bundle: bundle ?? carrierResources, locale: locale)
+        }
+    }
+
+    public enum RolesNewDescriptionProblem: Sendable { case lineBreak; case tooLong }
+    public static func rolesNewDescriptionProblem(which: RolesNewDescriptionProblem, limit: Int, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        switch which {
+        case .lineBreak: return String(localized: "rolesNewDescriptionProblem.lineBreak", bundle: bundle ?? carrierResources, locale: locale)
+        case .tooLong: return String(localized: "rolesNewDescriptionProblem.tooLong \(limit)", bundle: bundle ?? carrierResources, locale: locale)
+        }
+    }
+
+    public static func rolesNewInstructionsProblem(limit: Int, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "rolesNewInstructionsProblem \(limit)", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func rolesNewHintsTitle(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "rolesNewHintsTitle", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func rolesNewHintsCount(found: Int, total: Int, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "rolesNewHintsCount \(found) \(total)", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func rolesNewHintsNote(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "rolesNewHintsNote", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public enum RolesNewHint: Sendable { case shipCloses; case shipWorktree; case shipReport; case fixAnswer; case fixPush; case fixMerge; case reviewFindings; case reviewIds; case reviewUnverified; case postPosts; case postIds; case postUnposted }
+    public static func rolesNewHint(which: RolesNewHint, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        switch which {
+        case .shipCloses: return String(localized: "rolesNewHint.shipCloses", bundle: bundle ?? carrierResources, locale: locale)
+        case .shipWorktree: return String(localized: "rolesNewHint.shipWorktree", bundle: bundle ?? carrierResources, locale: locale)
+        case .shipReport: return String(localized: "rolesNewHint.shipReport", bundle: bundle ?? carrierResources, locale: locale)
+        case .fixAnswer: return String(localized: "rolesNewHint.fixAnswer", bundle: bundle ?? carrierResources, locale: locale)
+        case .fixPush: return String(localized: "rolesNewHint.fixPush", bundle: bundle ?? carrierResources, locale: locale)
+        case .fixMerge: return String(localized: "rolesNewHint.fixMerge", bundle: bundle ?? carrierResources, locale: locale)
+        case .reviewFindings: return String(localized: "rolesNewHint.reviewFindings", bundle: bundle ?? carrierResources, locale: locale)
+        case .reviewIds: return String(localized: "rolesNewHint.reviewIds", bundle: bundle ?? carrierResources, locale: locale)
+        case .reviewUnverified: return String(localized: "rolesNewHint.reviewUnverified", bundle: bundle ?? carrierResources, locale: locale)
+        case .postPosts: return String(localized: "rolesNewHint.postPosts", bundle: bundle ?? carrierResources, locale: locale)
+        case .postIds: return String(localized: "rolesNewHint.postIds", bundle: bundle ?? carrierResources, locale: locale)
+        case .postUnposted: return String(localized: "rolesNewHint.postUnposted", bundle: bundle ?? carrierResources, locale: locale)
+        }
+    }
+
+    public enum RolesNewHintSpoken: Sendable { case yes; case no }
+    public static func rolesNewHintSpoken(mentioned: RolesNewHintSpoken, label: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        switch mentioned {
+        case .yes: return String(localized: "rolesNewHintSpoken.yes \(label)", bundle: bundle ?? carrierResources, locale: locale)
+        case .no: return String(localized: "rolesNewHintSpoken.no \(label)", bundle: bundle ?? carrierResources, locale: locale)
+        }
+    }
+
+    public static func rolesNewFile(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "rolesNewFile", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public enum RolesNewFileState: Sendable { case open; case closed }
+    public static func rolesNewFileState(state: RolesNewFileState, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        switch state {
+        case .open: return String(localized: "rolesNewFileState.open", bundle: bundle ?? carrierResources, locale: locale)
+        case .closed: return String(localized: "rolesNewFileState.closed", bundle: bundle ?? carrierResources, locale: locale)
+        }
+    }
+
+    public static func rolesNewBack(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "rolesNewBack", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func rolesNewContinue(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "rolesNewContinue", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func rolesNewCreate(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "rolesNewCreate", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func rolesNewCreating(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "rolesNewCreating", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func rolesNewTryAgain(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "rolesNewTryAgain", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func rolesNewDone(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "rolesNewDone", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public enum RolesNewSummary: Sendable { case stage; case name; case invoked; case written; case linked }
+    public static func rolesNewSummary(which: RolesNewSummary, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        switch which {
+        case .stage: return String(localized: "rolesNewSummary.stage", bundle: bundle ?? carrierResources, locale: locale)
+        case .name: return String(localized: "rolesNewSummary.name", bundle: bundle ?? carrierResources, locale: locale)
+        case .invoked: return String(localized: "rolesNewSummary.invoked", bundle: bundle ?? carrierResources, locale: locale)
+        case .written: return String(localized: "rolesNewSummary.written", bundle: bundle ?? carrierResources, locale: locale)
+        case .linked: return String(localized: "rolesNewSummary.linked", bundle: bundle ?? carrierResources, locale: locale)
+        }
+    }
+
+    public static func rolesNewLinked(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "rolesNewLinked", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func rolesNewLater(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "rolesNewLater", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func rolesNewNothingYet(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "rolesNewNothingYet", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func rolesNewReady(name: String, stage: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "rolesNewReady \(name) \(stage)", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func rolesNewReadyNote(invocation: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "rolesNewReadyNote \(invocation)", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func rolesNewNotListed(path: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "rolesNewNotListed \(path)", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func rolesNewLinkLine(path: String, error: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "rolesNewLinkLine \(path) \(error)", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func rolesNewNoLinkFailed(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "rolesNewNoLinkFailed", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func rolesNewNotChosen(stage: String, problem: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "rolesNewNotChosen \(stage) \(problem)", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func rolesNewFailed(reason: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "rolesNewFailed \(reason)", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func rolesNewUnsupported(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "rolesNewUnsupported", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func rolesPickerCreate(name: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "rolesPickerCreate \(name)", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func rolesPickerCreateDetail(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "rolesPickerCreateDetail", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func rolesPickerNew(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "rolesPickerNew", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func rolesPickerNewDetail(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "rolesPickerNewDetail", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func rolesSkillsNewFor(stage: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "rolesSkillsNewFor \(stage)", bundle: bundle ?? carrierResources, locale: locale)
     }
 
     public static func watchingMustBeOwnerName(name: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {

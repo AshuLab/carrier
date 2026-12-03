@@ -121,12 +121,8 @@ private func readiness(_ json: String) throws -> RolesReadiness { rolesReadiness
     #expect(page.rows.map { $0.title(bundle: b, locale: l) } == ["Autor", "Revisor", "Revisor líder"])
 }
 
-@Test func theEditableSkillsGroupSaysItsFooterAndItsGuideInSpanishAndInEnglish() {
-    let footer = Copy.rolesSkillsFooterEditable(bundle: b, locale: l)
-    #expect(footer.contains("instalada globalmente") && footer.contains("none") && footer.contains("conserva las skills con las que se guardó"))
-    #expect(Copy.rolesSkillsGuideTitle(bundle: b, locale: l) == "Cómo escribir una skill" && Copy.rolesSkillsGuideButton(bundle: b, locale: l) == "Abrir la guía")
-    let english = Copy.rolesSkillsFooterEditable(bundle: english.bundle, locale: english.locale)
-    #expect(english.contains("installed globally") && english.contains("none") && english.contains("keeps the skills it was saved with") && english.contains("start from then on"))
-    // the guide is one place: a link to the file of the repo
-    #expect(skillGuideURL == "https://github.com/AshuLab/carrier/blob/main/docs/writing-a-skill.md" && browserURL(skillGuideURL) != nil)
+@Test func theSkillsGroupSaysItsOneLineFooterAndItsNewSkillRowInSpanishAndInEnglish() {
+    #expect(Copy.rolesSkillsFooter(bundle: b, locale: l) == "Un cambio se aplica a los epics que empiecen desde ahora.")
+    #expect(Copy.rolesSkillsFooter(bundle: english.bundle, locale: english.locale) == "A change applies to the epics that start from now on.")
+    #expect(Copy.rolesSkillsNewTitle(bundle: b, locale: l) == "Escribir una skill")
 }

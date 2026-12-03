@@ -34,6 +34,13 @@ struct PiecesGalleryRows: View {
                 GalleryState(.withIcon) {
                     card { SettingsTabRow(title: sample(.row), detail: sample(.rowDetail), first: true, leading: AnyView(AccountMark(initials: PiecesGalleryData.initials, tint: .blue, size: 22))) { EmptyView() } }
                 }
+                GalleryState(.withInfo) {
+                    card {
+                        SettingsTabRow(title: sample(.row), detail: sample(.rowDetail), first: true, titleAccessory: AnyView(IconButton(icon: .info, name: sample(.label), action: {}))) {
+                            Toggle(sample(.label), isOn: .constant(true)).labelsHidden()
+                        }
+                    }
+                }
                 GalleryState(.error) {
                     card { SettingsTabRow(title: sample(.row), detail: sample(.rowDetail), first: true, problem: sample(.problem)) { TextField(sample(.placeholder), text: .constant("")).settingsField(width: 120) } }
                 }

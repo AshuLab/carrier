@@ -53,8 +53,8 @@ private actor Sent {
     let off = ExtraReviewerOffer(canEdit: false, count: 0)
     #expect(off.canAdd == false)
     // the row is there, off, with the reason, in both languages
-    #expect(off.addDetail(bundle: english.bundle, locale: english.locale) == "The engine that is running does not edit reviewers. Set agents.extraReviewers in engine.json.")
-    #expect(off.addDetail(bundle: spanish.bundle, locale: spanish.locale) == "El motor que está corriendo no edita revisores. Define agents.extraReviewers en engine.json.")
+    #expect(off.addDetail(bundle: english.bundle, locale: english.locale) == "The chat host does not edit reviewers. Set agents.extraReviewers in engine.json.")
+    #expect(off.addDetail(bundle: spanish.bundle, locale: spanish.locale) == "El host de chat no edita revisores. Define agents.extraReviewers en engine.json.")
     let none = ExtraReviewerOffer(canEdit: true, count: 0)
     #expect(none.canAdd && none.addDetail(bundle: english.bundle, locale: english.locale) == "3 more reviewers can run")
     #expect(ExtraReviewerOffer(canEdit: true, count: 2).addDetail(bundle: english.bundle, locale: english.locale) == "1 more reviewer can run")
@@ -92,10 +92,10 @@ private actor Sent {
     #expect(RoleSlot.reviewer.skill(.publish, typed: "none") == .skills(role: .reviewer, [.publish: "none"]))
 }
 
-@Test func aSkillRequestNeedsTheSkillsCapabilityARoleOneTheHostsAndAnExtraReviewersTheEnginesConfigOne() {
+@Test func aSkillRequestNeedsTheSkillsCapabilityARoleOneTheHostsEngineConfigAndAnExtraReviewersOtherOneTheHostsExtraReviewersOne() {
     #expect(RoleSlot.author.skill(.ship, typed: "x").capability == .skills && reviewer.skill(.review, typed: "x").capability == .skills)
     #expect(RoleSlot.author.persona(name: "n", prompt: nil).capability == .engineConfig && RoleSlot.reviewer.edit([.gh]).capability == .engineConfig)
-    #expect(reviewer.persona(name: "n", prompt: nil).capability == .config && reviewer.edit([.gh]).capability == .config)
+    #expect(reviewer.persona(name: "n", prompt: nil).capability == .extraReviewers && reviewer.edit([.gh]).capability == .extraReviewers)
 }
 
 @Test func aPublishSkillThatIsNullIsTypedAsNoneAndTheOthersAsTheirName() {

@@ -41,7 +41,8 @@ extension FixtureServer {
         switch request?["cmd"] as? String {
         case "setWatchedRepos", "editBehavior":
             if let answer = engineConfigReply(id, request ?? [:]) { return answer }
-        case "editRole", "editRepoRole", "editPersona", "editFailover", "setLeadReviewer", "setOrchestratorProfile", "editSkills":
+        // the roles, the skills and the extra reviewers (`engineConfig`, `skills`, `extraReviewers`), and the requests that follow the new reviewer's Add: the ones that point at one by its key
+        case "editRole", "editRepoRole", "editPersona", "editFailover", "setLeadReviewer", "setOrchestratorProfile", "editSkills", "addExtraReviewer", "removeExtraReviewer", "setRepoExtraReviewers":
             if let answer = engineRolesReply(id, request ?? [:]) { return answer }
         case "listSkills":
             if let answer = skillListReply(id, request ?? [:]) { return answer }

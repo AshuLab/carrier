@@ -1,8 +1,8 @@
 import Foundation
 
 // A change to `engine.json` is a request, and Node's code writes the file and makes the engine run on it (docs/specs/macos-app-as-the-base-for-a-web-front-end.md, section 6; ADR 0053).
-// The watched repos, Behavior, a role's details, repo role, persona, failover, Lead reviewer, orchestrator profile and a role's skills are the chat host's to answer, with the engine stopped or running, when its hello lists `engineConfig` (`skills` for the skills; ADR 0067); the other requests are still the engine's
-// while they move, when its hello lists `config`. Otherwise `carrier config` takes the same request, without its `id`, and prints the reply the socket would give.
+// The watched repos, Behavior, the roles (a role's details, repo role, persona, failover, Lead reviewer, orchestrator profile), their skills and the extra reviewers are the chat host's to answer, with the engine stopped or running,
+// when its hello lists `engineConfig` (`skills` for the skills, `extraReviewers` for the extra reviewers; ADR 0067). Otherwise `carrier config` takes the same request, without its `id`, and prints the reply the socket would give.
 
 /// What the person has chosen for an extra reviewer they are adding: the engine refuses it, naming the field, when one is empty.
 public struct ExtraReviewerDraft: Equatable, Sendable {
@@ -95,20 +95,28 @@ public enum EngineConfigChange: Equatable, Sendable {
         }
     }
 
-    /// The chat host answers it (and the engine does not): it writes the file and asks the engine to read it, whether or not one runs.
-    var answeredByHost: Bool {
+    /// The requests that add, remove, set or change an extra reviewer, whatever the screen it comes from (the new reviewer's draft sends its Persona, Skills and steps after Add).
+    private var isExtraReviewers: Bool {
         switch self {
-        case .watchedRepos, .behavior, .role, .repoRole, .persona, .failover, .leadReviewer, .orchestratorProfile, .skills, .extraReviewerSkills: true
+        case .addExtraReviewer, .removeExtraReviewer, .repoExtraReviewers, .extraReviewerRole, .extraReviewerPersona, .extraReviewerFailover: true
         default: false
         }
     }
 
-    /// What the hello of the process that answers has to list for its socket to take it: `engineConfig` of the host's for the ones it answers, else the host's `skills` for a role's skills and the engine's `config` for the rest (a process that lacks it gets the request through `carrier config`).
+    /// The chat host answers it (and the engine does not): it writes the file and asks the engine to read it, whether or not one runs.
+    var answeredByHost: Bool {
+        switch self {
+        case .watchedRepos, .behavior, .role, .repoRole, .persona, .failover, .leadReviewer, .orchestratorProfile, .skills, .extraReviewerSkills: true
+        default: isExtraReviewers
+        }
+    }
+
+    /// What the hello of the process that answers has to list for its socket to take it: the host's `engineConfig` for the watched repos, Behavior and the roles, its `skills` for a role's skills and its `extraReviewers` for the extra reviewers' (a process that lacks it gets the request through `carrier config`).
     var capability: ControlClient.Capability {
         switch self {
         case .watchedRepos, .behavior, .role, .repoRole, .persona, .failover, .leadReviewer, .orchestratorProfile: .engineConfig
         case .skills, .extraReviewerSkills: .skills
-        default: .config
+        case .addExtraReviewer, .removeExtraReviewer, .repoExtraReviewers, .extraReviewerRole, .extraReviewerPersona, .extraReviewerFailover: .extraReviewers
         }
     }
 
@@ -248,7 +256,7 @@ public struct EngineConfigReply: Decodable, Equatable, Sendable {
     }
 }
 
-/// How the app sends a change of `engine.json`: to the socket of the process that answers it (the chat host's for the watched repos and Behavior, the engine's for the rest) when its hello lists the capability, to `carrier config` otherwise (through the process runner).
+/// How the app sends a change of `engine.json`: to the socket of the process that answers it (the chat host's for every change now, the engine's before they moved) when its hello lists the capability, to `carrier config` otherwise (through the process runner).
 public struct EngineConfigSender {
     public let socketPath: () -> String
     public let hostSocketPath: () -> String

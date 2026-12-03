@@ -67,6 +67,15 @@ const failoverStep = z.strictObject({ provider: field, model: field.optional(), 
 export const listSkillsRequest = z.strictObject({ id, cmd: z.literal('listSkills'), role: roleTarget, fresh: z.boolean().optional() });
 // Creates a skill in the skill home and links it into each harness (ADR 0066). The handler checks the name, so the bound here is only on the line; the whole request must fit one line of the socket.
 export const createSkillRequest = z.strictObject({ id, cmd: z.literal('createSkill'), name: field, description: z.string().max(1024), instructions: z.string().max(12_000) });
+// The extra reviewers' requests, which the chat host answers too (ADR 0067).
+export const addExtraReviewerRequest = z.strictObject({ id, cmd: z.literal('addExtraReviewer'), draft: z.strictObject({ name: field.optional(), type: field.optional(), identity: identity.optional(), provider: field.optional(), model: field.optional(), effort: field.optional() }) });
+export const removeExtraReviewerRequest = z.strictObject({ id, cmd: z.literal('removeExtraReviewer'), key: field });
+export const setRepoExtraReviewersRequest = z.strictObject({
+  id,
+  cmd: z.literal('setRepoExtraReviewers'),
+  repo,
+  reviewers: z.record(field, z.strictObject({ type: field.optional(), name: field.optional(), profile: field.optional(), provider: field.optional(), model: field.optional(), effort: field.optional() })).nullable(),
+});
 export const editRoleRequest = z.strictObject({ id, cmd: z.literal('editRole'), role: roleTarget, changes: roleChanges.extend({ name: field.optional(), type: field.optional() }) });
 export const editRepoRoleRequest = z.strictObject({
   id,
@@ -88,14 +97,9 @@ export const engineFileRequests = [
   editSkillsRequest,
   setLeadReviewerRequest,
   setOrchestratorProfileRequest,
-  z.strictObject({ id, cmd: z.literal('addExtraReviewer'), draft: z.strictObject({ name: field.optional(), type: field.optional(), identity: identity.optional(), provider: field.optional(), model: field.optional(), effort: field.optional() }) }),
-  z.strictObject({ id, cmd: z.literal('removeExtraReviewer'), key: field }),
-  z.strictObject({
-    id,
-    cmd: z.literal('setRepoExtraReviewers'),
-    repo,
-    reviewers: z.record(field, z.strictObject({ type: field.optional(), name: field.optional(), profile: field.optional(), provider: field.optional(), model: field.optional(), effort: field.optional() })).nullable(),
-  }),
+  addExtraReviewerRequest,
+  removeExtraReviewerRequest,
+  setRepoExtraReviewersRequest,
 ] as const;
 type EngineFileCmd = (typeof engineFileRequests)[number]['shape']['cmd']['value'];
 // An allowlist: any other command, field or type is rejected before anything acts on it.

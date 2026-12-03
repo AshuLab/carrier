@@ -13,7 +13,7 @@ let settingsColumnWidth: CGFloat = 760
 struct SettingsPages: View {
     let state: ConnectionState?
     let canReload: Bool
-    /// The engine's hello lists `extraReviewers`.
+    /// The host's hello lists `extraReviewers`.
     var canEditExtraReviewers = false
     /// The engine's hello lists `skills`.
     var canEditSkills = false

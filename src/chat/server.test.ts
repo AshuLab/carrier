@@ -166,7 +166,7 @@ test('the socket is 0600, and a client gets a hello and the empty list', async (
   await open();
   expect(statSync(join(dir, 'chat.sock')).mode & 0o777).toBe(0o600);
   const c = await client();
-  expect(c.hello).toMatchObject({ event: 'hello', protocol: 1, pid: process.pid, startedAt: 1234, capabilities: ['agents', 'list', 'open', 'resume', 'send', 'answer', 'interrupt', 'setOption', 'agentOptions', 'events', 'close', 'archive', 'delete', 'workspace', 'fetch', 'suggestName', 'checkName', 'deletePreview', 'cloneRepo', 'createProject', 'githubRepos', 'repoBranches', 'health', 'providers', 'plan', 'stop', 'reasoning', 'rename', 'usage', 'usageOverride', 'accountIdentity', 'accountPalette', 'switchAgent', 'stopTask', 'worktreeStart', 'fetchIfStale', 'listsRev', 'projects', 'worktreeIntegration', 'textGenerators', 'regenerateTitle', 'regenerateTitles', 'config', 'engineConfig', 'skills', 'skillList', 'skillCreate'] });
+  expect(c.hello).toMatchObject({ event: 'hello', protocol: 1, pid: process.pid, startedAt: 1234, capabilities: ['agents', 'list', 'open', 'resume', 'send', 'answer', 'interrupt', 'setOption', 'agentOptions', 'events', 'close', 'archive', 'delete', 'workspace', 'fetch', 'suggestName', 'checkName', 'deletePreview', 'cloneRepo', 'createProject', 'githubRepos', 'repoBranches', 'health', 'providers', 'plan', 'stop', 'reasoning', 'rename', 'usage', 'usageOverride', 'accountIdentity', 'accountPalette', 'switchAgent', 'stopTask', 'worktreeStart', 'fetchIfStale', 'listsRev', 'projects', 'worktreeIntegration', 'textGenerators', 'regenerateTitle', 'regenerateTitles', 'config', 'engineConfig', 'extraReviewers', 'skills', 'skillList', 'skillCreate'] });
   expect(typeof c.hello.version).toBe('string');
   expect(await c.ask('{"id":1,"cmd":"list"}')).toEqual({ id: 1, ok: true, data: { sessions: [] } });
 });
@@ -1011,6 +1011,69 @@ test('the reply of editSkills is the one the engine gave: the same golden file c
   const golden = JSON.parse(readFileSync(fileURLToPath(new URL('../../macos/Tests/Fixtures/engine-edit-skills.json', import.meta.url)), 'utf8'));
   const { id, ...reply } = await ask({ ...golden.request });
   expect(reply).toEqual(golden.reply);
+});
+
+// the extra reviewers (ADR 0067): the three requests of the `extraReviewers` capability, answered whether or not an engine runs
+const sec = { type: 'security', name: 'Sec', profile: 'reviewer-bot', provider: 'claude', model: 'opus' };
+const addSec = { cmd: 'addExtraReviewer', draft: { name: 'Sec', type: 'security', identity: { kind: 'gh' }, provider: 'claude', model: 'opus' } };
+const withSec = { ...validEngineFile, agents: { ...validEngineFile.agents, extraReviewers: { sec } } };
+
+test('with no engine running, addExtraReviewer, setRepoExtraReviewers and removeExtraReviewer write engine.json and answer that the engine is not running', async () => {
+  seedEngine();
+  expect(await ask(addSec)).toMatchObject({ ok: true, data: { saved: { agents: { extraReviewers: { sec } } }, engine: 'notRunning' } });
+  expect(engineAfter().agents.extraReviewers).toEqual({ sec });
+  expect(await ask({ cmd: 'setRepoExtraReviewers', repo: 'acme/web', reviewers: { sec } })).toMatchObject({ ok: true, data: { engine: 'notRunning' } });
+  expect(engineAfter().repos[1].agents.extraReviewers).toEqual({ sec });
+  expect(await ask({ cmd: 'removeExtraReviewer', key: 'sec' })).toEqual({ id: 1, ok: true, data: { saved: {}, engine: 'notRunning' } });
+  expect(engineAfter().agents.extraReviewers).toBeUndefined();
+});
+
+test('with an engine running they answer applied, or refused with the engine reason when it kept its settings, the file written either way', async () => {
+  seedEngine();
+  const applied = await fakeEngine(home(), 'applied');
+  closers.push(applied.close);
+  expect(await ask(addSec)).toMatchObject({ ok: true, data: { engine: 'applied' } });
+  expect(applied.reloads).toBe(1);
+  applied.close();
+  rmSync(join(home(), 'engine'), { recursive: true });
+  const reason = { error: 'agents.extraReviewers.sec: is not usable', code: 'config.problem', params: { path: 'agents.extraReviewers.sec', problem: 'invalid' } };
+  closers.push((await fakeEngine(home(), reason)).close);
+  expect(await ask({ cmd: 'removeExtraReviewer', key: 'sec' })).toMatchObject({ ok: true, data: { engine: 'refused', reason } });
+  expect(engineAfter().agents.extraReviewers).toBeUndefined();
+});
+
+test('what the engine file refuses is refused with its key path and kind, and engine.json is left as it was', async () => {
+  seedEngine();
+  const text = readFileSync(engineFile(), 'utf8');
+  expect(await ask({ cmd: 'addExtraReviewer', draft: { name: 'Sec', provider: 'claude', model: 'opus' } })).toMatchObject({ ok: false, code: 'config.problem', params: { path: 'agents.extraReviewers.type', problem: 'incomplete' } });
+  expect(await ask({ cmd: 'removeExtraReviewer', key: 'ghost' })).toMatchObject({ ok: false, code: 'config.problem', params: { path: 'agents.extraReviewers.ghost', problem: 'noEntry' } });
+  expect(await ask({ cmd: 'setRepoExtraReviewers', repo: 'x/y', reviewers: {} })).toMatchObject({ ok: false, code: 'config.problem', params: { path: 'repos', problem: 'notWatched' } });
+  expect(readFileSync(engineFile(), 'utf8')).toBe(text);
+});
+
+test.each([[{ cmd: 'addExtraReviewer' }], [{ cmd: 'addExtraReviewer', draft: { name: 'a', key: 'a' } }], [{ cmd: 'removeExtraReviewer', key: 5 }], [{ cmd: 'setRepoExtraReviewers', repo: 'acme/web' }], [{ cmd: 'setRepoExtraReviewers', repo: 'acme/web', reviewers: [] }]])('%o is refused as an invalid request', async (request) => {
+  seedEngine();
+  expect(await ask(request)).toMatchObject({ ok: false, code: 'request.invalid' });
+  expect(engineAfter()).toEqual(validEngineFile);
+});
+
+test('the reply of each is the one the engine gave: the same golden files carry it', async () => {
+  const registry = mkdtempSync(join(tmpdir(), 'cg-'));
+  writeFileSync(join(registry, 'agents.json'), JSON.stringify({ agents: [{ name: 'artanis-agent' }, { name: 'nova' }] }));
+  vi.stubEnv('AGENT_FORGE_CONFIG', join(registry, 'agents.json'));
+  closers.push(() => (vi.unstubAllEnvs(), rmSync(registry, { recursive: true, force: true })));
+  const engine = await fakeEngine(home(), 'applied');
+  closers.push(engine.close);
+  const seeds: Record<string, unknown> = {
+    'engine-remove-extra-reviewer': { ...validEngineFile, agents: { ...validEngineFile.agents, extraReviewers: { 'seguridad-api': { type: 'security', name: 'Seguridad API', profile: 'author-bot', provider: 'claude', model: 'sonnet', effort: 'high' }, usabilidad: { type: 'ux', name: 'Usabilidad', profile: 'reviewer-bot', provider: 'claude', model: 'opus' } } } },
+    'engine-set-repo-extra-reviewers-global': { ...validEngineFile, repos: [validEngineFile.repos[0], { name: 'acme/web', agents: { author: { model: 'opus' }, extraReviewers: { 'seguridad-api': { type: 'security', name: 'Seguridad API', profile: 'author-bot', provider: 'claude', model: 'sonnet', effort: 'high' } } } }] },
+  };
+  for (const name of ['engine-add-extra-reviewer', 'engine-remove-extra-reviewer', 'engine-set-repo-extra-reviewers', 'engine-set-repo-extra-reviewers-none', 'engine-set-repo-extra-reviewers-global']) {
+    seedEngine(seeds[name]);
+    const golden = JSON.parse(readFileSync(fileURLToPath(new URL(`../../macos/Tests/Fixtures/${name}.json`, import.meta.url)), 'utf8'));
+    const { id, ...reply } = await ask({ ...golden.request });
+    expect(reply).toEqual(golden.reply);
+  }
 });
 
 test.each([

@@ -187,15 +187,15 @@ private struct Home {
     defer { server.stop() }
     let store = EpicStore()
     #expect(store.canEditSkills == false && store.canListSkills == false && store.canCreateSkills == false)
-    await store.learnHostSkills(from: SocketChatHost(socketPath: { server.chatSocketPath }))
+    await store.learnHostCapabilities(from: SocketChatHost(socketPath: { server.chatSocketPath }))
     #expect(store.canEditSkills && store.canListSkills && store.canCreateSkills)
     // a host that does not answer leaves them as they were
-    await store.learnHostSkills(from: SocketChatHost(socketPath: { "/tmp/cc-none-\(UUID().uuidString.prefix(8)).sock" }))
+    await store.learnHostCapabilities(from: SocketChatHost(socketPath: { "/tmp/cc-none-\(UUID().uuidString.prefix(8)).sock" }))
     #expect(store.canEditSkills && store.canListSkills && store.canCreateSkills)
 
     let older = try FixtureServer(fixtures: fixtures.path, announcesSkills: false, announcesSkillList: false)
     defer { older.stop() }
-    await store.learnHostSkills(from: SocketChatHost(socketPath: { older.chatSocketPath }))
+    await store.learnHostCapabilities(from: SocketChatHost(socketPath: { older.chatSocketPath }))
     #expect(store.canEditSkills == false && store.canListSkills == false && store.canCreateSkills == false)
 }
 

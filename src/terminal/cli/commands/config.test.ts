@@ -267,6 +267,33 @@ test('with the chat host answering on its socket, setWatchedRepos and editBehavi
   expect(printed()).toEqual({ ok: true, data: { saved: { logLevel: 'debug' }, engine: 'notRunning' } });
 });
 
+test('with the chat host answering on its socket, the three extra reviewer requests are forwarded to it, its replies are printed and nothing is written here', async () => {
+  const sec = { type: 'security', name: 'Sec', profile: 'reviewer-bot', provider: 'claude', model: 'opus' };
+  const draft = { name: 'Sec', type: 'security', identity: { kind: 'gh' }, provider: 'claude', model: 'opus' };
+  const seen: unknown[] = [];
+  await owner({
+    addExtraReviewer: async (args) => (seen.push(args), { saved: { agents: { extraReviewers: { sec } } }, engine: 'applied' }),
+    removeExtraReviewer: async (args) => (seen.push(args), { saved: {}, engine: 'notRunning' }),
+    setRepoExtraReviewers: async (args) => (seen.push(args), { saved: {}, engine: 'notRunning' }),
+  });
+  expect(await run(engineRequest('addExtraReviewer', { draft }))).toBe(0);
+  expect(printed()).toEqual({ ok: true, data: { saved: { agents: { extraReviewers: { sec } } }, engine: 'applied' } });
+  expect(await run(engineRequest('removeExtraReviewer', { key: 'sec' }))).toBe(0);
+  expect(await run(engineRequest('setRepoExtraReviewers', { repo: 'acme/web', reviewers: { sec } }))).toBe(0);
+  expect(seen).toEqual([{ draft }, { key: 'sec' }, { repo: 'acme/web', reviewers: { sec } }]);
+  expect(() => readFileSync(engineFile())).toThrow();
+});
+
+test('with no host but an engine answering, addExtraReviewer writes engine.json here and asks the engine to reload', async () => {
+  writeFileSync(engineFile(), JSON.stringify(validEngineFile));
+  const engine = await fakeEngine(folder, 'applied');
+  closers.push(engine.close);
+  expect(await run(engineRequest('addExtraReviewer', { draft: { name: 'Sec', type: 'security', identity: { kind: 'gh' }, provider: 'claude', model: 'opus' } }))).toBe(0);
+  expect(printed()).toMatchObject({ ok: true, data: { engine: 'applied' } });
+  expect(engine.reloads).toBe(1);
+  expect(Object.keys(JSON.parse(readFileSync(engineFile(), 'utf8')).agents.extraReviewers)).toEqual(['sec']);
+});
+
 test('with no host but an engine answering, setWatchedRepos writes engine.json here and asks the engine to reload, which it says applied', async () => {
   writeFileSync(engineFile(), JSON.stringify(validEngineFile));
   const engine = await fakeEngine(folder, 'applied');

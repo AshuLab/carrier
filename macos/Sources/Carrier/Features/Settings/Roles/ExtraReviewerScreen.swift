@@ -2,7 +2,7 @@ import CarrierCore
 import CarrierUI
 import SwiftUI
 
-/// An extra reviewer's screen (`agents.extraReviewers`), read only: the engine that is running does not announce `extraReviewers` (the requests that write one), so every field is shown as a value.
+/// An extra reviewer's screen (`agents.extraReviewers`), read only: the chat host does not announce `extraReviewers` (the requests that write one), so every field is shown as a value.
 /// With the capability the Roles page draws it as it draws the Reviewer's, editable (`RolesTab+Groups.swift`).
 /// It is the Reviewer's screen with its differences: the failover steps say "Same as Reviewer" when the entry has none of its own, and its skills are the ones the engine runs for it (its own, the file's global `skills.review`, or Solve's), never the Reviewer's.
 struct ExtraReviewerScreen: View {

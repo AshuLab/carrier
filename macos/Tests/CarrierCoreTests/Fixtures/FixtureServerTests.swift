@@ -372,6 +372,35 @@ private func sameJSON(_ a: Data, _ b: Data) throws -> Bool {
     #expect(server.engineRequests.isEmpty && server.chatRequests["editRole"] == 2 && server.chatRequests["setOrchestratorProfile"] == 1)
 }
 
+@Test func withTheFixtureEngineOffTheHostStillAddsEditsAndRemovesAnExtraReviewerAndSavesARepoListAndSaysNobodyWasAsked() async throws {
+    let server = try FixtureServer(fixtures: testPaths().fixtures.path, engineRunning: false)
+    defer { server.stop() }
+    #expect(ControlClient.connect(path: server.socketPath, timeout: 1) == nil)
+    let file = CarrierPlaces(folder: server.home).engineConfig
+    let sender = EngineConfigSender(socketPath: { server.socketPath }, hostSocketPath: { server.chatSocketPath })
+    func extras() throws -> [String: Any] {
+        let json = try #require(JSONSerialization.jsonObject(with: Data(contentsOf: URL(fileURLWithPath: file))) as? [String: Any])
+        return try #require((json["agents"] as? [String: Any])?["extraReviewers"] as? [String: Any])
+    }
+    #expect(try await sender.send(.addExtraReviewer(ExtraReviewerDraft(name: "Docs", type: "ux", identity: .gh, provider: "codex", model: "gpt-5"))).outcome == .nobody)
+    #expect(try extras()["docs"] != nil)
+    #expect(try await sender.send(.extraReviewerRole(key: "docs", name: "Documentos", type: nil, [.model("gpt-5-mini")])).outcome == .nobody)
+    #expect(try await sender.send(.extraReviewerPersona(key: "docs", name: "Ada", prompt: nil)).outcome == .nobody)
+    #expect(try await sender.send(.extraReviewerFailover(key: "docs", first: FailoverStep(provider: "claude-work"), second: nil)).outcome == .nobody)
+    #expect(try await sender.send(.extraReviewerSkills(key: "docs", [.review: "my-review"])).outcome == .nobody)
+    let docs = try #require(extras()["docs"] as? [String: Any])
+    #expect(docs["name"] as? String == "Documentos" && docs["model"] as? String == "gpt-5-mini" && docs["skills"] != nil)
+    #expect(try await sender.send(.repoExtraReviewers(repo: "acme/web", [RepoExtraReviewer(key: "ux", type: "ux", name: "UX", profile: "gh", provider: "codex", model: "gpt-5")])).outcome == .nobody)
+    #expect(try await sender.send(.removeExtraReviewer(key: "docs")).outcome == .nobody)
+    #expect(try extras()["docs"] == nil)
+    // what only the real file refuses is refused with its words, off the host and not the engine
+    do { _ = try await sender.send(.removeExtraReviewer(key: "docs")); Issue.record("a reviewer that is gone should be refused") } catch ControlError.remote(let refusal) {
+        #expect(refusal.text == "There is no extra reviewer “docs” in engine.json.")
+    }
+    #expect(server.chatRequests["addExtraReviewer"] == 1 && server.chatRequests["removeExtraReviewer"] == 2 && server.chatRequests["setRepoExtraReviewers"] == 1 && server.chatRequests["editSkills"] == 1)
+    #expect(server.engineRequests.isEmpty)
+}
+
 /// The fixture's `engine.json`, read again after each request, and a sender to its engine's socket and its host's.
 private struct ScratchEngine {
     let server: FixtureServer

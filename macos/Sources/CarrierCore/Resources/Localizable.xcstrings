@@ -48665,13 +48665,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "The engine that is running does not edit reviewers. Set agents.extraReviewers in engine.json."
+            "value": "The chat host does not edit reviewers. Set agents.extraReviewers in engine.json."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "El motor que está corriendo no edita revisores. Define agents.extraReviewers en engine.json."
+            "value": "El host de chat no edita revisores. Define agents.extraReviewers en engine.json."
           }
         }
       }
@@ -48981,13 +48981,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "An extra reviewer is shown here and cannot be changed: the engine that is running does not edit them. It is set in agents.extraReviewers of engine.json."
+            "value": "An extra reviewer is shown here and cannot be changed: the chat host does not edit them. It is set in agents.extraReviewers of engine.json."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Un revisor extra se muestra aquí y no se puede cambiar: el motor que está corriendo no los edita. Se define en agents.extraReviewers de engine.json."
+            "value": "Un revisor extra se muestra aquí y no se puede cambiar: el host de chat no los edita. Se define en agents.extraReviewers de engine.json."
           }
         }
       }
@@ -86248,13 +86248,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "This engine does not let the app change this list: edit it in engine.json."
+            "value": "The chat host does not let the app change this list: edit it in engine.json."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Este motor no deja que la app cambie esta lista: edítala en engine.json."
+            "value": "El host de chat no deja que la app cambie esta lista: edítala en engine.json."
           }
         }
       }

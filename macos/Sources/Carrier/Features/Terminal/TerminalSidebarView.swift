@@ -89,7 +89,7 @@ struct TerminalRows: View {
                 addMenu
             }
         )
-        .help(Copy.terminalSection())
+        .help(Copy.sidebarTerminalHelp())
         .onChange(of: open) { if open == false { query = nil } }
         .onChange(of: searchRequest) { if searchRequest?.section == .terminal { openSearch() } }
         // F2 asks for a name to type: the section opens so the field is there (the list is rebuilt in the open slot, so the ask must survive a mount)

@@ -14,7 +14,7 @@ private let el = english.locale
 @Test func theShortcutsAndTheirGroupsAreInSpanish() {
     #expect(ShortcutGroup.allCases.map { $0.title(bundle: b, locale: l) } == ["Ir a", "Sesiones", "Conversación", "Carrier"])
     #expect(ShortcutCommand.allCases.map { $0.title(bundle: b, locale: l) } == [
-        "Inicio", "Sesiones", "Carrier", "Archivadas", "Atrás", "Adelante", "Nueva sesión", "Buscar", "Sesión siguiente", "Sesión anterior", "Archivar la sesión",
+        "Inicio", "Sesiones", "Terminal", "Carrier", "Archivadas", "Atrás", "Adelante", "Nueva sesión", "Buscar", "Sesión siguiente", "Sesión anterior", "Archivar la sesión",
         "Enfocar la caja de mensajes", "Detener al agente", "Ir al último mensaje", "Plegar o desplegar las llamadas a herramientas", "Copiar la última respuesta",
         "Iniciar o detener Carrier", "Pausar o reanudar la admisión", "Buscar epics listos ahora",
     ])
@@ -23,7 +23,7 @@ private let el = english.locale
 @Test func theShortcutsAndTheirGroupsSayTheSameEnglishAsBefore() {
     #expect(ShortcutGroup.allCases.map { $0.title(bundle: en, locale: el) } == ["Go to", "Sessions", "Conversation", "Carrier"])
     #expect(ShortcutCommand.allCases.map { $0.title(bundle: en, locale: el) } == [
-        "Home", "Sessions", "Carrier", "Archive", "Back", "Forward", "New session", "Search", "Next session", "Previous session", "Archive the session",
+        "Home", "Sessions", "Terminal", "Carrier", "Archive", "Back", "Forward", "New session", "Search", "Next session", "Previous session", "Archive the session",
         "Focus the message box", "Stop the agent", "Jump to the latest message", "Fold or unfold the tool calls", "Copy the last answer",
         "Start or stop Carrier", "Pause or resume intake", "Look for ready epics now",
     ])

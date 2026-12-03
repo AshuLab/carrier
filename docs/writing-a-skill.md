@@ -169,6 +169,11 @@ The usual ones:
 
 Then run `carrier doctor`: it says for each role whether its harness lists each skill (a skill you just installed can take a minute to show).
 
+You can also let Carrier make the skill instead of making the folders yourself: the engine's `createSkill` request (`echo '{"cmd":"createSkill","name":"my-ship","description":"...","instructions":"..."}' | carrier config`, see [the CLI](cli.md#carrier-config)) writes it once, in `~/.agents/skills/<name>/SKILL.md`, and makes a link to that folder in `<account>/skills` of every Claude Code account in `providers.json` and of `~/.claude`, and in `~/.gemini/skills` when a role uses Antigravity.
+Codex reads `~/.agents/skills` itself, so it gets no link.
+It refuses a name that is not a letter or digit followed by up to 63 letters, digits, `_`, `.` or `-`, and one that is already taken in any of those folders, and it never overwrites; a link that cannot be made is reported and the skill is kept.
+A Claude Code account you add later has no link until you make one.
+
 ## Minimal skills
 
 Each one is a folder with a `SKILL.md`, and each meets the contract of its stage and nothing more.

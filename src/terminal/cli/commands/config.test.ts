@@ -112,6 +112,21 @@ test('with no engine, listSkills reads engine.json here and a role it does not h
   expect(printed()).toEqual({ ok: false, error: 'There is no extra reviewer “ghost” in engine.json.', code: 'config.problem', params: { path: 'agents.extraReviewers.ghost', problem: 'noEntry' } });
 });
 
+test('createSkill is forwarded to the engine that answers and what it made is printed as it is', async () => {
+  const made = { name: 'my-ship', path: '/h/.agents/skills/my-ship', links: [] };
+  const seen: unknown[] = [];
+  await engineOwner({ createSkill: (skill) => (seen.push(skill), made) });
+  expect(await run(engineRequest('createSkill', { name: 'my-ship', description: 'd', instructions: 'i' }))).toBe(0);
+  expect(seen).toEqual([{ name: 'my-ship', description: 'd', instructions: 'i' }]);
+  expect(printed()).toEqual({ ok: true, data: made });
+});
+
+test('with no engine, createSkill refuses a name that is not valid, naming the rule, exit 1, before anything is written', async () => {
+  writeFileSync(engineFile(), JSON.stringify(validEngineFile));
+  expect(await run(engineRequest('createSkill', { name: 'my-ship\n', description: 'd', instructions: 'i' }))).toBe(1);
+  expect(printed()).toMatchObject({ ok: false, code: 'config.problem', params: { path: 'name', problem: 'invalidName' } });
+});
+
 test('with no engine, editBehavior writes the values, a default one taken out, and says notRunning', async () => {
   writeFileSync(engineFile(), JSON.stringify(validEngineFile));
   expect(await run(engineRequest('editBehavior', { changes: { logLevel: 'debug', limits: { maxReviews: 5 } } }))).toBe(0);

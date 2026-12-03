@@ -1,4 +1,5 @@
 import { chmodSync, mkdirSync } from 'node:fs';
+import { homedir } from 'node:os';
 import { join } from 'node:path';
 import { configureUniversalLogger, createScopedLogger, type LogLevel } from '@ashulab/universal-logger';
 import { editBehavior, setWatchedRepos, type BehaviorChanges } from '../../config/engine-edit.ts';
@@ -13,6 +14,7 @@ import { epicOf } from '../../control/epic.ts';
 import { eventsOf, lastEventOf } from '../../control/events.ts';
 import { cardsMemo, fileDiff, filesOf } from '../../control/files.ts';
 import { inheritedConfigDirs, sessionsOf } from '../../control/sessions.ts';
+import { createSkill } from '../../control/skill-create.ts';
 import { skillListOf } from '../../control/skill-list.ts';
 import { startControlServer, version, type Controls } from '../../control/server.ts';
 import { listAvailableRepos } from '../../integrations/available-repos.ts';
@@ -237,6 +239,7 @@ export async function startCarrier(started: Config, folder: string, loadConfig: 
     editBehavior: (changes: BehaviorChanges) => withEngine(editBehavior(changes, configPath, folder), reloadNow),
     editEngineFile: (command: Parameters<Controls['editEngineFile']>[0]) => withEngine(writeEngineConfig(command, configPath, folder), reloadNow),
     listSkills: (role: Parameters<Controls['listSkills']>[0], fresh: boolean) => skillListOf(role, fresh, configPath, folder, deps.skills),
+    createSkill: (skill: Parameters<Controls['createSkill']>[0]) => createSkill(skill, homedir(), configPath, folder),
   };
   // Before the recovery: the snapshot and the read requests only read SQLite, and a check or a resume asked meanwhile shares the start's recovery.
   // Until then the snapshot has no next check, which the app and the panel show as starting.

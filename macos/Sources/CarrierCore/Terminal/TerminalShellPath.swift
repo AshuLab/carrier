@@ -1,6 +1,6 @@
 import Foundation
 
-/// Why Settings › Terminal › Shell does not take what was typed.
+/// Why Settings › Terminal › Shell and new terminals › Shell does not take what was typed.
 public enum TerminalShellPathRefusal: Error, Equatable, Sendable {
     case notAbsolute
     case notExecutable

@@ -44,6 +44,7 @@ The defaults are the package's: a test compares them with `TerminalConfiguration
 The mapping from the preferences to a `TerminalConfiguration` lives in `Carrier/Platform`, and changes apply live except the shell, which applies to new panes.
 The theme gallery keeps feeding the package's theme, so the twenty themes and "Same as app" work as they do.
 The preview on that page stays the SwiftUI mock it is, with `pinPromptToBottom` gone from it, and shows what a mock can (theme, colours, padding, type, cursor); the settings it cannot show have no preview.
+That mock was later replaced by the live previews of [terminal-settings-by-type](terminal-settings-by-type.md), drawn by the package from the configuration the panes get.
 
 **The bottom-anchored prompt goes**: `pinPromptToBottom`, `TerminalZshBottomPromptShim`, its tests and the `zsh-bottom-prompt` folder are deleted with no migration, since the `carrier` style's native command line does that job.
 `⌘K` is `clearScreen()`.

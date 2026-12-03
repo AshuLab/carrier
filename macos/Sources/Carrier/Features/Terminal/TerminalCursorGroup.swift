@@ -2,7 +2,7 @@ import CarrierCore
 import CarrierUI
 import SwiftUI
 
-/// Settings › Terminal › Cursor: its shape, with its thickness and the outline it has without focus behind "Fine tuning" (`shapeFineOpen`), then whether it blinks and how fast.
+/// Settings › Terminal › Cursor: its Shape subsection (the cursor's shape, with its thickness and the outline it has without focus behind "Fine tuning", `shapeFineOpen`) and its Blinking one (whether it blinks and how fast).
 /// `touched` is told the identifier of a slider the person changes or focuses, which turns the preview's "Window without focus" on for the outline.
 struct TerminalCursorGroup: View {
     @Binding var shapeFineOpen: Bool

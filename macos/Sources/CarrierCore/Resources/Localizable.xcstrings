@@ -69658,7 +69658,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Se prueban en orden, después de la fuente de la terminal, para un carácter que no tiene: los iconos de un prompt con Nerd Font, por ejemplo. Una fuente que no está instalada se salta"
+            "value": "Se prueban en orden tras la fuente de la terminal, para un carácter que no tiene, como los iconos de Nerd Font. Una fuente no instalada se salta"
           }
         }
       }
@@ -70739,7 +70739,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Carrier muestra cada comando como un bloque y recibe lo que escribes en una línea de comandos propia; Clásico es el prompt del propio shell en una cuadrícula simple. Se aplica a los paneles abiertos al instante"
+            "value": "Carrier muestra cada comando como un bloque y tiene su línea de comandos; Clásico es el prompt del propio shell. Se aplica a los paneles abiertos al instante"
           }
         }
       }

@@ -6,7 +6,7 @@ import SwiftUI
 /// a place of the window's history (‹ ›) as Dictation's are. A screen is its subsections, in `TerminalSettingsTable`'s order, over the pinned preview of the screens that have one (`SectionScreen`'s `pinned`); each group is its own file, so the
 /// groups a later change adds do not grow this one. Blocks and Command line say why they are hidden while the style is Classic or Shell integration is off, with the button that
 /// fixes it (`terminalHiddenCauses`); the find bar's subsection stays, under a preview that draws only its Search mode. The page's Reset is the toolbar's, on the home and on every screen. The page draws no pointer-over effect and
-/// no tooltip (`\.pointerEffects`), gives every row its ↺ (`\.settingsRestore`, `TerminalRestore`), each screen its "Restore section" and each card its "N changes".
+/// no tooltip (`\.pointerEffects`), gives every row its ↺ (`\.settingsRestore`, `TerminalRestore`), each screen its "Restore section" (a hidden Blocks screen has none) and each card its "N changes".
 struct TerminalTabView: View {
     /// Where the page is: nothing for the home, or the path of one of its screens.
     var place = SettingsPlace(.terminal)

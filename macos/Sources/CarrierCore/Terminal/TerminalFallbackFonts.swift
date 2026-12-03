@@ -1,6 +1,6 @@
 import Foundation
 
-/// The fonts a pane tries, in order, for a character its font lacks (Settings › Terminal › Fallback fonts), as the preference keeps them.
+/// The fonts a pane tries, in order, for a character its font lacks (Settings › Terminal › Text › Fallback fonts), as the preference keeps them.
 /// The default is the terminal package's (`TerminalConfiguration.Appearance.fallbackFonts`, which `TerminalDefaultsTests` compares).
 /// The list is the family names with a comma between: no font at all is the empty text, which is saved (an unset preference is the default list, not an empty one),
 /// so a family whose name has a comma cannot be listed. The order and the switching are `OrderedSubset`'s.

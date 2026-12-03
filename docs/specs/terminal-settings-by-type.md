@@ -1,6 +1,6 @@
 # Settings › Terminal by type
 
-Status: spec
+Status: implemented (unreleased)
 
 Part of epic [#1696](https://github.com/AshuLab/carrier/issues/1696) (Carrier's own terminal replaces Ghostty in the app), [its spec](carrier-terminal-replaces-ghostty.md).
 The design source is the final prototype, [`terminal-settings-by-type.html`](../research/macos-app-design/explorations/terminal-settings-by-type.html): one self-contained page whose script holds the screens, the rows and the previews this spec lists.
@@ -26,7 +26,7 @@ There is no other counter anywhere: no "N settings", "N fine" or "N screens", an
 
 **Screens.**
 A card opens its screen: the title bar reads "‹ Terminal" (back to the home) and the screen's name, and Settings' own ‹ › history walks through the screens as it does through Dictation's.
-A screen is titled subsections, each a group of rows, then at the top right a "Restore section" button (always visible, disabled while nothing on the screen differs from its default).
+A screen is titled subsections, each a group of rows, then at the top right a "Restore section" button (always visible, disabled while nothing on the screen differs from its default; a hidden Blocks screen shows no row, so it has none).
 In a subsection the everyday rows come first; the fine-tuning rows are behind a collapsed "Fine tuning" disclosure at the end of that subsection, which remembers whether it is open while the page lives.
 Nothing in a screen says how many rows there are or how many are fine.
 
@@ -169,13 +169,13 @@ Heights are the prototype's, in points, and the owner looks at them in `--fixtur
 3. A card opens its screen, "‹ Terminal" goes back, and ‹ › of Settings walk through the screens.
 4. A screen has titled subsections, its everyday rows visible, and each subsection's fine-tuning rows behind a collapsed "Fine tuning" disclosure; the nine screens hold exactly the rows of the table, each key once.
 5. A row that differs from its default has ↺ next to its title, which returns it to its default (to following, for a colour or a "same as" setting).
-6. Each screen has a "Restore section" button, always visible and disabled while nothing differs.
+6. Each screen has a "Restore section" button, always visible and disabled while nothing differs (a hidden Blocks screen, which shows no row, has none).
 7. The ANSI palette is one row of 16 swatches in an 8x2 grid, with one ↺ for all, a marker on each changed swatch and a ↺ in a single colour's popover.
 8. A slider that follows another setting while unset (Opacity) shows the inherited value and has no ↺ and no "same as" text; moving it makes it its own; pop-ups keep "Same as Appearance".
 9. The Settings page draws no pointer-over effect and no tooltip, no counts, no dot and no "changed" text.
 10. The six screens have a pinned preview of fixed height that stays while the rows scroll, collapses to a thin bar and stays collapsed across screens.
 11. A change to any control redraws the preview at once, from the same configuration the panes get and with the value the row shows.
-12. The simulations are plain controls; Command line has a Line | Lists | Search switch; changing or focusing a control (never pointing) switches the mode and the simulations that the row needs.
+12. The simulations are plain controls; Command line has a Line | Lists | Search switch; changing or focusing a control (never pointing) switches the mode and the simulations that the row needs, except the few controls the docs name (the chips list, the chip weight and find bar material pop-ups, the colour pair), which tell the page of a change only.
 13. Input and panes, Alerts and safety, and Shell and new terminals have no preview and no tag about it.
 14. While the style is Classic or Shell integration is off, Blocks and Command line are hidden with a notice and a button that fixes the cause, on their cards and in their screens, and the search says that results are hidden and offers the button.
 15. The find bar subsection stays reachable while those screens are hidden (to be confirmed by the owner).

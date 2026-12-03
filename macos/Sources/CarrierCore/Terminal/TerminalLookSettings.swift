@@ -1,24 +1,24 @@
 import Foundation
 
-/// The numbers that tune how a terminal pane looks and scrolls (Settings › Terminal: Input and panes, Text, Cursor, Colors, Blocks, Command line with its find bar, and Alerts and safety), as the preferences keep them.
+/// The numbers that tune how a terminal pane looks and scrolls (Settings › Terminal: the subsections each group below names), as the preferences keep them.
 /// Each is a slider row, and `rows` is the one table the page, the search, the preferences and the mapper read, so they cannot disagree.
 /// The ranges and the defaults are the terminal package's (`TerminalConfiguration`), which `CarrierCore` cannot import:
 /// `TerminalLookMappingTests` and `TerminalDefaultsTests` compare each with the package's, so they cannot drift apart.
 public struct TerminalLookSettings: Equatable, Codable, Sendable {
     // Input and panes › Keyboard and mouse
     public var scrollSpeed = 1.0
-    // Text (line height and styles)
+    // Text › Line height and styles
     public var lineHeight = 1.0
     public var faintOpacity = 0.5
     public var underlineThickness = 1.0
     public var strikethroughThickness = 1.0
-    // Cursor
+    // Cursor › Shape
     public var cursorThickness = 2.0
     public var unfocusedCursorStroke = 1.0
-    // Colors (search)
+    // Colors › Search
     public var searchMatchTint = 0.35
     public var searchTextContrast = 4.5
-    // Blocks
+    // Blocks (Spacing and dividers, Block header, Status bars, Failed block, Pointer over a block, Pinned and folded command, Bar and actions)
     public var failureTintOpacity = 0.08
     public var dividerThickness = 1.0
     public var statusBarGap = 3.0
@@ -35,7 +35,7 @@ public struct TerminalLookSettings: Equatable, Codable, Sendable {
     public var chevronWidth = 1.5
     public var hoverTint = 0.05
     public var hoverBorderDarkening = 0.3
-    // Command line
+    // Command line (Suggestions and busy line, History and completion lists)
     public var suggestionOpacity = 0.4
     public var inactiveOpacity = 0.45
     /// The four limits are whole numbers in the package; they are kept as numbers here so one table serves every row, and are rounded when a pane is given them.
@@ -43,7 +43,7 @@ public struct TerminalLookSettings: Equatable, Codable, Sendable {
     public var completionLimit = 200.0
     public var menuRows = 8.0
     public var historyFileMaxBytes = 4_000_000.0
-    /// The lines the command line grows to before it scrolls: a whole number in the package.
+    /// The lines the command line grows to before it scrolls (Command line › Size): a whole number in the package.
     public var editorMaxLines = 8.0
     // Context chips (Command line › Chips)
     public var chipGap = 6.0

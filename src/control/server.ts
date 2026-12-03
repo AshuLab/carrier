@@ -65,7 +65,7 @@ const skillValue = field.nullable().optional();
 const failoverStep = z.strictObject({ provider: field, model: field.optional(), effort: field.optional() }).nullable();
 // A read that goes with the config requests: the skills the account of a role (an extra reviewer by its key) runs, `fresh` skipping the 60 seconds the engine keeps an answer.
 export const listSkillsRequest = z.strictObject({ id, cmd: z.literal('listSkills'), role: roleTarget, fresh: z.boolean().optional() });
-// Creates a skill in the skill home and links it into each harness (ADR 0065). The handler checks the name, so the bound here is only on the line; the whole request must fit one line of the socket.
+// Creates a skill in the skill home and links it into each harness (ADR 0066). The handler checks the name, so the bound here is only on the line; the whole request must fit one line of the socket.
 export const createSkillRequest = z.strictObject({ id, cmd: z.literal('createSkill'), name: field, description: z.string().max(1024), instructions: z.string().max(12_000) });
 export const engineFileRequests = [
   z.strictObject({ id, cmd: z.literal('editRole'), role: roleTarget, changes: roleChanges.extend({ name: field.optional(), type: field.optional() }) }),

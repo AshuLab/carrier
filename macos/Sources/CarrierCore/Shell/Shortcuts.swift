@@ -62,7 +62,7 @@ public enum ShortcutGroup: String, CaseIterable {
 
 /// An action that has a shortcut; the raw value is its id.
 public enum ShortcutCommand: String, CaseIterable {
-    case home, sessions, carrier, archive, back, forward, newSession, search, nextSession, previousSession, archiveSession
+    case home, sessions, terminal, carrier, archive, back, forward, newSession, search, nextSession, previousSession, archiveSession
     case focusBox, stopAgent, latestMessage, foldTools, copyAnswer
     case startOrStop, pauseOrResume, checkNow
 
@@ -70,6 +70,7 @@ public enum ShortcutCommand: String, CaseIterable {
         switch self {
         case .home: Copy.shortcutHome(bundle: bundle, locale: locale)
         case .sessions: Copy.shortcutSessions(bundle: bundle, locale: locale)
+        case .terminal: Copy.shortcutTerminal(bundle: bundle, locale: locale)
         case .carrier: Copy.shortcutCarrier(bundle: bundle, locale: locale)
         case .archive: Copy.shortcutArchive(bundle: bundle, locale: locale)
         case .back: Copy.shortcutBack(bundle: bundle, locale: locale)
@@ -92,7 +93,7 @@ public enum ShortcutCommand: String, CaseIterable {
 
     public var group: ShortcutGroup {
         switch self {
-        case .home, .sessions, .carrier, .archive, .back, .forward: .goTo
+        case .home, .sessions, .terminal, .carrier, .archive, .back, .forward: .goTo
         case .newSession, .search, .nextSession, .previousSession, .archiveSession: .sessions
         case .focusBox, .stopAgent, .latestMessage, .foldTools, .copyAnswer: .conversation
         case .startOrStop, .pauseOrResume, .checkNow: .carrier
@@ -104,6 +105,7 @@ public enum ShortcutCommand: String, CaseIterable {
         switch self {
         case .home: .select(.home)
         case .sessions: .select(.sessions)
+        case .terminal: .select(.terminals)
         case .carrier: .select(.carrier)
         case .archive: .select(.archive)
         case .back: .back
@@ -127,8 +129,9 @@ public enum ShortcutCommand: String, CaseIterable {
         switch self {
         case .home: KeyCombo(key: "1", modifiers: .command)
         case .sessions: KeyCombo(key: "2", modifiers: .command)
-        case .carrier: KeyCombo(key: "3", modifiers: .command)
-        case .archive: KeyCombo(key: "4", modifiers: .command)
+        case .terminal: KeyCombo(key: "3", modifiers: .command)
+        case .carrier: KeyCombo(key: "4", modifiers: .command)
+        case .archive: KeyCombo(key: "5", modifiers: .command)
         case .newSession: KeyCombo(key: "n", modifiers: .command)
         case .search: KeyCombo(key: "f", modifiers: .command)
         case .back: KeyCombo(key: "[", modifiers: .command)

@@ -14,7 +14,7 @@ The false answer and the bare field are visible today, and the spec that made th
 
 ## Solution
 
-The list comes from the harness and everything else hangs from it ([ADR 0064](../adr/orchestration/0064-the-skills-a-person-can-pick-come-from-the-harness-itself-and-the-check-before-a-stage-reads-the-same-list.md)); a skill made in the app goes where every harness reads it ([ADR 0065](../adr/orchestration/0065-a-skill-created-in-the-app-lives-in-the-skill-home-the-engine-links-it-into-each-harness-and-the-name-is-checked-before-anything-is-written.md)).
+The list comes from the harness and everything else hangs from it ([ADR 0065](../adr/orchestration/0065-the-skills-a-person-can-pick-come-from-the-harness-itself-and-the-check-before-a-stage-reads-the-same-list.md)); a skill made in the app goes where every harness reads it ([ADR 0066](../adr/orchestration/0066-a-skill-created-in-the-app-lives-in-the-skill-home-the-engine-links-it-into-each-harness-and-the-name-is-checked-before-anything-is-written.md)).
 Skills are global: Roles is global and a repo cannot set a stage's skill, so a skill that exists only inside a repo is not offered and no longer counts for the check before a stage.
 
 ### The engine lists the skills of an account
@@ -91,7 +91,7 @@ A name typed into the picker still follows the config's own rule, which allows `
 
 ## Decisions
 
-Why the harness is asked and why the check shares the list is [ADR 0064](../adr/orchestration/0064-the-skills-a-person-can-pick-come-from-the-harness-itself-and-the-check-before-a-stage-reads-the-same-list.md), and where a created skill lives and how the name is checked is [ADR 0065](../adr/orchestration/0065-a-skill-created-in-the-app-lives-in-the-skill-home-the-engine-links-it-into-each-harness-and-the-name-is-checked-before-anything-is-written.md); neither is restated here.
+Why the harness is asked and why the check shares the list is [ADR 0065](../adr/orchestration/0065-the-skills-a-person-can-pick-come-from-the-harness-itself-and-the-check-before-a-stage-reads-the-same-list.md), and where a created skill lives and how the name is checked is [ADR 0066](../adr/orchestration/0066-a-skill-created-in-the-app-lives-in-the-skill-home-the-engine-links-it-into-each-harness-and-the-name-is-checked-before-anything-is-written.md); neither is restated here.
 
 - The engine, not the app, lists and writes, and every rule above lives in TypeScript beside `skills.ts`.
 - The folder a list is asked from is the Carrier folder; the repo's folder is never passed.

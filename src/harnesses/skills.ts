@@ -300,8 +300,8 @@ export function createSkills(deps: SkillsDeps = realDeps()): Skills {
   };
 }
 
-/** The reader of Claude Code's `commands`, over the SDK's `query` (replaceable by a test). It starts Claude Code with a prompt that never yields, so no turn and no model call, with the account's `CLAUDE_CONFIG_DIR`, hooks off and `--strict-mcp-config` so neither a `SessionStart` hook nor an MCP server of the account or the folder runs. */
-export function claudeCommandsOver(query: typeof sdkQuery): SkillsDeps['claudeCommands'] {
+/** The reader of Claude Code's `commands`, over the SDK's `query` and the user's own `claude` binary (both replaceable by a test). It starts Claude Code with a prompt that never yields, so no turn and no model call, with the account's `CLAUDE_CONFIG_DIR`, hooks off and `--strict-mcp-config` so neither a `SessionStart` hook nor an MCP server of the account or the folder runs. */
+export function claudeCommandsOver(query: typeof sdkQuery, binary: () => string): SkillsDeps['claudeCommands'] {
   return async (configDir, folder, signal) => {
     const abortController = new AbortController();
     signal.addEventListener('abort', () => abortController.abort(), { once: true });
@@ -313,7 +313,7 @@ export function claudeCommandsOver(query: typeof sdkQuery): SkillsDeps['claudeCo
       options: {
         cwd: existsSync(folder) ? folder : undefined,
         env: configDir ? { ...process.env, [configDirVariable.claude]: configDir } : process.env,
-        pathToClaudeCodeExecutable: resolveBinary('claude'),
+        pathToClaudeCodeExecutable: binary(),
         settings: { disableAllHooks: true },
         strictMcpConfig: true,
         abortController,
@@ -370,7 +370,7 @@ const realDeps = (): SkillsDeps => ({
   folder: carrierHome(),
   now: Date.now,
   timeoutMs: 20_000,
-  claudeCommands: claudeCommandsOver(sdkQuery),
+  claudeCommands: claudeCommandsOver(sdkQuery, () => resolveBinary('claude')),
   codexSkills: codexSkillsOver(() => resolveBinary('codex')),
   codexSystemSkills: '/etc/codex/skills',
   agyPluginList: (folder) =>

@@ -17,7 +17,7 @@ public final class SSHHostAliases: @unchecked Sendable {
     private var asking: Set<String> = []
 
     /// `runner` is what starts `ssh`; nil asks nothing, and every alias stays unknown.
-    public init(runner: (any ProcessRunner)?, patience: Duration = .seconds(6), failureLifetime: TimeInterval = 60, now: @escaping @Sendable () -> Date = Date.init) {
+    public init(runner: (any ProcessRunner)?, patience: Duration = .seconds(6), failureLifetime: TimeInterval = 60, now: @escaping @Sendable () -> Date = { Date() }) {
         self.runner = runner
         self.patience = patience
         self.failureLifetime = failureLifetime

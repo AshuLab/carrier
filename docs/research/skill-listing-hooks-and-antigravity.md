@@ -2,7 +2,7 @@
 
 Date: 2026-12-03.
 Versions: Codex 0.172.0, Antigravity (`agy`) 1.5.23, macOS.
-Answers the two open questions of the [skills epic](../specs/skills-picked-from-what-the-harness-finds-and-created-in-the-app.md) and the last line of [ADR 0064](../adr/orchestration/0064-the-skills-a-person-can-pick-come-from-the-harness-itself-and-the-check-before-a-stage-reads-the-same-list.md).
+Answers the two open questions of the [skills epic](../specs/skills-picked-from-what-the-harness-finds-and-created-in-the-app.md) and the last line of [ADR 0065](../adr/orchestration/0065-the-skills-a-person-can-pick-come-from-the-harness-itself-and-the-check-before-a-stage-reads-the-same-list.md).
 Method: the real `codex app-server` in throwaway `CODEX_HOME` folders, and the real `agy` for its read-only commands.
 The real `~/.codex` and `~/.carrier` were not touched.
 The probes are in [the folder of this note](skill-listing-hooks-and-antigravity/).

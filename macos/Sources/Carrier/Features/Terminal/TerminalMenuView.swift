@@ -25,7 +25,7 @@ import SwiftUI
     let rename: (UUID) -> Void
     /// Opens a terminal's name for typing, in the list that asked: the sidebar's and the Terminal home's are separate, so two fields never open for one rename.
     let renameTerminal: (UUID) -> Void
-    /// Opens the Change Icon… picker of a terminal or a group.
+    /// Opens the Change Icon & Color… picker of a terminal or a group.
     let pickIcon: (TerminalIconTarget) -> Void
 
     /// A new terminal in the group, which opens if it was folded; the new terminal is the one shown.

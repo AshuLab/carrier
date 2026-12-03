@@ -1,7 +1,7 @@
 import Foundation
 import Observation
 
-// The sheet that creates a skill for a stage (docs/macos/settings-carrier.md, "Skills"; ADR 0065): three steps, how it fits, writing it and a summary, and `Create and use` only at the end. The engine writes the skill
+// The sheet that creates a skill for a stage (docs/macos/settings-carrier.md, "Skills"; ADR 0066): three steps, how it fits, writing it and a summary, and `Create and use` only at the end. The engine writes the skill
 // (`createSkill`, src/control/skill-create.ts, announced as `skillCreate`) and the app only draws the form, checks the name as it is typed and chooses the skill for the stage once the account's list holds it.
 
 /// What `createSkill` answers: the skill's name and folder, and what became of each link into a harness. One link failing does not undo the skill nor the others.

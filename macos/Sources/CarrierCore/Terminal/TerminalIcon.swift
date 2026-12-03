@@ -44,7 +44,7 @@ public struct TerminalLook: Equatable, Sendable {
     }
 }
 
-/// What a Change Icon… picker changes: one terminal or one terminal group.
+/// What a Change Icon & Color… picker changes: one terminal or one terminal group.
 public enum TerminalIconTarget: Hashable, Sendable {
     case terminal(UUID)
     case group(UUID)

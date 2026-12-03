@@ -238,7 +238,7 @@ test('Claude Code is started with no turn, hooks off and no MCP servers, as the 
   const { fake, calls, closed } = sdk([command('mine')]);
   mkdirSync(carrier(), { recursive: true });
   const signal = new AbortController().signal;
-  expect(await claudeCommandsOver(fake)(account(), carrier(), signal)).toEqual([command('mine')]);
+  expect(await claudeCommandsOver(fake, () => '/the/claude')(account(), carrier(), signal)).toEqual([command('mine')]);
   const { prompt, options } = calls[0]!;
   expect(options).toMatchObject({ cwd: carrier(), settings: { disableAllHooks: true }, strictMcpConfig: true });
   expect((options.env as Record<string, string>).CLAUDE_CONFIG_DIR).toBe(account());
@@ -251,7 +251,7 @@ test('Claude Code is started with no turn, hooks off and no MCP servers, as the 
 test('the process is stopped when the reader is told to give up', async () => {
   const { fake, calls } = sdk();
   const controller = new AbortController();
-  await claudeCommandsOver(fake)(undefined, carrier(), controller.signal);
+  await claudeCommandsOver(fake, () => '/the/claude')(undefined, carrier(), controller.signal);
   controller.abort();
   expect((calls[0]!.options.abortController as AbortController).signal.aborted).toBe(true);
 });

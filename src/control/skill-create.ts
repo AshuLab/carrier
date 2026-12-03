@@ -7,7 +7,7 @@ import type { SkillCreatedReply } from './replies.ts';
 
 const log = createScopedLogger('skill-create');
 
-/** The name of a skill made here (ADR 0065): a letter or a digit first, then letters, digits, `_`, `.` or `-`, at most 64. It lets no `/`, no leading `.` (so no `..`) and no `:` through, and no `$` that would match before a final newline: JavaScript's matches only at the very end. */
+/** The name of a skill made here (ADR 0066): a letter or a digit first, then letters, digits, `_`, `.` or `-`, at most 64. It lets no `/`, no leading `.` (so no `..`) and no `:` through, and no `$` that would match before a final newline: JavaScript's matches only at the very end. */
 export const createdSkillName = /^[A-Za-z0-9][A-Za-z0-9_.-]{0,63}$/;
 
 /** The code of a failure of the file system; a sentence is never carried, so a reply cannot echo a path or a message the machine wrote. */
@@ -34,7 +34,7 @@ function providersOfRoles(value: unknown): string[] {
 
 /**
  * Makes the skill `name` in the skill home (`<home>/.agents/skills/<name>/SKILL.md`, written in a temporary folder renamed into place) and links it into the skills folder of every Claude Code account
- * (each `configDir` of `providers.json` and `~/.claude`) and into `~/.gemini/skills` when a role uses Antigravity; Codex reads the skill home, so it gets none (ADR 0065).
+ * (each `configDir` of `providers.json` and `~/.claude`) and into `~/.gemini/skills` when a role uses Antigravity; Codex reads the skill home, so it gets none (ADR 0066).
  * The name and the text are checked first and a place that is taken, a dangling link included, is refused naming it: nothing is written then and nothing is ever overwritten.
  * A link that cannot be made does not undo the skill nor the other links: the reply has each one's result.
  */

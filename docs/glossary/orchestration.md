@@ -109,7 +109,7 @@ _Avoid_: skill API, skill interface.
 
 **Skill list** - The skills a role's account can run, as its harness says when asked, and never a guess from folders; the harness's own built-in commands are left out.
 It is what the Skills group of a role offers to pick from, and what the check before a stage reads, so the screen and the epic cannot disagree.
-See [ADR 0064](../adr/orchestration/0064-the-skills-a-person-can-pick-come-from-the-harness-itself-and-the-check-before-a-stage-reads-the-same-list.md).
+See [ADR 0065](../adr/orchestration/0065-the-skills-a-person-can-pick-come-from-the-harness-itself-and-the-check-before-a-stage-reads-the-same-list.md).
 _Avoid_: installed skills (a folder holding a skill says nothing of whether the harness finds it), skill inventory.
 
 **Approximate list** - A skill list read from folders because the harness did not answer (Antigravity when it is not logged in, for one).
@@ -117,7 +117,7 @@ It can miss a skill the harness finds and show one it does not, so the screen ma
 _Avoid_: fallback list.
 
 **Skill home** - The folder `~/.agents/skills`, where a skill created in the app lives; each harness that does not read it gets a link to the skill in its own folder.
-See [ADR 0065](../adr/orchestration/0065-a-skill-created-in-the-app-lives-in-the-skill-home-the-engine-links-it-into-each-harness-and-the-name-is-checked-before-anything-is-written.md).
+See [ADR 0066](../adr/orchestration/0066-a-skill-created-in-the-app-lives-in-the-skill-home-the-engine-links-it-into-each-harness-and-the-name-is-checked-before-anything-is-written.md).
 _Avoid_: global folder, skills folder.
 
 **Attempt (of an epic)** - The stretch of an epic since its current start: the engine sets its start when it reserves the epic, and a resume starts a new one.

@@ -248,7 +248,7 @@ private func found(_ query: String, _ language: (bundle: Bundle, locale: Locale)
     #expect(listed.contains { $0.rowID == "blocks" } && listed.contains { $0.path == ["blocks"] && $0.rowID != "blocks" } == false)
 }
 
-@Test func theSearchFindsTheOpacityAndTheRowsOfNewTerminals() {
+@Test func theSearchFindsTheOpacityAndTheRowsOfShellAndNewTerminals() {
     #expect(found("opacity").contains { $0.page == .terminal && $0.groupID == "window-and-margins" && $0.rowID == "terminal-opacity" })
     #expect(found("start folder").contains { $0.page == .terminal && $0.groupID == "when-a-terminal-opens" && $0.rowID == "start-folder" })
     #expect(found("environment").contains { $0.groupID == "when-a-terminal-opens" && $0.rowID == "environment" })

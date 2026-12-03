@@ -109,7 +109,7 @@ public enum TerminalSettingsTable {
                 "menu-icon-font-step", "menu-text-opacity", "menu-empty-opacity", "menu-footer-opacity", "menu-footer-font-step"),
             // the find bar: its material, the link row to Colors (no key of its own), and its seven finer rows
             [row(.find, "find-material", Preference.terminalFindMaterial.name), row(.find, "find-colors")], sliders(.find, .find, fine: true),
-            // Input and panes, Alerts and safety, Shell and new terminals: rows only; the scroll speed and the bell's flash are listed from `TerminalLookSettings` by identifier
+            // Input and panes, Alerts and safety, Shell and new terminals: rows only; the scroll speed, the bell's flash and the bell's least interval (`bell-min-interval`) are listed from `TerminalLookSettings` by identifier
             [
                 row(.keyboardAndMouse, "option-as-alt", Preference.terminalInputOptionAsAlt.name), row(.keyboardAndMouse, "copy-on-select", Preference.terminalInputCopyOnSelect.name),
                 row(.keyboardAndMouse, "programs-use-mouse", Preference.terminalInputProgramsUseMouse.name),

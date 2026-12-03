@@ -118,7 +118,7 @@ private var terminalNames: Set<String> {
         "find-field-max-width/true", "find-count-min-width/true",
     ])
     #expect(find.flatMap(\.keys).count == 8 && find.filter(\.keys.isEmpty).map(\.id) == ["find-colors"] && TerminalSettingsTable.rows(of: .commandLine).count == 48)
-    // Input and panes, Alerts and safety, and Shell and new terminals: the spec's subsections and rows in its order, 21 everyday keys and one fine, and every key once
+    // Input and panes, Alerts and safety, and Shell and new terminals: the spec's subsections and rows in its order, 21 keys (20 everyday and 1 fine), and every key once
     #expect(TerminalScreen.inputAndPanes.subsections == [.keyboardAndMouse, .memory, .panes])
     #expect(TerminalScreen.alertsAndSafety.subsections == [.bell, .safety] && TerminalScreen.shellAndNewTerminals.subsections == [.shell, .whenOpens, .onClosing])
     let behavior = TerminalFamily.behavior.screens.flatMap { TerminalSettingsTable.rows(of: $0) }

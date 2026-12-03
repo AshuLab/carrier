@@ -11,7 +11,7 @@ import Testing
     private static let screens = [
         "TerminalTabView", "TerminalStyleGroup", "TerminalThemeGroup", "TerminalWindowGroup", "TerminalLegibilityGroup", "TerminalColorsGroup", "TerminalColorPickRow", "TerminalTypographyGroup", "TerminalFallbackFontsGroup",
         "TerminalCursorGroup", "TerminalBlocksGroup", "TerminalCommandLineGroup", "TerminalFindGroup", "TerminalPanesGroup", "TerminalInputGroup", "TerminalSafetyGroup",
-        "TerminalShellGroup", "TerminalNewTerminalsGroup", "TerminalSliderRow", "TerminalLookRows",
+        "TerminalShellGroup", "TerminalNewTerminalsGroup", "TerminalClosingGroup", "TerminalPaletteGrid", "TerminalToggleRow", "TerminalSliderRow", "TerminalLookRows",
     ]
 
     @Test func theScreensOwnFilesDeclareNoTooltipAndNoPointerOverState() throws {

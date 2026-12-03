@@ -355,7 +355,7 @@ private func ask(
     #expect(Copy.terminalSettingsStopDetail(bundle: b, locale: l).hasSuffix("envía Ctrl+C"))
 }
 
-@Test func theOpacityAndTheRowsOfNewTerminalsAreSaidInSpanish() {
+@Test func theOpacityAndTheRowsOfShellAndNewTerminalsAreSaidInSpanish() {
     #expect(Copy.terminalSettingsOpacity(bundle: b, locale: l) == "Opacidad")
     #expect(Copy.terminalSettingsOpacityDetail(percent: 40, bundle: b, locale: l).hasPrefix("40 %. Se ve como cristal"))
     #expect(Copy.terminalSettingsStartFolder(bundle: b, locale: l) == "Carpeta de inicio")

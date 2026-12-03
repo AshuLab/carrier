@@ -36,7 +36,7 @@ struct TerminalGroupHeader: View {
 
     var body: some View {
         row
-            .nativeContextMenu { nativeTerminalMenu(terminalGroupMenu(group: group, count: count), perform: perform) }
+            .nativeContextMenu(enabled: editing == false) { nativeTerminalMenu(terminalGroupMenu(group: group, count: count), perform: perform) }
             // while the name is typed the field is its own element
             .accessibilityElement(children: editing ? .contain : .combine)
             .accessibilityLabel(Copy.terminalGroupLabel(name: group.name, count: count))

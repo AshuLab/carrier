@@ -109,9 +109,9 @@ struct TerminalTabChip: View {
             if canMoveLeft { move.append(NativeMenuItem(title: Copy.terminalMoveTabLeft(), image: .symbol(AppIcon.arrowLeft.systemSymbolName), action: moveLeft)) }
             if canMoveRight { move.append(NativeMenuItem(title: Copy.terminalMoveTabRight(), image: .symbol(AppIcon.arrowRight.systemSymbolName), action: moveRight)) }
             if move.isEmpty == false { sections.append(move) }
-            var close = [NativeMenuItem(title: Copy.terminalCloseTab(), image: .symbol(AppIcon.close.systemSymbolName), action: close)]
-            if canCloseOthers { close.append(NativeMenuItem(title: Copy.terminalCloseOtherTabs(), image: .symbol(AppIcon.closeCircle.systemSymbolName), action: closeOthers)) }
-            sections.append(close)
+            var closing = [NativeMenuItem(title: Copy.terminalCloseTab(), image: .symbol(AppIcon.close.systemSymbolName), action: close)]
+            if canCloseOthers { closing.append(NativeMenuItem(title: Copy.terminalCloseOtherTabs(), image: .symbol(AppIcon.closeCircle.systemSymbolName), action: closeOthers)) }
+            sections.append(closing)
             return sections
         }
         .popover(isPresented: $renaming) {

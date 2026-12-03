@@ -2,7 +2,7 @@ import AppKit
 import SwiftUI
 
 /// One line of a menu the app draws with AppKit: a button with `action`, or a submenu of `children`. The sessions' and the terminals' menus both become
-/// these, so every context menu of the app is drawn alike: AppKit's own `NSMenu`, whose icons the system draws in the text's colour.
+/// these, so the menus that show icons are drawn alike: AppKit's own `NSMenu`, whose icons the system draws in the text's colour.
 struct NativeMenuItem {
     enum Image {
         /// An SF Symbol.
@@ -77,39 +77,86 @@ private final class MenuHandler: NSObject {
 extension View {
     /// The context menu of the view, an AppKit menu built once when the right button goes down: SwiftUI's rebuilds an open menu whenever what is behind it changes
     /// (a submenu flickered), tints the icons with the accent and has "Ask Siri" added on top. `sections` is called then, so it reads what is current.
-    func nativeContextMenu(_ sections: @escaping () -> [[NativeMenuItem]]) -> some View {
-        overlay(RightClickMenu(menu: { nativeMenu(sections()) }))
+    /// `enabled` is false while the view holds a field being typed in, so a right click on it gets the text's own menu (Cut, Copy, Paste).
+    func nativeContextMenu(enabled: Bool = true, _ sections: @escaping () -> [[NativeMenuItem]]) -> some View {
+        overlay(RightClickMenu(enabled: enabled, menu: { nativeMenu(sections()) }))
     }
 }
 
-/// A button that opens a menu under the pointer, for the ⋯ and + of a row: the same menu as the right button's, not a SwiftUI `Menu` (which tints its icons).
+/// A button that opens a menu under itself, for the ⋯ and + of a row: the same menu as the right button's, not a SwiftUI `Menu` (which tints its icons).
+/// It opens at the button and not at the pointer, so Space or Return on it (the keyboard, VoiceOver) opens it in place.
 struct NativeMenuButton<Label: View>: View {
     let sections: () -> [[NativeMenuItem]]
     @ViewBuilder let label: Label
+    @State private var anchor = MenuAnchor()
 
     var body: some View {
         Button {
-            nativeMenu(sections()).popUp(positioning: nil, at: NSEvent.mouseLocation, in: nil)
+            guard let view = anchor.view else { return }
+            nativeMenu(sections()).popUp(positioning: nil, at: NSPoint(x: 0, y: view.bounds.height + 2), in: view)
         } label: { label }
+            .background(AnchorView(anchor: anchor))
+    }
+}
+
+/// The view a menu opens under.
+private final class MenuAnchor {
+    weak var view: NSView?
+}
+
+private struct AnchorView: NSViewRepresentable {
+    let anchor: MenuAnchor
+
+    func makeNSView(context: Context) -> NSView {
+        let view = Flipped()
+        anchor.view = view
+        return view
+    }
+
+    func updateNSView(_ view: NSView, context: Context) { anchor.view = view }
+
+    /// Its y grows downward, so the bottom edge is `bounds.height`.
+    private final class Flipped: NSView {
+        override var isFlipped: Bool { true }
+        override func hitTest(_ point: NSPoint) -> NSView? { nil }
     }
 }
 
 /// Covers the row for the right button only (and control-click): any other click goes through to what is under it.
 private struct RightClickMenu: NSViewRepresentable {
+    let enabled: Bool
     let menu: () -> NSMenu
 
     func makeNSView(context: Context) -> Catcher { Catcher() }
-    func updateNSView(_ view: Catcher, context: Context) { view.makeMenu = menu }
+    func updateNSView(_ view: Catcher, context: Context) {
+        view.makeMenu = menu
+        view.enabled = enabled
+    }
 
     final class Catcher: NSView {
         var makeMenu: () -> NSMenu = { NSMenu() }
+        var enabled = true
 
         override func hitTest(_ point: NSPoint) -> NSView? {
-            guard let event = NSApp.currentEvent else { return nil }
+            guard enabled, let event = NSApp.currentEvent else { return nil }
             let secondary = event.type == .rightMouseDown || (event.type == .leftMouseDown && event.modifierFlags.contains(.control))
             return secondary ? super.hitTest(point) : nil
         }
 
         override func menu(for event: NSEvent) -> NSMenu? { makeMenu() }
     }
+}
+
+/// The symbol beside a menu item, in `color` when it has one. macOS 27 hides menu item images unless each item asks to show its own.
+func showIcon(_ symbol: String, on item: NSMenuItem, color: NSColor? = nil) {
+    let image = NSImage(systemSymbolName: symbol, accessibilityDescription: nil)
+    showImage(color.map { image?.withSymbolConfiguration(.init(paletteColors: [$0])) } ?? image, on: item)
+}
+
+/// An image beside a menu item, asking macOS 27 to show it.
+func showImage(_ image: NSImage?, on item: NSMenuItem) {
+    item.image = image
+    // `preferredImageVisibility` (.visible is 1) is in the macOS 27 SDK only, and the release is built with Xcode 26.6: set it by key, so the
+    // app built with either SDK keeps its icons on macOS 27, and an older macOS, which has no such property, is left alone.
+    if item.responds(to: NSSelectorFromString("setPreferredImageVisibility:")) { item.setValue(1, forKey: "preferredImageVisibility") }
 }

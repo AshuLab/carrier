@@ -275,7 +275,7 @@ struct TerminalRows: View {
         .onMiddleClick {
             closeTerminal(summary.id)
         }
-        .nativeContextMenu {
+        .nativeContextMenu(enabled: editing == false) {
             nativeTerminalMenu(terminalMenu(terminal: summary.id, layout: store.sidebar, selection: ids)) {
                 actions.perform($0, on: summary, among: ids)
             }
@@ -299,7 +299,7 @@ struct TerminalRows: View {
         }
         .simultaneousGesture(TapGesture(count: 2).onEnded { renamingSub = tab.id })
         .onMiddleClick { closeTab(tab.id) }
-        .nativeContextMenu {
+        .nativeContextMenu(enabled: renamingSub != tab.id) {
             nativeTerminalMenu(terminalTabMenu()) { action in
                 switch action {
                 case .renameTerminal: renamingSub = tab.id
@@ -325,7 +325,7 @@ struct TerminalRows: View {
         }
         .simultaneousGesture(TapGesture(count: 2).onEnded { renamingSub = pane.id })
         .onMiddleClick { closePane(pane.id) }
-        .nativeContextMenu {
+        .nativeContextMenu(enabled: renamingSub != pane.id) {
             nativeTerminalMenu(terminalPaneMenu()) { action in
                 switch action {
                 case .renameTerminal: renamingSub = pane.id

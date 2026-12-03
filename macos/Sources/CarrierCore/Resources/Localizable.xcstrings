@@ -38654,6 +38654,23 @@
         }
       }
     },
+    "pieceState.fix": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fix"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Corrección"
+          }
+        }
+      }
+    },
     "pieceState.folded": {
       "extractionState": "manual",
       "localizations": {
@@ -38892,6 +38909,23 @@
         }
       }
     },
+    "pieceState.publish": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Post"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Publicar"
+          }
+        }
+      }
+    },
     "pieceState.quiet": {
       "extractionState": "manual",
       "localizations": {
@@ -38926,6 +38960,23 @@
         }
       }
     },
+    "pieceState.review": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Review"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Revisión"
+          }
+        }
+      }
+    },
     "pieceState.selected": {
       "extractionState": "manual",
       "localizations": {
@@ -38956,6 +39007,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "En cada set de iconos"
+          }
+        }
+      }
+    },
+    "pieceState.ship": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ship"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ship"
           }
         }
       }
@@ -39160,6 +39228,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Con un icono"
+          }
+        }
+      }
+    },
+    "pieceState.withInfo": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "With an info button"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Con un botón de información"
           }
         }
       }
@@ -48944,6 +49029,363 @@
           "stringUnit": {
             "state": "translated",
             "value": "Quién"
+          }
+        }
+      }
+    },
+    "rolesGuideClose": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Close"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cerrar"
+          }
+        }
+      }
+    },
+    "rolesGuideExpects.fix": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "An answer to each finding on the pull request, with every thread left open.\nIts changes pushed to the pull request’s branch, so the head the agent reports is the head GitHub has.\nA pull request still open and still closing the epic, and CI that is not failing."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Una respuesta a cada hallazgo en el pull request, con todos los hilos abiertos.\nSus cambios subidos a la rama del pull request, para que el head que informa el agente sea el que tiene GitHub.\nUn pull request todavía abierto y que todavía cierra el epic, y un CI que no falle."
+          }
+        }
+      }
+    },
+    "rolesGuideExpects.publish": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nothing of its own: the engine reads the review’s result, and this skill only has to get the findings onto the pull request."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nada propio: el motor lee el resultado de la revisión, y esta skill solo tiene que llevar los hallazgos al pull request."
+          }
+        }
+      }
+    },
+    "rolesGuideExpects.review": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A conclusion the agent can put in the result: blockers, observations, or that it could not conclude.\nChanges requested with the blockers; completed when the review is conclusive, with no blockers and the repo’s verifications confirmed on that same commit; needs human when it cannot verify.\nEach finding with a title, a link when there is one, and an id that stays the same while the finding does."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Una conclusión que el agente pueda poner en el resultado: bloqueos, observaciones, o que no pudo concluir.\nCambios pedidos con los bloqueos; completada cuando la revisión es concluyente, sin bloqueos y con las verificaciones del repo confirmadas sobre ese mismo commit; necesita una persona cuando no puede verificar.\nCada hallazgo con un título, un enlace cuando lo hay y un id que se mantiene mientras el hallazgo se mantiene."
+          }
+        }
+      }
+    },
+    "rolesGuideExpects.ship": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "An open final pull request whose body closes the epic (Closes #N). Without it the epic stops with pr_invalid.\nThe epic’s work in its own linked git worktree, with the pull request’s branch checked out. With none the epic stops with workspace.\nA pull request the agent can report with its real number and head commit, and CI that is not failing."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Un pull request final abierto cuyo cuerpo cierra el epic (Closes #N). Sin eso el epic se detiene con pr_invalid.\nEl trabajo del epic en su propio git worktree enlazado, con la rama del pull request abierta. Sin él el epic se detiene con workspace.\nUn pull request que el agente pueda informar con su número real y su commit head, y un CI que no falle."
+          }
+        }
+      }
+    },
+    "rolesGuideExpectsTitle": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "What Carrier expects back"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lo que Carrier espera de vuelta"
+          }
+        }
+      }
+    },
+    "rolesGuideFits": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "How it fits"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cómo encaja"
+          }
+        }
+      }
+    },
+    "rolesGuideGives.fix": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your skill is invoked on the pull request, to answer every finding of the last review and fix what applies. It runs in the epic’s worktree, the one ship left.\nNever to merge the final pull request.\nWith blockers, to leave them open: the reviewer verifies them. With only observations, to reply on each thread with its decision and leave every thread open.\nWith several reviewers, each finding says whose it is."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Se invoca tu skill sobre el pull request, para responder a cada hallazgo de la última revisión y corregir lo que corresponde. Corre en el worktree del epic, el que dejó ship.\nNunca mergear el pull request final.\nCon bloqueos, dejarlos abiertos: los verifica el revisor. Con solo observaciones, responder en cada hilo con su decisión y dejar todos los hilos abiertos.\nCon varios revisores, cada hallazgo dice de quién es."
+          }
+        }
+      }
+    },
+    "rolesGuideGives.publish": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "After the review, the agent is asked to publish its findings with your skill.\nA review skill that publishes by itself sets this stage to none, and the prompt then asks for no second step."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Después de la revisión, se le pide al agente que publique sus hallazgos con tu skill.\nUna skill de revisión que publica por sí sola deja esta etapa en none, y entonces el prompt no pide un segundo paso."
+          }
+        }
+      }
+    },
+    "rolesGuideGives.review": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your skill is invoked against the epic’s spec and tickets, once the agent has confirmed the pull request head is the one it was given.\nTo check that earlier findings were fixed and nothing regressed.\nTo give each blocker a short stable id."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Se invoca tu skill contra el spec y los tickets del epic, una vez que el agente confirmó que el head del pull request es el que le dieron.\nComprobar que los hallazgos anteriores se corrigieron y que nada retrocedió.\nDar a cada bloqueo un id corto y estable."
+          }
+        }
+      }
+    },
+    "rolesGuideGives.ship": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your skill is invoked for the epic’s number.\nThe epic has to live in its own git worktree.\nWith a skill that is not Solve’s, the body of the final pull request has to close the epic (Closes #N).\nNever to merge the final pull request, and not to end the turn while a subagent or a background task of its own is still running."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Se invoca tu skill con el número del epic.\nEl epic tiene que vivir en su propio git worktree.\nCon una skill que no es la de Solve, el cuerpo del pull request final tiene que cerrar el epic (Closes #N).\nNunca mergear el pull request final, y no terminar el turno mientras un subagente o una tarea en segundo plano suya siga corriendo."
+          }
+        }
+      }
+    },
+    "rolesGuideGivesTitle": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "What Carrier gives the agent"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lo que Carrier da al agente"
+          }
+        }
+      }
+    },
+    "rolesGuideLead": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A skill is a name, and Carrier does not read what happens inside it. The engine reads the result the agent writes at the end of its run, and checks the pull request against GitHub."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Una skill es un nombre, y Carrier no lee lo que pasa dentro. El motor lee el resultado que el agente escribe al final de su corrida y comprueba el pull request contra GitHub."
+          }
+        }
+      }
+    },
+    "rolesGuideOpen %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "How %1$@ fits"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cómo encaja %1$@"
+          }
+        }
+      }
+    },
+    "rolesGuideStep %lld %lld %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Step %1$lld of %2$lld · %3$@"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Paso %1$lld de %2$lld · %3$@"
+          }
+        }
+      }
+    },
+    "rolesGuideWrites.fix": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Decides what to do with each finding and fixes what applies.\nReplies on each thread with its decision, whether or not the code changed, and never resolves a thread.\nRuns the repo’s own checks and pushes to the pull request’s branch."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Decide qué hacer con cada hallazgo y corrige lo que corresponde.\nResponde en cada hilo con su decisión, haya cambiado el código o no, y nunca resuelve un hilo.\nCorre las comprobaciones del repo y sube a la rama del pull request."
+          }
+        }
+      }
+    },
+    "rolesGuideWrites.publish": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Posts the findings of the review on the pull request."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Publica los hallazgos de la revisión en el pull request."
+          }
+        }
+      }
+    },
+    "rolesGuideWrites.review": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reads the spec, the tickets and the pull request’s diff, and runs the repo’s own verifications on that head commit.\nSorts what it finds into blockers, which stop approval, and observations, which do not.\nSays plainly what it could not verify."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lee el spec, los tickets y el diff del pull request, y corre las verificaciones del repo sobre ese commit head.\nClasifica lo que encuentra en bloqueos, que impiden la aprobación, y observaciones, que no.\nDice con claridad lo que no pudo verificar."
+          }
+        }
+      }
+    },
+    "rolesGuideWrites.ship": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Builds the epic’s slices in dependency order, in its own linked worktree, running the repo’s own tests and checks.\nPushes the branch and leaves one final pull request open for a person to test.\nSays plainly what it did, with the pull request’s number and head commit, so the agent can fill in the result."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Construye los slices del epic en orden de dependencia, en su propio worktree enlazado, corriendo los tests y las comprobaciones del repo.\nSube la rama y deja un pull request final abierto para que una persona lo pruebe.\nDice con claridad qué hizo, con el número del pull request y su commit head, para que el agente pueda completar el resultado."
+          }
+        }
+      }
+    },
+    "rolesGuideWritesMark": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You write this"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lo escribes tú"
+          }
+        }
+      }
+    },
+    "rolesGuideWritesTitle": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "What your skill does"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lo que hace tu skill"
           }
         }
       }

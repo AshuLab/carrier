@@ -36,3 +36,19 @@ The list holds the seven views so far; the rest of what the spec lists is added 
   Tested in `Tests/CarrierCoreTests/Palette/` with fixture groups, in both languages.
 - The words are copy keys (`shortcutPalette`, `menuItem` `commandPalette`, `paletteField`, `paletteNoMatch`, `paletteCloseHint`) plus the names of the views (`shortcutHome` and its siblings, `sidebarUsage`, `sidebarSettings`) in English and Spanish; the menu item is in `MainMenu.swift` (`MainMenuShortcutsTests`).
 - The overlay and the focus return have no automated test: the repo has no view tests, and the focus between the window's monitor, the terminal and SwiftUI cannot be seen from a unit test.
+
+## Actions on the open session or terminal
+
+- **Listed only while one is open**: with a session open (the selection is a session) the list has Stop agent ⌘., Archive session ⇧⌘A, Search sessions ⌘F, Focus the message box ⌘L, Copy last answer ⇧⌘C and Fold tool calls ⌥⌘E.
+  With a standalone terminal open it has Rename terminal F2, New terminal tab ⌘T, Split right ⌘D, Split down ⇧⌘D, Zoom the pane ⇧⌘↵, Close the pane ⇧⌘W and Show or hide the terminal drawer ⌃⌘T.
+  With neither open it has none of them.
+- **Return runs it as its key or menu item does**: the palette closes first, so the keyboard is back on the pane or the message box, and then the action runs.
+  A session action is the shortcut of the same name, through `WindowController.perform` (the call the menu makes), so Archive session refuses a session that works with the same notice the key gives.
+  A terminal action calls the Terminal menu item's own method on `TerminalMenuControls`, so Split right splits the pane that has the keyboard and Rename terminal turns the open terminal's name in the sidebar into a field.
+  An action the open view cannot do at that moment (Zoom the pane with one pane) does nothing, as its dimmed menu item would.
+- **Keys**: the session actions show what the person set in Settings > Keybindings (none when cleared).
+  The terminal actions are not in that table: their keys are fixed in the Terminal menu and the palette writes the same ones.
+- **In the code**: `openActionsSource` and `PaletteTerminalAction` (`CarrierCore/Palette/PaletteOpenActions.swift`); the row takes the open view from `PaletteInput.selection`, and runs through `PaletteContext.perform` and `PaletteContext.terminal`.
+  `PaletteTerminalAction.selector` (`Carrier/App/TerminalMenuControls.swift`) names the menu method each one runs.
+  The words are the copy keys `paletteAction…` in English and Spanish.
+  Tested in `PaletteOpenActionsTests` (which actions for each open view, both languages, the keys moved or cleared, what a row runs) and `MainMenuShortcutsTests` (each terminal action has a Terminal menu item with the key the palette shows).

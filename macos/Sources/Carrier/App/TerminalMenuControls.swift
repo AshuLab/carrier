@@ -72,6 +72,11 @@ final class TerminalMenuControls: NSObject, NSMenuItemValidation {
         return (store, focused.paneId)
     }
 
+    /// The menu item's own method, for the command palette; each one guards itself as the item does when it is dimmed.
+    @MainActor func run(_ action: PaletteTerminalAction) {
+        _ = perform(action.selector)
+    }
+
     @MainActor @objc func newTerminal() {
         newTerminalAction()
     }
@@ -221,6 +226,21 @@ final class TerminalMenuControls: NSObject, NSMenuItemValidation {
             default:
                 return false
             }
+        }
+    }
+}
+
+extension PaletteTerminalAction {
+    /// The Terminal menu item's action: what the palette runs, and what the menu test finds the item by.
+    var selector: Selector {
+        switch self {
+        case .rename: #selector(TerminalMenuControls.renameTerminal)
+        case .newTab: #selector(TerminalMenuControls.newTab)
+        case .splitRight: #selector(TerminalMenuControls.splitRight)
+        case .splitDown: #selector(TerminalMenuControls.splitDown)
+        case .zoomPane: #selector(TerminalMenuControls.toggleZoomPane)
+        case .closePane: #selector(TerminalMenuControls.closePane)
+        case .drawer: #selector(TerminalMenuControls.toggleTerminalDrawer)
         }
     }
 }

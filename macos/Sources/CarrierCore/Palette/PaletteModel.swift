@@ -9,10 +9,19 @@ public struct PaletteContext {
     public let shell: WindowShell
     /// Opens the Settings window on a page, and on a place of it.
     public let showSettings: (SettingsPage?, SettingsPlace?) -> Void
+    /// Runs a shortcut as the menu does, with the sessions it reads; the shell alone has none.
+    public let perform: (ShortcutAction) -> Void
+    /// Runs an action of the Terminal menu on the pane that has the keyboard.
+    public let terminal: (PaletteTerminalAction) -> Void
 
-    public init(shell: WindowShell, showSettings: @escaping (SettingsPage?, SettingsPlace?) -> Void) {
+    public init(
+        shell: WindowShell, showSettings: @escaping (SettingsPage?, SettingsPlace?) -> Void, perform: ((ShortcutAction) -> Void)? = nil,
+        terminal: @escaping (PaletteTerminalAction) -> Void = { _ in }
+    ) {
         self.shell = shell
         self.showSettings = showSettings
+        self.perform = perform ?? { shell.perform($0) }
+        self.terminal = terminal
     }
 }
 
@@ -40,11 +49,14 @@ public struct PaletteInput {
     public let table: ShortcutTable
     public let bundle: Bundle?
     public let locale: Locale
+    /// What is open in the window: the actions on a session or a terminal are listed only while one is.
+    public let selection: Selection
 
-    public init(table: ShortcutTable = ShortcutTable(), bundle: Bundle? = nil, locale: Locale = .current) {
+    public init(table: ShortcutTable = ShortcutTable(), bundle: Bundle? = nil, locale: Locale = .current, selection: Selection = .home) {
         self.table = table
         self.bundle = bundle
         self.locale = locale
+        self.selection = selection
     }
 }
 

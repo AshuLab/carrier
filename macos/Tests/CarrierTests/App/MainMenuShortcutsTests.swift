@@ -77,6 +77,19 @@ private let spanish = (bundle: Copy.bundle("es"), locale: Locale(identifier: "es
         #expect(try item(menu, "View", "Terminal").action == #selector(AppDelegate.showTerminal))
     }
 
+    /// The terminal actions the palette offers carry the Terminal menu's own keys, so each has an item that runs the same method with the key the palette shows.
+    @Test func eachTerminalActionThePaletteOffersHasATerminalMenuItemWithItsKey() throws {
+        let menu = AppDelegate().makeMainMenu(shortcuts: table(), bundle: english.bundle, locale: english.locale)
+        let terminal = try #require(menu.item(withTitle: "Terminal")?.submenu)
+        for action in PaletteTerminalAction.allCases {
+            let made = try #require(terminal.items.first { $0.action == action.selector }, "\(action)")
+            let symbols = [(NSEvent.ModifierFlags.control, "⌃"), (.option, "⌥"), (.shift, "⇧"), (.command, "⌘")]
+            let keys: [String: String] = ["\r": "↵", String(UnicodeScalar(NSF2FunctionKey)!): "F2"]
+            let shown = symbols.filter { made.keyEquivalentModifierMask.contains($0.0) }.map(\.1).joined() + (keys[made.keyEquivalent] ?? made.keyEquivalent.uppercased())
+            #expect(shown == action.key, "\(action)")
+        }
+    }
+
     @Test func aChangedOrClearedCombinationChangesTheItem() throws {
         let table = table()
         table.set(KeyCombo(key: "j", modifiers: [.command, .option]), for: .search)

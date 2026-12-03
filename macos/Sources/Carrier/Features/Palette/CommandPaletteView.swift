@@ -11,12 +11,15 @@ struct CommandPaletteView: View {
     @State private var selected = 0
     @FocusState private var focused: Bool
 
-    private var rows: [PaletteRow] { paletteRows(query) }
+    private var rows: [PaletteRow] { paletteRows(query, input: PaletteInput(selection: shell.selection)) }
 
     /// The box closes first, so the keyboard is back where it was before the row goes to its place, which takes the focus if it has a use for it.
     private func pick(_ row: PaletteRow) {
         close()
-        row.run(PaletteContext(shell: shell, showSettings: { WindowController.shared.showSettings($0, place: $1) }))
+        row.run(
+            PaletteContext(
+                shell: shell, showSettings: { WindowController.shared.showSettings($0, place: $1) }, perform: { WindowController.shared.perform($0) },
+                terminal: { TerminalMenuControls.shared.run($0) }))
     }
 
     private func move(_ step: Int) -> KeyPress.Result {

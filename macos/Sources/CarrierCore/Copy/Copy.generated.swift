@@ -6939,6 +6939,10 @@ public enum Copy {
         String(localized: "terminalChangeIcon", bundle: bundle ?? carrierResources, locale: locale)
     }
 
+    public static func terminalChangeIconColor(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "terminalChangeIconColor", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
     public static func terminalIconAuto(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "terminalIconAuto", bundle: bundle ?? carrierResources, locale: locale)
     }

@@ -2015,6 +2015,7 @@
   "terminalSectionPinned": "Pinned",
   "terminalSectionRest": "Terminals",
   "terminalChangeIcon": "Change Icon…",
+  "terminalChangeIconColor": "Change Icon & Color…",
   "terminalIconAuto": "Auto",
   "terminalIconImage": "Your image",
   "terminalIconUpload": "Upload image…",

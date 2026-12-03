@@ -136,6 +136,17 @@ public enum Tokens {
         public static let pink = SchemePair<UInt32>(light: 0xa34e81, dark: 0xa34e81)
     }
 
+    public enum ProjectColorSwatch {
+        public static let red = SchemePair<UInt32>(light: 0xff5f6d, dark: 0xff5f6d)
+        public static let orange = SchemePair<UInt32>(light: 0xff9a3d, dark: 0xff9a3d)
+        public static let yellow = SchemePair<UInt32>(light: 0xf7c93b, dark: 0xf7c93b)
+        public static let green = SchemePair<UInt32>(light: 0x3fd16e, dark: 0x3fd16e)
+        public static let teal = SchemePair<UInt32>(light: 0x2fd0b8, dark: 0x2fd0b8)
+        public static let blue = SchemePair<UInt32>(light: 0x4f8dff, dark: 0x4f8dff)
+        public static let purple = SchemePair<UInt32>(light: 0xa86bff, dark: 0xa86bff)
+        public static let pink = SchemePair<UInt32>(light: 0xff62b4, dark: 0xff62b4)
+    }
+
     public enum ProjectColorText {
         public static let red = SchemePair<UInt32>(light: 0x6c3037, dark: 0xf4a6af)
         public static let orange = SchemePair<UInt32>(light: 0x633d28, dark: 0xf2b48b)

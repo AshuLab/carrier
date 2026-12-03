@@ -34,6 +34,6 @@ struct TerminalStatusTests {
         #expect(terminalMenu(terminal: UUID(), layout: layout)[0].map(\.action) == [.open, .newTab, .duplicate])
         #expect(terminalMenu(terminal: UUID(), layout: layout, selection: [UUID(), UUID()]).flatMap { $0 }.contains { $0.action == .duplicate } == false)
         let menu = terminalMenu(terminal: UUID(), layout: layout, bundle: english.bundle, locale: english.locale)
-        #expect(menu.map { $0.map(\.title) } == [["Open", "New Tab", "Duplicate"], ["Rename", "Pin"], ["Change Icon…", "Move to Group"], ["Close"]])
+        #expect(menu.map { $0.map(\.title) } == [["Open", "New Tab", "Duplicate"], ["Rename", "Pin"], ["Change Icon & Color…", "Move to Group"], ["Close"]])
     }
 }

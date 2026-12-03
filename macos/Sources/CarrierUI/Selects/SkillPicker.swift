@@ -1,0 +1,146 @@
+import CarrierCore
+import SwiftUI
+
+/// The skill of a stage as a select: the skill's name in the face of `SelectButtonStyle`, which opens `SkillPickerPanel` in a popover. Choosing a row closes it and hands what the row writes to `pick`.
+public struct SkillPicker: View {
+    let list: SkillListState?
+    let stage: ResolvedStage
+    let which: SkillStage
+    /// the name of the button for VoiceOver (the stage and "Skill")
+    let label: String
+    let pick: (String) -> Void
+    @State private var open = false
+
+    public init(list: SkillListState?, stage: ResolvedStage, which: SkillStage, label: String, pick: @escaping (String) -> Void) {
+        (self.list, self.stage, self.which, self.label, self.pick) = (list, stage, which, label, pick)
+    }
+
+    public var body: some View {
+        Button { open.toggle() } label: {
+            HStack(spacing: Tokens.Space.s6) {
+                Text(stage.shown()).scaledFont(12, design: .monospaced).lineLimit(1).truncationMode(.middle)
+                SelectChevron()
+            }
+            .frame(maxWidth: 190, alignment: .trailing)
+        }
+        .buttonStyle(SelectButtonStyle())
+        .popover(isPresented: $open, arrowEdge: .bottom) {
+            SkillPickerPanel(list: list, stage: stage, which: which) { writes in
+                open = false
+                pick(writes)
+            }
+        }
+        // a namespaced name is longer than the button: the whole of it in the tip
+        .help(stage.shown())
+        .accessibilityLabel(label)
+        .accessibilityValue(stage.spoken())
+    }
+}
+
+/// What the picker opens: a filter, the count and the skills of the list by where they come from, with the way back to Solve's default, none on a publish stage and the typed name that is not on the list.
+/// Up and Down move through the rows that can be chosen from the filter, Return chooses the one they are on and Escape closes it; a skill that is off is drawn and cannot be reached.
+/// `query` is what the filter starts with (the gallery draws a filtered menu); `choose` gets what the row writes.
+public struct SkillPickerPanel: View {
+    @Environment(\.pieceTheme) private var theme
+    let list: SkillListState?
+    let stage: ResolvedStage
+    let which: SkillStage
+    let choose: (String) -> Void
+    @State private var query: String
+    @State private var highlighted: String?
+    @FocusState private var filtering: Bool
+
+    public init(list: SkillListState?, stage: ResolvedStage, which: SkillStage, query: String = "", choose: @escaping (String) -> Void) {
+        (self.list, self.stage, self.which, self.choose) = (list, stage, which, choose)
+        _query = State(initialValue: query)
+    }
+
+    private var menu: SkillPickerMenu { SkillPickerMenu(list: list, stage: stage, which: which, query: query) }
+
+    /// The row the keyboard is on: the one it moved to, else the one the filter leads to.
+    private func current(in menu: SkillPickerMenu) -> String? {
+        menu.choosable.contains { $0.id == highlighted } ? highlighted : menu.firstMatch?.id
+    }
+
+    public var body: some View {
+        let menu = menu
+        let on = current(in: menu)
+        VStack(spacing: Tokens.Space.none) {
+            TextField(Copy.rolesPickerFilter(), text: $query).settingsField(icon: .search).focused($filtering)
+                .onKeyPress(.downArrow) { move(1, in: menu) }
+                .onKeyPress(.upArrow) { move(-1, in: menu) }
+                .onSubmit { if let on, let row = menu.choosable.first(where: { $0.id == on }) { choose(row.writes) } }
+                .accessibilityLabel(Copy.rolesPickerFilter())
+                .padding(.horizontal, Tokens.Space.s12).padding(.top, Tokens.Space.s10).padding(.bottom, Tokens.Space.s4)
+            if let count = menu.count {
+                Text(count).scaledFont(11).foregroundStyle(.secondary).frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(.horizontal, Tokens.Space.s14).padding(.bottom, Tokens.Space.s4)
+            }
+            ScrollViewReader { proxy in
+                // as tall as its rows, up to a height where it scrolls
+                ScrollView { rows(menu, on: on) }.frame(maxHeight: 380)
+                .onChange(of: on) { if let on { proxy.scrollTo(on) } }
+                .onChange(of: query) { highlighted = nil }
+            }
+        }
+        .frame(width: 380)
+        .writingToolsBehavior(.disabled)
+        // the menu opens on what the stage runs now, with the filter ready for typing
+        .onAppear {
+            highlighted = menu.choosable.first { $0.chosen }?.id
+            filtering = true
+        }
+    }
+
+    private func rows(_ menu: SkillPickerMenu, on: String?) -> some View {
+        VStack(alignment: .leading, spacing: Tokens.Space.s2) {
+            ForEach(menu.sections) { section in
+                if let title = section.title {
+                    Text(title).scaledFont(11, weight: .semibold).foregroundStyle(.secondary)
+                        .padding(.horizontal, Tokens.Space.s10).padding(.top, Tokens.Space.s8).padding(.bottom, Tokens.Space.s2).accessibilityAddTraits(.isHeader)
+                }
+                ForEach(section.rows) { row($0, highlighted: $0.id == on) }
+            }
+            if let note = menu.note { noteLine(note) }
+        }
+        .padding(.horizontal, Tokens.Space.s8).padding(.vertical, Tokens.Space.s8)
+    }
+
+    private func move(_ step: Int, in menu: SkillPickerMenu) -> KeyPress.Result {
+        let ids = menu.choosable.map(\.id)
+        guard ids.isEmpty == false else { return .ignored }
+        let at = current(in: menu).flatMap(ids.firstIndex(of:))
+        highlighted = ids[at.map { min(max($0 + step, 0), ids.count - 1) } ?? 0]
+        return .handled
+    }
+
+    private func row(_ row: SkillPickerMenu.Row, highlighted: Bool) -> some View {
+        HoverRow(action: { choose(row.writes) }, fill: row.chosen ? theme.accent.opacity(0.18) : highlighted ? Color.secondary.opacity(0.14) : nil) { _ in
+            HStack(alignment: .top, spacing: Tokens.Space.s8) {
+                VStack(alignment: .leading, spacing: Tokens.Space.s2) {
+                    HStack(spacing: Tokens.Space.s6) {
+                        Text(row.title).scaledFont(13, weight: .medium, design: row.kind == .skill ? .monospaced : .default).lineLimit(1).truncationMode(.middle)
+                        if row.on == false { StatusChip(text: Copy.rolesOff(), tint: .secondary) }
+                    }
+                    if row.detail.isEmpty == false { Text(row.detail).scaledFont(11.5).foregroundStyle(.secondary).lineLimit(2) }
+                }
+                Spacer(minLength: 8)
+                if row.chosen { ChosenMark() }
+            }
+            .padding(.horizontal, Tokens.Space.s10).padding(.vertical, Tokens.Space.s8)
+        }
+        .disabled(row.on == false).opacity(row.on ? 1 : 0.5)
+        .id(row.id)
+        .accessibilityElement(children: .combine)
+        .accessibilityLabel(row.spoken())
+        .accessibilityAddTraits(row.chosen ? .isSelected : [])
+    }
+
+    private func noteLine(_ note: String) -> some View {
+        HStack(spacing: Tokens.Space.s8) {
+            if case .read = list {} else if case .failed = list {} else { ProgressView().controlSize(.small) }
+            Text(note).scaledFont(12).foregroundStyle(.secondary).multilineTextAlignment(.center)
+        }
+        .frame(maxWidth: .infinity).padding(Tokens.Space.s16)
+    }
+}

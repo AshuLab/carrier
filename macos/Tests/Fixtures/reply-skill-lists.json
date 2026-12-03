@@ -136,6 +136,12 @@
         "on": true
       },
       {
+        "name": "write-the-weekly-engineering-update-for-the-whole-company-ok",
+        "description": "Collect what every team shipped this week, group it by product and write the update the whole company reads on Friday, with the numbers that moved and the ones that did not, in plain words and never as a list of tickets.",
+        "origin": "own",
+        "on": true
+      },
+      {
         "name": "superpowers:brainstorming",
         "description": "Explore the intent before building anything.",
         "origin": "plugin",

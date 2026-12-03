@@ -10515,6 +10515,60 @@ public enum Copy {
         String(localized: "rolesSkillListNow", bundle: bundle ?? carrierResources, locale: locale)
     }
 
+    public static func rolesPickerFilter(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "rolesPickerFilter", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public enum RolesPickerGroup: Sendable { case solve; case own; case plugin; case claudeAI }
+    public static func rolesPickerGroup(which: RolesPickerGroup, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        switch which {
+        case .solve: return String(localized: "rolesPickerGroup.solve", bundle: bundle ?? carrierResources, locale: locale)
+        case .own: return String(localized: "rolesPickerGroup.own", bundle: bundle ?? carrierResources, locale: locale)
+        case .plugin: return String(localized: "rolesPickerGroup.plugin", bundle: bundle ?? carrierResources, locale: locale)
+        case .claudeAI: return String(localized: "rolesPickerGroup.claudeAI", bundle: bundle ?? carrierResources, locale: locale)
+        }
+    }
+
+    public static func rolesPickerDefault(name: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "rolesPickerDefault \(name)", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func rolesPickerDefaultDetail(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "rolesPickerDefaultDetail", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func rolesPickerUse(name: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "rolesPickerUse \(name)", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func rolesPickerUseDetail(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "rolesPickerUseDetail", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func rolesPickerCount(count: Int, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "rolesPickerCount \(count)", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func rolesPickerCountOf(shown: Int, count: Int, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "rolesPickerCountOf \(shown) \(count)", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func rolesPickerEmpty(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "rolesPickerEmpty", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func rolesPickerFailed(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "rolesPickerFailed", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public enum RolesPickerRowSpoken: Sendable { case on; case off }
+    public static func rolesPickerRowSpoken(state: RolesPickerRowSpoken, name: String, origin: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        switch state {
+        case .on: return String(localized: "rolesPickerRowSpoken.on \(name) \(origin)", bundle: bundle ?? carrierResources, locale: locale)
+        case .off: return String(localized: "rolesPickerRowSpoken.off \(name) \(origin)", bundle: bundle ?? carrierResources, locale: locale)
+        }
+    }
+
     public static func watchingMustBeOwnerName(name: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "watchingMustBeOwnerName \(name)", bundle: bundle ?? carrierResources, locale: locale)
     }

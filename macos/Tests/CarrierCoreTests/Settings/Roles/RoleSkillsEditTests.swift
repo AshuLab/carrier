@@ -18,6 +18,11 @@ private struct Home {
         places = CarrierPlaces(folder: server.home)
     }
 
+    func rows(_ slot: RoleSlot) throws -> [RoleRow] {
+        let page = try #require(rolesPage(config: Data(contentsOf: URL(fileURLWithPath: places.engineConfig)), providers: nil, bots: ForgeBots(names: []), bundle: english.bundle, locale: english.locale))
+        return page.rows.filter { $0.slot == slot }
+    }
+
     func stages(_ slot: RoleSlot) throws -> [StageSkill] {
         let page = try #require(rolesPage(config: Data(contentsOf: URL(fileURLWithPath: places.engineConfig)), providers: nil, bots: ForgeBots(names: []), bundle: english.bundle, locale: english.locale))
         return try #require(page.rows.first { $0.slot == slot }).resolvedStages(bundle: english.bundle, locale: english.locale).map(\.skill)
@@ -145,4 +150,36 @@ private struct Home {
     let announcing = try Home()
     defer { announcing.server.stop() }
     #expect(try announcing.sender.sendToSocket(RoleSlot.author.skill(.ship, typed: "x"))?.engine == .applied)
+}
+
+@Test func whatThePickerWritesForARowLandsAsTheTicketSaysAndTheDefaultClearsTheEntry() async throws {
+    let home = try Home()
+    defer { home.server.stop() }
+    let list = SkillListState.read(SkillListReply(harness: "claude", account: "work", skills: [
+        ListedSkill(name: "solve:ship", description: "", origin: .solve, on: true),
+        ListedSkill(name: "superpowers:brainstorming", description: "", origin: .plugin, on: true),
+    ], approximate: false, at: 0))
+    /// the row of `stage` of `slot` whose title is `title`: what choosing it writes, sent as the field sends it
+    func choose(_ title: String, _ stage: SkillStage, of slot: RoleSlot, query: String = "") async throws {
+        let resolved = try #require(
+            try home.rows(slot).first.map { $0.resolvedStages(bundle: english.bundle, locale: english.locale)[slot.skillStages.firstIndex(of: stage) ?? 0] })
+        let menu = SkillPickerMenu(list: list, stage: resolved, which: stage, query: query, bundle: english.bundle, locale: english.locale)
+        let row = try #require(menu.sections.flatMap(\.rows).first { $0.title == title })
+        try await home.type(row.writes, stage, of: slot)
+    }
+    // a plugin's skill is written as the list gives it
+    try await choose("superpowers:brainstorming", .ship, of: .author)
+    #expect(try home.stages(.author)[0] == StageSkill(name: "superpowers:brainstorming", origin: .role))
+    // Solve's default, by its row or by the skill that is it, clears the entry: it is Solve's again and not the role's own `solve:ship`
+    try await choose("Solve's default (ship)", .ship, of: .author)
+    #expect(try home.stages(.author)[0] == StageSkill(name: "ship", origin: .solve))
+    try await choose("superpowers:brainstorming", .ship, of: .author)
+    try await choose("solve:ship", .ship, of: .author)
+    #expect(try home.stages(.author)[0] == StageSkill(name: "ship", origin: .solve))
+    // none on a publish stage
+    try await choose("None", .publish, of: .reviewer)
+    #expect(try home.stages(.reviewer)[1] == StageSkill(name: nil, origin: .role))
+    // a typed name, with the leading $ dropped
+    try await choose("Use “my-new-skill”", .review, of: .lead, query: "$my-new-skill")
+    #expect(try home.stages(.lead)[0] == StageSkill(name: "my-new-skill", origin: .role))
 }

@@ -86,6 +86,8 @@ extension RolesTabView {
     /// and shows what the file resolves to afterwards; without it the names are shown and cannot be changed. `RolesReadinessTests` keeps Solve's names equal to the contract fixture.
     func skills(_ row: RoleRow, role: RoleSlot) -> some View {
         let editable = row.editsSkills(engineAnnounces: canEditSkills)
+        // the stages pick from the account's list when the engine can list it and the role is in the file (the reviewer being added has no account to ask)
+        let picks = canListSkills && role != .draft
         // a Lead reviewer that is not in the file shows what it would take; the lead's switch on this screen is what puts it there
         let footer = editable ? Copy.rolesSkillsFooterEditable() : row.off && canEditSkills ? Copy.rolesSkillsFooterLeadOff() : Copy.rolesSkillsFooter()
         return SettingsGroup(id: "skills", title: Copy.rolesGroupSkills(), footer: footer) {
@@ -95,7 +97,7 @@ extension RolesTabView {
                     note: resolved.note(icon: row.fields.provider.flatMap { icons[$0] })
                 ) {
                     if editable {
-                        SkillField(stage: resolved, label: Copy.rolesSkill(), answer: row.skillAnswer(for: resolved, doctor: doctor.state)) {
+                        SkillField(stage: resolved, which: stage, label: Copy.rolesSkill(), picks: picks, list: skillLists.state(for: role), answer: row.skillAnswer(for: resolved, doctor: doctor.state)) {
                             let saved = await saveDetails(role.skill(stage, typed: $0), group: "skills")
                             if saved {
                                 // the file may hold another spelling of what was typed (a leading `/` goes, an empty field is the default again): this stage's field starts over from it, and no other

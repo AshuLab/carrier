@@ -308,10 +308,15 @@ struct RolesTabView: View {
 }
 
 /// The skill of a stage as a field, with the label of where its name comes from before it: what the file resolves to, which the person types over (`CommitField`); an empty field is the role's default again.
+/// With `picks` (the engine announces `skillList` and the role is in the file) it is a picker over the account's skill list instead (`SkillPicker`), which also takes a typed name; a choice is saved as a typed name is.
 struct SkillField: View {
     @Environment(\.pieceTheme) private var theme
     let stage: ResolvedStage
+    let which: SkillStage
     let label: String
+    /// the stage picks from the account's list, whose state is `list` (nil before anything was asked); else it is a text field
+    var picks = false
+    var list: SkillListState?
     /// whether the skill is installed, under the field; nil where there is nothing to say
     var answer: SkillAnswer?
     let commit: (String) async -> Bool
@@ -320,7 +325,11 @@ struct SkillField: View {
         VStack(alignment: .trailing, spacing: Tokens.Space.s4) {
             HStack(spacing: Tokens.Space.s8) {
                 StatusChip(text: stage.skill.origin.text(), tint: stage.skill.origin == .solve ? .secondary : theme.accent)
-                CommitField(label: "\(stage.stage.title), \(label)", text: stage.typed, width: 160, mono: true, commit: commit)
+                if picks {
+                    SkillPicker(list: list, stage: stage, which: which, label: "\(stage.stage.title), \(label)") { writes in Task { _ = await commit(writes) } }
+                } else {
+                    CommitField(label: "\(stage.stage.title), \(label)", text: stage.typed, width: 160, mono: true, commit: commit)
+                }
             }
             SkillAnswerLine(answer: answer)
         }

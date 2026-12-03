@@ -49,6 +49,18 @@ struct PiecesGalleryLayout: View {
                     .frame(width: 420)
                 }
             }
+            GalleryEntry("SectionScreen") {
+                GalleryState(.normal) {
+                    SectionScreen(title: sample(.title), detail: sample(.detail)) {
+                        SettingsGroup(title: sample(.group)) { SettingsTabRow(title: sample(.row), detail: sample(.rowDetail), first: true) { EmptyView() } }
+                    }
+                    .frame(width: 420)
+                }
+            }
+            GalleryEntry("FineTuning") {
+                GalleryState(.closed) { FineTuningSample(open: false).frame(width: 320) }
+                GalleryState(.open) { FineTuningSample(open: true).frame(width: 320) }
+            }
             GalleryEntry("UnderlineTabs") {
                 GalleryState(.normal) { TabsSample(fill: false, extras: false) }
                 GalleryState(.withIcon) { TabsSample(fill: false, extras: true) }
@@ -56,6 +68,16 @@ struct PiecesGalleryLayout: View {
             }
         }
     }
+}
+
+private struct FineTuningSample: View {
+    @State var open: Bool
+
+    var body: some View {
+        FineTuning(isOpen: $open) { Text(sample(.row)).scaledFont(12).padding(.vertical, Tokens.Space.s6) }
+    }
+
+    init(open: Bool) { _open = State(initialValue: open) }
 }
 
 private struct TabsSample: View {

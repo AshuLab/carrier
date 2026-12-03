@@ -52,7 +52,7 @@ import Testing
         let literal = try matches(#"\b(?:\#(carriers))\(\s*id:\s*"([^"]+)""#, in: views + core) + matches(#"settingsAnchored\("([^"]+)""#, in: views)
         let models = ShortcutCommand.allCases.map(\.rawValue) + behaviorGroups().flatMap { $0.rows.map(\.key) } + AgentRole.allCases.flatMap { [$0.rawValue] + $0.stages().map(\.id) }
             + EngineRowID.allCases.map(\.rawValue) + DictationScreen.allCases.map(\.rawValue)
-            + (TerminalColorsSettings.rows + TerminalColorsSettings.paletteRows).map(\.id) + TerminalLookSettings.rows.map(\.id)
+            + (TerminalColorsSettings.rows + TerminalColorsSettings.paletteRows).map(\.id) + TerminalLookSettings.rows.map(\.id) + TerminalScreen.allCases.map(\.rawValue)
         return Set(literal + models)
     }
 

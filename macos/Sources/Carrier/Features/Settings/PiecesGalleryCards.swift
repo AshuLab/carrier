@@ -65,6 +65,21 @@ struct PiecesGalleryCards: View {
                     .frame(width: 420)
                 }
             }
+            GalleryEntry("SectionCard") {
+                GalleryState(.normal) { SectionCard(title: sample(.title), detail: sample(.detail), icon: .brush, tint: .blue, action: {}).frame(width: 300) }
+                GalleryState(.small) { SectionCard(title: sample(.title), detail: sample(.detail), icon: .bell, tint: .gray, compact: true, action: {}).frame(width: 220) }
+                GalleryState(.withActions) {
+                    SectionCard(title: sample(.title), detail: sample(.detail), icon: .layoutRows, tint: .pink, action: {}) {
+                        SectionNotice(icon: .lock, text: sample(.hint), buttons: [.init(sample(.action)) {}], compact: true)
+                    }
+                    .frame(width: 300)
+                }
+            }
+            GalleryEntry("SectionNotice") {
+                GalleryState(.normal) { SectionNotice(icon: .lock, text: sample(.hint), buttons: [.init(sample(.action)) {}]).frame(width: wide) }
+                GalleryState(.withActions) { SectionNotice(icon: .lock, text: sample(.hint), buttons: [.init(sample(.action)) {}, .init(sample(.cancel)) {}]).frame(width: wide) }
+                GalleryState(.small) { SectionNotice(icon: .lock, text: sample(.hint), buttons: [.init(sample(.action)) {}], compact: true).frame(width: 220) }
+            }
             GalleryEntry("CardFactsGrid") {
                 GalleryState(.normal) { CardFactsGrid(facts: facts).frame(width: 360) }
                 GalleryState(.withActions) {

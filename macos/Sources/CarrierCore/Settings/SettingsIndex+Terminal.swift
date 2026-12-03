@@ -1,9 +1,26 @@
 import Foundation
 
 extension IndexBuilder {
-    /// The rows of Settings › Terminal, by group (its own file keeps `SettingsIndex.swift` short).
+    /// Settings › Terminal: its nine screens, each screen's subsections and the rows of each, which are the screen the table puts them on (its own file keeps `SettingsIndex.swift` short).
     /// A group that has slider rows lists them from `TerminalLookSettings`, the one table the page draws them from.
     func terminalEntries() -> [SettingsEntry] {
+        let screens = TerminalScreen.allCases.map { screen in
+            SettingsEntry(
+                page: .terminal, groupID: "screens", group: screen.family.title(bundle: bundle, locale: locale), rowID: screen.rawValue, title: screen.title(bundle: bundle, locale: locale),
+                detail: screen.detail(bundle: bundle, locale: locale), path: screen.path)
+        }
+        // a subsection is an entry of its own: its title is its words, and it is the screen's
+        let subsections = TerminalSubsection.allCases.flatMap { page(.terminal, $0.rawValue, $0.titleKey, [($0.rawValue, $0.titleKey, "")], path: $0.screen.path) }
+        let rows = groupedRows().map { entry in
+            SettingsEntry(
+                page: entry.page, groupID: entry.groupID, group: entry.group, rowID: entry.rowID, title: entry.title, detail: entry.detail, keywords: entry.keywords,
+                path: TerminalSettingsTable.screen(ofGroup: entry.groupID)!.path, copyKeys: entry.copyKeys)
+        }
+        return screens + subsections + rows
+    }
+
+    /// The rows by the group they were drawn in, before each is given its screen.
+    private func groupedRows() -> [SettingsEntry] {
         page(.terminal, "style", "terminalSettingsStyle", [("terminal-style", "terminalSettingsStyleRow", "terminalSettingsStyleDetail")])
             + page(.terminal, "appearance", "terminalSettingsAppearance", [
             ("theme", "terminalSettingsTheme", "terminalSettingsThemeDetail"), ("minimum-contrast", "terminalSettingsContrast", "settingsIndexTerminalMinimumContrastDetail"),
@@ -58,7 +75,6 @@ extension IndexBuilder {
                 ("chip-weight", "terminalLookChipWeight", "terminalLookChipWeightDetail"),
             ] + TerminalLookSettings.entries(in: .commandLine) + TerminalLookSettings.entries(in: .chips) + TerminalLookSettings.entries(in: .menu))
             + page(.terminal, "find", "terminalSettingsFind", [("find-material", "terminalLookFindMaterial", "terminalLookFindMaterialDetail")] + TerminalLookSettings.entries(in: .find))
-            + page(.terminal, "list", "terminalSettingsList", [("list-size", "terminalSettingsListSize", "terminalSettingsListSizeDetail"), ("group-style", "terminalSettingsGroupStyle", "terminalSettingsGroupStyleDetail")])
             + page(.terminal, "panes", "terminalSettingsPanes", [
                 ("dim-inactive-panes", "terminalSettingsDim", "terminalSettingsDimDetail"),
                 ("focus-follows-mouse", "terminalSettingsFocusFollows", "terminalSettingsFocusFollowsDetail"),

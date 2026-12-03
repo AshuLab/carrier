@@ -36,6 +36,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - Watching a repository whose project is cloned through an ssh alias now works: the engine finds that project as the clone, `carrier init` offers it as the repository to watch, and cloning a repository into a folder already cloned through the alias fetches it instead of refusing it.
 - Add, Locate… and choosing a folder in a new session wait up to six seconds for `ssh` to say where an alias goes, so a second clone through another alias of a repository that is already a project is that project and not a second one. A host `ssh` cannot say is asked again after a minute; a change in your ssh config is read when the app or the engine restarts.
 
+### Changed
+
+- Settings › Terminal opens on a home of nine cards in three families (Appearance, Blocks and command line, Behavior), each opening a screen with the rows it had; Blocks and Command line say so, with a button that turns it on, while the style is Classic or Shell integration is off, and Sidebar list moved to Settings › Sidebar.
+
 ### Removed
 
 - The Ghostty-based terminal, and the setting "Pin zsh prompt to bottom": the native command line of the `Carrier` style stays at the bottom, and a value stored for the old setting is ignored.

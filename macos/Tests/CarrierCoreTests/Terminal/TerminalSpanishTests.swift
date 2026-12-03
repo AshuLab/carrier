@@ -96,7 +96,6 @@ private func ask(
 
 @Test func theBlocksGroupOfSettingsIsSaidInSpanish() {
     #expect(Copy.terminalSettingsBlocks(bundle: b, locale: l) == "Bloques")
-    #expect(Copy.terminalSettingsBlocksClassic(bundle: b, locale: l).hasSuffix("no tienen efecto en el estilo Clásico"))
     #expect(Copy.terminalSettingsBlocksSpacingDetail(size: 8, bundle: b, locale: l) == "Espacio sobre el encabezado de cada bloque y bajo su salida · 8 pt")
     #expect(Copy.terminalSettingsBlocksDividerOpacityDetail(percent: 12, bundle: b, locale: l) == "Qué tan marcada es la línea entre bloques · 12 %")
     #expect(Copy.terminalSettingsBlocksBarWidthDetail(size: 3, bundle: b, locale: l) == "Grosor de la barra · 3 pt")
@@ -425,4 +424,31 @@ private func ask(
             #expect(es.isEmpty == false && es != Copy.word(key + suffix, bundle: english.bundle), "\(key + suffix) is not left in English")
         }
     }
+}
+
+@Test func theHomeAndTheScreensOfSettingsAreSaidInSpanish() {
+    #expect(TerminalFamily.allCases.map { $0.title(bundle: b, locale: l) } == ["Apariencia", "Bloques y línea de comandos", "Comportamiento"])
+    #expect(TerminalScreen.allCases.map { $0.title(bundle: b, locale: l) } == [
+        "Estilo y tema", "Colores", "Texto", "Cursor", "Bloques", "Línea de comandos", "Entrada y paneles", "Alertas y seguridad", "Shell y terminales nuevas",
+    ])
+    #expect(TerminalScreen.allCases.map { $0.detail(bundle: b, locale: l) } == [
+        "Carrier o Clásico, el tema, la ventana y los márgenes", "Texto, fondo, cursor, selección, búsqueda y la paleta ANSI", "Fuente, tamaño, interlineado y fuentes de respaldo",
+        "Forma, grosor y parpadeo del cursor", "Separación, barras de estado, puntero y comando fijado", "Chips, sugerencias, listas y la búsqueda ⌘F",
+        "Teclado, ratón, memoria y paneles", "La campana, el pegado y el portapapeles", "Qué shell se abre, con qué entorno y al cerrar",
+    ])
+    #expect(TerminalHiddenCause.classic.notice(bundle: b, locale: l) == "Solo en el estilo Carrier")
+    #expect(TerminalHiddenCause.noIntegration.notice(bundle: b, locale: l) == "Necesita la integración con el shell")
+    #expect(TerminalHiddenCause.classic.button(bundle: b, locale: l) == "Cambiar al estilo Carrier")
+    #expect(TerminalHiddenCause.noIntegration.button(bundle: b, locale: l) == "Activar la integración con el shell")
+    #expect(Copy.terminalFindStaysAvailable(bundle: b, locale: l) == "⌘F sigue disponible" && Copy.terminalResultsHidden(bundle: b, locale: l) == "Hay resultados ocultos")
+    #expect(Copy.pieceFineTuning(bundle: b, locale: l) == "Ajuste fino" && Copy.pieceExpanded(bundle: b, locale: l) == "Expandido" && Copy.pieceCollapsed(bundle: b, locale: l) == "Contraído")
+}
+
+@Test func theHomeAndTheScreensOfSettingsAreSaidInEnglish() {
+    #expect(TerminalFamily.allCases.map { $0.title(bundle: english.bundle, locale: english.locale) } == ["Appearance", "Blocks and command line", "Behavior"])
+    #expect(TerminalScreen.allCases.map { $0.title(bundle: english.bundle, locale: english.locale) } == [
+        "Style and theme", "Colors", "Text", "Cursor", "Blocks", "Command line", "Input and panes", "Alerts and safety", "Shell and new terminals",
+    ])
+    #expect(TerminalScreen.allCases.allSatisfy { $0.detail(bundle: english.bundle, locale: english.locale).isEmpty == false })
+    #expect(Copy.terminalFindStaysAvailable(bundle: english.bundle, locale: english.locale) == "⌘F stays available")
 }

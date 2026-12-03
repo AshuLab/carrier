@@ -50,7 +50,7 @@ struct TerminalInputGroup: View {
             }
             SettingsTabRow(
                 id: "word-separators", title: Copy.terminalSettingsWordSeparators(),
-                detail: Copy.terminalSettingsWordSeparatorsDetail()
+                detail: Copy.terminalSettingsWordSeparatorsDetail(), wrapsDetail: true
             ) {
                 TextField("", text: $draft)
                     .settingsField(width: settingsSelectWidth, focused: $focused)

@@ -2,26 +2,123 @@ import CarrierCore
 import CarrierUI
 import SwiftUI
 
-/// Settings page for the embedded terminal, one view per group: style, appearance, colors, typography, fallback fonts, cursor, blocks, the command line, find, the list, panes, input, bell and safety, the shell, and new terminals.
-/// A group is its own file, so the groups a later change adds do not grow this one.
+/// Settings page for the embedded terminal (docs/specs/terminal-settings-by-type.md): a home of nine cards in three families, and a screen for each (`TerminalScreen`), each
+/// a place of the window's history (‹ ›) as Dictation's are. A screen is the groups the page had, whole, in `TerminalSettingsTable`'s order; each group is its own file, so the
+/// groups a later change adds do not grow this one. Blocks and Command line say why they are hidden while the style is Classic or Shell integration is off, with the button that
+/// fixes it (`terminalHiddenCauses`); the find bar's group stays. The page's Reset is the toolbar's, on the home and on every screen.
 struct TerminalTabView: View {
+    /// Where the page is: nothing for the home, or the path of one of its screens.
+    var place = SettingsPlace(.terminal)
+    var go: (SettingsPlace) -> Void = { _ in }
+    // read so the page redraws when the style or Shell integration changes, whoever changes it (the notices' buttons set them)
+    @AppStorage(Preference.terminalStyle) private var style
+    @AppStorage(Preference.terminalShellIntegration) private var integration
+    @Environment(\.settingsHeaderAction) private var headerAction
+    @State private var owner = UUID()
+
+    private var screen: TerminalScreen? { place.path.first.flatMap(TerminalScreen.init(rawValue:)) }
+    private var hidden: [TerminalHiddenCause] { terminalHiddenCauses(style: style, integration: integration) }
+    private let reset = { AppPreferences().reset(.terminal) }
+
     var body: some View {
-        SettingsPageBody(reset: { AppPreferences().reset(.terminal) }) {
-            TerminalStyleGroup()
-            TerminalAppearanceGroup()
-            TerminalColorsGroup()
-            TerminalTypographyGroup()
-            TerminalFallbackFontsGroup()
-            TerminalCursorGroup()
-            TerminalBlocksGroup()
-            TerminalCommandLineGroup()
-            TerminalFindGroup()
-            TerminalListGroup()
-            TerminalPanesGroup()
-            TerminalInputGroup()
-            TerminalSafetyGroup()
-            TerminalShellGroup()
-            TerminalNewTerminalsGroup()
+        // the id makes each screen its own body: the Reset it offers is taken in when it appears and given back when it goes
+        Group {
+            if let screen { screenView(screen) } else { home }
+        }
+        .id(screen)
+        .onChange(of: screen, initial: true) { publishBack() }
+        .onDisappear { headerAction?.clear(owner) }
+    }
+
+    /// The way back to the home is in the toolbar, as "‹ Terminal", while a screen is open.
+    private func publishBack() {
+        guard screen != nil else {
+            headerAction?.clear(owner)
+            return
+        }
+        headerAction?.set(owner, title: SettingsPage.terminal.title(), icon: .chevronLeft, active: false) { go(SettingsPlace(.terminal)) }
+    }
+
+    // MARK: the home
+
+    private var home: some View {
+        SettingsPageBody(reset: reset) {
+            ForEach(TerminalFamily.allCases, id: \.self) { family in
+                SettingsGroup(id: family.rawValue, title: family.title(), card: false) {
+                    // the screens with no preview are compact cards, side by side in their own row
+                    LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: Tokens.Space.s12, alignment: .top), count: family == .behavior ? 3 : 2), spacing: Tokens.Space.s12) {
+                        ForEach(family.screens, id: \.self) { card($0) }
+                    }
+                    // a form's section header, where the cards sit, draws what it holds in the secondary style, which dimmed the titles of every family but the first
+                    .foregroundStyle(.primary)
+                }
+            }
+        }
+    }
+
+    private func card(_ screen: TerminalScreen) -> some View {
+        SectionCard(
+            title: screen.title(), detail: screen.detail(), icon: screen.icon, tint: screen.tint, compact: screen.hasPreview == false,
+            action: { go(SettingsPlace(.terminal, path: screen.path)) },
+            status: { if terminalScreenIsHidden(screen, hidden: hidden) { notice(screen, compact: true) } }
+        )
+    }
+
+    /// Why the screen is hidden, and the button of each cause; Command line also says ⌘F stays, because its find bar does.
+    private func notice(_ screen: TerminalScreen, compact: Bool = false) -> some View {
+        SectionNotice(
+            icon: .lock,
+            text: (hidden.map { $0.notice() } + (screen == .commandLine ? [Copy.terminalFindStaysAvailable()] : [])).joined(separator: " · "),
+            buttons: hidden.map { cause in SectionNotice.Button(cause.button()) { cause.fix() } }, compact: compact)
+    }
+
+    // MARK: the screens
+
+    private func screenView(_ screen: TerminalScreen) -> some View {
+        SectionScreen(title: screen.title(), detail: screen.detail(), reset: reset) {
+            if terminalScreenIsHidden(screen, hidden: hidden) { SettingsGroup(title: "") { notice(screen) } }
+            switch screen {
+            case .styleAndTheme:
+                TerminalStyleGroup()
+                TerminalAppearanceGroup()
+            case .colors:
+                TerminalColorsGroup()
+            case .text:
+                TerminalTypographyGroup()
+                TerminalFallbackFontsGroup()
+            case .cursor:
+                TerminalCursorGroup()
+            case .blocks:
+                if terminalSubsectionIsVisible(.blocks, hidden: hidden) { TerminalBlocksGroup() }
+            case .commandLine:
+                if terminalSubsectionIsVisible(.commandLine, hidden: hidden) { TerminalCommandLineGroup() }
+                if terminalSubsectionIsVisible(.find, hidden: hidden) { TerminalFindGroup() }
+            case .inputAndPanes:
+                TerminalPanesGroup()
+                TerminalInputGroup()
+            case .alertsAndSafety:
+                TerminalSafetyGroup()
+            case .shellAndNewTerminals:
+                TerminalShellGroup()
+                TerminalNewTerminalsGroup()
+            }
+        }
+    }
+}
+
+extension TerminalScreen {
+    /// The colour of the screen's tile on the home.
+    var tint: Color {
+        switch self {
+        case .styleAndTheme: Color(Tokens.Tile.terminalStyle)
+        case .colors: Color(Tokens.Tile.terminalColors)
+        case .text: Color(Tokens.Tile.terminalText)
+        case .cursor: Color(Tokens.Tile.terminalCursor)
+        case .blocks: Color(Tokens.Tile.terminalBlocks)
+        case .commandLine: Color(Tokens.Tile.terminalCommandLine)
+        case .inputAndPanes: Color(Tokens.Tile.terminalInput)
+        case .alertsAndSafety: Color(Tokens.Tile.terminalAlerts)
+        case .shellAndNewTerminals: Color(Tokens.Tile.terminalShell)
         }
     }
 }

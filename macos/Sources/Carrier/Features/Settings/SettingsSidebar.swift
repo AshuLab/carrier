@@ -11,6 +11,9 @@ struct SettingsSidebar: View {
     @Binding var query: String
     @ObservedObject private var setup = SetupController.shared
     @ObservedObject private var permissions = PermissionsStatus.shared
+    // what hides the rows of Blocks and Command line from the search: read here so the list redraws when the buttons under it set them
+    @AppStorage(Preference.terminalStyle) private var terminalStyle
+    @AppStorage(Preference.terminalShellIntegration) private var terminalIntegration
 
     var body: some View {
         if query.trimmingCharacters(in: .whitespaces).isEmpty { pages } else { results }
@@ -45,9 +48,12 @@ struct SettingsSidebar: View {
 
     /// What the search found, under the pages it is in; choosing one opens the page and shows the row.
     @ViewBuilder private var results: some View {
-        let found = settingsResults(query, in: settingsIndex + rolesEntries + providersEntries)
+        let all = settingsResults(query, in: settingsIndex + rolesEntries + providersEntries)
+        let hidden = terminalHiddenCauses(style: terminalStyle, integration: terminalIntegration)
+        // the rows of a screen that is hidden are not listed, and the list says so
+        let found = all.filter { terminalResultIsListed($0, hidden: hidden) }
         let words = query.split(whereSeparator: \.isWhitespace).map(String.init)
-        if found.isEmpty {
+        if all.isEmpty {
             ContentUnavailableView.search(text: query)
         } else {
             List {
@@ -69,6 +75,13 @@ struct SettingsSidebar: View {
                         }
                     } header: {
                         Label { Text(page.title()) } icon: { SettingsTile(page: page) }
+                    }
+                }
+                if found.count < all.count {
+                    Section {
+                        SectionNotice(
+                            icon: .lock, text: Copy.terminalResultsHidden(),
+                            buttons: hidden.map { cause in SectionNotice.Button(cause.button()) { cause.fix() } }, compact: true)
                     }
                 }
             }

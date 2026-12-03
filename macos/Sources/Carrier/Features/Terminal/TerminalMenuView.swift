@@ -3,53 +3,16 @@ import CarrierCore
 import CarrierUI
 import SwiftUI
 
-/// Draws the sections of `terminalMenu` or `terminalGroupMenu` as the buttons of a context menu: a divider between sections, a submenu for an item that
-/// has children, an item that cannot be used now disabled with its reason.
-struct TerminalMenuContent: View {
-    let sections: [[TerminalMenuItem]]
-    let perform: (TerminalMenuAction) -> Void
-
-    var body: some View {
-        ForEach(Array(sections.enumerated()), id: \.offset) { index, items in
-            if index > 0 { Divider() }
-            ForEach(Array(items.enumerated()), id: \.offset) { _, item in
-                if item.children.isEmpty {
-                    line(item)
-                } else {
-                    Menu {
-                        ForEach(Array(item.children.enumerated()), id: \.offset) { _, child in line(child) }
-                    } label: {
-                        Label(item.title, systemIcon: item.icon).labelStyle(.titleAndIcon)
-                    }
-                }
-            }
-        }
+/// The sections of `terminalMenu`, `terminalGroupMenu` and the others as lines of a native menu (`nativeContextMenu`, `NativeMenuButton`): a divider between sections,
+/// a submenu for an item that has children, an item that cannot be used now disabled with its reason, and a template's colour as a dot.
+@MainActor func nativeTerminalMenu(_ sections: [[TerminalMenuItem]], perform: @escaping (TerminalMenuAction) -> Void) -> [[NativeMenuItem]] {
+    func line(_ item: TerminalMenuItem) -> NativeMenuItem {
+        NativeMenuItem(
+            title: item.title, image: item.color.map { .dot(NSColor($0.color)) } ?? .symbol(item.icon.systemSymbolName),
+            action: item.action.map { action in { perform(action) } }, children: item.children.map(line), destructive: item.destructive,
+            disabledReason: item.disabledReason)
     }
-
-    private func line(_ item: TerminalMenuItem) -> some View {
-        Button(role: item.destructive ? .destructive : nil) {
-            if let action = item.action { perform(action) }
-        } label: {
-            if let color = item.color {
-                Label { Text(item.title) } icon: { Image(nsImage: Self.dot(color)) }.labelStyle(.titleAndIcon)
-            } else {
-                Label(item.title, systemIcon: item.icon).labelStyle(.titleAndIcon)
-            }
-        }
-        .disabled(item.disabledReason != nil)
-        .help(item.disabledReason ?? "")
-    }
-
-    /// A menu draws a template's colour as a dot that keeps its own colour, which a template image would not.
-    private static func dot(_ color: ProjectColor) -> NSImage {
-        let image = NSImage(size: NSSize(width: 10, height: 10), flipped: false) { rect in
-            NSColor(color.color).setFill()
-            NSBezierPath(ovalIn: rect).fill()
-            return true
-        }
-        image.isTemplate = false
-        return image
-    }
+    return sections.map { $0.map(line) }
 }
 
 /// What the terminal and group menus do, the same in the sidebar and on the Terminal home.

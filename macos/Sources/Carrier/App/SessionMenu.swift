@@ -3,8 +3,7 @@ import CarrierCore
 import SwiftUI
 
 extension View {
-    /// The session's context menu (`sessionMenu`). It is an AppKit menu, built once when the right button goes down: SwiftUI's rebuilds an open
-    /// menu whenever the list behind it changes (the submenu flickered), drops the icons and gets "Ask Siri" added on top.
+    /// The session's context menu (`sessionMenu`), drawn by `nativeContextMenu`.
     /// `filterWorkspace` is only given by the Sessions home.
     /// `inWindow` is for the lists of the main window (the sidebar and the home): they can mark unread and start a session on the branch; the Archive cannot.
     func sessionContextMenu(_ row: SessionRow, filterWorkspace: ((String) -> Void)? = nil, inWindow: Bool = false) -> some View {
@@ -22,45 +21,21 @@ private struct SessionContextMenu: ViewModifier {
     @AppStorage(Preference.sidebarPinned) private var pinnedStored
 
     func body(content: Content) -> some View {
-        content.overlay(RightClickMenu(menu: menu))
+        content.nativeContextMenu(sections)
     }
 
-    private func menu() -> NSMenu {
-        let menu = NSMenu()
-        menu.allowsContextMenuPlugIns = false
-        // an item the menu cannot use stays off: with auto-enabling the target it has would turn it on
-        menu.autoenablesItems = false
+    private func sections() -> [[NativeMenuItem]] {
         let context = SessionMenuContext(
             marksUnread: inWindow, viewing: WindowController.shared.viewingSession == row.id, startsSessions: inWindow,
             projectKnown: ProjectsModel.shared.rows.contains { $0.path == row.base })
         let sections = sessionMenu(row, pinned: pinnedIds(pinnedStored).contains(row.id), canFilter: filterWorkspace != nil, canRegenerateTitle: actions.canRegenerateTitle, context: context)
-        for (index, section) in sections.enumerated() {
-            if index > 0 { menu.addItem(.separator()) }
-            for item in section { menu.addItem(menuItem(item)) }
-        }
-        return menu
+        return sections.map { $0.map(nativeItem) }
     }
 
-    private func menuItem(_ item: SessionMenuItem) -> NSMenuItem {
-        let entry = NSMenuItem(title: item.title, action: nil, keyEquivalent: "")
-        // the helper that asks macOS 27 to show the symbol, by key: `preferredImageVisibility` is in the macOS 27 SDK only, and CI builds with Xcode 26
-        showIcon(item.icon, on: entry)
-        if item.destructive { entry.attributedTitle = NSAttributedString(string: item.title, attributes: [.foregroundColor: NSColor.systemRed]) }
-        if let action = item.action {
-            let handler = MenuHandler { run(action) }
-            entry.target = handler
-            entry.action = #selector(MenuHandler.fire)
-            entry.representedObject = handler  // the item does not keep its target alive
-            if let reason = item.disabledReason {
-                entry.isEnabled = false
-                entry.toolTip = reason
-            }
-        } else {
-            entry.submenu = NSMenu()
-            entry.submenu?.allowsContextMenuPlugIns = false
-            item.children.forEach { entry.submenu?.addItem(menuItem($0)) }
-        }
-        return entry
+    private func nativeItem(_ item: SessionMenuItem) -> NativeMenuItem {
+        NativeMenuItem(
+            title: item.title, image: .symbol(item.icon), action: item.action.map { action in { run(action) } },
+            children: item.children.map(nativeItem), destructive: item.destructive, disabledReason: item.disabledReason)
     }
 
     private func run(_ action: SessionMenuAction) {
@@ -91,32 +66,6 @@ private struct SessionContextMenu: ViewModifier {
 
     private func refuse(_ call: @escaping () async -> String?) {
         Task { if let refusal = await call() { tell(refusal) } }
-    }
-}
-
-private final class MenuHandler: NSObject {
-    let run: () -> Void
-    init(_ run: @escaping () -> Void) { self.run = run }
-    @objc func fire() { run() }
-}
-
-/// Covers the row for the right button only (and control-click): any other click goes through to what is under it.
-private struct RightClickMenu: NSViewRepresentable {
-    let menu: () -> NSMenu
-
-    func makeNSView(context: Context) -> Catcher { Catcher() }
-    func updateNSView(_ view: Catcher, context: Context) { view.makeMenu = menu }
-
-    final class Catcher: NSView {
-        var makeMenu: () -> NSMenu = { NSMenu() }
-
-        override func hitTest(_ point: NSPoint) -> NSView? {
-            guard let event = NSApp.currentEvent else { return nil }
-            let secondary = event.type == .rightMouseDown || (event.type == .leftMouseDown && event.modifierFlags.contains(.control))
-            return secondary ? super.hitTest(point) : nil
-        }
-
-        override func menu(for event: NSEvent) -> NSMenu? { makeMenu() }
     }
 }
 

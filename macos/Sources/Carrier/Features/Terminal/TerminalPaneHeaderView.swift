@@ -38,31 +38,26 @@ struct TerminalPaneHeaderView: View {
             ToolbarGlassIconButton(icon: .close, name: isSplit ? Copy.terminalClosePaneName() : Copy.terminalCloseTerminalName(), action: close)
         }
         .glassEffect(.regular, in: .capsule)
-        .contextMenu {
-            Button(action: splitRight) {
-                Label(Copy.terminalSplitRight(), systemIcon: .layoutColumns).labelStyle(.titleAndIcon)
-            }
-            Button(action: splitDown) {
-                Label(Copy.terminalSplitDown(), systemIcon: .layoutRows).labelStyle(.titleAndIcon)
-            }
+        .nativeContextMenu {
+            var sections = [[
+                NativeMenuItem(title: Copy.terminalSplitRight(), image: .symbol(AppIcon.layoutColumns.systemSymbolName), action: splitRight),
+                NativeMenuItem(title: Copy.terminalSplitDown(), image: .symbol(AppIcon.layoutRows.systemSymbolName), action: splitDown),
+            ]]
             if isSplit {
-                Button(action: toggleZoom) {
-                    Label(
-                        isZoomed ? Copy.terminalRestoreSplit() : Copy.terminalZoomPane(),
-                        systemIcon: isZoomed ? .arrowsMinimize : .arrowsMaximize
-                    ).labelStyle(.titleAndIcon)
-                }
-                Button(action: equalizeSplits) {
-                    Label(Copy.terminalEqualizeSplits(), systemIcon: .columns3).labelStyle(.titleAndIcon)
-                }
-                Button(action: moveToNewTab) {
-                    Label(Copy.terminalMovePaneToNewTab(), systemImage: "macwindow.badge.plus").labelStyle(.titleAndIcon)
-                }
+                sections[0] += [
+                    NativeMenuItem(
+                        title: isZoomed ? Copy.terminalRestoreSplit() : Copy.terminalZoomPane(),
+                        image: .symbol((isZoomed ? AppIcon.arrowsMinimize : AppIcon.arrowsMaximize).systemSymbolName), action: toggleZoom),
+                    NativeMenuItem(title: Copy.terminalEqualizeSplits(), image: .symbol(AppIcon.columns3.systemSymbolName), action: equalizeSplits),
+                    NativeMenuItem(title: Copy.terminalMovePaneToNewTab(), image: .symbol("macwindow.badge.plus"), action: moveToNewTab),
+                ]
             }
-            Divider()
-            Button(role: .destructive, action: close) {
-                Label(isSplit ? Copy.terminalClosePane() : Copy.terminalCloseTerminal(), systemIcon: .close).labelStyle(.titleAndIcon)
-            }
+            sections.append([
+                NativeMenuItem(
+                    title: isSplit ? Copy.terminalClosePane() : Copy.terminalCloseTerminal(), image: .symbol(AppIcon.close.systemSymbolName), action: close,
+                    destructive: true)
+            ])
+            return sections
         }
     }
 

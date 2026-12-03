@@ -3,15 +3,6 @@ import CarrierCore
 
 /// The menu's controls: pause or resume intake, check GitHub now, stop Carrier. All on the main thread, except the
 /// sending, which blocks on the socket and so runs on a queue of its own.
-/// The symbol beside a menu item, in `color` when it has one. macOS 27 hides menu item images unless each item asks to show its own.
-func showIcon(_ symbol: String, on item: NSMenuItem, color: NSColor? = nil) {
-    let image = NSImage(systemSymbolName: symbol, accessibilityDescription: nil)
-    item.image = color.map { image?.withSymbolConfiguration(.init(paletteColors: [$0])) } ?? image
-    // `preferredImageVisibility` (.visible is 1) is in the macOS 27 SDK only, and the release is built with Xcode 26.6: set it by key, so the
-    // app built with either SDK keeps its icons on macOS 27, and an older macOS, which has no such property, is left alone.
-    if item.responds(to: NSSelectorFromString("setPreferredImageVisibility:")) { item.setValue(1, forKey: "preferredImageVisibility") }
-}
-
 final class MenuControls: NSObject, NSMenuItemValidation {
     static let shared = MenuControls()
 

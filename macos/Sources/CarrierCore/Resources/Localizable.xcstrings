@@ -37716,6 +37716,23 @@
         }
       }
     },
+    "paletteBackHint": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "esc to go back"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "esc para volver"
+          }
+        }
+      }
+    },
     "paletteCloseHint": {
       "extractionState": "manual",
       "localizations": {
@@ -37750,6 +37767,142 @@
         }
       }
     },
+    "paletteLastUsed": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Last used"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Último usado"
+          }
+        }
+      }
+    },
+    "paletteLineAgent": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Agent"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Agente"
+          }
+        }
+      }
+    },
+    "paletteLineProject": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Project"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Proyecto"
+          }
+        }
+      }
+    },
+    "paletteLineWorksIn": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Works in"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Trabaja en"
+          }
+        }
+      }
+    },
+    "paletteMessageField": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "First message…"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Primer mensaje…"
+          }
+        }
+      }
+    },
+    "paletteMessageHint": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "↵ opens the draft · esc to go back"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "↵ abre el borrador · esc para volver"
+          }
+        }
+      }
+    },
+    "paletteMessageNote": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "From the project’s defaults. Return with no text, or ⌘↵, opens the draft to change them; nothing exists until you send."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Con los valores del proyecto. Return sin texto, o ⌘↵, abre el borrador para cambiarlos; nada existe hasta que lo envíes."
+          }
+        }
+      }
+    },
+    "paletteMessageTitle": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Opens the draft"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Abre el borrador"
+          }
+        }
+      }
+    },
     "paletteNoMatch %@": {
       "extractionState": "manual",
       "localizations": {
@@ -37763,6 +37916,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Nada coincide con “%1$@”."
+          }
+        }
+      }
+    },
+    "paletteProjectField": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Which project?"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "¿En qué proyecto?"
           }
         }
       }

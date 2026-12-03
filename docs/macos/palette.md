@@ -3,7 +3,7 @@
 A box over the window, opened by ⌘P, to go to places and run actions from the keyboard.
 Why it exists, the whole list it will hold and what was left out: the [spec](../specs/command-palette.md); the term is in the [glossary](../glossary/app.md).
 This page says what is built.
-The list holds the seven views, the Settings pages, the projects and every open session and terminal so far; the rest of what the spec lists is added a group at a time.
+The list holds the seven views, the Settings pages, the projects, every open session and terminal and New session so far; the rest of what the spec lists is added a group at a time.
 
 ## What the person sees
 
@@ -63,3 +63,18 @@ The list holds the seven views, the Settings pages, the projects and every open 
   `PaletteTerminalAction.selector` (`Carrier/App/TerminalMenuControls.swift`) names the menu method each one runs.
   The words are the copy keys `paletteAction…` in English and Spanish.
   Tested in `PaletteOpenActionsTests` (which actions for each open view, both languages, the keys moved or cleared, what a row runs) and `MainMenuShortcutsTests` (each terminal action has a Terminal menu item with the key the palette shows).
+
+## New session
+
+- **The row**: New session ⌘N sits after the views, with the key the person has set; Return or a click opens a second step in the same box, and the palette stays open.
+- **Which project**: the field says "Which project?" and the list is the projects of the Projects list, the last one a session worked in first and tagged "Last used", then the rest by the order of the list; a project hidden in the Projects list is left out, as in the sheet ⌘N opens.
+  Typing narrows them as in the first list; the footer says "esc to go back".
+- **The first message**: Return on a project opens the third step, a field ("First message…") over the plan the project's defaults give: its project and folder, its agent and where it works (the project's own, else what Settings > Sessions says; a folder that is not a git repository works in the base folder).
+- **Opening the draft**: Return with no text, or ⌘↵, closes the palette and opens the new session draft with that project chosen and its defaults applied, as the draft opens today after choosing a project; nothing is created until a message is sent there.
+  Return with text does nothing yet: sending from the palette is a later slice.
+- **Esc** goes back one step (the message to the projects, the projects to the list) and clears the field; on the list it closes the palette.
+  ⌘N outside the palette opens the draft as it always did.
+- **In the code**: `newSessionSource` and `PaletteStep` (`CarrierCore/Palette/PaletteNewSession.swift`): a row may carry a `step` instead of running, either another list of rows or a message with its plan; the view keeps the steps it opened and draws the last.
+  `PaletteContext.startNewSession` is `WindowController.startNewSession(in:branch:)`.
+  The words are the copy keys `paletteProjectField`, `paletteLastUsed`, `paletteBackHint`, `paletteMessage…` and `paletteLine…`.
+  Tested in `PaletteNewSessionTests` (project order and tag, the plan each project gives, the folder the draft opens with, both languages); the overlay is looked at in the app, not unit tested.

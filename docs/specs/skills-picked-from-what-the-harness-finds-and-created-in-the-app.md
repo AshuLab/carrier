@@ -23,7 +23,8 @@ A new `list` beside `has` in `src/harnesses/skills.ts` returns, for a harness an
 It is asked from the Carrier folder and never from a repo.
 For Claude Code it starts the SDK query with a prompt that never yields (no turn, no model call), `CLAUDE_CONFIG_DIR` set to the account, `settings.disableAllHooks` and `--strict-mcp-config`, reads `initializationResult().commands`, drops the built-in ones (`builtin`), and takes the origin from `descriptionEnding` (`(user)` is the person's own, `(claude.ai sync)` is claude.ai's, a name with `plugin:` is a plugin's, Solve's among them).
 For Codex it starts `codex app-server` with `CODEX_HOME` set, sends `initialize` and `skills/list` for the Carrier folder, and keeps the skills, marking the ones with `enabled: false` as off.
-For Antigravity, and for a harness that does not answer in 20 seconds or whose answer cannot be read, it reads folders (the places `has` reads today, minus the repo's) and the list is approximate.
+For Antigravity it runs `agy -p "/skills" --output-format json` from the Carrier folder and reads `command.data.skills`: `model_invocable: false` is off, and the origin comes from `plugin`, `builtin` and `path` ([the spike](../research/skill-listing-hooks-and-antigravity.md)).
+For a harness that does not answer in 20 seconds (Antigravity when it is not logged in) or whose answer cannot be read, it reads folders (the places `has` reads today, minus the repo's) and the list is approximate.
 The answer is kept for 60 seconds per harness, account and folder, and a request can ask for a fresh one.
 `has` no longer takes a folder and is the list: a name the list holds is present, matching a bare name to a `plugin:name` as it does today; a name it does not hold is absent when the list is not approximate and cannot tell when it is.
 The check before a stage (`missingSkill`) and the doctor call `has`, so the screen and the epic read the same answer; they stop looking in the repo.
@@ -120,5 +121,4 @@ Testing seams, by story:
 
 ## Open questions
 
-- How does Antigravity list its skills, with its manifests and filters, and is there anything better than folders to ask? It decides whether its dot can ever be more than "cannot tell".
-- Do Codex's own hooks run while only listing? A headless `app-server` that opens no thread starts no MCP server of the account; whether a hook is the same has to be shown with a hook in a test `CODEX_HOME`.
+- Answered, in [the spike](../research/skill-listing-hooks-and-antigravity.md): Antigravity lists its skills with `agy -p "/skills"`, manifests and filters included, so its dot can say missing when it is logged in; Codex's hooks do not run while only listing.

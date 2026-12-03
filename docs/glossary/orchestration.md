@@ -112,7 +112,7 @@ It is what the Skills group of a role offers to pick from, and what the check be
 See [ADR 0064](../adr/orchestration/0064-the-skills-a-person-can-pick-come-from-the-harness-itself-and-the-check-before-a-stage-reads-the-same-list.md).
 _Avoid_: installed skills (a folder holding a skill says nothing of whether the harness finds it), skill inventory.
 
-**Approximate list** - A skill list read from folders because the harness did not answer, or because the harness (Antigravity) cannot be asked.
+**Approximate list** - A skill list read from folders because the harness did not answer (Antigravity when it is not logged in, for one).
 It can miss a skill the harness finds and show one it does not, so the screen marks it as approximate and never says from it that a skill is missing.
 _Avoid_: fallback list.
 

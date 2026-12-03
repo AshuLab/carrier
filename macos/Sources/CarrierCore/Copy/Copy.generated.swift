@@ -8016,20 +8016,8 @@ public enum Copy {
         String(localized: "terminalSettingsOpacity", bundle: bundle ?? carrierResources, locale: locale)
     }
 
-    public static func terminalSettingsOpacityFollowingDetail(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "terminalSettingsOpacityFollowingDetail", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
     public static func terminalSettingsOpacityDetail(percent: Int, bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "terminalSettingsOpacityDetail \(percent)", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
-    public static func terminalSettingsOpacityFollow(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "terminalSettingsOpacityFollow", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
-    public static func terminalSettingsOpacityFollowName(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "terminalSettingsOpacityFollowName", bundle: bundle ?? carrierResources, locale: locale)
     }
 
     public static func terminalSettingsTypography(bundle: Bundle? = nil, locale: Locale = .current) -> String {
@@ -14573,6 +14561,18 @@ public enum Copy {
 
     public static func pieceFineTuning(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "pieceFineTuning", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func pieceRestoreRow(title: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "pieceRestoreRow \(title)", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func pieceRestoreSection(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "pieceRestoreSection", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func pieceChanges(count: Int, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "pieceChanges \(count)", bundle: bundle ?? carrierResources, locale: locale)
     }
 
     public static func pieceExpanded(bundle: Bundle? = nil, locale: Locale = .current) -> String {

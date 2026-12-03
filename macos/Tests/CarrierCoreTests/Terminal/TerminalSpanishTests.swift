@@ -102,7 +102,7 @@ private func ask(
     #expect(Copy.terminalSettingsBlocksHoverMarginDetail(size: 0, bundle: b, locale: l).hasSuffix("0 va de borde a borde · 0 pt"))
     #expect(Copy.terminalSettingsBlocksHoverRadiusDetail(size: 6, bundle: b, locale: l) == "Esquinas del resaltado cuando tiene margen · 6 pt")
     #expect(Copy.terminalSettingsBlocksFollowTheme(bundle: b, locale: l) == "Seguir el tema" && Copy.terminalSettingsBlocksPickColor(bundle: b, locale: l) == "Elegir un color")
-    #expect(Copy.terminalSettingsBlocksColorSucceededDetail(bundle: b, locale: l).hasPrefix("Sigue el verde del tema"))
+    #expect(Copy.terminalSettingsBlocksColorSucceededDetail(bundle: b, locale: l).hasPrefix("El color de la barra de un comando que terminó bien"))
     #expect(Copy.terminalSettingsBlocksPinCommand(bundle: b, locale: l) == "Comando fijado")
 }
 
@@ -139,7 +139,9 @@ private func ask(
     #expect(rows.count == 25)
     for row in rows {
         #expect(Copy.word(row.title, bundle: b)?.isEmpty == false, "\(row.title) has no Spanish words")
-        #expect(Copy.word(row.detail, bundle: b)?.contains("sigue al tema hasta que elijas un color") == true, "\(row.detail)")
+        // the ↺ says a colour is its own, so no row says it follows the theme
+        #expect(Copy.word(row.detail, bundle: b)?.isEmpty == false && Copy.word(row.detail, bundle: b)?.lowercased().contains("sigue") == false, "\(row.detail)")
+        #expect(Copy.word(row.detail, bundle: english.bundle)?.lowercased().contains("follows") == false, "\(row.detail)")
     }
     #expect(TerminalColorsSettings.paletteRows.prefix(2).map { Copy.word($0.title, bundle: b) } == ["Negro", "Rojo"])
     #expect(Copy.word(TerminalColorsSettings.paletteRows[15].title, bundle: b) == "Blanco brillante")
@@ -356,10 +358,7 @@ private func ask(
 
 @Test func theOpacityAndTheRowsOfNewTerminalsAreSaidInSpanish() {
     #expect(Copy.terminalSettingsOpacity(bundle: b, locale: l) == "Opacidad")
-    #expect(Copy.terminalSettingsOpacityDetail(percent: 40, bundle: b, locale: l).hasPrefix("40 %, fijada por ti"))
-    #expect(Copy.terminalSettingsOpacityFollowingDetail(bundle: b, locale: l).hasPrefix("Sigue a Ventanas translúcidas"))
-    #expect(Copy.terminalSettingsOpacityFollow(bundle: b, locale: l) == "Seguir ventanas")
-    #expect(Copy.terminalSettingsOpacityFollowName(bundle: b, locale: l) == "Seguir Ventanas translúcidas")
+    #expect(Copy.terminalSettingsOpacityDetail(percent: 40, bundle: b, locale: l).hasPrefix("40 %. Se ve como cristal"))
     #expect(Copy.terminalSettingsNewTerminals(bundle: b, locale: l) == "Terminales nuevas")
     #expect(Copy.terminalSettingsStartFolder(bundle: b, locale: l) == "Carpeta de inicio")
     #expect(Copy.terminalSettingsStartFolderPlaceholder(bundle: b, locale: l) == "Carpeta personal")

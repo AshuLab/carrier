@@ -94,7 +94,7 @@ struct ColorDisc<Face: View>: View {
             face.frame(width: 18, height: 18)
                 .padding(Tokens.Space.s3).overlay(Circle().strokeBorder(chosen ? Color.primary.opacity(0.7) : .clear, lineWidth: 2))
         }
-        .buttonStyle(.plain).help(help).accessibilityLabel(name).accessibilityAddTraits(chosen ? .isSelected : [])
+        .buttonStyle(.plain).tooltip(help).accessibilityLabel(name).accessibilityAddTraits(chosen ? .isSelected : [])
     }
 }
 

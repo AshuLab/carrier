@@ -25,7 +25,7 @@ public struct HoverFillButtonStyle: ButtonStyle {
             configuration.label
                 .background(RoundedRectangle(cornerRadius: radius).fill(Color.primary.opacity(enabled ? fill : 0)))
                 .opacity(enabled ? 1 : 0.35)
-                .onHover { hovered = $0 }
+                .onPointerOver { hovered = $0 }
                 .animation(.easeOut(duration: 0.12), value: fill)
         }
     }

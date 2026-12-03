@@ -640,6 +640,14 @@ describe('the preferences', () => {
           public static let dictationSoundStart = PreferenceKey<String>("dictation.sound.start", default: "Tink")
           public static let sessionsSeen = PreferenceKey<[String: Double]>("sessions.seen", default: [:])
 
+          /// What each preference that has a default reads as while none is saved, as user defaults hold it (an enum by its raw value), by name.
+          public static let defaultValues: [String: AnyHashable] = [
+              "menu.animate": true,
+              "appearance.density": "comfortable",
+              "sidebar.width": 360.0,
+              "dictation.sound.start": "Tink",
+          ]
+
           /// The names each page's Reset takes out of user defaults, so the page reads as its defaults again.
           public static let resetNames: [SettingsPage: [String]] = [
               .general: [menuAnimate.name],

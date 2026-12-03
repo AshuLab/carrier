@@ -68,6 +68,7 @@ struct PiecesGalleryCards: View {
             GalleryEntry("SectionCard") {
                 GalleryState(.normal) { SectionCard(title: sample(.title), detail: sample(.detail), icon: .brush, tint: .blue, action: {}).frame(width: 300) }
                 GalleryState(.small) { SectionCard(title: sample(.title), detail: sample(.detail), icon: .bell, tint: .gray, compact: true, action: {}).frame(width: 220) }
+                GalleryState(.changes) { SectionCard(title: sample(.title), detail: sample(.detail), icon: .brush, tint: .blue, changes: 3, action: {}).frame(width: 300) }
                 GalleryState(.withActions) {
                     SectionCard(title: sample(.title), detail: sample(.detail), icon: .layoutRows, tint: .pink, action: {}) {
                         SectionNotice(icon: .lock, text: sample(.hint), buttons: [.init(sample(.action)) {}], compact: true)

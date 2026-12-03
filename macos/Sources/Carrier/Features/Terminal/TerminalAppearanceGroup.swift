@@ -84,10 +84,9 @@ struct TerminalAppearanceGroup: View {
         let percent = Int((shownOpacity * 100).rounded())
         return TerminalSliderRow(
             id: "terminal-opacity", title: Copy.terminalSettingsOpacity(),
-            detail: opacity == nil ? Copy.terminalSettingsOpacityFollowingDetail() : Copy.terminalSettingsOpacityDetail(percent: percent),
+            detail: Copy.terminalSettingsOpacityDetail(percent: percent),
             value: Binding(get: { shownOpacity }, set: { opacity = $0 }), range: TerminalSettings.opacityRange, clamp: TerminalSettings.clampOpacity,
-            spoken: Copy.terminalPercentValue(percent: percent), step: 0.01,
-            follow: opacity == nil ? nil : (Copy.terminalSettingsOpacityFollow(), Copy.terminalSettingsOpacityFollowName(), { opacity = nil })
+            spoken: Copy.terminalPercentValue(percent: percent), step: 0.01
         )
     }
 }

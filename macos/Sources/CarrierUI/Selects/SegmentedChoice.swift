@@ -56,7 +56,7 @@ public struct SegmentedChoice<Value: Hashable>: View {
                 }
                 .contentShape(Capsule())
             }
-            .buttonStyle(.plain).onHover { hovered = $0 }
+            .buttonStyle(.plain).onPointerOver { hovered = $0 }
             .animation(.easeOut(duration: 0.12), value: hovered)
             .accessibilityAddTraits(on ? .isSelected : [])
         }

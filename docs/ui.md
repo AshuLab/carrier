@@ -31,6 +31,7 @@ They hold for every front-end; the sections after the catalog say how the Mac ap
   The one exception is 26, which is `s24` too and moves two points: it had no step of its own, and the spacing scale stays one set of steps rather than gaining an `s26` for the two places that drew it (the gap between the sections of the Epics panel and the trailing padding of the background-work card's rows).
   A value no step is near is a step of its own with a name for what it is (`bubbleMargin`, `timelineTop`, `Radius.hair`, `Radius.roomy`, `Radius.sheet`).
 - **Under the pointer a piece answers**: a faint fill in 0.12 s, a stronger one while pressed, dimmed and no fill when disabled.
+  A page that wants none (Settings › Terminal) sets `\.pointerEffects` to false once: the pieces it holds then draw no pointer state and no tooltip, because they declare it with `onPointerOver` and `tooltip` (`Modifiers/PointerEffects.swift`), never `onHover` or `help`; pressed, keyboard focus, selected and disabled stay, and the pages that say nothing keep theirs.
 - **Motion stops when nobody looks**: a motion runs only while the window can be seen and Reduce Motion is off.
 
 ## The words
@@ -254,8 +255,8 @@ Use for: the card every group of rows sits on, rounded 14. Not for: a card in th
 
 ### SectionCard
 Kind: Cards · File: `macos/Sources/CarrierUI/Cards/SectionCard.swift` · Web: `<SectionCard>`
-Takes: `title`, `detail`, `icon`, `tint` (the tile's colour), `compact`, `action`, `status` (a slot under the button, outside it).
-States: normal; small (`compact`, for a screen with no preview); with actions (a `SectionNotice` in `status`).
+Takes: `title`, `detail`, `icon`, `tint` (the tile's colour), `compact`, `changes`, `action`, `status` (a slot under the button, outside it).
+States: normal; small (`compact`, for a screen with no preview); with changes (`changes` above 0: a blue "N changes" pill at the bottom left, nothing at 0); with actions (a `SectionNotice` in `status`, also at the bottom).
 Use for: a card of the home of a page that has screens (Settings › Terminal): a coloured tile, the screen's name and one line, opening the screen. Not for: a row that opens a screen inside a card of rows (that is `NavigationRow`).
 
 ### SectionNotice
@@ -506,8 +507,8 @@ Use for: a sample of what the rows around it change, inside their group. Not for
 
 ### SectionScreen
 Kind: Layout · File: `macos/Sources/CarrierUI/Layout/SectionScreen.swift` · Web: `<SectionScreen>`
-Takes: `title`, `detail` (the window's toolbar shows them in place of the page's), `reset`, its groups as content.
-States: normal.
+Takes: `title`, `detail` (the window's toolbar shows them in place of the page's), `reset`, `restore` (whether the section differs from its defaults, and what takes it back), its groups as content.
+States: normal; with actions (`restore`: a quiet "Restore section" button at the top right); disabled (`restore` with nothing to restore: the button stays, dimmed).
 Use for: the screen a `SectionCard` opens: the page's body under the screen's own name; its way back, "‹ Terminal", is the toolbar's action the screen sets. Not for: a page's first screen (that is `SettingsPageBody`).
 
 ### FineTuning
@@ -593,6 +594,12 @@ Kind: Rows · File: `macos/Sources/CarrierUI/Rows/NavigationRow.swift` · Web: `
 Takes: `title`, `detail`, `leading`, `first`, `problem`, `action`, `trailing` (a slot).
 States: normal; with a tile before the title and a value at the end; error (`problem` replaces the detail, in orange, as `SettingsTabRow`'s does); hover (live).
 Use for: a row that opens a screen, a chevron at its end and clickable all over. Not for: a row with a control (that is `SettingsTabRow`).
+
+### RestoreIcon
+Kind: Rows · File: `macos/Sources/CarrierUI/Rows/RestoreIcon.swift` · Web: `<RestoreIcon>`
+Takes: nothing of its own: a page puts a `SettingsRowRestore` (is the row with this `id` modified, and take it back) in `\.settingsRestore`, and every `SettingsTabRow` and `SettingsStackedRow` with an `id` below it asks.
+States: normal (no icon: the row is as its default says); with changes (an icon-only ↺ in the accent right after the title, named "Restore" and the row's title; it comes and goes as the preferences change). Pressed dims it; there is no pointer state.
+Use for: the way back from one setting that differs from its default (Settings › Terminal). Not for: a page's whole Reset (that is the toolbar's) or a section's (that is `SectionScreen`'s `restore`).
 
 ### SettingsStackedRow
 Kind: Rows · File: `macos/Sources/CarrierUI/Rows/SettingsStackedRow.swift` · Web: `<SettingsStackedRow>`
@@ -849,7 +856,7 @@ A row that opens an editor or a form shows **a chevron `.chevronRight` at its ri
 
 - **A text field is `TextField(…).settingsField(width:)`** (`CarrierUI/Fields/SettingsField.swift`): a quiet fill with rounded corners of 8, no line while idle, the theme's accent as a 1.5 pt ring while it has the focus, and a click anywhere in the box puts the cursor in it. `width: 240` for a short value, no width to fill the space given (a multi-line field too). Do not use `.textFieldStyle(.roundedBorder)` in a form. In a form that is a page of the window a field is `TextField("", text:, prompt: Text("…"))` with an `.accessibilityLabel`: a form takes the title of a field for its label (at the left of it, with its text at the trailing edge) and `settingsField` hides it, so a title left as the title would show no prompt and leave the field with no name for VoiceOver.
 - **A slider of a row is `settingsSliderWidth`** (210 pt, the width of a field, so the tracks begin on the same line) **with `.labelsHidden()`**: in a form the track is otherwise drawn at about half of its frame, right-aligned in it.
-  The Terminal page's sliders are one piece, `TerminalSliderRow` (`Features/Terminal`), which stores only what the setting's clamp allows; a value that follows something else until it is set (the opacity) passes `follow`, a small Secondary button before the slider that gives it back, shown only while a value is set.
+  The Terminal page's sliders are one piece, `TerminalSliderRow` (`Features/Terminal`), which stores only what the setting's clamp allows; a value that follows something else until it is set (the opacity) shows the inherited value in the same readout, and the row's ↺ gives it back once it is set.
 - **A colour a setting may leave to the theme is two discs** (the accent's own piece, `ColorDisc` in `Settings/AccentSwatches.swift`: an 18 pt disc that is a button, the chosen one with a ring; `AccentSwatches` and the terminal's color rows are both made of it, the rows as one view, `TerminalColorPickRow`, that Blocks and Colors share): the first is what the theme gives and is chosen while nothing was picked (clicking it goes back to following the theme), the multicolour one opens the Mac's color panel (`ColorPanelOpener`) and shows the picked colour in its middle. Following the theme stores nothing; it is never a colour that happens to equal the theme's. Both discs have a name for VoiceOver and a tooltip.
 - **An ordered subset is one row per item, with a switch and two arrows** (Settings › Terminal › Command line's chips, in `TerminalCommandLineGroup`): the items that are on come first in their order, then the ones that are off; each row ends in an arrow up and an arrow down (`IconButton`, `arrowUp` and `arrowDown`) and then the switch. An arrow moves the item one place among the ones that are on and is disabled at the end of the list and while the item is off (its tooltip says to switch it on); a switch that turns an item on puts it at the end. Every arrow is named with the item ("Move Directory up"). There is no drag: no piece of the app orders a list by hand outside the Terminal's own lists, so this is the least built from the pieces that exist, and the rules of the order are pure (`OrderedSubset`, which `TerminalInputSettings` uses) with tests.
   A list of items a person adds (Settings › Terminal › Fallback fonts) is the same rows with a remove button (`IconButton`, `close`) in place of the switch.

@@ -5,7 +5,8 @@ import SwiftUI
 /// Settings page for the embedded terminal (docs/specs/terminal-settings-by-type.md): a home of nine cards in three families, and a screen for each (`TerminalScreen`), each
 /// a place of the window's history (‹ ›) as Dictation's are. A screen is the groups the page had, whole, in `TerminalSettingsTable`'s order; each group is its own file, so the
 /// groups a later change adds do not grow this one. Blocks and Command line say why they are hidden while the style is Classic or Shell integration is off, with the button that
-/// fixes it (`terminalHiddenCauses`); the find bar's group stays. The page's Reset is the toolbar's, on the home and on every screen.
+/// fixes it (`terminalHiddenCauses`); the find bar's group stays. The page's Reset is the toolbar's, on the home and on every screen. The page draws no pointer-over effect and
+/// no tooltip (`\.pointerEffects`), gives every row its ↺ (`\.settingsRestore`, `TerminalRestore`), each screen its "Restore section" and each card its "N changes".
 struct TerminalTabView: View {
     /// Where the page is: nothing for the home, or the path of one of its screens.
     var place = SettingsPlace(.terminal)
@@ -15,10 +16,18 @@ struct TerminalTabView: View {
     @AppStorage(Preference.terminalShellIntegration) private var integration
     @Environment(\.settingsHeaderAction) private var headerAction
     @State private var owner = UUID()
+    /// Counted again whenever a preference changes, so the pills and the Restore section button follow the values.
+    @State private var changed = 0
 
     private var screen: TerminalScreen? { place.path.first.flatMap(TerminalScreen.init(rawValue:)) }
     private var hidden: [TerminalHiddenCause] { terminalHiddenCauses(style: style, integration: integration) }
     private let reset = { AppPreferences().reset(.terminal) }
+
+    /// What a row's ↺ asks: is the row modified, and give it its default back. A constant, so the rows do not redraw when the page does.
+    private static let rowRestore = SettingsRowRestore(
+        isModified: { id in TerminalRestore.row(id: id).map { TerminalRestore.isModified($0) } ?? false },
+        restore: { id in TerminalRestore.row(id: id).map { TerminalRestore.restore([$0]) } }
+    )
 
     var body: some View {
         // the id makes each screen its own body: the Reset it offers is taken in when it appears and given back when it goes
@@ -26,6 +35,9 @@ struct TerminalTabView: View {
             if let screen { screenView(screen) } else { home }
         }
         .id(screen)
+        .environment(\.pointerEffects, false)
+        .environment(\.settingsRestore, Self.rowRestore)
+        .onReceive(NotificationCenter.default.publisher(for: UserDefaults.didChangeNotification)) { _ in changed += 1 }
         .onChange(of: screen, initial: true) { publishBack() }
         .onDisappear { headerAction?.clear(owner) }
     }
@@ -59,6 +71,7 @@ struct TerminalTabView: View {
     private func card(_ screen: TerminalScreen) -> some View {
         SectionCard(
             title: screen.title(), detail: screen.detail(), icon: screen.icon, tint: screen.tint, compact: screen.hasPreview == false,
+            changes: terminalScreenIsHidden(screen, hidden: hidden) ? 0 : TerminalRestore.count(of: screen),
             action: { go(SettingsPlace(.terminal, path: screen.path)) },
             status: { if terminalScreenIsHidden(screen, hidden: hidden) { notice(screen, compact: true) } }
         )
@@ -75,7 +88,11 @@ struct TerminalTabView: View {
     // MARK: the screens
 
     private func screenView(_ screen: TerminalScreen) -> some View {
-        SectionScreen(title: screen.title(), detail: screen.detail(), reset: reset) {
+        let visible = TerminalRestore.visibleRows(of: screen, hidden: hidden)
+        return SectionScreen(
+            title: screen.title(), detail: screen.detail(), reset: reset,
+            restore: visible.isEmpty ? nil : (TerminalRestore.count(of: visible) > 0, { TerminalRestore.restore(visible) })
+        ) {
             if terminalScreenIsHidden(screen, hidden: hidden) { SettingsGroup(title: "") { notice(screen) } }
             switch screen {
             case .styleAndTheme:

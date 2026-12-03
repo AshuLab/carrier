@@ -5,11 +5,9 @@ extension EngineConfigSender {
     /// The app's: the engine's socket, and `carrier config` through the setup the app starts Carrier with when the engine does not answer.
     static var app: EngineConfigSender { EngineConfigSender(launcher: .app) }
 
-    /// A change that is still waiting when the app quits, sent in place (the app is gone before a task would end): to the engine when it answers, else through `carrier config`.
+    /// A change that is still waiting when the app quits, sent in place (the app is gone before a task would end): to the host that answers, and through `carrier config` only when no host answers.
     func sendBeforeQuit(_ change: EngineConfigChange) {
-        if (try? sendToSocket(change)) != nil { return }
-        guard var command = launcher?.command() else { return }
-        command.input = change.request
+        guard let command = commandBeforeQuit(change) else { return }
         _ = try? shortRun(command.program, command.arguments, environment: command.environment, input: command.input, limit: command.limit)
     }
 }

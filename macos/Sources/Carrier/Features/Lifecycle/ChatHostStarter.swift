@@ -10,8 +10,9 @@ import Observation
     private var starting = false
     /// What the settings lack while the host could not be started for it, which the Sessions section and the Sessions home say.
     private(set) var missing: [String] = []
-    /// An older host is left running because a session is working: the Sessions section and the Sessions home say to restart it.
-    private(set) var restartAdvised = false
+    /// An older host is left running because a session is working: the Sessions section, the Sessions home and Settings say to restart it.
+    /// `--fixture-older-engine` sets it in `startFixtureMode`, as the host that lacks capabilities is the older one.
+    var restartAdvised = false
     /// Where the upgrade of the installed `carrier` stands. A failure changed nothing and is not retried by itself: the Updates page has a button.
     private(set) var engineUpdate = EngineUpdateState.unknown
     /// What the last version check used, so the button can look again.

@@ -136,16 +136,19 @@ private struct Home {
     #expect(try Data(contentsOf: URL(fileURLWithPath: home.places.engineConfig)) == before)
 }
 
-@Test func aHostThatDoesNotAnnounceSkillsTakesNoSkillRequestAndTheSocketSaysNothingWasSent() async throws {
+@MainActor @Test func aHostThatDoesNotAnnounceSkillsIsSentNoSkillRequestAndIsRefusedInTheWordsThatSayToRestartIt() async throws {
     let home = try Home(announcesSkills: false)
     defer { home.server.stop() }
     let client = try #require(ControlClient.connect(path: home.server.chatSocketPath, timeout: 5))
     defer { client.close() }
     let hello = try client.supportedHello()
     #expect(hello.capabilities.contains(.skills) == false && hello.capabilities.contains(.engineConfig))
-    // the sender asks the host for `skills` and does not send to one without it
-    #expect(try home.sender.sendToSocket(RoleSlot.author.skill(.ship, typed: "x")) == nil)
+    // the sender asks the host for `skills` and sends nothing to one without it: the save says to restart the host
+    await #expect(throws: ControlError.remote(.configNeedsNewerHost)) { _ = try await home.sender.send(RoleSlot.author.skill(.ship, typed: "x")) }
     #expect(home.server.chatRequests["editSkills"] == nil)
+    // what the page shows of the save is those words
+    let saved = await saveEngineConfig(RoleSlot.author.skill(.ship, typed: "x"), send: home.sender.send, status: ReloadStatus(reload: { .nobody }), bundle: spanish.bundle, locale: spanish.locale)
+    #expect(saved == .refused(Refusal.configNeedsNewerHost.shown(bundle: spanish.bundle, locale: spanish.locale)) && saved.problem?.contains("Reinicia el host de chat") == true)
     // the announcing one takes it
     let announcing = try Home()
     defer { announcing.server.stop() }

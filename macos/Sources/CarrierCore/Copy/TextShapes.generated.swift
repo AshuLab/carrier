@@ -25,6 +25,7 @@ agent.signedOut||=agent:s
 agent.startFailed||=agent:s
 agent.unknown||=agent:s
 app.chatHost.commandUnsupported||=command:s
+app.chatHost.configNeedsNewer||=
 app.chatHost.notAnswering||=
 app.chatHost.notRunning||=
 app.chatHost.notUnderstood||=

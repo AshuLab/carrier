@@ -29,6 +29,7 @@ extension AppDelegate {
             // the Roles page lists the bots of this registry: names and GitHub App ids, never a key (no picture is fetched under --fixture)
             setenv("AGENT_FORGE_CONFIG", server.home + "/agent-forge.json", 1)
             fixtureServer = server
+            if CommandLine.arguments.contains("--fixture-older-engine") { ChatHostStarter.shared.restartAdvised = true }
             // what the person has seen and pinned is the app's own: the sessions the list marks start unread (never seen) and pinned
             var seen = SessionSeen.stored()
             seen.markUnread(server.unreadSessionIds)

@@ -119,7 +119,9 @@ public final class FixtureServer {
     var longChat: [[String: Any]]?
     /// Sessions already titled by `regenerateTitle` or `regenerateTitles`, so a second bulk ask sees 0 left.
     var regeneratedSessionIds: Set<String> = []
-    let chatHello = Data("{\"event\":\"hello\",\"protocol\":1,\"pid\":0,\"startedAt\":0,\"version\":\"fixture\",\"capabilities\":[\"agents\",\"list\",\"open\",\"resume\",\"send\",\"events\",\"answer\",\"setOption\",\"archive\",\"delete\",\"deletePreview\",\"workspace\",\"fetch\",\"suggestName\",\"checkName\",\"cloneRepo\",\"createProject\",\"githubRepos\",\"repoBranches\",\"providers\",\"plan\",\"usage\",\"usageOverride\",\"accountIdentity\",\"accountPalette\",\"switchAgent\",\"interrupt\",\"stopTask\",\"worktreeStart\",\"fetchIfStale\",\"projects\",\"worktreeIntegration\",\"textGenerators\",\"regenerateTitle\",\"regenerateTitles\",\"config\",\"engineConfig\"]}\n".utf8)
+    /// What the chat host's hello always lists; `skills`, `skillList` and `skillCreate` follow `announcesSkills` and `announcesSkillList`.
+    static let chatCapabilities = "agents list open resume send events answer setOption archive delete deletePreview workspace fetch suggestName checkName cloneRepo createProject githubRepos repoBranches providers plan usage usageOverride accountIdentity accountPalette switchAgent interrupt stopTask worktreeStart fetchIfStale projects worktreeIntegration textGenerators regenerateTitle regenerateTitles config engineConfig".split(separator: " ").map(String.init)
+    let chatHello: Data
     let data: [String: Data]
     let hello: Data
     var stopped = false
@@ -149,8 +151,8 @@ public final class FixtureServer {
     static let controls: Set<String> = ["pause", "resume", "checkNow", "stop", "resumeEpic", "recoverEpic", "dismissEpic", "reload"]
 
     /// `longTranscript`: `events` answers with a made-up transcript of thousands of events instead of the golden file.
-    /// `announcesSkills`: the hello lists `skills` and `editSkills` is answered, as the engine that writes a role's skills does; false is an older engine, whose Skills groups the app shows read only.
-    /// `announcesSkillList`: the hello lists `skillList` and `listSkills` is answered from `reply-skill-lists.json`; false is an engine that cannot be asked, whose Skills groups have no line about the list.
+    /// `announcesSkills`: the hello of the host (and the engine's) lists `skills` and the host answers `editSkills`, as the process that writes a role's skills does; false is an older one, whose Skills groups the app shows read only.
+    /// `announcesSkillList`: the hello lists `skillList` and the host answers `listSkills` from `reply-skill-lists.json`; false is a process that cannot be asked, whose Skills groups have no line about the list.
     /// It also decides `skillCreate`: `createSkill` is answered from `reply-skill-created.json` and the Skills groups can create a skill; false has neither entry.
     /// `engineRunning`: false is Carrier stopped: nothing listens on the engine's socket, and the host answers alone, as it does (`setWatchedRepos` and `editBehavior` write the file and say `notRunning`).
     public init(fixtures: String, longTranscript: Bool = false, announcesSkills: Bool = true, announcesSkillList: Bool = true, engineRunning: Bool = true) throws {
@@ -236,6 +238,9 @@ public final class FixtureServer {
         let announced = ["sessions", "events", "epic", "files", "fileDiff", "availableRepos", "availableReposPaged", "resumeEpic", "resumeFromStage", "resumeReviewerOptions", "recoverEpic", "dismissEpic", "reload", "config", "extraReviewers"] + (announcesSkills ? ["skills"] : []) + (announcesSkillList ? ["skillList", "skillCreate"] : [])
         let names = announced.map { "\"\($0)\"" }.joined(separator: ",")
         hello = Data("{\"event\":\"hello\",\"protocol\":1,\"pid\":\(getpid()),\"startedAt\":0,\"version\":\"fixture\",\"capabilities\":[\(names)]}\n".utf8)
+        // the chat host answers the skills requests too (ADR 0067), with the engine stopped or running
+        let chatNames = (Self.chatCapabilities + (announcesSkills ? ["skills"] : []) + (announcesSkillList ? ["skillList", "skillCreate"] : [])).map { "\"\($0)\"" }.joined(separator: ",")
+        chatHello = Data("{\"event\":\"hello\",\"protocol\":1,\"pid\":0,\"startedAt\":0,\"version\":\"fixture\",\"capabilities\":[\(chatNames)]}\n".utf8)
 
         // /tmp, not the default temp folder: a socket path holds 103 bytes and that folder takes about 70
         var template = Array("/tmp/carrier-fixture-XXXXXX".utf8CString)

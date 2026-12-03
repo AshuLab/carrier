@@ -6,7 +6,7 @@ import { chatSocketIn } from '../config/places.ts';
 import { repoNamePattern } from '../config/schema.ts';
 import { harnessNames } from '../harnesses/names.ts';
 import { ConfigRefused } from '../config/engine-edit.ts';
-import { editBehaviorRequest, refused, setWatchedReposRequest, socketPathFits, version, type Hello, type Reply } from '../control/server.ts';
+import { createSkillRequest, editBehaviorRequest, editSkillsRequest, listSkillsRequest, refused, setWatchedReposRequest, socketPathFits, version, type Hello, type Reply } from '../control/server.ts';
 import { plan } from './plan.ts';
 import { projectNamePattern } from './projects.ts';
 import { ChatRefused } from './runner.ts';
@@ -17,8 +17,8 @@ const log = createScopedLogger('chat');
 const MAX_LINE_BYTES = 1024 * 1024;
 
 /** The requests a chat host answers; each slice that adds one adds its name here. */
-export type ChatCapability = 'agents' | 'list' | 'open' | 'resume' | 'send' | 'answer' | 'interrupt' | 'setOption' | 'agentOptions' | 'events' | 'close' | 'archive' | 'delete' | 'workspace' | 'fetch' | 'suggestName' | 'checkName' | 'deletePreview' | 'cloneRepo' | 'createProject' | 'githubRepos' | 'repoBranches' | 'health' | 'providers' | 'plan' | 'stop' | 'reasoning' | 'rename' | 'usage' | 'usageOverride' | 'accountIdentity' | 'accountPalette' | 'switchAgent' | 'stopTask' | 'worktreeStart' | 'fetchIfStale' | 'listsRev' | 'projects' | 'worktreeIntegration' | 'textGenerators' | 'regenerateTitle' | 'regenerateTitles' | 'config' | 'engineConfig';
-export const capabilities: ChatCapability[] = ['agents', 'list', 'open', 'resume', 'send', 'answer', 'interrupt', 'setOption', 'agentOptions', 'events', 'close', 'archive', 'delete', 'workspace', 'fetch', 'suggestName', 'checkName', 'deletePreview', 'cloneRepo', 'createProject', 'githubRepos', 'repoBranches', 'health', 'providers', 'plan', 'stop', 'reasoning', 'rename', 'usage', 'usageOverride', 'accountIdentity', 'accountPalette', 'switchAgent', 'stopTask', 'worktreeStart', 'fetchIfStale', 'listsRev', 'projects', 'worktreeIntegration', 'textGenerators', 'regenerateTitle', 'regenerateTitles', 'config', 'engineConfig'];
+export type ChatCapability = 'agents' | 'list' | 'open' | 'resume' | 'send' | 'answer' | 'interrupt' | 'setOption' | 'agentOptions' | 'events' | 'close' | 'archive' | 'delete' | 'workspace' | 'fetch' | 'suggestName' | 'checkName' | 'deletePreview' | 'cloneRepo' | 'createProject' | 'githubRepos' | 'repoBranches' | 'health' | 'providers' | 'plan' | 'stop' | 'reasoning' | 'rename' | 'usage' | 'usageOverride' | 'accountIdentity' | 'accountPalette' | 'switchAgent' | 'stopTask' | 'worktreeStart' | 'fetchIfStale' | 'listsRev' | 'projects' | 'worktreeIntegration' | 'textGenerators' | 'regenerateTitle' | 'regenerateTitles' | 'config' | 'engineConfig' | 'skills' | 'skillList' | 'skillCreate';
+export const capabilities: ChatCapability[] = ['agents', 'list', 'open', 'resume', 'send', 'answer', 'interrupt', 'setOption', 'agentOptions', 'events', 'close', 'archive', 'delete', 'workspace', 'fetch', 'suggestName', 'checkName', 'deletePreview', 'cloneRepo', 'createProject', 'githubRepos', 'repoBranches', 'health', 'providers', 'plan', 'stop', 'reasoning', 'rename', 'usage', 'usageOverride', 'accountIdentity', 'accountPalette', 'switchAgent', 'stopTask', 'worktreeStart', 'fetchIfStale', 'listsRev', 'projects', 'worktreeIntegration', 'textGenerators', 'regenerateTitle', 'regenerateTitles', 'config', 'engineConfig', 'skills', 'skillList', 'skillCreate'];
 
 const id = z.number().int().positive();
 const sessionId = z.uuid();
@@ -144,6 +144,10 @@ export const chatRequest = z.union([
   // the `engineConfig` capability: the requests that write `engine.json`, with the engine's schemas
   setWatchedReposRequest,
   editBehaviorRequest,
+  // the `skills`, `skillList` and `skillCreate` capabilities: a role's own skills, the list its harness gives and a skill made in the skill home
+  editSkillsRequest,
+  listSkillsRequest,
+  createSkillRequest,
   z.strictObject({ id, cmd: z.literal('stop') }),
 ]);
 type Request = z.infer<typeof chatRequest>;
@@ -236,6 +240,10 @@ export type ChatControls = {
   /** Each writes `engine.json` and answers `{ saved, engine, reason? }`: the part it changed, and whether the running engine applied it, kept its settings (`reason`) or is not running; refused with `config.problem` for a file or a result the engine's schema refuses. */
   setWatchedRepos(args: Args<'setWatchedRepos'>): Promise<unknown>;
   editBehavior(args: Args<'editBehavior'>): Promise<unknown>;
+  /** `editSkills` writes `engine.json` and answers as the two above do; `listSkills` answers the list of the account the role runs on (kept for a minute unless `fresh`); `createSkill` writes the skill home and links it into each harness. Refused with a `ConfigRefused` for what the files or the name refuse. */
+  editSkills(args: Args<'editSkills'>): Promise<unknown>;
+  listSkills(args: Args<'listSkills'>): Promise<unknown>;
+  createSkill(args: Args<'createSkill'>): Promise<unknown>;
 };
 
 async function run(request: Exclude<Request, { cmd: 'stop' }>, controls: ChatControls, gone: AbortSignal): Promise<unknown> {
@@ -356,6 +364,12 @@ async function run(request: Exclude<Request, { cmd: 'stop' }>, controls: ChatCon
       return controls.setWatchedRepos({ repos: request.repos });
     case 'editBehavior':
       return controls.editBehavior({ changes: request.changes });
+    case 'editSkills':
+      return controls.editSkills({ role: request.role, skills: request.skills });
+    case 'listSkills':
+      return controls.listSkills({ role: request.role, fresh: request.fresh });
+    case 'createSkill':
+      return controls.createSkill({ name: request.name, description: request.description, instructions: request.instructions });
   }
 }
 

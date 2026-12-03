@@ -77,6 +77,17 @@ private func lists() throws -> [String: SkillListReply] {
     }
 }
 
+@MainActor @Test func withTheEngineStoppedTheHostAnswersTheListAndTheAppsFetchReadsItThere() async throws {
+    let server = try FixtureServer(fixtures: fixtures.path, engineRunning: false)
+    defer { server.stop() }
+    #expect(ControlClient.connect(path: server.socketPath, timeout: 1) == nil)
+    let fetch = SkillLists.socketFetch(socketPath: { server.chatSocketPath })
+    let reply = try #require(try await fetch(.author, false))
+    #expect(reply.skills.isEmpty == false && reply.approximate == false)
+    #expect(try await fetch(.author, true)?.skills.count != reply.skills.count)
+    #expect(server.chatRequests["listSkills"] == 2 && server.engineRequests.isEmpty)
+}
+
 @Test func theOlderFixtureEngineDoesNotAnnounceSkillList() throws {
     let server = try FixtureServer(fixtures: fixtures.path, announcesSkillList: false)
     defer { server.stop() }

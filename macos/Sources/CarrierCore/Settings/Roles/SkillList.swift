@@ -1,7 +1,7 @@
 import Foundation
 import Observation
 
-// The skills the harness of a role's account lists, which the engine answers to `listSkills` (src/control/skill-list.ts, announced as `skillList`), and the line the Skills group
+// The skills the harness of a role's account lists, which the chat host answers to `listSkills` (src/control/skill-list.ts, announced as `skillList`), and the line the Skills group
 // shows from it: whose list it is, how many skills it holds and when it was read (docs/macos/settings-carrier.md, "Skills"). What picks from the list is the next section's.
 
 /// One skill the harness lists.
@@ -152,8 +152,8 @@ func harnessTitle(_ harness: String) -> String { harnesses.first { $0.id == harn
         }
     }
 
-    /// The app's fetch: the engine's socket, one connection for each request, off the cooperative pool. The engine waits for the harness up to 20 seconds, so this waits for 30.
-    public static func socketFetch(socketPath: @escaping @Sendable () -> String = { controlSocketPath() }) -> Fetch {
+    /// The app's fetch: the chat host's socket, one connection for each request, off the cooperative pool. The host waits for the harness up to 20 seconds, so this waits for 30.
+    public static func socketFetch(socketPath: @escaping @Sendable () -> String = { chatSocketPath() }) -> Fetch {
         { slot, fresh in
             try await withCheckedThrowingContinuation { answer in
                 skillListQueue.async {

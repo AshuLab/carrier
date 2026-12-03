@@ -175,7 +175,7 @@ Heights are the prototype's, in points, and the owner looks at them in `--fixtur
 9. The Settings page draws no pointer-over effect and no tooltip, no counts, no dot and no "changed" text.
 10. The six screens have a pinned preview of fixed height that stays while the rows scroll, collapses to a thin bar and stays collapsed across screens.
 11. A change to any control redraws the preview at once, from the same configuration the panes get and with the value the row shows.
-12. The simulations are plain controls; Command line has a Line | Lists | Search switch; changing or focusing a control (never pointing) switches the mode and the simulations that the row needs.
+12. The simulations are plain controls; Command line has a Line | Lists | Search switch; changing or focusing a control (never pointing) switches the mode and the simulations that the row needs, except the few controls the docs name (the chips list, the chip weight and find bar material pop-ups, the colour pair), which tell the page of a change only.
 13. Input and panes, Alerts and safety, and Shell and new terminals have no preview and no tag about it.
 14. While the style is Classic or Shell integration is off, Blocks and Command line are hidden with a notice and a button that fixes the cause, on their cards and in their screens, and the search says that results are hidden and offers the button.
 15. The find bar subsection stays reachable while those screens are hidden (to be confirmed by the owner).

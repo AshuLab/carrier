@@ -2,7 +2,7 @@ import CarrierCore
 import CarrierUI
 import SwiftUI
 
-/// Settings › Terminal › Fallback fonts: the fonts tried, in order, for a character the terminal's font lacks.
+/// Settings › Terminal › Text › Fallback fonts: the fonts tried, in order, for a character the terminal's font lacks.
 /// One row per font, with the arrows of the ordered-subset rule (the chips of the command line) and a way to take it out; a menu adds one.
 /// An empty list is allowed and is kept as an empty list, not as the default one. Every change applies to the open panes at once.
 struct TerminalFallbackFontsGroup: View {

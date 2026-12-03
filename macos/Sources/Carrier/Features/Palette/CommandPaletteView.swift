@@ -23,6 +23,16 @@ struct CommandPaletteView: View {
         case .message: return []
         case nil: break
         }
+        return emptyGroups.isEmpty ? paletteRows(query, input: input) : emptyGroups.flatMap(\.rows)
+    }
+
+    /// With the box empty on the first list: what was used last, then the suggestions. Empty once something is typed or a step is open.
+    private var emptyGroups: [PaletteGroup] {
+        guard steps.isEmpty, query.contains(where: { $0.isWhitespace == false }) == false else { return [] }
+        return paletteEmptyGroups(input: input, history: .stored())
+    }
+
+    private var input: PaletteInput {
         let listed = sessions()
         var input = PaletteInput(selection: shell.selection, sessions: listed, terminals: terminals())
         input.carrier = PaletteApp.carrier
@@ -31,7 +41,7 @@ struct CommandPaletteView: View {
         let preferences = AppPreferences()
         input.defaultAgent = preferences.newSessionStart.agent
         input.defaultWorkIn = preferences.workIn
-        return paletteRows(query, input: input)
+        return input
     }
 
     private var context: PaletteContext {
@@ -48,6 +58,11 @@ struct CommandPaletteView: View {
     /// A row with a step opens it and the box stays. Any other closes the box first, so the keyboard is back where it was before the row goes to its place,
     /// which takes the focus if it has a use for it.
     private func pick(_ row: PaletteRow) {
+        if steps.isEmpty {
+            var history = PaletteHistory.stored()
+            history.record(row.id)
+            history.store()
+        }
         if let next = row.step {
             steps.append(next)
             query = ""
@@ -131,6 +146,7 @@ struct CommandPaletteView: View {
 
     @ViewBuilder private var list: some View {
         let rows = rows
+        let titles = Dictionary(emptyGroups.compactMap { group in group.rows.first.map { ($0.id, group.title) } }, uniquingKeysWith: { first, _ in first })
         if case .message(let message)? = steps.last?.content {
             VStack(alignment: .leading, spacing: Tokens.Space.s10) {
                 Text(message.title).scaledFont(12, weight: .semibold).foregroundStyle(.secondary)
@@ -149,6 +165,7 @@ struct CommandPaletteView: View {
                 ScrollView {
                     VStack(spacing: Tokens.Space.none) {
                         ForEach(Array(rows.enumerated()), id: \.element.id) { index, row in
+                            if let title = titles[row.id] { PaletteGroupTitle(title: title) }
                             PaletteRowView(row: row, selected: index == selected) { pick(row) }.id(row.id)
                         }
                     }
@@ -158,6 +175,22 @@ struct CommandPaletteView: View {
                 .onChange(of: selected) { if rows.indices.contains(selected) { proxy.scrollTo(rows[selected].id) } }
             }
         }
+    }
+}
+
+/// The title of a group of the empty box, over its first row.
+private struct PaletteGroupTitle: View {
+    let title: String
+
+    var body: some View {
+        Text(title)
+            .scaledFont(11.5, weight: .semibold)
+            .foregroundStyle(.secondary)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.horizontal, Tokens.Space.s10)
+            .padding(.top, Tokens.Space.s8)
+            .padding(.bottom, Tokens.Space.s4)
+            .accessibilityAddTraits(.isHeader)
     }
 }
 

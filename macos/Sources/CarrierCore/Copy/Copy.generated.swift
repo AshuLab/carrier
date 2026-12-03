@@ -10515,10 +10515,6 @@ public enum Copy {
         String(localized: "rolesSkillListNow", bundle: bundle ?? carrierResources, locale: locale)
     }
 
-    public static func rolesPickerChoose(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "rolesPickerChoose", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
     public static func rolesPickerFilter(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "rolesPickerFilter", bundle: bundle ?? carrierResources, locale: locale)
     }

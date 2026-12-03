@@ -2855,7 +2855,6 @@
   "rolesSkillListReading": "Reading the skill list…",
   "rolesSkillListFailed": "The skill list could not be read.",
   "rolesSkillListNow": "just now",
-  "rolesPickerChoose": "Choose a skill",
   "rolesPickerFilter": "Filter by name or description",
   "rolesPickerGroup": "{which, select, solve {Solve's} own {Your own} plugin {Plugins} claudeAI {claude.ai}}",
   "rolesPickerDefault": "Solve's default ({name})",

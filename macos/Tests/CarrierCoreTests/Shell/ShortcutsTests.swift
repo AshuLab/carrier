@@ -13,7 +13,7 @@ private func freshTable() -> (ShortcutTable, UserDefaults) {
     let (table, _) = freshTable()
     let shown = ShortcutCommand.allCases.filter { $0.group != .carrier }.map { "\($0.group.title(bundle: english.bundle, locale: english.locale)) \($0.title(bundle: english.bundle, locale: english.locale)) \(table.combo(for: $0)?.text ?? "")" }
     #expect(shown == [
-        "Go to Home ⌘1", "Go to Sessions ⌘2", "Go to Carrier ⌘3", "Go to Archive ⌘4", "Go to Back ⌘[", "Go to Forward ⌘]",
+        "Go to Home ⌘1", "Go to Sessions ⌘2", "Go to Terminal ⌘3", "Go to Carrier ⌘4", "Go to Archive ⌘5", "Go to Back ⌘[", "Go to Forward ⌘]",
         "Sessions New session ⌘N", "Sessions Search ⌘F", "Sessions Next session ⌥⌘↓", "Sessions Previous session ⌥⌘↑", "Sessions Archive the session ⇧⌘A",
         "Conversation Focus the message box ⌘L", "Conversation Stop the agent ⌘.", "Conversation Jump to the latest message ⌘↓", "Conversation Fold or unfold the tool calls ⌥⌘E",
         "Conversation Copy the last answer ⇧⌘C",
@@ -44,7 +44,7 @@ private func freshTable() -> (ShortcutTable, UserDefaults) {
     defaults.set(["home": "garbage", "search": "0:f", "carrier": "1:"], forKey: Preference.keybindings.name)
     #expect(table.combo(for: .home)?.text == "⌘1")
     #expect(table.combo(for: .search)?.text == "⌘F")
-    #expect(table.combo(for: .carrier)?.text == "⌘3")
+    #expect(table.combo(for: .carrier)?.text == "⌘4")
 }
 
 @Test func aRecordedCombinationMustCarryCommandControlOrOption() {
@@ -113,4 +113,13 @@ private func freshTable() -> (ShortcutTable, UserDefaults) {
     #expect(KeyCombo(key: "\u{F702}", modifiers: .command) == nil && KeyCombo(key: "\u{F704}", modifiers: .command) == nil)
     #expect(KeyCombo(key: KeyCombo.downArrow, modifiers: .command)?.text == "⌘↓")
     #expect(KeyCombo(key: KeyCombo.upArrow, modifiers: [.command, .option])?.text == "⌥⌘↑")
+}
+
+/// The sections go in the order the sidebar shows them, and no default is shared by two actions.
+@Test func theSectionKeysFollowTheSidebarAndNoDefaultIsTakenTwice() {
+    let (table, _) = freshTable()
+    let sections: [ShortcutCommand] = [.home, .sessions, .terminal, .carrier]
+    #expect(sections.map { table.combo(for: $0)?.text } == ["⌘1", "⌘2", "⌘3", "⌘4"])
+    let taken = ShortcutCommand.allCases.compactMap { table.combo(for: $0)?.text }
+    #expect(Set(taken).count == taken.count)
 }

@@ -153,7 +153,8 @@ private func freshTable() -> ShortcutTable {
     let table = freshTable()
     #expect(shortcutAction(key: "1", modifiers: .command, in: table) == .select(.home))
     #expect(shortcutAction(key: "2", modifiers: .command, in: table) == .select(.sessions))
-    #expect(shortcutAction(key: "3", modifiers: .command, in: table) == .select(.carrier))
+    #expect(shortcutAction(key: "3", modifiers: .command, in: table) == .select(.terminals))
+    #expect(shortcutAction(key: "4", modifiers: .command, in: table) == .select(.carrier))
     #expect(shortcutAction(key: "n", modifiers: .command, in: table) == .select(.newSession))
     #expect(shortcutAction(key: "f", modifiers: .command, in: table) == .search)
     #expect(shortcutAction(key: "F", modifiers: .command, in: table) == .search)
@@ -161,7 +162,7 @@ private func freshTable() -> ShortcutTable {
 
 @Test func theArchiveAndSessionShortcutsRunTheirActions() {
     let table = freshTable()
-    #expect(shortcutAction(key: "4", modifiers: .command, in: table) == .select(.archive))
+    #expect(shortcutAction(key: "5", modifiers: .command, in: table) == .select(.archive))
     #expect(shortcutAction(key: KeyCombo.downArrow, modifiers: [.command, .option], in: table) == .nextSession)
     #expect(shortcutAction(key: KeyCombo.upArrow, modifiers: [.command, .option], in: table) == .previousSession)
     #expect(shortcutAction(key: "]", modifiers: .command, in: table) == .forward)

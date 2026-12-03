@@ -98,35 +98,21 @@ struct TerminalTabChip: View {
         .animation(.easeOut(duration: 0.12), value: hovered)
         .animation(.easeOut(duration: 0.12), value: selected)
         .help(tooltipText)
-        .contextMenu {
-            Button {
-                draftTitle = tab.customTitle ?? tab.title()
-                renaming = true
-            } label: {
-                Label(Copy.terminalRenameTabEllipsis(), systemIcon: .pencil).labelStyle(.titleAndIcon)
-            }
-            if canMoveLeft || canMoveRight {
-                Divider()
-                if canMoveLeft {
-                    Button(action: moveLeft) {
-                        Label(Copy.terminalMoveTabLeft(), systemIcon: .arrowLeft).labelStyle(.titleAndIcon)
-                    }
+        .nativeContextMenu {
+            var sections = [[
+                NativeMenuItem(title: Copy.terminalRenameTabEllipsis(), image: .symbol(AppIcon.pencil.systemSymbolName)) {
+                    draftTitle = tab.customTitle ?? tab.title()
+                    renaming = true
                 }
-                if canMoveRight {
-                    Button(action: moveRight) {
-                        Label(Copy.terminalMoveTabRight(), systemIcon: .arrowRight).labelStyle(.titleAndIcon)
-                    }
-                }
-            }
-            Divider()
-            Button(action: close) {
-                Label(Copy.terminalCloseTab(), systemIcon: .close).labelStyle(.titleAndIcon)
-            }
-            if canCloseOthers {
-                Button(action: closeOthers) {
-                    Label(Copy.terminalCloseOtherTabs(), systemIcon: .closeCircle).labelStyle(.titleAndIcon)
-                }
-            }
+            ]]
+            var move: [NativeMenuItem] = []
+            if canMoveLeft { move.append(NativeMenuItem(title: Copy.terminalMoveTabLeft(), image: .symbol(AppIcon.arrowLeft.systemSymbolName), action: moveLeft)) }
+            if canMoveRight { move.append(NativeMenuItem(title: Copy.terminalMoveTabRight(), image: .symbol(AppIcon.arrowRight.systemSymbolName), action: moveRight)) }
+            if move.isEmpty == false { sections.append(move) }
+            var close = [NativeMenuItem(title: Copy.terminalCloseTab(), image: .symbol(AppIcon.close.systemSymbolName), action: close)]
+            if canCloseOthers { close.append(NativeMenuItem(title: Copy.terminalCloseOtherTabs(), image: .symbol(AppIcon.closeCircle.systemSymbolName), action: closeOthers)) }
+            sections.append(close)
+            return sections
         }
         .popover(isPresented: $renaming) {
             TabRenamePopover(

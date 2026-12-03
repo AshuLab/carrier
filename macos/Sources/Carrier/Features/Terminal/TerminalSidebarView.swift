@@ -98,14 +98,12 @@ struct TerminalRows: View {
 
     /// The `+`: a new terminal, a new group (which opens with its name for typing), a group from a template, or a template deleted.
     private var addMenu: some View {
-        Menu {
-            TerminalMenuContent(sections: terminalAddMenu(templates: store.sidebar.templates), perform: add)
+        NativeMenuButton {
+            nativeTerminalMenu(terminalAddMenu(templates: store.sidebar.templates), perform: add)
         } label: {
             Glyph(.plus, size: 14).frame(width: 24, height: 24).contentShape(Rectangle())
         }
-        .menuStyle(.button)
         .buttonStyle(HoverFillButtonStyle())
-        .menuIndicator(.hidden)
         .fixedSize()
         .help(Copy.terminalAddHelp())
         .accessibilityLabel(Copy.terminalAddHelp())
@@ -277,8 +275,8 @@ struct TerminalRows: View {
         .onMiddleClick {
             closeTerminal(summary.id)
         }
-        .contextMenu {
-            TerminalMenuContent(sections: terminalMenu(terminal: summary.id, layout: store.sidebar, selection: ids)) {
+        .nativeContextMenu {
+            nativeTerminalMenu(terminalMenu(terminal: summary.id, layout: store.sidebar, selection: ids)) {
                 actions.perform($0, on: summary, among: ids)
             }
         }
@@ -301,8 +299,8 @@ struct TerminalRows: View {
         }
         .simultaneousGesture(TapGesture(count: 2).onEnded { renamingSub = tab.id })
         .onMiddleClick { closeTab(tab.id) }
-        .contextMenu {
-            TerminalMenuContent(sections: terminalTabMenu()) { action in
+        .nativeContextMenu {
+            nativeTerminalMenu(terminalTabMenu()) { action in
                 switch action {
                 case .renameTerminal: renamingSub = tab.id
                 case .close: closeTab(tab.id)
@@ -327,8 +325,8 @@ struct TerminalRows: View {
         }
         .simultaneousGesture(TapGesture(count: 2).onEnded { renamingSub = pane.id })
         .onMiddleClick { closePane(pane.id) }
-        .contextMenu {
-            TerminalMenuContent(sections: terminalPaneMenu()) { action in
+        .nativeContextMenu {
+            nativeTerminalMenu(terminalPaneMenu()) { action in
                 switch action {
                 case .renameTerminal: renamingSub = pane.id
                 case .duplicate:

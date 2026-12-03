@@ -275,7 +275,7 @@ private struct TerminalHomeRow: View {
             .simultaneousGesture(TapGesture(count: 2).onEnded { perform(.renameTerminal) })
             .onMiddleClick(perform: close)
             .onHover { hovered = $0 }
-            .contextMenu { TerminalMenuContent(sections: menu(), perform: perform) }
+            .nativeContextMenu { nativeTerminalMenu(menu(), perform: perform) }
             .accessibilityAddTraits(.isButton)
             .accessibilityAction(named: Copy.terminalOpen(), open)
             .accessibilityAction(named: Copy.terminalNewTab()) { perform(.newTab) }

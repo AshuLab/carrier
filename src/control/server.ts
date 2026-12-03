@@ -79,12 +79,13 @@ export const editPersonaRequest = z.strictObject({ id, cmd: z.literal('editPerso
 export const editFailoverRequest = z.strictObject({ id, cmd: z.literal('editFailover'), role: roleTarget, first: failoverStep, second: failoverStep });
 export const setLeadReviewerRequest = z.strictObject({ id, cmd: z.literal('setLeadReviewer'), draft: roleChanges.nullable() });
 export const setOrchestratorProfileRequest = z.strictObject({ id, cmd: z.literal('setOrchestratorProfile'), name: field.nullable() });
+export const editSkillsRequest = z.strictObject({ id, cmd: z.literal('editSkills'), role: roleTarget, skills: z.strictObject({ ship: skillValue, fix: skillValue, review: skillValue, publish: skillValue }) });
 export const engineFileRequests = [
   editRoleRequest,
   editRepoRoleRequest,
   editPersonaRequest,
   editFailoverRequest,
-  z.strictObject({ id, cmd: z.literal('editSkills'), role: roleTarget, skills: z.strictObject({ ship: skillValue, fix: skillValue, review: skillValue, publish: skillValue }) }),
+  editSkillsRequest,
   setLeadReviewerRequest,
   setOrchestratorProfileRequest,
   z.strictObject({ id, cmd: z.literal('addExtraReviewer'), draft: z.strictObject({ name: field.optional(), type: field.optional(), identity: identity.optional(), provider: field.optional(), model: field.optional(), effort: field.optional() }) }),

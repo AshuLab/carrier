@@ -117,7 +117,7 @@ private func launcher(_ runner: FakeRunner) -> CarrierConfigLauncher { CarrierCo
         .failover(role: .author, first: nil, second: nil), .leadReviewer(nil), .orchestratorProfile(nil),
     ]
     for change in hostAnswers { #expect(change.answeredByHost && change.capability == .engineConfig, Comment(rawValue: change.command)) }
-    #expect(EngineConfigChange.skills(role: .author, [:]).answeredByHost == false && EngineConfigChange.skills(role: .author, [:]).capability == .skills)
+    #expect(EngineConfigChange.skills(role: .author, [:]).answeredByHost && EngineConfigChange.skills(role: .author, [:]).capability == .skills)
     #expect(EngineConfigChange.removeExtraReviewer(key: "k").answeredByHost == false && EngineConfigChange.removeExtraReviewer(key: "k").capability == .config)
 }
 

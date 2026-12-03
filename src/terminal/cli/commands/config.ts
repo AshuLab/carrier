@@ -1,4 +1,3 @@
-import { homedir } from 'node:os';
 import type { Readable } from 'node:stream';
 import type { z } from 'zod';
 import { chatPlacesOf, engineConfigPathOf, enginePlacesOf } from '../../../config/places.ts';
@@ -7,13 +6,11 @@ import { ChatRefused } from '../../../chat/runner.ts';
 import { projectEdits } from '../../../chat/project-edits.ts';
 import { engineRequests } from '../../../chat/engine-requests.ts';
 import { providersRequests } from '../../../chat/providers-requests.ts';
+import { skillRequests } from '../../../chat/skill-requests.ts';
 import { addAccountRequest, editAccountRequest, editChatSettingsRequest, projectRequests, removeAccountRequest, setAccountsRequest, setTextGeneratorRequest } from '../../../chat/server.ts';
 import { ConfigRefused } from '../../../config/engine-edit.ts';
 import { withEngine, writeEngineConfig } from '../../../control/config.ts';
-import { createSkill } from '../../../control/skill-create.ts';
-import { skillListOf } from '../../../control/skill-list.ts';
-import { createSkillRequest, editBehaviorRequest, editFailoverRequest, editPersonaRequest, editRepoRoleRequest, editRoleRequest, engineFileRequests, listSkillsRequest, refused, setLeadReviewerRequest, setOrchestratorProfileRequest, setWatchedReposRequest } from '../../../control/server.ts';
-import { createSkills } from '../../../harnesses/skills.ts';
+import { createSkillRequest, editBehaviorRequest, editFailoverRequest, editPersonaRequest, editRepoRoleRequest, editRoleRequest, editSkillsRequest, engineFileRequests, listSkillsRequest, refused, setLeadReviewerRequest, setOrchestratorProfileRequest, setWatchedReposRequest } from '../../../control/server.ts';
 import { connectControl, ControlRefused, ControlUnreachable } from '../control-client.ts';
 
 /** The reply the socket would give, minus its `id`. */
@@ -39,12 +36,12 @@ const requests: Record<string, { schema: z.ZodType; socket: (folder: string) => 
   setLeadReviewer: { schema: setLeadReviewerRequest, socket: chatSocket, needs: 'engineConfig', run: (request, folder) => engineRequests(folder).setLeadReviewer(request) },
   setOrchestratorProfile: { schema: setOrchestratorProfileRequest, socket: chatSocket, needs: 'engineConfig', run: (request, folder) => engineRequests(folder).setOrchestratorProfile(request) },
 };
-// a read: with no engine to ask, this process asks the harness itself
-requests.listSkills = { schema: listSkillsRequest, socket: engineSocket, needs: 'skillList', run: (request, folder) => skillListOf(request.role, request.fresh === true, engineConfigPathOf(folder), folder, createSkills()) };
-// writes the skill home and the harnesses' folders, not a config file: the process that answers does it, and so does this one when none does
-requests.createSkill = { schema: createSkillRequest, socket: engineSocket, needs: 'skillCreate', run: ({ name, description, instructions }, folder) => createSkill({ name, description, instructions }, homedir(), engineConfigPathOf(folder), folder) };
 // the rest of `engineFileRequests`, still the engine's while they move: the ones the host answers are above
 for (const schema of engineFileRequests) requests[schema.shape.cmd.value] ??= { schema, socket: engineSocket, run: (request, folder) => withEngine(writeEngineConfig(request, engineConfigPathOf(folder), folder)) };
+// the skills (ADR 0067) go to the host, whose entry replaces the engine's for `editSkills`: the list is a read and createSkill writes the skill home and the harnesses' folders, not a config file; the process that answers does it, and so does this one when none does
+requests.editSkills = { schema: editSkillsRequest, socket: chatSocket, needs: 'skills', run: (request, folder) => skillRequests(folder).editSkills(request) };
+requests.listSkills = { schema: listSkillsRequest, socket: chatSocket, needs: 'skillList', run: (request, folder) => skillRequests(folder).listSkills(request) };
+requests.createSkill = { schema: createSkillRequest, socket: chatSocket, needs: 'skillCreate', run: (request, folder) => skillRequests(folder).createSkill(request) };
 // the nine requests that write projects.json and projectsFolder: the owner's code takes the fields, not the socket's `id` and `cmd`
 for (const schema of projectRequests) {
   const cmd = schema.shape.cmd.value;

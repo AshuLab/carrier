@@ -63,6 +63,9 @@
     "regenerateTitle",
     "regenerateTitles",
     "config",
-    "engineConfig"
+    "engineConfig",
+    "skills",
+    "skillList",
+    "skillCreate"
   ]
 }

@@ -8,6 +8,8 @@ import { chatConfigPathOf, engineConfigPathOf, projectsPathOf, providersPathOf }
 import { validEngineFile, validEngineRepos, addProjects } from '../config/testing.ts';
 import { editChatSettings } from './config.ts';
 import { engineRequests } from './engine-requests.ts';
+import { skillRequests } from './skill-requests.ts';
+import { createSkills } from '../harnesses/skills.ts';
 import { fakeEngine } from './fake-engine.ts';
 import { projectEdits } from './project-edits.ts';
 import { providersRequests } from './providers-requests.ts';
@@ -29,6 +31,10 @@ afterEach(() => {
   rmSync(dir, { recursive: true, force: true });
 });
 
+// the skill home and the harnesses' folders go under a scratch home, and a harness that counts how often it is asked
+let harnessAsked = 0;
+const userHome = () => join(dir, 'user');
+const harness = () => createSkills({ home: userHome(), folder: home(), now: () => 1_000_000, timeoutMs: 1000, claudeCommands: async () => (harnessAsked++, [{ name: 'ship', description: 'Ship it' }]), codexSkills: async () => ({ data: [{ skills: [] }] }), pluginList: async () => '[]', agyPluginList: async () => '[]', codexSystemSkills: join(dir, 'system') });
 const noClients = { joined: () => {}, left: () => {} };
 const controls = (): ChatControls => ({
   agents: () => [],
@@ -112,6 +118,7 @@ const controls = (): ChatControls => ({
   editChatSettings: ({ changes }) => editChatSettings(changes, home()),
   ...providersRequests(home()),
   ...engineRequests(home()),
+  ...skillRequests(home(), harness(), userHome()),
   addProject: (args) => projectEdits.addProject(args, home()),
   removeProject: (args) => projectEdits.removeProject(args, home()),
   editProject: (args) => projectEdits.editProject(args, home()),
@@ -159,7 +166,7 @@ test('the socket is 0600, and a client gets a hello and the empty list', async (
   await open();
   expect(statSync(join(dir, 'chat.sock')).mode & 0o777).toBe(0o600);
   const c = await client();
-  expect(c.hello).toMatchObject({ event: 'hello', protocol: 1, pid: process.pid, startedAt: 1234, capabilities: ['agents', 'list', 'open', 'resume', 'send', 'answer', 'interrupt', 'setOption', 'agentOptions', 'events', 'close', 'archive', 'delete', 'workspace', 'fetch', 'suggestName', 'checkName', 'deletePreview', 'cloneRepo', 'createProject', 'githubRepos', 'repoBranches', 'health', 'providers', 'plan', 'stop', 'reasoning', 'rename', 'usage', 'usageOverride', 'accountIdentity', 'accountPalette', 'switchAgent', 'stopTask', 'worktreeStart', 'fetchIfStale', 'listsRev', 'projects', 'worktreeIntegration', 'textGenerators', 'regenerateTitle', 'regenerateTitles', 'config', 'engineConfig'] });
+  expect(c.hello).toMatchObject({ event: 'hello', protocol: 1, pid: process.pid, startedAt: 1234, capabilities: ['agents', 'list', 'open', 'resume', 'send', 'answer', 'interrupt', 'setOption', 'agentOptions', 'events', 'close', 'archive', 'delete', 'workspace', 'fetch', 'suggestName', 'checkName', 'deletePreview', 'cloneRepo', 'createProject', 'githubRepos', 'repoBranches', 'health', 'providers', 'plan', 'stop', 'reasoning', 'rename', 'usage', 'usageOverride', 'accountIdentity', 'accountPalette', 'switchAgent', 'stopTask', 'worktreeStart', 'fetchIfStale', 'listsRev', 'projects', 'worktreeIntegration', 'textGenerators', 'regenerateTitle', 'regenerateTitles', 'config', 'engineConfig', 'skills', 'skillList', 'skillCreate'] });
   expect(typeof c.hello.version).toBe('string');
   expect(await c.ask('{"id":1,"cmd":"list"}')).toEqual({ id: 1, ok: true, data: { sessions: [] } });
 });
@@ -905,6 +912,105 @@ test('the reply of each is the one the engine gave: the same golden files carry 
     const { id, ...reply } = await ask({ ...golden.request });
     expect(reply, name).toEqual(golden.reply);
   }
+});
+
+// the skills (ADR 0067): `skills`, `skillList` and `skillCreate`, answered whether or not an engine runs
+const authorSkills = { cmd: 'editSkills', role: 'author', skills: { ship: '/my-ship', fix: 'my-fix' } };
+const seedRoles = () => {
+  seedEngine();
+  const edited = engineAfter();
+  edited.agents.extraReviewers = { seg: { type: 'general', name: 'Seguridad', profile: 'author-bot', provider: 'work', model: 'm' } };
+  writeFileSync(engineFile(), JSON.stringify(edited));
+  writeFileSync(providersPathOf(home()), JSON.stringify({ providers: { claude: { harness: 'claude' }, codex: { harness: 'codex' }, work: { harness: 'claude', configDir: join(dir, 'work') } } }));
+};
+
+test('with no engine running, editSkills writes the skill of the stage in engine.json and answers that the engine is not running', async () => {
+  seedEngine();
+  expect(await ask(authorSkills)).toEqual({ id: 1, ok: true, data: { saved: { agents: { author: { ...validEngineFile.agents.author, skills: { ship: 'my-ship', fix: 'my-fix' } } } }, engine: 'notRunning' } });
+  expect(engineAfter().agents.author.skills).toEqual({ ship: 'my-ship', fix: 'my-fix' });
+});
+
+test('with an engine running editSkills answers applied, or refused with the engine reason when it kept its settings, the file written either way', async () => {
+  seedEngine();
+  const applied = await fakeEngine(home(), 'applied');
+  closers.push(applied.close);
+  expect(await ask(authorSkills)).toMatchObject({ ok: true, data: { engine: 'applied' } });
+  expect(applied.reloads).toBe(1);
+  applied.close();
+  rmSync(join(home(), 'engine'), { recursive: true });
+  const reason = { error: 'agents.author.skills.ship: is not a skill', code: 'config.problem', params: { path: 'agents.author.skills.ship', problem: 'notASkill' } };
+  closers.push((await fakeEngine(home(), reason)).close);
+  expect(await ask({ cmd: 'editSkills', role: 'author', skills: { ship: null } })).toMatchObject({ ok: true, data: { engine: 'refused', reason } });
+  expect(engineAfter().agents.author.skills).toEqual({ fix: 'my-fix' }); // ship was cleared, written though the engine kept its settings
+});
+
+test.each([
+  [{ cmd: 'editSkills', role: 'author', skills: { review: 'x' } }, 'Author does not run review: it runs ship and fix.', { path: 'agents.author.skills.review', problem: 'notRun' }],
+  [{ cmd: 'editSkills', role: { extraReviewer: 'ghost' }, skills: { review: 'x' } }, 'There is no extra reviewer “ghost” in engine.json.', { path: 'agents.extraReviewers.ghost', problem: 'noEntry' }],
+])('%o is refused with the code and the words that name what is wrong, and engine.json is left as it was', async (request, error, params) => {
+  seedEngine();
+  const text = readFileSync(engineFile(), 'utf8');
+  expect(await ask(request)).toEqual({ id: 1, ok: false, error, code: 'config.problem', params });
+  expect(readFileSync(engineFile(), 'utf8')).toBe(text);
+});
+
+test('listSkills answers the list the harness gives for the account of the role, and a list asked twice within the minute is read once unless a fresh one is asked', async () => {
+  seedRoles();
+  harnessAsked = 0;
+  await open();
+  const c = await client();
+  const list = { id: 1, ok: true, data: { harness: 'claude', account: 'claude', skills: [{ name: 'ship', description: 'Ship it', origin: 'own', on: true }], approximate: false, at: 1_000_000 } };
+  expect(await c.ask('{"id":1,"cmd":"listSkills","role":"author"}')).toEqual(list);
+  expect(await c.ask('{"id":1,"cmd":"listSkills","role":"author"}')).toEqual(list);
+  expect(harnessAsked).toBe(1);
+  expect(await c.ask('{"id":1,"cmd":"listSkills","role":"author","fresh":true}')).toEqual(list);
+  expect(harnessAsked).toBe(2);
+  expect(await c.ask('{"id":1,"cmd":"listSkills","role":{"extraReviewer":"seg"}}')).toMatchObject({ ok: true, data: { account: 'work' } }); // another account, another list
+  expect(harnessAsked).toBe(3);
+});
+
+test('listSkills for a role or key engine.json does not hold, or a provider that is not an account, is refused naming it', async () => {
+  seedRoles();
+  expect(await ask({ cmd: 'listSkills', role: { extraReviewer: 'ghost' } })).toMatchObject({ ok: false, code: 'config.problem', params: { path: 'agents.extraReviewers.ghost', problem: 'noEntry' } });
+  writeFileSync(providersPathOf(home()), JSON.stringify({ providers: { codex: { harness: 'codex' } } }));
+  expect(await ask({ cmd: 'listSkills', role: 'author' })).toMatchObject({ ok: false, code: 'config.problem', params: { path: 'agents.author.provider', problem: 'notAnAccount' } });
+});
+
+test('createSkill makes the skill in the skill home, links it into the harnesses and answers what it made; a name that is taken is refused and writes nothing more', async () => {
+  seedRoles();
+  const request = { cmd: 'createSkill', name: 'my-ship', description: 'Ship a ticket', instructions: 'Read the ticket and build it.' };
+  const path = join(userHome(), '.agents', 'skills', 'my-ship');
+  expect(await ask(request)).toEqual({ id: 1, ok: true, data: { name: 'my-ship', path, links: [{ harness: 'claude', path: join(userHome(), '.claude', 'skills', 'my-ship'), linked: true }, { harness: 'claude', path: join(dir, 'work', 'skills', 'my-ship'), linked: true }] } });
+  expect(readFileSync(join(path, 'SKILL.md'), 'utf8')).toContain('Read the ticket and build it.');
+  expect(await ask(request)).toMatchObject({ ok: false, code: 'config.problem', params: { path, problem: 'exists' } });
+  expect(await ask({ ...request, name: '../x' })).toMatchObject({ ok: false, code: 'config.problem', params: { path: 'name', problem: 'invalidName' } });
+});
+
+test.each([
+  [{ cmd: 'editSkills', role: 'author' }],
+  [{ cmd: 'editSkills', role: 'author', skills: { ship: 5 } }],
+  [{ cmd: 'editSkills', role: 'author', skills: { lead: 'x' } }],
+  [{ cmd: 'listSkills' }],
+  [{ cmd: 'listSkills', role: 'nobody' }],
+  [{ cmd: 'listSkills', role: 'author', fresh: 'yes' }],
+  [{ cmd: 'createSkill', description: 'd', instructions: 'i' }],
+  [{ cmd: 'createSkill', name: 'a', description: 'd', instructions: 'i', links: [] }],
+  [{ cmd: 'createSkill', name: 'a', description: 'd'.repeat(1025), instructions: 'i' }],
+  [{ cmd: 'createSkill', name: 'a', description: 'd', instructions: 'i'.repeat(12_001) }],
+])('%o is refused as an invalid request', async (request) => {
+  seedRoles();
+  const text = readFileSync(engineFile(), 'utf8');
+  expect(await ask(request)).toMatchObject({ ok: false, code: 'request.invalid' });
+  expect(readFileSync(engineFile(), 'utf8')).toBe(text);
+});
+
+test('the reply of editSkills is the one the engine gave: the same golden file carries it', async () => {
+  seedEngine();
+  const engine = await fakeEngine(home(), 'applied');
+  closers.push(engine.close);
+  const golden = JSON.parse(readFileSync(fileURLToPath(new URL('../../macos/Tests/Fixtures/engine-edit-skills.json', import.meta.url)), 'utf8'));
+  const { id, ...reply } = await ask({ ...golden.request });
+  expect(reply).toEqual(golden.reply);
 });
 
 test.each([

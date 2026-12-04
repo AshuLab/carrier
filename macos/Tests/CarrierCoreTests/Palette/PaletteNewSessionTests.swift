@@ -68,3 +68,17 @@ private func projectRows(_ language: Language = english) -> [PaletteRow] {
     message.openDraft(context)
     #expect(opened == ["/tmp/code/carrier"])
 }
+
+@Test func theFirstMessageStepSendsTheTextForTheProjectAndGivesBackWhatTheDraftSaid() async {
+    var asked: [[String]] = []
+    var answer = PaletteStart.started("abc")
+    let context = PaletteContext(shell: WindowShell(), showSettings: { _, _ in }, startSession: { folder, text in asked.append([folder, text]); return answer })
+    guard case .message(let message)? = projectRows().first(where: { $0.title == "carrier" })?.step?.content else { Issue.record("no message step"); return }
+    #expect(await message.send(context, "fix it") == .started("abc"))
+    answer = .refused("Restart the host")
+    #expect(await message.send(context, "again") == .refused("Restart the host"))
+    #expect(asked == [["/tmp/code/carrier", "fix it"], ["/tmp/code/carrier", "again"]])
+    #expect(message.title == "Opens the draft" && message.titleWithText == "Starts a session" && message.starting == "Starting the session…")
+    guard case .message(let spanishMessage)? = projectRows(spanish).first?.step?.content else { Issue.record("no message step"); return }
+    #expect(spanishMessage.titleWithText == "Inicia una sesión" && spanishMessage.starting == "Iniciando la sesión…")
+}

@@ -2112,7 +2112,7 @@ private let freshInfo = WorkspaceInfo(
 // A project's defaults for a new session (docs/specs/projects.md, Scope 11): they fill the draft when the project is chosen and win over Settings > Sessions.
 
 /// A draft whose projects file holds `defaults` for `/work/web`; Settings > Sessions says `settings`.
-@MainActor private func draft(defaults: String?, settings: WorkIn = .baseFolder, host: FakeChat = FakeChat()) async throws -> NewSessionModel {
+@MainActor private func draft(defaults: String?, settings: WorkIn = .baseFolder, host: FakeChat = FakeChat(), health: HealthStore? = nil, loaded: Bool = true) async throws -> NewSessionModel {
     let carrier = NSTemporaryDirectory() + "carrier-" + UUID().uuidString
     try FileManager.default.createDirectory(atPath: carrier, withIntermediateDirectories: true)
     let extra = defaults.map { #","defaults":\#($0)"# } ?? ""
@@ -2124,8 +2124,8 @@ private let freshInfo = WorkspaceInfo(
     )
     let projects = ProjectsModel(host: host, file: ProjectsFile(folder: carrier), bundle: english.bundle, locale: english.locale) { _ in nil }
     projects.reload()
-    let model = NewSessionModel(host: host, ensureHost: { true }, log: { _ in }, sleep: { _ in }, projectsFolder: { "/nowhere" }, workIn: { settings }, projects: projects, bundle: english.bundle, locale: english.locale)
-    await model.load()
+    let model = NewSessionModel(host: host, health: health, ensureHost: { true }, log: { _ in }, sleep: { _ in }, projectsFolder: { "/nowhere" }, workIn: { settings }, projects: projects, bundle: english.bundle, locale: english.locale)
+    if loaded { await model.load() }
     return model
 }
 
@@ -2185,6 +2185,106 @@ private let freshInfo = WorkspaceInfo(
     let plain = try await draft(defaults: #"{"model":"haiku"}"#, host: host)
     await plain.choose(folder: "/work/web")
     #expect(plain.chosenOptions.isEmpty)
+}
+
+// MARK: starting a session from the command palette (docs/macos/palette.md)
+// The palette sends through a model of its own, built like the app's draft, so a message being written in the draft is never blanked.
+
+private let paletteDefaults = #"{"agent":"claude","model":"haiku","workIn":"worktree","baseBranch":"develop","access":{"permissionMode":"acceptEdits"}}"#
+
+/// What the host last said: `git` and each agent's state, so the models built on it see the same health.
+@MainActor private func health(_ host: FakeChat, git: ToolState = .ready, agents: [String: ToolState] = [:]) async -> HealthStore {
+    host.healthReply = HostHealth(git: git, gh: .ready, agents: agents.sorted { $0.key < $1.key }.map { .init(name: $0.key, harness: $0.key, state: $0.value) })
+    host.capabilities.insert(.health)
+    let store = HealthStore(host: host)
+    await store.check(.open)
+    return store
+}
+
+@MainActor private func paletteHost() -> FakeChat {
+    let host = FakeChat()
+    host.offered["claude"] = accessOptions
+    return host
+}
+
+@MainActor @Test func theCommandPaletteStartsTheProjectsPlanTheDraftWouldSendForTheSameProjectAndText() async throws {
+    let host = paletteHost()
+    // the draft, as the person would use it
+    host.names = ["brave-marine-aiur"]
+    let written = try await draft(defaults: paletteDefaults, host: host)
+    await written.choose(folder: "/work/web")
+    await written.loadOptions()
+    written.text = "fix the bug"
+    #expect(await written.send() == opened)
+    let planOfTheDraft = try #require(host.plans.first)
+    host.plans = []
+    // the palette's own model, which loads itself
+    host.names = ["brave-marine-aiur"]
+    let palette = try await draft(defaults: paletteDefaults, host: host, loaded: false)
+    #expect(await palette.startSession(in: "/work/web", text: " fix the bug \n") == .started(opened))
+    #expect(host.plans == [planOfTheDraft])
+    #expect(host.plans.first?.agent == "claude" && host.plans.first?.worktree?.from == "develop" && host.plans.first?.options == ["model": "haiku", "permissionMode": "acceptEdits"])
+    // the conversation of the app takes the message from its draft
+    let app = try await draft(defaults: nil, host: host)
+    app.keep(firstMessage: "fix the bug", of: opened)
+    #expect(app.takeFirstMessage(of: opened) == "fix the bug")
+}
+
+@MainActor @Test func theCommandPaletteRefusesWithTheReasonTheDraftShowsAndSendsNothing() async throws {
+    // a host older than the plan
+    let older = paletteHost()
+    older.capabilities = [.cloneRepo]
+    let model = try await draft(defaults: paletteDefaults, host: older, loaded: false)
+    let reason = await model.startSession(in: "/work/web", text: "hello")
+    #expect(reason == .refused(model.olderHostNotice) && model.olderHostNotice.contains("Restart"))
+    // no agent can work: signed out
+    let host = paletteHost()
+    let signedOut = try await draft(defaults: paletteDefaults, host: host, health: await health(host, agents: ["claude": .signedOut, "codex": .missing]), loaded: false)
+    let said = await signedOut.startSession(in: "/work/web", text: "hello")
+    #expect(said == .refused(try #require(signedOut.noAgentReason)) && signedOut.noAgentReason?.contains("signed out") == true)
+    // git is missing and the project works in a worktree
+    let gitHost = paletteHost()
+    let noGit = try await draft(defaults: paletteDefaults, host: gitHost, health: await health(gitHost, git: .missing), loaded: false)
+    #expect(await noGit.startSession(in: "/work/web", text: "hello") == .refused(Copy.newSessionGitMissing(bundle: english.bundle, locale: english.locale)))
+    for refused in [older, host, gitHost] { #expect(refused.plans.isEmpty && refused.calls.contains { $0.hasPrefix("open") } == false) }
+    // the text stays, for the draft
+    #expect(model.text == "hello" && signedOut.text == "hello" && noGit.text == "hello")
+}
+
+@MainActor @Test func theCommandPaletteWithGitMissingStartsAProjectThatWorksInTheBaseFolder() async throws {
+    let host = paletteHost()
+    let model = try await draft(defaults: #"{"agent":"claude","workIn":"baseFolder"}"#, host: host, health: await health(host, git: .missing), loaded: false)
+    #expect(await model.startSession(in: "/work/web", text: "hello") == .started(opened))
+    #expect(host.plans.first?.worktree == nil)
+}
+
+@MainActor @Test func aRefusedOpenIsTheDraftsRefusalInTheCommandPalette() async throws {
+    let host = paletteHost()
+    host.refuse["open"] = ControlError.remote(Refusal(code: "agent.notLoggedIn", params: ["agent": "claude"], text: "claude is not logged in; run claude once to log in"))
+    let model = try await draft(defaults: paletteDefaults, host: host, loaded: false)
+    let said = await model.startSession(in: "/work/web", text: "hello")
+    let shown = try #require(model.refusal).shown(bundle: english.bundle, locale: english.locale)
+    #expect(said == .refused("The agent is not logged in") && said == .refused(shown))
+    #expect(model.text == "hello")
+}
+
+@MainActor @Test func aMessageBeingWrittenInTheDraftIsUntouchedWhenThePaletteStartsOrRefuses() async throws {
+    let host = paletteHost()
+    // the draft, with a message, a folder and a worktree chosen
+    host.names = ["brave-marine-aiur", "keen-ghost-char", "calm-probe-zerg", "wry-drone-tosh"]
+    let written = try await draft(defaults: paletteDefaults, host: host)
+    await written.choose(folder: "/work/web")
+    written.text = "half a message"
+    let before = (written.text, written.folder, written.agent, written.worktree, written.worktreeName, written.refusal)
+    // the palette starts a session
+    let palette = try await draft(defaults: paletteDefaults, host: host, loaded: false)
+    #expect(await palette.startSession(in: "/work/web", text: "hello") == .started(opened))
+    #expect(written.text == before.0 && written.folder == before.1 && written.agent == before.2 && written.worktree == before.3 && written.worktreeName == before.4 && written.refusal == before.5)
+    // and one that refuses
+    host.refuse["open"] = ControlError.remote(Refusal(code: nil, text: "nope"))
+    let refused = try await draft(defaults: paletteDefaults, host: host, loaded: false)
+    #expect(await refused.startSession(in: "/work/web", text: "hello") == .refused("nope"))
+    #expect(written.text == before.0 && written.folder == before.1 && written.agent == before.2 && written.worktree == before.3 && written.worktreeName == before.4 && written.refusal == before.5)
 }
 
 // MARK: in Spanish (design/copy/es.json)

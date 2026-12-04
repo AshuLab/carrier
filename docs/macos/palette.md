@@ -77,13 +77,19 @@ The list holds the seven views, the Settings pages, the projects, every open ses
   Typing narrows them as in the first list; the footer says "esc to go back".
 - **The first message**: Return on a project opens the third step, a field ("First message…") over the plan the project's defaults give: its project and folder, its agent and where it works (the project's own, else what Settings > Sessions says; a folder that is not a git repository works in the base folder).
 - **Opening the draft**: Return with no text, or ⌘↵, closes the palette and opens the new session draft with that project chosen and its defaults applied, as the draft opens today after choosing a project; nothing is created until a message is sent there.
-  Return with text does nothing yet: sending from the palette is a later slice.
+- **Starting it**: Return with text starts a session in the chosen project with the plan the draft would send for the same project and text (its agent, model, effort, access, where it works and base branch), selects the new session and closes the palette.
+  While it starts the note under the plan says "Starting the session…" and Return does nothing more.
+  The first message of the session shows in its conversation as it does when the draft sends it, and goes into the draft's history of recent prompts.
+- **When it cannot start**: the palette stays on the message, keeps the text, sends nothing and shows under the plan the reason the draft shows (same words, as a notice): the host is older ("Restart…"), no agent can work (each one's "not installed" or "signed out"), `git` is missing and the project works in a worktree ("git is missing: no worktree, no branch. See Health in Settings"), or the draft's own line under Send ("Choose a workspace and write a message") for anything else it would refuse; a refusal of the open itself is shown in the host's words.
+  Typing, esc or ⌘↵ clears the reason, and ⌘↵ opens the draft to fix it there.
+  With `git` missing, a project that works in the base folder starts as usual.
+- **The draft is left alone**: the palette sends through a model of its own, built like the app's draft with the same host and health, so a message being written in the draft is never blanked, and neither a start nor a refusal changes it.
 - **Esc** goes back one step (the message to the projects, the projects to the list) and clears the field; on the list it closes the palette.
   ⌘N outside the palette opens the draft as it always did.
 - **In the code**: `newSessionSource` and `PaletteStep` (`CarrierCore/Palette/PaletteNewSession.swift`): a row may carry a `step` instead of running, either another list of rows or a message with its plan; the view keeps the steps it opened and draws the last.
-  `PaletteContext.startNewSession` is `WindowController.startNewSession(in:branch:)`.
+  `PaletteContext.startNewSession` is `WindowController.startNewSession(in:branch:)`, and `PaletteContext.startSession` is `WindowController.startSession(in:text:)`, which builds a `NewSessionModel` with `PanelModel.makeNewSession()` and calls `NewSessionModel.startSession(in:text:)` (`CarrierCore/Sessions/NewSessionModel+Palette.swift`): it opens the project's draft as the view does (`start(in:)`, `load`, `loadOptions`), writes the text, checks `startBlocker` (older host, then `noAgentReason`, then `git` missing for a worktree, then `canSend`, so the words are the draft's own) and `send()`s, returning `PaletteStart` (the id to select, or the reason).
   The words are the copy keys `paletteProjectField`, `paletteLastUsed`, `paletteBackHint`, `paletteMessage…` and `paletteLine…`.
-  Tested in `PaletteNewSessionTests` (project order and tag, the plan each project gives, the folder the draft opens with, both languages); the overlay is looked at in the app, not unit tested.
+  Tested in `PaletteNewSessionTests` (project order and tag, the plan each project gives, the folder the draft opens with, what Return with text asks of the context, both languages) and, with the fake chat host, in `NewSessionTests` (a palette-owned model sends the project's plan, the same one the draft sends; it refuses with each blocker's reason and sends nothing; a second model standing for the draft is left as it was); the overlay is looked at in the app, not unit tested.
 
 ## Carrier controls and App actions
 

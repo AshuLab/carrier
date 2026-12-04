@@ -22,12 +22,14 @@ public struct PaletteContext {
     public let newTerminal: (UUID?) -> Void
     /// Opens the draft of a new session with the folder chosen, nothing created.
     public let startNewSession: (String) -> Void
+    /// Starts a session in a folder with a first message, through the palette's own draft.
+    public let startSession: (String, String) async -> PaletteStart
 
     public init(
         shell: WindowShell, showSettings: @escaping (SettingsPage?, SettingsPlace?) -> Void, perform: ((ShortcutAction) -> Void)? = nil,
         terminal: @escaping (PaletteTerminalAction) -> Void = { _ in }, app: @escaping (PaletteAppAction) -> Void = { _ in },
         preferences: AppPreferences = AppPreferences(), systemIsDark: Bool = false, newTerminal: @escaping (UUID?) -> Void = { _ in },
-        startNewSession: @escaping (String) -> Void = { _ in }
+        startNewSession: @escaping (String) -> Void = { _ in }, startSession: @escaping (String, String) async -> PaletteStart = { _, _ in .refused("") }
     ) {
         self.shell = shell
         self.showSettings = showSettings
@@ -38,6 +40,7 @@ public struct PaletteContext {
         self.systemIsDark = systemIsDark
         self.newTerminal = newTerminal
         self.startNewSession = startNewSession
+        self.startSession = startSession
     }
 }
 

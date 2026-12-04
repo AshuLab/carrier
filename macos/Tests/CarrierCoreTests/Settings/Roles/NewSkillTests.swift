@@ -320,6 +320,17 @@ private final class Chosen {
     #expect(model.outcome == .idle)
 }
 
+@MainActor @Test func aHostOlderThanTheAppIsToldOnTheLastStepWithTheWordsToRestartItAndNothingTypedIsTakenForWrong() async {
+    let chosen = Chosen()
+    let model = ready(sheet(failure: ControlError.remote(.configNeedsNewerHost), chosen: chosen))
+    await model.create()
+    guard case .failed(let words) = model.outcome else { Issue.record("expected a failure, got \(model.outcome)"); return }
+    #expect(words == Refusal.configNeedsNewerHost.shown() && model.step == .create && chosen.lists == 0 && chosen.names.isEmpty)
+    // it is not about what was typed, so typing does not take it away
+    model.edited()
+    #expect(model.outcome == .failed(words))
+}
+
 @MainActor @Test func aSkillThatWasWrittenAndIsNotOnTheListIsNotChosenAndSaysWhichLinkFailedAndTryAgainAsksTheListAgainWithoutWritingTwice() async throws {
     let calls = Calls(), chosen = Chosen()
     let partly = try #require(replies()["oneFailed"])

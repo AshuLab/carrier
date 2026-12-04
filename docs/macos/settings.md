@@ -91,7 +91,7 @@ The rows are `providersPage(_:config:chat:)` and `providersDirectory` (`Provider
 
 `projects.json` is read and checked by `CarrierCore/Projects/ProjectsFile.swift` (`ProjectsFileTests`, `ProjectsListTests`) and written by Node: `ProjectsModel` sends each change as a request of `CarrierCore/Connection/ProjectsRequests.swift` (`ProjectsRequestsTests`) and waits for the answer; the same rules as `src/config/projects.ts` are run over `Tests/Fixtures/projects.json` by `ContractTests`.
 
-The app writes no config file: `ContractTests` lists the requests of both sockets that change one (`Tests/Fixtures/config-requests.json`, written by `src/control/config-requests.test.ts`) and checks that each one the app builds is encoded as its golden says. Only `FixtureServer` writes the scratch Carrier folder of `--fixture` (`FixtureServer+Projects`, `+Providers`, `+EngineConfig`), answering the requests like the real ones.
+The app writes no config file: `ContractTests` lists the requests of the chat host that change one (`Tests/Fixtures/config-requests.json`, written by `src/chat/config-requests.test.ts`) and checks that each one the app builds is encoded as its golden says. Only `FixtureServer` writes the scratch Carrier folder of `--fixture` (`FixtureServer+Projects`, `+Providers`, `+EngineConfig`), answering the requests like the real ones.
 
 ### Projects
 

@@ -113,6 +113,22 @@ private func page() throws -> RolesPage {
     #expect(stages.map(\.skill) == [StageSkill(name: "my-review", origin: .role), StageSkill(name: "code-post", origin: .solve)])
 }
 
+@Test func pickingSolvesDefaultForAStageOfTheDraftPutsTheStageBackToSolvesAndSendsNothingForIt() throws {
+    var draft = NewExtraReviewer()
+    _ = draft.record(RoleSlot.draft.skill(.review, typed: "my-review"))
+    _ = draft.record(RoleSlot.draft.skill(.publish, typed: "none"))
+    #expect(draft.skills == [.review: "my-review", .publish: "none"])
+    // the picker's Solve's default row writes Solve's name for the stage, bare or as `solve:` spells it, and a typed `/` is dropped
+    _ = draft.record(RoleSlot.draft.skill(.review, typed: "code-review"))
+    _ = draft.record(RoleSlot.draft.skill(.publish, typed: "/solve:code-post"))
+    #expect(draft.skills.isEmpty && draft.followUps(for: .extra(key: "docs")).isEmpty)
+    let stages = draft.row(in: try page(), bundle: english.bundle, locale: english.locale).resolvedStages(bundle: english.bundle, locale: english.locale)
+    #expect(stages.map(\.skill) == [StageSkill(name: "code-review", origin: .solve), StageSkill(name: "code-post", origin: .solve)])
+    // Solve's name for the other stage is a skill of its own for this one
+    _ = draft.record(RoleSlot.draft.skill(.review, typed: "code-post"))
+    #expect(draft.skills == [.review: "code-post"])
+}
+
 @Test func clearingAFieldOfTheDraftTakesItOutOfWhatGoesAfterTheEntryAndAnEmptyDraftSendsNothing() {
     var draft = NewExtraReviewer()
     #expect(draft.followUps(for: .extra(key: "docs")).isEmpty)

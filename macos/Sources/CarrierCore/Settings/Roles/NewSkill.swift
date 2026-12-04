@@ -87,7 +87,7 @@ public struct SkillHint: Equatable, Identifiable, Sendable {
         case working
         /// the engine refused the name or the text, in its words; the person is back on the second step with what was typed and nothing was written
         case refused(String)
-        /// the engine could not be asked, or did not answer
+        /// the host could not be asked, did not answer or is older than the app (the words say to restart it)
         case failed(String)
         /// the skill was written, and the account's list does not hold it: which links failed, and nothing was chosen
         case notListed(path: String, failedLinks: [SkillCreatedReply.Link])
@@ -236,6 +236,9 @@ public struct SkillHint: Equatable, Identifiable, Sendable {
             }
             created = reply
             await settle()
+        } catch ControlError.remote(let refusal) where refusal.code == Refusal.configNeedsNewerHost.code {
+            // the host cannot write skills: nothing typed is wrong, so the person stays on the last step with the words that say to restart it
+            outcome = .failed(refusal.shown())
         } catch ControlError.remote(let refusal) {
             outcome = .refused(refusal.shown())
             step = .write

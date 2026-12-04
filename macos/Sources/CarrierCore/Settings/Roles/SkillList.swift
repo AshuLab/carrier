@@ -60,16 +60,18 @@ extension ControlClient {
     }
 }
 
-/// Where one role's skill list is: being read, read, or not readable (refused, or the engine did not answer).
+/// Where one role's skill list is: being read, read, not readable (refused, or the host did not answer) or not offered by a host older than the app.
 public enum SkillListState: Equatable {
     case reading
     case read(SkillListReply)
     case failed
+    /// the host that answers is older than the app and does not list `skillList`: it is said in the words that say to restart it
+    case needsNewerHost
 }
 
 /// What the Skills group's line says. Never blank: reading, failed and read each have words.
 public struct SkillListLine: Equatable {
-    public enum Kind: Equatable { case reading, failed, read, approximate }
+    public enum Kind: Equatable { case reading, failed, needsNewerHost, read, approximate }
 
     public let kind: Kind
     /// the words of the line (the whole sentence for a list that was read)
@@ -86,6 +88,8 @@ public struct SkillListLine: Equatable {
             (kind, text, help) = (.reading, Copy.rolesSkillListReading(bundle: bundle, locale: locale), nil)
         case .failed:
             (kind, text, help) = (.failed, Copy.rolesSkillListFailed(bundle: bundle, locale: locale), nil)
+        case .needsNewerHost:
+            (kind, text, help) = (.needsNewerHost, Copy.rolesSkillListNeedsNewerHost(bundle: bundle, locale: locale), nil)
         case .read(let list):
             let harness = harnessTitle(list.harness)
             let when = Self.when(Date(timeIntervalSince1970: Double(list.at) / 1000), now: now, bundle: bundle, locale: locale)
@@ -147,6 +151,8 @@ func harnessTitle(_ harness: String) -> String { harnesses.first { $0.id == harn
         states[slot] = .reading
         do {
             if let reply = try await fetch(slot, fresh) { states[slot] = .read(reply) } else { states[slot] = .failed }
+        } catch ControlError.remote(let refusal) where refusal.code == Refusal.configNeedsNewerHost.code {
+            states[slot] = .needsNewerHost
         } catch {
             states[slot] = .failed
         }
@@ -161,7 +167,9 @@ func harnessTitle(_ harness: String) -> String { harnesses.first { $0.id == harn
                         guard let client = ControlClient.connect(path: socketPath(), timeout: 30) else { return nil }
                         defer { client.close() }
                         _ = try client.supportedHello()
-                        return try client.listSkills(role: slot, fresh: fresh)
+                        // a host that does not list `skillList` is older than the app: it is sent nothing and the person is told to restart it
+                        guard let reply = try client.listSkills(role: slot, fresh: fresh) else { throw ControlError.remote(.configNeedsNewerHost) }
+                        return reply
                     })
                 }
             }

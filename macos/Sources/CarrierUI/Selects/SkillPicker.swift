@@ -83,11 +83,11 @@ public struct SkillPickerPanel: View {
         let menu = menu
         let on = current(in: menu)
         VStack(spacing: Tokens.Space.none) {
-            TextField(Copy.rolesPickerFilter(), text: $query).settingsField(icon: .search).focused($filtering)
+            TextField(menu.filterPrompt, text: $query).settingsField(icon: .search).focused($filtering)
                 .onKeyPress(.downArrow) { move(1, in: menu) }
                 .onKeyPress(.upArrow) { move(-1, in: menu) }
                 .onSubmit { if let on, let row = menu.choosable.first(where: { $0.id == on }) { activate(row) } }
-                .accessibilityLabel(Copy.rolesPickerFilter())
+                .accessibilityLabel(menu.filterPrompt)
                 .padding(.horizontal, Tokens.Space.s12).padding(.top, Tokens.Space.s10).padding(.bottom, Tokens.Space.s4)
             // while nothing is typed the footer says how many there are
             if let count = menu.count, query.isEmpty == false || footer == nil {

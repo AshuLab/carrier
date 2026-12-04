@@ -144,7 +144,13 @@ private func rows(_ menu: SkillPickerMenu) -> [SkillPickerMenu.Row] { menu.secti
 @Test func aListThatIsReadingFailedOrEmptyHasAWordAndStillOffersTheWaysThatNeedNoList() throws {
     let publish = stage("code-post", running: "team-lint")
     #expect(menu(.reading, publish, .publish).note == "Reading the skill list…")
-    #expect(menu(nil, publish, .publish).note == nil && menu(nil, publish, .publish).choosable.map(\.kind) == [.solveDefault, .none])
+    // the reviewer being added has no list: the filter asks for a name, the menu says when the list comes, and a typed name is not "not on the list"
+    #expect(menu(nil, publish, .publish).note == "The list of the account is read once the reviewer is added." && menu(nil, publish, .publish).choosable.map(\.kind) == [.solveDefault, .none])
+    #expect(menu(nil, publish, .publish).filterPrompt == "Type a skill name" && menu(.reading, publish, .publish).filterPrompt == "Filter by name or description")
+    let typed = menu(nil, publish, .publish, query: "my-post")
+    #expect(try #require(typed.choosable.first { $0.kind == .use }).detail == "It is written as you typed it")
+    #expect(try #require(menu(list([]), publish, .publish, query: "my-post").choosable.first { $0.kind == .use }).detail == "Not on the list. It is written as you typed it")
+    #expect(menu(.needsNewerHost, publish, .publish).note?.contains("older than this app") == true)
     #expect(menu(.failed, publish, .publish).note == "The skill list could not be read. You can still type a name.")
     #expect(menu(list([]), publish, .publish).note == "This account has no skills.")
     for state in [SkillListState.reading, .failed, list([])] {

@@ -54,6 +54,16 @@ private func sameJSON(_ a: Data, _ b: Data) throws -> Bool {
     #expect(hello.capabilities.contains(.skills) == false && hello.capabilities.contains(.engineConfig) && hello.capabilities.contains(.extraReviewers))
 }
 
+// what `--fixture-older-host` passes: the hello lists none of what a host older than the app lacks, so every save is refused in the words that say to restart it
+@Test func theOlderHostFixtureDoesNotAnnounceTheConfigWritesEither() throws {
+    let server = try FixtureServer(fixtures: fixtures, announcesSkills: false, announcesSkillList: false, announcesConfig: false)
+    defer { server.stop() }
+    let client = try #require(ControlClient.connect(path: server.chatSocketPath))
+    let capabilities = try client.hello().capabilities
+    #expect([ControlClient.Capability.engineConfig, .extraReviewers, .skills, .skillList, .skillCreate].allSatisfy { capabilities.contains($0) == false })
+    #expect(capabilities.contains(.providers))
+}
+
 @Test func theFixtureChatHostAnswersProvidersFromItsGoldenFile() throws {
     let server = try FixtureServer(fixtures: fixtures)
     defer { server.stop() }
@@ -411,7 +421,7 @@ private func sameJSON(_ a: Data, _ b: Data) throws -> Bool {
     #expect(server.engineRequests.isEmpty)
 }
 
-/// The fixture's `engine.json`, read again after each request, and a sender to its engine's socket and its host's.
+/// The fixture's `engine.json`, read again after each request, and a sender to its host's socket.
 private struct ScratchEngine {
     let server: FixtureServer
     let file: String
@@ -420,7 +430,7 @@ private struct ScratchEngine {
     init() throws {
         server = try FixtureServer(fixtures: testPaths().fixtures.path)
         file = CarrierPlaces(folder: server.home).engineConfig
-        let (path, hostPath) = (server.socketPath, server.chatSocketPath)
+        let hostPath = server.chatSocketPath
         sender = EngineConfigSender(hostSocketPath: { hostPath })
     }
 

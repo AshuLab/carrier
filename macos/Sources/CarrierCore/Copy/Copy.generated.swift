@@ -12090,6 +12090,10 @@ public enum Copy {
         String(localized: "rolesSkillListFailed", bundle: bundle ?? carrierResources, locale: locale)
     }
 
+    public static func rolesSkillListNeedsNewerHost(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "rolesSkillListNeedsNewerHost", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
     public static func rolesSkillListNow(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "rolesSkillListNow", bundle: bundle ?? carrierResources, locale: locale)
     }
@@ -12124,6 +12128,18 @@ public enum Copy {
         String(localized: "rolesPickerUseDetail", bundle: bundle ?? carrierResources, locale: locale)
     }
 
+    public static func rolesPickerTypeName(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "rolesPickerTypeName", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func rolesPickerNoList(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "rolesPickerNoList", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func rolesPickerUseDetailNoList(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "rolesPickerUseDetailNoList", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
     public static func rolesPickerCount(count: Int, bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "rolesPickerCount \(count)", bundle: bundle ?? carrierResources, locale: locale)
     }
@@ -12138,6 +12154,10 @@ public enum Copy {
 
     public static func rolesPickerFailed(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "rolesPickerFailed", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func rolesPickerNeedsNewerHost(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "rolesPickerNeedsNewerHost", bundle: bundle ?? carrierResources, locale: locale)
     }
 
     public enum RolesPickerRowSpoken: Sendable { case on; case off }

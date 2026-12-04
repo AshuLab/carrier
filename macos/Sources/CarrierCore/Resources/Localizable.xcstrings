@@ -51888,6 +51888,23 @@
         }
       }
     },
+    "rolesPickerNeedsNewerHost": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The chat host that is running is older than this app and cannot list skills. Restart it when no session is working. You can still type a name."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El host de chat que está corriendo es más antiguo que esta app y no puede listar skills. Reinícialo cuando no haya ninguna sesión trabajando. Igual puedes escribir un nombre."
+          }
+        }
+      }
+    },
     "rolesPickerNew": {
       "extractionState": "manual",
       "localizations": {
@@ -51918,6 +51935,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Escribe una para esta etapa en tres pasos"
+          }
+        }
+      }
+    },
+    "rolesPickerNoList": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The list of the account is read once the reviewer is added."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La lista de la cuenta se lee cuando se añade el revisor."
           }
         }
       }
@@ -51973,6 +52007,23 @@
         }
       }
     },
+    "rolesPickerTypeName": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Type a skill name"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Escribe el nombre de una skill"
+          }
+        }
+      }
+    },
     "rolesPickerUse %@": {
       "extractionState": "manual",
       "localizations": {
@@ -52003,6 +52054,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "No está en la lista. Se guarda tal como lo escribiste"
+          }
+        }
+      }
+    },
+    "rolesPickerUseDetailNoList": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "It is written as you typed it"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Se guarda tal como lo escribiste"
           }
         }
       }
@@ -52992,6 +53060,23 @@
                 }
               }
             }
+          }
+        }
+      }
+    },
+    "rolesSkillListNeedsNewerHost": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The chat host that is running is older than this app and cannot list skills. Restart it when no session is working."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El host de chat que está corriendo es más antiguo que esta app y no puede listar skills. Reinícialo cuando no haya ninguna sesión trabajando."
           }
         }
       }

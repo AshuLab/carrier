@@ -260,7 +260,7 @@ export type ChatControls = {
   addExtraReviewer(args: Args<'addExtraReviewer'>): Promise<unknown>;
   removeExtraReviewer(args: Args<'removeExtraReviewer'>): Promise<unknown>;
   setRepoExtraReviewers(args: Args<'setRepoExtraReviewers'>): Promise<unknown>;
-  /** `editSkills` writes `engine.json` and answers as the two above do; `listSkills` answers the list of the account the role runs on (kept for a minute unless `fresh`); `createSkill` writes the skill home and links it into each harness. Refused with a `ConfigRefused` for what the files or the name refuse. */
+  /** `editSkills` writes `engine.json` and answers as the requests above do; `listSkills` answers the list of the account the role runs on (kept for a minute unless `fresh`); `createSkill` writes the skill home and links it into each harness. Refused with a `ConfigRefused` for what the files or the name refuse. */
   editSkills(args: Args<'editSkills'>): Promise<unknown>;
   listSkills(args: Args<'listSkills'>): Promise<unknown>;
   createSkill(args: Args<'createSkill'>): Promise<unknown>;

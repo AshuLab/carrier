@@ -97,6 +97,18 @@ private func lists() throws -> [String: SkillListReply] {
     #expect(try client.listSkills(role: .author) == nil)
 }
 
+@MainActor @Test func theAppsFetchOfAHostOlderThanTheAppIsToldToRestartItAndNotTakenForAReadThatFailed() async throws {
+    let server = try FixtureServer(fixtures: fixtures.path, announcesSkillList: false)
+    defer { server.stop() }
+    let lists = SkillLists(fetch: SkillLists.socketFetch(socketPath: { server.chatSocketPath }))
+    await lists.ensure([(.author, "claude")])
+    #expect(lists.state(for: .author) == .needsNewerHost && server.chatRequests["listSkills"] == nil)
+    // no host at all is a read that failed
+    let none = SkillLists(fetch: SkillLists.socketFetch(socketPath: { "/tmp/carrier-no-such-host.sock" }))
+    await none.ensure([(.author, "claude")])
+    #expect(none.state(for: .author) == .failed)
+}
+
 // the line
 
 private let at = 1_764_750_000_000
@@ -134,6 +146,13 @@ private func reply(count: Int = 3, approximate: Bool = false, account: String = 
 @Test func aReadThatFailedOrIsOnItsWayIsNeverBlank() {
     #expect(line(.failed).text == "The skill list could not be read." && line(.failed).kind == .failed && line(.failed).canAskAgain)
     #expect(line(.reading).text == "Reading the skill list…" && line(.reading).canAskAgain == false)
+}
+
+@Test func aHostOlderThanTheAppSaysToRestartItInTheLineAndInTheMenu() {
+    let host = line(.needsNewerHost)
+    #expect(host.kind == .needsNewerHost && host.canAskAgain && host.text.contains("older than this app") && host.text.contains("Restart"))
+    #expect(line(.needsNewerHost, in: spanish).text.contains("más antiguo"))
+    #expect(skillAnswer(.needsNewerHost, skill: "ship") == .unreadable)
 }
 
 @Test func theLineInSpanish() {

@@ -116,16 +116,15 @@ private func launcher(_ runner: FakeRunner) -> CarrierConfigLauncher { CarrierCo
         goldenRepos, .behavior(EngineConfig()), .role(.author, [.model("m")]), .repoRole(repo: "a/b", role: .reviewer, fields: nil), .persona(role: .author, name: nil, prompt: nil),
         .failover(role: .author, first: nil, second: nil), .leadReviewer(nil), .orchestratorProfile(nil),
     ]
-    for change in hostAnswers { #expect(change.answeredByHost && change.capability == .engineConfig, Comment(rawValue: change.command)) }
-    #expect(EngineConfigChange.skills(role: .author, [:]).answeredByHost && EngineConfigChange.skills(role: .author, [:]).capability == .skills)
+    for change in hostAnswers { #expect(change.capability == .engineConfig, Comment(rawValue: change.command)) }
+    #expect(EngineConfigChange.skills(role: .author, [:]).capability == .skills)
 }
 
 @Test func theExtraReviewersRequestsAreTheHostsToAnswerWhateverScreenSendsThemAndTheirCapabilityIsExtraReviewers() {
     let extras = goldenRoleChanges.map(\.1).filter { $0.capability == .extraReviewers }
     #expect(extras.map(\.command) == ["addExtraReviewer", "editRole", "editPersona", "editFailover", "removeExtraReviewer", "setRepoExtraReviewers", "setRepoExtraReviewers", "setRepoExtraReviewers"])
-    #expect(extras.allSatisfy { $0.answeredByHost })
     // the persona and steps of the reviewer being added go to the host as well, one request each, and so do its skills, under `skills` as a fixed role's do
-    #expect(EngineConfigChange.extraReviewerSkills(key: "docs", [:]).answeredByHost && EngineConfigChange.extraReviewerSkills(key: "docs", [:]).capability == .skills)
+    #expect(EngineConfigChange.extraReviewerSkills(key: "docs", [:]).capability == .skills)
     // a fixed role's persona and failover are announced by `engineConfig`, not by the extra reviewers' capability
     #expect(EngineConfigChange.persona(role: .author, name: nil, prompt: nil).capability == .engineConfig && EngineConfigChange.skills(role: .author, [:]).capability == .skills)
 }
@@ -340,13 +339,13 @@ private func launcher(_ runner: FakeRunner) -> CarrierConfigLauncher { CarrierCo
     let none = { "/tmp/cc-none-\(UUID().uuidString.prefix(8)).sock" }
     let runner = FakeRunner(.success(ProcessResult(output: "", status: 0)))
     // no host answers: the change is left to `carrier config`, with the request on its input
-    let command = try #require(EngineConfigSender(socketPath: none, hostSocketPath: none, launcher: launcher(runner)).commandBeforeQuit(change))
+    let command = try #require(EngineConfigSender(hostSocketPath: none, launcher: launcher(runner)).commandBeforeQuit(change))
     #expect(command.program == launched.program && command.input == change.request)
 
     // a host that is older than the app answers: nothing is written through `carrier config` beside it
     let older = TestServer { $0.send(hello("\"config\"")) }
     defer { older.stop() }
-    #expect(EngineConfigSender(socketPath: none, hostSocketPath: { older.path }, launcher: launcher(runner)).commandBeforeQuit(change) == nil)
+    #expect(EngineConfigSender(hostSocketPath: { older.path }, launcher: launcher(runner)).commandBeforeQuit(change) == nil)
     #expect(runner.ran.isEmpty)
 }
 
@@ -365,7 +364,7 @@ private func launcher(_ runner: FakeRunner) -> CarrierConfigLauncher { CarrierCo
         defer { host.stop() }
         let runner = FakeRunner(.success(ProcessResult(output: "", status: 0)))
         // the engine's socket is not asked: the reviewers are the host's
-        #expect(try await EngineConfigSender(socketPath: { "/tmp/cc-none-\(UUID().uuidString.prefix(8)).sock" }, hostSocketPath: { host.path }, launcher: launcher(runner)).send(change).outcome == .applied && runner.ran.isEmpty, Comment(rawValue: name))
+        #expect(try await EngineConfigSender(hostSocketPath: { host.path }, launcher: launcher(runner)).send(change).outcome == .applied && runner.ran.isEmpty, Comment(rawValue: name))
         let line = try #require(asked.all.first)
         var sent = try #require(JSONSerialization.jsonObject(with: Data(line.utf8)) as? [String: Any])
         #expect(sent.removeValue(forKey: "id") != nil && sent as NSDictionary == request as NSDictionary, Comment(rawValue: name))

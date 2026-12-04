@@ -145,15 +145,13 @@ public final class FixtureServer {
     {"name":"acme/api","private":true,"pushedAt":"2026-10-15T09:00:00Z"}],"hasMore":false}
     """
 
-    /// The requests that change the roles, personas, failover, extra reviewers, lead reviewer or orchestrator profile in `engine.json`: `engineRolesReply` writes them.
-    static let roleRequests: Set<String> = ["editRole", "editRepoRole", "editPersona", "editFailover", "setLeadReviewer", "editSkills", "setOrchestratorProfile", "addExtraReviewer", "removeExtraReviewer", "setRepoExtraReviewers"]
     /// Accepted and answered with nothing, as the real engine would; the fixture has no one to pause or stop.
     static let controls: Set<String> = ["pause", "resume", "checkNow", "stop", "resumeEpic", "recoverEpic", "dismissEpic", "reload"]
 
     /// `longTranscript`: `events` answers with a made-up transcript of thousands of events instead of the golden file.
-    /// `announcesSkills`: the hello of the host (and the engine's) lists `skills` and the host answers `editSkills`, as the process that writes a role's skills does; false is an older one, whose Skills groups the app shows read only.
-    /// `announcesSkillList`: the hello lists `skillList` and the host answers `listSkills` from `reply-skill-lists.json`; false is a process that cannot be asked, whose Skills groups have no line about the list.
-    /// It also decides `skillCreate`: `createSkill` is answered from `reply-skill-created.json` and the Skills groups can create a skill; false has neither entry.
+    /// `announcesSkills`: the hello of the host lists `skills` and the host answers `editSkills`; false is a host older than the app, which is refused in the words that say to restart it.
+    /// `announcesSkillList`: the hello lists `skillList` and the host answers `listSkills` from `reply-skill-lists.json`; false is an older host, refused the same way.
+    /// It also decides `skillCreate`: `createSkill` is answered from `reply-skill-created.json`; false has neither entry.
     /// `engineRunning`: false is Carrier stopped: nothing listens on the engine's socket, and the host answers alone, as it does (`setWatchedRepos` and `editBehavior` write the file and say `notRunning`).
     public init(fixtures: String, longTranscript: Bool = false, announcesSkills: Bool = true, announcesSkillList: Bool = true, engineRunning: Bool = true) throws {
         self.engineRunning = engineRunning
@@ -235,10 +233,9 @@ public final class FixtureServer {
             longChat = try JSONSerialization.jsonObject(with: JSONEncoder().encode(longChatEvents(rounds: 500))) as? [[String: Any]]
         }
         self.data = data
-        let announced = ["sessions", "events", "epic", "files", "fileDiff", "availableRepos", "availableReposPaged", "resumeEpic", "resumeFromStage", "resumeReviewerOptions", "recoverEpic", "dismissEpic", "reload", "config", "extraReviewers"] + (announcesSkills ? ["skills"] : []) + (announcesSkillList ? ["skillList", "skillCreate"] : [])
+        let announced = ["sessions", "events", "epic", "files", "fileDiff", "availableRepos", "availableReposPaged", "resumeEpic", "resumeFromStage", "resumeReviewerOptions", "recoverEpic", "dismissEpic", "reload"]
         let names = announced.map { "\"\($0)\"" }.joined(separator: ",")
         hello = Data("{\"event\":\"hello\",\"protocol\":1,\"pid\":\(getpid()),\"startedAt\":0,\"version\":\"fixture\",\"capabilities\":[\(names)]}\n".utf8)
-        // the chat host answers the skills requests too (ADR 0067), with the engine stopped or running
         let chatNames = (Self.chatCapabilities + (announcesSkills ? ["skills"] : []) + (announcesSkillList ? ["skillList", "skillCreate"] : [])).map { "\"\($0)\"" }.joined(separator: ",")
         chatHello = Data("{\"event\":\"hello\",\"protocol\":1,\"pid\":0,\"startedAt\":0,\"version\":\"fixture\",\"capabilities\":[\(chatNames)]}\n".utf8)
 

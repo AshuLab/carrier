@@ -4,7 +4,7 @@ import Testing
 @testable import CarrierCore
 
 // The sheet that creates a skill for a stage (`NewSkillSheet`, ADR 0066): the check of the name, which refuses a name followed by a newline as the engine does, the steps, the hints, what Create and use sends and what it does with each answer.
-// The engine's own request is tested in src/control/skill-create.test.ts and its reply is the golden `reply-skill-created.json`. The view is looked at, not tested.
+// The host's own request is tested in src/chat/skill-create.test.ts and its reply is the golden `reply-skill-created.json`. The view is looked at, not tested.
 
 private let fixtures = testPaths().fixtures
 
@@ -47,10 +47,10 @@ private func listed(_ names: [String], approximate: Bool = false) -> SkillListSt
     #expect(older.requests.isEmpty)
 }
 
-@Test func theFixtureEngineAnswersEachStateTheSheetShows() throws {
+@Test func theFixtureHostAnswersEachStateTheSheetShows() throws {
     let server = try FixtureServer(fixtures: fixtures.path)
     defer { server.stop() }
-    let client = try #require(ControlClient.connect(path: server.socketPath))
+    let client = try #require(ControlClient.connect(path: server.chatSocketPath))
     #expect(try client.hello().capabilities.contains(.skillCreate))
     let made = try #require(try client.createSkill(name: "weekly-notes", description: "d", instructions: "i"))
     #expect(made.name == "weekly-notes" && made.path.hasSuffix("/weekly-notes") && made.links.allSatisfy(\.linked))

@@ -58,7 +58,7 @@ public enum EngineConfigChange: Equatable, Sendable {
     case persona(role: AgentRole, name: String?, prompt: String?)
     /// The first two failover steps of a global role; both nil is Switch automatically off.
     case failover(role: AgentRole, first: FailoverStep?, second: FailoverStep?)
-    /// The skills of a global role: a name sets a stage as typed (the engine drops a leading `/` or `$`), `none` on `publish` means no publish skill, nil clears it and a stage left out stays. The engine announces it with `skills`.
+    /// The skills of a global role: a name sets a stage as typed (the engine drops a leading `/` or `$`), `none` on `publish` means no publish skill, nil clears it and a stage left out stays. The host announces it with `skills`.
     case skills(role: AgentRole, [SkillStage: String?])
     /// The skills of an extra reviewer, pointed at by its key: its `review` and `publish`, as `skills` has them.
     case extraReviewerSkills(key: String, [SkillStage: String?])
@@ -96,23 +96,7 @@ public enum EngineConfigChange: Equatable, Sendable {
         }
     }
 
-    /// The requests that add, remove, set or change an extra reviewer, whatever the screen it comes from (the new reviewer's draft sends its Persona, Skills and steps after Add).
-    private var isExtraReviewers: Bool {
-        switch self {
-        case .addExtraReviewer, .removeExtraReviewer, .repoExtraReviewers, .extraReviewerRole, .extraReviewerPersona, .extraReviewerFailover: true
-        default: false
-        }
-    }
-
-    /// The chat host answers it (and the engine does not): it writes the file and asks the engine to read it, whether or not one runs.
-    var answeredByHost: Bool {
-        switch self {
-        case .watchedRepos, .behavior, .role, .repoRole, .persona, .failover, .leadReviewer, .orchestratorProfile, .skills, .extraReviewerSkills: true
-        default: isExtraReviewers
-        }
-    }
-
-    /// What the hello of the process that answers has to list for its socket to take it: the host's `engineConfig` for the watched repos, Behavior and the roles, its `skills` for a role's skills and its `extraReviewers` for the extra reviewers' (a host that lacks it is refused, in words that say to restart it).
+    /// What the hello of the chat host, which writes the file and asks the engine to read it whether or not one runs, has to list for its socket to take it: the host's `engineConfig` for the watched repos, Behavior and the roles, its `skills` for a role's skills and its `extraReviewers` for the extra reviewers' (a host that lacks it is refused, in words that say to restart it).
     var capability: ControlClient.Capability {
         switch self {
         case .watchedRepos, .behavior, .role, .repoRole, .persona, .failover, .leadReviewer, .orchestratorProfile: .engineConfig
@@ -257,15 +241,14 @@ public struct EngineConfigReply: Decodable, Equatable, Sendable {
     }
 }
 
-/// How the app sends a change of `engine.json`: to the socket of the process that answers it (the chat host's for every change now, the engine's before they moved) when its hello lists the capability, to `carrier config` when no host answers (through the process runner), and refused when the host that answers does not list it.
+/// How the app sends a change of `engine.json`: to the chat host's socket when its hello lists the capability, to `carrier config` when no host answers (through the process runner), and refused when the host that answers does not list it.
 public struct EngineConfigSender {
-    public let socketPath: () -> String
     public let hostSocketPath: () -> String
     /// nil in a context that makes no request through `carrier`.
     public let launcher: CarrierConfigLauncher?
 
-    public init(socketPath: @escaping () -> String = { controlSocketPath() }, hostSocketPath: @escaping () -> String = { chatSocketPath() }, launcher: CarrierConfigLauncher? = nil) {
-        (self.socketPath, self.hostSocketPath, self.launcher) = (socketPath, hostSocketPath, launcher)
+    public init(hostSocketPath: @escaping () -> String = { chatSocketPath() }, launcher: CarrierConfigLauncher? = nil) {
+        (self.hostSocketPath, self.launcher) = (hostSocketPath, launcher)
     }
 
     /// Answers when the file is saved and the engine has run on it, or kept its settings (the reply says which); throws `ControlError.remote` with the code and the key
@@ -279,7 +262,7 @@ public struct EngineConfigSender {
     /// The socket's answer; nil, with nothing sent, when no process answers. A host whose hello does not list the capability is older than the app: it is sent nothing and refused in the words that say to restart it.
     /// Blocks until the engine has run on the file (10 s at most), so the app runs it off the main thread, or, when it quits, in place.
     public func sendToSocket(_ change: EngineConfigChange) throws -> EngineConfigReply? {
-        guard let client = ControlClient.connect(path: change.answeredByHost ? hostSocketPath() : socketPath(), timeout: 10) else { return nil }
+        guard let client = ControlClient.connect(path: hostSocketPath(), timeout: 10) else { return nil }
         defer { client.close() }
         _ = try client.supportedHello()
         do { return try chatExchange(client, change.command, requires: change.capability, fields: change.fields) } catch ControlError.remote(let reason) where reason.isHostLacking(change.command) {

@@ -24,12 +24,12 @@ extension AppDelegate {
     /// Starts the fake engine and points the app at it; with no fixtures to serve the app exits rather than show a stopped Carrier.
     func startFixtureMode(_ fixtures: String) {
         do {
-            let server = try FixtureServer(fixtures: fixtures, longTranscript: CommandLine.arguments.contains("--fixture-long-transcript"), announcesSkills: CommandLine.arguments.contains("--fixture-older-engine") == false, announcesSkillList: CommandLine.arguments.contains("--fixture-older-engine") == false, engineRunning: CommandLine.arguments.contains("--fixture-engine-off") == false)
+            let server = try FixtureServer(fixtures: fixtures, longTranscript: CommandLine.arguments.contains("--fixture-long-transcript"), announcesSkills: CommandLine.arguments.contains("--fixture-older-host") == false, announcesSkillList: CommandLine.arguments.contains("--fixture-older-host") == false, engineRunning: CommandLine.arguments.contains("--fixture-engine-off") == false)
             setenv("CARRIER_HOME", server.home, 1)
             // the Roles page lists the bots of this registry: names and GitHub App ids, never a key (no picture is fetched under --fixture)
             setenv("AGENT_FORGE_CONFIG", server.home + "/agent-forge.json", 1)
             fixtureServer = server
-            if CommandLine.arguments.contains("--fixture-older-engine") { ChatHostStarter.shared.restartAdvised = true }
+            if CommandLine.arguments.contains("--fixture-older-host") { ChatHostStarter.shared.restartAdvised = true }
             // what the person has seen and pinned is the app's own: the sessions the list marks start unread (never seen) and pinned
             var seen = SessionSeen.stored()
             seen.markUnread(server.unreadSessionIds)

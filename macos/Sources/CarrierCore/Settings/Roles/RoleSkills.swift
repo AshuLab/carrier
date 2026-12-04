@@ -71,9 +71,9 @@ public struct ResolvedStage: Equatable, Identifiable {
 }
 
 extension RoleRow {
-    /// The Skills group is a field per stage when the engine announces `skills` and the role is in the file: the engine writes into the role's own entry, so a Lead reviewer that is off (or being turned on, which is not written yet)
+    /// The Skills group is a field per stage when the role is in the file: the host writes into the role's own entry, so a Lead reviewer that is off (or being turned on, which is not written yet)
     /// shows what it would take and has no field to write.
-    public func editsSkills(engineAnnounces: Bool) -> Bool { engineAnnounces && off == false }
+    public var editsSkills: Bool { off == false }
 
     /// The stages of the role with the skill each really runs; a row that has not read the file (the reviewer being added) shows Solve's.
     public func resolvedStages(bundle: Bundle? = nil, locale: Locale = .current) -> [ResolvedStage] {

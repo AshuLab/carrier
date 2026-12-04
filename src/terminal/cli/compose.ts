@@ -1,21 +1,16 @@
 import { chmodSync, mkdirSync } from 'node:fs';
-import { homedir } from 'node:os';
 import { join } from 'node:path';
 import { configureUniversalLogger, createScopedLogger, type LogLevel } from '@ashulab/universal-logger';
-import { editBehavior, setWatchedRepos, type BehaviorChanges } from '../../config/engine-edit.ts';
-import { engineConfigPathOf, enginePlacesOf } from '../../config/places.ts';
+import { enginePlacesOf } from '../../config/places.ts';
 import type { Config } from '../../config/schema.ts';
 import { resolveRepoConfig } from '../../config/resolve.ts';
 import type { AgentRunner } from '../../execution/agent-runner.ts';
 import { GitWorkspaces, profileToken, type GitWorkspacesOptions } from '../../execution/git-workspaces.ts';
 import type { Workspaces } from '../../execution/workspaces.ts';
-import { withEngine, writeEngineConfig } from '../../control/config.ts';
 import { epicOf } from '../../control/epic.ts';
 import { eventsOf, lastEventOf } from '../../control/events.ts';
 import { cardsMemo, fileDiff, filesOf } from '../../control/files.ts';
 import { inheritedConfigDirs, sessionsOf } from '../../control/sessions.ts';
-import { createSkill } from '../../control/skill-create.ts';
-import { skillListOf } from '../../control/skill-list.ts';
 import { startControlServer, version, type Controls } from '../../control/server.ts';
 import { listAvailableRepos } from '../../integrations/available-repos.ts';
 import { projectClone } from '../../config/project-origin.ts';
@@ -80,8 +75,6 @@ export interface CarrierDeps {
   stdin?: Parameters<typeof startInteractivePanel>[0]['stdin'];
   /** Opens a GitHub page in the browser. */
   openUrl: (url: string) => void;
-  /** The file the engine runs on, which the `config` requests (`setWatchedRepos`, `editBehavior`, the role requests) write; the Carrier folder's `engine.json` unless `--config` chose another. */
-  configPath?: string;
   /** The `q` key: ends the process the same way Ctrl+C would. */
   quit: () => void;
 }
@@ -119,7 +112,6 @@ export async function startCarrier(started: Config, folder: string, loadConfig: 
   const deps = { ...realDeps(), ...overrides };
   const places = enginePlacesOf(folder);
   const clonePath = projectClone(folder); // the project's folder, read from projects.json each time (ADR 0062)
-  const configPath = deps.configPath ?? engineConfigPathOf(folder);
   // First side effect of startup: one instance per Carrier folder.
   const lock = acquireLock(places.state);
   if (!lock.ok) throw new InstanceBusy(`Another carrier instance is already running on ${places.state}`);
@@ -235,11 +227,6 @@ export async function startCarrier(started: Config, folder: string, loadConfig: 
     recoverEpic: (repo: string, issue: number) => engine.recoverEpic(repo, issue),
     dismissEpic: (repo: string, issue: number) => engine.dismissEpic(repo, issue),
     reload: reloadNow,
-    setWatchedRepos: (names: string[]) => withEngine(setWatchedRepos(names, configPath, folder), reloadNow),
-    editBehavior: (changes: BehaviorChanges) => withEngine(editBehavior(changes, configPath, folder), reloadNow),
-    editEngineFile: (command: Parameters<Controls['editEngineFile']>[0]) => withEngine(writeEngineConfig(command, configPath, folder), reloadNow),
-    listSkills: (role: Parameters<Controls['listSkills']>[0], fresh: boolean) => skillListOf(role, fresh, configPath, folder, deps.skills),
-    createSkill: (skill: Parameters<Controls['createSkill']>[0]) => createSkill(skill, homedir(), configPath, folder),
   };
   // Before the recovery: the snapshot and the read requests only read SQLite, and a check or a resume asked meanwhile shares the start's recovery.
   // Until then the snapshot has no next check, which the app and the panel show as starting.

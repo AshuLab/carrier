@@ -10,14 +10,6 @@ import Observation
     public internal(set) var canResume = false
     /// Whether the engine's hello lists `reload`: the settings pages then say Carrier applies a save to the next epic.
     public internal(set) var canReload = false
-    /// Whether the chat host's hello lists `extraReviewers` (the host answers it with the engine stopped or running, ADR 0067): without it an extra reviewer is read only on Roles and there is no Add a reviewer.
-    public internal(set) var canEditExtraReviewers = false
-    /// Whether the chat host's hello lists `skills` (the host answers it with the engine stopped or running, ADR 0067): without it the Skills group of a role is read only on Roles.
-    public internal(set) var canEditSkills = false
-    /// Whether the chat host's hello lists `skillList`: without it the Skills group of a role has no line about whose list it is.
-    public internal(set) var canListSkills = false
-    /// Whether the chat host's hello lists `skillCreate`: without it the sheet of a stage only reads, and the picker and the group offer no way to create a skill.
-    public internal(set) var canCreateSkills = false
     /// Whether the engine's hello lists `fileDiff`: without it the file rows do not open.
     public internal(set) var canOpenFiles = false
     /// The file rows opened in each epic's Files changed tab.
@@ -46,15 +38,6 @@ import Observation
             },
             onUpdate: { [weak self] key, value in DispatchQueue.main.async { self?.data[key] = value } }
         )
-    }
-
-    /// Reads what the chat host answers: the extra reviewers' and the skills requests are its own, so these four flags follow its hello and not the engine's, which may be stopped. A host that does not answer leaves them as they were.
-    public func learnHostCapabilities(from host: some ChatHost) async {
-        guard let capabilities = try? await host.capabilities() else { return }
-        canEditExtraReviewers = capabilities.contains(.extraReviewers)
-        canEditSkills = capabilities.contains(.skills)
-        canListSkills = capabilities.contains(.skillList)
-        canCreateSkills = capabilities.contains(.skillCreate)
     }
 
     public func startResuming(_ epic: EpicRef) {

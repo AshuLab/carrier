@@ -67,8 +67,7 @@ The worktree choice is `CarrierCore/Projects/WorktreeChoice.swift` (pure values 
 What the person sees: [sessions](../docs/macos/chat.md#conversation).
 
 The words are tested; the Finder and pasteboard calls not.
-Watching, Behavior and Roles (a role's details, a repo's role, persona, failover, Lead reviewer and orchestrator profile) save through the chat host (`EngineConfigSender`, `engineConfig`), engine stopped or running; so do a role's skills, the list of each account and the skills made in the app (`skills`, `skillList`, `skillCreate`, which `EpicStore.learnHostCapabilities` reads from the host's hello).
-The extra reviewers' writes go there too (`extraReviewers`, `canEditExtraReviewers`, read the same way).
+Watching, Behavior and Roles (a role's details, a repo's role, persona, failover, Lead reviewer and orchestrator profile) save through the chat host (`EngineConfigSender`, `engineConfig`), engine stopped or running; so do a role's skills, the list of each account and the skills made in the app (`skills`, `skillList`, `skillCreate`) and the extra reviewers' writes (`extraReviewers`): the app sends them to the host, always, and a host older than the app that does not list the capability is refused in words that say to restart it; the engine answers none of them.
 `CarrierCore/Connection/ChatLink.swift` reads the chat host ([how](../docs/macos/sessions.md#how-the-app-reads-the-chat-host); `ChatLinkTests`).
 A subagent is `Subagent` (`Subagent.swift`), built by `chatFeed` from `task` events and listed by `subagentsList` (`SubagentsListTests`, `SubagentsListViewTests`, `SubagentViewTests`).
 

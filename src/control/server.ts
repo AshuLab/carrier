@@ -5,7 +5,6 @@ import { z } from 'zod';
 import type { ChatCapability } from '../chat/server.ts';
 import type { AvailableRepo } from '../integrations/available-repos.ts';
 import { controlSocketIn } from '../config/places.ts';
-import { ConfigRefused } from '../config/engine-edit.ts';
 import { slugPattern } from '../config/extra-reviewer-key.ts';
 import { optionNamePattern } from '../config/providers.ts';
 import type { TextParams } from '../orchestration/text-params.ts';
@@ -13,8 +12,7 @@ import { DismissRefused } from '../orchestration/dismiss-refused.ts';
 import { RecoverRefused } from '../orchestration/recover-refused.ts';
 import { ReloadRefused } from '../orchestration/reload-refused.ts';
 import { ResumeRefused } from '../orchestration/resume-refused.ts';
-import type { ConfigReply } from './config.ts';
-import type { EpicReply, EventsReply, FileDiffReply, FilesReply, SessionsReply, SkillCreatedReply, SkillListReply } from './replies.ts';
+import type { EpicReply, EventsReply, FileDiffReply, FilesReply, SessionsReply } from './replies.ts';
 
 const log = createScopedLogger('control');
 
@@ -38,70 +36,6 @@ const optionName = z.string().regex(optionNamePattern);
 const extraRounds = z.int().min(1);
 // The option of each extra reviewer the epic has, by its key; an extra reviewer is at most three (the engine refuses a key the epic does not have).
 const extraReviewerOptions = z.record(z.string().regex(slugPattern), optionName).refine((options) => Object.keys(options).length <= 3);
-// The `config` capability: the requests that change `engine.json` (ADR 0053). A value the file's schema refuses is refused with its key path and kind.
-const whole = z.number().finite();
-export const setWatchedReposRequest = z.strictObject({ id, cmd: z.literal('setWatchedRepos'), repos: z.array(z.string().max(200)).max(500) });
-export const editBehaviorRequest = z.strictObject({
-  id,
-  cmd: z.literal('editBehavior'),
-  changes: z.strictObject({
-    pollIntervalMinutes: whole.optional(),
-    logLevel: z.string().max(20).optional(),
-    finishedWindowDays: whole.optional(),
-    limits: z.strictObject({ maxConcurrentEpics: whole.optional(), maxReviews: whole.optional(), maxLeadRounds: whole.optional(), maxExecutionRetries: whole.optional(), maxExecutionHours: z.union([z.literal('unlimited'), whole]).optional(), githubCallTimeoutSeconds: whole.optional() }).optional(),
-  }),
-});
-// The requests that change the roles of `engine.json`: what the Roles page, a repo's role screens and the Engine page send. The words of a field the file refuses are the handler's, so a limit here is only a bound on the line.
-const field = z.string().max(200);
-const roleName = z.enum(['author', 'reviewer', 'leadReviewer']);
-// What a change to a role may point at: a role, or an extra reviewer by its key (the handler refuses a key the file does not hold, naming it).
-const roleTarget = z.union([roleName, z.strictObject({ extraReviewer: field })]);
-const identity = z.union([z.strictObject({ kind: z.literal('forge'), agent: field }), z.strictObject({ kind: z.literal('gh') })]);
-const roleChanges = z.strictObject({ identity: identity.optional(), provider: field.optional(), model: field.optional(), effort: field.nullable().optional() });
-const personaName = field;
-const personaPrompt = z.string().max(10_000);
-// a skill's name as typed (the handler reads it and the file's schema refuses what is not a name), `null` clears the stage and a stage left out stays
-const skillValue = field.nullable().optional();
-const failoverStep = z.strictObject({ provider: field, model: field.optional(), effort: field.optional() }).nullable();
-// A read that goes with the config requests: the skills the account of a role (an extra reviewer by its key) runs, `fresh` skipping the 60 seconds the engine keeps an answer.
-export const listSkillsRequest = z.strictObject({ id, cmd: z.literal('listSkills'), role: roleTarget, fresh: z.boolean().optional() });
-// Creates a skill in the skill home and links it into each harness (ADR 0066). The handler checks the name, so the bound here is only on the line; the whole request must fit one line of the socket.
-export const createSkillRequest = z.strictObject({ id, cmd: z.literal('createSkill'), name: field, description: z.string().max(1024), instructions: z.string().max(12_000) });
-// The extra reviewers' requests, which the chat host answers too (ADR 0067).
-export const addExtraReviewerRequest = z.strictObject({ id, cmd: z.literal('addExtraReviewer'), draft: z.strictObject({ name: field.optional(), type: field.optional(), identity: identity.optional(), provider: field.optional(), model: field.optional(), effort: field.optional() }) });
-export const removeExtraReviewerRequest = z.strictObject({ id, cmd: z.literal('removeExtraReviewer'), key: field });
-export const setRepoExtraReviewersRequest = z.strictObject({
-  id,
-  cmd: z.literal('setRepoExtraReviewers'),
-  repo,
-  reviewers: z.record(field, z.strictObject({ type: field.optional(), name: field.optional(), profile: field.optional(), provider: field.optional(), model: field.optional(), effort: field.optional() })).nullable(),
-});
-export const editRoleRequest = z.strictObject({ id, cmd: z.literal('editRole'), role: roleTarget, changes: roleChanges.extend({ name: field.optional(), type: field.optional() }) });
-export const editRepoRoleRequest = z.strictObject({
-  id,
-  cmd: z.literal('editRepoRole'),
-  repo,
-  role: roleName,
-  fields: z.strictObject({ profile: field.optional(), provider: field.optional(), model: field.optional(), effort: field.optional(), persona: z.strictObject({ name: personaName.optional(), prompt: personaPrompt.optional() }).optional() }).nullable(),
-});
-export const editPersonaRequest = z.strictObject({ id, cmd: z.literal('editPersona'), role: roleTarget, name: personaName.nullable(), prompt: personaPrompt.nullable() });
-export const editFailoverRequest = z.strictObject({ id, cmd: z.literal('editFailover'), role: roleTarget, first: failoverStep, second: failoverStep });
-export const setLeadReviewerRequest = z.strictObject({ id, cmd: z.literal('setLeadReviewer'), draft: roleChanges.nullable() });
-export const setOrchestratorProfileRequest = z.strictObject({ id, cmd: z.literal('setOrchestratorProfile'), name: field.nullable() });
-export const editSkillsRequest = z.strictObject({ id, cmd: z.literal('editSkills'), role: roleTarget, skills: z.strictObject({ ship: skillValue, fix: skillValue, review: skillValue, publish: skillValue }) });
-export const engineFileRequests = [
-  editRoleRequest,
-  editRepoRoleRequest,
-  editPersonaRequest,
-  editFailoverRequest,
-  editSkillsRequest,
-  setLeadReviewerRequest,
-  setOrchestratorProfileRequest,
-  addExtraReviewerRequest,
-  removeExtraReviewerRequest,
-  setRepoExtraReviewersRequest,
-] as const;
-type EngineFileCmd = (typeof engineFileRequests)[number]['shape']['cmd']['value'];
 // An allowlist: any other command, field or type is rejected before anything acts on it.
 export const request = z.union([
   z.strictObject({ id, cmd: z.enum(['snapshot', 'pause', 'resume', 'checkNow', 'stop']) }),
@@ -116,20 +50,15 @@ export const request = z.union([
   z.strictObject({ id, cmd: z.literal('resumeEpic'), repo, issue, author: optionName.optional(), reviewer: optionName.optional(), extraReviewers: extraReviewerOptions.optional(), lead: optionName.optional(), from: z.enum(['ship', 'review', 'fix']).optional(), extraRounds: extraRounds.optional() }),
   z.strictObject({ id, cmd: z.literal('recoverEpic'), repo, issue }),
   z.strictObject({ id, cmd: z.literal('dismissEpic'), repo, issue }),
-  setWatchedReposRequest,
-  editBehaviorRequest,
-  listSkillsRequest,
-  createSkillRequest,
-  ...engineFileRequests,
 ]);
 
 // src/control and dist/control both sit two folders under the package root.
 export const version = (JSON.parse(readFileSync(new URL('../../package.json', import.meta.url), 'utf8')) as { version: string }).version;
 
 /** The optional requests an engine can answer; each one's slice adds its name to `capabilities`. */
-export type Capability = 'sessions' | 'events' | 'epic' | 'files' | 'fileDiff' | 'availableRepos' | 'availableReposPaged' | 'resumeEpic' | 'resumeFromStage' | 'resumeReviewerOptions' | 'recoverEpic' | 'dismissEpic' | 'reload' | 'config' | 'extraReviewers' | 'skills' | 'skillList' | 'skillCreate';
+export type Capability = 'sessions' | 'events' | 'epic' | 'files' | 'fileDiff' | 'availableRepos' | 'availableReposPaged' | 'resumeEpic' | 'resumeFromStage' | 'resumeReviewerOptions' | 'recoverEpic' | 'dismissEpic' | 'reload';
 /** What the hello announces. */
-export const capabilities: Capability[] = ['sessions', 'events', 'epic', 'files', 'fileDiff', 'availableRepos', 'availableReposPaged', 'resumeEpic', 'resumeFromStage', 'resumeReviewerOptions', 'recoverEpic', 'dismissEpic', 'reload', 'config', 'extraReviewers', 'skills', 'skillList', 'skillCreate'];
+export const capabilities: Capability[] = ['sessions', 'events', 'epic', 'files', 'fileDiff', 'availableRepos', 'availableReposPaged', 'resumeEpic', 'resumeFromStage', 'resumeReviewerOptions', 'recoverEpic', 'dismissEpic', 'reload'];
 export type Hello = { event: 'hello'; protocol: 1; pid: number; startedAt: number; version: string; capabilities: (Capability | ChatCapability)[] };
 export type Reply = { id: number; ok: true; data?: unknown } | { id: number | null; ok: false; error: string; code?: string; params?: TextParams };
 
@@ -161,23 +90,10 @@ export type Controls = {
   dismissEpic(repo: string, issue: number): void;
   /** Reads the settings again and runs on them; throws ReloadRefused, with the settings as they were, when they are not valid. */
   reload(): void;
-  /** Writes the watched repos of `engine.json` and makes the engine run on the file; throws a `ConfigRefused`, the file left as it was, for a list the engine would refuse. */
-  setWatchedRepos(repos: string[]): ConfigReply;
-  /** Writes the Behavior values of `engine.json` and makes the engine run on the file; throws a `ConfigRefused`, the file left as it was, for a value the engine would refuse. */
-  editBehavior(changes: z.infer<typeof editBehaviorRequest>['changes']): ConfigReply;
-  /** Writes one of the role requests of `engine.json` (roles, a repo's role, persona, failover, lead reviewer, orchestrator profile) and makes the engine run on the file; throws a `ConfigRefused`, the file left as it was, for what the engine would refuse. */
-  editEngineFile(command: EngineFileRequest): ConfigReply;
-  /** The skills of the account the role runs on; rejects with a `ConfigRefused` for a role or key `engine.json` does not hold. Waits on the harness (up to 20 seconds), so it answers later. */
-  listSkills(role: z.infer<typeof roleTarget>, fresh: boolean): Promise<SkillListReply>;
-  /** Writes a skill in the skill home and links it into each harness; throws a `ConfigRefused` for a name or text it refuses, or a place that is taken, and writes nothing then. A link that cannot be made is in the reply, not thrown. */
-  createSkill(skill: { name: string; description: string; instructions: string }): SkillCreatedReply;
 };
 
-export type EngineFileRequest = z.infer<(typeof engineFileRequests)[number]>;
-const isEngineFile = (command: z.infer<typeof request>): command is EngineFileRequest => engineFileRequests.some((schema) => schema.shape.cmd.value === command.cmd);
-
 /** pause, resume, checkNow and tail. Like the panel's keys, a check is started and not waited for: its failure is the engine's to report. */
-function control(command: Exclude<z.infer<typeof request>, { cmd: 'snapshot' | 'stop' | 'setWatchedRepos' | 'editBehavior' | 'listSkills' | 'createSkill' | EngineFileCmd | Capability }>, controls: Controls): Reply {
+function control(command: Exclude<z.infer<typeof request>, { cmd: 'snapshot' | 'stop' | Capability }>, controls: Controls): Reply {
   try {
     if (command.cmd === 'tail') return { id: command.id, ok: true, data: controls.logs(command.executionId, command.lines) };
     if (command.cmd === 'checkNow') void Promise.resolve(controls.poll()).catch((error) => log.error('check now failed', error));
@@ -321,49 +237,6 @@ function answer(line: string, snapshot: () => unknown, controls: Controls, stopA
       if (error instanceof ReloadRefused) return refused(parsed.data.id, error.code, error.problem, error.params);
       log.error('reload failed', error);
       return refused(parsed.data.id, 'request.internal', 'internal error');
-    }
-  }
-  if (parsed.data.cmd === 'setWatchedRepos' || parsed.data.cmd === 'editBehavior') {
-    const command = parsed.data;
-    try {
-      return { id: command.id, ok: true, data: command.cmd === 'setWatchedRepos' ? controls.setWatchedRepos(command.repos) : controls.editBehavior(command.changes) };
-    } catch (error) {
-      if (error instanceof ConfigRefused) return refused(command.id, error.code, error.message, error.params);
-      log.error(`${command.cmd} failed`, error);
-      return refused(command.id, 'request.internal', 'internal error');
-    }
-  }
-  if (parsed.data.cmd === 'listSkills') {
-    const { id: replyId, role, fresh } = parsed.data;
-    return Promise.resolve()
-      .then(() => controls.listSkills(role, fresh === true))
-      .then(
-        (data): Reply => ({ id: replyId, ok: true, data }),
-        (error): Reply => {
-          if (error instanceof ConfigRefused) return refused(replyId, error.code, error.message, error.params);
-          log.error('listSkills failed', error);
-          return refused(replyId, 'request.internal', 'internal error');
-        },
-      );
-  }
-  if (parsed.data.cmd === 'createSkill') {
-    const { id: replyId, name, description, instructions } = parsed.data;
-    try {
-      return { id: replyId, ok: true, data: controls.createSkill({ name, description, instructions }) };
-    } catch (error) {
-      if (error instanceof ConfigRefused) return refused(replyId, error.code, error.message, error.params);
-      log.error('createSkill failed', error);
-      return refused(replyId, 'request.internal', 'internal error');
-    }
-  }
-  if (isEngineFile(parsed.data)) {
-    const command = parsed.data;
-    try {
-      return { id: command.id, ok: true, data: controls.editEngineFile(command) };
-    } catch (error) {
-      if (error instanceof ConfigRefused) return refused(command.id, error.code, error.message, error.params);
-      log.error(`${command.cmd} failed`, error);
-      return refused(command.id, 'request.internal', 'internal error');
     }
   }
   if (parsed.data.cmd === 'events') {

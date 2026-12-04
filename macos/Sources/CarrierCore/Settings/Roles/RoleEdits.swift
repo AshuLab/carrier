@@ -69,22 +69,19 @@ extension RoleSlot {
     }
 }
 
-/// What the Roles page offers for the extra reviewers. The engine announces `extraReviewers` when it has the requests that edit them; without it the fields are read only and Add a reviewer is off, saying why.
+/// What the Roles page offers for the extra reviewers: Add a reviewer, on while fewer than three are in the file.
 public struct ExtraReviewerOffer: Equatable, Sendable {
-    /// The hello of the engine lists `extraReviewers`.
-    public var canEdit: Bool
     public var count: Int
 
-    public init(canEdit: Bool, count: Int) { (self.canEdit, self.count) = (canEdit, count) }
+    public init(count: Int) { self.count = count }
 
-    public init(canEdit: Bool, page: RolesPage) { self.init(canEdit: canEdit, count: page.rows.filter { $0.slot.isExtra }.count) }
+    public init(page: RolesPage) { self.init(count: page.rows.filter { $0.slot.isExtra }.count) }
 
     /// It is on while fewer than three extra reviewers (four reviewers with the Reviewer) are in the file.
-    public var canAdd: Bool { canEdit && count < RoleSlot.maxExtra }
+    public var canAdd: Bool { count < RoleSlot.maxExtra }
 
-    /// Under Add a reviewer: why it is off (the chat host does not edit reviewers), how many more can run, or that four is the most.
+    /// Under Add a reviewer: how many more can run, or that four is the most.
     public func addDetail(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        if canEdit == false { return Copy.rolesAddReviewerReadOnly(bundle: bundle, locale: locale) }
-        return count < RoleSlot.maxExtra ? Copy.rolesAddReviewerCan(count: RoleSlot.maxExtra - count, bundle: bundle, locale: locale) : Copy.rolesAddReviewerFull(bundle: bundle, locale: locale)
+        count < RoleSlot.maxExtra ? Copy.rolesAddReviewerCan(count: RoleSlot.maxExtra - count, bundle: bundle, locale: locale) : Copy.rolesAddReviewerFull(bundle: bundle, locale: locale)
     }
 }

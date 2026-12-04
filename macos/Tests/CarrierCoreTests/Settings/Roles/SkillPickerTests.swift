@@ -144,7 +144,7 @@ private func rows(_ menu: SkillPickerMenu) -> [SkillPickerMenu.Row] { menu.secti
 @Test func aListThatIsReadingFailedOrEmptyHasAWordAndStillOffersTheWaysThatNeedNoList() throws {
     let publish = stage("code-post", running: "team-lint")
     #expect(menu(.reading, publish, .publish).note == "Reading the skill list…")
-    #expect(menu(nil, publish, .publish).note == "Reading the skill list…")
+    #expect(menu(nil, publish, .publish).note == nil && menu(nil, publish, .publish).choosable.map(\.kind) == [.solveDefault, .none])
     #expect(menu(.failed, publish, .publish).note == "The skill list could not be read. You can still type a name.")
     #expect(menu(list([]), publish, .publish).note == "This account has no skills.")
     for state in [SkillListState.reading, .failed, list([])] {

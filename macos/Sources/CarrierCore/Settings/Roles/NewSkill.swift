@@ -1,8 +1,8 @@
 import Foundation
 import Observation
 
-// The sheet that creates a skill for a stage (docs/macos/settings-carrier.md, "Skills"; ADR 0066): three steps, how it fits, writing it and a summary, and `Create and use` only at the end. The engine writes the skill
-// (`createSkill`, src/control/skill-create.ts, announced as `skillCreate`) and the app only draws the form, checks the name as it is typed and chooses the skill for the stage once the account's list holds it.
+// The sheet that creates a skill for a stage (docs/macos/settings-carrier.md, "Skills"; ADR 0066): three steps, how it fits, writing it and a summary, and `Create and use` only at the end. The chat host writes the skill
+// (`createSkill`, src/chat/skill-create.ts, announced as `skillCreate`) and the app only draws the form, checks the name as it is typed and chooses the skill for the stage once the account's list holds it.
 
 /// What `createSkill` answers: the skill's name and folder, and what became of each link into a harness. One link failing does not undo the skill nor the others.
 public struct SkillCreatedReply: Decodable, Equatable, Sendable {
@@ -21,7 +21,7 @@ public struct SkillCreatedReply: Decodable, Equatable, Sendable {
 }
 
 extension ControlClient {
-    /// Asks the engine to write the skill. nil, with nothing sent, when it does not announce `skillCreate`; a name or text it refuses, or a place that is taken, throws `.remote` with the engine's words and nothing is written.
+    /// Asks the chat host to write the skill. nil, with nothing sent, when the host does not announce `skillCreate` (a host older than the app); a name or text it refuses, or a place that is taken, throws `.remote` with the host's words and nothing is written.
     public func createSkill(name: String, description: String, instructions: String) throws -> SkillCreatedReply? {
         try request("createSkill", requires: .skillCreate, fields: ",\"name\":\(jsonString(name)),\"description\":\(jsonString(description)),\"instructions\":\(jsonString(instructions))", as: SkillCreatedReply.self)
     }
@@ -34,7 +34,7 @@ public enum SkillNameProblem: Equatable, Sendable {
     case empty, badStart, badCharacters, tooLong, taken
 }
 
-/// What the engine refuses for a created skill's name (`createdSkillName` of src/control/skill-create.ts: `/^[A-Za-z0-9][A-Za-z0-9_.-]{0,63}$/`): one to 64 characters, a letter or digit first, then letters, digits, `_`, `.` or `-`.
+/// What the chat host refuses for a created skill's name (`createdSkillName` of src/chat/skill-create.ts: `/^[A-Za-z0-9][A-Za-z0-9_.-]{0,63}$/`): one to 64 characters, a letter or digit first, then letters, digits, `_`, `.` or `-`.
 /// It walks the characters and is no regular expression on purpose: `$` matches before a final newline in Swift, so a name followed by a newline would pass; here a newline, like a space, is not a character a name may hold, and no text is trimmed.
 /// `taken` is the names the account's list holds, which the engine refuses too (it looks in folders, so it can refuse more).
 public func skillNameProblem(_ name: String, taken: [String] = []) -> SkillNameProblem? {
@@ -47,7 +47,7 @@ public func skillNameProblem(_ name: String, taken: [String] = []) -> SkillNameP
     return taken.contains { $0.caseInsensitiveCompare(name) == .orderedSame } ? .taken : nil
 }
 
-/// What the engine's socket takes for a skill's text (`createSkillRequest` of src/control/config.ts): up to 64 characters of name, 1024 of description and 12000 of instructions, counted as JavaScript counts them.
+/// What the chat host's socket takes for a skill's text (`createSkillRequest` of src/chat/engine-config-schemas.ts): up to 64 characters of name, 1024 of description and 12000 of instructions, counted as JavaScript counts them.
 let skillNameLimit = 64
 let skillDescriptionLimit = 1024
 let skillInstructionsLimit = 12_000
@@ -98,7 +98,7 @@ public struct SkillHint: Equatable, Identifiable, Sendable {
     }
 
     public struct Actions {
-        /// writes the skill (`createSkill`); nil when the engine does not announce it
+        /// writes the skill (`createSkill`); nil when the host does not announce it (a host older than the app)
         public var create: @Sendable (_ name: String, _ description: String, _ instructions: String) async throws -> SkillCreatedReply?
         /// asks for a fresh list of the role's account and says what it holds
         public var list: @MainActor () async -> SkillListState?
@@ -207,7 +207,7 @@ public struct SkillHint: Equatable, Identifiable, Sendable {
 
     public var hintsMentioned: Int { hints.filter(\.mentioned).count }
 
-    /// The file as the engine writes it (`createSkill`): the name and the description (as a JSON string) in the front matter, then the instructions.
+    /// The file as the chat host writes it (`createSkill`): the name and the description (as a JSON string) in the front matter, then the instructions.
     public var file: String {
         let encoder = JSONEncoder()
         encoder.outputFormatting = .withoutEscapingSlashes

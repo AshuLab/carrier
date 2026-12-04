@@ -15212,7 +15212,7 @@ public enum Copy {
         String(localized: "notificationTestBody", bundle: bundle ?? carrierResources, locale: locale)
     }
 
-    public enum MenuItem: Sendable { case aboutCarrier; case checkForUpdates; case settings; case services; case hideCarrier; case hideOthers; case showAll; case quitCarrier; case file; case edit; case view; case conversation; case engine; case window; case help; case newSession; case nextSession; case previousSession; case archiveSession; case closeWindow; case undo; case redo; case cut; case copy; case paste; case selectAll; case find; case home; case sessions; case archive; case back; case forward; case toggleSidebar; case toggleInspector; case enterFullScreen; case focusMessageBox; case stopAgent; case jumpToLatest; case foldTools; case copyAnswer; case toggleTerminal; case showTerminal; case hideTerminal; case focusPreviousPane; case focusNextPane; case selectPreviousTab; case selectNextTab; case minimize; case zoom; case bringAllToFront; case carrierOnGitHub; case openWindow }
+    public enum MenuItem: Sendable { case aboutCarrier; case checkForUpdates; case settings; case services; case hideCarrier; case hideOthers; case showAll; case quitCarrier; case file; case edit; case view; case conversation; case engine; case window; case help; case newSession; case nextSession; case previousSession; case archiveSession; case closeWindow; case undo; case redo; case cut; case copy; case paste; case selectAll; case find; case home; case sessions; case archive; case back; case forward; case commandPalette; case toggleSidebar; case toggleInspector; case enterFullScreen; case focusMessageBox; case stopAgent; case jumpToLatest; case foldTools; case copyAnswer; case toggleTerminal; case showTerminal; case hideTerminal; case focusPreviousPane; case focusNextPane; case selectPreviousTab; case selectNextTab; case minimize; case zoom; case bringAllToFront; case carrierOnGitHub; case openWindow }
     public static func menuItem(which: MenuItem, bundle: Bundle? = nil, locale: Locale = .current) -> String {
         switch which {
         case .aboutCarrier: return String(localized: "menuItem.aboutCarrier", bundle: bundle ?? carrierResources, locale: locale)
@@ -15247,6 +15247,7 @@ public enum Copy {
         case .archive: return String(localized: "menuItem.archive", bundle: bundle ?? carrierResources, locale: locale)
         case .back: return String(localized: "menuItem.back", bundle: bundle ?? carrierResources, locale: locale)
         case .forward: return String(localized: "menuItem.forward", bundle: bundle ?? carrierResources, locale: locale)
+        case .commandPalette: return String(localized: "menuItem.commandPalette", bundle: bundle ?? carrierResources, locale: locale)
         case .toggleSidebar: return String(localized: "menuItem.toggleSidebar", bundle: bundle ?? carrierResources, locale: locale)
         case .toggleInspector: return String(localized: "menuItem.toggleInspector", bundle: bundle ?? carrierResources, locale: locale)
         case .enterFullScreen: return String(localized: "menuItem.enterFullScreen", bundle: bundle ?? carrierResources, locale: locale)
@@ -15454,6 +15455,110 @@ public enum Copy {
         String(localized: "shortcutForward", bundle: bundle ?? carrierResources, locale: locale)
     }
 
+    public static func shortcutPalette(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "shortcutPalette", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func paletteField(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "paletteField", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func paletteNoMatch(query: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "paletteNoMatch \(query)", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func paletteEmptyList(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "paletteEmptyList", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func paletteCloseHint(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "paletteCloseHint", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func paletteProjectField(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "paletteProjectField", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func paletteLastUsed(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "paletteLastUsed", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func paletteBackHint(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "paletteBackHint", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func paletteMessageField(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "paletteMessageField", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func paletteMessageHint(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "paletteMessageHint", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func paletteMessageTitle(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "paletteMessageTitle", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func paletteMessageTitleSend(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "paletteMessageTitleSend", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func paletteMessageStarting(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "paletteMessageStarting", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func paletteMessageNote(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "paletteMessageNote", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func paletteLineProject(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "paletteLineProject", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func paletteLineAgent(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "paletteLineAgent", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func paletteLineWorksIn(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "paletteLineWorksIn", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func paletteThingSession(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "paletteThingSession", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func paletteThingTerminal(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "paletteThingTerminal", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func paletteBrowseHint(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "paletteBrowseHint", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func paletteCreateHint(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "paletteCreateHint", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func paletteBrowseBackHint(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "paletteBrowseBackHint", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func paletteBrowseSessionsField(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "paletteBrowseSessionsField", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func paletteBrowseTerminalsField(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "paletteBrowseTerminalsField", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func paletteGroupRecent(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "paletteGroupRecent", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func paletteGroupSuggested(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "paletteGroupSuggested", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
     public static func shortcutNewSession(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "shortcutNewSession", bundle: bundle ?? carrierResources, locale: locale)
     }
@@ -15504,6 +15609,78 @@ public enum Copy {
 
     public static func shortcutCheckNow(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "shortcutCheckNow", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func paletteActionKeepAwake(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "paletteActionKeepAwake", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func paletteActionSwitchTheme(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "paletteActionSwitchTheme", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func paletteActionStopAgent(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "paletteActionStopAgent", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func paletteActionArchiveSession(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "paletteActionArchiveSession", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func paletteActionSearchSessions(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "paletteActionSearchSessions", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func paletteActionFocusBox(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "paletteActionFocusBox", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func paletteActionCopyAnswer(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "paletteActionCopyAnswer", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func paletteActionFoldTools(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "paletteActionFoldTools", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func paletteActionRenameTerminal(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "paletteActionRenameTerminal", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func paletteActionNewTerminal(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "paletteActionNewTerminal", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func paletteNewTerminalStandalone(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "paletteNewTerminalStandalone", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func paletteNewTerminalWhere(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "paletteNewTerminalWhere", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func paletteActionNewTerminalTab(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "paletteActionNewTerminalTab", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func paletteActionSplitRight(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "paletteActionSplitRight", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func paletteActionSplitDown(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "paletteActionSplitDown", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func paletteActionZoomPane(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "paletteActionZoomPane", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func paletteActionClosePane(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "paletteActionClosePane", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func paletteActionToggleDrawer(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "paletteActionToggleDrawer", bundle: bundle ?? carrierResources, locale: locale)
     }
 
     public static func choiceIconSetTabler(bundle: Bundle? = nil, locale: Locale = .current) -> String {

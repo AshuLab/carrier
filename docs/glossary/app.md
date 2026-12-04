@@ -96,3 +96,8 @@ _Avoid_: prompt (that is the shell's own, drawn only in `classic`), input box.
 
 **Command pane** - A terminal pane started with a program to run (`claude`, `pnpm dev`, Continue in Terminal) instead of the person's shell; it is a classic terminal, closes on a clean exit and holds on a failure.
 _Avoid_: run pane, task terminal.
+
+**Command palette** - A box that floats centred over the window, opened by a key, where the person types to narrow a list of places to go to and actions to run, and picks one with the keyboard.
+It only reaches what the app already has (it adds a door, not behaviour), and it lives inside the window.
+See [command-palette](../specs/command-palette.md).
+_Avoid_: command (alone: a chat command is the message box's slash command, a shortcut action is a row of the Keybindings table, and the command line and the command pane are the terminal's), spotlight, quick switcher, command bar.

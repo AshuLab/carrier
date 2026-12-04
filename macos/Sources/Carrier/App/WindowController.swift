@@ -89,6 +89,7 @@ final class WindowController: NSObject, NSWindowDelegate {
     /// What a session's menu does in the window (`SessionContextMenu`).
     func setUnread(_ id: String, _ unread: Bool) { model.setUnread(id, unread) }
     @MainActor func startNewSession(in base: String, branch: String?) { model.startNewSession(in: base, branch: branch) }
+    @MainActor func startSession(in folder: String, text: String) async -> PaletteStart { await model.startSession(in: folder, text: text) }
     var viewingSession: String? { if case .session(let id) = model.shell.selection { id } else { nil } }
 
     /// What is in front, for the global dictation (`dictationFront`): Carrier's main window (or a sheet over it) or its Settings window must be the key window.
@@ -110,11 +111,16 @@ final class WindowController: NSObject, NSWindowDelegate {
     /// Main application window when open.
     var mainWindow: NSWindow? { window }
 
-    /// Opens the main window and creates a new standalone terminal rooted at the user's home folder.
+    /// Opens the main window and creates a new standalone terminal rooted at the user's home folder, in `group` when given (opened if it was folded).
     @MainActor
-    func openNewTerminal() {
+    func openNewTerminal(group: UUID? = nil) {
         open(epic: nil)
-        let id = CarrierTerminalStore.shared.createStandaloneTerminal(workingDirectory: nil)
+        let store = CarrierTerminalStore.shared
+        let id = store.createStandaloneTerminal(workingDirectory: nil)
+        if let group {
+            store.move(terminals: [id], toGroup: group)
+            store.setGroupCollapsed(group, false)
+        }
         model.shell.selection = .terminal(id: id)
     }
 
@@ -235,8 +241,12 @@ final class WindowController: NSObject, NSWindowDelegate {
         NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [weak self, weak window] event in
             guard let self, let window, window.isKeyWindow, event.window === window,
                 (window.firstResponder as? PillTextView)?.takesCommandDown(event) != true,
-                let action = shortcutAction(key: event.charactersIgnoringModifiers ?? "", modifiers: .init(event.modifierFlags))
+                let combo = KeyCombo(key: event.charactersIgnoringModifiers ?? "", modifiers: .init(event.modifierFlags)),
+                let command = ShortcutTable().command(for: combo)
             else { return event }
+            // the palette over the window takes the keyboard: the table's other keys do nothing, and are not left to the menu either
+            if self.model.shell.paletteOpen, command != .palette { return nil }
+            guard let action = command.action else { return event }
             self.run(action)
             return nil
         }

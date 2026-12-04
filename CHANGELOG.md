@@ -8,6 +8,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Added
 
+- `⌘P` (View > Command Palette, a shortcut you can move in Settings > Keybindings) opens a box over the window to go to places and run actions from the keyboard.
+  Type to narrow the list, Return runs the row; with nothing typed it shows what you used last and a few suggested actions.
+  It goes to a view, a Settings page, a project's page, or any open session or terminal by name, and runs the actions of the open session or terminal, the Carrier controls and the app's actions.
+  New terminal (asking the group only when groups exist) and New session (choosing the project) are in it too: type the first message and Return starts the session, or the box says why it cannot start; `⌘↵` on a project goes straight to that step.
+  `→` on Sessions or Terminal lists them inside the same box, grouped as the sidebar does, and `←` or esc steps back.
 - Settings works the same with the engine stopped as with it running: Watching, Behavior, Roles (extra reviewers included) and Skills save from the app, and the Skills group keeps its picker, its dots and "Write a skill", so a new machine can be configured before the first `carrier start`. The chat host now owns `engine.json` and writes it, and asks a running engine to reload afterwards.
 - Opening Settings runs the doctor once and marks the Health row of the sidebar when a check fails, without a dialog and without blocking a page.
 - Settings shows the restart notice when the chat host left running is older than the app, and a request that host does not know is refused with the words that say to restart it.

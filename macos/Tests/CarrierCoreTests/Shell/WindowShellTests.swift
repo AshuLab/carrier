@@ -422,3 +422,19 @@ private let fakeSessions = [
     shell.goBack()
     #expect(shell.selection == .home)
 }
+
+@Test func commandPAsksForThePaletteAndEachAskIsAChangeTheViewCanSee() {
+    let table = freshTable()
+    #expect(shortcutAction(key: "p", modifiers: .command, in: table) == .palette)
+    #expect(shortcutAction(key: "P", modifiers: .command, in: table) == .palette)
+    #expect(shortcutAction(key: "p", modifiers: [.command, .shift], in: table) == nil)
+    let shell = WindowShell()
+    #expect(shell.paletteRequest == nil && shell.paletteOpen == false)
+    shell.perform(.palette)
+    #expect(shell.paletteRequest == PaletteRequest(count: 1))
+    shell.perform(.palette)
+    #expect(shell.paletteRequest == PaletteRequest(count: 2))
+    shell.paletteOpen = true
+    shell.reset()
+    #expect(shell.paletteRequest == nil && shell.paletteOpen == false)
+}

@@ -12,6 +12,8 @@ final class TerminalMenuControls: NSObject, NSMenuItemValidation {
     private let locale: Locale
     private let newTerminalAction: @MainActor () -> Void
     private let drawerStateProvider: @MainActor () -> (isOpen: Bool, toggle: @MainActor () -> Void)?
+    /// Set only while `run(_:pane:)` runs.
+    private var palettePane: UUID?
 
     init(
         storeProvider: @escaping @MainActor () -> CarrierTerminalStore? = { CarrierTerminalStore.sharedIfInitialized },
@@ -52,14 +54,21 @@ final class TerminalMenuControls: NSObject, NSMenuItemValidation {
         guard NSApp?.keyWindow?.attachedSheet == nil,
               let store = storeProvider()
         else { return nil }
-        if let focused = store.focusedPaneTarget() {
-            return (store, focused.tab, focused.paneId)
+        if let target = paneTarget(in: store) {
+            return (store, target.tab, target.paneId)
         }
         if allowsPreferredFallback(),
            let target = store.activePaneTarget(preferredOwner: preferredOwnerProvider()) {
             return (store, target.tab, target.paneId)
         }
         return nil
+    }
+
+    /// The pane an action acts on before any fallback: the one the palette gave the keyboard back to, else the one that has it.
+    /// A pane's `hasFocus` settles a turn after its editor becomes first responder, so the palette names its pane and does not wait for that.
+    @MainActor
+    private func paneTarget(in store: CarrierTerminalStore) -> (tab: TerminalTab, paneId: UUID)? {
+        palettePane.flatMap(store.paneTarget) ?? store.focusedPaneTarget()
     }
 
     /// The pane that has the keyboard, and only it: the text size has no active-pane fallback, like `⌘=` in the store's key monitor.
@@ -70,6 +79,14 @@ final class TerminalMenuControls: NSObject, NSMenuItemValidation {
               let focused = store.focusedPaneTarget()
         else { return nil }
         return (store, focused.paneId)
+    }
+
+    /// The menu item's own method, for the command palette; each one guards itself as the item does when it is dimmed.
+    /// `pane` is the one the palette gave the keyboard back to, when it had one.
+    @MainActor func run(_ action: PaletteTerminalAction, pane: UUID?) {
+        palettePane = pane
+        defer { palettePane = nil }
+        _ = perform(action.selector)
     }
 
     @MainActor @objc func newTerminal() {
@@ -83,7 +100,9 @@ final class TerminalMenuControls: NSObject, NSMenuItemValidation {
     }
 
     @MainActor private func renamableTerminal() -> UUID? {
-        guard NSApp?.keyWindow?.attachedSheet == nil, allowsPreferredFallback(), case .terminal(let id)? = preferredOwnerProvider() else { return nil }
+        guard NSApp?.keyWindow?.attachedSheet == nil else { return nil }
+        if let store = storeProvider(), case .terminal(let id)? = paneTarget(in: store)?.tab.owner { return id }
+        guard allowsPreferredFallback(), case .terminal(let id)? = preferredOwnerProvider() else { return nil }
         return id
     }
 
@@ -221,6 +240,21 @@ final class TerminalMenuControls: NSObject, NSMenuItemValidation {
             default:
                 return false
             }
+        }
+    }
+}
+
+extension PaletteTerminalAction {
+    /// The Terminal menu item's action: what the palette runs, and what the menu test finds the item by.
+    var selector: Selector {
+        switch self {
+        case .rename: #selector(TerminalMenuControls.renameTerminal)
+        case .newTab: #selector(TerminalMenuControls.newTab)
+        case .splitRight: #selector(TerminalMenuControls.splitRight)
+        case .splitDown: #selector(TerminalMenuControls.splitDown)
+        case .zoomPane: #selector(TerminalMenuControls.toggleZoomPane)
+        case .closePane: #selector(TerminalMenuControls.closePane)
+        case .drawer: #selector(TerminalMenuControls.toggleTerminalDrawer)
         }
     }
 }

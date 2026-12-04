@@ -160,9 +160,22 @@ import SwiftUI
     }
     /// The draft of a new session; it starts the chat host when it is not running (#503) before it opens the session.
     // built on the main thread, where the app creates its window
-    let newSession = MainActor.assumeIsolated {
+    let newSession = MainActor.assumeIsolated { PanelModel.makeNewSession() }
+
+    /// A draft built the way the app's one is. The palette sends through one of its own: sending blanks a draft, which would wipe a message being written.
+    @MainActor static func makeNewSession() -> NewSessionModel {
         NewSessionModel(host: SocketChatHost(), health: AppHealth.store, offers: .shared, ensureHost: {
             await withCheckedContinuation { continuation in ChatHostStarter.shared.ensureRunning { continuation.resume(returning: $0) } }
         }, send: EngineConfigSender.app.send, projects: .shared)
+    }
+
+    /// Return with text in the palette: starts a session in the project with the plan the draft would send; the conversation of the app shows the message.
+    @MainActor func startSession(in folder: String, text: String) async -> PaletteStart {
+        let result = await PanelModel.makeNewSession().startSession(in: folder, text: text)
+        if case .started(let id) = result {
+            newSession.keep(firstMessage: text.trimmingCharacters(in: .whitespacesAndNewlines), of: id)
+            NewSessionPrompts.standard.remember(text)
+        }
+        return result
     }
 }

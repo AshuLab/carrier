@@ -84,6 +84,9 @@ final class MenuControls: NSObject, NSMenuItemValidation {
         return false
     }
 
+    /// What the palette words its Carrier controls by.
+    var paletteState: PaletteCarrier { isRunning ? .running(paused: paused) : .stopped }
+
     private var paused: Bool {
         if case .running(let snapshot) = state { return snapshot.paused }
         return false

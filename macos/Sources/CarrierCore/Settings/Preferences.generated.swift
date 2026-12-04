@@ -328,6 +328,8 @@ public enum Preference {
     public static let sidebarWidth = PreferenceKey<Double>("sidebar.width", default: 360)
     public static let sessionsSeen = PreferenceKey<[String: Double]>("sessions.seen", default: [:])
     public static let inspectorTab = OptionalPreferenceKey<InspectorTab>("inspector.tab")
+    public static let paletteRecent = PreferenceKey<String>("palette.recent", default: "")
+    public static let paletteLastTerminalGroup = PreferenceKey<String>("palette.lastTerminalGroup", default: "")
 
     /// What each preference that has a default reads as while none is saved, as user defaults hold it (an enum by its raw value), by name.
     public static let defaultValues: [String: AnyHashable] = [
@@ -546,6 +548,8 @@ public enum Preference {
         "sidebar.row.diff": true,
         "sidebar.open": "sessions",
         "sidebar.width": 360.0,
+        "palette.recent": "",
+        "palette.lastTerminalGroup": "",
     ]
 
     /// The names each page's Reset takes out of user defaults, so the page reads as its defaults again.

@@ -265,5 +265,7 @@
   "sidebar.slotsTotal": { "type": "int", "optional": true, "page": "none" },
   "sidebar.width": { "type": "double", "default": 360, "page": "sidebar" },
   "sessions.seen": { "type": "map", "of": "double", "default": {}, "page": "none" },
-  "inspector.tab": { "values": ["slices", "review", "details"], "swift": "InspectorTab", "optional": true, "page": "none" }
+  "inspector.tab": { "values": ["slices", "review", "details"], "swift": "InspectorTab", "optional": true, "page": "none" },
+  "palette.recent": { "type": "string", "default": "", "page": "none" },
+  "palette.lastTerminalGroup": { "type": "string", "default": "", "page": "none" }
 }

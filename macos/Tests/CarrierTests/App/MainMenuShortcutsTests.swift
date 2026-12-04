@@ -14,7 +14,7 @@ private let spanish = (bundle: Copy.bundle("es"), locale: Locale(identifier: "es
     private static let items: [(menu: String, title: String, command: ShortcutCommand)] = [
         ("View", "Home", .home), ("View", "Sessions", .sessions), ("View", "Terminal", .terminal), ("View", "Carrier", .carrier),
         ("File", "New Session", .newSession), ("Edit", "Find…", .search), ("View", "Archive", .archive),
-        ("View", "Back", .back), ("View", "Forward", .forward),
+        ("View", "Back", .back), ("View", "Forward", .forward), ("View", "Command Palette", .palette),
         ("File", "Next Session", .nextSession), ("File", "Previous Session", .previousSession), ("File", "Archive Session", .archiveSession),
         ("Conversation", "Focus the Message Box", .focusBox), ("Conversation", "Stop the Agent", .stopAgent),
         ("Conversation", "Jump to the Latest Message", .latestMessage),
@@ -75,6 +75,19 @@ private let spanish = (bundle: Copy.bundle("es"), locale: Locale(identifier: "es
         }
         #expect(try item(menu, "View", "Home").keyEquivalent == "1")
         #expect(try item(menu, "View", "Terminal").action == #selector(AppDelegate.showTerminal))
+    }
+
+    /// The terminal actions the palette offers carry the Terminal menu's own keys, so each has an item that runs the same method with the key the palette shows.
+    @Test func eachTerminalActionThePaletteOffersHasATerminalMenuItemWithItsKey() throws {
+        let menu = AppDelegate().makeMainMenu(shortcuts: table(), bundle: english.bundle, locale: english.locale)
+        let terminal = try #require(menu.item(withTitle: "Terminal")?.submenu)
+        for action in PaletteTerminalAction.allCases {
+            let made = try #require(terminal.items.first { $0.action == action.selector }, "\(action)")
+            let symbols = [(NSEvent.ModifierFlags.control, "⌃"), (.option, "⌥"), (.shift, "⇧"), (.command, "⌘")]
+            let keys: [String: String] = ["\r": "↵", String(UnicodeScalar(NSF2FunctionKey)!): "F2"]
+            let shown = symbols.filter { made.keyEquivalentModifierMask.contains($0.0) }.map(\.1).joined() + (keys[made.keyEquivalent] ?? made.keyEquivalent.uppercased())
+            #expect(shown == action.key, "\(action)")
+        }
     }
 
     @Test func aChangedOrClearedCombinationChangesTheItem() throws {
@@ -320,6 +333,44 @@ private let spanish = (bundle: Copy.bundle("es"), locale: Locale(identifier: "es
         #expect(store.activeTab(for: owner)?.zoomedPaneId != nil)
         #expect(terminalControls.validateMenuItem(zoomItem) == true)
         #expect(zoomItem.title == "Restore Split View")
+    }
+
+    /// The palette closes and gives the keyboard back to a pane whose editor is an NSText and whose `hasFocus` settles a turn later:
+    /// with no focused pane and the fallback refused, the pane it names is still the one the action acts on.
+    @Test func aPaletteActionActsOnTheNamedPaneWhileTheKeyboardIsInATextAndNothingIsFocusedYet() throws {
+        let suite = "menu-palette-\(UUID().uuidString)"
+        let defaults = UserDefaults(suiteName: suite)!
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let store = CarrierTerminalStore(fileStore: TerminalWorkspaceFileStore(fileURL: nil), preferences: AppPreferences(defaults: defaults), scheme: .dark)
+        defer { store.teardownAll() }
+        let terminal = UUID()
+        let owner = TerminalOwner.terminal(terminal)
+        let controls = TerminalMenuControls(
+            storeProvider: { store }, preferredOwnerProvider: { owner }, allowsPreferredFallback: { false },
+            newTerminalAction: {}, drawerStateProvider: { nil }, bundle: english.bundle, locale: english.locale)
+        _ = store.openTab(for: owner, workingDirectory: "/tmp")
+        let pane = try #require(store.activeTab(for: owner)?.activePaneId)
+
+        // no pane named: the refused fallback leaves every action doing nothing, as the menu does
+        controls.run(.splitRight, pane: nil)
+        controls.run(.rename, pane: nil)
+        #expect(store.activeTab(for: owner)?.paneCount == 1 && store.renamingTerminal == nil)
+
+        controls.run(.rename, pane: pane)
+        #expect(store.renamingTerminal == terminal)
+        controls.run(.splitRight, pane: pane)
+        #expect(store.activeTab(for: owner)?.paneCount == 2)
+        controls.run(.zoomPane, pane: pane)
+        #expect(store.activeTab(for: owner)?.zoomedPaneId == pane)
+        controls.run(.newTab, pane: pane)
+        #expect(store.tabs(for: owner).count == 2)
+        // the pane is named for that one call only
+        controls.run(.splitRight, pane: nil)
+        #expect(store.activeTab(for: owner)?.paneCount == 1)
+        // a pane that is gone names nothing
+        store.renamingTerminal = nil
+        controls.run(.rename, pane: UUID())
+        #expect(store.renamingTerminal == nil)
     }
 
     @Test func terminalMenuFallbackStopsForTextRespondersAndOtherWindows() {

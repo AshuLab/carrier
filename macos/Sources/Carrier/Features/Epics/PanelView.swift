@@ -19,6 +19,8 @@ struct PanelView: View {
     @State var windowSize = CGSize(width: 1100, height: 700)
     /// Whether the Subagents list popover is open in the toolbar.
     @State var subagentsOpen = false
+    /// What had the keyboard when the command palette opened, to give it back on close.
+    @State var paletteReturn: PaletteReturn?
     @State var processesOpen = false
     /// The right panel's width: also the empty toolbar item that keeps the epic's buttons off it.
     static let inspectorWidth: CGFloat = 316
@@ -308,5 +310,11 @@ struct PanelView: View {
         }
         .onGeometryChange(for: CGSize.self) { $0.size } action: { windowSize = $0 }
         .environment(\.windowSize, windowSize)
+        .overlay { if shell.paletteOpen { CommandPaletteView(shell: shell, sessions: { model.sessions.rows }, terminals: { terminalStore.sidebarSections() }, pane: paletteReturn?.pane, close: closePalette) } }
+        .onChange(of: shell.paletteRequest) {
+            // a window reset clears the request, which is not a ⌘P
+            guard shell.paletteRequest != nil else { return }
+            shell.paletteOpen ? closePalette() : openPalette()
+        }
     }
 }

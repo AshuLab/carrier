@@ -104,6 +104,7 @@ A status that names a later record means that record changed part or all of this
 ## server
 
 - [0068](server/0068-the-server-is-layered-into-protocol-connection-and-services-and-a-front-end-reaches-it-locally-or-remotely.md) - The server is layered into protocol, connection and services, and a front-end reaches it locally or remotely (proposed; extends [0005](app/0005-engine-independent-of-the-macos-app.md) and [0013](sessions/0013-the-chat-host-is-its-own-process-with-an-adapter-per-provider.md))
+- [0069](server/0069-the-app-reaches-a-server-through-an-async-transport-and-a-connection-that-does-not-know-which-one.md) - The app reaches a server through an async transport and a connection that does not know which one (proposed; step 5 of [0068](server/0068-the-server-is-layered-into-protocol-connection-and-services-and-a-front-end-reaches-it-locally-or-remotely.md))
 
 ## design
 

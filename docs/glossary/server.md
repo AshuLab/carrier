@@ -9,10 +9,16 @@ A service takes lines and answers lines; it never knows how they arrived.
 _Avoid_: component, module (it is a process), microservice.
 
 **Connection type** - The way a front-end reaches a server, with how it reaches (a path, a URL, a tunnel) and how it proves who is asking (the file's mode, a token, a key). There are two, local and remote; SSH would be a third.
-_Avoid_: transport (the transport is one part of a type), protocol (that is what is said over it).
+_Avoid_: protocol (that is what is said over it).
 
 **Local connection** - How a front-end on the server's own machine reaches a service: its Unix socket, protected by the file's permissions, with no token. It is what the app and the CLI use.
 _Avoid_: IPC, local transport.
 
 **Remote connection** - How a front-end on another machine reaches a server: a WebSocket that `carrier server` opens on a loopback or Tailscale address, with a token in `Authorization: Bearer`, joined to a service's socket with the protocol untouched, one JSON message per frame. A browser is refused.
 _Avoid_: front door, gateway, proxy, API.
+
+**Transport** - In the app, what carries the JSON messages of one connection type, in order and both ways, and knows nothing of what they say: `UnixTransport` for the local connection, `WebSocketTransport` for the remote one. It is one part of a connection type: how it reaches the server.
+_Avoid_: channel, socket (a WebSocket is not one of the file kind).
+
+**Service connection** - In the app, one open connection to a service of a server, over any transport: it reads the hello, refuses a protocol the app does not speak and gives each reply to the request that waits for it. It does not know which transport is under it or which service is on the other side.
+_Avoid_: client (the typed clients above it are those), session (that is a chat session).

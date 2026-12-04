@@ -76048,6 +76048,74 @@
         }
       }
     },
+    "text.app.server.noService": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The server has no such service. It may be older than this app."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El servidor no tiene ese servicio. Puede ser más antiguo que esta app."
+          }
+        }
+      }
+    },
+    "text.app.server.originRefused": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The server refused the connection because it came from a browser."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El servidor rechazó la conexión porque venía de un navegador."
+          }
+        }
+      }
+    },
+    "text.app.server.serviceDown": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The server is up but that service is not running on it."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El servidor está activo pero ese servicio no está corriendo en él."
+          }
+        }
+      }
+    },
+    "text.app.server.unauthorized": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The server did not accept the token. Check it in the server's settings."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El servidor no aceptó el token. Revísalo en los ajustes del servidor."
+          }
+        }
+      }
+    },
     "text.app.session.folderGone": {
       "extractionState": "manual",
       "localizations": {

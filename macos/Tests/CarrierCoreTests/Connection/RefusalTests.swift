@@ -29,7 +29,7 @@ private func literals(in folder: String) throws -> [String: Set<String>] {
 let appRefusals: [Refusal] = [
     .hostLacks("stopTask"), .configNeedsNewerHost, .projectsNeedNewerHost, .usageNeedsNewerHost, .folderGone, .hostNotRunning, .hostNotAnswering, .hostTookTooLong, .hostNotUnderstood,
     .folderUnusable, .sessionIdInvalid, .rangeInvalid, .fileInvalid, .epicInvalid, .executionInvalid, .projectNameEmpty, .projectNameTooLong, .projectNameBadStart,
-    .projectNameBadCharacters, .carrierOlder, .appOlder, .carrierNotFound, .configNotRun,
+    .projectNameBadCharacters, .carrierOlder, .appOlder, .carrierNotFound, .configNotRun, .serverUnauthorized, .serverRefusedOrigin, .serverHasNoService, .serverServiceDown,
 ]
 
 @Test func theAppsOwnRefusalsEachHaveACodeOfTheirOwnThatMatchesThePattern() throws {

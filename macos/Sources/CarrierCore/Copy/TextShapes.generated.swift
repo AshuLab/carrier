@@ -46,6 +46,10 @@ app.request.executionInvalid||=
 app.request.fileInvalid||=
 app.request.rangeInvalid||=
 app.request.sessionIdInvalid||=
+app.server.noService||=
+app.server.originRefused||=
+app.server.serviceDown||=
+app.server.unauthorized||=
 app.session.folderGone||=
 config.invalid||=
 config.problem|problem|notJson=path:s|notAnObject=path:s|notARepo=path:s|notAProject=path:s|providerNotDeclared=path:s|stepRepeated=path:s|stepOwnRole=path:s|invalidName=|exists=path:s|notWritten=path:s|invalid=path:s|empty=path:s|other=path:s

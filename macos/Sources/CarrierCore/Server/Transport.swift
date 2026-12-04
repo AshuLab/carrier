@@ -1,0 +1,26 @@
+import Foundation
+
+// How the app reaches a service of a server (docs/adr/server/0069): a transport carries whole JSON messages, in order, both ways, and knows nothing of what
+// they say. The connection above it (`ServiceConnection`) reads the hello and matches replies to requests; the transports below are `UnixTransport`
+// (the local connection) and `WebSocketTransport` (the remote one).
+
+/// The services of a server a front-end can reach, named as the remote connection names them in its paths (`/engine`, `/chat`).
+public enum ServiceName: String, CaseIterable, Sendable {
+    case engine, chat
+}
+
+/// One way to carry JSON messages to a service. A message is one JSON object, without the newline that frames it on a socket.
+public protocol Transport: Sendable {
+    /// The messages the service sends, one per element, in order. It finishes when the service closes the connection and throws when the connection breaks
+    /// (`ControlError.closed`, `.badLine` for what is not a message, or `.remote` when the service refuses the connection). A stream has one reader.
+    var messages: AsyncThrowingStream<Data, Error> { get }
+
+    /// Sends one message. Throws `ControlError.closed` when the connection is gone.
+    func send(_ message: Data) async throws
+
+    /// Ends the connection and finishes `messages`. Safe to call more than once.
+    func close()
+}
+
+/// The most a message can hold: the chat host's replies reach 1 MiB, and this leaves room over it.
+let maxMessageBytes = 8 * 1024 * 1024

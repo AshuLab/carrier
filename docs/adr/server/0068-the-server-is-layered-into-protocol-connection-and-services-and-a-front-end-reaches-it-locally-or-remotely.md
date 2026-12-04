@@ -64,7 +64,7 @@ The move happens in steps, each a commit of its own that changes no behavior and
 2. the hello, the reply, `refused` and the version go to `src/protocol/`;
 3. the Unix listener both servers repeated, with `socketPathFits`, goes to `connection/local/` and both servers use it, each keeping how it schedules requests (the engine starts each when it arrives and orders only the replies, the chat host runs them one after another);
 4. the spike's `src/gateway` goes to `connection/remote/` and `connection/access/`;
-5. in the app, `ControlClient` is split into the protocol and the transports, with the channel arriving together with the remote connection;
+5. in the app, `ControlClient` is replaced by transports and a connection over them, call site by call site ([0069](0069-the-app-reaches-a-server-through-an-async-transport-and-a-connection-that-does-not-know-which-one.md));
 6. then the terminal host as a third service, supervision of the services (`carrier server start|stop|status`) and the registry of servers, each with its own record.
 
 ## Alternatives considered

@@ -60,7 +60,7 @@ private final class WebSocketServer: @unchecked Sendable {
 @Test func aConnectionOverTheWebSocketTransportAsksAndIsAnsweredWithTheTokenAsABearer() async throws {
     let server = try WebSocketServer()
     defer { server.stop() }
-    let url = try #require(URL(string: "ws://127.0.0.1:\(server.port)/chat"))
+    let url = try #require(URL(string: "ws://127.0.0.1:\(server.port)/sessions"))
     let transport = WebSocketTransport(url: url, token: "t0ken")
     let connection = try await ServiceConnection.open(transport)
     let first: Counted = try await connection.request("count", Ask(name: "x"))
@@ -73,7 +73,7 @@ private final class WebSocketServer: @unchecked Sendable {
 @Test func theTokenTravelsInTheAuthorizationHeader() async throws {
     let server = try WebSocketServer()
     defer { server.stop() }
-    let transport = WebSocketTransport(url: try #require(URL(string: "ws://127.0.0.1:\(server.port)/chat")), token: "t0ken")
+    let transport = WebSocketTransport(url: try #require(URL(string: "ws://127.0.0.1:\(server.port)/sessions")), token: "t0ken")
     defer { transport.close() }
     var replies = transport.messages.makeAsyncIterator()
     _ = try await replies.next()
@@ -84,6 +84,6 @@ private final class WebSocketServer: @unchecked Sendable {
 }
 
 @Test func nobodyListeningIsAClosedConnection() async throws {
-    let transport = WebSocketTransport(url: try #require(URL(string: "ws://127.0.0.1:1/chat")), token: "t")
+    let transport = WebSocketTransport(url: try #require(URL(string: "ws://127.0.0.1:1/sessions")), token: "t")
     await #expect(throws: ControlError.closed) { for try await _ in transport.messages {} }
 }

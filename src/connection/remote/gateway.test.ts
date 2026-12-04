@@ -19,7 +19,7 @@ beforeEach(() => {
   clients = [];
   serviceSockets = [];
   paths.engine = '';
-  paths.chat = '';
+  paths.sessions = '';
 });
 afterEach(() => {
   for (const client of clients) client.terminate();
@@ -31,7 +31,7 @@ afterEach(() => {
 
 const token = 'a'.repeat(64);
 const serverId = '0b3c7a4e-5d6f-4a1b-8c9d-0e1f2a3b4c5d';
-const paths: ServiceSockets = { engine: '', chat: '' };
+const paths: ServiceSockets = { engine: '', sessions: '' };
 
 /** A stand-in for a service: its hello on connect, then `{"echo":<line>}` for every line it gets. Returns what it received. */
 async function fakeService(name: keyof ServiceSockets) {
@@ -60,7 +60,7 @@ async function fakeService(name: keyof ServiceSockets) {
 }
 
 async function gateway(heartbeatMs?: number) {
-  const g = await startGateway({ address: { host: '127.0.0.1', port: 0 }, token, serverId, version: '9.9.9', heartbeatMs, sockets: { engine: join(dir, 'engine.sock'), chat: join(dir, 'chat.sock'), ...Object.fromEntries(Object.entries(paths).filter(([, p]) => p !== '')) } });
+  const g = await startGateway({ address: { host: '127.0.0.1', port: 0 }, token, serverId, version: '9.9.9', heartbeatMs, sockets: { engine: join(dir, 'engine.sock'), sessions: join(dir, 'sessions.sock'), ...Object.fromEntries(Object.entries(paths).filter(([, p]) => p !== '')) } });
   closers.push(g.close);
   return g;
 }
@@ -109,19 +109,19 @@ function open(port: number, path: string, headers: Record<string, string> = bear
 }
 
 test('GET /info says which server it is and which services have a socket, to a client with the token', async () => {
-  await fakeService('chat');
+  await fakeService('sessions');
   const g = await gateway();
   const reply = await get(g.port, '/info', bearer());
   expect(reply.status).toBe(200);
-  expect(JSON.parse(reply.body)).toEqual({ protocol: 1, serverId, version: '9.9.9', services: { engine: false, chat: true } });
+  expect(JSON.parse(reply.body)).toEqual({ protocol: 1, serverId, version: '9.9.9', services: { engine: false, sessions: true } });
 });
 
 test('a client reaches the service it asks for, the service speaks first and each line is one message', async () => {
-  const received = await fakeService('chat');
+  const received = await fakeService('sessions');
   const g = await gateway();
-  const c = open(g.port, '/chat');
+  const c = open(g.port, '/sessions');
   await c.opened;
-  expect(await c.next()).toEqual({ event: 'hello', service: 'chat' });
+  expect(await c.next()).toEqual({ event: 'hello', service: 'sessions' });
   c.client.send('{"id":1,"cmd":"list"}');
   c.client.send('{"id":2,"cmd":"list"}');
   expect(await c.next()).toEqual({ echo: '{"id":1,"cmd":"list"}' });
@@ -131,28 +131,28 @@ test('a client reaches the service it asks for, the service speaks first and eac
 
 test('both services answer through the same port, each on its own connection', async () => {
   await fakeService('engine');
-  await fakeService('chat');
+  await fakeService('sessions');
   const g = await gateway();
-  for (const service of ['engine', 'chat']) {
+  for (const service of ['engine', 'sessions']) {
     const c = open(g.port, `/${service}`);
     expect(await c.next(), service).toEqual({ event: 'hello', service });
   }
 });
 
 test('a wrong, missing or malformed token is a 401 with no body, on /info and on an upgrade, whatever the path', async () => {
-  await fakeService('chat');
+  await fakeService('sessions');
   const g = await gateway();
   for (const headers of [{}, bearer('b'.repeat(64)), { Authorization: token }, { Authorization: `Basic ${token}` }, { Authorization: 'Bearer ' }]) {
     expect(await get(g.port, '/info', headers), JSON.stringify(headers)).toEqual({ status: 401, body: '' });
-    expect(await open(g.port, '/chat', headers).refused, JSON.stringify(headers)).toBe(401);
+    expect(await open(g.port, '/sessions', headers).refused, JSON.stringify(headers)).toBe(401);
     expect(await open(g.port, '/nothing', headers).refused, JSON.stringify(headers)).toBe(401); // an unknown path tells nothing to one without the token
   }
 });
 
 test('a service that is not in the list is a 404, and nothing reaches the services', async () => {
-  const received = await fakeService('chat');
+  const received = await fakeService('sessions');
   const g = await gateway();
-  for (const path of ['/usage', '/../etc', '/chat/extra', '/']) expect(await open(g.port, path).refused, path).toBe(404);
+  for (const path of ['/usage', '/../etc', '/sessions/extra', '/']) expect(await open(g.port, path).refused, path).toBe(404);
   expect((await get(g.port, '/other', bearer())).status).toBe(404);
   expect(received).toEqual([]);
 });
@@ -163,21 +163,21 @@ test('a service that is not running is a 503', async () => {
 });
 
 test('a browser (a request with an Origin) is refused with a 403, token or not', async () => {
-  await fakeService('chat');
+  await fakeService('sessions');
   const g = await gateway();
-  expect(await open(g.port, '/chat', { ...bearer(), Origin: 'https://evil.example' }).refused).toBe(403);
-  expect(await open(g.port, '/chat', { Origin: 'https://evil.example' }).refused).toBe(403);
+  expect(await open(g.port, '/sessions', { ...bearer(), Origin: 'https://evil.example' }).refused).toBe(403);
+  expect(await open(g.port, '/sessions', { Origin: 'https://evil.example' }).refused).toBe(403);
   expect((await get(g.port, '/info', { ...bearer(), Origin: 'https://evil.example' })).status).toBe(403);
 });
 
 test('a frame that is not one text message ends the connection: binary is 1003, two lines in one frame is 1008', async () => {
-  const received = await fakeService('chat');
+  const received = await fakeService('sessions');
   const g = await gateway();
-  const binary = open(g.port, '/chat');
+  const binary = open(g.port, '/sessions');
   await binary.opened;
   binary.client.send(Buffer.from([1, 2, 3]));
   expect(await binary.closedWith).toBe(1003);
-  const twoLines = open(g.port, '/chat');
+  const twoLines = open(g.port, '/sessions');
   await twoLines.opened;
   twoLines.client.send('{"id":1}\n{"id":2}');
   expect(await twoLines.closedWith).toBe(1008);
@@ -185,41 +185,41 @@ test('a frame that is not one text message ends the connection: binary is 1003, 
 });
 
 test('a frame over the cap ends the connection (1009)', async () => {
-  await fakeService('chat');
+  await fakeService('sessions');
   const g = await gateway();
-  const c = open(g.port, '/chat');
+  const c = open(g.port, '/sessions');
   await c.opened;
   c.client.send('x'.repeat(70 * 1024));
   expect(await c.closedWith).toBe(1009);
 });
 
 test('the service hanging up closes the client, and the client hanging up closes the service connection', async () => {
-  await fakeService('chat');
+  await fakeService('sessions');
   const g = await gateway();
-  const first = open(g.port, '/chat');
+  const first = open(g.port, '/sessions');
   await first.next();
   for (const socket of serviceSockets) socket.destroy();
   expect(await first.closedWith).toBe(1001);
-  const second = open(g.port, '/chat');
+  const second = open(g.port, '/sessions');
   await second.next();
   second.client.close();
   await second.closedWith;
-  const third = open(g.port, '/chat'); // the gateway still serves
-  expect(await third.next()).toEqual({ event: 'hello', service: 'chat' });
+  const third = open(g.port, '/sessions'); // the gateway still serves
+  expect(await third.next()).toEqual({ event: 'hello', service: 'sessions' });
 });
 
 test('a client that stops answering pings is ended', async () => {
-  await fakeService('chat');
+  await fakeService('sessions');
   const g = await gateway(40);
-  const silent = open(g.port, '/chat', bearer(), { autoPong: false });
+  const silent = open(g.port, '/sessions', bearer(), { autoPong: false });
   await silent.next();
   expect(await silent.closedWith).toBe(1006);
 });
 
 test('closing the gateway closes its clients', async () => {
-  await fakeService('chat');
+  await fakeService('sessions');
   const g = await gateway();
-  const c = open(g.port, '/chat');
+  const c = open(g.port, '/sessions');
   await c.next();
   g.close();
   await c.closedWith;

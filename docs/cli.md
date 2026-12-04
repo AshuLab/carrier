@@ -14,7 +14,7 @@ Reference for the `carrier` command. The quick tour is in the [README](../README
 | `carrier restart` | Resume an epic that stopped in `needs-human`. |
 | `carrier recover` | Continue a running epic whose agent is not alive, from where it really is. |
 | `carrier chat` / `chat-host` | Talk to an agent in a session. |
-| `carrier server` | The server's remote connection: one WebSocket port, behind a token, to the engine and the chat host. |
+| `carrier server` | The server's remote connection: one WebSocket port, behind a token, to the engine and the sessions service. |
 | `carrier usage` | Live quotas of your accounts and what was used. |
 | `carrier config` | Change a setting of the Carrier folder: one request as a line of JSON on standard input, the reply as a line on standard output. |
 
@@ -260,14 +260,14 @@ It exits 0 on success and 1 on a refusal, with no Carrier running, or when the r
 
 ## Server remote connection
 
-A client on the same machine as the server opens the engine's or the chat host's Unix socket, as the app and the CLI do.
+A client on the same machine as the server opens the engine's or the sessions service's Unix socket, as the app and the CLI do.
 A client on another machine comes in through `carrier server [--listen <host:port>]`, which runs in the foreground, from the Carrier folder alone, and opens one WebSocket port.
 `--listen` takes a loopback address or one of Tailscale's (100.64.0.0/10) and nothing else, so the port never reaches the open internet by mistake; it defaults to `127.0.0.1:47770`.
 The token a client presents is in `<folder>/server.token` (made on first use, user-only), and the server's id, which stays the same across restarts, in `<folder>/server.id`.
 Every request carries `Authorization: Bearer <token>`:
 
-- `GET /info` answers `{ protocol, serverId, version, services: { engine, chat } }`, where each service is whether its socket is there.
-- `GET /engine` and `GET /chat` upgrade to a WebSocket joined to that service's socket. The service's own hello is the first message and from there it is that service's protocol, one JSON message per text frame (a binary frame or a frame with two lines closes the connection).
+- `GET /info` answers `{ protocol, serverId, version, services: { engine, sessions } }`, where each service is whether its socket is there.
+- `GET /engine` and `GET /sessions` upgrade to a WebSocket joined to that service's socket. The service's own hello is the first message and from there it is that service's protocol, one JSON message per text frame (a binary frame or a frame with two lines closes the connection).
 - A wrong or missing token is a 401 with no body, whatever the path. A request with an `Origin` (a browser) is a 403, an unknown path a 404 and a service that is not running a 503.
 - A client that stops answering pings is closed, and so is the service's connection with it.
 

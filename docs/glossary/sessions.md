@@ -6,6 +6,7 @@ _Avoid_: execution (the invocation with its time limit and result), thread, chat
 **Chat host** - The process that holds user sessions: it starts when a person opens the first chat and ends when no session is running and no client is attached.
 It has its own lock and control socket, shares code with the engine but not its state, and the engine's stop does not touch it ([0013](../adr/sessions/0013-the-chat-host-is-its-own-process-with-an-adapter-per-provider.md)).
 The app starts it when it opens, and it is also the config owner of every file of the Carrier folder (`engine.json` included), so the name is narrower than what it does ([0067](../adr/config/0067-the-chat-host-owns-every-config-file-and-the-engine-only-reads-engine-json.md)); renaming it waits until the change works.
+In the server it is the **sessions service** ([0070](../adr/server/0070-the-chat-host-is-the-sessions-service-and-the-rename-goes-from-the-outside-in.md)): that is the name a front-end sees (`/sessions`), while the process, its files and the CLI keep `chat host` until the inside is renamed.
 _Avoid_: chat server, session manager, engine (the engine runs epics).
 
 **Chat runner** - The port through which the chat host drives one provider's agent: open or resume a conversation in a folder, send a message, answer an approval, interrupt, set an option, close. One adapter per provider implements it (Claude, Codex) and a fake stands in for tests. It is not the `AgentRunner`, which runs one unattended execution to a result.

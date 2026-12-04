@@ -18,7 +18,7 @@ A path that does not fit is the caller's policy: the engine warns and goes on wi
 
 ## remote
 
-One WebSocket port that checks a token and joins a client to the engine's or the chat host's Unix socket.
+One WebSocket port that checks a token and joins a client to the engine's or the sessions service's Unix socket.
 A client on the same machine never comes through here, it opens the Unix socket itself.
 It is a router and nothing else: it starts neither service, keeps no state but its token and its id, and the sockets' protocols pass through untouched (one JSON message per text frame on this side, one line on the other).
 The requests, the status codes and the frame rules are at the top of `gateway.ts` and for people in [the CLI page](../../docs/cli.md#server-remote-connection).

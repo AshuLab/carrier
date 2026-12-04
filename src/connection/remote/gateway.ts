@@ -9,12 +9,12 @@ import type { ListenAddress } from '../access/address.ts';
 
 const log = createScopedLogger('gateway');
 
-// The server's remote connection: a WebSocket a client on another machine opens, which this joins to the engine's or the chat host's own Unix socket.
+// The server's remote connection: a WebSocket a client on another machine opens, which this joins to the engine's or the sessions service's own Unix socket.
 // A client on the same machine never comes through here: it opens the Unix socket itself. What flows after the join is that service's protocol, untouched:
 // one JSON message per text frame here, one line on the socket.
 //
-//   GET  /info              the server's identity: {"protocol":1,"serverId":"...","version":"...","services":{"engine":true,"chat":false}}
-//   GET  /engine or /chat   upgrades to a WebSocket joined to that service; its own hello is the first message
+//   GET  /info              the server's identity: {"protocol":1,"serverId":"...","version":"...","services":{"engine":true,"sessions":false}}
+//   GET  /engine or /sessions  upgrades to a WebSocket joined to that service; its own hello is the first message
 //
 // Every request carries `Authorization: Bearer <token>`. A wrong or missing token is a 401 with no body, whatever else is wrong with the request;
 // a browser (a request with an Origin) is refused with a 403, since a page must never be able to drive this machine; a service with no socket is a 503.
@@ -25,7 +25,7 @@ const HEARTBEAT_MS = 30_000;
 const BUFFER_HIGH = 1024 * 1024;
 const BUFFER_LOW = 256 * 1024;
 
-export const serviceNames = ['engine', 'chat'] as const;
+export const serviceNames = ['engine', 'sessions'] as const;
 export type ServiceName = (typeof serviceNames)[number];
 /** Each service's Unix socket. */
 export type ServiceSockets = Record<ServiceName, string>;
@@ -121,7 +121,7 @@ export async function startGateway({ address, token, serverId, version, sockets,
     if (request.headers.origin !== undefined) return finish(403);
     if (authorized(request) === false) return finish(401);
     if (request.method !== 'GET' || new URL(request.url ?? '/', 'http://x').pathname !== '/info') return finish(404);
-    finish(200, { protocol: 1, serverId, version, services: { engine: existsSync(sockets.engine), chat: existsSync(sockets.chat) } });
+    finish(200, { protocol: 1, serverId, version, services: { engine: existsSync(sockets.engine), sessions: existsSync(sockets.sessions) } });
   });
 
   server.on('upgrade', (request: IncomingMessage, socket: Duplex, head: Buffer) => {

@@ -4,9 +4,9 @@ import Foundation
 // they say. The connection above it (`ServiceConnection`) reads the hello and matches replies to requests; the transports below are `UnixTransport`
 // (the local connection) and `WebSocketTransport` (the remote one).
 
-/// The services of a server a front-end can reach, named as the remote connection names them in its paths (`/engine`, `/chat`).
+/// The services of a server a front-end can reach, named as the remote connection names them in its paths (`/engine`, `/sessions`).
 public enum ServiceName: String, CaseIterable, Sendable {
-    case engine, chat
+    case engine, sessions
 }
 
 /// One way to carry JSON messages to a service. A message is one JSON object, without the newline that frames it on a socket.
@@ -22,5 +22,5 @@ public protocol Transport: Sendable {
     func close()
 }
 
-/// The most a message can hold: the chat host's replies reach 1 MiB, and this leaves room over it.
+/// The most a message can hold: the sessions service's replies reach 1 MiB, and this leaves room over it.
 let maxMessageBytes = 8 * 1024 * 1024

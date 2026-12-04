@@ -12,7 +12,7 @@ import type { Flags } from '../args.ts';
 
 /**
  * `carrier server`: the server's remote connection in the foreground, from the Carrier folder alone, until a signal. It listens on `--listen` (this machine's loopback by
- * default; a Tailscale address to be reached from another machine) for WebSockets, checks a token and joins each client to the engine's or the chat host's Unix socket. It starts neither.
+ * default; a Tailscale address to be reached from another machine) for WebSockets, checks a token and joins each client to the engine's or the sessions service's Unix socket. It starts neither.
  */
 export async function serverCommand(folder: string, flags: Flags) {
   let address: ListenAddress;
@@ -34,7 +34,7 @@ export async function serverCommand(folder: string, flags: Flags) {
   }
   installFileLogging(serverLogPathOf(folder), LogLevel.INFO);
   const log = createScopedLogger('server');
-  const sockets = { engine: controlSocketIn(enginePlacesOf(folder).state), chat: chatSocketIn(chatPlacesOf(folder).state) };
+  const sockets = { engine: controlSocketIn(enginePlacesOf(folder).state), sessions: chatSocketIn(chatPlacesOf(folder).state) };
   let gateway: Awaited<ReturnType<typeof startGateway>>;
   try {
     gateway = await startGateway({ address, token, serverId: id, version, sockets });
@@ -52,5 +52,5 @@ export async function serverCommand(folder: string, flags: Flags) {
       process.exit(0);
     });
   }
-  process.stdout.write(`Carrier server listening on ${address.host}:${gateway.port} (pid ${process.pid}).\nServer id ${id}. A remote client opens ws://${address.host}:${gateway.port}/chat or /engine with the header Authorization: Bearer <the token in ${tokenFile}>.\n`);
+  process.stdout.write(`Carrier server listening on ${address.host}:${gateway.port} (pid ${process.pid}).\nServer id ${id}. A remote client opens ws://${address.host}:${gateway.port}/sessions or /engine with the header Authorization: Bearer <the token in ${tokenFile}>.\n`);
 }

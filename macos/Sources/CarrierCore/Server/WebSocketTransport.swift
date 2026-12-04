@@ -1,7 +1,7 @@
 import Foundation
 import Synchronization
 
-/// The remote connection: a WebSocket to the `carrier server` of another machine (`ws://host:port/chat`), one JSON message per text frame, the token in
+/// The remote connection: a WebSocket to the `carrier server` of another machine (`ws://host:port/sessions`), one JSON message per text frame, the token in
 /// `Authorization: Bearer`. The server refuses a bad token with a 401 and a browser with a 403, and the refusal is told as such, not as a closed socket.
 public final class WebSocketTransport: Transport, @unchecked Sendable {
     public let messages: AsyncThrowingStream<Data, Error>

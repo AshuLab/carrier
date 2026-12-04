@@ -1,10 +1,10 @@
 # Server
 
-**Server** - What runs on one machine and keeps the work and its state for the front-ends: its services (the engine, the chat host and, later, a terminal host) and the way in for a front-end on another machine. It has an id that stays the same across restarts, which `GET /info` of the remote connection gives.
+**Server** - What runs on one machine and keeps the work and its state for the front-ends: its services (the engine, the sessions service and, later, a terminal host) and the way in for a front-end on another machine. It has an id that stays the same across restarts, which `GET /info` of the remote connection gives.
 It is what `carrier server` opens a door to, not one process: the services stay processes of their own ([0068](../adr/server/0068-the-server-is-layered-into-protocol-connection-and-services-and-a-front-end-reaches-it-locally-or-remotely.md)).
-_Avoid_: backend, daemon (each service is its own process), host (the chat host is one service of it).
+_Avoid_: backend, daemon (each service is its own process), host (the sessions service is one service of it).
 
-**Service** - A process of the server that owns one kind of work and its state and has its own Unix socket: the engine ([control socket](orchestration.md)), the chat host ([chat socket](sessions.md)) and, later, a terminal host.
+**Service** - A process of the server that owns one kind of work and its state and has its own Unix socket: the engine ([control socket](orchestration.md)), the sessions service ([chat host](sessions.md), renamed from the outside in by [0070](../adr/server/0070-the-chat-host-is-the-sessions-service-and-the-rename-goes-from-the-outside-in.md)) and, later, a terminal host.
 A service takes lines and answers lines; it never knows how they arrived.
 _Avoid_: component, module (it is a process), microservice.
 

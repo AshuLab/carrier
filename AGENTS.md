@@ -37,6 +37,7 @@ Each folder has one job (the folder tree is in [CONTRIBUTING.md](CONTRIBUTING.md
 - `control`: the engine's control socket, for the macOS app and the CLI ([detail](src/control/AGENTS.md), with the checklist for a new request).
 - `config`: the engine's `engine.json`, the accounts' `providers.json`, the projects' `projects.json` and every path of the Carrier folder (`places.ts`) ([detail](src/config/AGENTS.md), with the checklist for a new field).
 - `protocol`: what a service says to a front-end, whatever carries it: the hello, the reply, the refusal and the version ([detail](src/protocol/AGENTS.md)).
+- `connection`: how a front-end reaches a server, on its side: the Unix listener the engine and the chat host share ([detail](src/connection/AGENTS.md)).
 - `gateway`: the server's remote connection, a WebSocket for a client on another machine, `carrier server` ([detail](src/gateway/AGENTS.md)).
 - `chat`: the chat host, its own process with its own socket and database ([detail](src/chat/AGENTS.md)).
 - `usage`: the quotas and the history of what was used, inside the chat host ([detail](src/usage/AGENTS.md)).

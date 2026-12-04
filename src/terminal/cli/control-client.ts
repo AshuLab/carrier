@@ -1,5 +1,5 @@
 import { connect } from 'node:net';
-import { socketPathFits } from '../../control/server.ts';
+import { socketPathFits } from '../../connection/local/socket-path.ts';
 import type { Hello } from '../../protocol/messages.ts';
 import type { TextParams } from '../../orchestration/text-params.ts';
 

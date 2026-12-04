@@ -1,12 +1,11 @@
-import { rmSync } from 'node:fs';
-import { createServer, type Socket } from 'node:net';
 import { createScopedLogger } from '@ashulab/universal-logger';
 import { z } from 'zod';
 import { chatSocketIn } from '../config/places.ts';
 import { repoNamePattern } from '../config/schema.ts';
 import { harnessNames } from '../harnesses/names.ts';
 import { ConfigRefused } from '../config/engine-edit.ts';
-import { socketPathFits } from '../control/server.ts';
+import { openLocalListener } from '../connection/local/listener.ts';
+import { socketPathFits } from '../connection/local/socket-path.ts';
 import { refused, type Hello, type Reply } from '../protocol/messages.ts';
 import { version } from '../protocol/version.ts';
 import { addExtraReviewerRequest, createSkillRequest, editBehaviorRequest, editFailoverRequest, editPersonaRequest, editRepoRoleRequest, editRoleRequest, editSkillsRequest, listSkillsRequest, removeExtraReviewerRequest, setLeadReviewerRequest, setOrchestratorProfileRequest, setRepoExtraReviewersRequest, setWatchedReposRequest } from './engine-config-schemas.ts';
@@ -449,63 +448,26 @@ export async function startChatServer({ stateDir, startedAt, controls, stop, cli
   const path = chatSocketIn(stateDir);
   const { fits, bytes } = socketPathFits(path);
   if (fits === false) throw new Error(`${path} is ${bytes} bytes, too long for a socket; use a shorter CARRIER_HOME`);
-  const sockets = new Set<Socket>();
   const hello: Hello = { event: 'hello', protocol: 1, pid: process.pid, startedAt, version, capabilities };
-  const send = (socket: Socket, message: Hello | Reply, written?: () => void) => void socket.write(`${JSON.stringify(message)}\n`, written);
-
-  const server = createServer((socket) => {
-    sockets.add(socket);
-    clients.joined();
-    const gone = new AbortController();
-    socket.setEncoding('utf8');
-    // a client that goes away mid-write is routine, not a failure
-    socket.on('error', (error) => log.debug('chat connection error', error));
-    socket.on('close', () => {
-      gone.abort();
-      sockets.delete(socket);
-      clients.left();
-    });
-    send(socket, hello);
-    let pending = '';
-    let replies = Promise.resolve(); // one reply per request, in the order asked: a slow `open` does not let a later reply overtake it
-    socket.on('data', (chunk: string) => {
-      pending += chunk;
-      for (let end = pending.indexOf('\n'); end >= 0; end = pending.indexOf('\n')) {
-        const line = pending.slice(0, end);
-        pending = pending.slice(end + 1);
-        if (Buffer.byteLength(line) > MAX_LINE_BYTES) return tooLong(socket);
-        // `stop`: the reply is flushed first, then the shutdown runs
-        replies = replies.then(async () => {
-          let afterReply: (() => void) | undefined;
-          const reply = await answer(line, controls, gone.signal, () => void (afterReply = () => void stop().catch((error) => log.error('stop failed', error))));
-          send(socket, reply, afterReply);
-        });
-      }
-      if (Buffer.byteLength(pending) > MAX_LINE_BYTES) tooLong(socket);
-    });
-  });
-  const tooLong = (socket: Socket) => {
-    socket.removeAllListeners('data'); // nothing more is read from this client
-    socket.end(`${JSON.stringify(refused(null, 'request.tooLong', 'line too long'))}\n`);
-  };
-  server.on('error', (error) => log.error('chat socket error', error));
-
-  rmSync(path, { force: true });
-  await new Promise<void>((resolve, reject) => {
-    server.once('error', reject);
-    // bind is synchronous: with this umask the file is born 0600, and the umask is back before anything else runs
-    const umask = process.umask(0o177);
-    try {
-      server.listen(path, resolve);
-    } finally {
-      process.umask(umask);
-    }
-  });
-  return {
-    close: () => {
-      server.close();
-      for (const socket of sockets) socket.destroy();
-      rmSync(path, { force: true });
+  return openLocalListener({
+    path,
+    name: 'chat',
+    maxLineBytes: MAX_LINE_BYTES,
+    hello,
+    connect: (connection) => {
+      clients.joined();
+      let replies = Promise.resolve(); // one reply per request, in the order asked: a slow `open` does not let a later reply overtake it
+      return {
+        line: (line) => {
+          // `stop`: the reply is flushed first, then the shutdown runs
+          replies = replies.then(async () => {
+            let afterReply: (() => void) | undefined;
+            const reply = await answer(line, controls, connection.gone, () => void (afterReply = () => void stop().catch((error) => log.error('stop failed', error))));
+            connection.send(reply, afterReply);
+          });
+        },
+        closed: () => clients.left(),
+      };
     },
-  };
+  });
 }

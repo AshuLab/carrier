@@ -9,7 +9,7 @@ import { DismissRefused } from '../orchestration/dismiss-refused.ts';
 import { RecoverRefused } from '../orchestration/recover-refused.ts';
 import { ReloadRefused } from '../orchestration/reload-refused.ts';
 import { ResumeRefused } from '../orchestration/resume-refused.ts';
-import { request, socketPathFits, startControlServer } from './server.ts';
+import { request, startControlServer } from './server.ts';
 
 let dir: string;
 let sockets: Socket[];
@@ -726,12 +726,6 @@ const folderOf = (socketBytes: number, fill: string) => {
   const pad = Math.ceil((socketBytes - suffix - dir.length - 1) / Buffer.byteLength(fill));
   return join(dir, fill.repeat(pad));
 };
-
-test('the path fits up to 103 bytes, counted in bytes and not in characters', () => {
-  expect(socketPathFits('a'.repeat(103))).toEqual({ fits: true, bytes: 103 });
-  expect(socketPathFits('a'.repeat(104))).toEqual({ fits: false, bytes: 104 });
-  expect(socketPathFits('é'.repeat(52))).toEqual({ fits: false, bytes: 104 }); // 52 characters
-});
 
 test.each([
   ['a long Carrier folder', 'x', 120],

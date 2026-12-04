@@ -5,7 +5,7 @@ import { connect, type Socket } from 'node:net';
 import type { Duplex } from 'node:stream';
 import { createScopedLogger } from '@ashulab/universal-logger';
 import { WebSocketServer, type WebSocket } from 'ws';
-import type { ListenAddress } from './address.ts';
+import type { ListenAddress } from '../access/address.ts';
 
 const log = createScopedLogger('gateway');
 

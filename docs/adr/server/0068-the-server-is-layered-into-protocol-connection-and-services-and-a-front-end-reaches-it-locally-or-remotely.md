@@ -15,7 +15,7 @@ The code does not separate that yet.
 `socketPathFits`, `Hello` and `refused` live in the engine's file, and the chat host, the doctor and the CLI import them from there.
 On the app's side `ControlClient.swift` opens `AF_UNIX` and builds the requests in one type.
 
-A spike ([#1827](https://github.com/AshuLab/carrier/pull/1827)) added a way in for a front-end on another machine, `carrier server`, kept in `src/gateway` and knowing nothing of the services' requests.
+A spike ([#1827](https://github.com/AshuLab/carrier/pull/1827)) added a way in for a front-end on another machine, `carrier server`, kept apart and knowing nothing of the services' requests.
 It showed that the boundary can be clean, and made visible that the rest is not.
 
 ## Decision
@@ -58,12 +58,12 @@ No shared interface is written before a second implementation needs it: the app 
 
 Who is asking is settled by the connection, what they may do is not: a token is full control of the machine, and a permission per request is a decision for later.
 
-The move happens in steps, each its own pull request that changes no behavior and is checked by the suite that exists:
+The move happens in steps, each a commit of its own that changes no behavior and is checked by the suite that exists:
 
 1. this record and the terms in the glossary;
-2. `socketPathFits`, `Hello` and `refused` go to `src/protocol/`;
-3. the Unix listener and the framing both servers repeat go to `connection/local/`, and both servers use it;
-4. `src/gateway` goes to `connection/remote/` and `connection/access/`;
+2. the hello, the reply, `refused` and the version go to `src/protocol/`;
+3. the Unix listener both servers repeated, with `socketPathFits`, goes to `connection/local/` and both servers use it, each keeping how it schedules requests (the engine starts each when it arrives and orders only the replies, the chat host runs them one after another);
+4. the spike's `src/gateway` goes to `connection/remote/` and `connection/access/`;
 5. in the app, `ControlClient` is split into the protocol and the transports, with the channel arriving together with the remote connection;
 6. then the terminal host as a third service, supervision of the services (`carrier server start|stop|status`) and the registry of servers, each with its own record.
 
@@ -100,8 +100,7 @@ A new way to reach the server touches one folder, and the services and the proto
 The network's security sits in one place, and a service can be tested with no socket at all.
 The local connection stays the simplest and quickest: no port, no token.
 
-The two servers that are most critical to Carrier are refactored (steps 2 and 3).
-The suite is the safety net and each step stays small, but until step 4 the code is half-moved and `src/gateway` sits beside the layout above; its `AGENTS.md` says where it is going.
+The two servers that are most critical to Carrier are refactored (steps 2 and 3), with the suite as the safety net, and each step is a commit of its own so the diff can be read one at a time.
 
 A token is full control and there is one per server, so before a second person or device it has to become a token per client that can be revoked.
 Nothing here decides how a front-end reconnects without losing events, or how a terminal lives on the server: those are the records that follow.

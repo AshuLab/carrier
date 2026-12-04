@@ -1,7 +1,8 @@
 # src/gateway
 
 The server's remote connection, `carrier server`: one WebSocket port that checks a token and joins a client to the engine's or the chat host's Unix socket.
-A client on the same machine never comes through here, it opens the Unix socket itself; the two are the local and the remote connection.
+A client on the same machine never comes through here, it opens the Unix socket itself; the two are the local and the remote connection ([glossary](../../docs/glossary/server.md)).
+This folder is on its way to `src/connection/remote/` and `src/connection/access/`, the layout of [0068](../../docs/adr/server/0068-the-server-is-layered-into-protocol-connection-and-services-and-a-front-end-reaches-it-locally-or-remotely.md); until that step it stays here.
 It is a router and nothing else: it starts neither service, keeps no state but its token and its id, and the sockets' protocols pass through untouched (one JSON message per text frame on this side, one line on the other).
 The requests, the status codes and the frame rules are at the top of `gateway.ts` and for people in [the CLI page](../../docs/cli.md#server-remote-connection).
 

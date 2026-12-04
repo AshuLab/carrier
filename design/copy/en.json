@@ -4020,6 +4020,7 @@
   "paletteThingSession": "Session",
   "paletteThingTerminal": "Terminal",
   "paletteBrowseHint": "→ to browse · esc to close",
+  "paletteCreateHint": "⌘↵ to start a session · esc to close",
   "paletteBrowseBackHint": "← or esc to go back",
   "paletteBrowseSessionsField": "Filter sessions…",
   "paletteBrowseTerminalsField": "Filter terminals…",

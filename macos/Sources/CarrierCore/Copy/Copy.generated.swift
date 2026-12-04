@@ -15511,6 +15511,10 @@ public enum Copy {
         String(localized: "paletteBrowseHint", bundle: bundle ?? carrierResources, locale: locale)
     }
 
+    public static func paletteCreateHint(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "paletteCreateHint", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
     public static func paletteBrowseBackHint(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "paletteBrowseBackHint", bundle: bundle ?? carrierResources, locale: locale)
     }

@@ -20,6 +20,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Changed
 
+- The message box stays under the conversation's text when the Mac shows scroll bars all the time (a mouse, or Show scroll bars: Always): the scroll bar narrows the conversation and the box now leaves the same room.
 - The chat host starts when `engine.json` is missing, is not JSON or does not pass its schema, and reports it as a problem; the engine still refuses to start on it.
 
 ### Removed

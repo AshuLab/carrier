@@ -20,6 +20,8 @@ struct ConversationView: View {
     @State private var positioned = false
     /// The height of the conversation's pane, for what sits over the message box to leave it room (`cardRoom`).
     @State private var paneHeight: CGFloat = 0
+    /// The room a scroll bar that stays on screen takes from the feed: the box under it leaves the same, so both are centred in the same width.
+    @State private var scrollerRoom = ScrollerRoom.now
     @AppStorage(Preference.chatToolOutput) private var toolOutput
     @AppStorage(Preference.chatMessageSpacing) private var messageSpacing
     @AppStorage(Preference.chatShowReasoning) private var showsReasoning
@@ -203,7 +205,11 @@ struct ConversationView: View {
             }
         }
         .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { paneHeight = $0 }
-        .safeAreaInset(edge: .bottom, spacing: Tokens.Space.none) { if model.archived { archivedBox } else { box.environment(\.conversationHeight, paneHeight) } }
+        .safeAreaInset(edge: .bottom, spacing: Tokens.Space.none) {
+            Group { if model.archived { archivedBox } else { box.environment(\.conversationHeight, paneHeight) } }
+                .padding(.trailing, scrollerRoom)
+        }
+        .onReceive(NotificationCenter.default.publisher(for: ScrollerRoom.changed)) { _ in scrollerRoom = ScrollerRoom.now }
         .scaledFont(13)
         .task {
             if let first = draft?.takeFirstMessage(of: model.sessionId) { model.show(firstMessage: first) }

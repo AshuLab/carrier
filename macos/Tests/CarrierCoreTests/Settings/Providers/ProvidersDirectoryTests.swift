@@ -10,7 +10,7 @@ private let now = 1_794_700_800_000
 
 private func page() throws -> ProvidersPage {
     let reply = try JSONDecoder().decode(HostProviders.self, from: Data(contentsOf: fixtures.appendingPathComponent("chat-providers.json")))
-    return providersPage(reply, config: nil, chat: nil)
+    return providersPage(reply, config: nil, sessions: nil)
 }
 
 private func quotas() throws -> [UsageQuota] {
@@ -67,10 +67,10 @@ private func quota(_ account: String, five: Double, provider: String = "claude")
     // both accounts of Claude sign in and one is at 94 %: the provider says one, and the list names that account
     let text = try String(contentsOf: fixtures.appendingPathComponent("chat-providers.json"), encoding: .utf8).replacingOccurrences(of: "\"signedOut\"", with: "\"ready\"")
     let reply = try JSONDecoder().decode(HostProviders.self, from: Data(text.utf8))
-    let directory = providersDirectory(providersPage(reply, config: nil, chat: nil), quotas: [quota("claude", five: 94), quota("claude-work", five: 12)], now: now, bundle: english.bundle, locale: english.locale)
+    let directory = providersDirectory(providersPage(reply, config: nil, sessions: nil), quotas: [quota("claude", five: 94), quota("claude-work", five: 12)], now: now, bundle: english.bundle, locale: english.locale)
     #expect(directory.attention.map(\.id) == ["claude/claude"] && directory.attention.first?.reason == .nearLimit)
     #expect(directory.providers.first { $0.id == "claude" }?.summary == "1 account needs attention")
-    let calm = providersDirectory(providersPage(reply, config: nil, chat: nil), quotas: [quota("claude", five: 10), quota("claude-work", five: 12)], now: now, bundle: english.bundle, locale: english.locale)
+    let calm = providersDirectory(providersPage(reply, config: nil, sessions: nil), quotas: [quota("claude", five: 10), quota("claude-work", five: 12)], now: now, bundle: english.bundle, locale: english.locale)
     #expect(calm.attention.isEmpty && calm.providers.first { $0.id == "claude" }?.summary == "All signed in" && calm.providers.first { $0.id == "claude" }?.mark == .ok)
 }
 
@@ -95,7 +95,7 @@ private func quota(_ account: String, five: Double, provider: String = "claude")
 @Test func aProviderNotOnThisMacSaysSoEvenWithAccountsInTheFile() throws {
     // the file names accounts, the host finds no binary: the list says what the provider's own screen says
     let text = try String(contentsOf: fixtures.appendingPathComponent("chat-providers.json"), encoding: .utf8).replacingOccurrences(of: "\"found\": true", with: "\"found\": false")
-    let missing = providersPage(try JSONDecoder().decode(HostProviders.self, from: Data(text.utf8)), config: nil, chat: nil)
+    let missing = providersPage(try JSONDecoder().decode(HostProviders.self, from: Data(text.utf8)), config: nil, sessions: nil)
     let directory = providersDirectory(missing, quotas: [], now: now, bundle: english.bundle, locale: english.locale)
     let claude = try #require(directory.providers.first { $0.id == "claude" })
     #expect(claude.accounts == 2 && claude.summary == "Not installed" && claude.mark == .off)

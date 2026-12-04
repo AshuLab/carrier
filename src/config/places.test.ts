@@ -1,8 +1,8 @@
 import { expect, test } from 'vitest';
-import { chatConfigPathOf, chatPlacesOf, engineConfigPathOf, enginePlacesOf, projectsFolderOf, projectsPathOf, providersPathOf } from './places.ts';
+import { sessionsConfigPathOf, sessionsPlacesOf, engineConfigPathOf, enginePlacesOf, projectsFolderOf, projectsPathOf, providersPathOf } from './places.ts';
 
 test('the top of the folder holds only the files a person edits', () => {
-  expect([engineConfigPathOf('/h'), chatConfigPathOf('/h'), providersPathOf('/h'), projectsPathOf('/h')]).toEqual(['/h/engine.json', '/h/chat.json', '/h/providers.json', '/h/projects.json']);
+  expect([engineConfigPathOf('/h'), sessionsConfigPathOf('/h'), providersPathOf('/h'), projectsPathOf('/h')]).toEqual(['/h/engine.json', '/h/sessions.json', '/h/providers.json', '/h/projects.json']);
 });
 
 test('the default projects folder is at the top of the folder, owned by neither process', () => {
@@ -21,14 +21,14 @@ test('every place of the engine is under <folder>/engine/, the socket and the da
   });
 });
 
-test('every place of the chat is under <folder>/chat/, the socket in its state folder', () => {
-  expect(chatPlacesOf('/h')).toEqual({
-    dir: '/h/chat',
-    state: '/h/chat/state',
-    socket: '/h/chat/state/chat.sock',
-    logs: '/h/chat/logs',
-    worktrees: '/h/chat/worktrees',
-    pending: '/h/chat/pending',
-    sessions: '/h/chat/sessions',
+test('every place of the sessions service is under <folder>/sessions/, the socket in its state folder', () => {
+  expect(sessionsPlacesOf('/h')).toEqual({
+    dir: '/h/sessions',
+    state: '/h/sessions/state',
+    socket: '/h/sessions/state/sessions.sock',
+    logs: '/h/sessions/logs',
+    worktrees: '/h/sessions/worktrees',
+    pending: '/h/sessions/pending',
+    data: '/h/sessions/data',
   });
 });

@@ -305,5 +305,5 @@ public func applyDroppedProjectPaths(
     return .addedMultiple
 }
 
-/// What the sheet says when the chat host is not running: the words of the refusal the app makes itself, in the language of `bundle` and `locale`.
+/// What the sheet says when the sessions service is not running: the words of the refusal the app makes itself, in the language of `bundle` and `locale`.
 public func hostNotRunningWords(bundle: Bundle? = nil, locale: Locale = .current) -> String { Refusal.hostNotRunning.shown(bundle: bundle, locale: locale) }

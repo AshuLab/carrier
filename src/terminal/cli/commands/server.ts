@@ -1,7 +1,7 @@
 import { mkdirSync } from 'node:fs';
 import { dirname } from 'node:path';
 import { createScopedLogger, LogLevel } from '@ashulab/universal-logger';
-import { chatPlacesOf, chatSocketIn, controlSocketIn, enginePlacesOf, serverIdPathOf, serverLogPathOf, serverTokenPathOf } from '../../../config/places.ts';
+import { sessionsPlacesOf, sessionsSocketIn, controlSocketIn, enginePlacesOf, serverIdPathOf, serverLogPathOf, serverTokenPathOf } from '../../../config/places.ts';
 import { version } from '../../../protocol/version.ts';
 import { defaultListen, parseListen, type ListenAddress } from '../../../connection/access/address.ts';
 import { serverId, serverToken } from '../../../connection/access/identity.ts';
@@ -34,7 +34,7 @@ export async function serverCommand(folder: string, flags: Flags) {
   }
   installFileLogging(serverLogPathOf(folder), LogLevel.INFO);
   const log = createScopedLogger('server');
-  const sockets = { engine: controlSocketIn(enginePlacesOf(folder).state), sessions: chatSocketIn(chatPlacesOf(folder).state) };
+  const sockets = { engine: controlSocketIn(enginePlacesOf(folder).state), sessions: sessionsSocketIn(sessionsPlacesOf(folder).state) };
   let gateway: Awaited<ReturnType<typeof startGateway>>;
   try {
     gateway = await startGateway({ address, token, serverId: id, version, sockets });

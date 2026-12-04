@@ -4,8 +4,8 @@ import Testing
 
 // What the Projects page does with the clones the host runs (docs/specs/projects.md, Scope 4): the row of a clone, and the model that keeps them.
 
-/// A chat host that answers only the clone requests, from a list it keeps as the real one does.
-final class CloneHost: ChatHost, @unchecked Sendable {
+/// A sessions service that answers only the clone requests, from a list it keeps as the real one does.
+final class CloneHost: SessionsHost, @unchecked Sendable {
     private let lock = NSLock()
     private var clones: [ProjectClone]
     var failure: Error?
@@ -83,7 +83,7 @@ final class CloneHost: ChatHost, @unchecked Sendable {
     func fetch(_ folder: String, ifStale: Bool) async throws -> WorkspaceInfo { WorkspaceInfo(folder: folder, git: false) }
     func suggestName(_ folder: String) async throws -> String { "" }
     func checkName(_ folder: String, _ name: String) async throws -> NameCheck { NameCheck(valid: true, free: true) }
-    func list(archived: Bool) async throws -> [ChatSession] { [] }
+    func list(archived: Bool) async throws -> [SessionRecord] { [] }
     func resume(_ id: String) async throws {}
     func send(_ id: String, _ text: String) async throws {}
     func send(_ id: String, _ text: String, command: String?) async throws {}

@@ -49,7 +49,7 @@ Tapping a row opens the subagent view, as the row of the conversation did, and t
 
 ## Decisions
 
-The host change is in the `task` case of `boundEvent` (`src/chat/transcript.ts`): `summary` is cleaned and cut at `chatCaps.message`, like an assistant message, and the adapter's `task()` (`src/chat/claude.ts`) reads `m.summary` for `completed`, `failed` and `stopped`. The event is stored as JSON, so there is no migration. The Swift `ChatEvent` gets `summary: String?`, and `Subagent` keeps it as `report`.
+The host change is in the `task` case of `boundEvent` (`src/sessions/transcript.ts`): `summary` is cleaned and cut at `chatCaps.message`, like an assistant message, and the adapter's `task()` (`src/sessions/claude.ts`) reads `m.summary` for `completed`, `failed` and `stopped`. The event is stored as JSON, so there is no migration. The Swift `ChatEvent` gets `summary: String?`, and `Subagent` keeps it as `report`.
 
 A launch is the `subagents` of one `ToolGroup` of `chatFeed`, which is how a row is already placed under a run; a nested subagent is joined to its launcher by `parentCallId`, as the view already does. The model that builds the list lives in `CarrierCore/Chat` with no SwiftUI: launches, nesting, the order inside a launch, the counts of the button and its state (hidden, running with a count, quiet with a total and a dot).
 

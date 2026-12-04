@@ -66,7 +66,7 @@ struct HealthTabView: View {
     }
 
     private func read() async {
-        let command = startChatHostCommand(settings: setup.settings, carrier: setup.carrier, environment: ProcessInfo.processInfo.environment)
+        let command = startSessionsHostCommand(settings: setup.settings, carrier: setup.carrier, environment: ProcessInfo.processInfo.environment)
         probe = await HostProbe.app.read(command)
     }
 }

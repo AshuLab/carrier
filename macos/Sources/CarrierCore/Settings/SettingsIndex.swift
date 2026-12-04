@@ -291,7 +291,7 @@ struct IndexBuilder {
                 ])
         case .health:
             return page(.health, "this-mac", "healthThisMac", [("this-mac", "healthThisMac", "settingsIndexHealthThisMacDetail")])
-                + page(.health, "carrier", "appName", [("chat-host", "healthChatHost", "settingsIndexHealthChatHostDetail"), ("engine", "healthEngine", "settingsIndexHealthEngineDetail")])
+                + page(.health, "carrier", "appName", [("sessions-host", "healthSessionsService", "settingsIndexHealthSessionsServiceDetail"), ("engine", "healthEngine", "settingsIndexHealthEngineDetail")])
                 + page(.health, "engine-setup", "healthEngineSetup", [("engine-setup", "healthEngineSetup", "settingsIndexHealthEngineSetupDetail")])
         case .permissions:
             return page(.permissions, "macos-permissions", "permissionsGroup", [
@@ -303,7 +303,7 @@ struct IndexBuilder {
                 + page(.about, "updates", "aboutGroupUpdates", [
                     ("check-by-itself", "aboutRowCheck", "aboutRowCheckDetail"),
                     ("install-by-itself", "aboutRowInstall", "aboutRowInstallDetail"), ("update-delay", "aboutRowDelay", "settingsIndexAboutUpdateDelayDetail"),
-                ]) + page(.about, "engine", "aboutGroupEngine", [("engine-and-chat-host", "aboutRowEngine", "settingsIndexAboutEngineAndChatHostDetail")])
+                ]) + page(.about, "engine", "aboutGroupEngine", [("engine-and-sessions-host", "aboutRowEngine", "settingsIndexAboutEngineAndSessionsServiceDetail")])
         }
     }
 }

@@ -274,13 +274,13 @@ test('an effort is passed as --effort, and without one nothing is added', () => 
   expect(buildClaudeCommand({ ...task, effort: 'low', resumeSession: 's-1' }, ctx).args).toContain('--effort');
 });
 
-test('an engine Claude run gets no chat MCP configuration in its arguments or environment', () => {
+test('an engine Claude run gets no sessions MCP configuration in its arguments or environment', () => {
   const { args, env } = buildClaudeCommand(task, ctx);
   expect(args).not.toContain('--mcp-config');
-  expect(`${args.join('\n')}\n${Object.entries(env).flat().join('\n')}`).not.toMatch(/carrier-chat|mcp_servers|mcp-config/i);
+  expect(`${args.join('\n')}\n${Object.entries(env).flat().join('\n')}`).not.toMatch(/carrier-sessions|mcp_servers|mcp-config/i);
 });
 
-test('no engine module imports the chat MCP or anything from the chat host', () => {
+test('no engine module imports the sessions MCP or anything from the sessions service', () => {
   const root = join(import.meta.dirname, '..');
   const sources = ['orchestration', 'execution', 'harnesses'].flatMap((dir) =>
     (readdirSync(join(root, dir), { recursive: true, encoding: 'utf8' }) as string[]).filter((f) => f.endsWith('.ts') && !f.endsWith('.test.ts')).map((f) => join(root, dir, f)),

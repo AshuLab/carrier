@@ -508,7 +508,7 @@ describe('effort', () => {
 });
 
 describe('chat', () => {
-  test('a `chat` section is refused as an unknown key; the chat has its own chat.json', () => {
+  test('a `chat` section is refused as an unknown key; the sessions service has its own sessions.json', () => {
     const errors = errorsOf({ chat: { agents: {} } });
     expect(errors).toEqual([{ path: '(root)', message: 'Unrecognized key: "chat"' }]);
     expect(load({})).toMatchObject({ ok: true });

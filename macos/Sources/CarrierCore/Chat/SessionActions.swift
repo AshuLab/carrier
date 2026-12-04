@@ -11,7 +11,7 @@ public enum SessionRemovalKind: Sendable {
 /// Archives, restores and deletes sessions through the host. Each call returns what the host refused, in words, nil when it worked;
 /// `changed` is told after a success so the lists are read again.
 @Observable public final class SessionActions {
-    @ObservationIgnored private let host: ChatHost
+    @ObservationIgnored private let host: SessionsHost
     @ObservationIgnored private let log: (String) -> Void
     @ObservationIgnored private let preferences: AppPreferences
     @ObservationIgnored public var changed: () -> Void = {}
@@ -33,7 +33,7 @@ public enum SessionRemovalKind: Sendable {
     public func forgetDeletedSessions(in memory: OptionsMemory) { didDeleteSession = { memory.forget($0) } }
 
     public init(
-        host: ChatHost, preferences: AppPreferences = AppPreferences(),
+        host: SessionsHost, preferences: AppPreferences = AppPreferences(),
         log: @escaping (String) -> Void = { FileHandle.standardError.write(Data("carrier: \($0)\n".utf8)) }
     ) {
         self.host = host
@@ -162,13 +162,13 @@ public enum SessionRemovalKind: Sendable {
         }
     }
 
-    private func run(_ doing: String, _ id: String, _ call: (ChatHost) async throws -> Void) async -> String? {
+    private func run(_ doing: String, _ id: String, _ call: (SessionsHost) async throws -> Void) async -> String? {
         if case .failure(let refusal) = await attempt(doing, id, { try await call($0) }) { return refusal.words }
         return nil
     }
 
     /// `run` that keeps what the call answers.
-    private func attempt<Answer>(_ doing: String, _ id: String, _ call: (ChatHost) async throws -> Answer) async -> Result<Answer, Refusal> {
+    private func attempt<Answer>(_ doing: String, _ id: String, _ call: (SessionsHost) async throws -> Answer) async -> Result<Answer, Refusal> {
         do {
             let answer = try await call(host)
             changed()

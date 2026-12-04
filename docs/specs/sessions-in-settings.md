@@ -15,13 +15,13 @@ Sessions moves to the Chat group, after Sidebar and before Dictation, and leaves
 The page has four groups and a Reset:
 
 - **New sessions**: "Starts with" (the row of the Chat page, moved as it is: the provider, model and reasoning, and the access, a new session opens with; the message box still changes them for that session) and "Work in", new, with the choices "The base folder" and "A new worktree" ("Where a new session opens. A new worktree is offered only for a git repository; the new session screen still changes it for that session"). "Work in" is an app preference, the base folder by default, which is what a new session does today. When the folder of a draft offers a worktree and the preference says so, the draft opens in a new worktree, with the name and branch it suggests as always; when the folder offers none (not a git repository, a bare one, one with no branch) the draft opens on the base folder as today; what the person chooses in a draft is what that session gets.
-- **Archive and delete**: "Archive after" and "Delete after" as they are (a number of days or Never, written to `chat.json` as they are changed, the same checks and messages, "Delete after" off while "Archive after" is Never) and "Ask before deleting a session" ("The question says that its worktree is removed with it"), moved from the Chat page as it is.
+- **Archive and delete**: "Archive after" and "Delete after" as they are (a number of days or Never, written to `sessions.json` as they are changed, the same checks and messages, "Delete after" off while "Archive after" is Never) and "Ask before deleting a session" ("The question says that its worktree is removed with it"), moved from the Chat page as it is.
 - **With these ages**: two lines that read the ages above, in the person's words. The first, "A session you stop using today", says when it is archived and when it is deleted, as dates ("Is archived on Nov 28 and deleted on Dec 13. Both ages count from its last activity"), the year only when it is not this one; with "Archive after" at Never it says it is never archived or deleted, and with "Delete after" at Never that it is archived on a date and never deleted. The second, "Left alone", says that a session that is working, waiting for an approval or open is looked at again later. While an age is refused, the first line is not shown.
-- **Reset**: "Restore the defaults", "Everything on this page goes back to how it came": "Starts with" goes back to the first provider that can work, "Work in" to the base folder, "Ask before deleting a session" to on, and the two ages to 15 and 30 days in `chat.json`.
+- **Reset**: "Restore the defaults", "Everything on this page goes back to how it came": "Starts with" goes back to the first provider that can work, "Work in" to the base folder, "Ask before deleting a session" to on, and the two ages to 15 and 30 days in `sessions.json`.
 
 The Chat page keeps its Message box and Conversation groups and its own Reset, which no longer touches what moved. Nothing else of the page changes.
 
-The session clock itself, which the chat host applies when it starts and every hour, is not changed: the dates the page shows are the ones that clock will use.
+The session clock itself, which the sessions service applies when it starts and every hour, is not changed: the dates the page shows are the ones that clock will use.
 
 ## Scope
 
@@ -36,13 +36,13 @@ The session clock itself, which the chat host applies when it starts and every h
 
 ## Decisions
 
-The pages and their groups are the cases of `SettingsPage` in CarrierCore, so the move is the `group` of one case and its place in the order; the rail is built from them. The preference keys that the Chat page resets today for "Starts with" and for the delete question move to the Sessions page's keys in `AppPreferences`, so each page resets what it shows; the page's own Reset also writes the two ages to `chat.json`, through the function that writes them now with the defaults.
+The pages and their groups are the cases of `SettingsPage` in CarrierCore, so the move is the `group` of one case and its place in the order; the rail is built from them. The preference keys that the Chat page resets today for "Starts with" and for the delete question move to the Sessions page's keys in `AppPreferences`, so each page resets what it shows; the page's own Reset also writes the two ages to `sessions.json`, through the function that writes them now with the defaults.
 
-The dates are a pure function in CarrierCore of the two ages, a date and a calendar, that returns the text of the line or nothing; the page gives it the date of the day, so it is tested without a clock or a window. The two ages count from the last activity, as the chat host's clock counts them, so both dates are from the same day.
+The dates are a pure function in CarrierCore of the two ages, a date and a calendar, that returns the text of the line or nothing; the page gives it the date of the day, so it is tested without a clock or a window. The two ages count from the last activity, as the sessions service's clock counts them, so both dates are from the same day.
 
 "Work in" is read by the new session's model when the workspace answers and the draft is still as the person found it; the model already knows whether the folder offers a worktree (`offersWorktree`), and a person's choice in a draft stays above the preference.
 
-No new key in `chat.json`, no new request of the chat host, and nothing changes in the engine.
+No new key in `sessions.json`, no new request of the sessions service, and nothing changes in the engine.
 
 Testing seams, story by story:
 
@@ -58,4 +58,4 @@ Testing seams, story by story:
 
 ## Out of scope
 
-The chat host's clock, a new key in `chat.json`, how long an idle session keeps its agent process, the chat's log level and GitHub timeout, the projects folder, and any other setting about sessions that the app or the host does not have today.
+The sessions service's clock, a new key in `sessions.json`, how long an idle session keeps its agent process, the sessions service's log level and GitHub timeout, the projects folder, and any other setting about sessions that the app or the host does not have today.

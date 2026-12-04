@@ -32,7 +32,7 @@ test('status is a command that takes no arguments', () => {
 });
 
 test('the usage names every command and every init flag', () => {
-  for (const word of ['carrier init', 'carrier doctor', 'carrier schema', 'carrier start', 'carrier status', 'stop', 'pause', 'resume', 'check', 'carrier chat ', 'carrier chat-host', 'carrier config', '--repo', '--out', '--yes', '--config', '--json']) expect(usage()).toContain(word);
+  for (const word of ['carrier init', 'carrier doctor', 'carrier schema', 'carrier start', 'carrier status', 'stop', 'pause', 'resume', 'check', 'carrier chat ', 'carrier sessions-host', 'carrier config', '--repo', '--out', '--yes', '--config', '--json']) expect(usage()).toContain(word);
 });
 
 test('stop, pause, resume and check are commands that take no argument', () => {
@@ -109,7 +109,7 @@ test('the usage names restart and its flags', () => {
   expect(usage()).toContain('--author <option>');
 });
 
-test('chat takes --list or --stop, and chat-host nothing', () => {
+test('chat takes --list or --stop, and sessions-host nothing', () => {
   expect(parseCli(['chat', '--list'])).toMatchObject({ ok: true, command: 'chat', flags: { list: true } });
   expect(parseCli(['chat', '--stop'])).toMatchObject({ ok: true, command: 'chat', flags: { stop: true } });
   expect(parseCli(['chat', '--workspace', '/w', '--agent', 'codex'])).toMatchObject({ ok: true, command: 'chat', flags: { workspace: '/w', agent: 'codex' } });
@@ -118,7 +118,7 @@ test('chat takes --list or --stop, and chat-host nothing', () => {
   expect(parseCli(['chat', '--archive', 'a'])).toMatchObject({ ok: true, flags: { archive: 'a' } });
   expect(parseCli(['chat', '--unarchive', 'a'])).toMatchObject({ ok: true, flags: { unarchive: 'a' } });
   expect(parseCli(['chat', '--delete', 'a'])).toMatchObject({ ok: true, flags: { delete: 'a' } });
-  expect(parseCli(['chat-host'])).toMatchObject({ ok: true, command: 'chat-host' });
+  expect(parseCli(['sessions-host'])).toMatchObject({ ok: true, command: 'sessions-host' });
 });
 
 test('usage takes --json, --refresh, --days, --provider and --source, and the help lists it', () => {

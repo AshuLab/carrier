@@ -1,7 +1,7 @@
 import Foundation
 import Observation
 
-// What the chat host says of the machine (docs/specs/health-check-in-the-app.md): the state of `git`, `gh` and each chat agent's CLI,
+// What the sessions service says of the machine (docs/specs/health-check-in-the-app.md): the state of `git`, `gh` and each chat agent's CLI,
 // asked when the app opens, when it becomes active again and on an explicit refresh, and only of a host that lists `health`.
 
 /// What one check comes to, in the host's words. `unknown`, the probe could not answer, never blocks.
@@ -60,10 +60,10 @@ public func shouldAskHealth(_ moment: HealthMoment, capabilities: Set<ControlCli
 @MainActor @Observable public final class HealthStore {
     public private(set) var latest: HostHealth?
 
-    @ObservationIgnored private let host: ChatHost
+    @ObservationIgnored private let host: SessionsHost
     @ObservationIgnored private let log: (String) -> Void
 
-    public init(host: ChatHost, log: @escaping (String) -> Void = { FileHandle.standardError.write(Data("carrier: \($0)\n".utf8)) }) {
+    public init(host: SessionsHost, log: @escaping (String) -> Void = { FileHandle.standardError.write(Data("carrier: \($0)\n".utf8)) }) {
         self.host = host
         self.log = log
     }

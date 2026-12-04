@@ -43,7 +43,7 @@ public struct ChatQuestion: Codable, Equatable {
     }
 }
 
-/// An event of the conversation as the host stores it (docs/specs/chat-host.md, Decisions): `kind` says which of the fields are there.
+/// An event of the conversation as the host stores it (docs/specs/sessions-service.md, Decisions): `kind` says which of the fields are there.
 public struct ChatEvent: Codable, Equatable {
     public let id: Int
     /// Milliseconds since the epoch.
@@ -111,7 +111,7 @@ public struct ChatEvent: Codable, Equatable {
         words.map { shownText($0, code: code, params: params, bundle: bundle, locale: locale) }
     }
 
-    /// The agents of a switch, as `chat.json` names them.
+    /// The agents of a switch, as `sessions.json` names them.
     public struct Switched: Codable, Equatable {
         public let from: String
         public let to: String

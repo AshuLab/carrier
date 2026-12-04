@@ -11,7 +11,7 @@ private let fixtures = testPaths().fixtures
 private struct Home {
     let server: FixtureServer
     let places: CarrierPlaces
-    var sender: EngineConfigSender { EngineConfigSender(hostSocketPath: { server.chatSocketPath }) }
+    var sender: EngineConfigSender { EngineConfigSender(hostSocketPath: { server.sessionsSocketPath }) }
 
     init(announcesSkills: Bool = true) throws {
         server = try FixtureServer(fixtures: fixtures.path, announcesSkills: announcesSkills)
@@ -139,16 +139,16 @@ private struct Home {
 @MainActor @Test func aHostThatDoesNotAnnounceSkillsIsSentNoSkillRequestAndIsRefusedInTheWordsThatSayToRestartIt() async throws {
     let home = try Home(announcesSkills: false)
     defer { home.server.stop() }
-    let client = try #require(ControlClient.connect(path: home.server.chatSocketPath, timeout: 5))
+    let client = try #require(ControlClient.connect(path: home.server.sessionsSocketPath, timeout: 5))
     defer { client.close() }
     let hello = try client.supportedHello()
     #expect(hello.capabilities.contains(.skills) == false && hello.capabilities.contains(.engineConfig))
     // the sender asks the host for `skills` and sends nothing to one without it: the save says to restart the host
     await #expect(throws: ControlError.remote(.configNeedsNewerHost)) { _ = try await home.sender.send(RoleSlot.author.skill(.ship, typed: "x")) }
-    #expect(home.server.chatRequests["editSkills"] == nil)
+    #expect(home.server.sessionsRequests["editSkills"] == nil)
     // what the page shows of the save is those words
     let saved = await saveEngineConfig(RoleSlot.author.skill(.ship, typed: "x"), send: home.sender.send, status: ReloadStatus(reload: { .nobody }), bundle: spanish.bundle, locale: spanish.locale)
-    #expect(saved == .refused(Refusal.configNeedsNewerHost.shown(bundle: spanish.bundle, locale: spanish.locale)) && saved.problem?.contains("Reinicia el host de chat") == true)
+    #expect(saved == .refused(Refusal.configNeedsNewerHost.shown(bundle: spanish.bundle, locale: spanish.locale)) && saved.problem?.contains("Reinicia el servicio de sesiones") == true)
     // the announcing one takes it
     let announcing = try Home()
     defer { announcing.server.stop() }
@@ -159,10 +159,10 @@ private struct Home {
     let server = try FixtureServer(fixtures: fixtures.path, engineRunning: false)
     defer { server.stop() }
     #expect(ControlClient.connect(path: server.socketPath, timeout: 1) == nil)
-    let sender = EngineConfigSender(hostSocketPath: { server.chatSocketPath })
+    let sender = EngineConfigSender(hostSocketPath: { server.sessionsSocketPath })
     #expect(try await sender.send(RoleSlot.author.skill(.ship, typed: "/my-ship")).outcome == .nobody)
     #expect(try await sender.send(RoleSlot.extra(key: "seguridad-api").skill(.review, typed: "my-sec")).outcome == .nobody)
-    #expect(server.chatRequests["editSkills"] == 2 && server.engineRequests.isEmpty)
+    #expect(server.sessionsRequests["editSkills"] == 2 && server.engineRequests.isEmpty)
     let file = CarrierPlaces(folder: server.home).engineConfig
     let text = try String(contentsOfFile: file, encoding: .utf8)
     #expect(text.contains("my-ship") && text.contains("my-sec"))
@@ -172,17 +172,17 @@ private struct Home {
     let server = try FixtureServer(fixtures: fixtures.path, engineRunning: false)
     defer { server.stop() }
     #expect(ControlClient.connect(path: server.socketPath, timeout: 1) == nil)
-    let sender = EngineConfigSender(hostSocketPath: { server.chatSocketPath })
+    let sender = EngineConfigSender(hostSocketPath: { server.sessionsSocketPath })
     #expect(try await sender.send(RoleSlot.lead.skill(.review, typed: "$my-lead")).outcome == .nobody)
-    #expect(server.chatRequests["editSkills"] == 1 && server.engineRequests.isEmpty)
+    #expect(server.sessionsRequests["editSkills"] == 1 && server.engineRequests.isEmpty)
     let text = try String(contentsOfFile: CarrierPlaces(folder: server.home).engineConfig, encoding: .utf8)
     #expect(text.contains("my-lead"))
     // the list: the host asks the same of the lead as the engine does (the fixture's lead read fails), and no one is asked at the stopped engine
-    let client = try #require(ControlClient.connect(path: server.chatSocketPath, timeout: 5))
+    let client = try #require(ControlClient.connect(path: server.sessionsSocketPath, timeout: 5))
     defer { client.close() }
     _ = try client.supportedHello()
     do { _ = try client.listSkills(role: .lead); Issue.record("the lead's read should fail") } catch ControlError.remote(let refusal) { #expect(refusal.text == "internal error") }
-    #expect(server.chatRequests["listSkills"] == 1 && server.engineRequests.isEmpty)
+    #expect(server.sessionsRequests["listSkills"] == 1 && server.engineRequests.isEmpty)
 }
 
 @Test func whatThePickerWritesForARowLandsAsTheTicketSaysAndTheDefaultClearsTheEntry() async throws {

@@ -13,7 +13,7 @@ We will know it is fixed when a repository is one project on one clone, the shee
 
 ## Solution
 
-Carrier has one clone per repository, the project's own folder, and the chat and the engine both start from it, so that Carrier knows where every worktree is, shows what it takes and decides where a clone is made ([0062](../adr/projects/0062-the-engine-cuts-each-epics-worktree-from-the-projects-own-clone-and-the-projects-folder-is-at-the-top-of-the-carrier-folder.md), [0063](../adr/projects/0063-every-folder-a-person-uses-is-a-project-and-a-repository-is-one-project.md)).
+Carrier has one clone per repository, the project's own folder, and the sessions service and the engine both start from it, so that Carrier knows where every worktree is, shows what it takes and decides where a clone is made ([0062](../adr/projects/0062-the-engine-cuts-each-epics-worktree-from-the-projects-own-clone-and-the-projects-folder-is-at-the-top-of-the-carrier-folder.md), [0063](../adr/projects/0063-every-folder-a-person-uses-is-a-project-and-a-repository-is-one-project.md)).
 
 **Projects.**
 Every folder a person uses is a project, a repository or not, so there is no plain workspace and a session never works where the project's page cannot see it.
@@ -34,7 +34,7 @@ Pasting an address or a path answers with a result card: the tile, the name, pub
 The footer has `Open a folder…` and `New project…` as quiet buttons and `Cancel`.
 
 **The projects folder.**
-New clones and new projects go to `~/.carrier/projects`, at the top of the Carrier folder and owned by neither process, and no longer to `chat/projects`; `projectsFolder` in `chat.json` stays as its default.
+New clones and new projects go to `~/.carrier/projects`, at the top of the Carrier folder and owned by neither process, and no longer to `chat/projects`; `projectsFolder` in `sessions.json` stays as its default.
 The Projects page ends with the line that says where new clones go, as it does today.
 
 **The engine.**
@@ -94,7 +94,7 @@ A fetch or a worktree prune that fails for a lock held by the other process is t
 
 The host lists the worktrees of a project from `git worktree list` on its clone without the filter by Carrier's worktrees folder, and tells the kind of each by where it lives and by the session that made it: a session's worktree has its session, an epic's or a reviewer's is under the engine's worktrees and reviews folders, and any other is shown as one the person made, with its size and without removal or the words about the engine.
 
-The projects folder default is `projects/` in `CarrierPlaces` (TypeScript and Swift) and not under `chat/`, the chat host's refusal of folders inside `engine/` and its own `state`, `logs` and `worktrees` stays as it is, and `projectsFolder` keeps its role.
+The projects folder default is `projects/` in `CarrierPlaces` (TypeScript and Swift) and not under `chat/`, the sessions service's refusal of folders inside `engine/` and its own `state`, `logs` and `worktrees` stays as it is, and `projectsFolder` keeps its role.
 
 Testing seams, by story.
 Stories 1 and 2: the origin function on its table in `folder.test.ts` and `WorkspaceSourcesTests`, and the sheet's model for "Already a project" in `ProjectSheetTests` and `NewSessionTests`.

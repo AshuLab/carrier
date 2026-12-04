@@ -81,7 +81,7 @@ extension NewSessionModel {
         verifiedName = nil
         nameState = .suggesting
         chosenStart = nil
-        settingStart = worktreeStart(chatJSON: (try? readChatConfig()) ?? nil)
+        settingStart = worktreeStart(sessionsJSON: (try? readSessionsConfig()) ?? nil)
     }
 
     /// The branch the worktree starts from, nil when none is known and the person is asked.

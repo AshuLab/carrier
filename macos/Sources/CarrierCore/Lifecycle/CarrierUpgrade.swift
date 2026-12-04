@@ -25,7 +25,7 @@ public enum BrewOutcome: Equatable {
 
 public enum CarrierUpgrade: Equatable {
     case notNeeded, upgraded
-    case failed(ChatHostNotice)
+    case failed(SessionsHostNotice)
 }
 
 public func carrierUpgradeFailedTitle(bundle: Bundle? = nil, locale: Locale = .current) -> String { Copy.lifecycleUpgradeFailedTitle(bundle: bundle, locale: locale) }
@@ -43,9 +43,9 @@ public func upgradeCarrier(installed: String, app: String, brew: (BrewCommand) -
         switch brew(command) {
         case .done: continue
         case .brewMissing:
-            return .failed(ChatHostNotice(title: carrierUpgradeFailedTitle(bundle: bundle, locale: locale), line: Copy.lifecycleUpgradeBrewMissing(path: brewPath, bundle: bundle, locale: locale)))
+            return .failed(SessionsHostNotice(title: carrierUpgradeFailedTitle(bundle: bundle, locale: locale), line: Copy.lifecycleUpgradeBrewMissing(path: brewPath, bundle: bundle, locale: locale)))
         case .failed(let tail):
-            return .failed(ChatHostNotice(title: carrierUpgradeFailedTitle(bundle: bundle, locale: locale), line: Copy.lifecycleUpgradeBrewFailed(command: name, tail: tail, bundle: bundle, locale: locale)))
+            return .failed(SessionsHostNotice(title: carrierUpgradeFailedTitle(bundle: bundle, locale: locale), line: Copy.lifecycleUpgradeBrewFailed(command: name, tail: tail, bundle: bundle, locale: locale)))
         }
     }
     return .upgraded
@@ -55,7 +55,7 @@ public func upgradeCarrier(installed: String, app: String, brew: (BrewCommand) -
 /// stays `unknown`. A failure carries the notice this page shows, and the page also lets a person try again.
 public enum EngineUpdateState: Equatable {
     case unknown, running, upToDate, updated
-    case failed(ChatHostNotice)
+    case failed(SessionsHostNotice)
 
     public func line(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         switch self {
@@ -67,6 +67,6 @@ public enum EngineUpdateState: Equatable {
         }
     }
 
-    public var notice: ChatHostNotice? { if case .failed(let notice) = self { notice } else { nil } }
+    public var notice: SessionsHostNotice? { if case .failed(let notice) = self { notice } else { nil } }
     public var canRetry: Bool { notice != nil }
 }

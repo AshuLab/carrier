@@ -133,7 +133,7 @@ extension NewSessionModel {
         await settle(listed)
     }
 
-    private func settle(_ listed: [ChatSession]) async {
+    private func settle(_ listed: [SessionRecord]) async {
         for (id, repo) in pendingWatches {
             guard let found = listed.first(where: { $0.id == id }) else {
                 pendingWatches[id] = nil

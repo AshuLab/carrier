@@ -74,16 +74,16 @@ type StepEvent = { kind: 'step'; step: Step; status: 'running' | 'done' | 'faile
 
 The session row gains `plan` (the plan as stored, with the text, cleared when the `message` step is done; the migration is generated with `pnpm db:generate`), and the state `preparing`; its summary says `preparation: 'running' | 'failed' | null`. The host's `Git.run` gains an `onProgress` callback for the clone, and `cloneRepo` takes the signal of each preparation as one more waiter, as it already does for a request, so two preparations of the same repository share one clone and the clone stops only when nobody waits for it. The `repoBranches` request uses the person's `gh` login and the same listing port as `githubRepos`.
 
-The lifecycle epic also adds a migration to `chat.db`: the two are built one after the other, the lifecycle first, or their migrations collide.
+The lifecycle epic also adds a migration to `sessions.db`: the two are built one after the other, the lifecycle first, or their migrations collide.
 
 Testing seams, per story:
 
-- 1 and 2: `NewSessionTests` with the fake host those tests use: the draft is blank after `load()` and after a send, ✕ clears the workspace, and choosing a repository or a project makes no write to the engine's config (the app has no `cloneRepo` or `createProject` call any more, and `ChatHostTests` fails if a request of that name is written in its sources).
+- 1 and 2: `NewSessionTests` with the fake host those tests use: the draft is blank after `load()` and after a send, ✕ clears the workspace, and choosing a repository or a project makes no write to the engine's config (the app has no `cloneRepo` or `createProject` call any more, and `SessionsHostTests` fails if a request of that name is written in its sources).
 - 3, 5, 6, 7, 8, 10 and 11: `createSessions` in `sessions.test.ts` with the fake clock, `FakeGit` and the fake runner those tests use: the steps recorded for each kind of plan, a failure at each step and the retry that reuses what was done, the dirty and the clean folder at the checkout, a cancel in the middle of a clone and of the worktree, a session preparing when the host stops, the old `open` unchanged, and that a failed session reads `idle` and not live. This is the broadest seam and carries most of the behaviour.
 - 4: `projects.test.ts` with a `FakeGit` that feeds progress lines: the allowlist, the rate and a fetch instead of a clone.
 - 5 (branches): `projects.test.ts` or `github-repos.test.ts` for `repoBranches` with the fake GitHub port.
 - The requests: `server.test.ts` for the strict union, with the values above, and the hello's `plan` and `repoBranches` capabilities.
-- 3, 7 and 8 (the app): the pure function that turns step events into the rows of the list, in `ChatConversationTests` or beside `TranscriptItems`; the model's send, retry and cancel, and the plan coming back to the draft, in `NewSessionTests`; the decoding of `step` events and `preparation` in `ChatHostTests`. The views have no automated test.
+- 3, 7 and 8 (the app): the pure function that turns step events into the rows of the list, in `ChatConversationTests` or beside `TranscriptItems`; the model's send, retry and cancel, and the plan coming back to the draft, in `NewSessionTests`; the decoding of `step` events and `preparation` in `SessionsHostTests`. The views have no automated test.
 - 9: `NewSessionTests` with the fake config writer: nothing is written before the `message` step is done, and the repository is written once after it.
 - 12: no tests, docs.
 

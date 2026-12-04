@@ -1,6 +1,6 @@
 {
   "request": {
-    "cmd": "editChatSettings",
+    "cmd": "editSessionsSettings",
     "changes": {
       "archiveAfterDays": 7,
       "deleteAfterDays": "never",

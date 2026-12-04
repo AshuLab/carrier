@@ -2,7 +2,7 @@ import CarrierCore
 import CarrierUI
 import SwiftUI
 
-/// The models each provider offers, for the Roles page's picker: asked of the chat host (the same list the message box shows) and kept in the
+/// The models each provider offers, for the Roles page's picker: asked of the sessions service (the same list the message box shows) and kept in the
 /// app's offer store, so the picker has them as soon as it opens.
 @MainActor @Observable final class ModelCatalog {
     static let shared = ModelCatalog()
@@ -10,7 +10,7 @@ import SwiftUI
     private(set) var agents: [ChatAgent] = []
     private(set) var offers: [String: [ModelOption]] = [:]
     private(set) var loading = false
-    /// The models of a harness the chat host does not serve, read from its own CLI (Antigravity's `agy models`).
+    /// The models of a harness the sessions service does not serve, read from its own CLI (Antigravity's `agy models`).
     private(set) var cliModels: [String: [ModelOption]] = [:]
 
     /// What the provider with this harness offers; nil while nothing says (no host, or none asked yet).
@@ -28,7 +28,7 @@ import SwiftUI
         loading = true
         defer { loading = false }
         await loadAgyModels()
-        let host = SocketChatHost()
+        let host = SocketSessionsHost()
         guard let found = try? await host.agents() else { return }
         agents = found
         for agent in found where agent.found {
@@ -44,7 +44,7 @@ extension ModelCatalog {
     /// Antigravity's families with their levels, for the slider.
     var agyFamilyList: [AgyFamily] { agyFamilies(cliModels["agy"] ?? []) }
 
-    /// Antigravity's models: the chat host has no adapter for it, so its own CLI is asked, once, with the binary the Providers page found.
+    /// Antigravity's models: the sessions service has no adapter for it, so its own CLI is asked, once, with the binary the Providers page found.
     fileprivate func loadAgyModels() async {
         guard cliModels["agy"] == nil else { return }
         if case .reply = AppHealth.providers.outcome {} else { await AppHealth.providers.load() }

@@ -6,7 +6,7 @@ import UniformTypeIdentifiers
 
 extension ProjectsModel {
     /// The app's one reading of `projects.json`: the Projects page edits it and the sidebar, the lists and the cards draw from it.
-    static let shared = ProjectsModel(host: SocketChatHost(configLauncher: .app), aliases: SSHHostAliases(runner: SystemProcessRunner()))
+    static let shared = ProjectsModel(host: SocketSessionsHost(configLauncher: .app), aliases: SSHHostAliases(runner: SystemProcessRunner()))
 }
 
 /// The Projects page of Settings (docs/specs/projects.md): the person's projects, one row each, and Add project, which takes a folder of the Mac. A row opens
@@ -319,7 +319,7 @@ struct ProjectsTabView: View {
         .padding(.top, Tokens.Space.s2)
     }
 
-    /// The system's folder panel for changing where new clones and new projects go (`projectsFolder` in `chat.json`).
+    /// The system's folder panel for changing where new clones and new projects go (`projectsFolder` in `sessions.json`).
     private func changeProjectsFolder() {
         let panel = NSOpenPanel()
         panel.canChooseDirectories = true

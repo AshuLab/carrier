@@ -4,7 +4,7 @@ import Testing
 
 // Every text code of the app, and every one it answers or decides by, is in the pattern and the golden list (docs/adr/0055).
 
-// the pattern of `textCode` in src/chat/runner.ts
+// the pattern of `textCode` in src/sessions/runner.ts
 private let codePattern = #"[a-z][a-zA-Z]*(\.[a-z][a-zA-Z]*)+"#
 private func isTextCode(_ text: String) -> Bool { text.range(of: "^\(codePattern)$", options: .regularExpression) != nil }
 

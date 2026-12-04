@@ -20,7 +20,7 @@ We would know it is fixed when a person can see all their projects in one place,
 ## Solution
 
 A project becomes a thing of the person's workspace, not of the engine ([0041](../adr/projects/0041-a-project-is-an-entry-of-projects-json-identified-by-its-folder.md)).
-It is one entry of `projects.json`, at the top of the Carrier folder and read and written by both the app and the chat host, identified by its folder's path, holding only what the person sets: name, how it came to be, pinned, hidden, tags, icon, the defaults of a new session (agent, base folder or worktree, base branch, empty meaning the same as everywhere) and its actions.
+It is one entry of `projects.json`, at the top of the Carrier folder and read and written by both the app and the sessions service, identified by its folder's path, holding only what the person sets: name, how it came to be, pinned, hidden, tags, icon, the defaults of a new session (agent, base folder or worktree, base branch, empty meaning the same as everywhere) and its actions.
 The remote, the branch, the worktrees, their state and their size are derived and never stored; the size is cached apart by the host.
 
 There is no folder where projects have to live and none is scanned.
@@ -52,7 +52,7 @@ A project's name and icon are used wherever the project shows, not only on its p
 An icon that is not set is drawn as it is today, with initials on a hashed colour; one that is set is a colour and a mark or an image, and the image is copied small into the app's folder.
 
 A project's worktrees are the ones `git worktree list` reports for its folder: the sessions', the epics' and the reviewers', and any the person made.
-The layout of the chat's `worktrees/` is unchanged, and adding a project whose worktree directory would be another project's is refused with the reason.
+The layout of the sessions service's `worktrees/` is unchanged, and adding a project whose worktree directory would be another project's is refused with the reason.
 
 Removing a project asks whether it leaves only Carrier or its files go too.
 Deleting from disk is offered only for what Carrier made, moves the folder and its worktrees to the Trash, and stops at uncommitted changes or branches not pushed unless the person confirms after seeing them, and does not go ahead while a session of the project is working, waiting or open; the idle ones stay as history with a notice that their folder is gone ([0040](../adr/projects/0040-deleting-a-project-from-disk-is-only-for-what-carrier-made-and-goes-to-the-trash.md)).
@@ -106,18 +106,18 @@ type ProjectEntry = {
 
 The schema refuses a repeated path, an empty or blank name or command, an unknown key, a wrong-typed field and an empty path; its test is a table of those and of the well-formed entries, and it writes `macos/Tests/Fixtures/projects.json` for `ContractTests.swift`, as `engine-config-contract.test.ts` does for the engine's file, so that `ProjectsFile.swift` parses, checks and writes the same.
 
-**Who writes what.** The app asks for what the person edits, and for adding an existing folder, and the chat host writes it (`carrier config` does when no host answers; [ADR 0053](../adr/config/0053-a-carrier-config-file-has-one-owner-process-and-a-front-end-writes-it-through-that-process.md)): it keeps the keys it does not know, reading the file again just before writing.
+**Who writes what.** The app asks for what the person edits, and for adding an existing folder, and the sessions service writes it (`carrier config` does when no host answers; [ADR 0053](../adr/config/0053-a-carrier-config-file-has-one-owner-process-and-a-front-end-writes-it-through-that-process.md)): it keeps the keys it does not know, reading the file again just before writing.
 The host writes an entry when a preparation that cloned or created succeeds, and when a project is cloned from Settings. `origin` is `cloned` only when the clone step ran in that preparation, `created` for a new project, and `added` for everything else, including a folder that was already in the projects folder and was only fetched; only the first two can be deleted from disk.
 The app watches the file, since the host can change it while Settings is open.
 
-**What the host answers.** The chat host gets requests behind one capability (`projects`) in its hello, following [`src/control/AGENTS.md`](../../src/control/AGENTS.md#adding-a-request-to-a-socket): a project's worktrees with their branch, session, state and size; removing a worktree's folder; cloning a project into a folder, with its progress; and the clones in flight.
+**What the host answers.** The sessions service gets requests behind one capability (`projects`) in its hello, following [`src/control/AGENTS.md`](../../src/control/AGENTS.md#adding-a-request-to-a-socket): a project's worktrees with their branch, session, state and size; removing a worktree's folder; cloning a project into a folder, with its progress; and the clones in flight.
 A worktree is listed from `git worktree list` of the project's folder, wherever it lives, and joined to the session whose `worktreePath` it is; one with no session is listed with none, and its kind says whose it is (a session's, an epic's, a reviewer's or the person's).
 Removing one is `previewWorktree` and `clearWorktree` of [0035](../adr/projects/0035-a-worktree-folder-goes-when-its-work-is-done-and-its-branch-stays.md), the same ones `cleanWorktrees` uses, so it keeps the branch and refuses a dirty worktree or a live session.
 The app that finds a host without the capability says the host is older and to restart it, as [0018](../adr/sessions/0018-a-new-session-is-a-plan-and-the-host-prepares-it-when-the-first-message-is-sent.md) does.
 
 **Merged.** A worktree is merged when its session's `prState` is `merged`, the rule `worktreeCleanup.afterPrMerged` already uses, so a squash merge counts and a worktree with no session or no pull request never enters Clean up, though it can be removed by hand.
 
-**Size.** The host sizes a project with a walk of its folder and its worktrees, one at a time and in the background, and keeps the figure and when it was taken in a table of `chat.db`, which is rebuilt if it is lost.
+**Size.** The host sizes a project with a walk of its folder and its worktrees, one at a time and in the background, and keeps the figure and when it was taken in a table of `sessions.db`, which is rebuilt if it is lost.
 A project's page asks for a fresh figure when it opens, the list shows the last known one and asks again for those older than a day, and a project never measured shows a dash.
 The first slice ships with that, and the age is tuned after measuring real projects, which is a check and not a question.
 
@@ -130,13 +130,13 @@ Actions are read from `projects.json` at each preparation, so a change is for th
 
 **Add project.** The sheet has two modes, Settings (a choice acts at once) and New Session (a choice fills the plan), over one model and one set of rows; the old `WorkspaceSheet`, the scan of the projects folder (`projectFolders(in:)`) and the sheet's footer are removed, and `NewSessionModel` and `settleWatches` stay, pointed at the new rows.
 The model is a pure function of the query and the lists (the pasted address or path recognised, the repositories and folders filtered, a repository or folder already a project told apart, the first result chosen), in `CarrierCore`, with the choice by the keyboard in the view.
-A path is checked by `checkProjectFolder` in `src/chat/folder.ts`, beside `checkProjectsFolder`, for what the host registers, and by its Swift twin next to `projectsFolderRefusal` in `WorkspaceSources.swift` for what the app adds; both tests share one table of paths.
+A path is checked by `checkProjectFolder` in `src/sessions/folder.ts`, beside `checkProjectsFolder`, for what the host registers, and by its Swift twin next to `projectsFolderRefusal` in `WorkspaceSources.swift` for what the app adds; both tests share one table of paths.
 The worktree directory rule (`<owner>/<repo>` or `local/<folder name>`, as `worktreePath` in `names.ts` makes it) is checked when a project is added, and a clash is refused with the reason.
 
 **Remove.** The app moves the folder and the worktrees to the Trash with `FileManager.trashItem`, after asking the host for the project's worktrees again at that moment, and refuses on what that answer shows (uncommitted changes, a branch not pushed, a session working, waiting or open) unless the person confirmed the first two after seeing them.
 The dialog's words are a pure function of that answer and the project's `origin`.
 
-**Where the identity shows.** A pure function gives a tile from a path and the list (`ProjectIcon.swift`, `ChatSessions.swift`'s group title, the new session picker, and the epic row by the `origin` of the repository); two projects with one name keep the parent folder added to the group title, as the sidebar does for folders.
+**Where the identity shows.** A pure function gives a tile from a path and the list (`ProjectIcon.swift`, `SessionRows.swift`'s group title, the new session picker, and the epic row by the `origin` of the repository); two projects with one name keep the parent folder added to the group title, as the sidebar does for folders.
 The image is copied by the app, reduced to 256 points, into `<folder>/app/project-icons/<random>.png`, and the entry names the file; it is removed with the project, and a missing file draws the colour and mark.
 
 **What the page is.** `SettingsPage.projects` with `usesForm` and `isColumn` false, as Repos and Health, and a project and its Actions are places of Settings with a path (`SettingsPlace`, `SettingsTitle`), as Providers and Agents have; a list row, a tile, a chip, a select and a sort title reuse the pieces of [ui](../ui.md), and a piece that is missing is added there.
@@ -151,7 +151,7 @@ The row goes into `settingsIndex`, and `SettingsIndexDriftTests` keeps it.
 **Testing seams, by story.**
 Stories 1, 7, 8, 9, 12, 21: pure functions in `CarrierCore` with Swift Testing in `CarrierCoreTests` (`ProjectRows` for the list's filter, grouping, sort, status and not-found; `ProjectIcon` for the tile; the picker's lists in `NewSession`); the views are not tested and are looked at in the app with the `macos-ui-change` procedure, with the long name, the missing folder, an error and the empty list.
 Stories 2, 3, 6: `checkProjectFolder` and its Swift twin on one table (`folder.test.ts`, `WorkspaceSourcesTests`); the sheet's model in `CarrierCoreTests`; `openPlan` registering an entry on success and not on failure or cancel, with `FakeGit` and the fake runner in `sessions.test.ts`; `projects.test.ts` for a clone from Settings and its progress.
-Stories 4, 5, 22: `src/config/projects.test.ts` for the schema and the writer, the contract fixture with `ContractTests.swift`, `ProjectsFileTests` for the Swift side keeping unknown keys, and `ChatHostTests` and `FixtureServerTests` for the requests.
+Stories 4, 5, 22: `src/config/projects.test.ts` for the schema and the writer, the contract fixture with `ContractTests.swift`, `ProjectsFileTests` for the Swift side keeping unknown keys, and `SessionsHostTests` and `FixtureServerTests` for the requests.
 Stories 10, 11, 12, 23: `NewSessionTests` for what the sheet lists, that choosing only fills the plan and nothing is cloned, the watch choice with `settleWatches`, and what the draft is filled with.
 Story 24: `WorkspaceSourcesTests` for the write of `projectsFolder`, and the destination shown for a clone in the sheet's model.
 Stories 13, 14, 15, 20: `sessions.test.ts` and `worktree` tests on a real repository with `git.integration.test.ts` for the list, the join to sessions, the refusals and that the branch stays; the size table in `db.test.ts`; `server.test.ts` for the requests, the hello and the golden replies; the Remove dialog's words in `CarrierCoreTests`; the Trash move is not tested and is tried by hand.

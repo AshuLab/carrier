@@ -1,7 +1,7 @@
 import Foundation
 
-// The requests of the `config` capability that change `projects.json` and `projectsFolder` of `chat.json` (docs/specs/macos-app-as-the-base-for-a-web-front-end.md,
-// section 6; ADR 0053): the app asks, Node's code writes. Each takes what the Swift function it replaced took. Sent like `editChatSettings` (ConfigRequests.swift).
+// The requests of the `config` capability that change `projects.json` and `projectsFolder` of `sessions.json` (docs/specs/macos-app-as-the-base-for-a-web-front-end.md,
+// section 6; ADR 0053): the app asks, Node's code writes. Each takes what the Swift function it replaced took. Sent like `editSessionsSettings` (ConfigRequests.swift).
 
 /// What a request sets a key to: text, a flag or a map of text, or `remove` (`null`, which takes the key out).
 public enum ConfigValue: Equatable, Sendable {
@@ -64,7 +64,7 @@ public enum ProjectsChange: Equatable {
         (try? JSONSerialization.data(withJSONObject: object, options: [.sortedKeys, .withoutEscapingSlashes])) ?? Data("{}".utf8)
     }
 
-    /// The fields as `chatRequest` appends them to the request: the members of the object, after a comma.
+    /// The fields as `sessionsRequest` appends them to the request: the members of the object, after a comma.
     var fields: String { "," + String(decoding: data(body).dropFirst().dropLast(), as: UTF8.self) }
 
     /// The request as `carrier config` reads it: the socket's request without its `id`, one line.

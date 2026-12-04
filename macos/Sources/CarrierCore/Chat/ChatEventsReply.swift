@@ -23,14 +23,14 @@ public struct ChatEvents: Decodable, Equatable {
     public let events: [ChatEvent]
     public let cursor: Int
     public let streaming: String
-    public let state: ChatSession.State?
+    public let state: SessionRecord.State?
     public let pending: Set<String>
     /// What the provider offers for this session, with the current values; empty for a closed session.
     public let options: [ChatOption]
     /// What the provider lets the person invoke; empty for a closed session.
     public let commands: [ChatCommand]
     /// How the session's preparation stands (from its summary), nil when it is not being prepared or the host does not say.
-    public let preparation: ChatSession.Preparation?
+    public let preparation: SessionRecord.Preparation?
     /// What the session's summary says of the session itself, so the model asks for no list; nil from a host that does not say whether it runs.
     public let facts: SessionFacts?
     /// The latest line of git's own progress while a clone runs; nil when there is none or the host leaves it out.
@@ -42,8 +42,8 @@ public struct ChatEvents: Decodable, Equatable {
     public let listsUnchanged: Bool
 
     public init(
-        events: [ChatEvent], cursor: Int, streaming: String = "", state: ChatSession.State? = nil, pending: Set<String> = [], options: [ChatOption] = [],
-        commands: [ChatCommand] = [], preparation: ChatSession.Preparation? = nil, facts: SessionFacts? = nil, progress: String? = nil, listsRev: String? = nil, listsUnchanged: Bool = false
+        events: [ChatEvent], cursor: Int, streaming: String = "", state: SessionRecord.State? = nil, pending: Set<String> = [], options: [ChatOption] = [],
+        commands: [ChatCommand] = [], preparation: SessionRecord.Preparation? = nil, facts: SessionFacts? = nil, progress: String? = nil, listsRev: String? = nil, listsUnchanged: Bool = false
     ) {
         self.events = events
         self.cursor = cursor
@@ -69,8 +69,8 @@ public struct ChatEvents: Decodable, Equatable {
 
     private enum CodingKeys: String, CodingKey { case events, cursor, streaming, session, approvals, options, commands, progress, listsRev, listsUnchanged }
     private struct Summary: Decodable {
-        let state: ChatSession.State
-        let preparation: ChatSession.Preparation?
+        let state: SessionRecord.State
+        let preparation: SessionRecord.Preparation?
         /// Only a host that says whether the session runs (`live`) gives these: with an older one the model reads the lists.
         let facts: SessionFacts?
         private struct Placed: Decodable {
@@ -80,8 +80,8 @@ public struct ChatEvents: Decodable, Equatable {
 
         init(from decoder: Decoder) throws {
             let values = try decoder.container(keyedBy: CodingKeys.self)
-            state = try values.decode(ChatSession.State.self, forKey: .state)
-            preparation = (try? values.decodeIfPresent(ChatSession.Preparation.self, forKey: .preparation)) ?? nil
+            state = try values.decode(SessionRecord.State.self, forKey: .state)
+            preparation = (try? values.decodeIfPresent(SessionRecord.Preparation.self, forKey: .preparation)) ?? nil
             if let live = try? values.decodeIfPresent(Bool.self, forKey: .live) {
                 facts = SessionFacts(
                     agent: try? values.decodeIfPresent(String.self, forKey: .agent), archived: (try? values.decodeIfPresent(Bool.self, forKey: .archived)) ?? false,

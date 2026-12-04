@@ -1,6 +1,6 @@
 import Foundation
 
-// `providers.json` in the Carrier folder (docs/adr/0020): the accounts both the engine and the chat host read. The app only reads it; a change is a request to the chat
+// `providers.json` in the Carrier folder (docs/adr/0020): the accounts both the engine and the sessions service read. The app only reads it; a change is a request to the chat
 // host or to `carrier config` (ADR 0053, `ProvidersRequest`).
 
 /// The file on disk.

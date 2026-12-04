@@ -40,7 +40,7 @@ struct SettingsSidebar: View {
     /// The providers, accounts and servers of this Mac, which the static index cannot know: the Providers page's own answer, when it has one.
     private var providersEntries: [SettingsEntry] {
         guard case .reply(let reply) = AppHealth.providers.outcome, reply.problem == nil else { return [] }
-        return providersSearchEntries(providersPage(reply, config: currentConfig(), chat: try? currentChatConfig()))
+        return providersSearchEntries(providersPage(reply, config: currentConfig(), sessions: try? currentSessionsConfig()))
     }
 
     /// The extra reviewers of the file, by name, which the static index cannot know.

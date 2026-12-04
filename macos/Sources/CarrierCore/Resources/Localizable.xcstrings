@@ -262,13 +262,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Engine and chat host"
+            "value": "Engine and sessions service"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Motor y host de chat"
+            "value": "Motor y servicio de sesiones"
           }
         }
       }
@@ -21568,13 +21568,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "What the engine and the chat host run with"
+            "value": "What the engine and the sessions service run with"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Con lo que se ejecutan el motor y el host del chat"
+            "value": "Con lo que se ejecutan el motor y el servicio de sesiones"
           }
         }
       }
@@ -21585,13 +21585,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Not found yet, so the engine and the chat host start from the system's"
+            "value": "Not found yet, so the engine and the sessions service start from the system's"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Aún no se encontró, así que el motor y el host del chat parten del PATH del sistema"
+            "value": "Aún no se encontró, así que el motor y el servicio de sesiones parten del PATH del sistema"
           }
         }
       }
@@ -28722,13 +28722,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Asks every provider again, skipping the minute the chat host keeps its answer"
+            "value": "Asks every provider again, skipping the minute the sessions service keeps its answer"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Vuelve a preguntar a cada proveedor, sin esperar el minuto que el host del chat guarda su respuesta"
+            "value": "Vuelve a preguntar a cada proveedor, sin esperar el minuto que el servicio de sesiones guarda su respuesta"
           }
         }
       }
@@ -29621,23 +29621,6 @@
         }
       }
     },
-    "healthChatHost": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Chat host"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Host de chat"
-          }
-        }
-      }
-    },
     "healthCheckAgain": {
       "extractionState": "manual",
       "localizations": {
@@ -29916,13 +29899,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "The chat host is not running, so this Mac was not checked."
+            "value": "The sessions service is not running, so this Mac was not checked."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "El host de chat no se está ejecutando, así que no se comprobó este Mac."
+            "value": "El servicio de sesiones no se está ejecutando, así que no se comprobó este Mac."
           }
         }
       }
@@ -29967,13 +29950,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "The chat host is too old to check this Mac. Restart it to use the installed Carrier."
+            "value": "The sessions service is too old to check this Mac. Restart it to use the installed Carrier."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "El host de chat es demasiado antiguo para comprobar este Mac. Reinícialo para usar el Carrier instalado."
+            "value": "El servicio de sesiones es demasiado antiguo para comprobar este Mac. Reinícialo para usar el Carrier instalado."
           }
         }
       }
@@ -30195,6 +30178,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "En marcha · versión %1$@"
+          }
+        }
+      }
+    },
+    "healthSessionsService": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sessions service"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Servicio de sesiones"
           }
         }
       }
@@ -30974,23 +30974,6 @@
         }
       }
     },
-    "lifecycleAlertChatHostTitle": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "The chat host did not start"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "El host de chat no se inició"
-          }
-        }
-      }
-    },
     "lifecycleAlertLogTail %@": {
       "extractionState": "manual",
       "localizations": {
@@ -31004,6 +30987,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "%1$@ El final de app-start.log:"
+          }
+        }
+      }
+    },
+    "lifecycleAlertSessionsServiceTitle": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The sessions service did not start"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El servicio de sesiones no se inició"
           }
         }
       }
@@ -31140,108 +31140,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Carrier en marcha"
-          }
-        }
-      }
-    },
-    "lifecycleChatHostCannotStart": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "The chat host cannot start"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "El host de chat no puede iniciarse"
-          }
-        }
-      }
-    },
-    "lifecycleChatHostMissingCarrier %@ %@": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "The app did not find %1$@. Run %2$@ in Terminal."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "La app no encontró %1$@. Ejecuta %2$@ en Terminal."
-          }
-        }
-      }
-    },
-    "lifecycleChatHostMissingNode %@": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "The app did not find %1$@. Install it."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "La app no encontró %1$@. Instálalo."
-          }
-        }
-      }
-    },
-    "lifecycleChatHostName": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "The chat host"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "El host de chat"
-          }
-        }
-      }
-    },
-    "lifecycleChatHostOlderLine": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "A session is working, so the app left it running. Restart the chat host when it finishes to use the installed Carrier."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Hay una sesión trabajando, así que la app lo dejó en marcha. Reinicia el host de chat cuando termine para usar el Carrier instalado."
-          }
-        }
-      }
-    },
-    "lifecycleChatHostOlderTitle": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "The chat host is older than Carrier"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "El host de chat es más antiguo que Carrier"
           }
         }
       }
@@ -31531,6 +31429,108 @@
           "stringUnit": {
             "state": "translated",
             "value": "En marcha"
+          }
+        }
+      }
+    },
+    "lifecycleSessionsServiceCannotStart": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The sessions service cannot start"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El servicio de sesiones no puede iniciarse"
+          }
+        }
+      }
+    },
+    "lifecycleSessionsServiceMissingCarrier %@ %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The app did not find %1$@. Run %2$@ in Terminal."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La app no encontró %1$@. Ejecuta %2$@ en Terminal."
+          }
+        }
+      }
+    },
+    "lifecycleSessionsServiceMissingNode %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The app did not find %1$@. Install it."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La app no encontró %1$@. Instálalo."
+          }
+        }
+      }
+    },
+    "lifecycleSessionsServiceName": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The sessions service"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El servicio de sesiones"
+          }
+        }
+      }
+    },
+    "lifecycleSessionsServiceOlderLine": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A session is working, so the app left it running. Restart the sessions service when it finishes to use the installed Carrier."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hay una sesión trabajando, así que la app lo dejó en marcha. Reinicia el servicio de sesiones cuando termine para usar el Carrier instalado."
+          }
+        }
+      }
+    },
+    "lifecycleSessionsServiceOlderTitle": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The sessions service is older than Carrier"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El servicio de sesiones es más antiguo que Carrier"
           }
         }
       }
@@ -34460,13 +34460,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "The chat host is older than this app, so it cannot start a session. Restart it to use the installed Carrier."
+            "value": "The sessions service is older than this app, so it cannot start a session. Restart it to use the installed Carrier."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "El host de chat es más antiguo que esta app, así que no puede iniciar una sesión. Reinícialo para usar el Carrier instalado."
+            "value": "El servicio de sesiones es más antiguo que esta app, así que no puede iniciar una sesión. Reinícialo para usar el Carrier instalado."
           }
         }
       }
@@ -35845,13 +35845,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "The chat host is older than the app"
+            "value": "The sessions service is older than the app"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "El host de chat es más antiguo que la app"
+            "value": "El servicio de sesiones es más antiguo que la app"
           }
         }
       }
@@ -35930,13 +35930,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "The chat host should be restarted (home of Sessions)"
+            "value": "The sessions service should be restarted (home of Sessions)"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Hay que reiniciar el host de chat (inicio de Sesiones)"
+            "value": "Hay que reiniciar el servicio de sesiones (inicio de Sesiones)"
           }
         }
       }
@@ -41976,13 +41976,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "The chat host is older and cannot say whether the folder has unsaved work; restart it"
+            "value": "The sessions service is older and cannot say whether the folder has unsaved work; restart it"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "El host de chat es más antiguo y no puede decir si la carpeta tiene trabajo sin guardar; reinícialo"
+            "value": "El servicio de sesiones es más antiguo y no puede decir si la carpeta tiene trabajo sin guardar; reinícialo"
           }
         }
       }
@@ -42605,13 +42605,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "The chat host did not answer."
+            "value": "The sessions service did not answer."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "El host de chat no respondió."
+            "value": "El servicio de sesiones no respondió."
           }
         }
       }
@@ -42622,13 +42622,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "The chat host did not answer. Nothing was deleted."
+            "value": "The sessions service did not answer. Nothing was deleted."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "El host de chat no respondió. No se eliminó nada."
+            "value": "El servicio de sesiones no respondió. No se eliminó nada."
           }
         }
       }
@@ -46432,13 +46432,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Update carrier and restart the chat host to choose one"
+            "value": "Update carrier and restart the sessions service to choose one"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Actualiza carrier y reinicia el host del chat para elegir uno"
+            "value": "Actualiza carrier y reinicia el servicio de sesiones para elegir uno"
           }
         }
       }
@@ -46925,13 +46925,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "The chat host could not list the AI tools: %1$@"
+            "value": "The sessions service could not list the AI tools: %1$@"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "El host del chat no pudo listar las herramientas de IA: %1$@"
+            "value": "El servicio de sesiones no pudo listar las herramientas de IA: %1$@"
           }
         }
       }
@@ -47605,13 +47605,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "The installed carrier does not know them yet. Update it (brew upgrade carrier) and restart the chat host to set them"
+            "value": "The installed carrier does not know them yet. Update it (brew upgrade carrier) and restart the sessions service to set them"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "El carrier instalado aún no los conoce. Actualízalo (brew upgrade carrier) y reinicia el host del chat para definirlos"
+            "value": "El carrier instalado aún no los conoce. Actualízalo (brew upgrade carrier) y reinicia el servicio de sesiones para definirlos"
           }
         }
       }
@@ -47938,13 +47938,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "The chat host does not know text generators yet. Update carrier (brew upgrade carrier) and restart the chat host."
+            "value": "The sessions service does not know text generators yet. Update carrier (brew upgrade carrier) and restart the sessions service."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "El host del chat aún no conoce los generadores de texto. Actualiza carrier (brew upgrade carrier) y reinicia el host del chat."
+            "value": "El servicio de sesiones aún no conoce los generadores de texto. Actualiza carrier (brew upgrade carrier) y reinicia el servicio de sesiones."
           }
         }
       }
@@ -47955,13 +47955,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "The chat host is not running, so this Mac was not looked at. Open Health to see why."
+            "value": "The sessions service is not running, so this Mac was not looked at. Open Health to see why."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "El host del chat no está en marcha, así que no se miró este Mac. Abre Salud para ver por qué."
+            "value": "El servicio de sesiones no está en marcha, así que no se miró este Mac. Abre Salud para ver por qué."
           }
         }
       }
@@ -48961,13 +48961,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "The chat host is too old to list the AI tools. Restart it to use the installed Carrier."
+            "value": "The sessions service is too old to list the AI tools. Restart it to use the installed Carrier."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "El host del chat es demasiado antiguo para listar las herramientas de IA. Reinícialo para usar el Carrier instalado."
+            "value": "El servicio de sesiones es demasiado antiguo para listar las herramientas de IA. Reinícialo para usar el Carrier instalado."
           }
         }
       }
@@ -52642,13 +52642,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "The chat host that is running is older than this app and cannot list skills. Restart it when no session is working. You can still type a name."
+            "value": "The sessions service that is running is older than this app and cannot list skills. Restart it when no session is working. You can still type a name."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "El host de chat que está corriendo es más antiguo que esta app y no puede listar skills. Reinícialo cuando no haya ninguna sesión trabajando. Igual puedes escribir un nombre."
+            "value": "El servicio de sesiones que está corriendo es más antiguo que esta app y no puede listar skills. Reinícialo cuando no haya ninguna sesión trabajando. Igual puedes escribir un nombre."
           }
         }
       }
@@ -53818,13 +53818,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "The chat host that is running is older than this app and cannot list skills. Restart it when no session is working."
+            "value": "The sessions service that is running is older than this app and cannot list skills. Restart it when no session is working."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "El host de chat que está corriendo es más antiguo que esta app y no puede listar skills. Reinícialo cuando no haya ninguna sesión trabajando."
+            "value": "El servicio de sesiones que está corriendo es más antiguo que esta app y no puede listar skills. Reinícialo cuando no haya ninguna sesión trabajando."
           }
         }
       }
@@ -57823,13 +57823,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Could not save chat.json: %1$@"
+            "value": "Could not save sessions.json: %1$@"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "No se pudo guardar chat.json: %1$@"
+            "value": "No se pudo guardar sessions.json: %1$@"
           }
         }
       }
@@ -57959,13 +57959,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "chat.json could not be read: %1$@"
+            "value": "sessions.json could not be read: %1$@"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "No se pudo leer chat.json: %1$@"
+            "value": "No se pudo leer sessions.json: %1$@"
           }
         }
       }
@@ -58397,7 +58397,7 @@
         }
       }
     },
-    "settingsIndexAboutEngineAndChatHostDetail": {
+    "settingsIndexAboutEngineAndSessionsServiceDetail": {
       "extractionState": "manual",
       "localizations": {
         "en": {
@@ -59213,23 +59213,6 @@
         }
       }
     },
-    "settingsIndexHealthChatHostDetail": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Whether the chat host runs"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Si el host de chat está corriendo"
-          }
-        }
-      }
-    },
     "settingsIndexHealthEngineDetail": {
       "extractionState": "manual",
       "localizations": {
@@ -59260,6 +59243,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Lo que carrier doctor dice de la configuración del motor"
+          }
+        }
+      }
+    },
+    "settingsIndexHealthSessionsServiceDetail": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Whether the sessions service runs"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Si el servicio de sesiones está corriendo"
           }
         }
       }
@@ -75674,142 +75674,6 @@
         }
       }
     },
-    "text.app.chatHost.commandUnsupported %@": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "the chat host does not support %1$@"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "el host de chat no admite %1$@"
-          }
-        }
-      }
-    },
-    "text.app.chatHost.configNeedsNewer": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "The chat host that is running is older than this app and cannot save this setting. Restart the chat host (when no session is working) to use it."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "El host de chat que se está ejecutando es más antiguo que esta app y no puede guardar este ajuste. Reinicia el host de chat (cuando ninguna sesión esté trabajando) para usarlo."
-          }
-        }
-      }
-    },
-    "text.app.chatHost.notAnswering": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "The chat host is not answering"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "El host de chat no responde"
-          }
-        }
-      }
-    },
-    "text.app.chatHost.notRunning": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "The chat host is not running"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "El host de chat no se está ejecutando"
-          }
-        }
-      }
-    },
-    "text.app.chatHost.notUnderstood": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "The chat host sent something that was not understood"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "El host de chat envió algo que no se entendió"
-          }
-        }
-      }
-    },
-    "text.app.chatHost.projectsNeedNewer": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "The chat host that is running is older than this app and cannot manage projects. Restart the chat host (when no session is working) to use it."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "El host de chat que se está ejecutando es más antiguo que esta app y no puede gestionar proyectos. Reinicia el host de chat (cuando ninguna sesión esté trabajando) para usarlos."
-          }
-        }
-      }
-    },
-    "text.app.chatHost.tookTooLong": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "The chat host took too long to answer"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "El host de chat tardó demasiado en responder"
-          }
-        }
-      }
-    },
-    "text.app.chatHost.usageNeedsNewer": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "The chat host that is running is older than this app and does not have Usage. Restart the chat host (when no session is working) to use it."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "El host de chat que se está ejecutando es más antiguo que esta app y no tiene Uso. Reinicia el host de chat (cuando ninguna sesión esté trabajando) para usarlo."
-          }
-        }
-      }
-    },
     "text.app.config.carrierNotFound": {
       "extractionState": "manual",
       "localizations": {
@@ -76129,6 +75993,142 @@
           "stringUnit": {
             "state": "translated",
             "value": "Su carpeta se eliminó, así que no puede continuar"
+          }
+        }
+      }
+    },
+    "text.app.sessionsService.commandUnsupported %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "the sessions service does not support %1$@"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "el servicio de sesiones no admite %1$@"
+          }
+        }
+      }
+    },
+    "text.app.sessionsService.configNeedsNewer": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The sessions service that is running is older than this app and cannot save this setting. Restart the sessions service (when no session is working) to use it."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El servicio de sesiones que se está ejecutando es más antiguo que esta app y no puede guardar este ajuste. Reinicia el servicio de sesiones (cuando ninguna sesión esté trabajando) para usarlo."
+          }
+        }
+      }
+    },
+    "text.app.sessionsService.notAnswering": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The sessions service is not answering"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El servicio de sesiones no responde"
+          }
+        }
+      }
+    },
+    "text.app.sessionsService.notRunning": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The sessions service is not running"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El servicio de sesiones no se está ejecutando"
+          }
+        }
+      }
+    },
+    "text.app.sessionsService.notUnderstood": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The sessions service sent something that was not understood"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El servicio de sesiones envió algo que no se entendió"
+          }
+        }
+      }
+    },
+    "text.app.sessionsService.projectsNeedNewer": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The sessions service that is running is older than this app and cannot manage projects. Restart the sessions service (when no session is working) to use it."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El servicio de sesiones que se está ejecutando es más antiguo que esta app y no puede gestionar proyectos. Reinicia el servicio de sesiones (cuando ninguna sesión esté trabajando) para usarlos."
+          }
+        }
+      }
+    },
+    "text.app.sessionsService.tookTooLong": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The sessions service took too long to answer"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El servicio de sesiones tardó demasiado en responder"
+          }
+        }
+      }
+    },
+    "text.app.sessionsService.usageNeedsNewer": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The sessions service that is running is older than this app and does not have Usage. Restart the sessions service (when no session is working) to use it."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El servicio de sesiones que se está ejecutando es más antiguo que esta app y no tiene Uso. Reinicia el servicio de sesiones (cuando ninguna sesión esté trabajando) para usarlo."
           }
         }
       }
@@ -77897,13 +77897,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "The fake chat host refused the request"
+            "value": "The fake sessions service refused the request"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "El host de chat de pruebas rechazó la petición"
+            "value": "El servicio de sesiones de pruebas rechazó la petición"
           }
         }
       }
@@ -78282,23 +78282,6 @@
         }
       }
     },
-    "text.project.chatConfigInvalid %@ %@": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "chat.json is not valid: %1$@: %2$@"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "chat.json no es válido: %1$@: %2$@"
-          }
-        }
-      }
-    },
     "text.project.clone.fileInvalid %@ %@ %@ %@": {
       "extractionState": "manual",
       "localizations": {
@@ -78550,6 +78533,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "%1$@ ya es un proyecto"
+          }
+        }
+      }
+    },
+    "text.project.sessionsConfigInvalid %@ %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "sessions.json is not valid: %1$@: %2$@"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "sessions.json no es válido: %1$@: %2$@"
           }
         }
       }

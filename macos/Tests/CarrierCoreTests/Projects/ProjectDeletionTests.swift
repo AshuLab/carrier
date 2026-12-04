@@ -5,14 +5,14 @@ import Testing
 // Deleting a project from disk (docs/adr/0040, docs/specs/projects.md Scope 20): what the dialog offers and refuses as pure functions, and the move to the Trash
 // on temporary folders with a stand-in for the Trash. The real Trash is tried by hand.
 
-private func session(_ id: String, folder: String, base: String? = nil, state: String = "idle", live: Bool = false, title: String? = "Fix sync") throws -> ChatSession {
+private func session(_ id: String, folder: String, base: String? = nil, state: String = "idle", live: Bool = false, title: String? = "Fix sync") throws -> SessionRecord {
     let workspace = base.map { ",\"workspace\":{\"kind\":\"worktree\",\"base\":\"\($0)\",\"branch\":\"carrier/x\"}" } ?? ""
     let name = title.map { "\"\($0)\"" } ?? "null"
     let json = """
         {"id":"\(id)","agent":"codex","harness":"codex","folder":"\(folder)"\(workspace),"title":\(name),"state":"\(state)",
          "createdAt":1,"lastActiveAt":1,"archived":false,"live":\(live)}
         """
-    return try JSONDecoder().decode(ChatSession.self, from: Data(json.utf8))
+    return try JSONDecoder().decode(SessionRecord.self, from: Data(json.utf8))
 }
 
 private func reply(main: ProjectWorktrees.Main.State? = .clean, _ worktrees: [ProjectWorktree] = []) -> ProjectWorktrees {
@@ -99,7 +99,7 @@ private struct Scratch {
         home = root.appendingPathComponent("home").path
         carrier = home + "/.carrier"
         trash = root.appendingPathComponent("Trash")
-        for folder in [home, carrier + "/chat/worktrees", carrier + "/projects", trash.path] { try FileManager.default.createDirectory(atPath: folder, withIntermediateDirectories: true) }
+        for folder in [home, carrier + "/sessions/worktrees", carrier + "/projects", trash.path] { try FileManager.default.createDirectory(atPath: folder, withIntermediateDirectories: true) }
     }
 
     func remove() { try? FileManager.default.removeItem(at: root) }
@@ -128,8 +128,8 @@ private func exists(_ path: String) -> Bool { FileManager.default.fileExists(atP
     let scratch = try Scratch()
     defer { scratch.remove() }
     let project = try scratch.project(scratch.carrier + "/projects/acme/app")
-    let one = try scratch.project(scratch.carrier + "/chat/worktrees/acme/app/kerrigan")
-    let two = try scratch.project(scratch.carrier + "/chat/worktrees/acme/app/raynor")
+    let one = try scratch.project(scratch.carrier + "/sessions/worktrees/acme/app/kerrigan")
+    let two = try scratch.project(scratch.carrier + "/sessions/worktrees/acme/app/raynor")
     let other = try scratch.project(scratch.carrier + "/projects/acme/other")
     try moveProjectToTrash(path: project, worktrees: [one, two], carrierFolder: scratch.carrier, home: scratch.home, trash: scratch.fakeTrash(), bundle: english.bundle, locale: english.locale)
     #expect([project, one, two].allSatisfy { exists($0) == false })
@@ -141,8 +141,8 @@ private func exists(_ path: String) -> Bool { FileManager.default.fileExists(atP
     let scratch = try Scratch()
     defer { scratch.remove() }
     let project = try scratch.project(scratch.carrier + "/projects/acme/app")
-    let one = try scratch.project(scratch.carrier + "/chat/worktrees/acme/app/kerrigan")
-    let two = try scratch.project(scratch.carrier + "/chat/worktrees/acme/app/raynor")
+    let one = try scratch.project(scratch.carrier + "/sessions/worktrees/acme/app/kerrigan")
+    let two = try scratch.project(scratch.carrier + "/sessions/worktrees/acme/app/raynor")
     // the project's folder is the last to go: the worktrees that already went come back
     do {
         try moveProjectToTrash(path: project, worktrees: [one, two], carrierFolder: scratch.carrier, home: scratch.home, trash: scratch.fakeTrash(failing: "app"), bundle: english.bundle, locale: english.locale)
@@ -161,7 +161,7 @@ private func exists(_ path: String) -> Bool { FileManager.default.fileExists(atP
     let scratch = try Scratch()
     defer { scratch.remove() }
     let project = try scratch.project(scratch.carrier + "/projects/acme/app")
-    let worktree = try scratch.project(scratch.carrier + "/chat/worktrees/acme/app/kerrigan")
+    let worktree = try scratch.project(scratch.carrier + "/sessions/worktrees/acme/app/kerrigan")
     let outside = try scratch.project(scratch.home + "/Documents/notes")
     let notGit = scratch.home + "/Documents/plain"
     try FileManager.default.createDirectory(atPath: notGit, withIntermediateDirectories: true)
@@ -173,7 +173,7 @@ private func exists(_ path: String) -> Bool { FileManager.default.fileExists(atP
     #expect(refusal(scratch.home)?.contains("home folder") == true)
     #expect(refusal(scratch.root.path)?.contains("holds Carrier's own") == true)
     #expect(refusal(scratch.carrier) != nil)
-    #expect(refusal(scratch.carrier + "/chat/worktrees/acme") != nil)
+    #expect(refusal(scratch.carrier + "/sessions/worktrees/acme") != nil)
     #expect(refusal("/") != nil && refusal("/tmp") != nil)
     #expect(refusal("relative/app") != nil)
     #expect(refusal(scratch.home + "/missing") == "That folder does not exist")
@@ -182,7 +182,7 @@ private func exists(_ path: String) -> Bool { FileManager.default.fileExists(atP
     // a worktree that is not under Carrier's worktrees folder, is the project itself, or is outside everything
     #expect(refusal(project, [outside])?.contains("not a worktree Carrier made") == true)
     #expect(refusal(project, [project]) != nil)
-    #expect(refusal(project, [scratch.carrier + "/chat/worktrees"]) != nil)
+    #expect(refusal(project, [scratch.carrier + "/sessions/worktrees"]) != nil)
     #expect(refusal(project, [scratch.home]) != nil)
 
     for (path, worktrees) in [(scratch.home, []), (outside, [outside]), (notGit, []), (link, [])] as [(String, [String])] {
@@ -198,7 +198,7 @@ private func exists(_ path: String) -> Bool { FileManager.default.fileExists(atP
     let scratch = try Scratch()
     defer { scratch.remove() }
     let project = try scratch.project(scratch.carrier + "/projects/acme/app")
-    let worktree = try scratch.project(scratch.carrier + "/chat/worktrees/acme/app/kerrigan")
+    let worktree = try scratch.project(scratch.carrier + "/sessions/worktrees/acme/app/kerrigan")
     let file = ProjectsFile(folder: scratch.carrier)
     let model = ProjectsModel(host: CloneHost(writing: file.folder), file: file, remote: { _ in nil }, home: scratch.home)
     try FileManager.default.createDirectory(at: file.url.deletingLastPathComponent(), withIntermediateDirectories: true)

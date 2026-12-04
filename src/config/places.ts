@@ -12,8 +12,8 @@ export const carrierHome = () => process.env.CARRIER_HOME || join(homedir(), '.c
 /** The engine's config, `<folder>/engine.json`: where `carrier init` writes it and where `carrier` looks when there is no `--config`. */
 export const engineConfigPathOf = (folder = carrierHome()) => join(folder, 'engine.json');
 
-/** The chat's settings, `<folder>/chat.json`; optional. */
-export const chatConfigPathOf = (folder = carrierHome()) => join(folder, 'chat.json');
+/** The sessions service's settings, `<folder>/sessions.json`; optional. */
+export const sessionsConfigPathOf = (folder = carrierHome()) => join(folder, 'sessions.json');
 
 /** What the server's front door (`carrier server`) keeps in the Carrier folder: the token a client presents, readable by the user only, and the server's own id; both are created on first use. */
 export const serverTokenPathOf = (folder = carrierHome()) => join(folder, 'server.token');
@@ -24,10 +24,10 @@ export const serverLogPathOf = (folder = carrierHome()) => join(folder, 'server'
 /** The accounts both processes read, `<folder>/providers.json` (ADR 0020). */
 export const providersPathOf = (folder = carrierHome()) => join(folder, 'providers.json');
 
-/** The person's projects, `<folder>/projects.json`, read by the app and the chat host and written by both (ADR 0041). */
+/** The person's projects, `<folder>/projects.json`, read by the app and the sessions service and written by both (ADR 0041). */
 export const projectsPathOf = (folder = carrierHome()) => join(folder, 'projects.json');
 
-/** The default projects folder, `<folder>/projects`: where a clone or a new project goes unless `projectsFolder` of `chat.json` says otherwise. Owned by neither process (ADR 0062). */
+/** The default projects folder, `<folder>/projects`: where a clone or a new project goes unless `projectsFolder` of `sessions.json` says otherwise. Owned by neither process (ADR 0062). */
 export const projectsFolderOf = (folder = carrierHome()) => join(folder, 'projects');
 
 /** Where the engine keeps what it owns. Only the engine writes in `dir`. */
@@ -57,16 +57,16 @@ export function enginePlacesOf(folder: string): EnginePlaces {
   return { dir, state, socket: controlSocketIn(state), db: join(state, 'carrier.db'), logs: join(dir, 'logs'), reviews: join(dir, 'reviews'), worktrees: join(dir, 'worktrees') };
 }
 
-/** The chat socket in a chat state folder; the host opens it from the folder it is given. */
-export const chatSocketIn = (state: string) => join(state, 'chat.sock');
+/** The sessions socket in a sessions state folder; the service opens it from the folder it is given. */
+export const sessionsSocketIn = (state: string) => join(state, 'sessions.sock');
 
-/** Where the chat host keeps what it owns. Only the chat host writes in `dir`, except the app's copies of attached files. */
-export type ChatPlaces = {
-  /** `<folder>/chat`. */
+/** Where the sessions service keeps what it owns. Only the sessions service writes in `dir`, except the app's copies of attached files. */
+export type SessionsPlaces = {
+  /** `<folder>/sessions`. */
   dir: string;
-  /** `chat.db`, `chat.sock` and the lock. */
+  /** `sessions.db`, `sessions.sock` and the lock. */
   state: string;
-  /** `<state>/chat.sock`. */
+  /** `<state>/sessions.sock`. */
   socket: string;
   logs: string;
   /** Session worktrees: `<owner>/<repo>/<name>`. */
@@ -74,11 +74,11 @@ export type ChatPlaces = {
   /** The app's copies of dropped files not sent yet: `<id>/<name>`, swept after a day. */
   pending: string;
   /** What belongs to one session and goes with it: `<session>/attachments/<id>/<name>`. */
-  sessions: string;
+  data: string;
 };
 
-export function chatPlacesOf(folder = carrierHome()): ChatPlaces {
-  const dir = join(folder, 'chat');
+export function sessionsPlacesOf(folder = carrierHome()): SessionsPlaces {
+  const dir = join(folder, 'sessions');
   const state = join(dir, 'state');
-  return { dir, state, socket: chatSocketIn(state), logs: join(dir, 'logs'), worktrees: join(dir, 'worktrees'), pending: join(dir, 'pending'), sessions: join(dir, 'sessions') };
+  return { dir, state, socket: sessionsSocketIn(state), logs: join(dir, 'logs'), worktrees: join(dir, 'worktrees'), pending: join(dir, 'pending'), data: join(dir, 'data') };
 }

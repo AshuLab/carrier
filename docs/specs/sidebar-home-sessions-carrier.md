@@ -96,7 +96,7 @@ Testing seams. Stories 3, 4, 6, 9, 10, 11, 12 and 15 are pure code in `CarrierCo
 
 ## Out of scope
 
-The content of Home beyond an empty welcome; the content of the Sessions home and the Archive page; real sessions, the conversation view, the new-session draft and the workspace picker; the chat host and anything in the engine; redesigning the Carrier home (it is renamed, not changed); the Settings screen; Take over; changes to the menu bar item beyond where it opens the window and the new About entry; a change to the About sheet's content.
+The content of Home beyond an empty welcome; the content of the Sessions home and the Archive page; real sessions, the conversation view, the new-session draft and the workspace picker; the sessions service and anything in the engine; redesigning the Carrier home (it is renamed, not changed); the Settings screen; Take over; changes to the menu bar item beyond where it opens the window and the new About entry; a change to the About sheet's content.
 
 ## Open questions
 

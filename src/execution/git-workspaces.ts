@@ -94,7 +94,7 @@ export class GitWorkspaces implements Workspaces {
     this.sleep = options.sleep ?? realSleep;
   }
 
-  /** `git` for a fetch or a worktree prune: another process (the chat host, the person) may hold a `.lock` of the same clone, so one that fails for it is tried once more after a short wait, and says why if it fails again. */
+  /** `git` for a fetch or a worktree prune: another process (the sessions service, the person) may hold a `.lock` of the same clone, so one that fails for it is tried once more after a short wait, and says why if it fails again. */
   private async retried(args: string[], opts: { cwd?: string; env?: NodeJS.ProcessEnv; timeoutMs?: number } = {}) {
     const attempt = () => git(args, opts).then((out) => ({ out }), (error: Error) => ({ error }));
     const { result, locked } = await retryOnLock(attempt, (tried) => ('error' in tried ? tried.error.message : undefined), this.sleep);

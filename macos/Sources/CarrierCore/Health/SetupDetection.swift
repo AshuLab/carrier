@@ -74,7 +74,7 @@ public func carrierProgram(carrier: String, node: String, arguments: [String]) -
     carrierNeedsNode(carrier) ? (node, [carrier] + arguments) : (carrier, arguments)
 }
 
-/// The PATH the engine and the chat host run with, and so the tools they start: the detected one with the directory of `node` first,
+/// The PATH the engine and the sessions service run with, and so the tools they start: the detected one with the directory of `node` first,
 /// and Homebrew's `bin` at the end when it is not in it, so the `gh` Homebrew installed is found from a shell that never loaded Homebrew.
 /// With no detected PATH (the shell gave no answer) it starts from the system's, so `git` is still found.
 public func enginePath(detected: String, node: String) -> String {

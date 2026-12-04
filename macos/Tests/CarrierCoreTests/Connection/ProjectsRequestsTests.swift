@@ -2,8 +2,8 @@ import Foundation
 import Testing
 @testable import CarrierCore
 
-// The nine requests that change `projects.json` and `projectsFolder` of `chat.json` (docs/specs/macos-app-as-the-base-for-a-web-front-end.md, section 6): each is encoded as
-// its golden says (`chat-edit-projects.json`, written by `src/chat/server.test.ts`), goes to the socket when the hello lists `config` and to `carrier config` otherwise.
+// The nine requests that change `projects.json` and `projectsFolder` of `sessions.json` (docs/specs/macos-app-as-the-base-for-a-web-front-end.md, section 6): each is encoded as
+// its golden says (`chat-edit-projects.json`, written by `src/sessions/server.test.ts`), goes to the socket when the hello lists `config` and to `carrier config` otherwise.
 
 private let goldenFile = testPaths().fixtures.appendingPathComponent("chat-edit-projects.json")
 private let alpha = "/Users/example/work/alpha", alpha2 = "/Users/example/work/alpha-2", gamma = "/Users/example/work/gamma"
@@ -92,7 +92,7 @@ private func refusal(of reply: [String: Any]) -> Refusal? { reply["ok"] as? Bool
     }
     defer { server.stop() }
     let runner = FakeRunner(output: "", status: 0)
-    let host = SocketChatHost(socketPath: { server.path }, configLauncher: CarrierConfigLauncher(runner: runner) { launched })
+    let host = SocketSessionsHost(socketPath: { server.path }, configLauncher: CarrierConfigLauncher(runner: runner) { launched })
     if let refused = refusal(of: reply) {
         await #expect(throws: ControlError.remote(refused)) { _ = try await host.changeProjects(change) }
         #expect(refused.code != nil && refused.params["path"] != nil)
@@ -121,7 +121,7 @@ private func refusal(of reply: [String: Any]) -> Refusal? { reply["ok"] as? Bool
     defer { older.stop() }
     let printed = String(decoding: try JSONSerialization.data(withJSONObject: reply.filter { $0.key != "id" }), as: UTF8.self) + "\n"
     let runner = FakeRunner(output: printed, status: refusal(of: reply) == nil ? 0 : 1)
-    let host = SocketChatHost(socketPath: { older.path }, configLauncher: CarrierConfigLauncher(runner: runner) { launched })
+    let host = SocketSessionsHost(socketPath: { older.path }, configLauncher: CarrierConfigLauncher(runner: runner) { launched })
     if let refused = refusal(of: reply) {
         await #expect(throws: ControlError.remote(refused)) { _ = try await host.changeProjects(change) }
     } else {
@@ -137,8 +137,8 @@ private func refusal(of reply: [String: Any]) -> Refusal? { reply["ok"] as? Bool
 
 @Test func withNoHostAndNoCarrierToRunTheRequestIsRefusedAndNothingIsSent() async throws {
     let none = { "/tmp/cc-none-\(UUID().uuidString.prefix(8)).sock" }
-    await #expect(throws: ControlError.remote(.hostLacks("addProject"))) { _ = try await SocketChatHost(socketPath: none).changeProjects(.add(folder: "/a")) }
+    await #expect(throws: ControlError.remote(.hostLacks("addProject"))) { _ = try await SocketSessionsHost(socketPath: none).changeProjects(.add(folder: "/a")) }
     await #expect(throws: ControlError.remote(.carrierNotFound)) {
-        _ = try await SocketChatHost(socketPath: none, configLauncher: CarrierConfigLauncher(runner: FakeRunner(output: "", status: 0)) { nil }).changeProjects(.add(folder: "/a"))
+        _ = try await SocketSessionsHost(socketPath: none, configLauncher: CarrierConfigLauncher(runner: FakeRunner(output: "", status: 0)) { nil }).changeProjects(.add(folder: "/a"))
     }
 }

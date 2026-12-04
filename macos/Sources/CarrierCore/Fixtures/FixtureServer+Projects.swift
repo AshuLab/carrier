@@ -1,6 +1,6 @@
 import Foundation
 
-// What the fixture host does for the nine project requests of the `config` capability: it changes the `projects.json` and `chat.json` of the scratch Carrier folder, answering as the real
+// What the fixture host does for the nine project requests of the `config` capability: it changes the `projects.json` and `sessions.json` of the scratch Carrier folder, answering as the real
 // host does (docs/specs/macos-app-as-the-base-for-a-web-front-end.md, section 6). This is the only Swift code that writes them.
 
 extension ProjectsChange {
@@ -137,16 +137,16 @@ func applyProjectsChange(_ change: ProjectsChange, home: String) -> (data: [Stri
             return (["saved": entry(path)], nil)
         case .setFolder(let folder):
             if let refusal = projectsFolderRefusal(folder, carrierFolder: home) { return (nil, refusal) }
-            let url = URL(fileURLWithPath: CarrierPlaces(folder: home).chatConfig)
-            var chat: [String: Any] = [:]
+            let url = URL(fileURLWithPath: CarrierPlaces(folder: home).sessionsConfig)
+            var sessionsFile: [String: Any] = [:]
             if let current = try? Data(contentsOf: url) {
                 guard let object = (try? JSONSerialization.jsonObject(with: current)) as? [String: Any] else {
-                    return refused("config.problem", "chat.json is not a JSON object, so it was not changed", ["path": "(file)", "problem": "notAnObject"])
+                    return refused("config.problem", "sessions.json is not a JSON object, so it was not changed", ["path": "(file)", "problem": "notAnObject"])
                 }
-                chat = object
+                sessionsFile = object
             }
-            chat["projectsFolder"] = folder
-            try JSONSerialization.data(withJSONObject: chat, options: [.prettyPrinted, .sortedKeys, .withoutEscapingSlashes]).write(to: url, options: .atomic)
+            sessionsFile["projectsFolder"] = folder
+            try JSONSerialization.data(withJSONObject: sessionsFile, options: [.prettyPrinted, .sortedKeys, .withoutEscapingSlashes]).write(to: url, options: .atomic)
             return (["saved": ["projectsFolder": folder]], nil)
         }
     } catch ProjectsFileError.invalid(let found) {

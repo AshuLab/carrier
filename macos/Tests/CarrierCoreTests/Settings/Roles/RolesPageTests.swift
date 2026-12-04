@@ -280,7 +280,7 @@ private func withExtras(_ entries: String, as shape: (open: String, close: Strin
 @Test func withNoEngineRunningARoleSaveGoesToTheHostAndThePageReadFromTheFileShowsIt() async throws {
     let server = try FixtureServer(fixtures: testPaths().fixtures.path, engineRunning: false)
     defer { server.stop() }
-    let sender = EngineConfigSender(hostSocketPath: { server.chatSocketPath })
+    let sender = EngineConfigSender(hostSocketPath: { server.sessionsSocketPath })
     let file = URL(fileURLWithPath: CarrierPlaces(folder: server.home).engineConfig)
     func shown() throws -> RolesPage { try #require(rolesPage(config: Data(contentsOf: file), providers: nil, bots: ForgeBots(names: [], note: nil), bundle: english.bundle, locale: english.locale)) }
 
@@ -289,7 +289,7 @@ private func withExtras(_ entries: String, as shape: (open: String, close: Strin
     #expect(try row(shown(), .author).fields.model == "gpt-5")
     #expect(try await sender.send(.persona(role: .reviewer, name: "Ada", prompt: nil)).outcome == .nobody)
     #expect(try row(shown(), .reviewer).fields.persona?.name == "Ada")
-    #expect(server.chatRequests["editRole"] == 1 && server.engineRequests.isEmpty)
+    #expect(server.sessionsRequests["editRole"] == 1 && server.engineRequests.isEmpty)
 }
 
 @MainActor @Test func withTheFixtureHostAnsweringAndNoEngineRolesOffersAddAReviewerAndEditsAndRemovesOneAndWatchingSavesARepoList() async throws {
@@ -299,7 +299,7 @@ private func withExtras(_ entries: String, as shape: (open: String, close: Strin
     let found = try #require(rolesPage(config: Data(contentsOf: URL(fileURLWithPath: CarrierPlaces(folder: server.home).engineConfig)), providers: nil, bots: bots))
     #expect(ExtraReviewerOffer(page: found).canAdd)
 
-    let sender = EngineConfigSender(hostSocketPath: { server.chatSocketPath })
+    let sender = EngineConfigSender(hostSocketPath: { server.sessionsSocketPath })
     let status = ReloadStatus(reload: { .nobody })
     let draft = ExtraReviewerDraft(name: "Docs", type: "ux", identity: .gh, provider: "codex", model: "gpt-5")
     #expect(await saveEngineConfig(.addExtraReviewer(draft), send: sender.send, status: status) == .saved)

@@ -2,7 +2,7 @@ import Foundation
 import Testing
 @testable import CarrierCore
 
-// What the Health tab reads off the machine: the chat host's socket and hello, and the installed `carrier`'s version.
+// What the Health tab reads off the machine: the sessions service's socket and hello, and the installed `carrier`'s version.
 
 private struct FakeSocket: HostSocket {
     let hello: HostHello
@@ -11,7 +11,7 @@ private struct FakeSocket: HostSocket {
 }
 
 private let command = StartCommand(
-    program: "/opt/carrier", arguments: ["--flag", "chat-host"], environment: ["PATH": "/p"], processDir: "/d", logPath: "/d/l", socketPath: "/d/chat.sock")
+    program: "/opt/carrier", arguments: ["--flag", "sessions-host"], environment: ["PATH": "/p"], processDir: "/d", logPath: "/d/l", socketPath: "/d/sessions.sock")
 
 private func probe(_ hello: HostHello, version: Result<ProcessResult, Error> = .success(ProcessResult(output: "1.4.0\n", status: 0))) -> (HostProbe, FakeProcessRunner) {
     let runner = FakeProcessRunner(runs: [version])

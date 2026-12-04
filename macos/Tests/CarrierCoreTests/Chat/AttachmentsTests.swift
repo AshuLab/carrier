@@ -12,7 +12,7 @@ private func temporaryFolder() throws -> URL {
 @Test func aFileIsDescribedByItsKindAndSizeAndAFolderByWhatItHolds() throws {
     let folder = try temporaryFolder()
     defer { try? FileManager.default.removeItem(at: folder) }
-    let log = folder.appendingPathComponent("chat-host.log")
+    let log = folder.appendingPathComponent("sessions-host.log")
     try Data(count: 2048).write(to: log)
     let sub = folder.appendingPathComponent("fixtures")
     try FileManager.default.createDirectory(at: sub, withIntermediateDirectories: true)
@@ -20,7 +20,7 @@ private func temporaryFolder() throws -> URL {
     try Data().write(to: sub.appendingPathComponent(".hidden"))
 
     let file = attachedFile(at: log, carrierFolder: "/nowhere")
-    #expect(file.kind == .log && file.size == 2048 && file.problem == nil && file.name == "chat-host.log" && file.detail(bundle: english.bundle, locale: english.locale) == "2 KB")
+    #expect(file.kind == .log && file.size == 2048 && file.problem == nil && file.name == "sessions-host.log" && file.detail(bundle: english.bundle, locale: english.locale) == "2 KB")
     let dir = attachedFile(at: sub, carrierFolder: "/nowhere")
     #expect(dir.kind == .folder && dir.items == 1 && dir.detail(bundle: english.bundle, locale: english.locale) == "1 item" && dir.problem == nil)
 }
@@ -30,10 +30,10 @@ private func temporaryFolder() throws -> URL {
     defer { try? FileManager.default.removeItem(at: folder) }
     let gone = attachedFile(at: folder.appendingPathComponent("gone.pdf"), carrierFolder: "/nowhere")
     #expect(gone.problem == .missing && gone.problemText(bundle: english.bundle, locale: english.locale) == "Not found" && gone.kind == .pdf)
-    // Carrier's own state: the database of the chat and the engine's folder
-    let state = folder.appendingPathComponent("chat/state")
+    // Carrier's own state: the database of the sessions service and the engine's folder
+    let state = folder.appendingPathComponent("sessions/state")
     try FileManager.default.createDirectory(at: state, withIntermediateDirectories: true)
-    let db = state.appendingPathComponent("chat.db")
+    let db = state.appendingPathComponent("sessions.db")
     try Data(count: 10).write(to: db)
     #expect(attachedFile(at: db, carrierFolder: folder.standardizedFileURL.path).problem == .carrierOwn)
     #expect(AttachedFile(path: "/x/big.sqlite", kind: .data, size: 640 << 20, problem: .tooBig(640 << 20)).problemText(bundle: english.bundle, locale: english.locale)?.hasPrefix("Too big · 6") == true)
@@ -46,13 +46,13 @@ private func temporaryFolder() throws -> URL {
 
 @Test func theMessageCarriesThePathsOfTheFilesThatGoAndReadsThemBack() {
     let files = [
-        AttachedFile(path: "/Users/d/chat-host.log", kind: .log, size: 10), AttachedFile(path: "/Users/d/fixtures", kind: .folder, items: 3),
+        AttachedFile(path: "/Users/d/sessions-host.log", kind: .log, size: 10), AttachedFile(path: "/Users/d/fixtures", kind: .folder, items: 3),
         AttachedFile(path: "/Users/d/huge.bin", kind: .other, size: 1, problem: .tooBig(99 << 20)),
     ]
     let message = messageWithAttachments("Look at why it fails", files: files)
-    #expect(message == "Look at why it fails\n\nAttached files:\n- /Users/d/chat-host.log\n- /Users/d/fixtures/")
+    #expect(message == "Look at why it fails\n\nAttached files:\n- /Users/d/sessions-host.log\n- /Users/d/fixtures/")
     let back = splitAttachments(message)
-    #expect(back.text == "Look at why it fails" && back.paths == ["/Users/d/chat-host.log", "/Users/d/fixtures/"])
+    #expect(back.text == "Look at why it fails" && back.paths == ["/Users/d/sessions-host.log", "/Users/d/fixtures/"])
     #expect(messageWithAttachments("hi", files: []) == "hi" && messageWithAttachments("hi", files: [files[2]]) == "hi")
 }
 
@@ -71,7 +71,7 @@ private func temporaryFolder() throws -> URL {
     try Data(count: 64).write(to: original)
 
     let kept = attachedCopy(of: original, carrierFolder: carrier)
-    #expect(kept.path.hasPrefix(carrier + "/chat/pending/") && kept.name == "shot.png" && kept.kind == .image && kept.source == original.standardizedFileURL.path)
+    #expect(kept.path.hasPrefix(carrier + "/sessions/pending/") && kept.name == "shot.png" && kept.kind == .image && kept.source == original.standardizedFileURL.path)
     try FileManager.default.removeItem(at: original)
     #expect(FileManager.default.fileExists(atPath: kept.path))
 
@@ -102,7 +102,7 @@ private func temporaryFolder() throws -> URL {
     // the host swept it after a day: the same file comes back, in a new copy
     try FileManager.default.removeItem(atPath: kept.path)
     let again = try #require(refreshedCopies([kept], carrierFolder: carrier).first)
-    #expect(again.path != kept.path && again.path.hasPrefix(carrier + "/chat/pending/") && again.problem == nil && again.source == kept.source)
+    #expect(again.path != kept.path && again.path.hasPrefix(carrier + "/sessions/pending/") && again.problem == nil && again.source == kept.source)
     #expect(try String(contentsOfFile: again.path, encoding: .utf8) == "hello")
 
     // the original is gone too: it cannot go, and the message leaves it out

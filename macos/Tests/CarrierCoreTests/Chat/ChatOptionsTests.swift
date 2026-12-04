@@ -55,7 +55,7 @@ private let codex = [
 
 // MARK: through a fake host
 
-private final class OptionsHost: ChatHost, @unchecked Sendable {
+private final class OptionsHost: SessionsHost, @unchecked Sendable {
     var options = claude
     var refuse: Error?
     var changes: [String] = []
@@ -91,8 +91,8 @@ private final class OptionsHost: ChatHost, @unchecked Sendable {
     func fetch(_ folder: String, ifStale: Bool) async throws -> WorkspaceInfo { WorkspaceInfo(folder: folder, git: false) }
     func suggestName(_ folder: String) async throws -> String { "" }
     func checkName(_ folder: String, _ name: String) async throws -> NameCheck { NameCheck(valid: true, free: true) }
-    var sessions: [ChatSession] = []
-    func list(archived: Bool) async throws -> [ChatSession] { archived ? [] : sessions }
+    var sessions: [SessionRecord] = []
+    func list(archived: Bool) async throws -> [SessionRecord] { archived ? [] : sessions }
     func resume(_ id: String) async throws {}
     func send(_ id: String, _ text: String) async throws { sent.append((text, nil)) }
     func send(_ id: String, _ text: String, command: String?) async throws { sent.append((text, command)) }
@@ -152,7 +152,7 @@ private final class OptionsHost: ChatHost, @unchecked Sendable {
     var logged: [String] = []
     let model = ConversationModel(host: host, sessionId: "s", log: { logged.append($0) })
     await model.setOption("model", "opus")
-    #expect(model.optionRefusal == "The chat host is not answering" && logged.count == 1)
+    #expect(model.optionRefusal == "The sessions service is not answering" && logged.count == 1)
 }
 
 // MARK: a closed session
@@ -238,7 +238,7 @@ private final class AgentBox: @unchecked Sendable {
     let memory = OptionsMemory(load: { _ in [] }, save: { _, _ in }, loadAgent: { box.stored[$0] ?? "" }, saveAgent: { box.stored[$0] = $1 })
     let host = OptionsHost()
     let json = #"{"id":"s","agent":"claude","harness":"claude","folder":"/x","state":"idle","createdAt":1,"lastActiveAt":1,"archived":false,"live":true}"#
-    host.sessions = [try! JSONDecoder().decode(ChatSession.self, from: Data(json.utf8))]
+    host.sessions = [try! JSONDecoder().decode(SessionRecord.self, from: Data(json.utf8))]
     let first = ConversationModel(host: host, sessionId: "s", log: { _ in }, memory: memory)
     #expect(first.agent.isEmpty)  // never seen: nothing to show yet
     await first.poll()
@@ -251,9 +251,9 @@ private final class AgentBox: @unchecked Sendable {
     let memory = OptionsMemory(
         load: { _ in [] }, save: { _, _ in }, loadAgent: { box.stored[$0] ?? "" }, saveAgent: { box.writes += 1; box.stored[$0] = $1 }
     )
-    func session(_ agent: String) -> ChatSession {
+    func session(_ agent: String) -> SessionRecord {
         let json = #"{"id":"s","agent":"\#(agent)","harness":"claude","folder":"/x","state":"idle","createdAt":1,"lastActiveAt":1,"archived":false,"live":true}"#
-        return try! JSONDecoder().decode(ChatSession.self, from: Data(json.utf8))
+        return try! JSONDecoder().decode(SessionRecord.self, from: Data(json.utf8))
     }
     let host = OptionsHost()
     host.sessions = [session("claude")]

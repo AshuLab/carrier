@@ -93,7 +93,7 @@ private let homebrew = "/opt/homebrew/bin/carrier"
 
 @Test func theFailureTextsSayWhatHappenedInSpanish() {
     #expect(startFailureText(.exited(2), bundle: spanish.bundle, locale: spanish.locale) == "Carrier salió con el código 2 antes de abrir su socket de control.")
-    #expect(startFailureText(.noSocket, name: "El host de chat", bundle: spanish.bundle, locale: spanish.locale) == "El host de chat no abrió su socket de control en 15 segundos. Puede que siga en marcha.")
+    #expect(startFailureText(.noSocket, name: "El servicio de sesiones", bundle: spanish.bundle, locale: spanish.locale) == "El servicio de sesiones no abrió su socket de control en 15 segundos. Puede que siga en marcha.")
 }
 
 @Test func theTailOfTheLogIsItsLastLinesAndAnErrorCarrierPrintedIsInIt() {

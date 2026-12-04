@@ -1,9 +1,9 @@
 import { basename, sep } from 'node:path';
 import { createScopedLogger } from '@ashulab/universal-logger';
 import { eq, gte, inArray, isNotNull } from 'drizzle-orm';
-import type { ChatDb } from '../chat/db.ts';
-import { chatTurns, sessions, usageScanFiles, type usageScanKinds } from '../chat/schema.ts';
-import type { ChatAgent } from '../chat/config.ts';
+import type { SessionsDb } from '../sessions/db.ts';
+import { chatTurns, sessions, usageScanFiles, type usageScanKinds } from '../sessions/schema.ts';
+import type { ChatAgent } from '../sessions/config.ts';
 import type { Providers } from '../config/providers.ts';
 import type { Clock } from '../orchestration/clock.ts';
 import type { ExecutionUsage, ModelUsage } from '../storage/executions.ts';
@@ -202,7 +202,7 @@ function isExternal(value: unknown): boolean {
 }
 
 /** What the last host kept of this file, or undefined when nothing, another parser's, or something that cannot be read (said in the log). */
-function storedScan<T>(db: ChatDb, store: Store<T>, path: string): Cached<T> | undefined {
+function storedScan<T>(db: SessionsDb, store: Store<T>, path: string): Cached<T> | undefined {
   try {
     const row = db.select().from(usageScanFiles).where(eq(usageScanFiles.path, path)).get();
     if (row === undefined || row.kind !== store.kind || row.version !== SCAN_VERSION) return undefined;
@@ -218,7 +218,7 @@ function storedScan<T>(db: ChatDb, store: Store<T>, path: string): Cached<T> | u
  * look. Written in groups, yielding between them, so a first scan of many logs does not hold the host's event loop for the whole write; each group is a
  * transaction, and an index with some groups missing is incomplete, never wrong, since each row carries its own size, offset and guard.
  */
-async function keepScans<T>(db: ChatDb, store: Store<T>, gone: string[]) {
+async function keepScans<T>(db: SessionsDb, store: Store<T>, gone: string[]) {
   for (const path of gone) store.unsaved.delete(path);
   const pending = [...store.unsaved];
   for (let at = 0; at < pending.length; at += SCANS_PER_WRITE) {
@@ -245,7 +245,7 @@ async function keepScans<T>(db: ChatDb, store: Store<T>, gone: string[]) {
 
 const SCANS_PER_WRITE = 100;
 
-async function scanRoots<T>(ports: HistoryPorts, db: ChatDb, store: Store<T>, roots: string[], suffix: string, since: number, fresh: () => T, onLine: (state: T, line: string, path: string) => void): Promise<[string, T][]> {
+async function scanRoots<T>(ports: HistoryPorts, db: SessionsDb, store: Store<T>, roots: string[], suffix: string, since: number, fresh: () => T, onLine: (state: T, line: string, path: string) => void): Promise<[string, T][]> {
   const { cache } = store;
   const listings = await Promise.all(roots.map((root) => listed(ports, root, suffix)));
   const paths = new Set(listings.flat().filter((path): path is string => path !== undefined));
@@ -351,7 +351,7 @@ const modelTokens = (u: ModelUsage): Tokens => ({ input: count(u.inputTokens), c
  * the sessions the agent CLIs wrote on their own. A session in more than one source counts once, in the first of epic, chat,
  * external. The external scans are kept between calls and read only what was added.
  */
-export function createHistory(ports: HistoryPorts, deps: { chat: ChatDb; engineDbFile: string }) {
+export function createHistory(ports: HistoryPorts, deps: { db: SessionsDb; engineDbFile: string }) {
   const claudeStore: Store<Map<string, External>> = {
     kind: 'claude',
     cache: new Map(),
@@ -374,7 +374,7 @@ export function createHistory(ports: HistoryPorts, deps: { chat: ChatDb; engineD
     },
   };
   const agyCache = new Map<string, { fingerprint: string; records: AgyRecord[] }>();
-  const overrides = createPriceOverrides(deps.chat, () => ports.clock.now());
+  const overrides = createPriceOverrides(deps.db, () => ports.clock.now());
 
   function epicTurns(): { turns: Turn[]; keys: Set<string> } {
     const result = { turns: [] as Turn[], keys: new Set<string>() };
@@ -413,8 +413,8 @@ export function createHistory(ports: HistoryPorts, deps: { chat: ChatDb; engineD
   function chatSide(since: number, accounts: Providers, agents: ChatAgent[]): { turns: Turn[]; keys: Set<string> } {
     const accountOf = new Map(agents.map((a) => [a.name, a.account]));
     // The pairs come from the turns, not from the session's current native id: a session that changed agent has more than one.
-    const keys = new Set(deps.chat.select({ nativeId: chatTurns.nativeId, harness: chatTurns.harness }).from(chatTurns).where(isNotNull(chatTurns.nativeId)).all().map((t) => `${t.harness}:${t.nativeId}`));
-    const rows = deps.chat
+    const keys = new Set(deps.db.select({ nativeId: chatTurns.nativeId, harness: chatTurns.harness }).from(chatTurns).where(isNotNull(chatTurns.nativeId)).all().map((t) => `${t.harness}:${t.nativeId}`));
+    const rows = deps.db
       .select({ nativeId: chatTurns.nativeId, harness: chatTurns.harness, agent: chatTurns.agent, folder: sessions.folder, at: chatTurns.startedAt, model: chatTurns.model, usage: chatTurns.usage })
       .from(chatTurns)
       .innerJoin(sessions, eq(chatTurns.sessionId, sessions.id))
@@ -440,20 +440,20 @@ export function createHistory(ports: HistoryPorts, deps: { chat: ChatDb; engineD
 
     const epic = epicTurns();
     const chat = chatSide(since, accounts, agents);
-    // ponytail: a run or session whose account is not known (an epic run from before `option`, an agent gone from chat.json) is left out of an account's view.
+    // ponytail: a run or session whose account is not known (an epic run from before `option`, an agent gone from sessions.json) is left out of an account's view.
     const onAccount = (t: Turn) => filter.account === undefined || t.account === filter.account || (filter.account === 'local' && t.isLocal);
     const turns: Turn[] = [...epic.turns, ...chat.turns.filter((t) => t.key === undefined || epic.keys.has(t.key) === false)].filter(onAccount);
     const taken = new Set([...epic.keys, ...chat.keys]);
 
     const merged = new Map<string, External>();
-    for (const [, records] of await scanRoots(ports, deps.chat, claudeStore, roots.claude, '.jsonl', since, () => new Map<string, External>(), claudeLine)) {
+    for (const [, records] of await scanRoots(ports, deps.db, claudeStore, roots.claude, '.jsonl', since, () => new Map<string, External>(), claudeLine)) {
       for (const [key, record] of records) {
         const seen = merged.get(key);
         if (seen === undefined) merged.set(key, { ...record, tokens: { ...record.tokens } });
         else mergeMax(seen.tokens, record.tokens); // a forked or resumed file writes the same message again
       }
     }
-    const codex = await scanRoots(ports, deps.chat, codexStore, roots.codex, '.jsonl', since, (): CodexState => ({ sessionId: '', model: 'unknown', workspace: '', records: [] }), codexLine);
+    const codex = await scanRoots(ports, deps.db, codexStore, roots.codex, '.jsonl', since, (): CodexState => ({ sessionId: '', model: 'unknown', workspace: '', records: [] }), codexLine);
     const external = [...merged.values(), ...codex.flatMap(([path, state]) => state.records.map((r) => ({ ...r, sessionId: r.sessionId || basename(path, '.jsonl') }))), ...(await scanAgy(roots.agy))];
     for (const r of external) {
       if (taken.has(`${r.harness}:${r.sessionId}`) === false) turns.push({ at: r.at, source: 'external', harness: r.harness, model: r.model, workspace: r.workspace, isLocal: false, tokens: r.tokens, reportedCostUsd: null });

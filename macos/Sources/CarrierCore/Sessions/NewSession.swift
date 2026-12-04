@@ -85,7 +85,7 @@ public struct WatchNote: Equatable {
     /// The side of the branch the person left the picker's tab on: the session's own choice, which is sent as `startFrom` and never written
     /// to the setting. Nil until a tab or a row of it is chosen; then the setting decides.
     public internal(set) var chosenStart: WorktreeStart?
-    /// `worktreeStart` of `chat.json`, read when the workspace is chosen.
+    /// `worktreeStart` of `sessions.json`, read when the workspace is chosen.
     @ObservationIgnored var settingStart = defaultWorktreeStart
     /// Whether the host's hello lists `worktreeStart`: only then is `startFrom` sent; an older host is told `origin/<name>` for a remote start.
     public internal(set) var hostStarts = false
@@ -126,7 +126,7 @@ public struct WatchNote: Equatable {
     /// The projects folder, where the host clones a repository and makes a new project when the first message is sent.
     public internal(set) var projectsPath: String
 
-    @ObservationIgnored let host: ChatHost
+    @ObservationIgnored let host: SessionsHost
     /// The projects the app keeps, which a chosen folder is matched against; nil in a draft with none.
     @ObservationIgnored let projects: ProjectsModel?
     @ObservationIgnored let health: HealthStore?
@@ -134,7 +134,7 @@ public struct WatchNote: Equatable {
     @ObservationIgnored let readConfig: () -> Data?
     @ObservationIgnored let send: SendEngineConfig
     @ObservationIgnored let status: ReloadStatus
-    @ObservationIgnored let readChatConfig: () throws -> Data?
+    @ObservationIgnored let readSessionsConfig: () throws -> Data?
     /// Counts the fetches (and the times the workspace was chosen), so the answer of one that was left behind is dropped.
     @ObservationIgnored var fetchRuns = 0
     /// The fetch that choosing a project runs behind the branches, for `refreshed()`.
@@ -163,17 +163,17 @@ public struct WatchNote: Equatable {
     /// Counts the asks for a folder, so the open draft loads again for the new one.
     public internal(set) var starts = 0
 
-    /// `ensureHost` starts the chat host when it is not running (#503) and says whether it answers now.
-    /// `bundle` and `locale` say the language of the draft's sentences. `sleep` is the wait before a typed name is checked. `projectsFolder` is where `chat.json` says the projects folder is, and
-    /// `readChatConfig` is that file; `readConfig` is the engine's config file, which holds the watched repositories, and `send` asks the engine, or `carrier config`, to change it.
+    /// `ensureHost` starts the sessions service when it is not running (#503) and says whether it answers now.
+    /// `bundle` and `locale` say the language of the draft's sentences. `sleep` is the wait before a typed name is checked. `projectsFolder` is where `sessions.json` says the projects folder is, and
+    /// `readSessionsConfig` is that file; `readConfig` is the engine's config file, which holds the watched repositories, and `send` asks the engine, or `carrier config`, to change it.
     public init(
-        host: ChatHost, health: HealthStore? = nil, offers: AgentOfferStore? = nil, ensureHost: @escaping @MainActor () async -> Bool = { true },
+        host: SessionsHost, health: HealthStore? = nil, offers: AgentOfferStore? = nil, ensureHost: @escaping @MainActor () async -> Bool = { true },
         log: @escaping (String) -> Void = { FileHandle.standardError.write(Data("carrier: \($0)\n".utf8)) },
         sleep: @escaping (Duration) async throws -> Void = { try await Task.sleep(for: $0) },
         projectsFolder: @escaping () -> String = currentProjectsFolder,
         readConfig: @escaping () -> Data? = currentConfig, send: @escaping SendEngineConfig = { try await EngineConfigSender().send($0) },
         status: ReloadStatus? = nil,
-        readChatConfig: @escaping () throws -> Data? = currentChatConfig,
+        readSessionsConfig: @escaping () throws -> Data? = currentSessionsConfig,
         start: @escaping () -> NewSessionStart = { AppPreferences().newSessionStart },
         workIn: @escaping () -> WorkIn = { AppPreferences().workIn },
         projects: ProjectsModel? = nil,
@@ -193,7 +193,7 @@ public struct WatchNote: Equatable {
         self.readConfig = readConfig
         self.send = send
         self.status = status ?? .shared
-        self.readChatConfig = readChatConfig
+        self.readSessionsConfig = readSessionsConfig
         self.ensureHost = ensureHost
         self.log = log
         self.sleep = sleep

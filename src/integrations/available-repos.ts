@@ -2,7 +2,7 @@ import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
 import { repoNamePattern } from '../config/schema.ts';
 
-/** `description` is read only for the chat (`read`), which shows it in its clone sheet; the engine's picker never asks for it. */
+/** `description` is read only for the sessions service (`read`), which shows it in its clone sheet; the engine's picker never asks for it. */
 export type AvailableRepo = { name: string; private: boolean; pushedAt: string | null; description?: string };
 
 export const pageSize = 30;
@@ -10,7 +10,7 @@ export const pageSize = 30;
 /**
  * One page of the repos the gh login can reach, newest push first: the raw count of the page on the first line, then one repo per
  * line (tab separated), archived and disabled left out. `push` (the engine's picker, the default) keeps what the login can push to;
- * `read` (the chat) also takes the repos it is only a collaborator on, keeps every one it can read, and adds the description as a fourth column.
+ * `read` (the sessions service) also takes the repos it is only a collaborator on, keeps every one it can read, and adds the description as a fourth column.
  */
 export const ghReposArgs = (page: number, scope: 'push' | 'read' = 'push') => [
   'api',

@@ -5,11 +5,11 @@ Status: spec
 ## Problem
 
 A session opened in a new worktree is cut from the person's local branch, and the local branch is whatever it was the last time the person updated it.
-`createWorktree` (`src/chat/worktree.ts`) starts from `refs/heads/<name>` unless the person picked a remote branch by hand, and Carrier's own fetch (the "Update the repository" step and the picker's "Fetch now", both `git fetch origin --prune`) only moves `origin/*`, never the local `main`.
+`createWorktree` (`src/sessions/worktree.ts`) starts from `refs/heads/<name>` unless the person picked a remote branch by hand, and Carrier's own fetch (the "Update the repository" step and the picker's "Fetch now", both `git fetch origin --prune`) only moves `origin/*`, never the local `main`.
 So a worktree can be cut from a `main` that is far behind `origin/main` even right after a fetch.
 
 It showed up in the sidebar: a session in which nothing had been done yet listed +13,769 −3,024 on 549 files.
-The worktree had been cut from a `main` 143 commits behind, and the sidebar counts a session's lines from the merge-base with the local `main` (`baseOf` in `src/chat/session-data.ts`), so everything that had landed on `origin/main` since counted as the session's work.
+The worktree had been cut from a `main` 143 commits behind, and the sidebar counts a session's lines from the merge-base with the local `main` (`baseOf` in `src/sessions/session-data.ts`), so everything that had landed on `origin/main` since counted as the session's work.
 The person sees a diff they did not make, and the agent starts on code that is already out of date, which comes back later as conflicts.
 
 The same stale `main` is what the person gets whenever they have not pulled lately, and nothing in the new-session screen says so: the picker lists local branches first, shows no hint of how far behind they are, and a folder that is not a GitHub project Carrier cloned is never fetched at all when the message is sent.
@@ -19,11 +19,11 @@ The same stale `main` is what the person gets whenever they have not pulled late
 A new worktree is cut from the remote copy of the branch, `origin/<branch>`, by default, and the person can choose the local branch instead.
 Where it starts is one setting with a per-session override, so the behaviour the person wants is the one they get without choosing it each time.
 
-**The setting.** `worktreeStart` in `chat.json`, `remote` or `local`, `remote` when the file does not say.
-It lives in `chat.json` and not in the app's preferences because the chat host is who fetches and cuts and the host cannot read the app's preferences ([config levels](../glossary.md): a setting lives where its reader is, and no process reads another's level).
+**The setting.** `worktreeStart` in `sessions.json`, `remote` or `local`, `remote` when the file does not say.
+It lives in `sessions.json` and not in the app's preferences because the sessions service is who fetches and cuts and the host cannot read the app's preferences ([config levels](../glossary.md): a setting lives where its reader is, and no process reads another's level).
 The host reads it fresh at each preparation of a plan, the way it reads the session ages (`currentAges`): a change of the file between two sends is honoured without a restart, and a file that is wrong keeps the last value that was good.
 
-**The plan.** The `worktree` of a session's plan (`src/chat/plan.ts`) gets an optional `startFrom`, `remote` or `local`, next to the `name` it has.
+**The plan.** The `worktree` of a session's plan (`src/sessions/plan.ts`) gets an optional `startFrom`, `remote` or `local`, next to the `name` it has.
 When it is absent the host applies the setting; when it is present it wins, so a session's own choice never writes the setting.
 The plan's `branch` stays the name of the branch to start from as `workspace` lists it: with `startFrom: remote` the host cuts from `origin/<branch>`, with `local` from `<branch>`.
 A `branch` that already carries `origin/` (a remote branch named by hand, as today) is cut from that ref and `startFrom` is ignored.
@@ -69,7 +69,7 @@ What lost: keeping the local branch as the start and only warning (the drift sta
 ## Scope
 
 1. A person who has not set anything gets new worktrees cut from `origin/<branch>`, and the sidebar shows +0 −0 for a session in which nothing has been done yet.
-2. A person can set `worktreeStart` to `local` in `chat.json`, and new worktrees are then cut from the local branch with no fetch; any other value or type is refused by the config's load with the reason, as the file's other keys are.
+2. A person can set `worktreeStart` to `local` in `sessions.json`, and new worktrees are then cut from the local branch with no fetch; any other value or type is refused by the config's load with the reason, as the file's other keys are.
 3. The `worktree` of a plan accepts `startFrom`, and the host reports the capability `worktreeStart`; without the field the setting decides, with it the field does.
 4. Sending a plan with a remote start for a folder the person already had fetches `origin` first when the last fetch is older than five minutes, and does not fetch when it is newer; a GitHub project's own fetch or clone step is as it was.
 5. When that fetch of a folder fails or times out, or `origin/<branch>` does not exist, the worktree is cut from the local branch, the fetch step ends as done, the send goes ahead, and the session shows a notice that says so with how far behind the branch was; a branch that exists only locally is cut from local with no notice.
@@ -85,7 +85,7 @@ What lost: keeping the local branch as the start and only warning (the drift sta
 
 Implementation calls above are the spec's; the ones a ticket must not reopen:
 
-- The setting is `chat.json`'s `worktreeStart` and the per-session choice is the plan's `worktree.startFrom`; the app never writes the setting from a session's choice. [0037](../adr/projects/0037-a-new-worktree-is-cut-from-the-remote-branch-by-default-and-choosing-a-project-fetches-it.md) records why.
+- The setting is `sessions.json`'s `worktreeStart` and the per-session choice is the plan's `worktree.startFrom`; the app never writes the setting from a session's choice. [0037](../adr/projects/0037-a-new-worktree-is-cut-from-the-remote-branch-by-default-and-choosing-a-project-fetches-it.md) records why.
 - The freshness window is five minutes, one constant in the host, used by the send step and by `fetch`'s `ifStale`; the app does not keep its own copy of it.
 - The fallback is a `notice` of the session, as the host's other notices are, and never a refused send for a folder; the `fetch` step it falls back from ends as done.
 - The host reads `worktreeStart` fresh at each preparation, through the same path as the session ages.
@@ -105,13 +105,13 @@ These are strict: a value other than `remote` or `local`, or a non-boolean `ifSt
 
 Testing seams, by story:
 
-- Story 2: `src/chat/config.test.ts`, the config's load test (default, `local`, a value that is neither, a wrong type, an unknown neighbour key kept).
-- Stories 1, 3, 4, 5: the host through the interface its socket uses, with the fake runner and `FakeGit` (`src/chat/sessions.test.ts`, `host.test.ts`): the plan in, the steps and the `git` calls out (which ref the worktree was cut from, whether a `fetch` ran, the notice after a failed one).
+- Story 2: `src/sessions/config.test.ts`, the config's load test (default, `local`, a value that is neither, a wrong type, an unknown neighbour key kept).
+- Stories 1, 3, 4, 5: the host through the interface its socket uses, with the fake runner and `FakeGit` (`src/sessions/sessions.test.ts`, `host.test.ts`): the plan in, the steps and the `git` calls out (which ref the worktree was cut from, whether a `fetch` ran, the notice after a failed one).
   This is the broadest seam and carries the behaviour.
-  `src/chat/worktree.test.ts` covers `createWorktree`'s start ref alone, and `src/chat/server.test.ts` the strict schemas and the capability.
-- Story 1 against real git: one case in `src/chat/git.integration.test.ts` with a clone whose local `main` is behind, checking the worktree's first commit is `origin/main`'s.
-- Stories 6, 7: `src/chat/workspace.test.ts` (`fetchFolder` skipping inside the window, `inspectFolder` with and without a counterpart) and `server.test.ts` for the request.
-- Story 8: `src/chat/session-data.test.ts`, its fake git keyed by arguments, which already has the merge-base cases.
+  `src/sessions/worktree.test.ts` covers `createWorktree`'s start ref alone, and `src/sessions/server.test.ts` the strict schemas and the capability.
+- Story 1 against real git: one case in `src/sessions/git.integration.test.ts` with a clone whose local `main` is behind, checking the worktree's first commit is `origin/main`'s.
+- Stories 6, 7: `src/sessions/workspace.test.ts` (`fetchFolder` skipping inside the window, `inspectFolder` with and without a counterpart) and `server.test.ts` for the request.
+- Story 8: `src/sessions/session-data.test.ts`, its fake git keyed by arguments, which already has the merge-base cases.
 - The capabilities `worktreeStart` and `fetchIfStale` are in the host's list (`server.ts`), in the app's `ControlClient.Capability` and in the fixture server's hello, so fixture mode behaves as a current host.
 - Stories 9, 10, 11, in the app's logic: `macos/Tests/CarrierCoreTests` (`WorktreeChoiceTests` for the picker's tabs and badges, `NewSessionTests` for the model's default, `startFrom` and send steps, the writer of the key beside `SessionAgesTests`).
   The SwiftUI views themselves have no tests of their own: they are checked by the `macos-ui-change` procedure against fixtures, every state of the row and the picker, and `docs/ui.md` is updated if a pattern changes.

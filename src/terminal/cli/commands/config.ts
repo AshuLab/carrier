@@ -1,14 +1,14 @@
 import type { Readable } from 'node:stream';
 import type { z } from 'zod';
-import { chatPlacesOf } from '../../../config/places.ts';
-import { editChatSettings } from '../../../chat/config.ts';
-import { ChatRefused } from '../../../chat/runner.ts';
-import { projectEdits } from '../../../chat/project-edits.ts';
-import { addExtraReviewerRequest, createSkillRequest, editBehaviorRequest, editFailoverRequest, editPersonaRequest, editRepoRoleRequest, editRoleRequest, editSkillsRequest, listSkillsRequest, removeExtraReviewerRequest, setLeadReviewerRequest, setOrchestratorProfileRequest, setRepoExtraReviewersRequest, setWatchedReposRequest } from '../../../chat/engine-config-schemas.ts';
-import { engineRequests } from '../../../chat/engine-requests.ts';
-import { providersRequests } from '../../../chat/providers-requests.ts';
-import { skillRequests } from '../../../chat/skill-requests.ts';
-import { addAccountRequest, editAccountRequest, editChatSettingsRequest, projectRequests, removeAccountRequest, setAccountsRequest, setTextGeneratorRequest } from '../../../chat/server.ts';
+import { sessionsPlacesOf } from '../../../config/places.ts';
+import { editSessionsSettings } from '../../../sessions/config.ts';
+import { ChatRefused } from '../../../sessions/runner.ts';
+import { projectEdits } from '../../../sessions/project-edits.ts';
+import { addExtraReviewerRequest, createSkillRequest, editBehaviorRequest, editFailoverRequest, editPersonaRequest, editRepoRoleRequest, editRoleRequest, editSkillsRequest, listSkillsRequest, removeExtraReviewerRequest, setLeadReviewerRequest, setOrchestratorProfileRequest, setRepoExtraReviewersRequest, setWatchedReposRequest } from '../../../sessions/engine-config-schemas.ts';
+import { engineRequests } from '../../../sessions/engine-requests.ts';
+import { providersRequests } from '../../../sessions/providers-requests.ts';
+import { skillRequests } from '../../../sessions/skill-requests.ts';
+import { addAccountRequest, editAccountRequest, editSessionsSettingsRequest, projectRequests, removeAccountRequest, setAccountsRequest, setTextGeneratorRequest } from '../../../sessions/server.ts';
 import { ConfigRefused } from '../../../config/engine-edit.ts';
 import { refused } from '../../../protocol/messages.ts';
 import { connectControl, ControlRefused, ControlUnreachable } from '../control-client.ts';
@@ -16,9 +16,9 @@ import { connectControl, ControlRefused, ControlUnreachable } from '../control-c
 /** The reply the socket would give, minus its `id`. */
 type Printed = { ok: true; data: unknown } | { ok: false; error: string; code?: string; params?: Record<string, string | number> };
 
-/** The requests of the `config` capability this command runs: the socket's schema (with its `id`) and the code the chat host runs for it, which this process runs when no host answers. */
+/** The requests of the `config` capability this command runs: the socket's schema (with its `id`) and the code the sessions service runs for it, which this process runs when no host answers. */
 const requests: Record<string, { schema: z.ZodType; run: (request: any, folder: string) => unknown; needs?: string }> = {
-  editChatSettings: { schema: editChatSettingsRequest, run: (request, folder) => editChatSettings(request.changes, folder) },
+  editSessionsSettings: { schema: editSessionsSettingsRequest, run: (request, folder) => editSessionsSettings(request.changes, folder) },
   setAccounts: { schema: setAccountsRequest, run: (request, folder) => providersRequests(folder).setAccounts(request) },
   addAccount: { schema: addAccountRequest, run: (request, folder) => providersRequests(folder).addAccount(request) },
   editAccount: { schema: editAccountRequest, run: (request, folder) => providersRequests(folder).editAccount(request) },
@@ -46,7 +46,7 @@ for (const schema of projectRequests) {
   requests[cmd] = { schema, run: ({ id, cmd: _, ...fields }, folder) => (projectEdits as Record<string, (fields: never, folder: string) => unknown>)[cmd]!(fields as never, folder) };
 }
 
-/** The reply of the chat host, which owns every config file (ADR 0067), when it answers and lists the capability `needs`; null when it does not, so the caller writes the file itself. */
+/** The reply of the sessions service, which owns every config file (ADR 0067), when it answers and lists the capability `needs`; null when it does not, so the caller writes the file itself. */
 async function askOwner(socket: string, cmd: string, fields: Record<string, unknown>, needs = 'config'): Promise<Printed | null> {
   try {
     const client = await connectControl(socket);
@@ -64,7 +64,7 @@ async function askOwner(socket: string, cmd: string, fields: Record<string, unkn
 }
 
 /**
- * `carrier config`: one config request on standard input as one line of JSON (the request of the socket, without its `id`), forwarded to the chat host when it answers
+ * `carrier config`: one config request on standard input as one line of JSON (the request of the socket, without its `id`), forwarded to the sessions service when it answers
  * and otherwise written here by the same code (the engine's socket answers none of them). Prints the reply the socket would give, minus its `id`, as one line of JSON ([ADR 0053](../../../../docs/adr/config/0053-a-carrier-config-file-has-one-owner-process-and-a-front-end-writes-it-through-that-process.md)).
  * Returns 0 when it saved, 1 when it refused, 2 when standard input is not a request it can run.
  */
@@ -88,7 +88,7 @@ export async function configCommand(folder: string, input: Readable = process.st
     return print(reply as Printed), 2;
   }
   const { id, cmd, ...fields } = request.data as { id: number; cmd: string };
-  let reply = await askOwner(chatPlacesOf(folder).socket, cmd, fields, handler.needs);
+  let reply = await askOwner(sessionsPlacesOf(folder).socket, cmd, fields, handler.needs);
   if (reply === null) {
     try {
       reply = { ok: true, data: await handler.run(request.data, folder) };

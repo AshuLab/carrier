@@ -11,7 +11,7 @@ import { connectControl } from './control-client.ts';
 import { pidAt } from './detached.ts';
 
 const main = join(import.meta.dirname, 'main.ts');
-// `args`, not `comm`: Linux cuts `comm` to 15 characters ("carrier-chat-ho")
+// `args`, not `comm`: Linux cuts `comm` to 15 characters ("carrier-sessions-ho")
 const processName = (pid: number) => spawnSync('ps', ['-p', String(pid), '-o', 'args='], { encoding: 'utf8' }).stdout.trim().split(/\s/)[0];
 const dir = mkdtempSync(join(tmpdir(), 'carrier-cli-'));
 afterAll(() => rmSync(dir, { recursive: true, force: true }));
@@ -309,7 +309,7 @@ test.each([
   ['is not there', undefined, 'No config at'],
   ['is not valid JSON', '{ nope', 'Cannot read config'],
   ['does not pass the schema', '{"pollIntervalMinutes":-1}', 'Invalid config'],
-])('start refuses an engine.json that %s, so it never detaches (the chat host, by contrast, starts on it: host.test.ts)', (_name, text, message) => {
+])('start refuses an engine.json that %s, so it never detaches (the sessions service, by contrast, starts on it: host.test.ts)', (_name, text, message) => {
   home = withAccounts(join(dir, 'refuse'));
   rmSync(join(home, 'engine.json'), { force: true });
   if (text !== undefined) writeFileSync(join(home, 'engine.json'), text);
@@ -640,10 +640,10 @@ test('a start that cannot come up prints the end of the log and exits 1 as soon 
   expect(result.stderr).toContain(join(home, 'engine', 'logs', 'start.log'));
 });
 
-test('--help lists chat and chat-host, and neither takes --config', () => {
+test('--help lists chat and sessions-host, and neither takes --config', () => {
   const out = run('--help').stdout;
   expect(out).toContain('carrier chat ');
-  expect(out).toContain('carrier chat-host');
+  expect(out).toContain('carrier sessions-host');
   for (const line of out.split('\n').filter((l) => l.includes('carrier chat'))) expect(line).not.toContain('--config');
 });
 
@@ -659,7 +659,7 @@ test('--help lists usage, which takes no --config; a bad --days or --source is r
       expect(refused.status).toBe(2);
       expect(refused.stderr).toContain(`${flag[0]} is one of`);
     }
-    expect(existsSync(join(folder, 'chat'))).toBe(false); // no host was started
+    expect(existsSync(join(folder, 'sessions'))).toBe(false); // no host was started
   } finally {
     rmSync(folder, { recursive: true, force: true });
   }
@@ -675,12 +675,12 @@ test('--version prints the package version, the one the hello carries, with no c
   expect(run('--help').stdout).toContain('--version');
 });
 
-// The chat needs only the Carrier folder: no engine config exists in these, and the folder is short because a socket path holds 103 bytes on macOS.
+// the sessions service needs only the Carrier folder: no engine config exists in these, and the folder is short because a socket path holds 103 bytes on macOS.
 const chatRun = (folder: string, ...args: string[]) => spawnSync(process.execPath, [main, ...args], { cwd: dir, encoding: 'utf8', env: { ...process.env, CARRIER_HOME: folder } });
 
 test('chat --list starts a real detached host from the Carrier folder alone, a second one starts no other, an engine in the same folder keeps running, and chat --stop ends only the host', async () => {
   const folder = mkdtempSync(join(tmpdir(), 'cm-'));
-  const socket = join(folder, 'chat', 'state', 'chat.sock');
+  const socket = join(folder, 'sessions', 'state', 'sessions.sock');
   const engine = acquireLock(join(folder, 'engine', 'state')); // an engine holding its lock in the same folder
   expect(engine.ok).toBe(true);
   try {
@@ -688,12 +688,12 @@ test('chat --list starts a real detached host from the Carrier folder alone, a s
     expect(first.stdout).toBe('No chat sessions.\n');
     expect(chatRun(folder, 'chat', '--list').stdout).toBe('No chat sessions.\n');
     expect(existsSync(socket)).toBe(true);
-    expect(existsSync(join(folder, 'chat', 'logs', 'chat-host.log'))).toBe(true);
-    expect(processName((await pidAt(socket))!)).toBe('carrier-chat-host'); // not `node`
-    expect(chatRun(folder, 'chat', '--stop').stdout).toBe('Chat host stopped\n');
+    expect(existsSync(join(folder, 'sessions', 'logs', 'sessions-host.log'))).toBe(true);
+    expect(processName((await pidAt(socket))!)).toBe('carrier-sessions-host'); // not `node`
+    expect(chatRun(folder, 'chat', '--stop').stdout).toBe('Sessions service stopped\n');
     expect(existsSync(socket)).toBe(false);
-    expect(chatRun(folder, 'chat', '--stop').stdout).toBe('No chat host is running\n');
-    expect(readdirSync(folder).sort()).toEqual(['chat', 'engine']); // nothing outside the folder's own subfolders
+    expect(chatRun(folder, 'chat', '--stop').stdout).toBe('No sessions service is running\n');
+    expect(readdirSync(folder).sort()).toEqual(['engine', 'sessions']); // nothing outside the folder's own subfolders
   } finally {
     chatRun(folder, 'chat', '--stop');
     if (engine.ok) engine.release();
@@ -701,21 +701,21 @@ test('chat --list starts a real detached host from the Carrier folder alone, a s
   }
 }, 30_000);
 
-test('chat and chat-host take no --config, and a chat.json that is wrong stops chat-host with the file and the key, and no socket', () => {
+test('chat and sessions-host take no --config, and a sessions.json that is wrong stops sessions-host with the file and the key, and no socket', () => {
   const folder = mkdtempSync(join(tmpdir(), 'cm-'));
   try {
-    for (const command of ['chat', 'chat-host']) {
+    for (const command of ['chat', 'sessions-host']) {
       const refused = chatRun(folder, command, '--list', '--config', join(dir, 'ok.json'));
       expect(refused.status).toBe(2);
       expect(refused.stderr).toContain('takes no --config');
     }
-    mkdirSync(join(folder, 'chat'));
-    writeFileSync(join(folder, 'chat.json'), JSON.stringify({ githubCallTimeoutSeconds: 0 }));
-    const bad = chatRun(folder, 'chat-host');
+    mkdirSync(join(folder, 'sessions'));
+    writeFileSync(join(folder, 'sessions.json'), JSON.stringify({ githubCallTimeoutSeconds: 0 }));
+    const bad = chatRun(folder, 'sessions-host');
     expect(bad.status).toBe(1);
-    expect(bad.stderr).toContain(join(folder, 'chat.json'));
+    expect(bad.stderr).toContain(join(folder, 'sessions.json'));
     expect(bad.stderr).toContain('githubCallTimeoutSeconds');
-    expect(existsSync(join(folder, 'chat', 'state'))).toBe(false);
+    expect(existsSync(join(folder, 'sessions', 'state'))).toBe(false);
     const listed = chatRun(folder, 'chat', '--list'); // a client that starts the host shows why it did not come up
     expect(listed.status).toBe(1);
     expect(listed.stderr).toContain('githubCallTimeoutSeconds');

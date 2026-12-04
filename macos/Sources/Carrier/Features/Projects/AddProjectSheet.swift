@@ -141,7 +141,7 @@ struct AddProjectSheet: View {
                 // Back from New project… shows the chooser again: what was read stays
                 guard loadedOnce == false else { return }
                 loadedOnce = true
-                let host = SocketChatHost()
+                let host = SocketSessionsHost()
                 watchedRepos = watchedRepoNames()
                 newSession?.openPicker()
                 // the worktrees are read apart, one project after another, and a row says what asks for the person when its project's are

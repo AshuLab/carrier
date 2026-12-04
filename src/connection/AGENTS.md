@@ -13,8 +13,8 @@ It imports the protocol and no service.
 - `listener.ts`: the Unix socket of a service. It opens the socket (mode 0600), sends the hello, cuts the stream into lines, enforces the longest line and tells the service when a client leaves. A service hands it `connect(connection)`, which returns what it does for that client, and sees a `LineConnection`, never the socket.
 - `socket-path.ts`: the 103-byte limit of a Unix socket's path, measured in bytes.
 
-How requests are scheduled stays in the service, because it differs by design: the engine starts every request when it arrives and orders only the replies (a slow one waits on GitHub), and the chat host runs them one after another (a slow `open` must finish before the next).
-A path that does not fit is the caller's policy: the engine warns and goes on without its socket, the chat host refuses to start.
+How requests are scheduled stays in the service, because it differs by design: the engine starts every request when it arrives and orders only the replies (a slow one waits on GitHub), and the sessions service runs them one after another (a slow `open` must finish before the next).
+A path that does not fit is the caller's policy: the engine warns and goes on without its socket, the sessions service refuses to start.
 
 ## remote
 

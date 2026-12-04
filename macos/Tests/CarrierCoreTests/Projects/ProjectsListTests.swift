@@ -47,7 +47,7 @@ private struct SshAliasFixture: Decodable {
     let notAliased: [String]
 }
 
-// The twin of `sshAliasOf` in src/chat/folder.test.ts: both run the one table, so the engine and the app read the same remotes as aliases.
+// The twin of `sshAliasOf` in src/sessions/folder.test.ts: both run the one table, so the engine and the app read the same remotes as aliases.
 @Test func anSshRemoteIsReadAsAnAliasLikeTheEngineReadsItFromTheSharedTable() throws {
     let table = try JSONDecoder().decode(SshAliasFixture.self, from: Data(contentsOf: testPaths().fixtures.appendingPathComponent("ssh-alias.json")))
     #expect(table.aliased.count >= 6)
@@ -364,7 +364,7 @@ private final class GatedRunner: ProcessRunner, @unchecked Sendable {
     }
     let fm = FileManager.default
     try fm.createDirectory(atPath: carrier + "/engine/repos/acme/app", withIntermediateDirectories: true)
-    try fm.createDirectory(atPath: carrier + "/chat/worktrees/acme/wt", withIntermediateDirectories: true)
+    try fm.createDirectory(atPath: carrier + "/sessions/worktrees/acme/wt", withIntermediateDirectories: true)
     let filePath = work + "/file.txt"
     try Data().write(to: URL(fileURLWithPath: filePath))
     try fm.createDirectory(atPath: unreadable, withIntermediateDirectories: true)
@@ -382,7 +382,7 @@ private final class GatedRunner: ProcessRunner, @unchecked Sendable {
 
     for (bad, expected) in [
         (carrier + "/engine/repos/acme/app", "Carrier's own engine folder"),
-        (carrier + "/chat/worktrees/acme/wt", "Carrier's own chat/worktrees folder"),
+        (carrier + "/sessions/worktrees/acme/wt", "Carrier's own sessions/worktrees folder"),
         (filePath, "not a folder"),
         (unreadable, "cannot be read"),
         (work + "/linked-wt", "worktree linked to another project"),
@@ -674,7 +674,7 @@ private final class GatedRunner: ProcessRunner, @unchecked Sendable {
         try? FileManager.default.removeItem(atPath: carrier)
         try? FileManager.default.removeItem(atPath: target)
     }
-    let chatFile = URL(fileURLWithPath: CarrierPlaces(folder: carrier).chatConfig)
+    let chatFile = URL(fileURLWithPath: CarrierPlaces(folder: carrier).sessionsConfig)
     try Data(#"{"logLevel":"debug"}"#.utf8).write(to: chatFile)
     let model = ProjectsModel(
         host: CloneHost(writing: carrier),
@@ -682,7 +682,7 @@ private final class GatedRunner: ProcessRunner, @unchecked Sendable {
         bundle: english.bundle,
         locale: english.locale,
         remote: { _ in nil },
-        readChatConfig: { try? Data(contentsOf: chatFile) },
+        readSessionsConfig: { try? Data(contentsOf: chatFile) },
         home: "/Users/ana"
     )
     #expect(model.projectsPath == carrier + "/projects")
@@ -762,7 +762,7 @@ private func session(_ base: String, _ ago: TimeInterval, now: Date) -> SessionR
 @MainActor @Test func removingAProjectTakesOnlyItsEntryAndItsImageAndLeavesTheEngineConfigFolderAndWorktreesAlone() async throws {
     let carrier = try temporaryFolder()
     defer { try? FileManager.default.removeItem(atPath: carrier) }
-    let project = carrier + "/work/app", worktree = carrier + "/chat/worktrees/acme/app/one"
+    let project = carrier + "/work/app", worktree = carrier + "/sessions/worktrees/acme/app/one"
     for folder in [project, worktree] { try FileManager.default.createDirectory(atPath: folder, withIntermediateDirectories: true) }
     try Data("keep".utf8).write(to: URL(fileURLWithPath: worktree + "/file.txt"))
     // a watched project: the engine's file names its repository

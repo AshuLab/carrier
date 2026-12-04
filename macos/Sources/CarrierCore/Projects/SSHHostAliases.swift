@@ -1,7 +1,7 @@
 import Foundation
 
 /// What `ssh` says each host named by a remote reaches (`git@github.com-work:o/n.git` reaches `github.com` when the person's ssh config says so), asked once for each host and
-/// kept, as the chat host does (`sshHost` in `src/chat/git.ts`). The Projects list is read synchronously, so `known` only answers from what is kept and notes the host
+/// kept, as the sessions service does (`sshHost` in `src/sessions/git.ts`). The Projects list is read synchronously, so `known` only answers from what is kept and notes the host
 /// it did not know; `resolvePending` asks `ssh -G` for those, off the caller's thread, and says whether it learned anything. ponytail: asked once per host for the life of the
 /// app, so a change in the ssh config needs a restart, as in the host.
 public final class SSHHostAliases: @unchecked Sendable {
@@ -36,7 +36,7 @@ public final class SSHHostAliases: @unchecked Sendable {
 
     public var hasPending: Bool { lock.withLock { pending.isEmpty == false } }
 
-    /// Asks `ssh -G` for each host noted by `known`; true when it asked for any. A host `ssh` cannot say (it fails, is not there or takes too long) stands for itself, as in the chat host, and is asked again only after `failureLifetime`: otherwise one slow answer would keep a project from being recognised until the app restarts. An answer is kept.
+    /// Asks `ssh -G` for each host noted by `known`; true when it asked for any. A host `ssh` cannot say (it fails, is not there or takes too long) stands for itself, as in the sessions service, and is asked again only after `failureLifetime`: otherwise one slow answer would keep a project from being recognised until the app restarts. An answer is kept.
     public func resolvePending() async -> Bool {
         let hosts = lock.withLock { () -> [String] in
             let taken = pending.sorted()

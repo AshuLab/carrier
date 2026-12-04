@@ -103,20 +103,20 @@ carrier/
 
 ## Developing against a throwaway folder
 
-Everything the chat owns is in the Carrier folder, so a development run can use a scratch one and never touch your real `~/.carrier`. Keep the path short: a Unix socket path is limited to about 100 bytes and the host refuses a longer one.
+Everything the sessions service owns is in the Carrier folder, so a development run can use a scratch one and never touch your real `~/.carrier`. Keep the path short: a Unix socket path is limited to about 100 bytes and the host refuses a longer one.
 
 ```bash
 export CARRIER_HOME=$(mktemp -d /tmp/carrier.XXXXXX)   # the scratch folder
-node src/terminal/cli/main.ts chat-host                # the host in the foreground; Ctrl+C or `chat --stop` ends it
+node src/terminal/cli/main.ts sessions-host                # the host in the foreground; Ctrl+C or `chat --stop` ends it
 node src/terminal/cli/main.ts chat --list              # from another terminal with the same CARRIER_HOME: "No chat sessions."
 node src/terminal/cli/main.ts chat --stop              # ends the host
 ```
 
-The host creates `$CARRIER_HOME/chat/` (`state/`, `logs/`) on its own and uses the defaults of `chat.json`; to try other settings, write `$CARRIER_HOME/chat.json` before starting it (a wrong file stops the host and names the key). To run the app against it, build it (see [`macos/README.md`](macos/README.md)) and start its binary from the same terminal, so it inherits `CARRIER_HOME`:
+The host creates `$CARRIER_HOME/sessions/` (`state/`, `logs/`) on its own and uses the defaults of `sessions.json`; to try other settings, write `$CARRIER_HOME/sessions.json` before starting it (a wrong file stops the host and names the key). To run the app against it, build it (see [`macos/README.md`](macos/README.md)) and start its binary from the same terminal, so it inherits `CARRIER_HOME`:
 
 ```bash
 (cd macos && ./build-app.sh)
-macos/Carrier.app/Contents/MacOS/Carrier               # opens the window; with `carrier` found, starts the host in $CARRIER_HOME/chat/ if none answers
+macos/Carrier.app/Contents/MacOS/Carrier               # opens the window; with `carrier` found, starts the host in $CARRIER_HOME/sessions/ if none answers
 ```
 
 A build with no version is a dev build, and a build given a version (`./build-app.sh 1.2.3`, what the release workflow does) is a release build.
@@ -185,7 +185,7 @@ The commands for the branches are in [docs/agents/solve.md](docs/agents/solve.md
 
 ### Numbered files
 
-Drizzle migrations (`src/storage/migrations/`, `src/chat/migrations/`: the `NNNN_*.sql` file plus its `meta/` snapshot and journal) and ADRs (`docs/adr/<topic>/NNNN-*.md`, the number global across topics) are numbered in sequence, so two branches can take the same number.
+Drizzle migrations (`src/storage/migrations/`, `src/sessions/migrations/`: the `NNNN_*.sql` file plus its `meta/` snapshot and journal) and ADRs (`docs/adr/<topic>/NNNN-*.md`, the number global across topics) are numbered in sequence, so two branches can take the same number.
 The branch that merges second fixes its number.
 Before merging into `main`, merge `origin/main` into your branch (merge, never rebase); if your number is taken:
 

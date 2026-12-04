@@ -263,7 +263,7 @@ private func launcher(_ runner: FakeRunner) -> CarrierConfigLauncher { CarrierCo
     }
     // nothing was sent to the host and `carrier config` was not run in its place
     #expect(asked == false && runner.ran.isEmpty)
-    #expect(Refusal.configNeedsNewerHost.shown(bundle: english.bundle, locale: english.locale).contains("Restart the chat host"))
+    #expect(Refusal.configNeedsNewerHost.shown(bundle: english.bundle, locale: english.locale).contains("Restart the sessions service"))
 }
 
 @Test func withNoHostAnsweringCarrierConfigGetsTheRequestAndItsNotRunningIsNobodyToAsk() async throws {

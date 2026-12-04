@@ -3,9 +3,9 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import Database from 'better-sqlite3';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
-import type { ChatAgent } from '../chat/config.ts';
-import { openChatDatabase } from '../chat/db.ts';
-import { chatTurns, sessions } from '../chat/schema.ts';
+import type { ChatAgent } from '../sessions/config.ts';
+import { openSessionsDatabase } from '../sessions/db.ts';
+import { chatTurns, sessions } from '../sessions/schema.ts';
 import type { Providers } from '../config/providers.ts';
 import { openDatabase } from '../storage/db.ts';
 import { epics } from '../storage/schema.ts';
@@ -41,10 +41,10 @@ afterEach(() => rmSync(dir, { recursive: true, force: true }));
 
 const roots = (): HistoryRoots => ({ claude: [join(dir, 'claude')], codex: [join(dir, 'codex')], agy: [join(dir, 'agy')] });
 function setup(accounts: Providers = {}, agents: ChatAgent[] = []) {
-  const chat = openChatDatabase(join(dir, 'chat.db'));
+  const sessionsDb = openSessionsDatabase(join(dir, 'sessions.db'));
   const engineDbFile = join(dir, 'engine', 'carrier.db');
-  const history = createHistory(ports, { chat, engineDbFile });
-  return { chat, engineDbFile, run: (filter: HistoryFilter = week, r = roots()) => history(filter, { accounts, agents, roots: r }) };
+  const history = createHistory(ports, { db: sessionsDb, engineDbFile });
+  return { sessionsDb, engineDbFile, run: (filter: HistoryFilter = week, r = roots()) => history(filter, { accounts, agents, roots: r }) };
 }
 const write = (path: string, lines: string[]) => (mkdirSync(join(path, '..'), { recursive: true }), writeFileSync(path, lines.map((l) => `${l}\n`).join('')));
 
@@ -60,14 +60,14 @@ const codexLog = (session: string, snapshots: { input: number; cached: number; o
   }),
 ];
 
-function insertChat(chat: ReturnType<typeof openChatDatabase>, o: { id: string; nativeId?: string | null; agent?: string; harness?: 'claude' | 'codex'; at?: number; model?: string | null; usage: Record<string, number> }) {
-  chat.insert(sessions).values({ id: o.id, agent: o.agent ?? 'claude', harness: o.harness ?? 'claude', folder: `/work/${o.id}`, nativeId: o.nativeId ?? null, createdAt: 1, lastActiveAt: 1 }).run();
-  insertTurn(chat, { ...o, agent: o.agent ?? 'claude', harness: o.harness ?? 'claude', nativeId: o.nativeId ?? null });
+function insertChat(sessionsDb: ReturnType<typeof openSessionsDatabase>, o: { id: string; nativeId?: string | null; agent?: string; harness?: 'claude' | 'codex'; at?: number; model?: string | null; usage: Record<string, number> }) {
+  sessionsDb.insert(sessions).values({ id: o.id, agent: o.agent ?? 'claude', harness: o.harness ?? 'claude', folder: `/work/${o.id}`, nativeId: o.nativeId ?? null, createdAt: 1, lastActiveAt: 1 }).run();
+  insertTurn(sessionsDb, { ...o, agent: o.agent ?? 'claude', harness: o.harness ?? 'claude', nativeId: o.nativeId ?? null });
 }
 
 /** A turn on a session that exists, with the harness, agent and conversation that ran it. */
-function insertTurn(chat: ReturnType<typeof openChatDatabase>, o: { id: string; nativeId: string | null; agent: string; harness: 'claude' | 'codex'; at?: number; model?: string | null; usage: Record<string, number> }) {
-  chat.insert(chatTurns).values({ sessionId: o.id, harness: o.harness, agent: o.agent, nativeId: o.nativeId, startedAt: o.at ?? NOW - HOUR, model: o.model === undefined ? 'claude-sonnet-4-5' : o.model, outcome: 'ok', durationMs: 1, toolCalls: 0, usage: o.usage }).run();
+function insertTurn(sessionsDb: ReturnType<typeof openSessionsDatabase>, o: { id: string; nativeId: string | null; agent: string; harness: 'claude' | 'codex'; at?: number; model?: string | null; usage: Record<string, number> }) {
+  sessionsDb.insert(chatTurns).values({ sessionId: o.id, harness: o.harness, agent: o.agent, nativeId: o.nativeId, startedAt: o.at ?? NOW - HOUR, model: o.model === undefined ? 'claude-sonnet-4-5' : o.model, outcome: 'ok', durationMs: 1, toolCalls: 0, usage: o.usage }).run();
 }
 
 function insertEpicRun(file: string, o: { executionId: string; sessionId: string | null; harness?: string; provider?: string | null; option?: string | null; model?: string; usage: ExecutionUsage | null; repo?: string }) {
@@ -239,9 +239,9 @@ test('a message first written in an old log does not count in a week, even when 
   expect((await run({ days: 90 })).totals.turns).toBe(1);
 });
 
-// ---- A host that restarts: what was read is kept in chat.db
+// ---- A host that restarts: what was read is kept in sessions.db
 
-const rowsOf = (chat: ReturnType<typeof setup>['chat']) => chat.$client.prepare('select count(*) from usage_scan_files').pluck().get() as number;
+const rowsOf = (sessionsDb: ReturnType<typeof setup>['sessionsDb']) => sessionsDb.$client.prepare('select count(*) from usage_scan_files').pluck().get() as number;
 
 function seeded() {
   write(join(dir, 'claude', 'p', 'a.jsonl'), [claudeLine({ id: 'm1', input: 100, output: 10 }), claudeLine({ id: 'm2', input: 5, output: 1 })]);
@@ -255,11 +255,11 @@ test('a restarted host reads nothing of what the last one read, and gives the sa
 
   bytesRead = 0;
   reads = [];
-  const restarted = setup(); // another createHistory on the same chat.db, with empty memory
+  const restarted = setup(); // another createHistory on the same sessions.db, with empty memory
   expect(await restarted.run()).toEqual(before);
   expect(bytesRead).toBe(0);
   expect(reads).toEqual([]);
-  expect(rowsOf(restarted.chat)).toBe(2);
+  expect(rowsOf(restarted.sessionsDb)).toBe(2);
 });
 
 test('a restarted host reads only what was appended, and a file rewritten shorter is read from its start', async () => {
@@ -284,19 +284,19 @@ test('a row of another parser version is read again and written with the current
   seeded();
   const first = setup();
   await first.run();
-  first.chat.$client.prepare('update usage_scan_files set version = 0').run();
+  first.sessionsDb.$client.prepare('update usage_scan_files set version = 0').run();
   bytesRead = 0;
   const restarted = setup();
   expect((await restarted.run()).totals.turns).toBe(4);
   expect(bytesRead).toBeGreaterThan(0);
-  expect(restarted.chat.$client.prepare('select distinct version from usage_scan_files').pluck().all()).toEqual([SCAN_VERSION]);
+  expect(restarted.sessionsDb.$client.prepare('select distinct version from usage_scan_files').pluck().all()).toEqual([SCAN_VERSION]);
 });
 
 test('a row that cannot be read is read again from the file, with a warning, and does not fail the call', async () => {
   seeded();
   const first = setup();
   const before = await first.run();
-  first.chat.$client.prepare("update usage_scan_files set state = '{'").run();
+  first.sessionsDb.$client.prepare("update usage_scan_files set state = '{'").run();
   warn.mockClear();
   bytesRead = 0;
   expect(await setup().run()).toEqual(before);
@@ -308,15 +308,15 @@ test('a file that is gone loses its row, and a row under a root that was not lis
   seeded();
   const first = setup();
   await first.run();
-  expect(rowsOf(first.chat)).toBe(2);
+  expect(rowsOf(first.sessionsDb)).toBe(2);
 
   await setup().run(week, { claude: roots().claude, codex: [], agy: [] }); // an account filter: Codex was not asked about
-  expect(rowsOf(first.chat)).toBe(2);
+  expect(rowsOf(first.sessionsDb)).toBe(2);
 
   rmSync(join(dir, 'claude', 'p', 'a.jsonl'));
   await setup().run(week, { claude: roots().claude, codex: [], agy: [] });
-  expect(rowsOf(first.chat)).toBe(1); // the Claude file's row went, the Codex one stayed
-  expect(first.chat.$client.prepare('select kind from usage_scan_files').pluck().all()).toEqual(['codex']);
+  expect(rowsOf(first.sessionsDb)).toBe(1); // the Claude file's row went, the Codex one stayed
+  expect(first.sessionsDb.$client.prepare('select kind from usage_scan_files').pluck().all()).toEqual(['codex']);
 });
 
 test('two looks at once, as the app asks for a week and a month, count a line that was appended once, also after a restart', async () => {
@@ -333,9 +333,9 @@ test('two looks at once, as the app asks for a week and a month, count a line th
 
 test('a look that finds nothing new writes nothing to the index', async () => {
   seeded();
-  const { run, chat } = setup();
+  const { run, sessionsDb } = setup();
   await run();
-  const write = vi.spyOn(chat, 'transaction');
+  const write = vi.spyOn(sessionsDb, 'transaction');
   await run();
   await run({ days: 30 });
   expect(write).not.toHaveBeenCalled();
@@ -348,7 +348,7 @@ test('a row whose state is valid JSON of another shape is read again from the fi
   seeded();
   const first = setup();
   const before = await first.run();
-  first.chat.$client.prepare("update usage_scan_files set state = '{}'").run();
+  first.sessionsDb.$client.prepare("update usage_scan_files set state = '{}'").run();
   warn.mockClear();
   bytesRead = 0;
   expect(await setup().run()).toEqual(before);
@@ -358,7 +358,7 @@ test('a row whose state is valid JSON of another shape is read again from the fi
 
 test('a folder that cannot be listed once keeps its rows, and the next look finds them', async () => {
   seeded();
-  const { run, chat } = setup();
+  const { run, sessionsDb } = setup();
   await run();
   const list = ports.files.list;
   let failing = true;
@@ -367,7 +367,7 @@ test('a folder that cannot be listed once keeps its rows, and the next look find
     return list(root, suffix);
   };
   expect((await run()).totals.turns).toBe(0); // nothing could be seen this time
-  expect(rowsOf(chat)).toBe(2);
+  expect(rowsOf(sessionsDb)).toBe(2);
   failing = false;
   bytesRead = 0;
   expect((await run()).totals.turns).toBe(4);
@@ -376,14 +376,14 @@ test('a folder that cannot be listed once keeps its rows, and the next look find
 
 test('a group of rows that failed to be written is written by the next look, and the groups before it stay', async () => {
   for (let i = 0; i < 250; i++) write(join(dir, 'claude', 'p', `f${i}.jsonl`), [claudeLine({ id: `m${i}`, input: 1 })]);
-  const { run, chat } = setup();
-  chat.$client.exec("create trigger fail_second_group before insert on usage_scan_files when (select count(*) from usage_scan_files) >= 100 begin select raise(abort, 'busy'); end");
+  const { run, sessionsDb } = setup();
+  sessionsDb.$client.exec("create trigger fail_second_group before insert on usage_scan_files when (select count(*) from usage_scan_files) >= 100 begin select raise(abort, 'busy'); end");
   expect((await run()).totals.turns).toBe(250); // the answer does not depend on the index
-  expect(rowsOf(chat)).toBe(100);
-  chat.$client.exec('drop trigger fail_second_group');
+  expect(rowsOf(sessionsDb)).toBe(100);
+  sessionsDb.$client.exec('drop trigger fail_second_group');
   bytesRead = 0;
   await run(); // nothing changed in the files
-  expect(rowsOf(chat)).toBe(250);
+  expect(rowsOf(sessionsDb)).toBe(250);
   expect(bytesRead).toBe(0);
 });
 
@@ -391,8 +391,8 @@ test('a row with the right shape and records that are not records is read again 
   seeded();
   const first = setup();
   const before = await first.run();
-  first.chat.$client.prepare(`update usage_scan_files set state = '{"sessionId":"x","model":"m","workspace":"","records":[{"at":1}]}' where kind = 'codex'`).run();
-  first.chat.$client.prepare(`update usage_scan_files set state = '[["k",{"at":1}]]' where kind = 'claude'`).run();
+  first.sessionsDb.$client.prepare(`update usage_scan_files set state = '{"sessionId":"x","model":"m","workspace":"","records":[{"at":1}]}' where kind = 'codex'`).run();
+  first.sessionsDb.$client.prepare(`update usage_scan_files set state = '[["k",{"at":1}]]' where kind = 'claude'`).run();
   warn.mockClear();
   bytesRead = 0;
   expect(await setup().run()).toEqual(before);
@@ -417,7 +417,7 @@ test('a look that fails does not hold the ones queued behind it', async () => {
 test('a failure writing the index does not fail the call', async () => {
   seeded();
   const first = setup();
-  first.chat.$client.exec('drop table usage_scan_files');
+  first.sessionsDb.$client.exec('drop table usage_scan_files');
   warn.mockClear();
   expect((await first.run()).totals.turns).toBe(4);
   expect(warn).toHaveBeenCalled();
@@ -483,8 +483,8 @@ test('Antigravity conversations are read from their databases once per call id, 
 // ---- Carrier sources
 
 test('without an engine database the chat turns still add up', async () => {
-  const { chat, run, engineDbFile } = setup();
-  insertChat(chat, { id: 's1', usage: { input_tokens: 10, output_tokens: 5, cache_read_input_tokens: 100 } });
+  const { sessionsDb, run, engineDbFile } = setup();
+  insertChat(sessionsDb, { id: 's1', usage: { input_tokens: 10, output_tokens: 5, cache_read_input_tokens: 100 } });
   expect(engineDbFile).toContain('engine');
   const result = await run();
   expect(result.totals.tokens).toEqual({ input: 10, cachedInput: 100, cacheWrite: 0, output: 5, reasoning: 0 });
@@ -492,16 +492,16 @@ test('without an engine database the chat turns still add up', async () => {
 });
 
 test('an engine database that cannot be read is skipped', async () => {
-  const { chat, run, engineDbFile } = setup();
+  const { sessionsDb, run, engineDbFile } = setup();
   mkdirSync(join(engineDbFile, '..'), { recursive: true });
   writeFileSync(engineDbFile, 'not a database');
-  insertChat(chat, { id: 's1', usage: { input_tokens: 10 } });
+  insertChat(sessionsDb, { id: 's1', usage: { input_tokens: 10 } });
   expect((await run()).totals.tokens.input).toBe(10);
 });
 
 test('Codex chat turns subtract the cached tokens from the input', async () => {
-  const { chat, run } = setup();
-  insertChat(chat, { id: 's1', harness: 'codex', agent: 'codex', model: 'gpt-5-codex', usage: { inputTokens: 1000, cachedInputTokens: 900, outputTokens: 20, reasoningOutputTokens: 5 } });
+  const { sessionsDb, run } = setup();
+  insertChat(sessionsDb, { id: 's1', harness: 'codex', agent: 'codex', model: 'gpt-5-codex', usage: { inputTokens: 1000, cachedInputTokens: 900, outputTokens: 20, reasoningOutputTokens: 5 } });
   expect((await run()).totals.tokens).toEqual({ input: 100, cachedInput: 900, cacheWrite: 0, output: 20, reasoning: 5 });
 });
 
@@ -541,11 +541,11 @@ test('an epic run with no usage leaves its session to the external transcripts',
   expect(result.byWorkspace).toMatchObject([{ source: 'external', turns: 1 }]);
 });
 
-test('a session in several sources counts once, in the first of epic, chat, external', async () => {
-  const { chat, engineDbFile, run } = setup();
+test('a session in several sources counts once, in the first of epic, sessionsDb, external', async () => {
+  const { sessionsDb, engineDbFile, run } = setup();
   insertEpicRun(engineDbFile, { executionId: 'e1', sessionId: 'S-EPIC', usage: usage(1000, 0) });
-  insertChat(chat, { id: 'chat-a', nativeId: 'S-EPIC', usage: { input_tokens: 200 } }); // a chat that resumed the epic's session: the epic has it
-  insertChat(chat, { id: 'chat-b', nativeId: 'S-CHAT', usage: { input_tokens: 30 } });
+  insertChat(sessionsDb, { id: 'chat-a', nativeId: 'S-EPIC', usage: { input_tokens: 200 } }); // a chat that resumed the epic's session: the epic has it
+  insertChat(sessionsDb, { id: 'chat-b', nativeId: 'S-CHAT', usage: { input_tokens: 30 } });
   write(join(dir, 'claude', 'p', 'a.jsonl'), [
     claudeLine({ id: 'm1', session: 'S-EPIC', input: 4000 }),
     claudeLine({ id: 'm2', session: 'S-CHAT', input: 500 }),
@@ -559,10 +559,10 @@ test('a session in several sources counts once, in the first of epic, chat, exte
 });
 
 test('a session that changed agent is counted turn by turn on each turn\'s harness, and its first conversation is not counted again as external', async () => {
-  const { chat, run } = setup();
+  const { sessionsDb, run } = setup();
   // the session is on Codex now, with its second conversation; its first turn ran on Claude
-  insertChat(chat, { id: 's1', harness: 'codex', agent: 'codex', nativeId: 'CX-2', model: 'gpt-5-codex', usage: { inputTokens: 1000, cachedInputTokens: 900, outputTokens: 20 } });
-  insertTurn(chat, { id: 's1', harness: 'claude', agent: 'claude', nativeId: 'CL-1', at: NOW - 2 * HOUR, usage: { input_tokens: 10, cache_read_input_tokens: 100, output_tokens: 5 } });
+  insertChat(sessionsDb, { id: 's1', harness: 'codex', agent: 'codex', nativeId: 'CX-2', model: 'gpt-5-codex', usage: { inputTokens: 1000, cachedInputTokens: 900, outputTokens: 20 } });
+  insertTurn(sessionsDb, { id: 's1', harness: 'claude', agent: 'claude', nativeId: 'CL-1', at: NOW - 2 * HOUR, usage: { input_tokens: 10, cache_read_input_tokens: 100, output_tokens: 5 } });
   write(join(dir, 'claude', 'p', 'a.jsonl'), [claudeLine({ id: 'm1', session: 'CL-1', input: 4000 })]);
   write(join(dir, 'codex', 'r.jsonl'), codexLog('CX-2', [{ input: 70000, cached: 0, output: 1 }]));
   const result = await run();
@@ -573,9 +573,9 @@ test('a session that changed agent is counted turn by turn on each turn\'s harne
 // ---- Cost
 
 test('local compute costs $0.00 and is tagged, whatever harness ran it', async () => {
-  const { chat, engineDbFile, run } = setup({ 'claude-lm': { harness: 'claude', provider: 'lmstudio' } }, [{ name: 'qwen', account: 'claude-lm' }]);
-  insertChat(chat, { id: 's1', agent: 'qwen', model: 'qwen3-coder', usage: { input_tokens: 400, output_tokens: 40 } }); // the agent's account is on a local server
-  insertChat(chat, { id: 's2', agent: 'claude', usage: { input_tokens: 1_000_000 } });
+  const { sessionsDb, engineDbFile, run } = setup({ 'claude-lm': { harness: 'claude', provider: 'lmstudio' } }, [{ name: 'qwen', account: 'claude-lm' }]);
+  insertChat(sessionsDb, { id: 's1', agent: 'qwen', model: 'qwen3-coder', usage: { input_tokens: 400, output_tokens: 40 } }); // the agent's account is on a local server
+  insertChat(sessionsDb, { id: 's2', agent: 'claude', usage: { input_tokens: 1_000_000 } });
   insertEpicRun(engineDbFile, { executionId: 'e1', sessionId: 'x', provider: 'ollama', model: 'llama', usage: usage(900, 90, 7) });
   const result = await run();
   const local = result.byModel.filter((m) => m.isLocal);
@@ -587,18 +587,18 @@ test('local compute costs $0.00 and is tagged, whatever harness ran it', async (
 });
 
 test('a cloud model with no price is marked unpriced, keeps its tokens and adds no dollars', async () => {
-  const { chat, run } = setup();
-  insertChat(chat, { id: 's1', model: 'brand-new-model', usage: { input_tokens: 1_000_000, output_tokens: 1_000_000 } });
-  insertChat(chat, { id: 's2', model: null, usage: { output_tokens: 1 } });
+  const { sessionsDb, run } = setup();
+  insertChat(sessionsDb, { id: 's1', model: 'brand-new-model', usage: { input_tokens: 1_000_000, output_tokens: 1_000_000 } });
+  insertChat(sessionsDb, { id: 's2', model: null, usage: { output_tokens: 1 } });
   const result = await run();
   expect(result.totals).toMatchObject({ costUsd: 0, tokens: { input: 1_000_000, output: 1_000_001 } });
   expect(result.byModel).toMatchObject([{ model: 'brand-new-model', costStatus: 'unpriced', costUsd: 0 }, { model: 'unknown', costStatus: 'unpriced' }]);
 });
 
 test('price overrides change the rollup and clearing one puts it back', async () => {
-  const { chat, run } = setup();
-  insertChat(chat, { id: 's1', model: 'brand-new-model', usage: { input_tokens: 1_000_000 } });
-  const overrides = createPriceOverrides(chat, () => NOW);
+  const { sessionsDb, run } = setup();
+  insertChat(sessionsDb, { id: 's1', model: 'brand-new-model', usage: { input_tokens: 1_000_000 } });
+  const overrides = createPriceOverrides(sessionsDb, () => NOW);
   expect((await run()).byModel[0]).toMatchObject({ costStatus: 'unpriced', overridden: false });
   overrides.set({ model: 'brand-new-model', action: 'custom', inputUsdPerMillion: 2, outputUsdPerMillion: 8 });
   expect((await run()).byModel[0]).toMatchObject({ costStatus: 'priced', costUsd: 2, overridden: true });
@@ -613,10 +613,10 @@ test('price overrides change the rollup and clearing one puts it back', async ()
 // ---- Window and filters
 
 test('days, provider, source and search narrow the rollup and the chart has one entry per day', async () => {
-  const { chat, engineDbFile, run } = setup();
-  insertChat(chat, { id: 'recent', usage: { input_tokens: 1 } });
-  insertChat(chat, { id: 'six-days-ago', at: NOW - 6 * 24 * HOUR, usage: { input_tokens: 2 } });
-  insertChat(chat, { id: 'ten-days-ago', at: NOW - 10 * 24 * HOUR, usage: { input_tokens: 4 } });
+  const { sessionsDb, engineDbFile, run } = setup();
+  insertChat(sessionsDb, { id: 'recent', usage: { input_tokens: 1 } });
+  insertChat(sessionsDb, { id: 'six-days-ago', at: NOW - 6 * 24 * HOUR, usage: { input_tokens: 2 } });
+  insertChat(sessionsDb, { id: 'ten-days-ago', at: NOW - 10 * 24 * HOUR, usage: { input_tokens: 4 } });
   insertEpicRun(engineDbFile, { executionId: 'e1', sessionId: 'e', model: 'claude-opus-4-5', repo: 'acme/web', usage: usage(8, 0) });
   write(join(dir, 'codex', 'r.jsonl'), codexLog('x', [{ input: 16, cached: 0, output: 0 }]));
 
@@ -638,13 +638,13 @@ test('days, provider, source and search narrow the rollup and the chart has one 
 
 test('an account narrows the epic runs to the ones on it and the chat turns to its agents; `local` is the local servers', async () => {
   const accounts: Providers = { work: { harness: 'claude' }, home: { harness: 'claude' }, 'claude-lm': { harness: 'claude', provider: 'lmstudio' } };
-  const { chat, engineDbFile, run } = setup(accounts, [{ name: 'coder', account: 'work' }, { name: 'qwen', account: 'claude-lm' }]);
+  const { sessionsDb, engineDbFile, run } = setup(accounts, [{ name: 'coder', account: 'work' }, { name: 'qwen', account: 'claude-lm' }]);
   insertEpicRun(engineDbFile, { executionId: 'e1', sessionId: 'a', option: 'work', usage: usage(1, 0) });
   insertEpicRun(engineDbFile, { executionId: 'e2', sessionId: 'b', option: 'home', usage: usage(2, 0) });
   insertEpicRun(engineDbFile, { executionId: 'e3', sessionId: 'c', option: null, usage: usage(4, 0) }); // from before the account was recorded
-  insertChat(chat, { id: 's1', agent: 'coder', usage: { input_tokens: 8 } });
-  insertChat(chat, { id: 's2', agent: 'qwen', usage: { input_tokens: 16 } });
-  insertChat(chat, { id: 's3', agent: 'gone', usage: { input_tokens: 32 } }); // an agent no longer in chat.json
+  insertChat(sessionsDb, { id: 's1', agent: 'coder', usage: { input_tokens: 8 } });
+  insertChat(sessionsDb, { id: 's2', agent: 'qwen', usage: { input_tokens: 16 } });
+  insertChat(sessionsDb, { id: 's3', agent: 'gone', usage: { input_tokens: 32 } }); // an agent no longer in sessions.json
   write(join(dir, 'claude', 'p', 'a.jsonl'), [claudeLine({ id: 'm1', session: 'ext', input: 64 })]);
   expect((await run({ days: 7 })).totals.tokens.input).toBe(127);
   expect((await run({ days: 7, account: 'work' })).totals.tokens.input).toBe(1 + 8 + 64); // the external scan is narrowed by its roots, not here

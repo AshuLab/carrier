@@ -21,6 +21,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Changed
 
+- The chat host is now the sessions service, under that name everywhere: its folder is `<folder>/sessions/` (with `sessions.db`, `sessions.sock` and `sessions.json`, where it was `chat/`, `chat.db`, `chat.sock` and `chat.json`), its process is `carrier-sessions-host` and the MCP its agents see is `carrier-sessions`.
+  Nothing is migrated: sessions made before this change stay under `<folder>/chat/` and are not shown, and the settings of the old `chat.json` are not read.
 - The chat host starts when `engine.json` is missing, is not JSON or does not pass its schema, and reports it as a problem; the engine still refuses to start on it.
 
 ### Removed

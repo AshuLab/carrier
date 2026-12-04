@@ -1,7 +1,7 @@
 import Foundation
 
 // The five requests that write `providers.json`, as the fixture host answers them under `--fixture` (docs/specs/macos-app-as-the-base-for-a-web-front-end.md, section 6):
-// they change the file of the scratch Carrier folder and answer `{ saved, engine }` with the refusals of the real host (src/chat/providers-edit.ts), so the Providers page works as it does
+// they change the file of the scratch Carrier folder and answer `{ saved, engine }` with the refusals of the real host (src/sessions/providers-edit.ts), so the Providers page works as it does
 // against it. The fixture's engine always applies the file. This is the only Swift code that writes a `providers.json`.
 
 enum ProvidersFileError: Error, Equatable {
@@ -83,7 +83,7 @@ func fixtureProvidersChange(_ request: [String: Any], home: String) -> FixturePr
         case "removeAccount":
             let name = request["name"] as? String ?? ""
             guard providers[name] != nil else { throw ProvidersFileError.missing(name) }
-            let uses = accountUses(config: try? Data(contentsOf: URL(fileURLWithPath: places.engineConfig)), chat: try? Data(contentsOf: URL(fileURLWithPath: places.chatConfig)))[name] ?? []
+            let uses = accountUses(config: try? Data(contentsOf: URL(fileURLWithPath: places.engineConfig)), sessions: try? Data(contentsOf: URL(fileURLWithPath: places.sessionsConfig)))[name] ?? []
             guard uses.isEmpty else { throw ProvidersFileError.inUse(name, uses) }
             providers[name] = nil
         case "setTextGenerator":

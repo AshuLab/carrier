@@ -1,7 +1,7 @@
 import Foundation
 
 // A change to `engine.json` is a request, and Node's code writes the file and makes the engine run on it (docs/specs/macos-app-as-the-base-for-a-web-front-end.md, section 6; ADR 0053).
-// The watched repos, Behavior, the roles (a role's details, repo role, persona, failover, Lead reviewer, orchestrator profile), their skills and the extra reviewers are the chat host's to answer, with the engine stopped or running,
+// The watched repos, Behavior, the roles (a role's details, repo role, persona, failover, Lead reviewer, orchestrator profile), their skills and the extra reviewers are the sessions service's to answer, with the engine stopped or running,
 // when its hello lists `engineConfig` (`skills` for the skills, `extraReviewers` for the extra reviewers; ADR 0067); a host that does not is older than the app and is refused in words that say to restart it.
 // With no host answering, `carrier config` takes the same request, without its `id`, and prints the reply the socket would give.
 
@@ -96,7 +96,7 @@ public enum EngineConfigChange: Equatable, Sendable {
         }
     }
 
-    /// What the hello of the chat host, which writes the file and asks the engine to read it whether or not one runs, has to list for its socket to take it: the host's `engineConfig` for the watched repos, Behavior and the roles, its `skills` for a role's skills and its `extraReviewers` for the extra reviewers' (a host that lacks it is refused, in words that say to restart it).
+    /// What the hello of the sessions service, which writes the file and asks the engine to read it whether or not one runs, has to list for its socket to take it: the host's `engineConfig` for the watched repos, Behavior and the roles, its `skills` for a role's skills and its `extraReviewers` for the extra reviewers' (a host that lacks it is refused, in words that say to restart it).
     var capability: ControlClient.Capability {
         switch self {
         case .watchedRepos, .behavior, .role, .repoRole, .persona, .failover, .leadReviewer, .orchestratorProfile: .engineConfig
@@ -241,13 +241,13 @@ public struct EngineConfigReply: Decodable, Equatable, Sendable {
     }
 }
 
-/// How the app sends a change of `engine.json`: to the chat host's socket when its hello lists the capability, to `carrier config` when no host answers (through the process runner), and refused when the host that answers does not list it.
+/// How the app sends a change of `engine.json`: to the sessions service's socket when its hello lists the capability, to `carrier config` when no host answers (through the process runner), and refused when the host that answers does not list it.
 public struct EngineConfigSender {
     public let hostSocketPath: () -> String
     /// nil in a context that makes no request through `carrier`.
     public let launcher: CarrierConfigLauncher?
 
-    public init(hostSocketPath: @escaping () -> String = { chatSocketPath() }, launcher: CarrierConfigLauncher? = nil) {
+    public init(hostSocketPath: @escaping () -> String = { sessionsSocketPath() }, launcher: CarrierConfigLauncher? = nil) {
         (self.hostSocketPath, self.launcher) = (hostSocketPath, launcher)
     }
 
@@ -265,7 +265,7 @@ public struct EngineConfigSender {
         guard let client = ControlClient.connect(path: hostSocketPath(), timeout: 10) else { return nil }
         defer { client.close() }
         _ = try client.supportedHello()
-        do { return try chatExchange(client, change.command, requires: change.capability, fields: change.fields) } catch ControlError.remote(let reason) where reason.isHostLacking(change.command) {
+        do { return try sessionsExchange(client, change.command, requires: change.capability, fields: change.fields) } catch ControlError.remote(let reason) where reason.isHostLacking(change.command) {
             throw ControlError.remote(.configNeedsNewerHost)
         }
     }

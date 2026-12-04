@@ -1,6 +1,6 @@
 import { execFileSync } from 'node:child_process';
 import { createScopedLogger } from '@ashulab/universal-logger';
-import { GITHUB_SSH_HOSTS, parseOrigin, sameRepository, sshAliasOf } from '../chat/folder.ts';
+import { GITHUB_SSH_HOSTS, parseOrigin, sameRepository, sshAliasOf } from '../sessions/folder.ts';
 import { expandHome } from './places.ts';
 import { readProjectsFile, type ProjectEntry } from './projects.ts';
 
@@ -24,7 +24,7 @@ const FAILED_FOR_MS = 60_000;
 const sshHosts = new Map<string, { reached: string; failedAt?: number }>();
 
 /**
- * The host `ssh` really reaches for `host`, which may be an alias of the person's ssh config (`ssh -G`, as `realGit.sshHost` does for the chat host). An answer is kept for the life of
+ * The host `ssh` really reaches for `host`, which may be an alias of the person's ssh config (`ssh -G`, as `realGit.sshHost` does for the sessions service). An answer is kept for the life of
  * the process, so a change in the ssh config needs a restart (ponytail). When ssh cannot say (it is not on the engine's PATH, it fails or takes too long) the host stands for itself,
  * which is said in the log and kept for a minute only: a repository whose clone is found through an alias would be refused as not a project until a restart otherwise.
  */
@@ -62,7 +62,7 @@ function isRepository(origin: string, repo: string, hostOf: (host: string) => st
 
 /**
  * The clone of a repository (`owner/name`): the folder of the project whose `origin` is that repository (ADR 0062, 0063), or undefined when there is none. An `origin` that is an
- * ssh alias of GitHub counts, as in the chat host (`hostOf` says where a host goes; ssh by default).
+ * ssh alias of GitHub counts, as in the sessions service (`hostOf` says where a host goes; ssh by default).
  * Reads each project's git config and changes nothing, so the engine never writes `projects.json` or a project's folder to know it.
  */
 export function cloneOf(projects: ProjectEntry[], repo: string, hostOf: (host: string) => string = sshHostOf): string | undefined {

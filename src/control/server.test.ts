@@ -479,7 +479,7 @@ test('reload with any field is refused as an invalid request, without reaching t
   expect(reload).not.toHaveBeenCalled();
 });
 
-// ADR 0067: the chat host owns the config files and the skills, so the engine's socket does not know their requests, and its hello lists none of their capabilities.
+// ADR 0067: the sessions service owns the config files and the skills, so the engine's socket does not know their requests, and its hello lists none of their capabilities.
 const moved = [
   { cmd: 'setWatchedRepos', repos: ['acme/web'] },
   { cmd: 'editBehavior', changes: { logLevel: 'debug' } },
@@ -496,12 +496,12 @@ const moved = [
   { cmd: 'listSkills', role: 'author' },
   { cmd: 'createSkill', name: 'my-ship', description: 'd', instructions: 'i' },
 ];
-test.each(moved)('$cmd is refused as an invalid request, the engine does not answer what the chat host does', async (moved) => {
+test.each(moved)('$cmd is refused as an invalid request, the engine does not answer what the sessions service does', async (moved) => {
   await open();
   expect(await (await client()).ask(JSON.stringify({ id: 4, ...moved }))).toEqual({ id: 4, ok: false, error: 'invalid request', code: 'request.invalid', params: {} });
 });
 
-test('the hello lists reload and none of the capabilities of what moved to the chat host', async () => {
+test('the hello lists reload and none of the capabilities of what moved to the sessions service', async () => {
   await open();
   const { hello } = await client();
   expect(hello.capabilities).toContain('reload');

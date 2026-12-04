@@ -145,7 +145,7 @@ private func page() throws -> RolesPage {
 @MainActor @Test func withTheEngineOffTheHostGetsTheEntryAndThenThePersonaSkillsAndStepsTheDraftKeptAndARefusalOfOneIsItsOwn() async throws {
     let server = try FixtureServer(fixtures: testPaths().fixtures.path, engineRunning: false)
     defer { server.stop() }
-    let sender = EngineConfigSender(hostSocketPath: { server.chatSocketPath })
+    let sender = EngineConfigSender(hostSocketPath: { server.sessionsSocketPath })
     let status = ReloadStatus(reload: { .nobody })
     var draft = NewExtraReviewer()
     draft.name = "Docs"
@@ -161,10 +161,10 @@ private func page() throws -> RolesPage {
     let followUps = draft.followUps(for: .extra(key: "docs"))
     #expect(followUps.count == 3)
     for change in followUps { #expect(await saveEngineConfig(change, send: sender.send, status: status) == .saved) }
-    #expect(server.chatRequests["addExtraReviewer"] == 1 && server.chatRequests["editPersona"] == 1 && server.chatRequests["editSkills"] == 1 && server.chatRequests["editFailover"] == 1)
+    #expect(server.sessionsRequests["addExtraReviewer"] == 1 && server.sessionsRequests["editPersona"] == 1 && server.sessionsRequests["editSkills"] == 1 && server.sessionsRequests["editFailover"] == 1)
     #expect(server.engineRequests.isEmpty)
     // a refusal of one of them is the words of the host, which the screen says under that group
     let refused = await saveEngineConfig(.extraReviewerPersona(key: "docs", name: String(repeating: "x", count: 41), prompt: nil), send: sender.send, status: status, bundle: english.bundle, locale: english.locale)
     #expect(refused.problem != nil && refused != .saved)
-    #expect(server.chatRequests["editPersona"] == 2)
+    #expect(server.sessionsRequests["editPersona"] == 2)
 }

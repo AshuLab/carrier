@@ -526,7 +526,7 @@
       "step": "clone"
     }
   },
-  "project.chatConfigInvalid": {
+  "project.sessionsConfigInvalid": {
     "params": {
       "path": "example",
       "problem": "example"

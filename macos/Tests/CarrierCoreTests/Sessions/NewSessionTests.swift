@@ -2,23 +2,23 @@ import Foundation
 import Testing
 @testable import CarrierCore
 
-// The draft of a new session, driven by a fake chat host: the agent chip's availability, open then send,
+// The draft of a new session, driven by a fake sessions service: the agent chip's availability, open then send,
 // a refused open, a failed send and the sentence's text.
 
 private let opened = "5d1f7c3a-0b6e-4a52-9a1d-3c7e8b2f4a01"
 
-private func session(_ id: String, folder: String, base: String? = nil, at: Int, archived: Bool = false) -> ChatSession {
+private func session(_ id: String, folder: String, base: String? = nil, at: Int, archived: Bool = false) -> SessionRecord {
     let workspace = base.map { ",\"workspace\":{\"kind\":\"worktree\",\"base\":\"\($0)\",\"branch\":\"carrier/x\",\"from\":\"main\",\"path\":\"\(folder)\"}" } ?? ""
     let json = """
     {"id":"\(id)","agent":"claude","harness":"claude","folder":"\(folder)","state":"idle","createdAt":0,"lastActiveAt":\(at),"archived":\(archived),"live":true\(workspace)}
     """
-    return try! JSONDecoder().decode(ChatSession.self, from: Data(json.utf8))
+    return try! JSONDecoder().decode(SessionRecord.self, from: Data(json.utf8))
 }
 
-private final class FakeChat: ChatHost, @unchecked Sendable {
+private final class FakeChat: SessionsHost, @unchecked Sendable {
     var agents: [ChatAgent] = [ChatAgent(name: "codex", harness: "codex", found: false), ChatAgent(name: "claude", harness: "claude", found: true)]
-    var active: [ChatSession] = []
-    var archived: [ChatSession] = []
+    var active: [SessionRecord] = []
+    var archived: [SessionRecord] = []
     var calls: [String] = []
     var refuse: [String: Error] = [:]
     /// What `workspace` says of each folder; one not listed is a clean git folder on main.
@@ -52,7 +52,7 @@ private final class FakeChat: ChatHost, @unchecked Sendable {
     var projects: () -> String = { "/projects" }
 
     func agents() async throws -> [ChatAgent] { agents }
-    func list(archived wanted: Bool) async throws -> [ChatSession] { wanted ? archived : active }
+    func list(archived wanted: Bool) async throws -> [SessionRecord] { wanted ? archived : active }
     /// What a test gives `sessionUpdates` by hand, in place of the list every few milliseconds.
     var given: AsyncStream<SessionsUpdate>?
     /// The list again every few milliseconds, as the host's link gives it every few seconds.
@@ -323,7 +323,7 @@ private func cleanRepo(_ folder: String) -> WorkspaceInfo {
     }
     defer { server.stop() }
     let plan = SessionPlan(agent: "claude", folder: "/w/\"odd\"\n/dir", options: ["model": "haiku"], text: "say \"hi\"\nthen stop")
-    let id = try await SocketChatHost(socketPath: { server.path }).open(plan: plan)
+    let id = try await SocketSessionsHost(socketPath: { server.path }).open(plan: plan)
     #expect(id == opened)
     let sent = try #require(lines.first.flatMap { try? JSONSerialization.jsonObject(with: Data($0.utf8)) as? [String: Any] })
     #expect(sent["cmd"] as? String == "open" && sent.keys.sorted() == ["cmd", "id", "plan"])
@@ -341,7 +341,7 @@ private func cleanRepo(_ folder: String) -> WorkspaceInfo {
         connection.send("{\"id\":\(id),\"ok\":true,\"data\":{\"session\":{\"id\":\"\(opened)\",\"agent\":\"claude\"},\"options\":[]}}\n")
     }
     defer { server.stop() }
-    _ = try await SocketChatHost(socketPath: { server.path }).open(plan: SessionPlan(agent: "claude", workspace: .newProject("my-app"), text: "hi"))
+    _ = try await SocketSessionsHost(socketPath: { server.path }).open(plan: SessionPlan(agent: "claude", workspace: .newProject("my-app"), text: "hi"))
     let sent = try #require(lines.first.flatMap { try? JSONSerialization.jsonObject(with: Data($0.utf8)) as? [String: Any] })
     let wired = try #require(sent["plan"] as? [String: Any])
     #expect(wired["workspace"] as? [String: String] == ["kind": "project", "name": "my-app"] && wired["branch"] == nil && wired["worktree"] == nil)
@@ -449,7 +449,7 @@ private func cleanRepo(_ folder: String) -> WorkspaceInfo {
     model.worktreeName = "typed"
     host.refuse["checkName"] = ControlError.closed
     await model.verifyName()
-    #expect(model.nameState == .problem("The chat host is not answering"))
+    #expect(model.nameState == .problem("The sessions service is not answering"))
 }
 
 @MainActor @Test func theBranchToStartFromCanBePickedAndFetchNowRefreshesTheLists() async {
@@ -548,7 +548,7 @@ private func cleanRepo(_ folder: String) -> WorkspaceInfo {
         connection.send("{\"id\":\(id),\"ok\":true,\"data\":{\"session\":{\"id\":\"\(opened)\"},\"options\":[]}}\n")
     }
     defer { server.stop() }
-    _ = try await SocketChatHost(socketPath: { server.path }).open(plan: SessionPlan(agent: "claude", folder: "/w/api", branch: "feat/x", text: "hi"))
+    _ = try await SocketSessionsHost(socketPath: { server.path }).open(plan: SessionPlan(agent: "claude", folder: "/w/api", branch: "feat/x", text: "hi"))
     let sent = try #require(lines.first.flatMap { try? JSONSerialization.jsonObject(with: Data($0.utf8)) as? [String: Any] })
     let wired = try #require(sent["plan"] as? [String: Any])
     #expect(wired["branch"] as? String == "feat/x" && wired["worktree"] == nil)
@@ -618,7 +618,7 @@ private func cleanRepo(_ folder: String) -> WorkspaceInfo {
 @Test func theFixtureHostAnswersTheWorktreeRequestsFromTheGoldenFiles() async throws {
     let server = try FixtureServer(fixtures: testPaths().fixtures.path)
     defer { server.stop() }
-    let host = SocketChatHost(socketPath: { server.chatSocketPath })
+    let host = SocketSessionsHost(socketPath: { server.sessionsSocketPath })
     let git = try await host.workspace("/Users/dev/carrier")
     #expect(git.git && git.dirty == 3 && git.branch == "main")
     #expect(try await host.workspace("/Users/dev/web").branch == nil)
@@ -637,11 +637,11 @@ private func cleanRepo(_ folder: String) -> WorkspaceInfo {
 @Test func openingInAWorktreeThroughTheFixtureHostMakesASessionThatIsListedWithItsBranch() async throws {
     let server = try FixtureServer(fixtures: testPaths().fixtures.path)
     defer { server.stop() }
-    let host = SocketChatHost(socketPath: { server.chatSocketPath })
+    let host = SocketSessionsHost(socketPath: { server.sessionsSocketPath })
     func plan(_ folder: String, _ worktree: WorktreeRequest?) -> SessionPlan { SessionPlan(agent: "claude", folder: folder, worktree: worktree, text: "hello") }
     let id = try await host.open(plan: plan("/Users/dev/carrier", WorktreeRequest(from: "origin/main", name: "my-fix")))
     let made = try #require(try await host.list(archived: false).first { $0.id == id })
-    #expect(made.workspace == ChatSession.Workspace(base: "/Users/dev/carrier", branch: "carrier/my-fix", from: "origin/main") && made.folder.hasSuffix("/my-fix"))
+    #expect(made.workspace == SessionRecord.Workspace(base: "/Users/dev/carrier", branch: "carrier/my-fix", from: "origin/main") && made.folder.hasSuffix("/my-fix"))
     #expect(try await host.events(id, after: 0, limit: 10).events.map(\.kind) == ["step", "step", "user"])
     // refused as the host does
     await #expect(throws: ControlError.remote(Refusal(code: "worktree.startNotListed", text: "The branch to start from is not one this repository lists"))) {
@@ -664,7 +664,7 @@ private func cleanRepo(_ folder: String) -> WorkspaceInfo {
         connection.send("{\"id\":\(id),\"ok\":true,\"data\":{\"session\":{\"id\":\"\(opened)\"},\"options\":[]}}\n")
     }
     defer { server.stop() }
-    _ = try await SocketChatHost(socketPath: { server.path }).open(plan: SessionPlan(agent: "claude", folder: "/w/api", worktree: WorktreeRequest(from: "origin/feat\"x\"", name: "my-fix"), text: "hi"))
+    _ = try await SocketSessionsHost(socketPath: { server.path }).open(plan: SessionPlan(agent: "claude", folder: "/w/api", worktree: WorktreeRequest(from: "origin/feat\"x\"", name: "my-fix"), text: "hi"))
     let sent = try #require(lines.first.flatMap { try? JSONSerialization.jsonObject(with: Data($0.utf8)) as? [String: Any] })
     let wired = try #require(sent["plan"] as? [String: Any])
     #expect(wired["branch"] as? String == "origin/feat\"x\"" && wired["worktree"] as? [String: String] == ["name": "my-fix"])
@@ -674,7 +674,7 @@ private func cleanRepo(_ folder: String) -> WorkspaceInfo {
     let json = """
     {"id":"a","agent":"claude","harness":"claude","folder":"/w/api","workspace":{"kind":"folder"},"title":null,"state":"idle","createdAt":1,"lastActiveAt":2,"archived":false,"live":false}
     """
-    #expect(try JSONDecoder().decode(ChatSession.self, from: Data(json.utf8)).workspace == nil)
+    #expect(try JSONDecoder().decode(SessionRecord.self, from: Data(json.utf8)).workspace == nil)
 }
 
 // The sheet New session opens: what choosing fills, the repository chosen, the watch choice and the clone when the message is sent.
@@ -1023,7 +1023,7 @@ private final class FakeConfig {
 }
 
 /// A host that is not there until `ensureHost` runs: its agents are refused before and answered after.
-private final class LateChat: ChatHost, @unchecked Sendable {
+private final class LateChat: SessionsHost, @unchecked Sendable {
     var up = false
     var agentCalls = 0
     func agents() async throws -> [ChatAgent] {
@@ -1031,7 +1031,7 @@ private final class LateChat: ChatHost, @unchecked Sendable {
         guard up else { throw ControlError.closed }
         return [ChatAgent(name: "claude", harness: "claude", found: true)]
     }
-    func list(archived: Bool) async throws -> [ChatSession] { [] }
+    func list(archived: Bool) async throws -> [SessionRecord] { [] }
     func open(plan: SessionPlan) async throws -> String { opened }
     func workspace(_ folder: String) async throws -> WorkspaceInfo { cleanRepo(folder) }
     func fetch(_ folder: String, ifStale: Bool) async throws -> WorkspaceInfo { cleanRepo(folder) }
@@ -1080,7 +1080,7 @@ private final class LateChat: ChatHost, @unchecked Sendable {
 }
 
 /// A session of the host's list in the given stage of its preparation: still preparing, failed at a step, or answered (no preparation left).
-private func listed(_ id: String, _ stage: String) -> ChatSession {
+private func listed(_ id: String, _ stage: String) -> SessionRecord {
     let (state, preparation) = switch stage {
     case "running": ("preparing", ",\"preparation\":\"running\"")
     case "failed": ("idle", ",\"preparation\":\"failed\"")
@@ -1089,7 +1089,7 @@ private func listed(_ id: String, _ stage: String) -> ChatSession {
     let json = """
     {"id":"\(id)","agent":"claude","harness":"claude","folder":"/projects/AshuLab/carrier","state":"\(state)","createdAt":0,"lastActiveAt":0,"archived":false,"live":true\(preparation)}
     """
-    return try! JSONDecoder().decode(ChatSession.self, from: Data(json.utf8))
+    return try! JSONDecoder().decode(SessionRecord.self, from: Data(json.utf8))
 }
 
 /// A draft that chose `repo`, wrote its first message and sent it: the session `opened` exists and the repository waits for its `message` step.
@@ -1863,12 +1863,12 @@ private let startSides = WorkspaceInfo(
     ]
 )
 
-/// A draft on `/w/api` (main on both sides, `local-only` never pushed) whose `chat.json` says `setting`, in a new worktree.
+/// A draft on `/w/api` (main on both sides, `local-only` never pushed) whose `sessions.json` says `setting`, in a new worktree.
 @MainActor private func startDraft(_ host: FakeChat, setting: String? = nil, listing: Bool = true) async -> NewSessionModel {
     host.workspaces["/w/api"] = startSides
     if listing { host.capabilities.insert(.worktreeStart) }
     let file = setting.map { Data("{\"worktreeStart\":\"\($0)\"}".utf8) }
-    let model = NewSessionModel(host: host, ensureHost: { true }, log: { _ in }, sleep: { _ in }, readChatConfig: { file }, bundle: english.bundle, locale: english.locale)
+    let model = NewSessionModel(host: host, ensureHost: { true }, log: { _ in }, sleep: { _ in }, readSessionsConfig: { file }, bundle: english.bundle, locale: english.locale)
     await model.load()
     await model.choose(folder: "/w/api")
     await model.useWorktree(true)
@@ -1894,7 +1894,7 @@ private let startSides = WorkspaceInfo(
     let host = FakeChat()
     host.workspaces["/w/api"] = startSides
     host.capabilities.insert(.worktreeStart)
-    let model = NewSessionModel(host: host, ensureHost: { true }, log: { _ in }, sleep: { _ in }, readChatConfig: { nil }, bundle: english.bundle, locale: english.locale)
+    let model = NewSessionModel(host: host, ensureHost: { true }, log: { _ in }, sleep: { _ in }, readSessionsConfig: { nil }, bundle: english.bundle, locale: english.locale)
     await model.load()
     await model.choose(folder: "/w/api")
     await model.useWorktree(true)
@@ -2103,7 +2103,7 @@ private let freshInfo = WorkspaceInfo(
             connection.send("{\"id\":\(id),\"ok\":true,\"data\":{\"folder\":\"/w\",\"git\":false,\"bare\":false,\"linkedWorktree\":false,\"repo\":null,\"branch\":null,\"defaultBranch\":null,\"dirty\":0,\"branches\":[],\"fetchedAt\":null}}\n")
         }
         defer { server.stop() }
-        let host = SocketChatHost(socketPath: { server.path })
+        let host = SocketSessionsHost(socketPath: { server.path })
         _ = try await host.fetch("/w", ifStale: true)
     }
     #expect(lines.count == 2 && lines[0].contains("\"ifStale\":true") && lines[1].contains("ifStale") == false)
@@ -2292,7 +2292,7 @@ private let paletteDefaults = #"{"agent":"claude","model":"haiku","workIn":"work
 /// The same draft as `draft`, saying its words in Spanish.
 @MainActor private func spanishDraft(_ host: FakeChat, health: HealthStore? = nil, projects: String = "/nowhere") async -> NewSessionModel {
     let model = NewSessionModel(
-        host: host, health: health, ensureHost: { true }, log: { _ in }, sleep: { _ in }, projectsFolder: { projects }, readChatConfig: { nil },
+        host: host, health: health, ensureHost: { true }, log: { _ in }, sleep: { _ in }, projectsFolder: { projects }, readSessionsConfig: { nil },
         bundle: spanish.bundle, locale: spanish.locale)
     await model.load()
     return model
@@ -2317,7 +2317,7 @@ private let paletteDefaults = #"{"agent":"claude","model":"haiku","workIn":"work
     #expect(model.warning == "1 archivo sin confirmar en la carpeta. Un worktree los mantiene fuera del camino del agente.")
     await model.choose(folder: "/w/plain")
     #expect(model.sentence == "Trabaja en plain en la carpeta (no es un repositorio git: sin worktree)" && model.sentenceRest == "en la carpeta (no es un repositorio git: sin worktree)")
-    #expect(model.olderHostNotice == "El host de chat es más antiguo que esta app, así que no puede iniciar una sesión. Reinícialo para usar el Carrier instalado.")
+    #expect(model.olderHostNotice == "El servicio de sesiones es más antiguo que esta app, así que no puede iniciar una sesión. Reinícialo para usar el Carrier instalado.")
 }
 
 @MainActor @Test func theDraftsNewProjectNoteAndNoProviderReasonAreSpanish() async {

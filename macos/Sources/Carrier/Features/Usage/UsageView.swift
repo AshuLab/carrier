@@ -3,9 +3,9 @@ import CarrierCore
 import CarrierUI
 import SwiftUI
 
-/// The one Usage state the window holds, asked of the real chat host (the fixture's under `--fixture`).
+/// The one Usage state the window holds, asked of the real sessions service (the fixture's under `--fixture`).
 enum AppUsage {
-    @MainActor static let store = UsageStore(host: SocketChatHost())
+    @MainActor static let store = UsageStore(host: SocketSessionsHost())
     @MainActor static let refresher = UsageRefresher(store: store)
 }
 

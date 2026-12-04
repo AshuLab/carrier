@@ -249,8 +249,8 @@ public enum Copy {
         String(localized: "lifecycleStepNotStarted", bundle: bundle ?? carrierResources, locale: locale)
     }
 
-    public static func lifecycleChatHostName(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "lifecycleChatHostName", bundle: bundle ?? carrierResources, locale: locale)
+    public static func lifecycleSessionsServiceName(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "lifecycleSessionsServiceName", bundle: bundle ?? carrierResources, locale: locale)
     }
 
     public static func lifecycleStartFailedExited(name: String, code: Int, bundle: Bundle? = nil, locale: Locale = .current) -> String {
@@ -301,32 +301,32 @@ public enum Copy {
         String(localized: "lifecycleStarting", bundle: bundle ?? carrierResources, locale: locale)
     }
 
-    public static func lifecycleChatHostCannotStart(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "lifecycleChatHostCannotStart", bundle: bundle ?? carrierResources, locale: locale)
+    public static func lifecycleSessionsServiceCannotStart(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "lifecycleSessionsServiceCannotStart", bundle: bundle ?? carrierResources, locale: locale)
     }
 
-    public static func lifecycleChatHostMissingCarrier(names: String, command: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "lifecycleChatHostMissingCarrier \(names) \(command)", bundle: bundle ?? carrierResources, locale: locale)
+    public static func lifecycleSessionsServiceMissingCarrier(names: String, command: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "lifecycleSessionsServiceMissingCarrier \(names) \(command)", bundle: bundle ?? carrierResources, locale: locale)
     }
 
-    public static func lifecycleChatHostMissingNode(names: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "lifecycleChatHostMissingNode \(names)", bundle: bundle ?? carrierResources, locale: locale)
+    public static func lifecycleSessionsServiceMissingNode(names: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "lifecycleSessionsServiceMissingNode \(names)", bundle: bundle ?? carrierResources, locale: locale)
     }
 
-    public static func lifecycleChatHostOlderTitle(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "lifecycleChatHostOlderTitle", bundle: bundle ?? carrierResources, locale: locale)
+    public static func lifecycleSessionsServiceOlderTitle(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "lifecycleSessionsServiceOlderTitle", bundle: bundle ?? carrierResources, locale: locale)
     }
 
-    public static func lifecycleChatHostOlderLine(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "lifecycleChatHostOlderLine", bundle: bundle ?? carrierResources, locale: locale)
+    public static func lifecycleSessionsServiceOlderLine(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "lifecycleSessionsServiceOlderLine", bundle: bundle ?? carrierResources, locale: locale)
     }
 
     public static func lifecycleAlertCarrierTitle(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "lifecycleAlertCarrierTitle", bundle: bundle ?? carrierResources, locale: locale)
     }
 
-    public static func lifecycleAlertChatHostTitle(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "lifecycleAlertChatHostTitle", bundle: bundle ?? carrierResources, locale: locale)
+    public static func lifecycleAlertSessionsServiceTitle(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "lifecycleAlertSessionsServiceTitle", bundle: bundle ?? carrierResources, locale: locale)
     }
 
     public static func lifecycleAlertLogTail(reason: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
@@ -457,8 +457,8 @@ public enum Copy {
         String(localized: "healthCarrierNotFound", bundle: bundle ?? carrierResources, locale: locale)
     }
 
-    public static func healthChatHost(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "healthChatHost", bundle: bundle ?? carrierResources, locale: locale)
+    public static func healthSessionsService(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "healthSessionsService", bundle: bundle ?? carrierResources, locale: locale)
     }
 
     public static func healthEngine(bundle: Bundle? = nil, locale: Locale = .current) -> String {
@@ -14732,8 +14732,8 @@ public enum Copy {
         String(localized: "settingsIndexHealthThisMacDetail", bundle: bundle ?? carrierResources, locale: locale)
     }
 
-    public static func settingsIndexHealthChatHostDetail(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "settingsIndexHealthChatHostDetail", bundle: bundle ?? carrierResources, locale: locale)
+    public static func settingsIndexHealthSessionsServiceDetail(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "settingsIndexHealthSessionsServiceDetail", bundle: bundle ?? carrierResources, locale: locale)
     }
 
     public static func settingsIndexHealthEngineDetail(bundle: Bundle? = nil, locale: Locale = .current) -> String {
@@ -14748,8 +14748,8 @@ public enum Copy {
         String(localized: "settingsIndexAboutUpdateDelayDetail", bundle: bundle ?? carrierResources, locale: locale)
     }
 
-    public static func settingsIndexAboutEngineAndChatHostDetail(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "settingsIndexAboutEngineAndChatHostDetail", bundle: bundle ?? carrierResources, locale: locale)
+    public static func settingsIndexAboutEngineAndSessionsServiceDetail(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "settingsIndexAboutEngineAndSessionsServiceDetail", bundle: bundle ?? carrierResources, locale: locale)
     }
 
     public static func settingsIndexSessionsSleepAfterKeywords(bundle: Bundle? = nil, locale: Locale = .current) -> String {

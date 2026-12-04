@@ -165,10 +165,10 @@ private func temporaryFolder() throws -> String {
     #expect(deleteFromDiskWords(worktrees: 1, bytes: 2_000_000, bundle: b, locale: l) == "Mueve su carpeta y 1 worktree (\(size(2_000_000))) a la Papelera. El espacio se libera cuando se vacía la Papelera.")
     #expect(deleteFromDiskWords(worktrees: 3, bytes: 2_000_000, bundle: b, locale: l) == "Mueve su carpeta y 3 worktrees (\(size(2_000_000))) a la Papelera. El espacio se libera cuando se vacía la Papelera.")
 
-    func session(_ id: String, state: String, title: String?, live: Bool = true) throws -> ChatSession {
+    func session(_ id: String, state: String, title: String?, live: Bool = true) throws -> SessionRecord {
         let name = title.map { "\"\($0)\"" } ?? "null"
         let json = #"{"id":"\#(id)","agent":"codex","harness":"codex","folder":"/p/app","title":\#(name),"state":"\#(state)","createdAt":1,"lastActiveAt":1,"archived":false,"live":\#(live)}"#
-        return try JSONDecoder().decode(ChatSession.self, from: Data(json.utf8))
+        return try JSONDecoder().decode(SessionRecord.self, from: Data(json.utf8))
     }
     let reply = ProjectWorktrees(main: .init(path: "/p/app", branch: "main", state: nil), worktrees: [
         .init(path: "/w/x", branch: "carrier/x", session: .init(id: "9"), lastActiveAt: 0, activity: .sessionOpen, integration: .inMain),
@@ -182,7 +182,7 @@ private func temporaryFolder() throws -> String {
     #expect(refused.refusals == [
         "«Add retry» está trabajando", "«Spike» te está esperando", "«Sesión sin título» está abierta",
         "Hay una sesión de carrier/x abierta", "Hay una sesión de un worktree abierta",
-        "El host de chat es más antiguo y no puede decir si la carpeta tiene trabajo sin guardar; reinícialo",
+        "El servicio de sesiones es más antiguo y no puede decir si la carpeta tiene trabajo sin guardar; reinícialo",
     ])
     let unsaved = projectDeletionCheck(
         path: "/p/app",
@@ -201,7 +201,7 @@ private func temporaryFolder() throws -> String {
     defer { try? FileManager.default.removeItem(atPath: root) }
     let carrier = root + "/carrier", home = root + "/home"
     let fm = FileManager.default
-    for folder in [carrier + "/projects/acme/app/.git", carrier + "/chat/worktrees/acme/app/k", home + "/plain", carrier + "/engine"] {
+    for folder in [carrier + "/projects/acme/app/.git", carrier + "/sessions/worktrees/acme/app/k", home + "/plain", carrier + "/engine"] {
         try fm.createDirectory(atPath: folder, withIntermediateDirectories: true)
     }
     let project = carrier + "/projects/acme/app"
@@ -237,7 +237,7 @@ private func temporaryFolder() throws -> String {
     #expect([settings, newSession].map { $0.openPanelPrompt(bundle: b, locale: l) } == ["Añadir", "Usar"])
     #expect([settings, newSession].map { $0.openPanelMessage(bundle: b, locale: l) } == ["Elige la carpeta de un proyecto", "Elige la carpeta donde trabajar"])
     #expect(repoNotVisibleLine(bundle: b, locale: l) == "Tu cuenta de GitHub no ve este repositorio. Revisa el nombre o inicia sesión con otra cuenta.")
-    #expect(hostNotRunningWords(bundle: b, locale: l) == "El host de chat no se está ejecutando")
+    #expect(hostNotRunningWords(bundle: b, locale: l) == "El servicio de sesiones no se está ejecutando")
 }
 
 @Test func theSheetsRowsAndSectionsAreSaidInSpanish() {
@@ -269,7 +269,7 @@ private func temporaryFolder() throws -> String {
     #expect(hidden.firstResult?.problem == "Tu cuenta de GitHub no ve este repositorio. Revisa el nombre o inicia sesión con otra cuenta.")
     github.canClone = false
     let older = projectSheetState(mode: .settings, query: "acme/new", projects: [], github: github, home: home, bundle: b, locale: l)
-    #expect(older.firstResult?.problem?.hasPrefix("El host de chat que se está ejecutando es más antiguo que esta app") == true)
+    #expect(older.firstResult?.problem?.hasPrefix("El servicio de sesiones que se está ejecutando es más antiguo que esta app") == true)
 }
 
 @Test func whenARepositoryWasPushedIsSaidInSpanish() {

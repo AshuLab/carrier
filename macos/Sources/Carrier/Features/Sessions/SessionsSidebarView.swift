@@ -100,14 +100,14 @@ struct SessionsRows: View {
                         close: { query = nil }
                     )
                 }
-                if let notice = chatHostNotice(missing: ChatHostStarter.shared.missing) {
+                if let notice = sessionsHostNotice(missing: SessionsHostStarter.shared.missing) {
                     SidebarEmptyBlock(icon: .warning, title: notice.title, line: notice.line) { EmptyView() }
                 }
-                if ChatHostStarter.shared.restartAdvised {
-                    SidebarEmptyBlock(icon: .refresh, title: chatHostRestartNotice().title, line: chatHostRestartNotice().line) { EmptyView() }
+                if SessionsHostStarter.shared.restartAdvised {
+                    SidebarEmptyBlock(icon: .refresh, title: sessionsHostRestartNotice().title, line: sessionsHostRestartNotice().line) { EmptyView() }
                 }
                 switch SidebarListState(shown: groups.count, of: sessions.open, query: query ?? "") {
-                case .empty where ChatHostStarter.shared.missing.isEmpty:
+                case .empty where SessionsHostStarter.shared.missing.isEmpty:
                     let empty = EmptyState.noSessions
                     SidebarEmptyBlock(icon: empty.icon, title: empty.title(), line: empty.line()) {
                         // the pill of the title bar's New session

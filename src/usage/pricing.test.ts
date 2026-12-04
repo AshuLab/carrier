@@ -1,10 +1,10 @@
 import { expect, test } from 'vitest';
-import { openChatDatabase } from '../chat/db.ts';
+import { openSessionsDatabase } from '../sessions/db.ts';
 import { PriceOverrideInvalid, createPriceOverrides, normalizeModel, priceOf, type Tokens } from './pricing.ts';
 
 const million: Tokens = { input: 1_000_000, cachedInput: 1_000_000, cacheWrite: 1_000_000, output: 1_000_000, reasoning: 0 };
 const overridesIn = () => {
-  const db = openChatDatabase(':memory:');
+  const db = openSessionsDatabase(':memory:');
   let now = 1000;
   return createPriceOverrides(db, () => now++);
 };

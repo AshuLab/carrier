@@ -8,8 +8,8 @@ The Worktrees and disk group of a project's page gives each worktree one chip, t
 On 2026-11-25 in AshuLab/carrier, `fix/session-clock-current-turn` said Clean while its pull request #1495 was merged, `tactical-firebat-academy` said Clean with everything it held already in `origin/main`, and `nuclear-goliath-nydus` said Session open and so hid that its pull request #1496 was still open.
 Diego knew which were merged and the list did not agree, so he cannot use it to decide what to remove.
 
-Two causes, both read from the code and the chat database.
-First, "Merged" comes only from the pull request state saved on the session (`found?.prState === 'merged'`, `src/chat/sessions.ts`), and that state goes stale: the sweep that refreshes it runs only for sessions that are not archived (`if (archived === false) data.kick(found)`) and only for pull requests saved as open, so the archived session of #1495 kept `open` from 18:32.
+Two causes, both read from the code and the sessions database.
+First, "Merged" comes only from the pull request state saved on the session (`found?.prState === 'merged'`, `src/sessions/sessions.ts`), and that state goes stale: the sweep that refreshes it runs only for sessions that are not archived (`if (archived === false) data.kick(found)`) and only for pull requests saved as open, so the archived session of #1495 kept `open` from 18:32.
 Second, one chip mixes two different things, what is happening now (a session is open, files are uncommitted) and where the work stands (merged, pushed, only local), so an open session hides whether its work is already in main, and Clean means "nothing to lose" without saying whether it is integrated.
 
 ## Solution
@@ -84,9 +84,9 @@ The pull request number opens its page as the pull request chip of a session doe
 The layout is decided when the view is built against fixtures (`macos-ui-change`): every chip and the link must show at the narrowest width with nothing cut, and the activity chip may move to the row's second line.
 
 **Testing seams.**
-Stories 1 to 5 go through `createSessions` in `src/chat/git.integration.test.ts` with real git, the seam that already pins `projectWorktrees` and `cleanProjectWorktrees`: the existing listing test changes its `state` expectations to activity and integration and gains a worktree in main (with `origin/HEAD` set by `symbolic-ref` and `update-ref`), a squash-merged one by pull request, a detached one with a commit no branch holds, and one archived session whose saved `open` becomes Merged when a `FakePulls` answers it merged; the clean-up test gains an In main worktree and keeps the orphan out; a repo with no `origin/HEAD` never says In main.
+Stories 1 to 5 go through `createSessions` in `src/sessions/git.integration.test.ts` with real git, the seam that already pins `projectWorktrees` and `cleanProjectWorktrees`: the existing listing test changes its `state` expectations to activity and integration and gains a worktree in main (with `origin/HEAD` set by `symbolic-ref` and `update-ref`), a squash-merged one by pull request, a detached one with a commit no branch holds, and one archived session whose saved `open` becomes Merged when a `FakePulls` answers it merged; the clean-up test gains an In main worktree and keeps the orphan out; a repo with no `origin/HEAD` never says In main.
 The unreachable-GitHub case of story 3 goes through the same seam with a `FakePulls` that throws, asserting the saved state and the logged line.
-Stories 6 and 8 go through the pure `worktreeRows`, `cleanUpWords` and their Spanish renderings in `ProjectWorktreesTests.swift` and `ProjectsSpanishTests`, and the reply's shape through `ChatHostTests` against `macos/Tests/Fixtures/chat-project-worktrees.json` and `capabilities.json`, the fixtures both sides already read.
+Stories 6 and 8 go through the pure `worktreeRows`, `cleanUpWords` and their Spanish renderings in `ProjectWorktreesTests.swift` and `ProjectsSpanishTests`, and the reply's shape through `SessionsHostTests` against `macos/Tests/Fixtures/chat-project-worktrees.json` and `capabilities.json`, the fixtures both sides already read.
 Story 9 goes through the deletion check's tests in `ProjectDeletion`'s test file.
 Story 7 and the layout have no unit test: they are a view, checked in the running app against the fixture in every state (`macos-ui-change`).
 Story 10 has no test: `SettingsIndexDriftTests` and the copy keys are the nearest check.

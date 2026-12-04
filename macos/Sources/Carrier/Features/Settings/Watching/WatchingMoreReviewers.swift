@@ -24,7 +24,7 @@ struct RepoMoreReviewers: View {
     let repo: String
     /// what the file says: no key, a map or `{}`
     let extras: RepoExtraReviewers
-    /// the ones that run in the repo, for the read-only group and the two states that are not an own list
+    /// the ones that run in the repo, shown for the two states that are not an own list
     let reviewers: [RoleRow]
     let page: RolesPage
     let icons: [String: String]

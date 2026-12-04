@@ -3,7 +3,7 @@ import Testing
 
 @testable import CarrierCore
 
-// The skill list of a role's account, which the engine answers to `listSkills` (golden `reply-skill-lists.json`, written by src/control/replies.test.ts): the five lists decode, the request names the role and
+// The skill list of a role's account, which the chat host answers to `listSkills` (golden `reply-skill-lists.json`, written by src/control/replies.test.ts): the five lists decode, the request names the role and
 // is sent only when the hello lists `skillList`, the line says whose list it is and never stays blank, and the store asks for what is missing. The view is looked at, not tested.
 
 private let fixtures = testPaths().fixtures

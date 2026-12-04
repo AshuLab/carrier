@@ -94,7 +94,7 @@ extension FixtureServer {
         return Self.line("{\"id\":\(id),\"ok\":true,\"data\":" + String(decoding: fresh, as: UTF8.self) + "}")
     }
 
-    /// `createSkill`: the engine's checks in its order, with its words and codes (`createSkill` of src/control/skill-create.ts), then the golden reply for the name.
+    /// `createSkill`: the host's checks in its order, with its words and codes (`createSkill` of src/chat/skill-create.ts), then the golden reply for the name.
     func skillCreateReply(_ id: Int, _ request: [String: Any]) -> Data? {
         guard announcesSkillList else { return nil }
         let name = request["name"] as? String ?? ""

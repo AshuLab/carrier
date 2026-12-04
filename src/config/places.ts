@@ -15,6 +15,12 @@ export const engineConfigPathOf = (folder = carrierHome()) => join(folder, 'engi
 /** The chat's settings, `<folder>/chat.json`; optional. */
 export const chatConfigPathOf = (folder = carrierHome()) => join(folder, 'chat.json');
 
+/** What the server's front door (`carrier server`) keeps in the Carrier folder: the token a client presents, readable by the user only, and the server's own id; both are created on first use. */
+export const serverTokenPathOf = (folder = carrierHome()) => join(folder, 'server.token');
+export const serverIdPathOf = (folder = carrierHome()) => join(folder, 'server.id');
+/** The front door's log. */
+export const serverLogPathOf = (folder = carrierHome()) => join(folder, 'server', 'logs', 'server.log');
+
 /** The accounts both processes read, `<folder>/providers.json` (ADR 0020). */
 export const providersPathOf = (folder = carrierHome()) => join(folder, 'providers.json');
 

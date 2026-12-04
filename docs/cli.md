@@ -14,6 +14,7 @@ Reference for the `carrier` command. The quick tour is in the [README](../README
 | `carrier restart` | Resume an epic that stopped in `needs-human`. |
 | `carrier recover` | Continue a running epic whose agent is not alive, from where it really is. |
 | `carrier chat` / `chat-host` | Talk to an agent in a session. |
+| `carrier server` | The server's front door: one port, behind a token, to the engine and the chat host. |
 | `carrier usage` | Live quotas of your accounts and what was used. |
 | `carrier config` | Change a setting of the Carrier folder: one request as a line of JSON on standard input, the reply as a line on standard output. |
 
@@ -256,6 +257,17 @@ It exits 0 on success and 1 on a refusal, with no Carrier running, or when the r
 `carrier usage [--json] [--refresh] [--days <7|14|30>] [--provider <all|claude|codex|agy|local>] [--source <all|epic|chat|external>]` asks the chat host (started on demand, like `carrier chat`; no engine is needed or started) for the live quotas of each account in `providers.json` (the windows used and when they reset, extra credits where the provider shows them) and for what was used over the last 7, 14 or 30 days (default 30): the total, then by model and by workspace, from epic runs, Carrier chats and the sessions the agent CLIs wrote on their own. Quotas are kept for a minute; `--refresh` asks again. Costs are the API price estimated from a bundled table, not what a plan charges, `$0.00` for local servers; a model with no price shows `unpriced` (the Mac app can map or price it). `--json` prints the host's answer as is. It takes no `--config`.
 
 `carrier config` changes one setting of a Carrier folder file from one line of JSON: see [`carrier config`](#carrier-config).
+
+## Server front door
+
+`carrier server [--listen <host:port>]` runs in the foreground, from the Carrier folder alone, and opens one TCP port so a client on another machine can reach the engine and the chat host without a port of their own.
+`--listen` takes a loopback address or one of Tailscale's (100.64.0.0/10) and nothing else, so the port never reaches the open internet by mistake; it defaults to `127.0.0.1:47770`.
+The token a client presents is in `<folder>/server.token` (made on first use, user-only), and the server's id, which stays the same across restarts, in `<folder>/server.id`.
+A client sends `{"cmd":"auth","token":"..."}`, reads the `gateway` line (the server id, the version and which of the two services have a socket), sends `{"cmd":"connect","service":"engine"|"chat"}`, and from there speaks that service's own protocol on the connection; a service that is not running answers `{"event":"unavailable"}` and the connection closes.
+A wrong token, a malformed line or a client that is slow is closed with no reply.
+The server starts neither service and the Unix sockets stay as they are.
+Its log is `<folder>/server/logs/server.log`.
+A token is a full control of this machine, so keep the file private; Tailscale's own access rules say who can reach the port, and are not a replacement for it.
 
 ## `carrier config`
 

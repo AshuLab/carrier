@@ -6,7 +6,7 @@ import { localKinds } from '../../harnesses/local.ts';
 import { harnessNames } from '../../harnesses/names.ts';
 import { roleSlots, roleFlagSuffixes, extraFlagSuffixes, skillFlagSuffixes, type RoleSlot } from '../wizard/roles.ts';
 
-export const commandNames = ['init', 'doctor', 'schema', 'start', 'status', 'watch', 'stop', 'pause', 'resume', 'check', 'reload', 'restart', 'recover', 'chat', 'chat-host', 'usage', 'config'] as const;
+export const commandNames = ['init', 'doctor', 'schema', 'start', 'status', 'watch', 'stop', 'pause', 'resume', 'check', 'reload', 'restart', 'recover', 'chat', 'chat-host', 'server', 'usage', 'config'] as const;
 export type CommandName = (typeof commandNames)[number];
 
 export const usage = () => `Usage: carrier --config <path>          run the orchestrator
@@ -26,6 +26,7 @@ export const usage = () => `Usage: carrier --config <path>          run the orch
        carrier chat --archive|--unarchive|--delete <id>   archive, unarchive or delete a chat session
        carrier chat --stop               stop the chat host
        carrier chat-host                 run the chat host in the foreground
+       carrier server [--listen <host:port>]   run the server's front door in the foreground: one port, behind a token, that joins a client to the engine's or the chat host's socket (loopback or Tailscale addresses only; default 127.0.0.1:47770)
        carrier usage [--json] [--refresh] [--days <7|14|30>] [--provider <all|claude|codex|agy|local>] [--source <all|epic|chat|external>]   live quotas and what was used (starts the chat host if needed)
        carrier config                    change a Carrier folder setting: one request as one line of JSON on standard input, the reply as one line on standard output (exit 1: refused, 2: not a request)
        carrier --version                 print the installed version
@@ -73,6 +74,7 @@ const options = {
   ...roleOptions,
   ...extraOptions,
   config: { type: 'string' },
+  listen: { type: 'string' },
   repo: { type: 'string', multiple: true },
   'orchestrator-profile': { type: 'string' },
   lead: { type: 'string' },

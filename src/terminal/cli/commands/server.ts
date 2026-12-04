@@ -1,0 +1,56 @@
+import { mkdirSync } from 'node:fs';
+import { dirname } from 'node:path';
+import { createScopedLogger, LogLevel } from '@ashulab/universal-logger';
+import { chatPlacesOf, chatSocketIn, controlSocketIn, enginePlacesOf, serverIdPathOf, serverLogPathOf, serverTokenPathOf } from '../../../config/places.ts';
+import { version } from '../../../control/server.ts';
+import { defaultListen, parseListen, type ListenAddress } from '../../../gateway/address.ts';
+import { startGateway } from '../../../gateway/gateway.ts';
+import { serverId, serverToken } from '../../../gateway/identity.ts';
+import { installFileLogging } from '../../../logging/logger.ts';
+import { CliError } from '../cli-error.ts';
+import type { Flags } from '../args.ts';
+
+/**
+ * `carrier server`: the server's front door in the foreground, from the Carrier folder alone, until a signal. It listens on `--listen` (this machine's loopback by
+ * default; a Tailscale address to be reached from another machine), checks a token and joins each client to the engine's or the chat host's socket. It starts neither.
+ */
+export async function serverCommand(folder: string, flags: Flags) {
+  let address: ListenAddress;
+  try {
+    address = parseListen(flags.listen ?? defaultListen);
+  } catch (error) {
+    throw new CliError(2, `--listen: ${error instanceof Error ? error.message : String(error)}`);
+  }
+  const tokenFile = serverTokenPathOf(folder);
+  const idFile = serverIdPathOf(folder);
+  let token: string;
+  let id: string;
+  try {
+    mkdirSync(dirname(serverLogPathOf(folder)), { recursive: true, mode: 0o700 });
+    token = serverToken(tokenFile);
+    id = serverId(idFile);
+  } catch (error) {
+    throw new CliError(1, error instanceof Error ? error.message : String(error));
+  }
+  installFileLogging(serverLogPathOf(folder), LogLevel.INFO);
+  const log = createScopedLogger('server');
+  const sockets = { engine: controlSocketIn(enginePlacesOf(folder).state), chat: chatSocketIn(chatPlacesOf(folder).state) };
+  let gateway: Awaited<ReturnType<typeof startGateway>>;
+  try {
+    gateway = await startGateway({ address, token, serverId: id, version, sockets });
+  } catch (error) {
+    log.error('the front door could not open', error);
+    throw new CliError(1, `could not listen on ${address.host}:${address.port}: ${error instanceof Error ? error.message : String(error)}`);
+  }
+  log.info(`front door open on ${address.host}:${gateway.port}, server ${id}`);
+  let closing = false;
+  for (const signal of ['SIGINT', 'SIGTERM', 'SIGHUP'] as const) {
+    process.on(signal, () => {
+      if (closing) return;
+      closing = true;
+      gateway.close();
+      process.exit(0);
+    });
+  }
+  process.stdout.write(`Carrier server listening on ${address.host}:${gateway.port} (pid ${process.pid}).\nServer id ${id}. Clients present the token in ${tokenFile}.\n`);
+}

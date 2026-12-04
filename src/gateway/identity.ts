@@ -1,0 +1,43 @@
+import { randomBytes, randomUUID } from 'node:crypto';
+import { closeSync, openSync, readFileSync, writeSync } from 'node:fs';
+
+const tokenPattern = /^[0-9a-f]{64}$/;
+const idPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+
+/**
+ * The value in `file`, created there (mode 0600, never overwritten) when it is not. A file that holds something else is an error and is left alone:
+ * replacing a token someone is using, or a server's id, in silence would be worse than refusing to start.
+ */
+function readOrCreate(file: string, make: () => string, valid: RegExp): string {
+  const read = () => {
+    try {
+      const value = readFileSync(file, 'utf8').trim();
+      if (valid.test(value) === false) throw new Error(`${file} does not hold a valid value; delete it to have a new one made`);
+      return value;
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException).code === 'ENOENT') return null;
+      throw error;
+    }
+  };
+  const existing = read();
+  if (existing !== null) return existing;
+  const value = make();
+  try {
+    const fd = openSync(file, 'wx', 0o600);
+    try {
+      writeSync(fd, `${value}\n`);
+    } finally {
+      closeSync(fd);
+    }
+    return value;
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code !== 'EEXIST') throw error;
+    return read() ?? value; // another process made it first
+  }
+}
+
+/** The token a client presents to the front door: 256 random bits. */
+export const serverToken = (file: string) => readOrCreate(file, () => randomBytes(32).toString('hex'), tokenPattern);
+
+/** The server's own id: stable across restarts, so a client can tell servers apart and keep what it read from each one apart. */
+export const serverId = (file: string) => readOrCreate(file, randomUUID, idPattern);

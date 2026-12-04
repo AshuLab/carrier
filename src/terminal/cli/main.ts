@@ -74,6 +74,12 @@ else if (cli.flags.help) {
           await (await import('./commands/chat-host.ts')).chatHostCommand(); // runs until stopped
         }
         break;
+      case 'server':
+        // like the chat, from the Carrier folder alone
+        if (cli.flags.config !== undefined) throw new CliError(2, 'carrier server takes no --config: it runs from the Carrier folder (CARRIER_HOME, else ~/.carrier)');
+        process.title = 'carrier-server'; // what `ps` and Activity Monitor show instead of `node`
+        await (await import('./commands/server.ts')).serverCommand(folder, cli.flags); // runs until stopped
+        break;
       case 'usage':
         if (cli.flags.config !== undefined) throw new CliError(2, 'carrier usage takes no --config: it asks the chat host, which runs from the Carrier folder (CARRIER_HOME, else ~/.carrier)');
         exit = await (await import('./commands/usage.ts')).usageCommand(cli.flags);

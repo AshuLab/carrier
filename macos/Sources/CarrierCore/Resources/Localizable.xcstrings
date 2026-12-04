@@ -37869,6 +37869,23 @@
         }
       }
     },
+    "paletteCreateHint": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "⌘↵ to start a session · esc to close"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "⌘↵ para iniciar una sesión · esc para cerrar"
+          }
+        }
+      }
+    },
     "paletteField": {
       "extractionState": "manual",
       "localizations": {

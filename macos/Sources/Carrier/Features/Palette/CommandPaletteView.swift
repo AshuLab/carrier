@@ -43,10 +43,12 @@ struct CommandPaletteView: View {
         return input
     }
 
-    /// The footer: the step's own line, and on the first list one that says → browses while the row picked is Sessions or Terminal.
+    /// The footer: the step's own line, and on the first list one that says → browses while the row picked is Sessions or Terminal, or ⌘↵ starts a session while it is a project.
     private var footer: String {
         if let step = steps.last { return step.hint }
-        return rows.indices.contains(selected) && rows[selected].browse != nil ? Copy.paletteBrowseHint() : Copy.paletteCloseHint()
+        guard rows.indices.contains(selected) else { return Copy.paletteCloseHint() }
+        if rows[selected].browse != nil { return Copy.paletteBrowseHint() }
+        return rows[selected].create != nil ? Copy.paletteCreateHint() : Copy.paletteCloseHint()
     }
 
     private var context: PaletteContext {
@@ -64,27 +66,38 @@ struct CommandPaletteView: View {
     /// A row with a step opens it and the box stays. Any other closes the box first, so the keyboard is back where it was before the row goes to its place,
     /// which takes the focus if it has a use for it.
     private func pick(_ row: PaletteRow) {
-        if steps.isEmpty {
-            var history = PaletteHistory.stored()
-            history.record(row.id)
-            history.store()
-        }
-        if let next = row.step {
-            steps.append(next)
-            query = ""
-            selected = 0
-            return
-        }
+        record(row)
+        if let next = row.step { return open(next) }
         close()
         row.run(context)
+    }
+
+    /// What was picked in the first list goes into the recent ones; the choices inside a step do not.
+    private func record(_ row: PaletteRow) {
+        guard steps.isEmpty else { return }
+        var history = PaletteHistory.stored()
+        history.record(row.id)
+        history.store()
+    }
+
+    private func open(_ next: PaletteStep) {
+        steps.append(next)
+        query = ""
+        selected = 0
+    }
+
+    /// ⌘↵ on a project row of the first list goes to the first message of a new session there; Return on it still opens its page.
+    private func create() -> KeyPress.Result {
+        guard steps.isEmpty, rows.indices.contains(selected), let next = rows[selected].create else { return .ignored }
+        record(rows[selected])
+        open(next)
+        return .handled
     }
 
     /// → on a row that browses opens its list; ← on an empty field leaves the browse list (the field keeps its caret keys while it has text).
     private func browse() -> KeyPress.Result {
         guard steps.isEmpty, rows.indices.contains(selected), let next = rows[selected].browse else { return .ignored }
-        steps.append(next)
-        query = ""
-        selected = 0
+        open(next)
         return .handled
     }
 
@@ -167,7 +180,8 @@ struct CommandPaletteView: View {
                 return .handled
             }
             .onKeyPress(keys: [.return]) { press in
-                guard press.modifiers.contains(.command), case .message(let message)? = steps.last?.content else { return .ignored }
+                guard press.modifiers.contains(.command) else { return .ignored }
+                guard case .message(let message)? = steps.last?.content else { return create() }
                 openDraft(message)
                 return .handled
             }

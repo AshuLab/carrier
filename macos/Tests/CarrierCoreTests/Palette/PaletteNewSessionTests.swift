@@ -82,3 +82,53 @@ private func projectRows(_ language: Language = english) -> [PaletteRow] {
     guard case .message(let spanishMessage)? = projectRows(spanish).first?.step?.content else { Issue.record("no message step"); return }
     #expect(spanishMessage.titleWithText == "Inicia una sesión" && spanishMessage.starting == "Iniciando la sesión…")
 }
+
+// ⌘↵ on a project row of the first list goes straight to that project's first message (docs/macos/palette.md).
+
+private func projectListRows(_ language: Language = english) -> [PaletteRow] {
+    paletteRows("", input: input(language), sources: [settingsSource]).filter { $0.id.hasPrefix("project.") }
+}
+
+@Test func commandReturnOnAProjectRowLeadsToTheFirstMessageOfThatProjectAndReturnStillOpensItsPage() {
+    var opened: [(SettingsPage?, SettingsPlace?)] = []
+    var drafts: [String] = []
+    let context = PaletteContext(shell: WindowShell(), showSettings: { opened.append(($0, $1)) }, startNewSession: { drafts.append($0) })
+    guard let row = projectListRows().first(where: { $0.title == "carrier" }) else { Issue.record("no project row"); return }
+    // Return runs the row as before and opens no step
+    #expect(row.step == nil)
+    row.run(context)
+    #expect(opened.count == 1 && opened[0].1 == SettingsPlace(.projects, path: ["/tmp/code/carrier"]))
+    // ⌘↵ leads to the same step the project's row of New session opens: its field, its plan and the folder it carries
+    guard let create = row.create, case .message(let message) = create.content else { Issue.record("no first message step"); return }
+    #expect(create.field == "First message…")
+    #expect(message.plan.map { "\($0.label): \($0.value)" } == ["Project: carrier", "Agent: codex", "Works in: A new worktree"])
+    message.openDraft(context)
+    #expect(drafts == ["/tmp/code/carrier"])
+}
+
+@Test func theStepCommandReturnLeadsToStartsTheSessionInTheProjectOfTheRow() async {
+    var asked: [[String]] = []
+    let context = PaletteContext(shell: WindowShell(), showSettings: { _, _ in }, startSession: { folder, text in asked.append([folder, text]); return .started("abc") })
+    guard case .message(let message)? = projectListRows().first(where: { $0.title == "docs-site" })?.create?.content else { Issue.record("no first message step"); return }
+    #expect(message.plan.first?.value == "docs-site" && message.plan[1].value == "claude")
+    #expect(await message.send(context, "hello") == .started("abc"))
+    #expect(asked == [["/tmp/code/docs-site", "hello"]])
+}
+
+@Test func commandReturnIsOnlyOnAProjectRowAndNotOnOneHiddenFromNewSession() {
+    // a project hidden in the Projects list is not in the New session picker, so ⌘↵ does not start a session in it
+    #expect(projectListRows().map { [$0.title: $0.create != nil] }.reduce(into: [:]) { $0.merge($1) { $1 } } == ["carrier": true, "infra": true, "docs-site": true, "old": false, "notes": true])
+    // no other row of the list leads anywhere with ⌘↵
+    let others = paletteRows("", input: input(), sources: paletteSources).filter { $0.id.hasPrefix("project.") == false }
+    #expect(others.isEmpty == false && others.allSatisfy { $0.create == nil })
+}
+
+@Test func commandReturnOnAProjectRowIsTheSameInSpanish() {
+    guard case .message(let message)? = projectListRows(spanish).first(where: { $0.title == "carrier" })?.create?.content else { Issue.record("no first message step"); return }
+    #expect(message.plan.first?.label == "Proyecto" && message.titleWithText == "Inicia una sesión")
+}
+
+@Test func theFooterHintForCommandReturnIsInEnglishAndSpanish() {
+    #expect(Copy.paletteCreateHint(bundle: english.bundle, locale: english.locale) == "⌘↵ to start a session · esc to close")
+    #expect(Copy.paletteCreateHint(bundle: spanish.bundle, locale: spanish.locale) == "⌘↵ para iniciar una sesión · esc para cerrar")
+}

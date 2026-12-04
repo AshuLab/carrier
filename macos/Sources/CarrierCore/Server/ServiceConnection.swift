@@ -6,11 +6,11 @@ import Foundation
 /// Nothing here knows which transport is under it, or which service is on the other side: the typed clients above know the requests.
 public actor ServiceConnection {
     /// What the service says about itself on connect.
-    /// `capabilities` are the service's own names for the optional requests it can answer; a client asks only for what is in it.
+    /// `capabilities` are the optional requests it can answer, and a client asks only for what is in it; a name this app does not know is dropped, so a newer service never breaks an older app.
     public struct Hello: Equatable, Sendable {
         public let protocolVersion: Int
         public let version: String?
-        public let capabilities: Set<String>
+        public let capabilities: Set<Capability>
     }
 
     private struct Pending {
@@ -28,7 +28,7 @@ public actor ServiceConnection {
     public private(set) var hello = Hello(protocolVersion: 0, version: nil, capabilities: [])
 
     /// Whether the service can still be asked.
-    public var isOpen: Bool { ended == nil }
+    public var isOpen: Bool { ended == nil && transport.isOpen }
 
     private init(transport: any Transport) { self.transport = transport }
 
@@ -58,17 +58,32 @@ public actor ServiceConnection {
     public nonisolated func request<Params: Encodable & Sendable, Reply: Decodable & Sendable>(
         _ command: String, _ params: Params, as type: Reply.Type = Reply.self, timeout: Duration = .seconds(30)
     ) async throws -> Reply {
-        let line = try await exchange(command, params, timeout: timeout)
-        guard let answer = try? JSONDecoder().decode(Answer<Reply>.self, from: line), let data = answer.data else { throw ControlError.badLine }
-        return data
+        let line = try await exchange(command, try JSONEncoder().encode(params), timeout: timeout)
+        return try ServiceConnection.data(of: line, as: Reply.self)
+    }
+
+    /// `request` for a command whose parameters are already JSON: `fields` is the rest of the request object (`,"lines":60`), built by the caller from checked values.
+    public nonisolated func request<Reply: Decodable & Sendable>(
+        _ command: String, fields: String, as type: Reply.Type = Reply.self, timeout: Duration = .seconds(30)
+    ) async throws -> Reply {
+        let line = try await exchange(command, Data(("{" + fields.dropFirst() + "}").utf8), timeout: timeout)
+        return try ServiceConnection.data(of: line, as: Reply.self)
     }
 
     /// `request` for a command with no parameters whose reply is not read.
     public nonisolated func request(_ command: String, timeout: Duration = .seconds(30)) async throws {
-        _ = try await exchange(command, Nothing(), timeout: timeout)
+        _ = try await exchange(command, Data("{}".utf8), timeout: timeout)
     }
 
-    private struct Nothing: Encodable, Sendable {}
+    /// The `data` of an ok reply as `Reply`; a reply with no `data` (or `null`) is read as `null`, which a `Reply` that reads nothing accepts.
+    private static func data<Reply: Decodable>(of line: Data, as type: Reply.Type) throws -> Reply {
+        do {
+            if let data = try JSONDecoder().decode(Answer<Reply>.self, from: line).data { return data }
+            return try JSONDecoder().decode(Reply.self, from: Data("null".utf8))
+        } catch {
+            throw ControlError.badLine
+        }
+    }
 
     private struct Answer<Payload: Decodable>: Decodable {
         let data: Payload?
@@ -142,7 +157,7 @@ public actor ServiceConnection {
             let protocolVersion = object["protocol"] as? Int
         else { throw ControlError.badLine }
         if let refusal = protocolMatch(protocolVersion).refusal { throw ControlError.remote(refusal) }
-        hello = Hello(protocolVersion: protocolVersion, version: object["version"] as? String, capabilities: Set(object["capabilities"] as? [String] ?? []))
+        hello = Hello(protocolVersion: protocolVersion, version: object["version"] as? String, capabilities: Set((object["capabilities"] as? [String] ?? []).compactMap(Capability.init(rawValue:))))
     }
 
     private func helloTimedOut() {
@@ -160,10 +175,9 @@ public actor ServiceConnection {
 
     // MARK: requests
 
-    private func exchange<Params: Encodable>(_ command: String, _ params: Params, timeout: Duration) async throws -> Data {
+    private func exchange(_ command: String, _ params: Data, timeout: Duration) async throws -> Data {
         try Task.checkCancellation()
-        let fields = try JSONSerialization.jsonObject(with: JSONEncoder().encode(params), options: .fragmentsAllowed)
-        guard var object = fields as? [String: Any] else { throw ControlError.badLine }
+        guard var object = try? JSONSerialization.jsonObject(with: params) as? [String: Any] else { throw ControlError.badLine }
         let id = try take()
         object["id"] = id
         object["cmd"] = command

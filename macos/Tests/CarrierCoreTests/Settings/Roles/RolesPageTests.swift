@@ -280,7 +280,7 @@ private func withExtras(_ entries: String, as shape: (open: String, close: Strin
 @Test func withNoEngineRunningARoleSaveGoesToTheHostAndThePageReadFromTheFileShowsIt() async throws {
     let server = try FixtureServer(fixtures: testPaths().fixtures.path, engineRunning: false)
     defer { server.stop() }
-    let sender = EngineConfigSender(hostSocketPath: { server.sessionsSocketPath })
+    let sender = EngineConfigSender(hostAddress: { .unix(path: server.sessionsSocketPath) })
     let file = URL(fileURLWithPath: CarrierPlaces(folder: server.home).engineConfig)
     func shown() throws -> RolesPage { try #require(rolesPage(config: Data(contentsOf: file), providers: nil, bots: ForgeBots(names: [], note: nil), bundle: english.bundle, locale: english.locale)) }
 
@@ -299,7 +299,7 @@ private func withExtras(_ entries: String, as shape: (open: String, close: Strin
     let found = try #require(rolesPage(config: Data(contentsOf: URL(fileURLWithPath: CarrierPlaces(folder: server.home).engineConfig)), providers: nil, bots: bots))
     #expect(ExtraReviewerOffer(page: found).canAdd)
 
-    let sender = EngineConfigSender(hostSocketPath: { server.sessionsSocketPath })
+    let sender = EngineConfigSender(hostAddress: { .unix(path: server.sessionsSocketPath) })
     let status = ReloadStatus(reload: { .nobody })
     let draft = ExtraReviewerDraft(name: "Docs", type: "ux", identity: .gh, provider: "codex", model: "gpt-5")
     #expect(await saveEngineConfig(.addExtraReviewer(draft), send: sender.send, status: status) == .saved)

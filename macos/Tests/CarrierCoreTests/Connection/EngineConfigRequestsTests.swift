@@ -242,7 +242,7 @@ private func launcher(_ runner: FakeRunner) -> CarrierConfigLauncher { CarrierCo
     }
     defer { server.stop() }
     let runner = FakeRunner(.success(ProcessResult(output: "", status: 0)))
-    let answer = try await EngineConfigSender(hostSocketPath: { server.path }, launcher: launcher(runner)).send(goldenRepos)
+    let answer = try await EngineConfigSender(hostAddress: { .unix(path: server.path) }, launcher: launcher(runner)).send(goldenRepos)
     let line = try #require(asked.all.first)
     var sent = try #require(JSONSerialization.jsonObject(with: Data(line.utf8)) as? [String: Any])
     #expect(sent.removeValue(forKey: "id") != nil)
@@ -259,7 +259,7 @@ private func launcher(_ runner: FakeRunner) -> CarrierConfigLauncher { CarrierCo
     defer { older.stop() }
     let runner = FakeRunner(.success(ProcessResult(output: "", status: 0)))
     await #expect(throws: ControlError.remote(.configNeedsNewerHost)) {
-        _ = try await EngineConfigSender(hostSocketPath: { older.path }, launcher: launcher(runner)).send(.behavior(goldenBehavior()))
+        _ = try await EngineConfigSender(hostAddress: { .unix(path: older.path) }, launcher: launcher(runner)).send(.behavior(goldenBehavior()))
     }
     // nothing was sent to the host and `carrier config` was not run in its place
     #expect(asked == false && runner.ran.isEmpty)
@@ -268,7 +268,7 @@ private func launcher(_ runner: FakeRunner) -> CarrierConfigLauncher { CarrierCo
 
 @Test func withNoHostAnsweringCarrierConfigGetsTheRequestAndItsNotRunningIsNobodyToAsk() async throws {
     let runner = FakeRunner(.success(ProcessResult(output: "{\"ok\":true,\"data\":{\"saved\":{\"repos\":[]},\"engine\":\"notRunning\"}}\n", status: 0)))
-    let sender = EngineConfigSender(hostSocketPath: { "/tmp/cc-none-\(UUID().uuidString.prefix(8)).sock" }, launcher: launcher(runner))
+    let sender = EngineConfigSender(hostAddress: { .unix(path: "/tmp/cc-none-\(UUID().uuidString.prefix(8)).sock") }, launcher: launcher(runner))
     let answer = try await sender.send(.watchedRepos([]))
     #expect(answer.outcome == .nobody && runner.ran.count == 1)
 }
@@ -282,16 +282,16 @@ private func launcher(_ runner: FakeRunner) -> CarrierConfigLauncher { CarrierCo
         connection.send("{\"id\":\(id),\"ok\":false,\"error\":\"\(words)\",\"code\":\"config.problem\",\"params\":{\"path\":\"repos[1]\",\"problem\":\"notARepo\"}}\n")
     }
     defer { server.stop() }
-    await #expect(throws: ControlError.remote(refusal)) { _ = try await EngineConfigSender(hostSocketPath: { server.path }).send(.watchedRepos(["a/b", "nope"])) }
+    await #expect(throws: ControlError.remote(refusal)) { _ = try await EngineConfigSender(hostAddress: { .unix(path: server.path) }).send(.watchedRepos(["a/b", "nope"])) }
     let printed = "{\"ok\":false,\"error\":\"\(words)\",\"code\":\"config.problem\",\"params\":{\"path\":\"repos[1]\",\"problem\":\"notARepo\"}}\n"
-    let none = { "/tmp/cc-none-\(UUID().uuidString.prefix(8)).sock" }
+    let none = { ServiceAddress.unix(path: "/tmp/cc-none-\(UUID().uuidString.prefix(8)).sock") }
     await #expect(throws: ControlError.remote(refusal)) {
-        _ = try await EngineConfigSender(hostSocketPath: none, launcher: launcher(FakeRunner(.success(ProcessResult(output: printed, status: 1))))).send(.watchedRepos(["a/b", "nope"]))
+        _ = try await EngineConfigSender(hostAddress: none, launcher: launcher(FakeRunner(.success(ProcessResult(output: printed, status: 1))))).send(.watchedRepos(["a/b", "nope"]))
     }
     // no carrier to run, a program that could not start, and a sender with no way to run `carrier`
-    await #expect(throws: ControlError.remote(.configNotRun)) { _ = try await EngineConfigSender(hostSocketPath: none).send(.watchedRepos([])) }
+    await #expect(throws: ControlError.remote(.configNotRun)) { _ = try await EngineConfigSender(hostAddress: none).send(.watchedRepos([])) }
     await #expect(throws: ControlError.remote(.configNotRun)) {
-        _ = try await EngineConfigSender(hostSocketPath: none, launcher: launcher(FakeRunner(.failure(CocoaError(.fileNoSuchFile))))).send(.watchedRepos([]))
+        _ = try await EngineConfigSender(hostAddress: none, launcher: launcher(FakeRunner(.failure(CocoaError(.fileNoSuchFile))))).send(.watchedRepos([]))
     }
 }
 
@@ -322,7 +322,7 @@ private func launcher(_ runner: FakeRunner) -> CarrierConfigLauncher { CarrierCo
     }
     defer { server.stop() }
     let runner = FakeRunner(.success(ProcessResult(output: "", status: 0)))
-    #expect(try await EngineConfigSender(hostSocketPath: { server.path }, launcher: launcher(runner)).send(change).outcome == .applied && runner.ran.isEmpty)
+    #expect(try await EngineConfigSender(hostAddress: { .unix(path: server.path) }, launcher: launcher(runner)).send(change).outcome == .applied && runner.ran.isEmpty)
     let line = try #require(asked.all.first)
     var sent = try #require(JSONSerialization.jsonObject(with: Data(line.utf8)) as? [String: Any])
     #expect(sent.removeValue(forKey: "id") != nil && sent as NSDictionary == request as NSDictionary)
@@ -330,22 +330,22 @@ private func launcher(_ runner: FakeRunner) -> CarrierConfigLauncher { CarrierCo
     let older = TestServer { $0.send(hello("\"config\"")) }
     defer { older.stop() }
     let runner2 = FakeRunner(.success(ProcessResult(output: "", status: 0)))
-    await #expect(throws: ControlError.remote(.configNeedsNewerHost)) { _ = try await EngineConfigSender(hostSocketPath: { older.path }, launcher: launcher(runner2)).send(change) }
+    await #expect(throws: ControlError.remote(.configNeedsNewerHost)) { _ = try await EngineConfigSender(hostAddress: { .unix(path: older.path) }, launcher: launcher(runner2)).send(change) }
     #expect(runner2.ran.isEmpty)
 }
 
 @Test func aChangePendingAtQuitGoesThroughCarrierConfigOnlyWhenNoHostAnswers() throws {
     let change = goldenRepos
-    let none = { "/tmp/cc-none-\(UUID().uuidString.prefix(8)).sock" }
+    let none = { ServiceAddress.unix(path: "/tmp/cc-none-\(UUID().uuidString.prefix(8)).sock") }
     let runner = FakeRunner(.success(ProcessResult(output: "", status: 0)))
     // no host answers: the change is left to `carrier config`, with the request on its input
-    let command = try #require(EngineConfigSender(hostSocketPath: none, launcher: launcher(runner)).commandBeforeQuit(change))
+    let command = try #require(EngineConfigSender(hostAddress: none, launcher: launcher(runner)).commandBeforeQuit(change))
     #expect(command.program == launched.program && command.input == change.request)
 
     // a host that is older than the app answers: nothing is written through `carrier config` beside it
     let older = TestServer { $0.send(hello("\"config\"")) }
     defer { older.stop() }
-    #expect(EngineConfigSender(hostSocketPath: { older.path }, launcher: launcher(runner)).commandBeforeQuit(change) == nil)
+    #expect(EngineConfigSender(hostAddress: { .unix(path: older.path) }, launcher: launcher(runner)).commandBeforeQuit(change) == nil)
     #expect(runner.ran.isEmpty)
 }
 
@@ -364,7 +364,7 @@ private func launcher(_ runner: FakeRunner) -> CarrierConfigLauncher { CarrierCo
         defer { host.stop() }
         let runner = FakeRunner(.success(ProcessResult(output: "", status: 0)))
         // the engine's socket is not asked: the reviewers are the host's
-        #expect(try await EngineConfigSender(hostSocketPath: { host.path }, launcher: launcher(runner)).send(change).outcome == .applied && runner.ran.isEmpty, Comment(rawValue: name))
+        #expect(try await EngineConfigSender(hostAddress: { .unix(path: host.path) }, launcher: launcher(runner)).send(change).outcome == .applied && runner.ran.isEmpty, Comment(rawValue: name))
         let line = try #require(asked.all.first)
         var sent = try #require(JSONSerialization.jsonObject(with: Data(line.utf8)) as? [String: Any])
         #expect(sent.removeValue(forKey: "id") != nil && sent as NSDictionary == request as NSDictionary, Comment(rawValue: name))
@@ -372,7 +372,7 @@ private func launcher(_ runner: FakeRunner) -> CarrierConfigLauncher { CarrierCo
         let older = TestServer { $0.send(hello("\"config\",\"engineConfig\"")) }
         defer { older.stop() }
         let runner2 = FakeRunner(.success(ProcessResult(output: "", status: 0)))
-        await #expect(throws: ControlError.remote(.configNeedsNewerHost), Comment(rawValue: name)) { _ = try await EngineConfigSender(hostSocketPath: { older.path }, launcher: launcher(runner2)).send(change) }
+        await #expect(throws: ControlError.remote(.configNeedsNewerHost), Comment(rawValue: name)) { _ = try await EngineConfigSender(hostAddress: { .unix(path: older.path) }, launcher: launcher(runner2)).send(change) }
         #expect(runner2.ran.isEmpty, Comment(rawValue: name))
     }
 }

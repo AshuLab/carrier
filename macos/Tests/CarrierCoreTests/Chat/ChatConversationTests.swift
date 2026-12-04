@@ -397,7 +397,7 @@ private func call(_ id: Int, _ tool: String, _ arg: String = "", output: [String
 @Test func theClientAsksEventsByCursorFromTheFixtureHost() async throws {
     let server = try FixtureServer(fixtures: fixtures)
     defer { server.stop() }
-    let host = SocketSessionsHost(socketPath: { server.sessionsSocketPath })
+    let host = SessionsClient(socketPath: { server.sessionsSocketPath })
     let finished = "c3d4e5f6-2a1b-4c8d-9e0f-1a2b3c4d5e03"
     let first = try await host.events(finished, after: 0, limit: 5)
     #expect(first.events.map(\.id) == [1, 2, 3, 4, 5] && first.cursor == 5)
@@ -423,7 +423,7 @@ private func call(_ id: Int, _ tool: String, _ arg: String = "", output: [String
 @Test func theFixtureHostRecordsAnAnswerAndRefusesOneThatIsNotPendingOrNotAChoice() async throws {
     let server = try FixtureServer(fixtures: fixtures)
     defer { server.stop() }
-    let host = SocketSessionsHost(socketPath: { server.sessionsSocketPath })
+    let host = SessionsClient(socketPath: { server.sessionsSocketPath })
     let waiting = "8a2e4b6d-1c3f-4d57-8e9a-0b1c2d3e4f02"
     await #expect(throws: ControlError.remote(Refusal(code: "session.approval.choiceUnknown", text: "That is not one of the choices"))) { try await host.answer(waiting, approval: "b1", choice: "maybe") }
     await #expect(throws: ControlError.remote(Refusal(code: "session.approval.notPending", text: "That approval is not pending: it is unknown or was already answered"))) { try await host.answer(waiting, approval: "zz", choice: "accept") }
@@ -435,7 +435,7 @@ private func call(_ id: Int, _ tool: String, _ arg: String = "", output: [String
 @Test func theLongConversationBehindTheFlagIsServedInPagesAndMakesAFeed() async throws {
     let server = try FixtureServer(fixtures: fixtures, longTranscript: true)
     defer { server.stop() }
-    let model = await ConversationModel(host: SocketSessionsHost(socketPath: { server.sessionsSocketPath }), sessionId: "5d1f7c3a-0b6e-4a52-9a1d-3c7e8b2f4a01")
+    let model = await ConversationModel(host: SessionsClient(socketPath: { server.sessionsSocketPath }), sessionId: "5d1f7c3a-0b6e-4a52-9a1d-3c7e8b2f4a01")
     await model.poll()
     #expect(await model.cursor == 3500)
     // a message, the two calls as one row, an answer and the turn's end: four rows a round
@@ -445,7 +445,7 @@ private func call(_ id: Int, _ tool: String, _ arg: String = "", output: [String
 @Test func theConversationModelKnowsWhatTheAgentWaitsForFromTheHostsList() async throws {
     let server = try FixtureServer(fixtures: fixtures)
     defer { server.stop() }
-    let host = SocketSessionsHost(socketPath: { server.sessionsSocketPath })
+    let host = SessionsClient(socketPath: { server.sessionsSocketPath })
     // the fixture's session whose turn ended while a build runs, and one that waits for nothing
     let building = await ConversationModel(host: host, sessionId: "9b8c7d6e-5f4a-4b3c-8d2e-1f0a9b8c7d07")
     await building.poll()
@@ -458,7 +458,7 @@ private func call(_ id: Int, _ tool: String, _ arg: String = "", output: [String
 @Test func aPollOverTheSocketAsksTheHostForEventsAndForNoList() async throws {
     let server = try FixtureServer(fixtures: fixtures)
     defer { server.stop() }
-    let host = SocketSessionsHost(socketPath: { server.sessionsSocketPath })
+    let host = SessionsClient(socketPath: { server.sessionsSocketPath })
     // the fixture's session that waits for a build, and an archived one
     for id in ["9b8c7d6e-5f4a-4b3c-8d2e-1f0a9b8c7d07", "d4e5f6a7-3b2c-4d9e-8f1a-2b3c4d5e6f04"] {
         let model = await ConversationModel(host: host, sessionId: id)
@@ -503,7 +503,7 @@ private func call(_ id: Int, _ tool: String, _ arg: String = "", output: [String
 @MainActor @Test func aTaskCanBeStoppedByItselfAndAnInterruptWithNoTurnStopsThemAll() async throws {
     let server = try FixtureServer(fixtures: fixtures)
     defer { server.stop() }
-    let host = SocketSessionsHost(socketPath: { server.sessionsSocketPath })
+    let host = SessionsClient(socketPath: { server.sessionsSocketPath })
     let session = "9b8c7d6e-5f4a-4b3c-8d2e-1f0a9b8c7d07"
     #expect(try await host.capabilities().contains(.stopTask))
     let model = ConversationModel(host: host, sessionId: session)
@@ -546,7 +546,7 @@ private final class ScriptedHost: SessionsHost, @unchecked Sendable {
     var refusePreparation: ControlError?
     var cancelPlan: SessionPlan? = SessionPlan(agent: "claude", folder: "/x", text: "hello")
     /// What the hello of the host lists; a host that predates `stopTask` leaves it out.
-    var capabilities: Set<ControlClient.Capability> = [.stopTask]
+    var capabilities: Set<Capability> = [.stopTask]
     var stopped: [String] = []
     var refusingStopTask: ControlError?
     /// The tasks `stopTask` refuses, by id, when the others stop.
@@ -600,7 +600,7 @@ private final class ScriptedHost: SessionsHost, @unchecked Sendable {
     func setOption(_ id: String, option: String, value: String) async throws {}
     func archive(_ id: String, _ archived: Bool) async throws {}
     func delete(_ id: String) async throws {}
-    func capabilities() async throws -> Set<ControlClient.Capability> { capabilities }
+    func capabilities() async throws -> Set<Capability> { capabilities }
     func stopTask(_ id: String, task: String) async throws {
         stopped.append("\(id) \(task)")
         if let refusingStopTask { throw refusingStopTask }
@@ -1500,7 +1500,7 @@ private func eventsRequest(capabilities: [String]) async throws -> String {
         connection.send("{\"id\":1,\"ok\":true,\"data\":{\"events\":[],\"cursor\":0,\"streaming\":\"\"}}\n")
     }
     defer { server.stop() }
-    let host = SocketSessionsHost(socketPath: { server.path })
+    let host = SessionsClient(socketPath: { server.path })
     _ = try await host.events(UUID().uuidString, after: 0, limit: 50)
     return asked.value
 }
@@ -1903,7 +1903,7 @@ private func task(_ id: Int, _ at: Int, _ call: String, _ state: String, text: S
 @Test func theFixtureHostServesThreeParallelSubagentsOneEndingAfterTheTurnAndOneThatNeverEnds() async throws {
     let server = try FixtureServer(fixtures: fixtures)
     defer { server.stop() }
-    let host = SocketSessionsHost(socketPath: { server.sessionsSocketPath })
+    let host = SessionsClient(socketPath: { server.sessionsSocketPath })
     let session = "a7b8c9d0-6e5f-4a21-9c4d-5e6f7a8b9c07"
     let reply = try await host.events(session, after: 0, limit: 200)
     let rows = chatFeed(reply.events, bundle: english.bundle, locale: english.locale)
@@ -2114,7 +2114,7 @@ private func flow(_ work: SubagentWork?) -> [String] {
 @Test func theFixtureHostListsStopTaskAndStopsARunningSubagentOnlyOnce() async throws {
     let server = try FixtureServer(fixtures: fixtures)
     defer { server.stop() }
-    let host = SocketSessionsHost(socketPath: { server.sessionsSocketPath })
+    let host = SessionsClient(socketPath: { server.sessionsSocketPath })
     let id = "a7b8c9d0-6e5f-4a21-9c4d-5e6f7a8b9c07"
     #expect(try await host.capabilities().contains(.stopTask))
     await #expect(throws: ControlError.remote(Refusal(code: "session.task.notRunning", text: "That task is not running"))) { try await host.stopTask(id, task: "t2") } // finished
@@ -2350,7 +2350,7 @@ private final class Flag: @unchecked Sendable { var raised = false }
 @MainActor @Test func aSessionOffersTheOtherAgentsAndChangesToThePickedOneWithTheNextMessageNotBefore() async throws {
     let server = try FixtureServer(fixtures: fixtures)
     defer { server.stop() }
-    let host = SocketSessionsHost(socketPath: { server.sessionsSocketPath })
+    let host = SessionsClient(socketPath: { server.sessionsSocketPath })
 
     // an idle claude session: the panel lists the host's agents (the one not found is listed, off)
     let idle = ConversationModel(host: host, sessionId: "c3d4e5f6-2a1b-4c8d-9e0f-1a2b3c4d5e03")

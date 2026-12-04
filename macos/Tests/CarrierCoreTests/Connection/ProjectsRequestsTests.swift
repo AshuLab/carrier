@@ -92,7 +92,7 @@ private func refusal(of reply: [String: Any]) -> Refusal? { reply["ok"] as? Bool
     }
     defer { server.stop() }
     let runner = FakeRunner(output: "", status: 0)
-    let host = SocketSessionsHost(socketPath: { server.path }, configLauncher: CarrierConfigLauncher(runner: runner) { launched })
+    let host = SessionsClient(socketPath: { server.path }, configLauncher: CarrierConfigLauncher(runner: runner) { launched })
     if let refused = refusal(of: reply) {
         await #expect(throws: ControlError.remote(refused)) { _ = try await host.changeProjects(change) }
         #expect(refused.code != nil && refused.params["path"] != nil)
@@ -121,7 +121,7 @@ private func refusal(of reply: [String: Any]) -> Refusal? { reply["ok"] as? Bool
     defer { older.stop() }
     let printed = String(decoding: try JSONSerialization.data(withJSONObject: reply.filter { $0.key != "id" }), as: UTF8.self) + "\n"
     let runner = FakeRunner(output: printed, status: refusal(of: reply) == nil ? 0 : 1)
-    let host = SocketSessionsHost(socketPath: { older.path }, configLauncher: CarrierConfigLauncher(runner: runner) { launched })
+    let host = SessionsClient(socketPath: { older.path }, configLauncher: CarrierConfigLauncher(runner: runner) { launched })
     if let refused = refusal(of: reply) {
         await #expect(throws: ControlError.remote(refused)) { _ = try await host.changeProjects(change) }
     } else {
@@ -137,8 +137,8 @@ private func refusal(of reply: [String: Any]) -> Refusal? { reply["ok"] as? Bool
 
 @Test func withNoHostAndNoCarrierToRunTheRequestIsRefusedAndNothingIsSent() async throws {
     let none = { "/tmp/cc-none-\(UUID().uuidString.prefix(8)).sock" }
-    await #expect(throws: ControlError.remote(.hostLacks("addProject"))) { _ = try await SocketSessionsHost(socketPath: none).changeProjects(.add(folder: "/a")) }
+    await #expect(throws: ControlError.remote(.hostLacks("addProject"))) { _ = try await SessionsClient(socketPath: none).changeProjects(.add(folder: "/a")) }
     await #expect(throws: ControlError.remote(.carrierNotFound)) {
-        _ = try await SocketSessionsHost(socketPath: none, configLauncher: CarrierConfigLauncher(runner: FakeRunner(output: "", status: 0)) { nil }).changeProjects(.add(folder: "/a"))
+        _ = try await SessionsClient(socketPath: none, configLauncher: CarrierConfigLauncher(runner: FakeRunner(output: "", status: 0)) { nil }).changeProjects(.add(folder: "/a"))
     }
 }

@@ -17,7 +17,7 @@ private func hello(_ capabilities: String = "\"agents\",\"list\"", protocol vers
 @Test func theClientReadsAgentsAndListFromTheFixtureHost() async throws {
     let server = try FixtureServer(fixtures: fixtures)
     defer { server.stop() }
-    let host = SocketSessionsHost(socketPath: { server.sessionsSocketPath })
+    let host = SessionsClient(socketPath: { server.sessionsSocketPath })
 
     let agents = try await host.agents()
     #expect(agents.map(\.name) == ["claude", "codex", "claude-beta"])
@@ -64,7 +64,7 @@ private func hello(_ capabilities: String = "\"agents\",\"list\"", protocol vers
     let beforeMs = Int(Date().timeIntervalSince1970 * 1000)
     let server = try FixtureServer(fixtures: fixtures)
     defer { server.stop() }
-    let host = SocketSessionsHost(socketPath: { server.sessionsSocketPath })
+    let host = SessionsClient(socketPath: { server.sessionsSocketPath })
     let active = try await host.list(archived: false)
     let afterMs = Int(Date().timeIntervalSince1970 * 1000)
     // "5 seconds ago" in the golden list is made when the server starts, so it lies between the two readings whatever the load of the run,
@@ -77,7 +77,7 @@ private func hello(_ capabilities: String = "\"agents\",\"list\"", protocol vers
 @Test func theFixtureHasASessionWithOnlyProcessesThatReadsDoneAndOneWithASubagentThatWorks() async throws {
     let server = try FixtureServer(fixtures: fixtures)
     defer { server.stop() }
-    let host = SocketSessionsHost(socketPath: { server.sessionsSocketPath })
+    let host = SessionsClient(socketPath: { server.sessionsSocketPath })
     var rows = sessionRows(try await host.list(archived: false), bundle: english.bundle, locale: english.locale)
     for index in rows.indices { rows[index].unread = server.unreadSessionIds.contains(rows[index].id) }
     let processes = try #require(rows.first { $0.id == "a1000000-0000-4000-8000-000000000002" })
@@ -89,7 +89,7 @@ private func hello(_ capabilities: String = "\"agents\",\"list\"", protocol vers
 @Test func theFixtureHostCutsAPlansWorktreeFromTheRemoteBranchWhenTheStartIsRemote() async throws {
     let server = try FixtureServer(fixtures: fixtures)
     defer { server.stop() }
-    let host = SocketSessionsHost(socketPath: { server.sessionsSocketPath })
+    let host = SessionsClient(socketPath: { server.sessionsSocketPath })
     func plan(_ branch: String, _ startFrom: WorktreeStart?) -> SessionPlan {
         SessionPlan(agent: "claude", folder: "/Users/dev/web", worktree: WorktreeRequest(from: branch, name: "x-\(branch.count)", startFrom: startFrom), options: [:], text: "hi")
     }
@@ -126,7 +126,7 @@ private func hello(_ capabilities: String = "\"agents\",\"list\"", protocol vers
         connection.send("{\"id\":\(id),\"ok\":false,\"error\":\"internal error\"}\n")
     }
     defer { server.stop() }
-    await #expect(throws: ControlError.remote(.words("internal error"))) { try await SocketSessionsHost(socketPath: { server.path }).agents() }
+    await #expect(throws: ControlError.remote(.words("internal error"))) { try await SessionsClient(socketPath: { server.path }).agents() }
 }
 
 @Test func aHostThatGoesAwayOrIsNotThereIsClosed() async {
@@ -136,8 +136,8 @@ private func hello(_ capabilities: String = "\"agents\",\"list\"", protocol vers
         // closes without answering
     }
     defer { server.stop() }
-    await #expect(throws: ControlError.closed) { try await SocketSessionsHost(socketPath: { server.path }).agents() }
-    await #expect(throws: ControlError.closed) { try await SocketSessionsHost(socketPath: { "/tmp/cc-missing-\(UUID().uuidString.prefix(8)).sock" }).list(archived: false) }
+    await #expect(throws: ControlError.closed) { try await SessionsClient(socketPath: { server.path }).agents() }
+    await #expect(throws: ControlError.closed) { try await SessionsClient(socketPath: { "/tmp/cc-missing-\(UUID().uuidString.prefix(8)).sock" }).list(archived: false) }
 }
 
 @Test func aRequestTheHelloDoesNotListIsNotSent() async {
@@ -147,7 +147,7 @@ private func hello(_ capabilities: String = "\"agents\",\"list\"", protocol vers
         asked = connection.readRequestId() != nil
     }
     defer { server.stop() }
-    await #expect(throws: ControlError.remote(.hostLacks("list"))) { try await SocketSessionsHost(socketPath: { server.path }).list(archived: false) }
+    await #expect(throws: ControlError.remote(.hostLacks("list"))) { try await SessionsClient(socketPath: { server.path }).list(archived: false) }
     #expect(asked == false)
 }
 
@@ -163,7 +163,7 @@ private func hello(_ capabilities: String = "\"agents\",\"list\"", protocol vers
             asked = connection.readRequestId() != nil
         }
         defer { server.stop() }
-        let host = SocketSessionsHost(socketPath: { server.path })
+        let host = SessionsClient(socketPath: { server.path })
         let refusal = Refusal(code: version == 0 ? "app.protocol.carrierOlder" : "app.protocol.appOlder", text: sentence)
         await #expect(throws: ControlError.remote(refusal)) { try await host.list(archived: false) }
         await #expect(throws: ControlError.remote(refusal)) { try await host.capabilities() }
@@ -174,7 +174,7 @@ private func hello(_ capabilities: String = "\"agents\",\"list\"", protocol vers
 @Test func aHelloWithNoIntegerProtocolIsABadLine() async {
     let server = TestServer { $0.send("{\"event\":\"hello\",\"protocol\":\"1\",\"pid\":42,\"startedAt\":1000}\n") }
     defer { server.stop() }
-    await #expect(throws: ControlError.badLine) { try await SocketSessionsHost(socketPath: { server.path }).list(archived: false) }
+    await #expect(throws: ControlError.badLine) { try await SessionsClient(socketPath: { server.path }).list(archived: false) }
 }
 
 @Test func aReplyThatDoesNotDecodeIsABadLine() async {
@@ -184,7 +184,7 @@ private func hello(_ capabilities: String = "\"agents\",\"list\"", protocol vers
         connection.send("{\"id\":\(id),\"ok\":true,\"data\":{\"agents\":1}}\n")
     }
     defer { server.stop() }
-    await #expect(throws: ControlError.badLine) { try await SocketSessionsHost(socketPath: { server.path }).agents() }
+    await #expect(throws: ControlError.badLine) { try await SessionsClient(socketPath: { server.path }).agents() }
 }
 
 @Test func theAppSendsNoCloneRepoOrCreateProjectRequest() throws {
@@ -204,7 +204,7 @@ private func hello(_ capabilities: String = "\"agents\",\"list\"", protocol vers
 @Test func theFixtureHostAnswersGithubReposByPageFromTheGoldenFileWithTheLoginOnPageOneOnly() async throws {
     let server = try FixtureServer(fixtures: fixtures)
     defer { server.stop() }
-    let host = SocketSessionsHost(socketPath: { server.sessionsSocketPath })
+    let host = SessionsClient(socketPath: { server.sessionsSocketPath })
     #expect(try await host.capabilities().contains(.githubRepos))
     let first = try await host.githubRepos(page: 1)
     #expect(first.login == "vemec" && first.hasMore && first.repos.count == 6)
@@ -224,7 +224,7 @@ private func hello(_ capabilities: String = "\"agents\",\"list\"", protocol vers
         asked = connection.readRequestId() != nil
     }
     defer { server.stop() }
-    await #expect(throws: ControlError.remote(.hostLacks("githubRepos"))) { try await SocketSessionsHost(socketPath: { server.path }).githubRepos(page: 1) }
+    await #expect(throws: ControlError.remote(.hostLacks("githubRepos"))) { try await SessionsClient(socketPath: { server.path }).githubRepos(page: 1) }
     #expect(asked == false)
 }
 
@@ -235,7 +235,7 @@ private func hello(_ capabilities: String = "\"agents\",\"list\"", protocol vers
         connection.send("{\"id\":\(id),\"ok\":true,\"data\":{\"git\":\"ready\",\"gh\":\"signedOut\",\"agents\":[{\"name\":\"claude\",\"harness\":\"claude\",\"state\":\"missing\"},{\"name\":\"codex\",\"harness\":\"codex\",\"state\":\"asleep\"}]}}\n")
     }
     defer { server.stop() }
-    let host = SocketSessionsHost(socketPath: { server.path })
+    let host = SessionsClient(socketPath: { server.path })
     #expect(try await host.health(refresh: true) == HostHealth(git: .ready, gh: .signedOut, agents: [.init(name: "claude", harness: "claude", state: .missing), .init(name: "codex", harness: "codex", state: .unknown)]))
 }
 
@@ -246,7 +246,7 @@ private func hello(_ capabilities: String = "\"agents\",\"list\"", protocol vers
         asked = connection.readRequestId() != nil
     }
     defer { server.stop() }
-    await #expect(throws: ControlError.remote(.hostLacks("health"))) { try await SocketSessionsHost(socketPath: { server.path }).health(refresh: false) }
+    await #expect(throws: ControlError.remote(.hostLacks("health"))) { try await SessionsClient(socketPath: { server.path }).health(refresh: false) }
     #expect(asked == false)
 }
 
@@ -254,7 +254,7 @@ private func hello(_ capabilities: String = "\"agents\",\"list\"", protocol vers
     let fixtures = testPaths().fixtures.path
     let fixture = try FixtureServer(fixtures: fixtures)
     defer { fixture.stop() }
-    let store = ProvidersStore(host: SocketSessionsHost(socketPath: { fixture.sessionsSocketPath }), log: { _ in }, bundle: english.bundle, locale: english.locale)
+    let store = ProvidersStore(host: SessionsClient(socketPath: { fixture.sessionsSocketPath }), log: { _ in }, bundle: english.bundle, locale: english.locale)
     #expect(store.outcome == .unasked)
     await store.load()
     guard case .reply(let reply) = store.outcome else { throw ControlError.closed }
@@ -262,11 +262,11 @@ private func hello(_ capabilities: String = "\"agents\",\"list\"", protocol vers
 
     let old = TestServer { connection in connection.send(hello("\"agents\"")) }
     defer { old.stop() }
-    let tooOld = ProvidersStore(host: SocketSessionsHost(socketPath: { old.path }), log: { _ in }, bundle: english.bundle, locale: english.locale)
+    let tooOld = ProvidersStore(host: SessionsClient(socketPath: { old.path }), log: { _ in }, bundle: english.bundle, locale: english.locale)
     await tooOld.load()
     #expect(tooOld.outcome == .tooOld)
 
-    let absent = ProvidersStore(host: SocketSessionsHost(socketPath: { "/tmp/carrier-no-such-host.sock" }), log: { _ in }, bundle: english.bundle, locale: english.locale)
+    let absent = ProvidersStore(host: SessionsClient(socketPath: { "/tmp/carrier-no-such-host.sock" }), log: { _ in }, bundle: english.bundle, locale: english.locale)
     await absent.load()
     #expect(absent.outcome == .noHost)
 
@@ -276,7 +276,7 @@ private func hello(_ capabilities: String = "\"agents\",\"list\"", protocol vers
         connection.send("{\"id\":\(id),\"ok\":false,\"error\":\"internal error\"}\n")
     }
     defer { failing.stop() }
-    let failed = ProvidersStore(host: SocketSessionsHost(socketPath: { failing.path }), log: { _ in }, bundle: english.bundle, locale: english.locale)
+    let failed = ProvidersStore(host: SessionsClient(socketPath: { failing.path }), log: { _ in }, bundle: english.bundle, locale: english.locale)
     await failed.load()
     #expect(failed.outcome == .failed("internal error"))
 }
@@ -340,7 +340,7 @@ private func hello(_ capabilities: String = "\"agents\",\"list\"", protocol vers
         connection.send("{\"id\":\(id),\"ok\":true,\"data\":{\"plan\":{\"workspace\":{\"kind\":\"folder\",\"folder\":\"/w/api\"},\"agent\":\"claude\",\"text\":\"hi\\nthere\",\"options\":{\"model\":\"haiku\"},\"branch\":\"main\",\"worktree\":{\"name\":\"my-fix\",\"startFrom\":\"remote\"}}}}\n")
     }
     defer { server.stop() }
-    let host = SocketSessionsHost(socketPath: { server.path })
+    let host = SessionsClient(socketPath: { server.path })
     let sessionId = "5d1f7c3a-0b6e-4a52-9a1d-3c7e8b2f4a01"
     try await host.retryPreparation(sessionId)
     let plan = try await host.cancelPreparation(sessionId)
@@ -356,7 +356,7 @@ private func hello(_ capabilities: String = "\"agents\",\"list\"", protocol vers
         connection.send("{\"id\":\(id),\"ok\":true,\"data\":{\"plan\":{\"workspace\":{\"kind\":\"folder\",\"folder\":\"/w/api\"},\"agent\":\"claude\",\"text\":\"hi\",\"branch\":\"feat/x\"}}}\n")
     }
     defer { server.stop() }
-    let host = SocketSessionsHost(socketPath: { server.path })
+    let host = SessionsClient(socketPath: { server.path })
     // a host that does not list `plan` is never sent either request
     await #expect(throws: ControlError.remote(.hostLacks("cancelPreparation"))) { _ = try await host.cancelPreparation("5d1f7c3a-0b6e-4a52-9a1d-3c7e8b2f4a01") }
 }
@@ -368,7 +368,7 @@ private func hello(_ capabilities: String = "\"agents\",\"list\"", protocol vers
         connection.send("{\"id\":\(id),\"ok\":true,\"data\":{\"plan\":{\"workspace\":{\"kind\":\"repo\",\"repo\":\"a/b\"},\"agent\":\"claude\",\"text\":\"hi\",\"branch\":\"feat/x\",\"worktree\":{}}}}\n")
     }
     defer { server.stop() }
-    let plan = try await SocketSessionsHost(socketPath: { server.path }).cancelPreparation("5d1f7c3a-0b6e-4a52-9a1d-3c7e8b2f4a01")
+    let plan = try await SessionsClient(socketPath: { server.path }).cancelPreparation("5d1f7c3a-0b6e-4a52-9a1d-3c7e8b2f4a01")
     #expect(plan == SessionPlan(agent: "claude", workspace: .repo("a/b"), worktree: WorktreeRequest(from: "feat/x"), text: "hi"))
 }
 
@@ -379,7 +379,7 @@ private func hello(_ capabilities: String = "\"agents\",\"list\"", protocol vers
         connection.send("{\"id\":\(id),\"ok\":true,\"data\":{\"plan\":null}}\n")
     }
     defer { server.stop() }
-    let plan = try await SocketSessionsHost(socketPath: { server.path }).cancelPreparation("5d1f7c3a-0b6e-4a52-9a1d-3c7e8b2f4a01")
+    let plan = try await SessionsClient(socketPath: { server.path }).cancelPreparation("5d1f7c3a-0b6e-4a52-9a1d-3c7e8b2f4a01")
     #expect(plan == nil)
 }
 
@@ -390,7 +390,7 @@ private func hello(_ capabilities: String = "\"agents\",\"list\"", protocol vers
         connection.send("{\"id\":\(id),\"ok\":true,\"data\":{\"plan\":{\"workspace\":{\"kind\":\"project\",\"name\":\"my-app\"},\"agent\":\"claude\",\"text\":\"hi\"}}}\n")
     }
     defer { server.stop() }
-    let plan = try await SocketSessionsHost(socketPath: { server.path }).cancelPreparation("5d1f7c3a-0b6e-4a52-9a1d-3c7e8b2f4a01")
+    let plan = try await SessionsClient(socketPath: { server.path }).cancelPreparation("5d1f7c3a-0b6e-4a52-9a1d-3c7e8b2f4a01")
     #expect(plan == SessionPlan(agent: "claude", workspace: .newProject("my-app"), text: "hi"))
 }
 
@@ -401,13 +401,13 @@ private func hello(_ capabilities: String = "\"agents\",\"list\"", protocol vers
         connection.send("{\"id\":\(id),\"ok\":true,\"data\":{\"plan\":{\"workspace\":{\"kind\":\"remote\",\"repo\":\"a/b\"},\"agent\":\"claude\",\"text\":\"hi\"}}}\n")
     }
     defer { server.stop() }
-    await #expect(throws: ControlError.badLine) { _ = try await SocketSessionsHost(socketPath: { server.path }).cancelPreparation("5d1f7c3a-0b6e-4a52-9a1d-3c7e8b2f4a01") }
+    await #expect(throws: ControlError.badLine) { _ = try await SessionsClient(socketPath: { server.path }).cancelPreparation("5d1f7c3a-0b6e-4a52-9a1d-3c7e8b2f4a01") }
 }
 
 @Test func theFixtureHostAnswersRepoBranchesFromTheGoldenFileAndRefusesWhatItDoesNotList() async throws {
     let server = try FixtureServer(fixtures: fixtures)
     defer { server.stop() }
-    let host = SocketSessionsHost(socketPath: { server.sessionsSocketPath })
+    let host = SessionsClient(socketPath: { server.sessionsSocketPath })
     #expect(try await host.capabilities().contains(.repoBranches))
     #expect(try await host.repoBranches("AshuLab/web") == RepoBranches(defaultBranch: "main", branches: ["main", "feat/x"], hasMore: false, isPrivate: true, about: "The marketing site, with its blog and its docs"))
     #expect(try await host.repoBranches("AshuLab/api") == RepoBranches(defaultBranch: "trunk", branches: ["trunk"], hasMore: true, isPrivate: false))
@@ -423,7 +423,7 @@ private func hello(_ capabilities: String = "\"agents\",\"list\"", protocol vers
         connection.send("{\"id\":\(id),\"ok\":true,\"data\":{\"default\":\"main\",\"branches\":[\"main\"],\"hasMore\":false}}\n")
     }
     defer { server.stop() }
-    _ = try await SocketSessionsHost(socketPath: { server.path }).repoBranches("AshuLab/carrier")
+    _ = try await SessionsClient(socketPath: { server.path }).repoBranches("AshuLab/carrier")
     let sent = try #require(try JSONSerialization.jsonObject(with: Data(wire.utf8)) as? [String: Any])
     #expect(sent["cmd"] as? String == "repoBranches" && sent["repo"] as? String == "AshuLab/carrier" && sent.keys.sorted() == ["cmd", "id", "repo"])
 
@@ -433,7 +433,7 @@ private func hello(_ capabilities: String = "\"agents\",\"list\"", protocol vers
         asked = connection.readRequestId() != nil
     }
     defer { older.stop() }
-    await #expect(throws: ControlError.remote(.hostLacks("repoBranches"))) { _ = try await SocketSessionsHost(socketPath: { older.path }).repoBranches("AshuLab/carrier") }
+    await #expect(throws: ControlError.remote(.hostLacks("repoBranches"))) { _ = try await SessionsClient(socketPath: { older.path }).repoBranches("AshuLab/carrier") }
     #expect(asked == false)
 }
 
@@ -449,7 +449,7 @@ private func hello(_ capabilities: String = "\"agents\",\"list\"", protocol vers
     }
     defer { server.stop() }
     let session = "c3d4e5f6-2a1b-4c8d-9e0f-1a2b3c4d5e03"
-    let switched = try await SocketSessionsHost(socketPath: { server.path }).switchAgent(session, to: "co\"dex")
+    let switched = try await SessionsClient(socketPath: { server.path }).switchAgent(session, to: "co\"dex")
     let sent = try #require(try JSONSerialization.jsonObject(with: Data(line.utf8)) as? [String: Any])
     #expect(sent["cmd"] as? String == "switchAgent" && sent["sessionId"] as? String == session && sent["agent"] as? String == "co\"dex")
     // the session as the host summarizes it has no `live`, and everything it says beyond what is read is ignored
@@ -464,7 +464,7 @@ private func hello(_ capabilities: String = "\"agents\",\"list\"", protocol vers
         asked = connection.readRequestId() != nil
     }
     defer { server.stop() }
-    await #expect(throws: ControlError.self) { try await SocketSessionsHost(socketPath: { server.path }).switchAgent("c3d4e5f6-2a1b-4c8d-9e0f-1a2b3c4d5e03", to: "codex") }
+    await #expect(throws: ControlError.self) { try await SessionsClient(socketPath: { server.path }).switchAgent("c3d4e5f6-2a1b-4c8d-9e0f-1a2b3c4d5e03", to: "codex") }
     #expect(asked == false)
 }
 
@@ -517,7 +517,7 @@ private func eventsReply(_ id: Int, rev: String, lists: String) -> String {
         connection.send(answers[min(asked.all.count, answers.count) - 1](id))
     }
     defer { server.stop() }
-    let host = SocketSessionsHost(socketPath: { server.path })
+    let host = SessionsClient(socketPath: { server.path })
 
     let first = try await host.events("0509fe2a-2637-4bdd-840c-5727696d6a3e", after: 0, limit: 50)
     #expect(first.commands.map(\.name) == ["review"])
@@ -542,7 +542,7 @@ private func eventsReply(_ id: Int, rev: String, lists: String) -> String {
         connection.send(#"{"id":\#(id),"ok":true,"data":{"events":[],"cursor":0,"streaming":"","session":{"state":"idle"},"options":[],"commands":\#(someCommands)}}"# + "\n")
     }
     defer { server.stop() }
-    let host = SocketSessionsHost(socketPath: { server.path })
+    let host = SessionsClient(socketPath: { server.path })
 
     for _ in 0..<2 { #expect(try await host.events("0509fe2a-2637-4bdd-840c-5727696d6a3e", after: 0, limit: 50).commands.map(\.name) == ["review"]) }
     #expect(asked.all.count == 2 && asked.all.allSatisfy { $0.contains("\"lists\"") == false })
@@ -557,7 +557,7 @@ private func eventsReply(_ id: Int, rev: String, lists: String) -> String {
         connection.send(eventsReply(id, rev: #"a\",\"cmd\":\"stop"#, lists: #""options":[],"commands":[]"#))
     }
     defer { server.stop() }
-    let host = SocketSessionsHost(socketPath: { server.path })
+    let host = SessionsClient(socketPath: { server.path })
 
     for _ in 0..<2 { _ = try await host.events("0509fe2a-2637-4bdd-840c-5727696d6a3e", after: 0, limit: 50) }
     #expect(asked.all.allSatisfy { $0.contains("\"lists\"") == false && $0.contains("\"cmd\":\"stop\"") == false })
@@ -568,7 +568,7 @@ private func eventsReply(_ id: Int, rev: String, lists: String) -> String {
 @Test func theFixtureHostListsItsClonesAndStartsSharesAndDismissesThem() async throws {
     let server = try FixtureServer(fixtures: fixtures)
     defer { server.stop() }
-    let host = SocketSessionsHost(socketPath: { server.sessionsSocketPath })
+    let host = SessionsClient(socketPath: { server.sessionsSocketPath })
     #expect(try await host.capabilities().contains(.projects))
     // the golden reply: one clone running with git's progress line, one failed with its reason
     let listed = try await host.projectClones()
@@ -600,7 +600,7 @@ private func eventsReply(_ id: Int, rev: String, lists: String) -> String {
         }
     }
     defer { server.stop() }
-    let host = SocketSessionsHost(socketPath: { server.path })
+    let host = SessionsClient(socketPath: { server.path })
     _ = try await host.cloneProject("acme/app", into: "/w \"x\"")
     _ = try await host.dismissClone("acme/app")
     let sent = try #require(try JSONSerialization.jsonObject(with: Data(wire[0].utf8)) as? [String: Any])
@@ -619,7 +619,7 @@ private func eventsReply(_ id: Int, rev: String, lists: String) -> String {
         asked = connection.readRequestId() != nil
     }
     defer { older.stop() }
-    let old = SocketSessionsHost(socketPath: { older.path })
+    let old = SessionsClient(socketPath: { older.path })
     await #expect(throws: ControlError.remote(.projectsNeedNewerHost)) { _ = try await old.cloneProject("acme/app", into: nil) }
     await #expect(throws: ControlError.remote(.projectsNeedNewerHost)) { _ = try await old.projectClones() }
     #expect(asked == false)
@@ -629,7 +629,7 @@ private func eventsReply(_ id: Int, rev: String, lists: String) -> String {
 @Test func theFixtureHostMakesANewProjectRegistersItWithOriginCreatedAndRefusesWhatTheHostRefuses() async throws {
     let server = try FixtureServer(fixtures: fixtures)
     defer { server.stop() }
-    let host = SocketSessionsHost(socketPath: { server.sessionsSocketPath })
+    let host = SessionsClient(socketPath: { server.sessionsSocketPath })
     let made = try await host.newProject("my-app", into: nil)
     #expect(made == server.home + "/projects/local/my-app")
     var isFolder: ObjCBool = false
@@ -658,7 +658,7 @@ private func eventsReply(_ id: Int, rev: String, lists: String) -> String {
         connection.send("{\"id\":\(id),\"ok\":true,\"data\":\(golden)}\n")
     }
     defer { server.stop() }
-    let host = SocketSessionsHost(socketPath: { server.path })
+    let host = SessionsClient(socketPath: { server.path })
     let folder = try await host.newProject("my-app", into: "/w \"x\"")
     #expect(folder == "/Users/dev/.carrier/projects/local/my-app")
     let sent = try #require(try JSONSerialization.jsonObject(with: Data(wire.all[0].utf8)) as? [String: Any])
@@ -671,7 +671,7 @@ private func eventsReply(_ id: Int, rev: String, lists: String) -> String {
         asked = connection.readRequestId() != nil
     }
     defer { older.stop() }
-    await #expect(throws: ControlError.remote(.projectsNeedNewerHost)) { _ = try await SocketSessionsHost(socketPath: { older.path }).newProject("my-app", into: nil) }
+    await #expect(throws: ControlError.remote(.projectsNeedNewerHost)) { _ = try await SessionsClient(socketPath: { older.path }).newProject("my-app", into: nil) }
     #expect(asked == false)
 }
 
@@ -685,7 +685,7 @@ private func eventsReply(_ id: Int, rev: String, lists: String) -> String {
         }
     }
     defer { server.stop() }
-    let host = SocketSessionsHost(socketPath: { server.path })
+    let host = SessionsClient(socketPath: { server.path })
     let reply = try await host.projectDisk(["/w \"x\"", "/new"], refresh: .stale)
     #expect(reply.projects == [.init(folder: "/w \"x\"", bytes: 6_420_000_000, measuredAt: 1_792_000_000_000, parts: ["/w \"x\"": 6_420_000_000]), .init(folder: "/new", bytes: nil)])
     #expect(reply.measuring == ["/new"])
@@ -705,7 +705,7 @@ private func eventsReply(_ id: Int, rev: String, lists: String) -> String {
         asked = connection.readRequestId() != nil
     }
     defer { older.stop() }
-    await #expect(throws: ControlError.remote(.projectsNeedNewerHost)) { _ = try await SocketSessionsHost(socketPath: { older.path }).projectDisk(["/w"], refresh: .now) }
+    await #expect(throws: ControlError.remote(.projectsNeedNewerHost)) { _ = try await SessionsClient(socketPath: { older.path }).projectDisk(["/w"], refresh: .now) }
     #expect(asked == false)
 }
 
@@ -721,7 +721,7 @@ private func eventsReply(_ id: Int, rev: String, lists: String) -> String {
         connection.send("{\"id\":\(id),\"ok\":true,\"data\":\(reply)}\n")
     }
     defer { server.stop() }
-    let host = SocketSessionsHost(socketPath: { server.path })
+    let host = SessionsClient(socketPath: { server.path })
     let listed = try await host.projectWorktrees("/w \"x\"")
     #expect(listed.main == .init(path: "/Users/dev/projects/carrier", branch: "main", state: .notPushed))
     #expect(listed.worktrees.map(\.kind) == Array(repeating: .session, count: 6) + [.epic, .reviewer, .own])
@@ -742,7 +742,7 @@ private func eventsReply(_ id: Int, rev: String, lists: String) -> String {
             asked = connection.readRequestId() != nil
         }
         defer { older.stop() }
-        await #expect(throws: ControlError.remote(.projectsNeedNewerHost)) { _ = try await SocketSessionsHost(socketPath: { older.path }).projectWorktrees("/w") }
+        await #expect(throws: ControlError.remote(.projectsNeedNewerHost)) { _ = try await SessionsClient(socketPath: { older.path }).projectWorktrees("/w") }
         #expect(asked == false)
     }
 }
@@ -760,7 +760,7 @@ private func eventsReply(_ id: Int, rev: String, lists: String) -> String {
         connection.send(cmd == "removeProjectWorktree" ? "{\"id\":\(id),\"ok\":false,\"error\":\"It has uncommitted changes\"}\n" : "{\"id\":\(id),\"ok\":true,\"data\":\(reply)}\n")
     }
     defer { server.stop() }
-    let host = SocketSessionsHost(socketPath: { server.path })
+    let host = SessionsClient(socketPath: { server.path })
     let preview = try await host.cleanProjectWorktrees("/p/app", run: false)
     #expect(cleanUpWords(preview) == "1 worktree, \(ByteCountFormatter.string(fromByteCount: 1_288_490_189, countStyle: .file))" && preview.skipped.map(\.reason) == ["It has uncommitted changes"])
     _ = try await host.cleanProjectWorktrees("/p/app", run: true)
@@ -782,7 +782,7 @@ private func eventsReply(_ id: Int, rev: String, lists: String) -> String {
         asked = connection.readRequestId() != nil
     }
     defer { older.stop() }
-    let oldHost = SocketSessionsHost(socketPath: { older.path })
+    let oldHost = SessionsClient(socketPath: { older.path })
     await #expect(throws: ControlError.remote(.projectsNeedNewerHost)) { try await oldHost.removeProjectWorktree("/p/app", path: "/w") }
     await #expect(throws: ControlError.remote(.projectsNeedNewerHost)) { _ = try await oldHost.cleanProjectWorktrees("/p/app", run: false) }
     #expect(asked == false)
@@ -801,7 +801,7 @@ private func eventsReply(_ id: Int, rev: String, lists: String) -> String {
         }
     }
     defer { server.stop() }
-    let host = SocketSessionsHost(socketPath: { server.path })
+    let host = SessionsClient(socketPath: { server.path })
     #expect(try await host.regenerateTitles() == 4)
     await #expect(throws: ControlError.remote(.words("Could not write titles: no text generator is chosen; choose one in Providers"))) { _ = try await host.regenerateTitles() }
     let sent = try #require(try JSONSerialization.jsonObject(with: Data(asked.all[0].utf8)) as? [String: Any])
@@ -813,6 +813,6 @@ private func eventsReply(_ id: Int, rev: String, lists: String) -> String {
         askedOlder = connection.readRequestId() != nil
     }
     defer { older.stop() }
-    await #expect(throws: ControlError.remote(.hostLacks("regenerateTitles"))) { _ = try await SocketSessionsHost(socketPath: { older.path }).regenerateTitles() }
+    await #expect(throws: ControlError.remote(.hostLacks("regenerateTitles"))) { _ = try await SessionsClient(socketPath: { older.path }).regenerateTitles() }
     #expect(askedOlder == false)
 }

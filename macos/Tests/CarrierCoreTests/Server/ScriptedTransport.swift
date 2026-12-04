@@ -24,6 +24,8 @@ final class ScriptedTransport: Transport, @unchecked Sendable {
         inbound.finish()
     }
 
+    var isOpen: Bool { lock.withLock { closedCount == 0 } }
+
     var closes: Int { lock.withLock { closedCount } }
 
     func say(_ text: String) { inbound.yield(Data(text.utf8)) }

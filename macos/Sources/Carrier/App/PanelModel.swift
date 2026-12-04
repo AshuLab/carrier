@@ -17,7 +17,7 @@ import SwiftUI
     let epics = EpicStore()
     /// Archive, restore and delete; `startMonitor` makes the lists read again after each.
     let actions: SessionActions = {
-        let actions = SessionActions(host: SocketSessionsHost())
+        let actions = SessionActions(host: SessionsClient())
         actions.confirmSessionRemoval = { kind, sessionIds in
             guard let store = CarrierTerminalStore.sharedIfInitialized,
                   let question = await store.pendingConfirmation(
@@ -164,7 +164,7 @@ import SwiftUI
 
     /// A draft built the way the app's one is. The palette sends through one of its own: sending blanks a draft, which would wipe a message being written.
     @MainActor static func makeNewSession() -> NewSessionModel {
-        NewSessionModel(host: SocketSessionsHost(), health: AppHealth.store, offers: .shared, ensureHost: {
+        NewSessionModel(host: SessionsClient(), health: AppHealth.store, offers: .shared, ensureHost: {
             await withCheckedContinuation { continuation in SessionsHostStarter.shared.ensureRunning { continuation.resume(returning: $0) } }
         }, send: EngineConfigSender.app.send, projects: .shared)
     }

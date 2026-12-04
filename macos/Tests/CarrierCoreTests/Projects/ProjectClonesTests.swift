@@ -76,7 +76,7 @@ final class CloneHost: SessionsHost, @unchecked Sendable {
         return current
     }
 
-    func capabilities() async throws -> Set<ControlClient.Capability> { [.projects] }
+    func capabilities() async throws -> Set<Capability> { [.projects] }
     func agents() async throws -> [ChatAgent] { [] }
     func open(plan: SessionPlan) async throws -> String { "" }
     func workspace(_ folder: String) async throws -> WorkspaceInfo { WorkspaceInfo(folder: folder, git: false) }

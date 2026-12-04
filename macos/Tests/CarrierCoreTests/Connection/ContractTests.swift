@@ -16,8 +16,8 @@ private func golden(_ name: String) throws -> [String: Any] {
     let file = try golden("capabilities.json")
     let announced = (file["engine"] as? [String] ?? []) + (file["sessions"] as? [String] ?? [])
     #expect(announced.isEmpty == false)
-    #expect(announced.filter { ControlClient.Capability(rawValue: $0) == nil } == [])
-    #expect(ControlClient.Capability.allCases.filter { announced.contains($0.rawValue) == false } == [])
+    #expect(announced.filter { Capability(rawValue: $0) == nil } == [])
+    #expect(Capability.allCases.filter { announced.contains($0.rawValue) == false } == [])
 }
 
 @Test func theFixtureServerAnnouncesOnlyNamesTheAppKnows() throws {
@@ -26,7 +26,7 @@ private func golden(_ name: String) throws -> [String: Any] {
     for hello in [server.hello, server.sessionsHello] {
         let names = try #require(JSONSerialization.jsonObject(with: hello) as? [String: Any])["capabilities"] as? [String] ?? []
         #expect(names.isEmpty == false)
-        #expect(names.filter { ControlClient.Capability(rawValue: $0) == nil } == [])
+        #expect(names.filter { Capability(rawValue: $0) == nil } == [])
     }
 }
 

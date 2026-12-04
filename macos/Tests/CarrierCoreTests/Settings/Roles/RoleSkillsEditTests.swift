@@ -11,7 +11,7 @@ private let fixtures = testPaths().fixtures
 private struct Home {
     let server: FixtureServer
     let places: CarrierPlaces
-    var sender: EngineConfigSender { EngineConfigSender(hostSocketPath: { server.sessionsSocketPath }) }
+    var sender: EngineConfigSender { EngineConfigSender(hostAddress: { .unix(path: server.sessionsSocketPath) }) }
 
     init(announcesSkills: Bool = true) throws {
         server = try FixtureServer(fixtures: fixtures.path, announcesSkills: announcesSkills)
@@ -159,7 +159,7 @@ private struct Home {
     let server = try FixtureServer(fixtures: fixtures.path, engineRunning: false)
     defer { server.stop() }
     #expect(ControlClient.connect(path: server.socketPath, timeout: 1) == nil)
-    let sender = EngineConfigSender(hostSocketPath: { server.sessionsSocketPath })
+    let sender = EngineConfigSender(hostAddress: { .unix(path: server.sessionsSocketPath) })
     #expect(try await sender.send(RoleSlot.author.skill(.ship, typed: "/my-ship")).outcome == .nobody)
     #expect(try await sender.send(RoleSlot.extra(key: "seguridad-api").skill(.review, typed: "my-sec")).outcome == .nobody)
     #expect(server.sessionsRequests["editSkills"] == 2 && server.engineRequests.isEmpty)
@@ -172,7 +172,7 @@ private struct Home {
     let server = try FixtureServer(fixtures: fixtures.path, engineRunning: false)
     defer { server.stop() }
     #expect(ControlClient.connect(path: server.socketPath, timeout: 1) == nil)
-    let sender = EngineConfigSender(hostSocketPath: { server.sessionsSocketPath })
+    let sender = EngineConfigSender(hostAddress: { .unix(path: server.sessionsSocketPath) })
     #expect(try await sender.send(RoleSlot.lead.skill(.review, typed: "$my-lead")).outcome == .nobody)
     #expect(server.sessionsRequests["editSkills"] == 1 && server.engineRequests.isEmpty)
     let text = try String(contentsOfFile: CarrierPlaces(folder: server.home).engineConfig, encoding: .utf8)

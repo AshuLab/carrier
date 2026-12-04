@@ -84,7 +84,7 @@ private let none = #"{"tokens":{"input":0,"cachedInput":0,"cacheWrite":0,"output
 // MARK: the store, through a fake host
 
 final class UsageHost: SessionsHost, @unchecked Sendable {
-    var capabilitiesAnswer: Set<ControlClient.Capability> = [.usage, .usageOverride]
+    var capabilitiesAnswer: Set<Capability> = [.usage, .usageOverride]
     var snapshot: UsageSnapshot
     var failure: Error?
     /// Asked from several tasks at once (an appear and a look again run side by side), so the list is kept under a lock: an append that was lost
@@ -96,7 +96,7 @@ final class UsageHost: SessionsHost, @unchecked Sendable {
 
     init(_ snapshot: UsageSnapshot) { self.snapshot = snapshot }
 
-    func capabilities() async throws -> Set<ControlClient.Capability> { capabilitiesAnswer }
+    func capabilities() async throws -> Set<Capability> { capabilitiesAnswer }
     func usage(_ query: UsageQuery) async throws -> UsageSnapshot {
         lock.withLock { asked.append(query) }
         if let failure { throw failure }

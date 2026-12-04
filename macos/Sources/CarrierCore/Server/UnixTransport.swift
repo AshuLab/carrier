@@ -9,7 +9,7 @@ public final class UnixTransport: Transport, @unchecked Sendable {
     private let fd: Int32
     private let writes = DispatchQueue(label: "carrier.unix-transport.write")
     private let state = NSLock()
-    private var isOpen = true
+    private var live = true
 
     private init(fd: Int32, messages: AsyncThrowingStream<Data, Error>) {
         self.fd = fd
@@ -45,7 +45,7 @@ public final class UnixTransport: Transport, @unchecked Sendable {
     }
 
     public func send(_ message: Data) async throws {
-        guard state.withLock({ isOpen }) else { throw ControlError.closed }
+        guard state.withLock({ live }) else { throw ControlError.closed }
         var line = message
         line.append(0x0A)
         try await withCheckedThrowingContinuation { (done: CheckedContinuation<Void, Error>) in
@@ -67,20 +67,28 @@ public final class UnixTransport: Transport, @unchecked Sendable {
         }
     }
 
+    public var isOpen: Bool {
+        guard state.withLock({ live }) else { return false }
+        var byte: UInt8 = 0
+        let n = recv(fd, &byte, 1, MSG_PEEK | MSG_DONTWAIT)
+        if n == 0 { return false }
+        return n > 0 || errno == EAGAIN || errno == EWOULDBLOCK || errno == EINTR
+    }
+
     /// The fd is closed only when the transport is released, so that no write or shutdown can reach an fd the process has since been given for another file.
     deinit { Darwin.close(fd) }
 
     public func close() {
         // shutdown wakes the reader and fails a write; the fd stays open until `deinit`
         state.withLock {
-            guard isOpen else { return }
+            guard live else { return }
             shutdown(fd, SHUT_RDWR)
         }
     }
 
     /// Reads until the peer closes or the socket breaks, handing over each line.
     private func read(into continuation: AsyncThrowingStream<Data, Error>.Continuation) {
-        defer { state.withLock { isOpen = false } }
+        defer { state.withLock { live = false } }
         var buffer = Data()
         var scanned = 0
         var space = [UInt8](repeating: 0, count: 32 * 1024)

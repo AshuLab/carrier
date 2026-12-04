@@ -366,7 +366,7 @@ private let fixtures = testPaths().fixtures.path
 @Test func theGoldenListGivesTheFixturesGroupsAndTheArchivedCount() async throws {
     let server = try FixtureServer(fixtures: fixtures)
     defer { server.stop() }
-    let host = SocketSessionsHost(socketPath: { server.sessionsSocketPath })
+    let host = SessionsClient(socketPath: { server.sessionsSocketPath })
     let rows = sessionRows(try await host.list(archived: false) + (try await host.list(archived: true)), bundle: english.bundle, locale: english.locale)
     #expect(sessionGroups(rows, bundle: english.bundle, locale: english.locale).map(\.title) == ["agent-forge", "carrier", "dev/web", "work/web"])
     #expect(archivedCount(rows) == 2)
@@ -422,8 +422,8 @@ private final class FakeHost: SessionsHost, @unchecked Sendable {
     var worktrees: [String: SessionDeletePreview.Worktree] = [:]
     var previewError: Error?
     var previewed: [[String]] = []
-    var listed: Set<ControlClient.Capability> = []
-    func capabilities() async throws -> Set<ControlClient.Capability> { listed }
+    var listed: Set<Capability> = []
+    func capabilities() async throws -> Set<Capability> { listed }
     func githubRepos(page: Int) async throws -> GithubReposPage { throw ControlError.closed }
     func deletePreview(_ ids: [String]) async throws -> [SessionDeletePreview] {
         previewed.append(ids)
@@ -1075,7 +1075,7 @@ private func preview(_ id: String, _ worktree: SessionDeletePreview.Worktree?) -
 @Test func theClientArchivesRestoresAndDeletesOnTheFixtureHostAndItRefusesAWorkingSession() async throws {
     let server = try FixtureServer(fixtures: fixtures)
     defer { server.stop() }
-    let host = SocketSessionsHost(socketPath: { server.sessionsSocketPath })
+    let host = SessionsClient(socketPath: { server.sessionsSocketPath })
     let idle = "c3d4e5f6-2a1b-4c8d-9e0f-1a2b3c4d5e03"
     let working = "5d1f7c3a-0b6e-4a52-9a1d-3c7e8b2f4a01"
     try await host.archive(idle, true)
@@ -1211,7 +1211,7 @@ private func freshPreferences() -> AppPreferences { AppPreferences(defaults: Use
 @Test func theClientAsksTheFixtureHostWhatDeletingWouldDiscard() async throws {
     let server = try FixtureServer(fixtures: fixtures)
     defer { server.stop() }
-    let host = SocketSessionsHost(socketPath: { server.sessionsSocketPath })
+    let host = SessionsClient(socketPath: { server.sessionsSocketPath })
     let worktreeSession = "f6a7b8c9-5d4e-4f10-8b3c-4d5e6f7a8b06"
     let baseSession = "d4e5f6a7-3b2c-4d9e-8f1a-2b3c4d5e6f04"
     let previews = try await host.deletePreview([worktreeSession, baseSession])

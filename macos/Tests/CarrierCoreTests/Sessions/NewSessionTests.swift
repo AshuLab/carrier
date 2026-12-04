@@ -38,7 +38,7 @@ private final class FakeChat: SessionsHost, @unchecked Sendable {
     var optionAsks: [String] = []
     /// What `agentOptions` lists to invoke.
     var commandsOffered: [String: [ChatCommand]] = [:]
-    var capabilities: Set<ControlClient.Capability> = [.repoBranches, .createProject, .githubRepos, .plan]
+    var capabilities: Set<Capability> = [.repoBranches, .createProject, .githubRepos, .plan]
     /// What `health` answers, and the `refresh` flags it was asked with.
     var healthReply = HostHealth(git: .ready, gh: .ready, agents: [])
     var healthAsks: [Bool] = []
@@ -118,7 +118,7 @@ private final class FakeChat: SessionsHost, @unchecked Sendable {
     func setOption(_ id: String, option: String, value: String) async throws {}
     func archive(_ id: String, _ archived: Bool) async throws {}
     func delete(_ id: String) async throws {}
-    func capabilities() async throws -> Set<ControlClient.Capability> { capabilities }
+    func capabilities() async throws -> Set<Capability> { capabilities }
     func repoBranches(_ repo: String) async throws -> RepoBranches {
         branchCalls.append(repo)
         if let error = refuse["repoBranches"] { throw error }
@@ -323,7 +323,7 @@ private func cleanRepo(_ folder: String) -> WorkspaceInfo {
     }
     defer { server.stop() }
     let plan = SessionPlan(agent: "claude", folder: "/w/\"odd\"\n/dir", options: ["model": "haiku"], text: "say \"hi\"\nthen stop")
-    let id = try await SocketSessionsHost(socketPath: { server.path }).open(plan: plan)
+    let id = try await SessionsClient(socketPath: { server.path }).open(plan: plan)
     #expect(id == opened)
     let sent = try #require(lines.first.flatMap { try? JSONSerialization.jsonObject(with: Data($0.utf8)) as? [String: Any] })
     #expect(sent["cmd"] as? String == "open" && sent.keys.sorted() == ["cmd", "id", "plan"])
@@ -341,7 +341,7 @@ private func cleanRepo(_ folder: String) -> WorkspaceInfo {
         connection.send("{\"id\":\(id),\"ok\":true,\"data\":{\"session\":{\"id\":\"\(opened)\",\"agent\":\"claude\"},\"options\":[]}}\n")
     }
     defer { server.stop() }
-    _ = try await SocketSessionsHost(socketPath: { server.path }).open(plan: SessionPlan(agent: "claude", workspace: .newProject("my-app"), text: "hi"))
+    _ = try await SessionsClient(socketPath: { server.path }).open(plan: SessionPlan(agent: "claude", workspace: .newProject("my-app"), text: "hi"))
     let sent = try #require(lines.first.flatMap { try? JSONSerialization.jsonObject(with: Data($0.utf8)) as? [String: Any] })
     let wired = try #require(sent["plan"] as? [String: Any])
     #expect(wired["workspace"] as? [String: String] == ["kind": "project", "name": "my-app"] && wired["branch"] == nil && wired["worktree"] == nil)
@@ -548,7 +548,7 @@ private func cleanRepo(_ folder: String) -> WorkspaceInfo {
         connection.send("{\"id\":\(id),\"ok\":true,\"data\":{\"session\":{\"id\":\"\(opened)\"},\"options\":[]}}\n")
     }
     defer { server.stop() }
-    _ = try await SocketSessionsHost(socketPath: { server.path }).open(plan: SessionPlan(agent: "claude", folder: "/w/api", branch: "feat/x", text: "hi"))
+    _ = try await SessionsClient(socketPath: { server.path }).open(plan: SessionPlan(agent: "claude", folder: "/w/api", branch: "feat/x", text: "hi"))
     let sent = try #require(lines.first.flatMap { try? JSONSerialization.jsonObject(with: Data($0.utf8)) as? [String: Any] })
     let wired = try #require(sent["plan"] as? [String: Any])
     #expect(wired["branch"] as? String == "feat/x" && wired["worktree"] == nil)
@@ -618,7 +618,7 @@ private func cleanRepo(_ folder: String) -> WorkspaceInfo {
 @Test func theFixtureHostAnswersTheWorktreeRequestsFromTheGoldenFiles() async throws {
     let server = try FixtureServer(fixtures: testPaths().fixtures.path)
     defer { server.stop() }
-    let host = SocketSessionsHost(socketPath: { server.sessionsSocketPath })
+    let host = SessionsClient(socketPath: { server.sessionsSocketPath })
     let git = try await host.workspace("/Users/dev/carrier")
     #expect(git.git && git.dirty == 3 && git.branch == "main")
     #expect(try await host.workspace("/Users/dev/web").branch == nil)
@@ -637,7 +637,7 @@ private func cleanRepo(_ folder: String) -> WorkspaceInfo {
 @Test func openingInAWorktreeThroughTheFixtureHostMakesASessionThatIsListedWithItsBranch() async throws {
     let server = try FixtureServer(fixtures: testPaths().fixtures.path)
     defer { server.stop() }
-    let host = SocketSessionsHost(socketPath: { server.sessionsSocketPath })
+    let host = SessionsClient(socketPath: { server.sessionsSocketPath })
     func plan(_ folder: String, _ worktree: WorktreeRequest?) -> SessionPlan { SessionPlan(agent: "claude", folder: folder, worktree: worktree, text: "hello") }
     let id = try await host.open(plan: plan("/Users/dev/carrier", WorktreeRequest(from: "origin/main", name: "my-fix")))
     let made = try #require(try await host.list(archived: false).first { $0.id == id })
@@ -664,7 +664,7 @@ private func cleanRepo(_ folder: String) -> WorkspaceInfo {
         connection.send("{\"id\":\(id),\"ok\":true,\"data\":{\"session\":{\"id\":\"\(opened)\"},\"options\":[]}}\n")
     }
     defer { server.stop() }
-    _ = try await SocketSessionsHost(socketPath: { server.path }).open(plan: SessionPlan(agent: "claude", folder: "/w/api", worktree: WorktreeRequest(from: "origin/feat\"x\"", name: "my-fix"), text: "hi"))
+    _ = try await SessionsClient(socketPath: { server.path }).open(plan: SessionPlan(agent: "claude", folder: "/w/api", worktree: WorktreeRequest(from: "origin/feat\"x\"", name: "my-fix"), text: "hi"))
     let sent = try #require(lines.first.flatMap { try? JSONSerialization.jsonObject(with: Data($0.utf8)) as? [String: Any] })
     let wired = try #require(sent["plan"] as? [String: Any])
     #expect(wired["branch"] as? String == "origin/feat\"x\"" && wired["worktree"] as? [String: String] == ["name": "my-fix"])
@@ -1045,7 +1045,7 @@ private final class LateChat: SessionsHost, @unchecked Sendable {
     func setOption(_ id: String, option: String, value: String) async throws {}
     func archive(_ id: String, _ archived: Bool) async throws {}
     func delete(_ id: String) async throws {}
-    func capabilities() async throws -> Set<ControlClient.Capability> { [.plan] }
+    func capabilities() async throws -> Set<Capability> { [.plan] }
     func githubRepos(page: Int) async throws -> GithubReposPage { throw ControlError.closed }
     func deletePreview(_ ids: [String]) async throws -> [SessionDeletePreview] { [] }
 }
@@ -2103,7 +2103,7 @@ private let freshInfo = WorkspaceInfo(
             connection.send("{\"id\":\(id),\"ok\":true,\"data\":{\"folder\":\"/w\",\"git\":false,\"bare\":false,\"linkedWorktree\":false,\"repo\":null,\"branch\":null,\"defaultBranch\":null,\"dirty\":0,\"branches\":[],\"fetchedAt\":null}}\n")
         }
         defer { server.stop() }
-        let host = SocketSessionsHost(socketPath: { server.path })
+        let host = SessionsClient(socketPath: { server.path })
         _ = try await host.fetch("/w", ifStale: true)
     }
     #expect(lines.count == 2 && lines[0].contains("\"ifStale\":true") && lines[1].contains("ifStale") == false)

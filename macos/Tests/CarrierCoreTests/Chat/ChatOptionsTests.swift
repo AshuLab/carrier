@@ -63,7 +63,7 @@ private final class OptionsHost: SessionsHost, @unchecked Sendable {
     var sent: [(text: String, command: String?)] = []
 
     /// What the hello lists, the agents the panel offers, what each offers before a session and what a switch does: for the panel of a session that changes agent.
-    var listed: Set<ControlClient.Capability> = []
+    var listed: Set<Capability> = []
     var targets: [ChatAgent] = []
     var offers: [String: [ChatOption]] = [:]
     var refuseSwitch: Error?
@@ -99,7 +99,7 @@ private final class OptionsHost: SessionsHost, @unchecked Sendable {
     func interrupt(_ id: String) async throws {}
     func archive(_ id: String, _ archived: Bool) async throws {}
     func delete(_ id: String) async throws {}
-    func capabilities() async throws -> Set<ControlClient.Capability> { listed }
+    func capabilities() async throws -> Set<Capability> { listed }
     func githubRepos(page: Int) async throws -> GithubReposPage { throw ControlError.closed }
     func deletePreview(_ ids: [String]) async throws -> [SessionDeletePreview] { [] }
     func answer(_ id: String, approval: String, choice: String, answers: [String: String]?) async throws {}

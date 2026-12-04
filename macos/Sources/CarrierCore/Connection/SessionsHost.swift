@@ -2,7 +2,7 @@ import Foundation
 
 // The app's side of the sessions service's socket (docs/specs/sessions-service.md, sessions-in-the-app.md): the requests it needs so far,
 // a monitor that says whether the host answers, and the rule for the Sessions + flag. The slices that use more requests add them to `SessionsHost`.
-// Here is the protocol and what a host that lacks a request answers; `SocketSessionsHost.swift` is the host over its socket, and the types of its replies are
+// Here is the protocol and what a host that lacks a request answers; `SessionsClient.swift` is the host over its socket, and the types of its replies are
 // `ChatAgent.swift`, `SessionRecord.swift`, `SessionsHostModels.swift`, `SessionPlan.swift` and `SessionsHostReplies.swift`.
 
 /// What the app needs from the sessions service's socket; the real one speaks to the socket, tests use a fake.
@@ -37,7 +37,7 @@ public protocol SessionsHost {
     /// Whether a typed name (the part after `carrier/`) is valid and free, and why not.
     func checkName(_ folder: String, _ name: String) async throws -> NameCheck
     /// The optional requests this host answers, from its hello.
-    func capabilities() async throws -> Set<ControlClient.Capability>
+    func capabilities() async throws -> Set<Capability>
     /// One page (1 to 100) of the repositories the person's `gh` login can read, thirty at a time, newest push first. Refused in words
     /// (`gh` missing or signed out, no network, too slow). Gh can take seconds.
     func githubRepos(page: Int) async throws -> GithubReposPage

@@ -100,86 +100,26 @@ final class SessionsReader: Sendable {
     }
 }
 
-/// One connection to the sessions service, kept between requests: its hello is read once, and its socket work runs on a queue of its own, one request at a
-/// time (the host answers a connection in order anyway), so no thread of the cooperative pool waits on it.
-final class ChatConnection: @unchecked Sendable {
-    private let queue = DispatchQueue(label: "carrier.chat-link")
-    /// Confined to `queue`.
-    private var client: ControlClient?
-    private var connectedTo: String?
-
-    /// Runs `work` on the connection, which is opened (and the hello read) when there is none, the host went away, or the path is another one.
-    /// A connection that broke is dropped, and a request that finds it closed is made once more on a new one (the host may have been replaced
-    /// since the last one); an error reply is the caller's, and the connection stays.
-    /// Two known costs: requests run one at a time, so a host that takes the connection and does not answer holds each queued one for its own timeout in turn
-    /// (the last of N waits about N times the timeout, and the timeout drops the connection); and a caller that is cancelled still waits for its reply, which the
-    /// continuation cannot be told to stop waiting for.
-    func perform<Value>(path: String, _ work: @escaping @Sendable (ControlClient) throws -> Value) async throws -> Value {
-        try await withCheckedThrowingContinuation { continuation in
-            queue.async { continuation.resume(with: Result { try self.perform(path, work) }) }
-        }
-    }
-
-    private func perform<Value>(_ path: String, _ work: (ControlClient) throws -> Value) throws -> Value {
-        for attempt in 0..<2 {
-            var reused = true
-            if client == nil || connectedTo != path || client?.peerClosed == true {
-                reused = false
-                try open(path)
-            }
-            guard let client else { throw ControlError.closed }
-            do { return try work(client) } catch let error as ControlError {
-                if case .remote = error { throw error }
-                drop()
-                // a connection that had been idle may have been closed by a host that went away a moment ago
-                if error == .closed, reused, attempt == 0 { continue }
-                throw error
-            } catch {
-                drop()
-                throw error
-            }
-        }
-        throw ControlError.closed
-    }
-
-    private func open(_ path: String) throws {
-        drop()
-        guard let fresh = ControlClient.connect(path: path) else { throw ControlError.closed }
-        do { _ = try fresh.supportedHello() } catch {
-            fresh.close()
-            throw error
-        }
-        client = fresh
-        connectedTo = path
-    }
-
-    private func drop() {
-        client?.close()
-        client = nil
-    }
-}
-
-/// The app's one reader of the sessions service's socket.
+/// The app's one reader of a sessions service, over the connection its address says (local or remote).
 /// One connection is kept for what the app asks again and again (the sessions, a conversation's `events`, the hello's capabilities), so a poll
-/// opens no connection and a hello is read once; the host answers a connection one request at a time, so only requests that return at once go
-/// here: anything that can take long (`send`, `resume`, `usage`, a clone) is an action and keeps its own connection (`SocketSessionsHost`).
+/// opens no connection and a hello is read once; only requests that return at once go here (the host answers a connection one request at a time): anything that can take long (`send`, `resume`, `usage`, a clone) is an action and keeps its own connection (`SessionsClient`).
 /// The sessions are read by one loop for everyone who listens (`sessions()`), at the pace of `PollPace`, and a miss is told once, here.
 /// The loop does not renew the keep-alive of any session (the host closes an idle one that no request names for ten minutes): a conversation's own `events` do.
 public actor SessionsLink {
-    private static let links = Mutex<[String: SessionsLink]>([:])
+    private static let links = Mutex<[ServiceAddress: SessionsLink]>([:])
 
-    /// The link for the socket at `path`.
-    public static func link(for path: String) -> SessionsLink {
+    /// The link for the service at `address`.
+    public static func link(for address: ServiceAddress) -> SessionsLink {
         links.withLock { links in
-            if let link = links[path] { return link }
-            let link = SessionsLink(path: path)
-            links[path] = link
+            if let link = links[address] { return link }
+            let link = SessionsLink(address: address)
+            links[address] = link
             return link
         }
     }
 
-    private let path: String
-    private let connection = ChatConnection()
+    private let address: ServiceAddress
+    private let connection = KeptConnection()
     private let reader: SessionsReader
     private let nap = PollNap()
     private let pace: @Sendable () -> TimeInterval
@@ -197,12 +137,12 @@ public actor SessionsLink {
 
     /// `sleep` replaces the wait between two reads of the sessions (the tests'); without it the wait is a nap that `refresh` cuts short.
     init(
-        path: String, archivedEvery: TimeInterval = 60, now: @escaping @Sendable () -> Date = { Date() },
+        address: ServiceAddress, archivedEvery: TimeInterval = 60, now: @escaping @Sendable () -> Date = { Date() },
         pace: @escaping @Sendable () -> TimeInterval = { PollPace.shared.seconds }, looking: @escaping @Sendable () -> Bool = { PollPace.shared.looking },
         sleep: (@Sendable (TimeInterval) async -> Void)? = nil,
         log: @escaping @Sendable (String) -> Void = { NSLog("Carrier: %@", $0) }
     ) {
-        self.path = path
+        self.address = address
         reader = SessionsReader(archivedEvery: archivedEvery, now: now)
         self.pace = pace
         self.looking = looking
@@ -282,14 +222,14 @@ public actor SessionsLink {
     }
 
     /// One request the host said it can answer, on the kept connection, decoded into `Reply`.
-    public func read<Reply: Decodable>(
-        _ command: String, requires capability: ControlClient.Capability, fields: String = "", also: [(capability: ControlClient.Capability, fields: String)] = []
+    public func read<Reply: Decodable & Sendable>(
+        _ command: String, requires capability: Capability, fields: String = "", also: [(capability: Capability, fields: String)] = []
     ) async throws -> Reply {
-        try await connection.perform(path: path) { try sessionsExchange($0, command, requires: capability, fields: fields, also: also) }
+        try await connection.perform(address) { try await sessionsExchange($0, command, requires: capability, fields: fields, also: also) }
     }
 
     /// What the hello of the kept connection said the host can do: read once, when the connection was opened.
-    public func capabilities() async throws -> Set<ControlClient.Capability> {
-        try await connection.perform(path: path) { $0.capabilities }
+    public func capabilities() async throws -> Set<Capability> {
+        try await connection.perform(address) { await $0.capabilities }
     }
 }

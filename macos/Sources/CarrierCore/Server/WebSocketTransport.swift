@@ -45,6 +45,8 @@ public final class WebSocketTransport: Transport, @unchecked Sendable {
         do { try await task.send(.string(String(decoding: message, as: UTF8.self))) } catch { throw WebSocketTransport.failure(of: task, error) }
     }
 
+    public var isOpen: Bool { task.state == .running }
+
     public func close() {
         task.cancel(with: .normalClosure, reason: nil)
         reader.withLock { $0?.cancel() }

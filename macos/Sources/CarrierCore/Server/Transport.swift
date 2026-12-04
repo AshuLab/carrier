@@ -18,6 +18,10 @@ public protocol Transport: Sendable {
     /// Sends one message. Throws `ControlError.closed` when the connection is gone.
     func send(_ message: Data) async throws
 
+    /// Whether the connection looks open, seen at once and without waiting: a connection kept between requests asks this before it is used again, so a service that was
+    /// replaced is reconnected to and not found out by a failed request. A `false` is certain; a `true` is only what is known so far.
+    var isOpen: Bool { get }
+
     /// Ends the connection and finishes `messages`. Safe to call more than once.
     func close()
 }

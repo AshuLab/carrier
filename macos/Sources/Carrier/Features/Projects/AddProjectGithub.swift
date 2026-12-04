@@ -9,7 +9,7 @@ extension AddProjectSheet {
     private static let listedPages = 5
 
     /// The person's repositories, page by page, and what the host can do; the host's own words when it cannot list them.
-    func loadRepositories(_ host: SocketSessionsHost) async {
+    func loadRepositories(_ host: SessionsClient) async {
         loadingRepos = true
         defer { loadingRepos = false }
         let found = (try? await host.capabilities()) ?? []
@@ -48,7 +48,7 @@ extension AddProjectSheet {
             try? await Task.sleep(for: .milliseconds(400))
             guard Task.isCancelled == false else { return }
             do {
-                let seen = try await SocketSessionsHost().repoBranches(repo)
+                let seen = try await SessionsClient().repoBranches(repo)
                 github.visibility[key] = .visible
                 if let isPrivate = seen.isPrivate { github.found[key] = AvailableRepo(name: repo, isPrivate: isPrivate, about: seen.about) }
             } catch ControlError.remote(let refusal) {

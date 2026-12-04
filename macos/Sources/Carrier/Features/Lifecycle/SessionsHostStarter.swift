@@ -68,7 +68,7 @@ import Observation
                             self.starting = false
                             if let failure { StartController.showAlert(title: Copy.lifecycleAlertSessionsServiceTitle(), reason: failure.reason, tail: failure.tail) } else {
                                 // the sidebar's reads back off while the host is down: it is up now, so they need not wait
-                                SocketSessionsHost().refreshSessions(archived: false)
+                                SessionsClient().refreshSessions(archived: false)
                             }
                             // a host the app just started runs the installed `carrier`, which may be the one to upgrade
                             if failure == nil, self.versionChecked == false, fixture == false {
@@ -127,7 +127,7 @@ import Observation
         let running = (try? client.hello())?.version ?? ""
         client.close()
         let sessions: [SessionRecord]
-        do { sessions = try await SocketSessionsHost(socketPath: { command.socketPath }).list(archived: false) } catch {
+        do { sessions = try await SessionsClient(socketPath: { command.socketPath }).list(archived: false) } catch {
             FileHandle.standardError.write(Data("carrier: the sessions service was left alone, its sessions could not be listed: \(error)\n".utf8))
             return
         }
@@ -176,7 +176,7 @@ import Observation
                 StartController.showAlert(title: Copy.lifecycleAlertSessionsServiceTitle(), reason: failure.reason, tail: failure.tail)
             } else {
                 // the sidebar's reads back off while the host is down: the new one is up, so they need not wait
-                SocketSessionsHost().refreshSessions(archived: false)
+                SessionsClient().refreshSessions(archived: false)
             }
         }
     }

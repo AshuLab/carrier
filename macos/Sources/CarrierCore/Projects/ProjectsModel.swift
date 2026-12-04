@@ -38,7 +38,7 @@ import Observation
     public var carrierFolder: String { file.folder }
 
     public init(
-        host: SessionsHost = SocketSessionsHost(),
+        host: SessionsHost = SessionsClient(),
         file: ProjectsFile = .current(),
         bundle: Bundle? = nil,
         locale: Locale = .current,

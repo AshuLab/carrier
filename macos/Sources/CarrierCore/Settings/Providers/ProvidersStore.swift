@@ -175,7 +175,7 @@ import Observation
     public func settled() async { await follow?.value }
 
     public func load() async {
-        let capabilities: Set<ControlClient.Capability>
+        let capabilities: Set<Capability>
         do { capabilities = try await host.capabilities() } catch {
             identityEditable = false
             paletteEditable = false

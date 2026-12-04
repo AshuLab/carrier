@@ -107,7 +107,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             SessionsHostStarter.shared.checkAtOpen { answers in
                 WindowController.shared.sessionsHostChecked()
                 // what each provider offers is read and kept now, so the first draft lists it at once
-                if answers { Task { @MainActor in await AgentOfferStore.shared.warm(host: SocketSessionsHost()) } }
+                if answers { Task { @MainActor in await AgentOfferStore.shared.warm(host: SessionsClient()) } }
                 Task { @MainActor in
                     await AppHealth.store.check(.open)
                     await AppHealth.providers.createFileIfMissing()
@@ -218,7 +218,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     /// The chat sessions notify with the window closed, so they are read for the life of the app, beside the engine's monitor. A host
     /// that does not answer (not started yet, or stopped) is not an event: the link tells it once, and the last list is kept and the next answer is compared to it.
     private func watchSessions() {
-        let host = SocketSessionsHost()
+        let host = SessionsClient()
         Task.detached {
             for await update in await host.sessionUpdates() {
                 guard update.stale == false else {

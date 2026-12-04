@@ -5,7 +5,7 @@ import SwiftUI
 
 /// The one Usage state the window holds, asked of the real sessions service (the fixture's under `--fixture`).
 enum AppUsage {
-    @MainActor static let store = UsageStore(host: SocketSessionsHost())
+    @MainActor static let store = UsageStore(host: SessionsClient())
     @MainActor static let refresher = UsageRefresher(store: store)
 }
 

@@ -10,7 +10,7 @@ private func opened(_ transport: ScriptedTransport, hello: String = helloText) a
 @Test func readsTheHelloAndTheCapabilities() async throws {
     let connection = try await opened(ScriptedTransport())
     let hello = await connection.hello
-    #expect(hello == .init(protocolVersion: 1, version: "9.9.9", capabilities: ["list", "send"]))
+    #expect(hello == .init(protocolVersion: 1, version: "9.9.9", capabilities: [.list, .send]))
 }
 
 @Test func aRequestCarriesItsIdItsCommandAndItsParametersAndDecodesTheReply() async throws {

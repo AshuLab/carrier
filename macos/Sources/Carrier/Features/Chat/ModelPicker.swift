@@ -28,7 +28,7 @@ import SwiftUI
         loading = true
         defer { loading = false }
         await loadAgyModels()
-        let host = SocketSessionsHost()
+        let host = SessionsClient()
         guard let found = try? await host.agents() else { return }
         agents = found
         for agent in found where agent.found {

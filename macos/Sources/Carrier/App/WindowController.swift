@@ -282,7 +282,7 @@ final class WindowController: NSObject, NSWindowDelegate {
         let wasLooking = PollPace.shared.looking
         defer {
             // the window's list is read at once when it comes back in sight, not at the end of the pause
-            if wasLooking == false, PollPace.shared.looking { SocketSessionsHost().refreshSessions(archived: false) }
+            if wasLooking == false, PollPace.shared.looking { SessionsClient().refreshSessions(archived: false) }
         }
         MainActor.assumeIsolated {
             Viewing.shared.update(
@@ -333,7 +333,7 @@ final class WindowController: NSObject, NSWindowDelegate {
     }
 
     /// The check at open answered, so a host that was starting is up: the window's session list is read now and not at the next tick.
-    func sessionsHostChecked() { SocketSessionsHost().refreshSessions(archived: false) }
+    func sessionsHostChecked() { SessionsClient().refreshSessions(archived: false) }
 
     private func startMonitor() {
         let stop = StopFlag()
@@ -354,7 +354,7 @@ final class WindowController: NSObject, NSWindowDelegate {
             }
         }
         let sessions = SessionsPoller(
-            host: SocketSessionsHost(),
+            host: SessionsClient(),
             onAuthoritativeSessionIds: { knownIds in
                 DispatchQueue.main.async {
                     if stop.isSet == false { model.reconcileKnownSessions(knownIds) }
@@ -366,7 +366,7 @@ final class WindowController: NSObject, NSWindowDelegate {
             }
         )
         // what changes the list is read at once: the wait is cut short, and the archived ones are read again
-        let host = SocketSessionsHost()
+        let host = SessionsClient()
         DispatchQueue.main.async {
             model.actions.changed = { host.refreshSessions(archived: true) }
             model.actions.archivingChanged = { DispatchQueue.main.async { model.refreshUnread() } }

@@ -71,7 +71,7 @@ private final class FakeChat: SessionsHost, @unchecked Sendable {
     func setOption(_ id: String, option: String, value: String) async throws {}
     func archive(_ id: String, _ archived: Bool) async throws {}
     func delete(_ id: String) async throws {}
-    func capabilities() async throws -> Set<ControlClient.Capability> { [] }
+    func capabilities() async throws -> Set<Capability> { [] }
     func githubRepos(page: Int) async throws -> GithubReposPage { throw ControlError.closed }
     func deletePreview(_ ids: [String]) async throws -> [SessionDeletePreview] { [] }
 }
@@ -426,7 +426,7 @@ private let asked = ChatEvent(
         connection.send("{\"id\":\(id),\"ok\":true,\"data\":{}}\n")
     }
     defer { server.stop() }
-    let host = SocketSessionsHost(socketPath: { server.path })
+    let host = SessionsClient(socketPath: { server.path })
     try await host.send(session, "say \"hi\"\n\"},\"cmd\":\"stop")
     let sent = try #require(lines.first.flatMap { try? JSONSerialization.jsonObject(with: Data($0.utf8)) as? [String: Any] })
     #expect(sent["cmd"] as? String == "send" && sent["sessionId"] as? String == session && sent["text"] as? String == "say \"hi\"\n\"},\"cmd\":\"stop")

@@ -19,7 +19,7 @@ public struct ChatAgent: Decodable, Equatable {
     }
 }
 
-/// The account behind each chat agent, as the host last said (`SocketSessionsHost.agents`): the app looks an agent's icon, color and label up by it.
+/// The account behind each chat agent, as the host last said (`SessionsClient.agents`): the app looks an agent's icon, color and label up by it.
 /// An agent not here is named as its account, as the host names them when `sessions.json` lists no agents. It also keeps each agent's harness,
 /// which is what its tool's mark is looked up by: an account named by the person has the name they gave, not the tool's.
 public enum AgentAccounts {

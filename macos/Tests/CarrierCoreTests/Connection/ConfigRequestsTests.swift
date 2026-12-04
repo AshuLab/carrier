@@ -74,7 +74,7 @@ private func launcher(_ runner: FakeRunner, command: ProcessCommand? = launched)
     }
     defer { server.stop() }
     let runner = FakeRunner(.success(ProcessResult(output: "", status: 0)))
-    let saved = try await SocketSessionsHost(socketPath: { server.path }, configLauncher: launcher(runner)).editSessionsSettings(goldenChatSettings)
+    let saved = try await SessionsClient(socketPath: { server.path }, configLauncher: launcher(runner)).editSessionsSettings(goldenChatSettings)
     let line = try #require(asked.all.first)
     var sent = try #require(JSONSerialization.jsonObject(with: Data(line.utf8)) as? [String: Any])
     #expect(sent.removeValue(forKey: "id") != nil)
@@ -91,7 +91,7 @@ private func launcher(_ runner: FakeRunner, command: ProcessCommand? = launched)
     }
     defer { server.stop() }
     let refusal = Refusal(code: "config.problem", params: ["path": "idleCloseMinutes", "problem": "invalid_union"], text: "idleCloseMinutes: must be 10, 30 or 60 (minutes)")
-    await #expect(throws: ControlError.remote(refusal)) { _ = try await SocketSessionsHost(socketPath: { server.path }).editSessionsSettings(.idleClose(.oneHour)) }
+    await #expect(throws: ControlError.remote(refusal)) { _ = try await SessionsClient(socketPath: { server.path }).editSessionsSettings(.idleClose(.oneHour)) }
 }
 
 @Test func aHostThatDoesNotListConfigIsNotSentTheRequestAndCarrierConfigGetsItOnStandardInput() async throws {
@@ -104,7 +104,7 @@ private func launcher(_ runner: FakeRunner, command: ProcessCommand? = launched)
     defer { older.stop() }
     let output = String(decoding: try JSONSerialization.data(withJSONObject: reply), as: UTF8.self) + "\n"
     let runner = FakeRunner(.success(ProcessResult(output: output, status: 0)))
-    let saved = try await SocketSessionsHost(socketPath: { older.path }, configLauncher: launcher(runner)).editSessionsSettings(goldenChatSettings)
+    let saved = try await SessionsClient(socketPath: { older.path }, configLauncher: launcher(runner)).editSessionsSettings(goldenChatSettings)
     #expect(asked == false)
     let command = try #require(runner.ran.first)
     #expect(runner.ran.count == 1 && command.program == launched.program && command.arguments == ["config"] && command.environment == launched.environment)
@@ -116,14 +116,14 @@ private func launcher(_ runner: FakeRunner, command: ProcessCommand? = launched)
 
 @Test func withNoHostRunningCarrierConfigGetsTheRequestToo() async throws {
     let runner = FakeRunner(.success(ProcessResult(output: "{\"ok\":true,\"data\":{\"saved\":{\"worktreeStart\":\"local\"}}}\n", status: 0)))
-    let saved = try await SocketSessionsHost(socketPath: { "/tmp/cc-none-\(UUID().uuidString.prefix(8)).sock" }, configLauncher: launcher(runner)).editSessionsSettings(.worktreeStart(.local))
+    let saved = try await SessionsClient(socketPath: { "/tmp/cc-none-\(UUID().uuidString.prefix(8)).sock" }, configLauncher: launcher(runner)).editSessionsSettings(.worktreeStart(.local))
     #expect(saved.saved == ["worktreeStart": "local"] && runner.ran.count == 1)
 }
 
 @Test func aRefusalOfCarrierConfigIsTheSameRefusalAndExitTwoOrAnythingElseIsNotRun() async throws {
     let refusal = "{\"ok\":false,\"error\":\"deleteAfterDays: must be greater than archiveAfterDays\",\"code\":\"config.problem\",\"params\":{\"path\":\"deleteAfterDays\",\"problem\":\"custom\"}}\n"
-    func host(_ result: Result<ProcessResult, Error>, command: ProcessCommand? = launched) -> SocketSessionsHost {
-        SocketSessionsHost(socketPath: { "/tmp/cc-none-\(UUID().uuidString.prefix(8)).sock" }, configLauncher: launcher(FakeRunner(result), command: command))
+    func host(_ result: Result<ProcessResult, Error>, command: ProcessCommand? = launched) -> SessionsClient {
+        SessionsClient(socketPath: { "/tmp/cc-none-\(UUID().uuidString.prefix(8)).sock" }, configLauncher: launcher(FakeRunner(result), command: command))
     }
     let words = "deleteAfterDays: must be greater than archiveAfterDays"
     await #expect(throws: ControlError.remote(Refusal(code: "config.problem", params: ["path": "deleteAfterDays", "problem": "custom"], text: words))) {
@@ -137,7 +137,7 @@ private func launcher(_ runner: FakeRunner, command: ProcessCommand? = launched)
     await #expect(throws: ControlError.remote(.configNotRun)) { _ = try await host(.failure(CocoaError(.fileNoSuchFile))).editSessionsSettings(.idleClose(.oneHour)) }
     await #expect(throws: ControlError.remote(.carrierNotFound)) { _ = try await host(.success(ProcessResult(output: "", status: 0)), command: nil).editSessionsSettings(.idleClose(.oneHour)) }
     await #expect(throws: ControlError.remote(.hostLacks("editSessionsSettings"))) {
-        _ = try await SocketSessionsHost(socketPath: { "/tmp/cc-none-\(UUID().uuidString.prefix(8)).sock" }).editSessionsSettings(.idleClose(.oneHour))
+        _ = try await SessionsClient(socketPath: { "/tmp/cc-none-\(UUID().uuidString.prefix(8)).sock" }).editSessionsSettings(.idleClose(.oneHour))
     }
 }
 

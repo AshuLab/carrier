@@ -52,7 +52,7 @@ public enum HealthMoment: CaseIterable {
 }
 
 /// Whether to ask at that moment: only of a host that lists `health`, so an older one is left as before.
-public func shouldAskHealth(_ moment: HealthMoment, capabilities: Set<ControlClient.Capability>) -> Bool {
+public func shouldAskHealth(_ moment: HealthMoment, capabilities: Set<Capability>) -> Bool {
     capabilities.contains(.health)
 }
 
@@ -69,7 +69,7 @@ public func shouldAskHealth(_ moment: HealthMoment, capabilities: Set<ControlCli
     }
 
     public func check(_ moment: HealthMoment) async {
-        let capabilities: Set<ControlClient.Capability>
+        let capabilities: Set<Capability>
         // a host that is not running is the usual case before it starts: nothing to ask, and the last answer stands
         do { capabilities = try await host.capabilities() } catch { return }
         guard shouldAskHealth(moment, capabilities: capabilities) else {

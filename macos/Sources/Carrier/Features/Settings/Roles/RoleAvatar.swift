@@ -49,7 +49,7 @@ import SwiftUI
         Task {
             defer { inflight.remove(key) }
             do {
-                let host = SocketSessionsHost()
+                let host = SessionsClient()
                 guard try await host.capabilities().contains(.githubRepos), let login = try await host.githubRepos(page: 1).login,
                       isGithubLogin(login), let url = URL(string: "https://avatars.githubusercontent.com/\(login)?s=192")
                 else { return failed(key, "the host does not say the login") }

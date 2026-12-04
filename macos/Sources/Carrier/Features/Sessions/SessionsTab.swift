@@ -20,7 +20,7 @@ struct SessionsTabView: View {
     @State private var sentIdle = defaultIdleClose
     /// the request in flight; the next one waits for it, so two changes never write the file at once
     @State private var saving: Task<Void, Never>?
-    private let host = SocketSessionsHost(configLauncher: .app)
+    private let host = SessionsClient(configLauncher: .app)
     /// sessions.json could not be read: the ages cannot be changed until it can
     @State private var unreadable = false
     @AppStorage(Preference.chatConfirmDelete) private var confirmDelete

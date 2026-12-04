@@ -22,7 +22,7 @@ private func providers(_ file: ProvidersFile) throws -> [String: [String: Any]] 
 // MARK: first open and Add, through a fake host
 
 private final class ProvidersHost: SessionsHost, @unchecked Sendable {
-    var capabilitiesAnswer: Set<ControlClient.Capability> = [.providers]
+    var capabilitiesAnswer: Set<Capability> = [.providers]
     var reply: HostProviders
     var asked = 0
     var regenerateTitlesCalls = 0
@@ -47,7 +47,7 @@ private final class ProvidersHost: SessionsHost, @unchecked Sendable {
         return try JSONDecoder().decode(ProvidersSaved.self, from: Data(engineReply(engine).utf8))
     }
 
-    func capabilities() async throws -> Set<ControlClient.Capability> { capabilitiesAnswer }
+    func capabilities() async throws -> Set<Capability> { capabilitiesAnswer }
     func providers() async throws -> HostProviders { asked += 1; return reply }
     func regenerateTitles() async throws -> Int {
         regenerateTitlesCalls += 1
@@ -454,7 +454,7 @@ private var work: AccountDraft {
     #expect(await store.save(name: "claude", draft: work) == false)
     #expect(store.editProblem == "providers.json could not be written; the file stays as it was." && logged.count == 1 && logged[0].contains("save claude"))
     // no host running and no carrier to run: nothing can write the file
-    let none = ProvidersStore(host: SocketSessionsHost(socketPath: { "/tmp/cc-none-\(UUID().uuidString.prefix(8)).sock" }), file: { file }, log: { logged.append($0) }, status: ReloadStatus(), bundle: english.bundle, locale: english.locale)
+    let none = ProvidersStore(host: SessionsClient(socketPath: { "/tmp/cc-none-\(UUID().uuidString.prefix(8)).sock" }), file: { file }, log: { logged.append($0) }, status: ReloadStatus(), bundle: english.bundle, locale: english.locale)
     #expect(await none.remove(name: "claude") == false)
     #expect(none.editProblem?.contains("does not support") == true)
 }

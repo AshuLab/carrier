@@ -12,7 +12,7 @@ struct StageInfoButton: View {
     }
 }
 
-/// The screen of a stage, a page of Settings and not a sheet: how it fits (what a stage gives the agent, what the person's skill does and what Carrier expects back) and, when the engine can create a skill (`model` is not nil),
+/// The screen of a stage, a page of Settings and not a sheet: how it fits (what a stage gives the agent, what the person's skill does and what Carrier expects back) and, for a role that is in the file (`model` is not nil),
 /// the two steps after it: writing the skill and a summary that ends in Create and use. Without a model it only reads, and Back or ‹ returns to the role; nothing is written until the last step's button.
 struct SkillScreen: View {
     let guide: SkillGuide
@@ -32,7 +32,7 @@ struct SkillScreen: View {
     var body: some View {
         // not in a form (`RolesTabView.showsStage`): the groups are laid in a column, each its own card
         VStack(alignment: .leading, spacing: Tokens.Space.s20) {
-            // the steps only mean something where a skill can be written; a screen that only reads has the one
+            // the steps only mean something for a role that is in the file; a screen that only reads has the one
             if let model { SkillStepRail(current: model.step.rawValue) { number in while model.step.rawValue > number { model.back() } } }
             heading
             switch model?.step ?? .fits {

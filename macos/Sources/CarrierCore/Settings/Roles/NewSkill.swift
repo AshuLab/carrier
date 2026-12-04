@@ -270,7 +270,7 @@ public struct SkillHint: Equatable, Identifiable, Sendable {
         }
     }
 
-    /// The app's request: the chat host's socket, one connection for each request, off the cooperative pool.
+    /// The app's request: the chat host's socket, one connection for each request, off the cooperative pool; a host older than the app throws `.configNeedsNewerHost`.
     public static func socketCreate(socketPath: @escaping @Sendable () -> String = { chatSocketPath() }) -> @Sendable (String, String, String) async throws -> SkillCreatedReply? {
         { name, description, instructions in
             try await withCheckedThrowingContinuation { answer in
@@ -279,7 +279,9 @@ public struct SkillHint: Equatable, Identifiable, Sendable {
                         guard let client = ControlClient.connect(path: socketPath(), timeout: 30) else { throw ControlError.closed }
                         defer { client.close() }
                         _ = try client.supportedHello()
-                        return try client.createSkill(name: name, description: description, instructions: instructions)
+                        // a host that does not list `skillCreate` is older than the app: it is sent nothing and refused in the words that say to restart it
+                        guard let reply = try client.createSkill(name: name, description: description, instructions: instructions) else { throw ControlError.remote(.configNeedsNewerHost) }
+                        return reply
                     })
                 }
             }

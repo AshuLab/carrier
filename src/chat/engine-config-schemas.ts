@@ -70,4 +70,3 @@ export const engineFileRequests = [
   removeExtraReviewerRequest,
   setRepoExtraReviewersRequest,
 ] as const;
-export type RoleTarget = z.infer<typeof roleTarget>;

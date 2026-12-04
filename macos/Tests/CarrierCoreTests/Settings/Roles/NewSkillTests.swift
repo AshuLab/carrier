@@ -47,7 +47,7 @@ private func listed(_ names: [String], approximate: Bool = false) -> SkillListSt
     #expect(older.requests.isEmpty)
 }
 
-@Test func theFixtureHostAnswersEachStateTheSheetShows() throws {
+@Test func theFixtureHostAnswersEachStateTheSheetShows() async throws {
     let server = try FixtureServer(fixtures: fixtures.path)
     defer { server.stop() }
     let client = try #require(ControlClient.connect(path: server.chatSocketPath))
@@ -75,9 +75,18 @@ private func listed(_ names: [String], approximate: Bool = false) -> SkillListSt
 
     let older = try FixtureServer(fixtures: fixtures.path, announcesSkillList: false)
     defer { older.stop() }
-    let old = try #require(ControlClient.connect(path: older.socketPath))
+    let old = try #require(ControlClient.connect(path: older.chatSocketPath))
     #expect(try old.hello().capabilities.contains(.skillCreate) == false)
     #expect(try old.createSkill(name: "x", description: "y", instructions: "z") == nil)
+    old.close()
+    // the app's request tells the person to restart the host, and sends it nothing
+    do {
+        _ = try await NewSkillSheet.socketCreate(socketPath: { older.chatSocketPath })("x", "y", "z")
+        Issue.record("an older host should be refused")
+    } catch ControlError.remote(let refusal) {
+        #expect(refusal.code == Refusal.configNeedsNewerHost.code)
+    }
+    #expect(older.chatRequests["createSkill"] == nil)
 }
 
 @MainActor @Test func withTheEngineStoppedTheHostCreatesTheSkillAndItIsOnTheListItAnswersFromThen() async throws {

@@ -49,16 +49,11 @@ private actor Sent {
     func add(_ command: String) { commands.append(command) }
 }
 
-@Test func addAReviewerIsOnlyForAnEngineThatAnnouncesExtraReviewersAndNotAtThreeAndSaysWhyItIsOff() {
-    let off = ExtraReviewerOffer(canEdit: false, count: 0)
-    #expect(off.canAdd == false)
-    // the row is there, off, with the reason, in both languages
-    #expect(off.addDetail(bundle: english.bundle, locale: english.locale) == "The chat host does not edit reviewers. Set agents.extraReviewers in engine.json.")
-    #expect(off.addDetail(bundle: spanish.bundle, locale: spanish.locale) == "El host de chat no edita revisores. Define agents.extraReviewers en engine.json.")
-    let none = ExtraReviewerOffer(canEdit: true, count: 0)
+@Test func addAReviewerIsNotOfferedAtThreeAndSaysHowManyMoreCanRun() {
+    let none = ExtraReviewerOffer(count: 0)
     #expect(none.canAdd && none.addDetail(bundle: english.bundle, locale: english.locale) == "3 more reviewers can run")
-    #expect(ExtraReviewerOffer(canEdit: true, count: 2).addDetail(bundle: english.bundle, locale: english.locale) == "1 more reviewer can run")
-    let full = ExtraReviewerOffer(canEdit: true, count: 3)
+    #expect(ExtraReviewerOffer(count: 2).addDetail(bundle: english.bundle, locale: english.locale) == "1 more reviewer can run")
+    let full = ExtraReviewerOffer(count: 3)
     #expect(full.canAdd == false && full.addDetail(bundle: english.bundle, locale: english.locale) == "Four reviewers is the most")
     #expect(full.addDetail(bundle: spanish.bundle, locale: spanish.locale) == "Cuatro revisores es el máximo")
 }
@@ -66,7 +61,7 @@ private actor Sent {
 @Test func theOfferCountsTheExtraReviewersOfThePage() throws {
     let config = #"{"profiles": {}, "agents": {"author": {"profile": "a", "provider": "claude", "model": "m"}, "extraReviewers": {"a": {"type": "ux", "name": "A", "profile": "a", "provider": "claude", "model": "m"}, "b": {"type": "ux", "name": "B", "profile": "a", "provider": "claude", "model": "m"}}}}"#
     let page = try #require(rolesPage(config: Data(config.utf8), providers: nil, bots: ForgeBots(names: [], note: nil)))
-    #expect(ExtraReviewerOffer(canEdit: true, page: page) == ExtraReviewerOffer(canEdit: true, count: 2))
+    #expect(ExtraReviewerOffer(page: page) == ExtraReviewerOffer(count: 2))
 }
 
 // What a field of the Skills group sends: only its own stage, the name as typed, nothing typed to clear it, and the request for the role it belongs to.

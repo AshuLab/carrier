@@ -1,11 +1,11 @@
 import { homedir } from 'node:os';
 import { editSkills } from '../config/role-edit.ts';
 import { carrierHome, engineConfigPathOf } from '../config/places.ts';
-import { createSkill } from '../control/skill-create.ts';
-import { skillListOf } from '../control/skill-list.ts';
 import { createSkills, type Skills } from '../harnesses/skills.ts';
 import { withEngineOutcome } from './engine-reload.ts';
 import type { ChatControls } from './server.ts';
+import { createSkill } from './skill-create.ts';
+import { skillListOf } from './skill-list.ts';
 
 /**
  * The requests about skills (ADR 0067): a role's own skills in `engine.json`, the list of what its harness finds and a skill made in the skill home.

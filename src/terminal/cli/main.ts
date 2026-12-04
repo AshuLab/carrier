@@ -84,7 +84,7 @@ else if (cli.flags.help) {
       default:
         if (configPath === undefined) throw noConfig(usage(), '');
         process.title = 'carrier-engine'; // what `ps` and Activity Monitor show instead of `node`; the detached run of `carrier start` is this branch too
-        await (await import('./commands/run.ts')).runCommand(loadConfigFile(configPath, folder), folder, () => loadConfigFile(configPath, folder), { configPath }); // runs until Ctrl+C
+        await (await import('./commands/run.ts')).runCommand(loadConfigFile(configPath, folder), folder, () => loadConfigFile(configPath, folder)); // runs until Ctrl+C
     }
     if (exit !== undefined) process.exit(exit); // otherwise the command keeps the process alive (running), or has nothing left to do
   } catch (error) {

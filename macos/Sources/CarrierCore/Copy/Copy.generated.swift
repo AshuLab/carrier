@@ -11557,14 +11557,6 @@ public enum Copy {
         String(localized: "rolesTakesReviewerSteps \(steps)", bundle: bundle ?? carrierResources, locale: locale)
     }
 
-    public static func rolesStepsTitle(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "rolesStepsTitle", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
-    public static func rolesExtraReadOnly(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "rolesExtraReadOnly", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
     public static func rolesAddReviewer(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "rolesAddReviewer", bundle: bundle ?? carrierResources, locale: locale)
     }
@@ -11575,10 +11567,6 @@ public enum Copy {
 
     public static func rolesAddReviewerFull(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "rolesAddReviewerFull", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
-    public static func rolesAddReviewerReadOnly(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "rolesAddReviewerReadOnly", bundle: bundle ?? carrierResources, locale: locale)
     }
 
     public static func rolesParallelGroup(bundle: Bundle? = nil, locale: Locale = .current) -> String {
@@ -12612,10 +12600,6 @@ public enum Copy {
         case .ownList: return String(localized: "watchingMoreFooter.ownList", bundle: bundle ?? carrierResources, locale: locale)
         case .noExtras: return String(localized: "watchingMoreFooter.noExtras", bundle: bundle ?? carrierResources, locale: locale)
         }
-    }
-
-    public static func watchingMoreReadOnly(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "watchingMoreReadOnly", bundle: bundle ?? carrierResources, locale: locale)
     }
 
     public static func watchingMoreOnlyReviewer(bundle: Bundle? = nil, locale: Locale = .current) -> String {

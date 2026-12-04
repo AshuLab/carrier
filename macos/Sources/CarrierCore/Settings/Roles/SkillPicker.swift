@@ -53,8 +53,8 @@ public struct SkillPickerMenu: Equatable {
     /// Where the highlight starts: with something typed, the skill or the typed name it leads to; with nothing, the first row.
     public var firstMatch: Row? { filtering ? choosable.first { $0.kind == .skill || $0.kind == .use } ?? choosable.first : choosable.first }
 
-    /// `list` is the state of the role's account (nil before anything was asked), `stage` the stage with what it runs now, `which` its place in the role (only a publish stage may be none) and `query` what was typed in the filter.
-    /// With `canCreate` (the engine announces `skillCreate`) the menu also offers New skill and, for a typed name that is not on the list and a skill may be called, Create «name».
+    /// `list` is the state of the role's account (nil for a role with no account to ask: the reviewer being added, whose menu has the ways that need no list), `stage` the stage with what it runs now, `which` its place in the role (only a publish stage may be none) and `query` what was typed in the filter.
+    /// With `canCreate` the menu also offers New skill and, for a typed name that is not on the list and a skill may be called, Create «name».
     public init(list: SkillListState?, stage: ResolvedStage, which: SkillStage, query: String, canCreate: Bool = false, bundle: Bundle? = nil, locale: Locale = .current) {
         // what is typed is read as a typed name is: a leading `/` or `$` is not part of what is looked for
         let needle = typedSkillName(query)
@@ -70,8 +70,10 @@ public struct SkillPickerMenu: Equatable {
             if listed.isEmpty { note = Copy.rolesPickerEmpty(bundle: bundle, locale: locale) }
         case .failed:
             note = Copy.rolesPickerFailed(bundle: bundle, locale: locale)
-        case .reading, nil:
+        case .reading:
             note = Copy.rolesSkillListReading(bundle: bundle, locale: locale)
+        case nil:
+            break
         }
 
         var sections: [Section] = []

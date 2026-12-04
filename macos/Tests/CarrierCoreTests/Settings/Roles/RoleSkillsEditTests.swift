@@ -11,7 +11,7 @@ private let fixtures = testPaths().fixtures
 private struct Home {
     let server: FixtureServer
     let places: CarrierPlaces
-    var sender: EngineConfigSender { EngineConfigSender(socketPath: { places.controlSocket }, hostSocketPath: { server.chatSocketPath }) }
+    var sender: EngineConfigSender { EngineConfigSender(hostSocketPath: { server.chatSocketPath }) }
 
     init(announcesSkills: Bool = true) throws {
         server = try FixtureServer(fixtures: fixtures.path, announcesSkills: announcesSkills)
@@ -159,7 +159,7 @@ private struct Home {
     let server = try FixtureServer(fixtures: fixtures.path, engineRunning: false)
     defer { server.stop() }
     #expect(ControlClient.connect(path: server.socketPath, timeout: 1) == nil)
-    let sender = EngineConfigSender(socketPath: { server.socketPath }, hostSocketPath: { server.chatSocketPath })
+    let sender = EngineConfigSender(hostSocketPath: { server.chatSocketPath })
     #expect(try await sender.send(RoleSlot.author.skill(.ship, typed: "/my-ship")).outcome == .nobody)
     #expect(try await sender.send(RoleSlot.extra(key: "seguridad-api").skill(.review, typed: "my-sec")).outcome == .nobody)
     #expect(server.chatRequests["editSkills"] == 2 && server.engineRequests.isEmpty)
@@ -172,7 +172,7 @@ private struct Home {
     let server = try FixtureServer(fixtures: fixtures.path, engineRunning: false)
     defer { server.stop() }
     #expect(ControlClient.connect(path: server.socketPath, timeout: 1) == nil)
-    let sender = EngineConfigSender(socketPath: { server.socketPath }, hostSocketPath: { server.chatSocketPath })
+    let sender = EngineConfigSender(hostSocketPath: { server.chatSocketPath })
     #expect(try await sender.send(RoleSlot.lead.skill(.review, typed: "$my-lead")).outcome == .nobody)
     #expect(server.chatRequests["editSkills"] == 1 && server.engineRequests.isEmpty)
     let text = try String(contentsOfFile: CarrierPlaces(folder: server.home).engineConfig, encoding: .utf8)
@@ -183,23 +183,6 @@ private struct Home {
     _ = try client.supportedHello()
     do { _ = try client.listSkills(role: .lead); Issue.record("the lead's read should fail") } catch ControlError.remote(let refusal) { #expect(refusal.text == "internal error") }
     #expect(server.chatRequests["listSkills"] == 1 && server.engineRequests.isEmpty)
-}
-
-@Test func theFlagsOfTheSkillsGroupsFollowTheHostsHelloAndNotTheEnginesWhichMayBeStopped() async throws {
-    let server = try FixtureServer(fixtures: fixtures.path, engineRunning: false)
-    defer { server.stop() }
-    let store = EpicStore()
-    #expect(store.canEditSkills == false && store.canListSkills == false && store.canCreateSkills == false)
-    await store.learnHostCapabilities(from: SocketChatHost(socketPath: { server.chatSocketPath }))
-    #expect(store.canEditSkills && store.canListSkills && store.canCreateSkills)
-    // a host that does not answer leaves them as they were
-    await store.learnHostCapabilities(from: SocketChatHost(socketPath: { "/tmp/cc-none-\(UUID().uuidString.prefix(8)).sock" }))
-    #expect(store.canEditSkills && store.canListSkills && store.canCreateSkills)
-
-    let older = try FixtureServer(fixtures: fixtures.path, announcesSkills: false, announcesSkillList: false)
-    defer { older.stop() }
-    await store.learnHostCapabilities(from: SocketChatHost(socketPath: { older.chatSocketPath }))
-    #expect(store.canEditSkills == false && store.canListSkills == false && store.canCreateSkills == false)
 }
 
 @Test func whatThePickerWritesForARowLandsAsTheTicketSaysAndTheDefaultClearsTheEntry() async throws {

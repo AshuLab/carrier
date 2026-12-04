@@ -3,9 +3,8 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { Readable } from 'node:stream';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
-import { chatConfigPathOf, chatPlacesOf, engineConfigPathOf, enginePlacesOf, projectsPathOf, providersPathOf } from '../../../config/places.ts';
+import { chatConfigPathOf, chatPlacesOf, engineConfigPathOf, projectsPathOf, providersPathOf } from '../../../config/places.ts';
 import { addProjects, validEngineFile, validEngineRepos } from '../../../config/testing.ts';
-import { startControlServer, type Controls } from '../../../control/server.ts';
 import { fakeEngine } from '../../../chat/fake-engine.ts';
 import { startChatServer, type ChatControls } from '../../../chat/server.ts';
 import { ChatRefused } from '../../../chat/runner.ts';
@@ -81,14 +80,9 @@ test('the owner\'s refusal is printed with its code and params, exit 1', async (
   expect(printed()).toEqual({ ok: false, error: 'deleteAfterDays: must be greater than archiveAfterDays', code: 'config.problem', params: { path: 'deleteAfterDays', problem: 'custom' } });
 });
 
-// `engine.json`: the same command, the engine as the owner.
+// `engine.json`: the same command; the chat host owns it and the engine, which only reloads, is asked after a write (ADR 0067).
 const engineFile = () => engineConfigPathOf(folder);
 const engineRequest = (cmd: string, fields: object) => JSON.stringify({ cmd, ...fields });
-const engineOwner = async (controls: Partial<Controls>) => {
-  const stateDir = enginePlacesOf(folder).state;
-  mkdirSync(stateDir, { recursive: true });
-  closers.push((await startControlServer({ stateDir, snapshot: () => ({}), startedAt: 1, controls: controls as Controls, stop: async () => {} })).close);
-};
 
 test('with no engine, setWatchedRepos writes engine.json with the same code, prints one line with engine notRunning and exits 0', async () => {
   writeFileSync(engineFile(), JSON.stringify(validEngineFile));

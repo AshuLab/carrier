@@ -1,5 +1,4 @@
 import { carrierHome, enginePlacesOf } from '../config/places.ts';
-import type { EngineOutcome } from '../control/config.ts';
 import type { TextParams } from '../orchestration/text-params.ts';
 import { connectControl, ControlRefused, ControlUnreachable } from '../terminal/cli/control-client.ts';
 
@@ -7,6 +6,9 @@ import { connectControl, ControlRefused, ControlUnreachable } from '../terminal/
 export type EngineAnswer =
   | { engine: 'applied' | 'notRunning' }
   | { engine: 'refused'; engineReason: { error: string; code?: string; params: TextParams } };
+
+/** What a request that wrote `engine.json` answers beside what it saved: the engine ran on the file, kept its settings and says why (a text code, its params and its words), or was not there to be asked. */
+export type EngineOutcome = { engine: 'applied' | 'notRunning' } | { engine: 'refused'; reason: { code: string; params: TextParams; error: string } };
 
 /** Asks the engine of the Carrier folder to read `engine.json` and `providers.json` again, and says what it answered. Never throws: the file is written either way. */
 export async function reloadEngine(folder = carrierHome()): Promise<EngineAnswer> {
@@ -34,7 +36,7 @@ export async function reloadEngine(folder = carrierHome()): Promise<EngineAnswer
 /** What a request that wrote `providers.json` answers: the part it saved, and what the engine did with the file. */
 export const withEngine = async <T extends object>(written: T, folder = carrierHome()) => ({ ...written, ...(await reloadEngine(folder)) });
 
-/** What a request that wrote `engine.json` answers: the part it saved and what the engine did, as the engine's own socket answered it (`ConfigReply`). */
+/** What a request that wrote `engine.json` answers: the part it saved and what the engine did. */
 export async function withEngineOutcome<T extends object>(written: T, folder = carrierHome()): Promise<T & EngineOutcome> {
   const answer = await reloadEngine(folder);
   if (answer.engine !== 'refused') return { ...written, engine: answer.engine };

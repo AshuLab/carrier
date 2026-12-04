@@ -129,7 +129,7 @@ private func page() throws -> RolesPage {
 @MainActor @Test func withTheEngineOffTheHostGetsTheEntryAndThenThePersonaSkillsAndStepsTheDraftKeptAndARefusalOfOneIsItsOwn() async throws {
     let server = try FixtureServer(fixtures: testPaths().fixtures.path, engineRunning: false)
     defer { server.stop() }
-    let sender = EngineConfigSender(socketPath: { server.socketPath }, hostSocketPath: { server.chatSocketPath })
+    let sender = EngineConfigSender(hostSocketPath: { server.chatSocketPath })
     let status = ReloadStatus(reload: { .nobody })
     var draft = NewExtraReviewer()
     draft.name = "Docs"

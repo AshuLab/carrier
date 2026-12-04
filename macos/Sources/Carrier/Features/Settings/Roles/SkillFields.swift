@@ -2,19 +2,18 @@ import CarrierCore
 import CarrierUI
 import SwiftUI
 
-/// The skill of a stage as a field, with the label of where its name comes from before it: what the file resolves to, which the person types over (`CommitField`); an empty field is the role's default again.
-/// With `picks` (the engine announces `skillList` and the role is in the file) it is a picker over the account's skill list instead (`SkillPicker`), which also takes a typed name; a choice is saved as a typed name is.
+/// The skill of a stage as a field, with the label of where its name comes from before it: what the file resolves to, which the person picks or types over; an empty name is the role's default again.
+/// It is a picker over the account's skill list (`SkillPicker`), which also takes a typed name; a choice is saved as a typed name is.
 struct SkillField: View {
     @Environment(\.pieceTheme) private var theme
     let stage: ResolvedStage
     let which: SkillStage
     let label: String
-    /// the stage picks from the account's list, whose state is `list` (nil before anything was asked); else it is a text field
-    var picks = false
+    /// the state of the account's list: nil for a role that has no account to ask (the reviewer being added)
     var list: SkillListState?
     /// whether the list holds the skill, as a dot at the start; nil where there is nothing to say
     var answer: SkillAnswer?
-    /// opens the stage's sheet to write a skill (with the name typed, if any); nil where the engine cannot create one
+    /// opens the stage's sheet to write a skill (with the name typed, if any); nil for a role that is not in the file
     var create: ((String?) -> Void)?
     /// whose list the picker draws, and how to read it again; nil where it is not asked
     var footer: SkillPickerFooter?
@@ -24,11 +23,7 @@ struct SkillField: View {
         HStack(spacing: Tokens.Space.s8) {
             SkillDot(answer: answer)
             StatusChip(text: stage.skill.origin.text(), tint: stage.skill.origin == .solve ? .secondary : theme.accent)
-            if picks {
-                SkillPicker(list: list, stage: stage, which: which, label: "\(stage.stage.title), \(label)", create: create, footer: footer) { writes in Task { _ = await commit(writes) } }
-            } else {
-                CommitField(label: "\(stage.stage.title), \(label)", text: stage.typed, width: 160, mono: true, commit: commit)
-            }
+            SkillPicker(list: list, stage: stage, which: which, label: "\(stage.stage.title), \(label)", create: create, footer: footer) { writes in Task { _ = await commit(writes) } }
         }
     }
 }
@@ -57,7 +52,7 @@ struct SkillDot: View {
     }
 }
 
-/// The last row of a role's Skills group where the engine can create a skill: the way in to a new one. Its button opens the role's stages, each with its icon, its name and what it does, and the one chosen opens that stage's own screen.
+/// The last row of a role's Skills group: the way in to a new skill. Its button opens the role's stages, each with its icon, its name and what it does, and the one chosen opens that stage's own screen.
 struct NewSkillRow: View {
     /// the stages a skill can be written for: the guide of each, with the title the group gives it
     let stages: [SkillGuide]
@@ -107,7 +102,7 @@ struct NewSkillRow: View {
     }
 }
 
-/// The skill of a stage as a value for an engine that cannot change it: its name in the box of a field, with the label of where the name comes from before it and, first, the dot of the list's answer.
+/// The skill of a stage as a value for a role that is not in the file (the Lead reviewer while it is off): its name in the box of a field, with the label of where the name comes from before it and, first, the dot of the list's answer.
 struct SkillValue: View {
     @Environment(\.pieceTheme) private var theme
     let stage: ResolvedStage

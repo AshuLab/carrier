@@ -1,10 +1,10 @@
 import Foundation
 
-// `editSkills`, as the real engine answers it (src/config/role-edit.ts, `editSkills`): the role's own `skills`, what is typed made one name, a stage that is empty or equal to what the role takes without its own cleared,
-// the same refusals with the same words. Only an engine that announces `skills` takes it (`FixtureServer.announcesSkills`).
+// `editSkills`, as the real chat host answers it (src/config/role-edit.ts, `editSkills`): the role's own `skills`, what is typed made one name, a stage that is empty or equal to what the role takes without its own cleared,
+// the same refusals with the same words. Only a host that announces `skills` takes it (`FixtureServer.announcesSkills`).
 // `listSkills` answers the golden `reply-skill-lists.json` by role, so each state of the Skills group's line is on a screen of Roles: the Author has the long list (and a shorter one when it is asked again), the Reviewer one with a skill that is off,
-// Seguridad API none, Usabilidad an approximate list and the Lead reviewer a read that fails. Only an engine that announces `skillList` takes it (`FixtureServer.announcesSkillList`).
-// `createSkill` answers the golden `reply-skill-created.json` with the engine's checks and words: every link made, or one that fails for a name that ends in `-readonly` (the skill is kept and the account's list does not hold it),
+// Seguridad API none, Usabilidad an approximate list and the Lead reviewer a read that fails. Only a host that announces `skillList` takes it (`FixtureServer.announcesSkillList`).
+// `createSkill` answers the golden `reply-skill-created.json` with the host's checks and words: every link made, or one that fails for a name that ends in `-readonly` (the skill is kept and the account's list does not hold it),
 // and a name that is taken in a folder the list does not show (`legacy-notes`) is refused; what it wrote is on every list it answers from then on.
 
 extension FixtureServer {
@@ -65,7 +65,7 @@ extension FixtureServer {
         }
     }
 
-    /// `listSkills`, answered from the golden lists by the role it names; a key the file does not hold is refused as the engine refuses it.
+    /// `listSkills`, answered from the golden lists by the role it names; a key the file does not hold is refused as the host refuses it.
     func skillListReply(_ id: Int, _ request: [String: Any]) -> Data? {
         guard announcesSkillList else { return nil }
         let role = request["role"]

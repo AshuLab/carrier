@@ -48676,23 +48676,6 @@
         }
       }
     },
-    "rolesAddReviewerReadOnly": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "The chat host does not edit reviewers. Set agents.extraReviewers in engine.json."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "El host de chat no edita revisores. Define agents.extraReviewers en engine.json."
-          }
-        }
-      }
-    },
     "rolesAllSet": {
       "extractionState": "manual",
       "localizations": {
@@ -48988,23 +48971,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Nombre"
-          }
-        }
-      }
-    },
-    "rolesExtraReadOnly": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "An extra reviewer is shown here and cannot be changed: the chat host does not edit them. It is set in agents.extraReviewers of engine.json."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Un revisor extra se muestra aquí y no se puede cambiar: el host de chat no los edita. Se define en agents.extraReviewers de engine.json."
           }
         }
       }
@@ -53468,23 +53434,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Revisión"
-          }
-        }
-      }
-    },
-    "rolesStepsTitle": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Steps"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Pasos"
           }
         }
       }
@@ -86306,23 +86255,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Aquí solo revisa el Revisor"
-          }
-        }
-      }
-    },
-    "watchingMoreReadOnly": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "The chat host does not let the app change this list: edit it in engine.json."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "El host de chat no deja que la app cambie esta lista: edítala en engine.json."
           }
         }
       }

@@ -15,7 +15,7 @@ struct RepoScreen: View {
     /// The repository's roles as it has them, the ones it has settings of its own for, and its extra reviewers (which list, and who runs); nil while the file does not read.
     let roles: (page: RolesPage, own: Set<RoleSlot>, extras: RepoExtraReviewers, reviewers: [RoleRow])?
     let icons: [String: String]
-    /// What changes the repo's extra reviewers; nil while the engine does not announce `extraReviewers`.
+    /// What changes the repo's extra reviewers; nil while the file does not read.
     let editor: ExtrasEditor?
     /// The doctor's refusal of the config, said under Who works here.
     let refusal: String?
@@ -41,7 +41,9 @@ struct RepoScreen: View {
             SettingsGroup(id: "who-works-here", title: Copy.watchingGroupWho(), footer: refusal ?? Copy.watchingWhoFooter()) {
                 EpicRail(page: roles.page, readiness: rolesReadiness(roles.page), icons: icons, own: roles.own, open: openRole)
             }
-            RepoMoreReviewers(repo: row.name, extras: roles.extras, reviewers: roles.reviewers, page: roles.page, icons: icons, editor: editor)
+            if let editor {
+                RepoMoreReviewers(repo: row.name, extras: roles.extras, reviewers: roles.reviewers, page: roles.page, icons: icons, editor: editor)
+            }
         }
         SettingsGroup(id: "repository", title: Copy.watchingGroupRepository()) {
             SettingsTabRow(id: "project", title: Copy.watchingProject(), detail: project ?? Copy.watchingNotAProject(), first: true) {

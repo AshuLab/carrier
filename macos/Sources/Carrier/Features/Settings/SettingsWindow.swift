@@ -63,7 +63,6 @@ import SwiftUI
     func show(_ page: SettingsPage?, place: SettingsPlace? = nil, model: PanelModel, over parent: NSWindow? = nil) {
         // opening the window asks the doctor once, for the Health row's mark; asking for another page of a window already open does not
         if shouldRunSettingsDoctor(windowShown: isShown) { runSettingsDoctor() }
-        Task { await model.epics.learnHostCapabilities(from: AppHealth.host) }
         if let place { navigator.go(place) } else if let page { navigator.go(page) }
         let window = window ?? makeWindow(model: model, over: parent)
         self.window = window
@@ -129,7 +128,7 @@ struct SettingsRoot: View {
                 .navigationSplitViewColumnWidth(min: 200, ideal: 240, max: 300)
         } detail: {
             SettingsPages(
-                state: model.state, canReload: model.epics.canReload, canEditExtraReviewers: model.epics.canEditExtraReviewers, canEditSkills: model.epics.canEditSkills, canListSkills: model.epics.canListSkills, canCreateSkills: model.epics.canCreateSkills, sessions: model.sessions.rows, navigator: navigator, target: $navigator.target, headerNote: $headerNote, title: $title
+                state: model.state, canReload: model.epics.canReload, sessions: model.sessions.rows, navigator: navigator, target: $navigator.target, headerNote: $headerNote, title: $title
             )
                 .navigationTitle(title?.text ?? navigator.page.title())
                 .navigationSubtitle(title?.subtitle ?? navigator.page.detail())
@@ -193,8 +192,6 @@ struct SettingsRoot: View {
         .environment(\.settingsHeaderButtons, headerButtons)
         // the session rows of the Sidebar page's preview read what the main window gives its own
         .environment(model.actions)
-        // the host may have started since the window opened: each page asks its hello again
-        .task(id: navigator.page) { await model.epics.learnHostCapabilities(from: AppHealth.host) }
         .alert(Copy.settingsResetTitle(page: navigator.page.title()), isPresented: $confirmingReset) {
             Button(Copy.settingsResetCancel(), role: .cancel) {}
             Button(Copy.settingsResetConfirm(), role: .destructive) { resetter.action?() }

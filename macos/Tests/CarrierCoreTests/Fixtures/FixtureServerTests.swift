@@ -19,7 +19,7 @@ private func sameJSON(_ a: Data, _ b: Data) throws -> Bool {
     defer { server.stop() }
     let client = try #require(ControlClient.connect(path: server.socketPath))
     let hello = try client.hello()
-    #expect(hello.capabilities == [.sessions, .events, .epic, .files, .fileDiff, .availableRepos, .availableReposPaged, .resumeEpic, .resumeFromStage, .resumeReviewerOptions, .recoverEpic, .dismissEpic, .reload, .config, .extraReviewers, .skills, .skillList, .skillCreate])
+    #expect(hello.capabilities == [.sessions, .events, .epic, .files, .fileDiff, .availableRepos, .availableReposPaged, .resumeEpic, .resumeFromStage, .resumeReviewerOptions, .recoverEpic, .dismissEpic, .reload])
     let repo = ",\"repo\":\"AshuLab/web\",\"issue\":5"
     let id = ",\"executionId\":\"3f2b8c1e-5a4d-4e8b-9c1a-0d2e4f6a8b1c\""
     #expect(try sameJSON(client.request("snapshot"), golden("snapshot.json")))
@@ -34,14 +34,24 @@ private func sameJSON(_ a: Data, _ b: Data) throws -> Bool {
     #expect(try sameJSON(client.request("fileDiff", fields: repo + ",\"section\":\"slice-121\",\"path\":\"src/a.ts\""), first))
 }
 
-// the older engine: it does not announce `skills`, so the app shows a role's skills read only, and it refuses the request it would not know
-@Test func theOlderEngineFixtureDoesNotAnnounceSkillsAndRefusesEditSkills() throws {
-    let server = try FixtureServer(fixtures: fixtures, announcesSkills: false)
+// the engine answers none of what moved to the host: its hello lists none of it and it refuses the requests as unknown
+@Test func theEngineFixtureRefusesWhatMovedToTheHost() throws {
+    let server = try FixtureServer(fixtures: fixtures)
     defer { server.stop() }
     let client = try #require(ControlClient.connect(path: server.socketPath))
+    _ = try client.hello()
+    for (cmd, fields) in [("editSkills", ",\"role\":\"author\",\"skills\":{\"ship\":\"x\"}"), ("setWatchedRepos", ",\"repos\":[]"), ("listSkills", ",\"role\":\"author\""), ("editRole", ",\"role\":\"author\",\"changes\":{}")] {
+        #expect(throws: (any Error).self, Comment(rawValue: cmd)) { try client.request(cmd, fields: fields) }
+    }
+}
+
+// the older host: it does not announce `skills`, so the app refuses a role's skills in the words that say to restart it
+@Test func theOlderHostFixtureDoesNotAnnounceSkills() throws {
+    let server = try FixtureServer(fixtures: fixtures, announcesSkills: false)
+    defer { server.stop() }
+    let client = try #require(ControlClient.connect(path: server.chatSocketPath))
     let hello = try client.hello()
-    #expect(hello.capabilities.contains(.skills) == false && hello.capabilities.contains(.config) && hello.capabilities.contains(.extraReviewers))
-    #expect(throws: (any Error).self) { try client.request("editSkills", fields: ",\"role\":\"author\",\"skills\":{\"ship\":\"x\"}") }
+    #expect(hello.capabilities.contains(.skills) == false && hello.capabilities.contains(.engineConfig) && hello.capabilities.contains(.extraReviewers))
 }
 
 @Test func theFixtureChatHostAnswersProvidersFromItsGoldenFile() throws {
@@ -340,7 +350,7 @@ private func sameJSON(_ a: Data, _ b: Data) throws -> Bool {
     defer { server.stop() }
     #expect(ControlClient.connect(path: server.socketPath, timeout: 1) == nil)
     let file = CarrierPlaces(folder: server.home).engineConfig
-    let sender = EngineConfigSender(socketPath: { server.socketPath }, hostSocketPath: { server.chatSocketPath })
+    let sender = EngineConfigSender(hostSocketPath: { server.chatSocketPath })
     #expect(try await sender.send(.watchedRepos(["acme/api", "new/one"])).outcome == .nobody)
     var config = EngineConfig()
     config.logLevel = "debug"
@@ -356,7 +366,7 @@ private func sameJSON(_ a: Data, _ b: Data) throws -> Bool {
     defer { server.stop() }
     let file = CarrierPlaces(folder: server.home).engineConfig
     func written() throws -> [String: Any] { try #require(JSONSerialization.jsonObject(with: Data(contentsOf: URL(fileURLWithPath: file))) as? [String: Any]) }
-    let sender = EngineConfigSender(socketPath: { server.socketPath }, hostSocketPath: { server.chatSocketPath })
+    let sender = EngineConfigSender(hostSocketPath: { server.chatSocketPath })
     #expect(try await sender.send(.role(.author, [.model(" gpt-5 ")])).outcome == .nobody)
     #expect(try ((written()["agents"] as? [String: Any])?["author"] as? [String: Any])?["model"] as? String == "gpt-5")
     #expect(try await sender.send(.persona(role: .reviewer, name: "Ada", prompt: nil)).outcome == .nobody)
@@ -377,7 +387,7 @@ private func sameJSON(_ a: Data, _ b: Data) throws -> Bool {
     defer { server.stop() }
     #expect(ControlClient.connect(path: server.socketPath, timeout: 1) == nil)
     let file = CarrierPlaces(folder: server.home).engineConfig
-    let sender = EngineConfigSender(socketPath: { server.socketPath }, hostSocketPath: { server.chatSocketPath })
+    let sender = EngineConfigSender(hostSocketPath: { server.chatSocketPath })
     func extras() throws -> [String: Any] {
         let json = try #require(JSONSerialization.jsonObject(with: Data(contentsOf: URL(fileURLWithPath: file))) as? [String: Any])
         return try #require((json["agents"] as? [String: Any])?["extraReviewers"] as? [String: Any])
@@ -411,7 +421,7 @@ private struct ScratchEngine {
         server = try FixtureServer(fixtures: testPaths().fixtures.path)
         file = CarrierPlaces(folder: server.home).engineConfig
         let (path, hostPath) = (server.socketPath, server.chatSocketPath)
-        sender = EngineConfigSender(socketPath: { path }, hostSocketPath: { hostPath })
+        sender = EngineConfigSender(hostSocketPath: { hostPath })
     }
 
     func written() throws -> [String: Any] { try #require(JSONSerialization.jsonObject(with: Data(contentsOf: URL(fileURLWithPath: file))) as? [String: Any]) }

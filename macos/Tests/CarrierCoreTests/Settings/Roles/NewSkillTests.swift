@@ -47,10 +47,10 @@ private func listed(_ names: [String], approximate: Bool = false) -> SkillListSt
     #expect(older.requests.isEmpty)
 }
 
-@Test func theFixtureEngineAnswersEachStateTheSheetShows() throws {
+@Test func theFixtureHostAnswersEachStateTheSheetShows() throws {
     let server = try FixtureServer(fixtures: fixtures.path)
     defer { server.stop() }
-    let client = try #require(ControlClient.connect(path: server.socketPath))
+    let client = try #require(ControlClient.connect(path: server.chatSocketPath))
     #expect(try client.hello().capabilities.contains(.skillCreate))
     let made = try #require(try client.createSkill(name: "weekly-notes", description: "d", instructions: "i"))
     #expect(made.name == "weekly-notes" && made.path.hasSuffix("/weekly-notes") && made.links.allSatisfy(\.linked))

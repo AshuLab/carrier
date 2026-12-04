@@ -53,10 +53,10 @@ private func lists() throws -> [String: SkillListReply] {
     #expect(older.requests.isEmpty)
 }
 
-@Test func theFixtureEngineAnswersEachRoleWithTheStateItShows() throws {
+@Test func theFixtureHostAnswersEachRoleWithTheStateItShows() throws {
     let server = try FixtureServer(fixtures: fixtures.path)
     defer { server.stop() }
-    let client = try #require(ControlClient.connect(path: server.socketPath))
+    let client = try #require(ControlClient.connect(path: server.chatSocketPath))
     #expect(try client.hello().capabilities.contains(.skillList))
     let all = try lists()
     // read just now: the golden's own time is replaced by the clock's, the rest is the golden
@@ -88,10 +88,10 @@ private func lists() throws -> [String: SkillListReply] {
     #expect(server.chatRequests["listSkills"] == 2 && server.engineRequests.isEmpty)
 }
 
-@Test func theOlderFixtureEngineDoesNotAnnounceSkillList() throws {
+@Test func theOlderFixtureHostDoesNotAnnounceSkillList() throws {
     let server = try FixtureServer(fixtures: fixtures.path, announcesSkillList: false)
     defer { server.stop() }
-    let client = try #require(ControlClient.connect(path: server.socketPath))
+    let client = try #require(ControlClient.connect(path: server.chatSocketPath))
     let hello = try client.hello()
     #expect(hello.capabilities.contains(.skillList) == false && hello.capabilities.contains(.skills))
     #expect(try client.listSkills(role: .author) == nil)

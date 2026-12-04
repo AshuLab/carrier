@@ -2,7 +2,7 @@ import CarrierCore
 import CarrierUI
 import SwiftUI
 
-/// What a repo's screen needs to change its extra reviewers; none while the engine does not announce `extraReviewers`, and the group is then only shown.
+/// What a repo's screen needs to change its extra reviewers.
 struct ExtrasEditor {
     /// the repo's own map, as the file has it
     let own: [RepoExtraReviewer]
@@ -28,7 +28,7 @@ struct RepoMoreReviewers: View {
     let reviewers: [RoleRow]
     let page: RolesPage
     let icons: [String: String]
-    let editor: ExtrasEditor?
+    let editor: ExtrasEditor
     @State private var problem: String?
     @State private var draft: RepoExtraReviewer?
     /// the entry whose Remove was pressed, and the state chosen while the own list has entries: each asks first
@@ -44,22 +44,17 @@ struct RepoMoreReviewers: View {
 
     var body: some View {
         Group {
-            SettingsGroup(
-                id: "more-reviewers-here", title: Copy.watchingGroupMore(), footer: shown.footer(editable: editor != nil),
-                accessory: { if editor == nil { StatusChip(text: extras.title(), tint: .secondary) } }
-            ) {
-                if let editor {
-                    SettingsTabRow(title: Copy.watchingMoreChoiceTitle(), detail: Copy.watchingMoreChoiceDetail(), first: true) {
-                        ChoicePopUp(
-                            label: Copy.watchingGroupMore(), options: RepoExtraReviewers.allCases.map { ($0, $0.title()) },
-                            selection: Binding(get: { shown }, set: { choose($0, editor) })
-                        )
-                    }
+            SettingsGroup(id: "more-reviewers-here", title: Copy.watchingGroupMore(), footer: shown.footer()) {
+                SettingsTabRow(title: Copy.watchingMoreChoiceTitle(), detail: Copy.watchingMoreChoiceDetail(), first: true) {
+                    ChoicePopUp(
+                        label: Copy.watchingGroupMore(), options: RepoExtraReviewers.allCases.map { ($0, $0.title()) },
+                        selection: Binding(get: { shown }, set: { choose($0, editor) })
+                    )
                 }
-                if shown == .ownList, let editor {
+                if shown == .ownList {
                     if editor.own.isEmpty { SettingsTabRow(title: Copy.watchingOwnEmpty(), detail: "") { EmptyView() } }
                     if draft == nil {
-                        let offer = ExtraReviewerOffer(canEdit: true, count: editor.own.count)
+                        let offer = ExtraReviewerOffer(count: editor.own.count)
                         SettingsTabRow(title: Copy.rolesAddReviewer(), detail: offer.addDetail()) {
                             Button { draft = .draft } label: { Label(Copy.rolesAddReviewer(), icon: .plus) }
                                 .controlSize(.small).disabled(offer.canAdd == false)
@@ -68,7 +63,7 @@ struct RepoMoreReviewers: View {
                 } else {
                     ForEach(Array(reviewers.enumerated()), id: \.element.id) { index, reviewer in
                         SettingsTabRow(
-                            title: reviewer.title(), detail: reviewer.headline(), first: index == 0 && editor == nil, leading: AnyView(roleAvatar(reviewer, page: page, icons: icons, size: 30))
+                            title: reviewer.title(), detail: reviewer.headline(), leading: AnyView(roleAvatar(reviewer, page: page, icons: icons, size: 30))
                         ) {
                             HStack(spacing: Tokens.Space.s4) {
                                 if let type = reviewer.type { StatusChip(text: Copy.rolesExtraType(type: type), tint: .secondary) }
@@ -77,12 +72,12 @@ struct RepoMoreReviewers: View {
                         }
                     }
                     if reviewers.isEmpty {
-                        SettingsTabRow(title: extras == .noExtras ? Copy.watchingMoreOnlyReviewer() : Copy.watchingMoreNoneInRoles(), detail: "", first: editor == nil) { EmptyView() }
+                        SettingsTabRow(title: extras == .noExtras ? Copy.watchingMoreOnlyReviewer() : Copy.watchingMoreNoneInRoles(), detail: "") { EmptyView() }
                     }
                 }
                 if let problem { ProblemLine(text: problem, size: 11).textSelection(.enabled).padding(.vertical, Tokens.Space.s8) }
             }
-            if shown == .ownList, let editor {
+            if shown == .ownList {
                 ForEach(editor.own) { entry in entryGroup(entry, editor: editor) }
                 if let draft { draftGroup(draft, editor: editor) }
             }
@@ -92,13 +87,13 @@ struct RepoMoreReviewers: View {
         .task { await providers.load() }
         .alert(Copy.rolesRemoveAlert(name: removing.map(name) ?? ""), isPresented: Binding(get: { removing != nil }, set: { if $0 == false { removing = nil } }), presenting: removing) { entry in
             Button(Copy.rolesRemoveCancel(), role: .cancel) {}
-            Button(Copy.rolesRemoveConfirm(), role: .destructive) { if let editor { remove(entry.key, editor: editor) } }
+            Button(Copy.rolesRemoveConfirm(), role: .destructive) { remove(entry.key, editor: editor) }
         } message: { _ in
-            Text(Copy.watchingOwnRemoveDetail() + (editor?.own.count == 1 ? " " + Copy.watchingOwnRemoveLast() : ""))
+            Text(Copy.watchingOwnRemoveDetail() + (editor.own.count == 1 ? " " + Copy.watchingOwnRemoveLast() : ""))
         }
         .alert(Copy.watchingOwnDropAlert(), isPresented: Binding(get: { leaving != nil }, set: { if $0 == false { leaving = nil } }), presenting: leaving) { state in
             Button(Copy.rolesRemoveCancel(), role: .cancel) {}
-            Button(Copy.watchingOwnDropConfirm(), role: .destructive) { if let editor { choose(state, editor, confirmed: true) } }
+            Button(Copy.watchingOwnDropConfirm(), role: .destructive) { choose(state, editor, confirmed: true) }
         } message: { _ in
             Text(Copy.watchingOwnDropMessage())
         }

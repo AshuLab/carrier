@@ -1,6 +1,6 @@
 import Foundation
 
-// `setWatchedRepos` and `editBehavior` as the real chat host answers them on its socket (src/chat/engine-requests.ts) and, below, the role requests as the engine does (src/config/engine-edit.ts), against the fixture home's `engine.json`: the file is read again, the change applied to its raw
+// `setWatchedRepos` and `editBehavior` as the real chat host answers them on its socket (src/chat/engine-requests.ts) and, below, the role requests as it does (src/config/engine-edit.ts), against the fixture home's `engine.json`: the file is read again, the change applied to its raw
 // JSON (every other key and every other repo's fields stay), checked with the words and kinds Node gives, and written only when all hold. The reply is `engine: "applied"`, or `"notRunning"` when the fixture's engine is off (`engineRunning`): there is no engine to
 // run on the file. A change that would make the whole file invalid in a way only the engine's full schema sees is not refused here. This is the only Swift code that writes an `engine.json`.
 

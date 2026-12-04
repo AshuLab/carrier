@@ -3,9 +3,15 @@ import { join } from 'node:path';
 import { createScopedLogger } from '@ashulab/universal-logger';
 import { isObject, readObject, refuse } from '../config/engine-edit.ts';
 import { providersProblem, readProvidersFile } from '../config/providers.ts';
-import type { SkillCreatedReply } from './replies.ts';
 
 const log = createScopedLogger('skill-create');
+
+/** What `createSkill` answers: the skill's folder in the skill home and each link on its own. `error` of a link that was not made is the code of the failure (`EACCES`, `EROFS`, ...), never a sentence. */
+export type SkillCreatedReply = {
+  name: string;
+  path: string;
+  links: ({ harness: 'claude' | 'agy'; path: string; linked: true } | { harness: 'claude' | 'agy'; path: string; linked: false; error: string })[];
+};
 
 /** The name of a skill made here (ADR 0066): a letter or a digit first, then letters, digits, `_`, `.` or `-`, at most 64. It lets no `/`, no leading `.` (so no `..`) and no `:` through, and no `$` that would match before a final newline: JavaScript's matches only at the very end. */
 export const createdSkillName = /^[A-Za-z0-9][A-Za-z0-9_.-]{0,63}$/;

@@ -3,7 +3,7 @@ import { createServer, type IncomingMessage, type ServerResponse } from 'node:ht
 import type { AddressInfo } from 'node:net';
 import { createScopedLogger } from '@ashulab/universal-logger';
 import { z } from 'zod';
-import { version } from '../control/server.ts';
+import { version } from '../protocol/version.ts';
 import type { Clock } from '../orchestration/clock.ts';
 import type { Health } from './health.ts';
 import { ChatRefused } from './runner.ts';

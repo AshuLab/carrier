@@ -18,7 +18,7 @@ else if (cli.flags.help) {
   process.stdout.write(`${usage()}\n`);
   process.exit(0);
 } else if (cli.flags.version) {
-  process.stdout.write(`${(await import('../../control/server.ts')).version}\n`); // the value both hellos carry
+  process.stdout.write(`${(await import('../../protocol/version.ts')).version}\n`); // the value both hellos carry
   process.exit(0);
 } else {
   try {

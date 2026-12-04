@@ -10,7 +10,7 @@ import { providersRequests } from '../../../chat/providers-requests.ts';
 import { skillRequests } from '../../../chat/skill-requests.ts';
 import { addAccountRequest, editAccountRequest, editChatSettingsRequest, projectRequests, removeAccountRequest, setAccountsRequest, setTextGeneratorRequest } from '../../../chat/server.ts';
 import { ConfigRefused } from '../../../config/engine-edit.ts';
-import { refused } from '../../../control/server.ts';
+import { refused } from '../../../protocol/messages.ts';
 import { connectControl, ControlRefused, ControlUnreachable } from '../control-client.ts';
 
 /** The reply the socket would give, minus its `id`. */

@@ -2,7 +2,7 @@ import { mkdirSync } from 'node:fs';
 import { dirname } from 'node:path';
 import { createScopedLogger, LogLevel } from '@ashulab/universal-logger';
 import { chatPlacesOf, chatSocketIn, controlSocketIn, enginePlacesOf, serverIdPathOf, serverLogPathOf, serverTokenPathOf } from '../../../config/places.ts';
-import { version } from '../../../control/server.ts';
+import { version } from '../../../protocol/version.ts';
 import { defaultListen, parseListen, type ListenAddress } from '../../../gateway/address.ts';
 import { startGateway } from '../../../gateway/gateway.ts';
 import { serverId, serverToken } from '../../../gateway/identity.ts';

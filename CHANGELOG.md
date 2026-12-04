@@ -6,6 +6,22 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Added
+
+- Settings works the same with the engine stopped as with it running: Watching, Behavior, Roles (extra reviewers included) and Skills save from the app, and the Skills group keeps its picker, its dots and "Write a skill", so a new machine can be configured before the first `carrier start`. The chat host now owns `engine.json` and writes it, and asks a running engine to reload afterwards.
+- Opening Settings runs the doctor once and marks the Health row of the sidebar when a check fails, without a dialog and without blocking a page.
+- Settings shows the restart notice when the chat host left running is older than the app, and a request that host does not know is refused with the words that say to restart it.
+- What needs a running engine in Settings (a change applying to the epics that start from now on, the running epics) says that the engine is off, in the same place as the control.
+
+### Changed
+
+- The chat host starts when `engine.json` is missing, is not JSON or does not pass its schema, and reports it as a problem; the engine still refuses to start on it.
+
+### Removed
+
+- The plain text field of a skill, the Skills group without its picker and the read-only extra reviewers of Settings are gone: the app no longer falls back to them when the engine does not answer.
+- The engine's control socket no longer answers the requests that moved to the chat host (`setWatchedRepos`, `editBehavior`, the role and extra-reviewer edits, `editSkills`, `listSkills`, `createSkill`), and `carrier config` sends them to the chat host or writes them in-process.
+
 ## [0.26.0] - 2026-12-03
 
 Carrier's own terminal replaces Ghostty in the app, with blocks, a native command line and a Settings › Terminal you can tune to the pixel; skills are picked from what the harness finds, and you can create your own from the app.

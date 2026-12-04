@@ -6,6 +6,14 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Added
+
+- `⌘P` (View > Command Palette, a shortcut you can move in Settings > Keybindings) opens a box over the window to go to places and run actions from the keyboard.
+  Type to narrow the list, Return runs the row; with nothing typed it shows what you used last and a few suggested actions.
+  It goes to a view, a Settings page, a project's page, or any open session or terminal by name, and runs the actions of the open session or terminal, the Carrier controls and the app's actions.
+  New terminal (asking the group only when groups exist) and New session (choosing the project) are in it too: type the first message and Return starts the session, or the box says why it cannot start; `⌘↵` on a project goes straight to that step.
+  `→` on Sessions or Terminal lists them inside the same box, grouped as the sidebar does, and `←` or esc steps back.
+
 ## [0.26.0] - 2026-12-03
 
 Carrier's own terminal replaces Ghostty in the app, with blocks, a native command line and a Settings › Terminal you can tune to the pixel; skills are picked from what the harness finds, and you can create your own from the app.

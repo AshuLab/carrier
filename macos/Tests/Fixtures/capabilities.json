@@ -12,12 +12,7 @@
     "resumeReviewerOptions",
     "recoverEpic",
     "dismissEpic",
-    "reload",
-    "config",
-    "extraReviewers",
-    "skills",
-    "skillList",
-    "skillCreate"
+    "reload"
   ],
   "chat": [
     "agents",
@@ -62,6 +57,11 @@
     "textGenerators",
     "regenerateTitle",
     "regenerateTitles",
-    "config"
+    "config",
+    "engineConfig",
+    "extraReviewers",
+    "skills",
+    "skillList",
+    "skillCreate"
   ]
 }

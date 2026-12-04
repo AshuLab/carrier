@@ -1184,9 +1184,9 @@ private func listed(_ id: String, _ stage: String) -> ChatSession {
     #expect(model.watchNotes[opened] == WatchNote(text: "AshuLab/carrier was added to Carrier's list, but Carrier kept its settings: The configuration is not valid", failed: true))
 }
 
-@MainActor @Test func withNoEngineToAskTheNoteSaysItIsReadAtStartAndWithOneThatDidNotAnswerItSaysSo() async {
+@MainActor @Test func withNoEngineToAskTheNoteSaysCarrierIsStoppedAndWithOneThatDidNotAnswerItSaysSo() async {
     for (reply, note) in [
-        (EngineConfigReply(engine: .notRunning), WatchNote(text: "Carrier reads AshuLab/carrier when it starts", failed: false)),
+        (EngineConfigReply(engine: .notRunning), WatchNote(text: "Carrier is stopped. It reads AshuLab/carrier when it starts.", failed: false)),
         (EngineConfigReply(engine: .applied), WatchNote(text: "Carrier applies AshuLab/carrier to the next epic", failed: false)),
     ] {
         let config = FakeConfig()

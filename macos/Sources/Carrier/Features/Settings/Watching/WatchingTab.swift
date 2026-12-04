@@ -17,8 +17,6 @@ struct WatchingTabView: View {
     let canReload: Bool
     /// Open Roles: the page of the global roles, which every repo inherits.
     let openRoles: () -> Void
-    /// The engine's hello lists `extraReviewers`: a repo's list of extra reviewers can be chosen and edited here.
-    var canEditExtras = false
     @ObservedObject private var start = StartController.shared
     @State private var saved: [String] = []
     @State private var draft: [String] = []
@@ -212,9 +210,9 @@ struct WatchingTabView: View {
         return repoExtraReviewers(config: configData, providers: providersData, bots: bots, repo: repo.name) ?? []
     }
 
-    /// What changes the repo's extra reviewers, for an engine that can write them: each change is sent whole and the file is read again, whether it was saved or refused.
+    /// What changes the repo's extra reviewers: each change is sent whole and the file is read again, whether it was saved or refused.
     private func extrasEditor(of repo: RepoRow, profiles: [String]) -> ExtrasEditor? {
-        guard canEditExtras, let configData else { return nil }
+        guard let configData else { return nil }
         return ExtrasEditor(
             own: repoOwnEntries(config: configData, repo: repo.name), roles: rolesExtraEntries(config: configData), profiles: profiles, accounts: declaredAccounts(providersJSON: providersData),
             save: { await saveExtras($0) }, edit: { await editExtras(repo: repo.name, $0) }

@@ -1,8 +1,11 @@
 import { readObject, refuse } from '../config/engine-edit.ts';
 import { providersProblem, readProvidersFile } from '../config/providers.ts';
 import { entryOf, type Target } from '../config/role-edit.ts';
-import type { Skills } from '../harnesses/skills.ts';
-import type { SkillListReply } from './replies.ts';
+import type { HarnessName } from '../harnesses/names.ts';
+import type { ListedSkill, Skills } from '../harnesses/skills.ts';
+
+/** What `listSkills` answers: the skills the harness of the role's account lists (`approximate`: read from folders, so a name that is not on it may still exist), the account's name as the app shows it (its `displayName`, else its key) and when the list was read (ms since epoch). */
+export type SkillListReply = { harness: HarnessName; account: string; skills: ListedSkill[]; approximate: boolean; at: number };
 
 /**
  * The skills of the account `target` (a role, or an extra reviewer by its key) runs on, as its harness lists them: the entry is read from `file` just now, so a change saved a moment ago counts.

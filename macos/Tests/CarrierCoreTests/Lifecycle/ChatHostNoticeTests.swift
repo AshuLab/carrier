@@ -28,3 +28,16 @@ import Testing
     #expect(chatHostRestartNotice(bundle: spanish.bundle, locale: spanish.locale).title == "El host de chat es más antiguo que Carrier")
     #expect(chatHostRestartNotice(bundle: spanish.bundle, locale: spanish.locale).line.hasPrefix("Hay una sesión trabajando, así que la app lo dejó en marcha."))
 }
+
+@Test func whatAnOlderHostCannotAnswerIsRefusedInWordsThatSayToRestartItLikeTheNoticeDoes() {
+    #expect(Refusal.configNeedsNewerHost.shown(bundle: english.bundle, locale: english.locale).hasPrefix("The chat host that is running is older than this app"))
+    #expect(Refusal.configNeedsNewerHost.shown(bundle: spanish.bundle, locale: spanish.locale).hasPrefix("El host de chat que se está ejecutando es más antiguo que esta app"))
+    // the notice and the refusal both name the chat host and say to restart it
+    #expect(chatHostRestartNotice(bundle: english.bundle, locale: english.locale).line.contains("Restart the chat host"))
+    #expect(chatHostRestartNotice(bundle: spanish.bundle, locale: spanish.locale).line.contains("Reinicia el host de chat"))
+}
+
+@Test func settingsShowsTheOlderHostNoticeWhileARestartIsAdvisedAndNotOtherwise() {
+    #expect(settingsRestartNotice(restartAdvised: true, bundle: english.bundle, locale: english.locale) == chatHostRestartNotice(bundle: english.bundle, locale: english.locale))
+    #expect(settingsRestartNotice(restartAdvised: false, bundle: english.bundle, locale: english.locale) == nil)
+}

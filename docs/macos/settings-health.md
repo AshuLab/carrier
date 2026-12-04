@@ -30,7 +30,7 @@ A missing `claude`, `codex` or `gh` has no button: its row links to the installa
 The doctor's own fix texts are shown as text and never run.
 
 The checks run when the app opens, when it becomes active again (for example after coming back from Terminal) and on Check again; the chat host keeps its answer for thirty seconds, which Check again skips.
-The engine's setup runs `carrier doctor --json` only when the tab opens and on Check again, never in the background, because the doctor makes GitHub calls.
+The engine's setup runs `carrier doctor --json` when the Settings window opens (once, for the mark of the Health row in the sidebar: the number of checks that failed, none when the doctor could not run), when this tab opens and on Check again, never in the background and never after a save of its own, because the doctor makes GitHub calls.
 A check that could not answer is "Could not check", never a pass.
 The health only reads whether a login works: no email, organisation or token is shown or kept.
 

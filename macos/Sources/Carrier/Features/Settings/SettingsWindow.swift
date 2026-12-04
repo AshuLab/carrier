@@ -61,6 +61,8 @@ import SwiftUI
 
     /// `page` nil keeps the one it was left on; `place` is a screen of a page; `parent` is the main window, which a first Settings window centers over.
     func show(_ page: SettingsPage?, place: SettingsPlace? = nil, model: PanelModel, over parent: NSWindow? = nil) {
+        // opening the window asks the doctor once, for the Health row's mark; asking for another page of a window already open does not
+        if shouldRunSettingsDoctor(windowShown: isShown) { runSettingsDoctor() }
         if let place { navigator.go(place) } else if let page { navigator.go(page) }
         let window = window ?? makeWindow(model: model, over: parent)
         self.window = window
@@ -126,7 +128,7 @@ struct SettingsRoot: View {
                 .navigationSplitViewColumnWidth(min: 200, ideal: 240, max: 300)
         } detail: {
             SettingsPages(
-                state: model.state, canReload: model.epics.canReload, canEditExtraReviewers: model.epics.canEditExtraReviewers, canEditSkills: model.epics.canEditSkills, canListSkills: model.epics.canListSkills, canCreateSkills: model.epics.canCreateSkills, sessions: model.sessions.rows, navigator: navigator, target: $navigator.target, headerNote: $headerNote, title: $title
+                state: model.state, canReload: model.epics.canReload, sessions: model.sessions.rows, navigator: navigator, target: $navigator.target, headerNote: $headerNote, title: $title
             )
                 .navigationTitle(title?.text ?? navigator.page.title())
                 .navigationSubtitle(title?.subtitle ?? navigator.page.detail())

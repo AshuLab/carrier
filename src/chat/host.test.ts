@@ -80,6 +80,29 @@ test.each([
   expect(readdirSync(root)).toEqual(['chat.json']); // no chat folder: no state, no socket, no log
 });
 
+test.each([
+  ['is not there', undefined, 'notFound'],
+  ['is not valid JSON', '{ nope', 'notJson'],
+  ['does not pass the engine schema', '{"pollIntervalMinutes":-1}', 'invalid'],
+])('an engine.json that %s does not stop the host: it starts, and says so as a problem to the request that writes it (the engine still refuses to start on it, see main.test.ts)', async (_name, text, problem) => {
+  if (text !== undefined) writeFileSync(join(root, 'engine.json'), text);
+  const { stop } = await host();
+  const client = await connectControl(join(root, 'chat', 'state', 'chat.sock'));
+  expect(client.hello.capabilities).toContain('engineConfig');
+  await expect(client.request('editBehavior', { changes: { logLevel: 'debug' } })).rejects.toMatchObject({ code: 'config.problem', params: { problem } });
+  client.close();
+  await stop();
+});
+
+test('the host lists the skills requests and answers them with no engine.json: a role it cannot find is a problem it reports', async () => {
+  const { stop } = await host();
+  const client = await connectControl(join(root, 'chat', 'state', 'chat.sock'));
+  expect(client.hello.capabilities).toEqual(expect.arrayContaining(['skills', 'skillList', 'skillCreate']));
+  await expect(client.request('listSkills', { role: 'author' })).rejects.toMatchObject({ code: 'config.problem', params: { problem: 'notFound' } });
+  client.close();
+  await stop();
+});
+
 test('a second host on the same root is refused, and the lock is free again after stop', async () => {
   const first = await host();
   await expect(startChatHost({ installLogging: () => {}, signals: false })).rejects.toThrow(HostBusy);

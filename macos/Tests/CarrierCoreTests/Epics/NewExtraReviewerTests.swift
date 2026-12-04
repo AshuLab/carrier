@@ -113,6 +113,22 @@ private func page() throws -> RolesPage {
     #expect(stages.map(\.skill) == [StageSkill(name: "my-review", origin: .role), StageSkill(name: "code-post", origin: .solve)])
 }
 
+@Test func pickingSolvesDefaultForAStageOfTheDraftPutsTheStageBackToSolvesAndSendsNothingForIt() throws {
+    var draft = NewExtraReviewer()
+    _ = draft.record(RoleSlot.draft.skill(.review, typed: "my-review"))
+    _ = draft.record(RoleSlot.draft.skill(.publish, typed: "none"))
+    #expect(draft.skills == [.review: "my-review", .publish: "none"])
+    // the picker's Solve's default row writes Solve's name for the stage, bare or as `solve:` spells it, and a typed `/` is dropped
+    _ = draft.record(RoleSlot.draft.skill(.review, typed: "code-review"))
+    _ = draft.record(RoleSlot.draft.skill(.publish, typed: "/solve:code-post"))
+    #expect(draft.skills.isEmpty && draft.followUps(for: .extra(key: "docs")).isEmpty)
+    let stages = draft.row(in: try page(), bundle: english.bundle, locale: english.locale).resolvedStages(bundle: english.bundle, locale: english.locale)
+    #expect(stages.map(\.skill) == [StageSkill(name: "code-review", origin: .solve), StageSkill(name: "code-post", origin: .solve)])
+    // Solve's name for the other stage is a skill of its own for this one
+    _ = draft.record(RoleSlot.draft.skill(.review, typed: "code-post"))
+    #expect(draft.skills == [.review: "code-post"])
+}
+
 @Test func clearingAFieldOfTheDraftTakesItOutOfWhatGoesAfterTheEntryAndAnEmptyDraftSendsNothing() {
     var draft = NewExtraReviewer()
     #expect(draft.followUps(for: .extra(key: "docs")).isEmpty)
@@ -124,4 +140,31 @@ private func page() throws -> RolesPage {
     _ = draft.record(RoleSlot.draft.skill(.publish, typed: ""))
     _ = draft.record(RoleSlot.draft.failover(first: nil, second: nil))
     #expect(draft.persona == nil && draft.skills.isEmpty && draft.first == nil && draft.followUps(for: .extra(key: "docs")).isEmpty)
+}
+
+@MainActor @Test func withTheEngineOffTheHostGetsTheEntryAndThenThePersonaSkillsAndStepsTheDraftKeptAndARefusalOfOneIsItsOwn() async throws {
+    let server = try FixtureServer(fixtures: testPaths().fixtures.path, engineRunning: false)
+    defer { server.stop() }
+    let sender = EngineConfigSender(hostSocketPath: { server.chatSocketPath })
+    let status = ReloadStatus(reload: { .nobody })
+    var draft = NewExtraReviewer()
+    draft.name = "Docs"
+    draft.apply(.gh)
+    draft.apply(.provider("codex"))
+    draft.apply(.model("gpt-5"))
+    _ = draft.record(RoleSlot.draft.persona(name: "Ana", prompt: nil))
+    _ = draft.record(RoleSlot.draft.skill(.review, typed: "my-review"))
+    _ = draft.record(RoleSlot.draft.failover(first: FailoverStep(provider: "claude-work"), second: nil))
+    #expect(await saveEngineConfig(.addExtraReviewer(try #require(draft.request)), send: sender.send, status: status) == .saved)
+    #expect(status.outcome == .nobody)
+    // the key the host gave is the one its name makes, and each of the three goes to it as its own request
+    let followUps = draft.followUps(for: .extra(key: "docs"))
+    #expect(followUps.count == 3)
+    for change in followUps { #expect(await saveEngineConfig(change, send: sender.send, status: status) == .saved) }
+    #expect(server.chatRequests["addExtraReviewer"] == 1 && server.chatRequests["editPersona"] == 1 && server.chatRequests["editSkills"] == 1 && server.chatRequests["editFailover"] == 1)
+    #expect(server.engineRequests.isEmpty)
+    // a refusal of one of them is the words of the host, which the screen says under that group
+    let refused = await saveEngineConfig(.extraReviewerPersona(key: "docs", name: String(repeating: "x", count: 41), prompt: nil), send: sender.send, status: status, bundle: english.bundle, locale: english.locale)
+    #expect(refused.problem != nil && refused != .saved)
+    #expect(server.chatRequests["editPersona"] == 2)
 }

@@ -27,9 +27,10 @@ Still read only at start: the Carrier folder, the `--config` path and the one-in
 
 One process writes each of the four config files, and a front-end (the Mac app) changes one through that process, a request at a time ([ADR 0053](adr/config/0053-a-carrier-config-file-has-one-owner-process-and-a-front-end-writes-it-through-that-process.md)).
 
-| File | Written by | Requests (the `config` capability of its socket) |
+| File | Written by | Requests (the `config` capability of its socket, `engineConfig`, `skills` and `extraReviewers` for the first rows) |
 |---|---|---|
-| `engine.json` | the engine | `setWatchedRepos`, `editBehavior`, `editRole`, `editRepoRole`, `editPersona`, `editFailover`, `editSkills`, `setLeadReviewer`, `setOrchestratorProfile`, `addExtraReviewer`, `removeExtraReviewer`, `setRepoExtraReviewers` |
+| `engine.json` | the chat host (`engineConfig` and `skills`, with the engine stopped or running) | `setWatchedRepos`, `editBehavior`, `editRole`, `editRepoRole`, `editPersona`, `editFailover`, `setLeadReviewer`, `setOrchestratorProfile`, `editSkills` |
+| `engine.json` | the chat host (`extraReviewers`, with the engine stopped or running) | `addExtraReviewer`, `removeExtraReviewer`, `setRepoExtraReviewers` |
 | `providers.json` | the chat host | `setAccounts`, `addAccount`, `editAccount`, `removeAccount`, `setTextGenerator` |
 | `projects.json` | the chat host | `addProject`, `removeProject`, `editProject`, `moveProject`, `editProjectIcon`, `editProjectDefaults`, `editProjectTags`, `setProjectActions` |
 | `chat.json` | the chat host | `editChatSettings`, `setProjectsFolder` |
@@ -37,6 +38,7 @@ One process writes each of the four config files, and a front-end (the Mac app) 
 The chat host also adds a project to `projects.json` by itself when a session or a clone starts in a folder it does not list.
 `carrier init` writes `engine.json` and `providers.json` through the same code.
 When the owner is not running, [`carrier config`](cli.md#carrier-config) runs that code itself, so a change never waits for a process to start.
+After the host writes `engine.json` it asks the engine to reload, and answers `applied`, `refused` with the engine's reason (the file is saved) or `notRunning`; `carrier config` does the same when it writes in-process.
 
 Whoever writes, the code does the same:
 
@@ -356,7 +358,7 @@ A resume at `review` or `fix` (`carrier restart --from`) of an epic that stopped
   Each of its entries carries `type`, `name`, `profile`, `provider` and `model`, because nothing is merged.
 - `addExtraReviewer` adds a reviewer from a complete draft (`name`, `type`, identity, `provider`, `model` and an optional `effort`) at the end of the global map, in one write.
   The engine derives the key from the name with the rule above, the same one `carrier init` uses, and refuses the draft naming the field when one is missing, the name is blank, over 40 characters, holds a line break or is another reviewer's (compared without case), the type is not a slug, the identity, the provider or the effort is not one the file knows, or the map already has three.
-  The engine announces it with the capability `extraReviewers`.
+  The chat host announces it, with `removeExtraReviewer` and `setRepoExtraReviewers`, in its hello as the capability `extraReviewers`, and answers them with the engine stopped or running.
 - `removeExtraReviewer` takes the entry of that key out of the global map, with its own `failover` steps, and changes nothing else: the reviewers after it keep their keys and their order, and the profile it used stays in `profiles`, because removing a reviewer removes a persona and not an identity.
   When it was the last one, `extraReviewers` goes out of `agents` and the file reads as one with no extra reviewer.
   A key the file does not hold is refused, naming it, and the file stays as it was.
@@ -496,8 +498,8 @@ What is typed is trimmed and one leading `/` or `$` is dropped when something fo
 An empty value, blanks or `null` clear the stage, and so does a name equal to what the role takes without its own entry (Solve's default, or what the file's global `skills` names, found with the same resolvers the engine uses), so a default never stops an epic because it was typed; where the global `skills.review` names another skill, an extra reviewer given Solve's own name keeps it.
 `none` on `publish` writes `null`, and on any other stage it is refused.
 A stage the role does not run, a lead the file does not have and an extra reviewer key that does not exist are refused naming what was wrong, and a `skills` object or a role entry left empty by a clear is taken out of the file.
-The engine announces it with the capability `skills`, and reloads after the write as it does for the other role edits.
-The skills the account of a role has, as its harness lists them, are read with `listSkills` (it writes nothing; see [the socket's requests](cli.md#carrier-config)), which the Roles page shows as a line under the stage rows.
+The chat host announces it with the capability `skills` and answers it with the engine stopped or running: after the write it asks the engine to reload and says `applied`, `refused` or `notRunning`.
+The skills the account of a role has, as its harness lists them, are read with `listSkills` (it writes nothing and the chat host answers it; see [the socket's requests](cli.md#carrier-config)), which the Roles page shows as a line under the stage rows.
 `carrier init` writes the same entries with the same rule (see [`carrier init`](cli.md#carrier-init)): its skill flags and its skills question go through the one rule `editSkills` uses (`storedSkill`), so the file is the same whichever one you used.
 
 Carrier remembers which skills you named at any level (a global one that is Solve's own name counts as not named) and which are Solve's defaults.

@@ -3,7 +3,7 @@ import Testing
 
 @testable import CarrierCore
 
-// The skill list of a role's account, which the engine answers to `listSkills` (golden `reply-skill-lists.json`, written by src/control/replies.test.ts): the five lists decode, the request names the role and
+// The skill list of a role's account, which the chat host answers to `listSkills` (golden `reply-skill-lists.json`, written by src/control/replies.test.ts): the five lists decode, the request names the role and
 // is sent only when the hello lists `skillList`, the line says whose list it is and never stays blank, and the store asks for what is missing. The view is looked at, not tested.
 
 private let fixtures = testPaths().fixtures
@@ -53,10 +53,10 @@ private func lists() throws -> [String: SkillListReply] {
     #expect(older.requests.isEmpty)
 }
 
-@Test func theFixtureEngineAnswersEachRoleWithTheStateItShows() throws {
+@Test func theFixtureHostAnswersEachRoleWithTheStateItShows() throws {
     let server = try FixtureServer(fixtures: fixtures.path)
     defer { server.stop() }
-    let client = try #require(ControlClient.connect(path: server.socketPath))
+    let client = try #require(ControlClient.connect(path: server.chatSocketPath))
     #expect(try client.hello().capabilities.contains(.skillList))
     let all = try lists()
     // read just now: the golden's own time is replaced by the clock's, the rest is the golden
@@ -77,13 +77,36 @@ private func lists() throws -> [String: SkillListReply] {
     }
 }
 
-@Test func theOlderFixtureEngineDoesNotAnnounceSkillList() throws {
+@MainActor @Test func withTheEngineStoppedTheHostAnswersTheListAndTheAppsFetchReadsItThere() async throws {
+    let server = try FixtureServer(fixtures: fixtures.path, engineRunning: false)
+    defer { server.stop() }
+    #expect(ControlClient.connect(path: server.socketPath, timeout: 1) == nil)
+    let fetch = SkillLists.socketFetch(socketPath: { server.chatSocketPath })
+    let reply = try #require(try await fetch(.author, false))
+    #expect(reply.skills.isEmpty == false && reply.approximate == false)
+    #expect(try await fetch(.author, true)?.skills.count != reply.skills.count)
+    #expect(server.chatRequests["listSkills"] == 2 && server.engineRequests.isEmpty)
+}
+
+@Test func theOlderFixtureHostDoesNotAnnounceSkillList() throws {
     let server = try FixtureServer(fixtures: fixtures.path, announcesSkillList: false)
     defer { server.stop() }
-    let client = try #require(ControlClient.connect(path: server.socketPath))
+    let client = try #require(ControlClient.connect(path: server.chatSocketPath))
     let hello = try client.hello()
     #expect(hello.capabilities.contains(.skillList) == false && hello.capabilities.contains(.skills))
     #expect(try client.listSkills(role: .author) == nil)
+}
+
+@MainActor @Test func theAppsFetchOfAHostOlderThanTheAppIsToldToRestartItAndNotTakenForAReadThatFailed() async throws {
+    let server = try FixtureServer(fixtures: fixtures.path, announcesSkillList: false)
+    defer { server.stop() }
+    let lists = SkillLists(fetch: SkillLists.socketFetch(socketPath: { server.chatSocketPath }))
+    await lists.ensure([(.author, "claude")])
+    #expect(lists.state(for: .author) == .needsNewerHost && server.chatRequests["listSkills"] == nil)
+    // no host at all is a read that failed
+    let none = SkillLists(fetch: SkillLists.socketFetch(socketPath: { "/tmp/carrier-no-such-host.sock" }))
+    await none.ensure([(.author, "claude")])
+    #expect(none.state(for: .author) == .failed)
 }
 
 // the line
@@ -123,6 +146,13 @@ private func reply(count: Int = 3, approximate: Bool = false, account: String = 
 @Test func aReadThatFailedOrIsOnItsWayIsNeverBlank() {
     #expect(line(.failed).text == "The skill list could not be read." && line(.failed).kind == .failed && line(.failed).canAskAgain)
     #expect(line(.reading).text == "Reading the skill list…" && line(.reading).canAskAgain == false)
+}
+
+@Test func aHostOlderThanTheAppSaysToRestartItInTheLineAndInTheMenu() {
+    let host = line(.needsNewerHost)
+    #expect(host.kind == .needsNewerHost && host.canAskAgain && host.text.contains("older than this app") && host.text.contains("Restart"))
+    #expect(line(.needsNewerHost, in: spanish).text.contains("más antiguo"))
+    #expect(skillAnswer(.needsNewerHost, skill: "ship") == .unreadable)
 }
 
 @Test func theLineInSpanish() {

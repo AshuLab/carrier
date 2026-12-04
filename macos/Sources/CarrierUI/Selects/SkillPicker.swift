@@ -83,11 +83,11 @@ public struct SkillPickerPanel: View {
         let menu = menu
         let on = current(in: menu)
         VStack(spacing: Tokens.Space.none) {
-            TextField(Copy.rolesPickerFilter(), text: $query).settingsField(icon: .search).focused($filtering)
+            TextField(menu.filterPrompt, text: $query).settingsField(icon: .search).focused($filtering)
                 .onKeyPress(.downArrow) { move(1, in: menu) }
                 .onKeyPress(.upArrow) { move(-1, in: menu) }
                 .onSubmit { if let on, let row = menu.choosable.first(where: { $0.id == on }) { activate(row) } }
-                .accessibilityLabel(Copy.rolesPickerFilter())
+                .accessibilityLabel(menu.filterPrompt)
                 .padding(.horizontal, Tokens.Space.s12).padding(.top, Tokens.Space.s10).padding(.bottom, Tokens.Space.s4)
             // while nothing is typed the footer says how many there are
             if let count = menu.count, query.isEmpty == false || footer == nil {
@@ -119,7 +119,7 @@ public struct SkillPickerPanel: View {
         VStack(spacing: Tokens.Space.none) {
             SettingsDivider()
             HStack(spacing: Tokens.Space.s10) {
-                Text(footer.line).scaledFont(11).foregroundStyle(.secondary).lineLimit(2).fixedSize(horizontal: false, vertical: true)
+                Text(footer.line).scaledFont(11).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
                 Spacer(minLength: Tokens.Space.s8)
                 Button(action: footer.refresh) { Label(Copy.rolesPickerRefresh(), icon: .refresh).labelStyle(.titleAndIcon) }
                     .buttonStyle(SecondaryCapsuleButtonStyle()).controlSize(.small).disabled(footer.refreshing)
@@ -183,7 +183,7 @@ public struct SkillPickerPanel: View {
 
     private func noteLine(_ note: String) -> some View {
         HStack(spacing: Tokens.Space.s8) {
-            if case .read = list {} else if case .failed = list {} else { ProgressView().controlSize(.small) }
+            if case .reading = list { ProgressView().controlSize(.small) }
             Text(note).scaledFont(12).foregroundStyle(.secondary).multilineTextAlignment(.center)
         }
         .frame(maxWidth: .infinity).padding(Tokens.Space.s16)

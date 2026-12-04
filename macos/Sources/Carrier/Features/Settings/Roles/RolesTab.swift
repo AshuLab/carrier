@@ -6,21 +6,15 @@ import SwiftUI
 /// The Roles page of Settings (docs/specs/agents-in-settings.md), two kinds of screen, each a place of the window's history (‹ ›) as the Providers and
 /// Dictation pages have: the first (whether the roles are set up, and the three roles of an epic joined by a rail) and one for each role, with its
 /// Who, Persona, Skills and When it runs out of tokens groups. It reads `engine.json`, `providers.json` and the Agent Forge registry (`rolesPage`, tested
-/// in `RolesPageTests`); a role's screen sends one field of one role as it changes (`editRole` and the other requests of `EngineConfigChange`: the engine writes `engine.json`,
+/// in `RolesPageTests`); a role's screen sends one field of one role as it changes (`editRole` and the other requests of `EngineConfigChange`: the chat host writes `engine.json`,
 /// and `carrier config` does when none answers, `src/config/role-edit.ts`). The page has no automated test; what its screens send is `RoleEdits.swift` (`RoleEditsTests`).
-/// An extra reviewer's screen is the same as the Reviewer's with its name and type, and Remove (the draft of one being added has every group but Remove, and Add in the toolbar): editable when the engine announces `extraReviewers` (`canEditExtras`), else shown only (`ExtraReviewerScreen`).
+/// An extra reviewer's screen is the same as the Reviewer's with its name and type, and Remove (the draft of one being added has every group but Remove, and Add in the toolbar).
 struct RolesTabView: View {
     /// Where the page is: nothing for the first screen, or the path of a role (`RoleSlot.name`).
     var place = SettingsPlace(.roles)
     var go: (SettingsPlace) -> Void = { _ in }
-    /// The engine's hello lists `extraReviewers`: an extra reviewer can be added, changed and removed.
-    var canEditExtras = false
-    /// The engine's hello lists `skills`: the Skills group is a field per stage; without it the group shows what the file has and cannot change it.
-    var canEditSkills = false
-    /// The engine's hello lists `skillList`: the Skills group picks from the list and shows a dot for each skill, and says whose list it is, how many skills it holds and when it was read; without it the group is as it was.
-    var canListSkills = false
-    /// The engine's hello lists `skillCreate` (and `skillList`, which says whether the new skill is there): the sheet of a stage writes a skill, and the picker, the sentence for a missing name and the group offer it; without it the sheet only reads.
-    var canCreateSkills = false
+    /// Whether Carrier runs: a stopped one is said in the Skills group's footer (`skillsFooter`)
+    var state: ConnectionState?
     @ObservedObject private var start = StartController.shared
     @State private var page: RolesPage?
     /// why the last change was refused, in words and under the group it was made in (`who`, `persona`, `skills`, `tokens`, `remove`); nothing was written
@@ -65,9 +59,9 @@ struct RolesTabView: View {
         go(SettingsPlace(.roles, path: [first, Self.skillStep, stage.rawValue] + (name.map { [$0] } ?? [])))
     }
 
-    /// A skill can be written for a stage when the engine can create one, the account's list can say it is there afterwards and the stage can be chosen.
+    /// A skill can be written for a stage of a role that is in the file: the account's list says afterwards that it is there, and the stage can be chosen.
     func createsSkills(_ row: RoleRow, role: RoleSlot) -> Bool {
-        canListSkills && role != .draft && canCreateSkills && row.editsSkills(engineAnnounces: canEditSkills) && row.off == false
+        role != .draft && row.editsSkills
     }
 
     /// The stage's screen: nil when the role has no such stage, and the page shows the role's own screen.
@@ -86,7 +80,6 @@ struct RolesTabView: View {
             load()
             askSkillLists(refresh: true)
         }
-        .onChange(of: canListSkills) { askSkillLists() }
         // which accounts can work now is the Providers page's answer, asked again here so the picker does not offer one that was signed out
         .task { await providers.load() }
         .onChange(of: start.configExists) { load() }
@@ -139,8 +132,6 @@ struct RolesTabView: View {
                 } else if let role, let row = page.rows.first(where: { $0.slot == role }) {
                     if let screen = skillScreen(row, role: role) {
                         screen
-                    } else if row.slot.isExtra, canEditExtras == false {
-                        ExtraReviewerScreen(row: row, page: page, icons: icons, skillList: canListSkills ? skillLists.state(for: role) : nil, answers: canListSkills, open: open, openStage: { openSkill($0) })
                     } else {
                         detail(turningOnLead && role == .lead ? leadDraft.shown(in: row) : row, role: role, page: page)
                     }
@@ -187,9 +178,9 @@ struct RolesTabView: View {
         }
     }
 
-    /// Asks the engine for the skill list of each role that is in the file and has none, or whose provider changed (`refresh`: of every one, as when the page opens). The engine keeps an answer for 60 seconds.
+    /// Asks the host for the skill list of each role that is in the file and has none, or whose provider changed (`refresh`: of every one, as when the page opens). The host keeps an answer for 60 seconds.
     private func askSkillLists(refresh: Bool = false) {
-        guard canListSkills, let page else { return }
+        guard let page else { return }
         let roles = page.rows.filter { $0.off == false && $0.slot != .draft }.map { (slot: $0.slot, provider: $0.fields.provider) }
         Task { await skillLists.ensure(roles, refresh: refresh) }
     }
@@ -312,13 +303,12 @@ struct RolesTabView: View {
     /// The first screen: whether the roles are set up, the roles of an epic and Add a reviewer.
     @ViewBuilder private func first(_ page: RolesPage) -> some View {
         let readiness = rolesReadiness(page)
-        let offer = ExtraReviewerOffer(canEdit: canEditExtras, page: page)
+        let offer = ExtraReviewerOffer(page: page)
         SettingsGroup(title: "") { RolesStatusCard(readiness: readiness, open: open) }
         SettingsGroup(id: EpicRail.groupID, title: EpicRail.group) {
             EpicRail(page: page, readiness: readiness, icons: icons, open: open)
         }
-        // a group of its own under the rail, so adding a reviewer is not read as one more step of the epic; an engine that does not announce
-        // `extraReviewers` cannot write one: the row says so instead of going missing
+        // a group of its own under the rail, so adding a reviewer is not read as one more step of the epic
         SettingsGroup(title: Copy.rolesParallelGroup(), footer: Copy.rolesRailFoot()) {
             SettingsTabRow(title: Copy.rolesParallelAdd(), detail: offer.addDetail(), first: true) {
                 HStack(spacing: Tokens.Space.s12) {

@@ -6,6 +6,8 @@ import Testing
 // The menu the Skills group's picker draws for a stage and what each row writes (`SkillPickerMenu`, over the account's skill list): the groups by origin, the filter, the skills that are off, Solve's default, none and a typed name. The view is looked at, not tested.
 // What a written name does to the file is the engine's (`RoleSkillsEditTests` sends it through the fixture engine); here only what is written.
 
+private let fixtures = testPaths().fixtures
+
 private func skill(_ name: String, _ origin: ListedSkill.Origin = .own, _ description: String = "", on: Bool = true) -> ListedSkill {
     ListedSkill(name: name, description: description, origin: origin, on: on)
 }
@@ -142,7 +144,13 @@ private func rows(_ menu: SkillPickerMenu) -> [SkillPickerMenu.Row] { menu.secti
 @Test func aListThatIsReadingFailedOrEmptyHasAWordAndStillOffersTheWaysThatNeedNoList() throws {
     let publish = stage("code-post", running: "team-lint")
     #expect(menu(.reading, publish, .publish).note == "Reading the skill list…")
-    #expect(menu(nil, publish, .publish).note == "Reading the skill list…")
+    // the reviewer being added has no list: the filter asks for a name, the menu says when the list comes, and a typed name is not "not on the list"
+    #expect(menu(nil, publish, .publish).note == "The list of the account is read once the reviewer is added." && menu(nil, publish, .publish).choosable.map(\.kind) == [.solveDefault, .none])
+    #expect(menu(nil, publish, .publish).filterPrompt == "Type a skill name" && menu(.reading, publish, .publish).filterPrompt == "Filter by name or description")
+    let typed = menu(nil, publish, .publish, query: "my-post")
+    #expect(try #require(typed.choosable.first { $0.kind == .use }).detail == "It is written as you typed it")
+    #expect(try #require(menu(list([]), publish, .publish, query: "my-post").choosable.first { $0.kind == .use }).detail == "Not on the list. It is written as you typed it")
+    #expect(menu(.needsNewerHost, publish, .publish).note?.contains("older than this app") == true)
     #expect(menu(.failed, publish, .publish).note == "The skill list could not be read. You can still type a name.")
     #expect(menu(list([]), publish, .publish).note == "This account has no skills.")
     for state in [SkillListState.reading, .failed, list([])] {
@@ -202,4 +210,20 @@ private func rows(_ menu: SkillPickerMenu) -> [SkillPickerMenu.Row] { menu.secti
     #expect(rows(menu(account, query: "team-lint", canCreate: true)).map(\.kind).contains(.create) == false)
     // a filter that leads nowhere still offers the way to a new skill
     #expect(rows(menu(account, query: "zzz-nothing", canCreate: true)).map(\.kind) == [.use, .create, .new])
+}
+
+@MainActor @Test func withTheEngineStoppedThePickerIsDrawnFromTheHostsListWithTheDotOfEachSkillAndWriteASkill() async throws {
+    let server = try FixtureServer(fixtures: fixtures.path, engineRunning: false)
+    defer { server.stop() }
+    #expect(ControlClient.connect(path: server.socketPath, timeout: 1) == nil)
+    // the Reviewer's list has a skill that is off: its dot is off and it cannot be chosen
+    let fetched = try #require(try await SkillLists.socketFetch(socketPath: { server.chatSocketPath })(.reviewer, false))
+    let picker = menu(.read(fetched), stage("code-review", running: "my-review"), .review, canCreate: true)
+    let all = rows(picker)
+    #expect(all.contains { $0.title == "ship" && $0.on })
+    #expect(try #require(all.first { $0.title == "my-review" }).on == false)
+    #expect(picker.choosable.contains { $0.title == "my-review" } == false)
+    // "Write a skill" is offered last, since the host can create one
+    #expect(try #require(all.last).kind == .new)
+    #expect(server.chatRequests["listSkills"] == 1 && server.engineRequests.isEmpty)
 }

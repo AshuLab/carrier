@@ -5,7 +5,11 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { chatConfigPathOf, engineConfigPathOf, projectsPathOf, providersPathOf } from '../config/places.ts';
+import { validEngineFile, validEngineRepos, addProjects } from '../config/testing.ts';
 import { editChatSettings } from './config.ts';
+import { engineRequests } from './engine-requests.ts';
+import { skillRequests } from './skill-requests.ts';
+import { createSkills } from '../harnesses/skills.ts';
 import { fakeEngine } from './fake-engine.ts';
 import { projectEdits } from './project-edits.ts';
 import { providersRequests } from './providers-requests.ts';
@@ -21,11 +25,16 @@ beforeEach(() => {
   closers = [];
 });
 afterEach(() => {
+  vi.unstubAllEnvs();
   for (const socket of sockets) socket.destroy();
   for (const close of closers) close();
   rmSync(dir, { recursive: true, force: true });
 });
 
+// the skill home and the harnesses' folders go under a scratch home, and a harness that counts how often it is asked
+let harnessAsked = 0;
+const userHome = () => join(dir, 'user');
+const harness = () => createSkills({ home: userHome(), folder: home(), now: () => 1_000_000, timeoutMs: 1000, claudeCommands: async () => (harnessAsked++, [{ name: 'ship', description: 'Ship it' }]), codexSkills: async () => ({ data: [{ skills: [] }] }), pluginList: async () => '[]', agyPluginList: async () => '[]', codexSystemSkills: join(dir, 'system') });
 const noClients = { joined: () => {}, left: () => {} };
 const controls = (): ChatControls => ({
   agents: () => [],
@@ -108,6 +117,8 @@ const controls = (): ChatControls => ({
   // the real writing code, over a scratch Carrier folder
   editChatSettings: ({ changes }) => editChatSettings(changes, home()),
   ...providersRequests(home()),
+  ...engineRequests(home()),
+  ...skillRequests(home(), harness(), userHome()),
   addProject: (args) => projectEdits.addProject(args, home()),
   removeProject: (args) => projectEdits.removeProject(args, home()),
   editProject: (args) => projectEdits.editProject(args, home()),
@@ -155,7 +166,7 @@ test('the socket is 0600, and a client gets a hello and the empty list', async (
   await open();
   expect(statSync(join(dir, 'chat.sock')).mode & 0o777).toBe(0o600);
   const c = await client();
-  expect(c.hello).toMatchObject({ event: 'hello', protocol: 1, pid: process.pid, startedAt: 1234, capabilities: ['agents', 'list', 'open', 'resume', 'send', 'answer', 'interrupt', 'setOption', 'agentOptions', 'events', 'close', 'archive', 'delete', 'workspace', 'fetch', 'suggestName', 'checkName', 'deletePreview', 'cloneRepo', 'createProject', 'githubRepos', 'repoBranches', 'health', 'providers', 'plan', 'stop', 'reasoning', 'rename', 'usage', 'usageOverride', 'accountIdentity', 'accountPalette', 'switchAgent', 'stopTask', 'worktreeStart', 'fetchIfStale', 'listsRev', 'projects', 'worktreeIntegration', 'textGenerators', 'regenerateTitle', 'regenerateTitles', 'config'] });
+  expect(c.hello).toMatchObject({ event: 'hello', protocol: 1, pid: process.pid, startedAt: 1234, capabilities: ['agents', 'list', 'open', 'resume', 'send', 'answer', 'interrupt', 'setOption', 'agentOptions', 'events', 'close', 'archive', 'delete', 'workspace', 'fetch', 'suggestName', 'checkName', 'deletePreview', 'cloneRepo', 'createProject', 'githubRepos', 'repoBranches', 'health', 'providers', 'plan', 'stop', 'reasoning', 'rename', 'usage', 'usageOverride', 'accountIdentity', 'accountPalette', 'switchAgent', 'stopTask', 'worktreeStart', 'fetchIfStale', 'listsRev', 'projects', 'worktreeIntegration', 'textGenerators', 'regenerateTitle', 'regenerateTitles', 'config', 'engineConfig', 'extraReviewers', 'skills', 'skillList', 'skillCreate'] });
   expect(typeof c.hello.version).toBe('string');
   expect(await c.ask('{"id":1,"cmd":"list"}')).toEqual({ id: 1, ok: true, data: { sessions: [] } });
 });
@@ -801,6 +812,268 @@ test('the five requests and their replies are the golden files', async () => {
   kept.close();
   rmSync(join(home(), 'engine'), { recursive: true });
   await check('chat-set-text-generator', { cmd: 'setTextGenerator', choice: { server: 'ollama', model: 'qwen3:8b' } });
+});
+
+// engine.json (ADR 0067): the two requests of the `engineConfig` capability, answered whether or not an engine runs
+const engineFile = () => engineConfigPathOf(home());
+const seedEngine = (value: unknown = validEngineFile) => (mkdirSync(home(), { recursive: true }), addProjects(home(), [...validEngineRepos, 'new/one']), writeFileSync(engineFile(), typeof value === 'string' ? value : JSON.stringify(value)));
+const engineAfter = () => JSON.parse(readFileSync(engineFile(), 'utf8'));
+const watchNew = { cmd: 'setWatchedRepos', repos: ['acme/web', 'new/one'] };
+const behave = { cmd: 'editBehavior', changes: { logLevel: 'debug' } };
+
+test('with no engine running, setWatchedRepos and editBehavior write engine.json and answer that the engine is not running', async () => {
+  seedEngine();
+  expect(await ask(watchNew)).toEqual({ id: 1, ok: true, data: { saved: { repos: [validEngineFile.repos[1], { name: 'new/one' }] }, engine: 'notRunning' } });
+  expect(await ask(behave)).toEqual({ id: 1, ok: true, data: { saved: { logLevel: 'debug' }, engine: 'notRunning' } });
+  expect(engineAfter()).toEqual({ ...validEngineFile, repos: [validEngineFile.repos[1], { name: 'new/one' }], logLevel: 'debug' });
+});
+
+test('with an engine running they answer applied, or refused with the engine reason when it kept its settings, the file written either way', async () => {
+  seedEngine();
+  const applied = await fakeEngine(home(), 'applied');
+  closers.push(applied.close);
+  expect(await ask(behave)).toMatchObject({ ok: true, data: { engine: 'applied' } });
+  expect(applied.reloads).toBe(1);
+  applied.close();
+  rmSync(join(home(), 'engine'), { recursive: true });
+  const reason = { error: 'repos[1]: is not a project', code: 'config.problem', params: { path: 'repos[1]', problem: 'notAProject' } };
+  closers.push((await fakeEngine(home(), reason)).close);
+  expect(await ask(watchNew)).toMatchObject({ ok: true, data: { engine: 'refused', reason } });
+  expect(engineAfter().repos.map((repo: { name: string }) => repo.name)).toEqual(['acme/web', 'new/one']);
+});
+
+test('a value the engine schema refuses is refused with its key path and kind, and engine.json is left as it was', async () => {
+  seedEngine();
+  const text = readFileSync(engineFile(), 'utf8');
+  expect(await ask({ cmd: 'editBehavior', changes: { limits: { maxReviews: 0 } } })).toMatchObject({ ok: false, code: 'config.problem', params: { path: 'limits.maxReviews', problem: 'tooSmall' } });
+  expect(await ask({ cmd: 'setWatchedRepos', repos: ['nope'] })).toMatchObject({ ok: false, code: 'config.problem', params: { path: 'repos[0]', problem: 'notARepo' } });
+  expect(readFileSync(engineFile(), 'utf8')).toBe(text);
+});
+
+test.each([[{ cmd: 'setWatchedRepos' }], [{ cmd: 'setWatchedRepos', repos: [3] }], [{ cmd: 'editBehavior' }], [{ cmd: 'editBehavior', changes: { nope: 1 } }]])('%o is refused as an invalid request', async (request) => {
+  seedEngine();
+  expect(await ask(request)).toMatchObject({ ok: false, code: 'request.invalid' });
+  expect(engineAfter()).toEqual(validEngineFile);
+});
+
+// the six requests of Roles (ADR 0067): the same writes `carrier config` runs, answered whether or not an engine runs
+const rolesRequests = [
+  { cmd: 'editRole', role: 'author', changes: { model: 'm2' } },
+  { cmd: 'editRepoRole', repo: 'acme/web', role: 'reviewer', fields: { model: 'qwen3-coder', persona: { name: 'Rex' } } },
+  { cmd: 'editPersona', role: 'author', name: 'Ada', prompt: null },
+  { cmd: 'editFailover', role: 'author', first: { provider: 'codex' }, second: null },
+  { cmd: 'setLeadReviewer', draft: { identity: { kind: 'gh' }, provider: 'claude', model: 'opus' } },
+  { cmd: 'setOrchestratorProfile', name: 'author-bot' },
+];
+
+test.each(rolesRequests)('with no engine running, $cmd writes engine.json and answers that the engine is not running', async (request) => {
+  seedEngine();
+  const before = engineAfter();
+  expect(await ask(request)).toMatchObject({ id: 1, ok: true, data: { engine: 'notRunning' } });
+  expect(engineAfter()).not.toEqual(before);
+});
+
+test.each(rolesRequests)('with an engine running, $cmd answers applied, or refused with the engine reason when it kept its settings, the file written either way', async (request) => {
+  seedEngine();
+  const applied = await fakeEngine(home(), 'applied');
+  closers.push(applied.close);
+  expect(await ask(request)).toMatchObject({ ok: true, data: { engine: 'applied' } });
+  expect(applied.reloads).toBe(1);
+  applied.close();
+  rmSync(join(home(), 'engine'), { recursive: true });
+  const reason = { error: 'agents.author.model: is refused', code: 'config.problem', params: { path: 'agents.author.model', problem: 'invalid' } };
+  closers.push((await fakeEngine(home(), reason)).close);
+  const refusedAfter = await ask(request);
+  expect(refusedAfter).toMatchObject({ ok: true, data: { engine: 'refused', reason } });
+});
+
+test('a role change the engine schema refuses is refused with its key path and kind, and engine.json is left as it was', async () => {
+  seedEngine();
+  const text = readFileSync(engineFile(), 'utf8');
+  expect(await ask({ cmd: 'editRole', role: 'author', changes: { provider: 'nope' } })).toMatchObject({ ok: false, code: 'config.problem', params: { path: 'agents.author.provider', problem: 'notAnAccount' } });
+  expect(await ask({ cmd: 'editRepoRole', repo: 'gone/repo', role: 'author', fields: { model: 'x' } })).toMatchObject({ ok: false, code: 'config.problem' });
+  expect(readFileSync(engineFile(), 'utf8')).toBe(text);
+});
+
+test.each([[{ cmd: 'editRole', role: 'author' }], [{ cmd: 'editRole', role: 'nobody', changes: {} }], [{ cmd: 'editRepoRole', repo: 'acme/web', role: 'author' }], [{ cmd: 'editPersona', role: 'author', name: 'Ada' }], [{ cmd: 'editFailover', role: 'author', first: null }], [{ cmd: 'setLeadReviewer' }], [{ cmd: 'setOrchestratorProfile', name: 3 }]])('%o is refused as an invalid request', async (request) => {
+  seedEngine();
+  expect(await ask(request)).toMatchObject({ ok: false, code: 'request.invalid' });
+  expect(engineAfter()).toEqual(validEngineFile);
+});
+
+test('the reply of each is the one the engine gave: the same golden files carry it', async () => {
+  vi.stubEnv('AGENT_FORGE_CONFIG', join(dir, 'agents.json'));
+  writeFileSync(join(dir, 'agents.json'), JSON.stringify({ agents: [{ name: 'artanis-agent' }, { name: 'nova' }] }));
+  const engine = await fakeEngine(home(), 'applied');
+  closers.push(engine.close);
+  for (const name of ['engine-set-watched-repos', 'engine-edit-behavior', 'engine-edit-role', 'engine-edit-repo-role', 'engine-edit-persona', 'engine-edit-failover', 'engine-set-lead-reviewer', 'engine-set-lead-reviewer-off', 'engine-set-orchestrator-profile']) {
+    seedEngine();
+    const golden = JSON.parse(readFileSync(fileURLToPath(new URL(`../../macos/Tests/Fixtures/${name}.json`, import.meta.url)), 'utf8'));
+    const { id, ...reply } = await ask({ ...golden.request });
+    expect(reply, name).toEqual(golden.reply);
+  }
+});
+
+// the skills (ADR 0067): `skills`, `skillList` and `skillCreate`, answered whether or not an engine runs
+const authorSkills = { cmd: 'editSkills', role: 'author', skills: { ship: '/my-ship', fix: 'my-fix' } };
+const seedRoles = () => {
+  seedEngine();
+  const edited = engineAfter();
+  edited.agents.extraReviewers = { seg: { type: 'general', name: 'Seguridad', profile: 'author-bot', provider: 'work', model: 'm' } };
+  writeFileSync(engineFile(), JSON.stringify(edited));
+  writeFileSync(providersPathOf(home()), JSON.stringify({ providers: { claude: { harness: 'claude' }, codex: { harness: 'codex' }, work: { harness: 'claude', configDir: join(dir, 'work') } } }));
+};
+
+test('with no engine running, editSkills writes the skill of the stage in engine.json and answers that the engine is not running', async () => {
+  seedEngine();
+  expect(await ask(authorSkills)).toEqual({ id: 1, ok: true, data: { saved: { agents: { author: { ...validEngineFile.agents.author, skills: { ship: 'my-ship', fix: 'my-fix' } } } }, engine: 'notRunning' } });
+  expect(engineAfter().agents.author.skills).toEqual({ ship: 'my-ship', fix: 'my-fix' });
+});
+
+test('with an engine running editSkills answers applied, or refused with the engine reason when it kept its settings, the file written either way', async () => {
+  seedEngine();
+  const applied = await fakeEngine(home(), 'applied');
+  closers.push(applied.close);
+  expect(await ask(authorSkills)).toMatchObject({ ok: true, data: { engine: 'applied' } });
+  expect(applied.reloads).toBe(1);
+  applied.close();
+  rmSync(join(home(), 'engine'), { recursive: true });
+  const reason = { error: 'agents.author.skills.ship: is not a skill', code: 'config.problem', params: { path: 'agents.author.skills.ship', problem: 'notASkill' } };
+  closers.push((await fakeEngine(home(), reason)).close);
+  expect(await ask({ cmd: 'editSkills', role: 'author', skills: { ship: null } })).toMatchObject({ ok: true, data: { engine: 'refused', reason } });
+  expect(engineAfter().agents.author.skills).toEqual({ fix: 'my-fix' }); // ship was cleared, written though the engine kept its settings
+});
+
+test.each([
+  [{ cmd: 'editSkills', role: 'author', skills: { review: 'x' } }, 'Author does not run review: it runs ship and fix.', { path: 'agents.author.skills.review', problem: 'notRun' }],
+  [{ cmd: 'editSkills', role: { extraReviewer: 'ghost' }, skills: { review: 'x' } }, 'There is no extra reviewer “ghost” in engine.json.', { path: 'agents.extraReviewers.ghost', problem: 'noEntry' }],
+])('%o is refused with the code and the words that name what is wrong, and engine.json is left as it was', async (request, error, params) => {
+  seedEngine();
+  const text = readFileSync(engineFile(), 'utf8');
+  expect(await ask(request)).toEqual({ id: 1, ok: false, error, code: 'config.problem', params });
+  expect(readFileSync(engineFile(), 'utf8')).toBe(text);
+});
+
+test('listSkills answers the list the harness gives for the account of the role, and a list asked twice within the minute is read once unless a fresh one is asked', async () => {
+  seedRoles();
+  harnessAsked = 0;
+  await open();
+  const c = await client();
+  const list = { id: 1, ok: true, data: { harness: 'claude', account: 'claude', skills: [{ name: 'ship', description: 'Ship it', origin: 'own', on: true }], approximate: false, at: 1_000_000 } };
+  expect(await c.ask('{"id":1,"cmd":"listSkills","role":"author"}')).toEqual(list);
+  expect(await c.ask('{"id":1,"cmd":"listSkills","role":"author"}')).toEqual(list);
+  expect(harnessAsked).toBe(1);
+  expect(await c.ask('{"id":1,"cmd":"listSkills","role":"author","fresh":true}')).toEqual(list);
+  expect(harnessAsked).toBe(2);
+  expect(await c.ask('{"id":1,"cmd":"listSkills","role":{"extraReviewer":"seg"}}')).toMatchObject({ ok: true, data: { account: 'work' } }); // another account, another list
+  expect(harnessAsked).toBe(3);
+});
+
+test('listSkills for a role or key engine.json does not hold, or a provider that is not an account, is refused naming it', async () => {
+  seedRoles();
+  expect(await ask({ cmd: 'listSkills', role: { extraReviewer: 'ghost' } })).toMatchObject({ ok: false, code: 'config.problem', params: { path: 'agents.extraReviewers.ghost', problem: 'noEntry' } });
+  writeFileSync(providersPathOf(home()), JSON.stringify({ providers: { codex: { harness: 'codex' } } }));
+  expect(await ask({ cmd: 'listSkills', role: 'author' })).toMatchObject({ ok: false, code: 'config.problem', params: { path: 'agents.author.provider', problem: 'notAnAccount' } });
+});
+
+test('createSkill makes the skill in the skill home, links it into the harnesses and answers what it made; a name that is taken is refused and writes nothing more', async () => {
+  seedRoles();
+  const request = { cmd: 'createSkill', name: 'my-ship', description: 'Ship a ticket', instructions: 'Read the ticket and build it.' };
+  const path = join(userHome(), '.agents', 'skills', 'my-ship');
+  expect(await ask(request)).toEqual({ id: 1, ok: true, data: { name: 'my-ship', path, links: [{ harness: 'claude', path: join(userHome(), '.claude', 'skills', 'my-ship'), linked: true }, { harness: 'claude', path: join(dir, 'work', 'skills', 'my-ship'), linked: true }] } });
+  expect(readFileSync(join(path, 'SKILL.md'), 'utf8')).toContain('Read the ticket and build it.');
+  expect(await ask(request)).toMatchObject({ ok: false, code: 'config.problem', params: { path, problem: 'exists' } });
+  expect(await ask({ ...request, name: '../x' })).toMatchObject({ ok: false, code: 'config.problem', params: { path: 'name', problem: 'invalidName' } });
+});
+
+test.each([
+  [{ cmd: 'editSkills', role: 'author' }],
+  [{ cmd: 'editSkills', role: 'author', skills: { ship: 5 } }],
+  [{ cmd: 'editSkills', role: 'author', skills: { lead: 'x' } }],
+  [{ cmd: 'listSkills' }],
+  [{ cmd: 'listSkills', role: 'nobody' }],
+  [{ cmd: 'listSkills', role: 'author', fresh: 'yes' }],
+  [{ cmd: 'createSkill', description: 'd', instructions: 'i' }],
+  [{ cmd: 'createSkill', name: 'a', description: 'd', instructions: 'i', links: [] }],
+  [{ cmd: 'createSkill', name: 'a', description: 'd'.repeat(1025), instructions: 'i' }],
+  [{ cmd: 'createSkill', name: 'a', description: 'd', instructions: 'i'.repeat(12_001) }],
+])('%o is refused as an invalid request', async (request) => {
+  seedRoles();
+  const text = readFileSync(engineFile(), 'utf8');
+  expect(await ask(request)).toMatchObject({ ok: false, code: 'request.invalid' });
+  expect(readFileSync(engineFile(), 'utf8')).toBe(text);
+});
+
+test('the reply of editSkills is the one the engine gave: the same golden file carries it', async () => {
+  seedEngine();
+  const engine = await fakeEngine(home(), 'applied');
+  closers.push(engine.close);
+  const golden = JSON.parse(readFileSync(fileURLToPath(new URL('../../macos/Tests/Fixtures/engine-edit-skills.json', import.meta.url)), 'utf8'));
+  const { id, ...reply } = await ask({ ...golden.request });
+  expect(reply).toEqual(golden.reply);
+});
+
+// the extra reviewers (ADR 0067): the three requests of the `extraReviewers` capability, answered whether or not an engine runs
+const sec = { type: 'security', name: 'Sec', profile: 'reviewer-bot', provider: 'claude', model: 'opus' };
+const addSec = { cmd: 'addExtraReviewer', draft: { name: 'Sec', type: 'security', identity: { kind: 'gh' }, provider: 'claude', model: 'opus' } };
+const withSec = { ...validEngineFile, agents: { ...validEngineFile.agents, extraReviewers: { sec } } };
+
+test('with no engine running, addExtraReviewer, setRepoExtraReviewers and removeExtraReviewer write engine.json and answer that the engine is not running', async () => {
+  seedEngine();
+  expect(await ask(addSec)).toMatchObject({ ok: true, data: { saved: { agents: { extraReviewers: { sec } } }, engine: 'notRunning' } });
+  expect(engineAfter().agents.extraReviewers).toEqual({ sec });
+  expect(await ask({ cmd: 'setRepoExtraReviewers', repo: 'acme/web', reviewers: { sec } })).toMatchObject({ ok: true, data: { engine: 'notRunning' } });
+  expect(engineAfter().repos[1].agents.extraReviewers).toEqual({ sec });
+  expect(await ask({ cmd: 'removeExtraReviewer', key: 'sec' })).toEqual({ id: 1, ok: true, data: { saved: {}, engine: 'notRunning' } });
+  expect(engineAfter().agents.extraReviewers).toBeUndefined();
+});
+
+test('with an engine running they answer applied, or refused with the engine reason when it kept its settings, the file written either way', async () => {
+  seedEngine();
+  const applied = await fakeEngine(home(), 'applied');
+  closers.push(applied.close);
+  expect(await ask(addSec)).toMatchObject({ ok: true, data: { engine: 'applied' } });
+  expect(applied.reloads).toBe(1);
+  applied.close();
+  rmSync(join(home(), 'engine'), { recursive: true });
+  const reason = { error: 'agents.extraReviewers.sec: is not usable', code: 'config.problem', params: { path: 'agents.extraReviewers.sec', problem: 'invalid' } };
+  closers.push((await fakeEngine(home(), reason)).close);
+  expect(await ask({ cmd: 'removeExtraReviewer', key: 'sec' })).toMatchObject({ ok: true, data: { engine: 'refused', reason } });
+  expect(engineAfter().agents.extraReviewers).toBeUndefined();
+});
+
+test('what the engine file refuses is refused with its key path and kind, and engine.json is left as it was', async () => {
+  seedEngine();
+  const text = readFileSync(engineFile(), 'utf8');
+  expect(await ask({ cmd: 'addExtraReviewer', draft: { name: 'Sec', provider: 'claude', model: 'opus' } })).toMatchObject({ ok: false, code: 'config.problem', params: { path: 'agents.extraReviewers.type', problem: 'incomplete' } });
+  expect(await ask({ cmd: 'removeExtraReviewer', key: 'ghost' })).toMatchObject({ ok: false, code: 'config.problem', params: { path: 'agents.extraReviewers.ghost', problem: 'noEntry' } });
+  expect(await ask({ cmd: 'setRepoExtraReviewers', repo: 'x/y', reviewers: {} })).toMatchObject({ ok: false, code: 'config.problem', params: { path: 'repos', problem: 'notWatched' } });
+  expect(readFileSync(engineFile(), 'utf8')).toBe(text);
+});
+
+test.each([[{ cmd: 'addExtraReviewer' }], [{ cmd: 'addExtraReviewer', draft: { name: 'a', key: 'a' } }], [{ cmd: 'removeExtraReviewer', key: 5 }], [{ cmd: 'setRepoExtraReviewers', repo: 'acme/web' }], [{ cmd: 'setRepoExtraReviewers', repo: 'acme/web', reviewers: [] }]])('%o is refused as an invalid request', async (request) => {
+  seedEngine();
+  expect(await ask(request)).toMatchObject({ ok: false, code: 'request.invalid' });
+  expect(engineAfter()).toEqual(validEngineFile);
+});
+
+test('the reply of each is the one the engine gave: the same golden files carry it', async () => {
+  const registry = mkdtempSync(join(tmpdir(), 'cg-'));
+  writeFileSync(join(registry, 'agents.json'), JSON.stringify({ agents: [{ name: 'artanis-agent' }, { name: 'nova' }] }));
+  vi.stubEnv('AGENT_FORGE_CONFIG', join(registry, 'agents.json'));
+  closers.push(() => (vi.unstubAllEnvs(), rmSync(registry, { recursive: true, force: true })));
+  const engine = await fakeEngine(home(), 'applied');
+  closers.push(engine.close);
+  const seeds: Record<string, unknown> = {
+    'engine-remove-extra-reviewer': { ...validEngineFile, agents: { ...validEngineFile.agents, extraReviewers: { 'seguridad-api': { type: 'security', name: 'Seguridad API', profile: 'author-bot', provider: 'claude', model: 'sonnet', effort: 'high' }, usabilidad: { type: 'ux', name: 'Usabilidad', profile: 'reviewer-bot', provider: 'claude', model: 'opus' } } } },
+    'engine-set-repo-extra-reviewers-global': { ...validEngineFile, repos: [validEngineFile.repos[0], { name: 'acme/web', agents: { author: { model: 'opus' }, extraReviewers: { 'seguridad-api': { type: 'security', name: 'Seguridad API', profile: 'author-bot', provider: 'claude', model: 'sonnet', effort: 'high' } } } }] },
+  };
+  for (const name of ['engine-add-extra-reviewer', 'engine-remove-extra-reviewer', 'engine-set-repo-extra-reviewers', 'engine-set-repo-extra-reviewers-none', 'engine-set-repo-extra-reviewers-global']) {
+    seedEngine(seeds[name]);
+    const golden = JSON.parse(readFileSync(fileURLToPath(new URL(`../../macos/Tests/Fixtures/${name}.json`, import.meta.url)), 'utf8'));
+    const { id, ...reply } = await ask({ ...golden.request });
+    expect(reply).toEqual(golden.reply);
+  }
 });
 
 test.each([

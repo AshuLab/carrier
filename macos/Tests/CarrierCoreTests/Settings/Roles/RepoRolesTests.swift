@@ -199,13 +199,7 @@ private func withExtras(own: String?) -> Data {
 @Test func theStatesSayWhatTheyAreInEnglishAndSpanish() {
     #expect(RepoExtraReviewers.allCases.map { $0.title(bundle: english.bundle, locale: english.locale) } == ["Same as everywhere", "Own list", "None"])
     #expect(RepoExtraReviewers.allCases.map { $0.title(bundle: spanish.bundle, locale: spanish.locale) } == ["Igual que en todas partes", "Lista propia", "Ninguno"])
-    // an engine that cannot write the list says the app only shows it, in both languages; one that can does not
-    for state in RepoExtraReviewers.allCases {
-        #expect(state.footer(editable: false, bundle: english.bundle, locale: english.locale).hasSuffix("edit it in engine.json."))
-        #expect(state.footer(editable: false, bundle: spanish.bundle, locale: spanish.locale).hasSuffix("edítala en engine.json."))
-        #expect(state.footer(editable: true, bundle: english.bundle, locale: english.locale).contains("engine.json") == false)
-    }
     // an own list says its persona, failover steps and skills are the Reviewer's
-    #expect(RepoExtraReviewers.ownList.footer(editable: true, bundle: english.bundle, locale: english.locale).hasSuffix("persona, failover steps and skills come from the Reviewer."))
-    #expect(RepoExtraReviewers.ownList.footer(editable: true, bundle: spanish.bundle, locale: spanish.locale).hasSuffix("vienen del Revisor."))
+    #expect(RepoExtraReviewers.ownList.footer(bundle: english.bundle, locale: english.locale).hasSuffix("persona, failover steps and skills come from the Reviewer."))
+    #expect(RepoExtraReviewers.ownList.footer(bundle: spanish.bundle, locale: spanish.locale).hasSuffix("vienen del Revisor."))
 }

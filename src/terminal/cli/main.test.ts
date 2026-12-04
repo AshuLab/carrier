@@ -305,6 +305,18 @@ test('without --config the global file is used when it exists, and init is sugge
   expect([found.status, found.stderr]).toEqual([1, expect.stringContaining(`Invalid config ${join(home, 'engine.json')}`)]);
 });
 
+test.each([
+  ['is not there', undefined, 'No config at'],
+  ['is not valid JSON', '{ nope', 'Cannot read config'],
+  ['does not pass the schema', '{"pollIntervalMinutes":-1}', 'Invalid config'],
+])('start refuses an engine.json that %s, so it never detaches (the chat host, by contrast, starts on it: host.test.ts)', (_name, text, message) => {
+  home = withAccounts(join(dir, 'refuse'));
+  rmSync(join(home, 'engine.json'), { force: true });
+  if (text !== undefined) writeFileSync(join(home, 'engine.json'), text);
+  const result = run('start');
+  expect([result.status === 0, result.stdout, result.stderr]).toEqual([false, '', expect.stringContaining(message)]);
+});
+
 test('status prints the panel of the running carrier, plain when piped, and exits 0; with none running it says so and exits 1', async () => {
   home = withAccounts(join(dir, 'st'));
   const config = write('status.json', { ...valid, pollIntervalMinutes: 0.001, profiles: { a: { kind: 'forge', agent: 'artanis-agent' }, b: { kind: 'gh' } } });

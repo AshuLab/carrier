@@ -116,9 +116,9 @@ private let names = ["AshuLab/carrier", "acme/web", "vemec/encaja"]
     #expect(local.isOn == false && local.canChange == false && local.detail.hasPrefix("No GitHub origin"))
 }
 
-@Test func withCarrierStoppedTheRowSaysItReadsTheListWhenItStarts() {
+@Test func withCarrierStoppedTheRowSaysItIsStoppedAndReadsTheListWhenItStarts() {
     let on = projectWatchRow(repo: "acme/web", repos: ["acme/web"], state: .stopped, canReload: false, outcome: .nobody, failure: nil)
-    #expect(on.detail == "Carrier reads acme/web when it starts" && on.problem == nil)
+    #expect(on.detail == "Carrier is stopped. It reads acme/web when it starts." && on.problem == nil)
     let off = projectWatchRow(repo: "acme/web", repos: [], state: .stopped, canReload: false, outcome: nil, failure: nil)
     #expect(off.detail == "Carrier does not look for epics in acme/web. Carrier reads the list when it starts.")
 }

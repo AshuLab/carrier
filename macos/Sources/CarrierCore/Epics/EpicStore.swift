@@ -10,14 +10,6 @@ import Observation
     public internal(set) var canResume = false
     /// Whether the engine's hello lists `reload`: the settings pages then say Carrier applies a save to the next epic.
     public internal(set) var canReload = false
-    /// Whether the engine's hello lists `extraReviewers`: without it an extra reviewer is read only on Roles and there is no Add a reviewer.
-    public internal(set) var canEditExtraReviewers = false
-    /// Whether the engine's hello lists `skills`: without it the Skills group of a role is read only on Roles.
-    public internal(set) var canEditSkills = false
-    /// Whether the engine's hello lists `skillList`: without it the Skills group of a role has no line about whose list it is.
-    public internal(set) var canListSkills = false
-    /// Whether the engine's hello lists `skillCreate`: without it the sheet of a stage only reads, and the picker and the group offer no way to create a skill.
-    public internal(set) var canCreateSkills = false
     /// Whether the engine's hello lists `fileDiff`: without it the file rows do not open.
     public internal(set) var canOpenFiles = false
     /// The file rows opened in each epic's Files changed tab.
@@ -42,10 +34,6 @@ import Observation
                     self?.canResume = capabilities.contains(.resumeEpic)
                     self?.canOpenFiles = capabilities.contains(.fileDiff)
                     self?.canReload = capabilities.contains(.reload)
-                    self?.canEditExtraReviewers = capabilities.contains(.extraReviewers)
-                    self?.canEditSkills = capabilities.contains(.skills)
-                    self?.canListSkills = capabilities.contains(.skillList)
-                    self?.canCreateSkills = capabilities.contains(.skillCreate)
                 }
             },
             onUpdate: { [weak self] key, value in DispatchQueue.main.async { self?.data[key] = value } }

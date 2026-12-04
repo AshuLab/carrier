@@ -40,8 +40,10 @@ public struct SkillPickerMenu: Equatable {
     public let sections: [Section]
     /// how many skills the list holds, and how many the filter leaves; nil while the list is not read
     public let count: String?
-    /// what stands where the skills would be: the list is being read, could not be read or is empty
+    /// what stands where the skills would be: the list is being read, could not be read, is empty or does not exist yet (the reviewer being added)
     public let note: String?
+    /// what the filter says while it is empty: that a name is typed, for a role with no list
+    public let filterPrompt: String
     /// said above the rows of a list the harness did not answer, read from folders: it may not have every skill, and nothing on it says one is missing
     public let approximate: String?
 
@@ -53,8 +55,8 @@ public struct SkillPickerMenu: Equatable {
     /// Where the highlight starts: with something typed, the skill or the typed name it leads to; with nothing, the first row.
     public var firstMatch: Row? { filtering ? choosable.first { $0.kind == .skill || $0.kind == .use } ?? choosable.first : choosable.first }
 
-    /// `list` is the state of the role's account (nil before anything was asked), `stage` the stage with what it runs now, `which` its place in the role (only a publish stage may be none) and `query` what was typed in the filter.
-    /// With `canCreate` (the engine announces `skillCreate`) the menu also offers New skill and, for a typed name that is not on the list and a skill may be called, Create «name».
+    /// `list` is the state of the role's account (nil for a role with no account to ask: the reviewer being added, whose menu has the ways that need no list), `stage` the stage with what it runs now, `which` its place in the role (only a publish stage may be none) and `query` what was typed in the filter.
+    /// With `canCreate` the menu also offers New skill and, for a typed name that is not on the list and a skill may be called, Create «name».
     public init(list: SkillListState?, stage: ResolvedStage, which: SkillStage, query: String, canCreate: Bool = false, bundle: Bundle? = nil, locale: Locale = .current) {
         // what is typed is read as a typed name is: a leading `/` or `$` is not part of what is looked for
         let needle = typedSkillName(query)
@@ -70,9 +72,15 @@ public struct SkillPickerMenu: Equatable {
             if listed.isEmpty { note = Copy.rolesPickerEmpty(bundle: bundle, locale: locale) }
         case .failed:
             note = Copy.rolesPickerFailed(bundle: bundle, locale: locale)
-        case .reading, nil:
+        case .needsNewerHost:
+            note = Copy.rolesPickerNeedsNewerHost(bundle: bundle, locale: locale)
+        case .reading:
             note = Copy.rolesSkillListReading(bundle: bundle, locale: locale)
+        case nil:
+            // the reviewer being added has no account to ask yet: there is nothing to filter, and a typed name is the way
+            note = Copy.rolesPickerNoList(bundle: bundle, locale: locale)
         }
+        filterPrompt = list == nil ? Copy.rolesPickerTypeName(bundle: bundle, locale: locale) : Copy.rolesPickerFilter(bundle: bundle, locale: locale)
 
         var sections: [Section] = []
 
@@ -105,7 +113,8 @@ public struct SkillPickerMenu: Equatable {
         // a name that is not on the list can still be used, written by the rule of a typed name
         if needle.isEmpty == false, listed.contains(where: { $0.name == needle }) == false, (which == .publish && needle == "none") == false {
             var typed = [Row(
-                id: "use", kind: .use, title: Copy.rolesPickerUse(name: needle, bundle: bundle, locale: locale), detail: Copy.rolesPickerUseDetail(bundle: bundle, locale: locale),
+                id: "use", kind: .use, title: Copy.rolesPickerUse(name: needle, bundle: bundle, locale: locale),
+                detail: list == nil ? Copy.rolesPickerUseDetailNoList(bundle: bundle, locale: locale) : Copy.rolesPickerUseDetail(bundle: bundle, locale: locale),
                 origin: nil, on: true, chosen: false, writes: needle)]
             // the name a skill made here may have is narrower than a typed one (no `:`): offered only when it is one
             if canCreate, skillNameProblem(needle) == nil {

@@ -63,10 +63,14 @@ public struct PaletteRow: Identifiable {
     public let run: (PaletteContext) -> Void
     /// A step the row opens instead of running (the palette stays open); nil when picking it runs `run`.
     public let step: PaletteStep?
+    /// The list → opens inside the palette while Return still runs the row (Sessions and Terminal); nil on any other row.
+    public let browse: PaletteStep?
+    /// The header the row sits under in a browse list; nil on a row that has none.
+    public let group: String?
 
     public init(
         id: String, icon: AppIcon, title: String, key: String? = nil, subtitle: String? = nil, detail: String? = nil, kind: String? = nil,
-        keywords: [String] = [], step: PaletteStep? = nil, run: @escaping (PaletteContext) -> Void = { _ in }
+        keywords: [String] = [], step: PaletteStep? = nil, browse: PaletteStep? = nil, group: String? = nil, run: @escaping (PaletteContext) -> Void = { _ in }
     ) {
         self.id = id
         self.icon = icon
@@ -78,6 +82,8 @@ public struct PaletteRow: Identifiable {
         self.keywords = keywords
         self.run = run
         self.step = step
+        self.browse = browse
+        self.group = group
     }
 }
 

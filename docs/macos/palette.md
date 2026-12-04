@@ -3,7 +3,7 @@
 A box over the window, opened by ⌘P, to go to places and run actions from the keyboard.
 Why it exists, the whole list it will hold and what was left out: the [spec](../specs/command-palette.md); the term is in the [glossary](../glossary/app.md).
 This page says what is built.
-The list holds the seven views, the Settings pages, the projects, every open session and terminal, New session, New terminal, and the Carrier controls and App actions so far; the rest of what the spec lists is added a group at a time.
+Opened with nothing typed it lists what was used last and a few suggested actions; the list holds the seven views, the Settings pages, the projects, every open session and terminal, New session, New terminal, and the Carrier controls and App actions so far; the rest of what the spec lists is added a group at a time.
 
 ## What the person sees
 
@@ -11,7 +11,8 @@ The list holds the seven views, the Settings pages, the projects, every open ses
   The box is centred over a dimmed window, 640 pt wide and 92 pt under the top, with a field (a magnifier and "Go to something or run an action…") that has the keyboard at once, the list under it and a footer that says "esc to close".
 - **Closing**: ⌘P again, esc, or a click on the dimmed window.
   The keyboard goes back to where it was: the terminal pane or the message box that had it when the palette opened; when neither had it, nothing is restored.
-- **The list**: with the box empty, the seven views in order: Home ⌘1, Sessions ⌘2, Terminal ⌘3, Carrier ⌘4, Archive ⌘5, Usage and Settings ⌘,.
+- **The list**: with the box empty, see The empty box below; once something is typed, the rows below narrowed by it.
+  The views are Home ⌘1, Sessions ⌘2, Terminal ⌘3, Carrier ⌘4, Archive ⌘5, Usage and Settings ⌘,.
   Each row has its icon, its name and, at the right, the key it has today.
   The key is the one the person has set in Settings > Keybindings (none when they cleared it); Settings keeps the system's ⌘, and Usage has none.
   The names are in the app's language (Inicio, Sesiones, Terminal, Carrier, Archivadas, Uso and Ajustes in Spanish).
@@ -104,3 +105,40 @@ The list holds the seven views, the Settings pages, the projects, every open ses
   The theme row writes through `PaletteContext.preferences`.
   The words are the copy keys `paletteActionKeepAwake` and `paletteActionSwitchTheme` plus the menu bar item's own keys, in English and Spanish.
   Tested in `PaletteCarrierAppTests` (the rows by engine state, both languages, the keys, what a row asks for, the theme flip against the preference).
+
+## Browse sessions and terminals with →
+
+- **The rows**: Sessions and Terminal, in the list of views, have a browse list.
+  Return or a click on them still goes to the view; → on the picked row opens the list inside the same box, and the palette stays open.
+  On any other row → does nothing.
+- **The footer**: while the picked row is Sessions or Terminal it says "→ to browse · esc to close"; on any other row it says "esc to close".
+- **Sessions**: the field says "Filter sessions…" and the list is the sidebar's sessions grouped as its "By state" grouping does: Needs you, Working, Unread and Idle, then Asleep (a group with none is left out), the most recent first in each.
+  A row is the session's title with its project under it; archived and snoozed sessions are not listed.
+- **Terminals**: the field says "Filter terminals…" and the list follows the sidebar's Terminal list: the pinned ones under Pinned, the ones in no group under Standalone, then each group by its name.
+  A row is the terminal's name with its folder under it; a terminal that is pinned and in a group is listed once, under Pinned.
+- **Typing** narrows the list as in the first one (name, project or folder), and the groups stay in their order, each header drawn once with only the rows that match.
+- **Going and coming back**: Return or a click opens that session or terminal and closes the palette, as the first list does.
+  Esc, or ← while the field is empty, goes back to the first list, with its box empty; esc there closes.
+- **Following the sidebar**: the list is read from the same lists the sidebar draws each time the box draws, so a session or terminal that opens, closes, is renamed or changes state with the list open shows at once.
+- **In the code**: `PaletteRow.browse` is a `PaletteStep` whose content is `.live`, a function of the `PaletteInput` read at draw time (`CarrierCore/Palette/PaletteBrowse.swift`; `browseSessionRows` uses `sessionGroups(by: .status)` and `browseTerminalRows` the sections of `PaletteInput.terminals`).
+  `PaletteRow.group` is the header a row sits under, and `PaletteStep.rows(_:input:)` narrows a step for what is typed.
+  The view handles → and ← and draws the headers (`CommandPaletteView.swift`); `[PaletteStep].goBack()` and `leftArrowGoesBack(query:)` say what esc and ← do to the steps it keeps.
+  The words are the copy keys `paletteBrowseHint`, `paletteBrowseBackHint`, `paletteBrowseSessionsField` and `paletteBrowseTerminalsField` plus the sidebar's own group titles, in English and Spanish.
+  Tested in `PaletteBrowseTests` (which rows browse, the groups and their order for fixture sessions and terminals, the filter, what Return opens, the lists read anew each time, the step back, both languages); the overlay, the keys' handling and the headers' look are looked at in the app, not unit tested.
+
+## The empty box
+
+- **Recent**: with nothing typed, the first group is the last rows the person picked in the first list (views, Settings pages, projects, sessions, terminals, actions), the most recent first, up to five; picking one again moves it to the top.
+  A row that opens a second step (New session, New terminal with groups) counts when it is picked; the choices inside a step do not.
+  With no history yet the group is absent.
+- **Suggested**: the second group is New session and New terminal, plus three actions of the open view: with a session open Stop agent, Focus the message box and Copy last answer, with a terminal open New terminal tab, Split right and Rename terminal.
+  A row already in Recent is not repeated here.
+- **Titles**: "Recent" and "Suggested" (Recientes and Sugeridas in Spanish) over the first row of each group.
+  Arrows, Return and esc work as in the ranked list.
+- **Typing** anything replaces both groups with the ranked list; clearing the box brings them back.
+- **What is kept**: the row ids, up to twenty, in the `paletteRecent` user default, so they survive closing the app.
+  A row is looked up in the list as it is when the box opens, so a session or terminal that no longer exists, and an action of a view that is not open, drops out instead of showing a dead row.
+  Going to a thing from the sidebar or a key, not through the palette, is not recorded.
+- **In the code**: `PaletteHistory`, `paletteEmptyGroups` and `PaletteGroup` (`CarrierCore/Palette/PaletteRecent.swift`); `CommandPaletteView` records the row in `pick` and draws the titles.
+  The words are the copy keys `paletteGroupRecent` and `paletteGroupSuggested`.
+  Tested in `PaletteRecentTests` (the groups with and without history, the order, the de-duplication, the dead rows, the cap, the history's round trip); the overlay is looked at in the app, not unit tested.

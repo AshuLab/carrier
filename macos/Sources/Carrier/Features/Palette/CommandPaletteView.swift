@@ -21,11 +21,17 @@ struct CommandPaletteView: View {
     @FocusState private var focused: Bool
 
     private var rows: [PaletteRow] {
-        switch steps.last?.content {
-        case .list(let listed): return paletteNarrow(listed, query)
-        case .message: return []
-        case nil: break
-        }
+        if let step = steps.last { return step.rows(query, input: input) }
+        return emptyGroups.isEmpty ? paletteRows(query, input: input) : emptyGroups.flatMap(\.rows)
+    }
+
+    /// With the box empty on the first list: what was used last, then the suggestions. Empty once something is typed or a step is open.
+    private var emptyGroups: [PaletteGroup] {
+        guard steps.isEmpty, query.contains(where: { $0.isWhitespace == false }) == false else { return [] }
+        return paletteEmptyGroups(input: input, history: .stored())
+    }
+
+    private var input: PaletteInput {
         let listed = sessions()
         var input = PaletteInput(selection: shell.selection, sessions: listed, terminals: terminals())
         input.carrier = PaletteApp.carrier
@@ -34,7 +40,13 @@ struct CommandPaletteView: View {
         let preferences = AppPreferences()
         input.defaultAgent = preferences.newSessionStart.agent
         input.defaultWorkIn = preferences.workIn
-        return paletteRows(query, input: input)
+        return input
+    }
+
+    /// The footer: the step's own line, and on the first list one that says → browses while the row picked is Sessions or Terminal.
+    private var footer: String {
+        if let step = steps.last { return step.hint }
+        return rows.indices.contains(selected) && rows[selected].browse != nil ? Copy.paletteBrowseHint() : Copy.paletteCloseHint()
     }
 
     private var context: PaletteContext {
@@ -52,6 +64,11 @@ struct CommandPaletteView: View {
     /// A row with a step opens it and the box stays. Any other closes the box first, so the keyboard is back where it was before the row goes to its place,
     /// which takes the focus if it has a use for it.
     private func pick(_ row: PaletteRow) {
+        if steps.isEmpty {
+            var history = PaletteHistory.stored()
+            history.record(row.id)
+            history.store()
+        }
         if let next = row.step {
             steps.append(next)
             query = ""
@@ -62,10 +79,24 @@ struct CommandPaletteView: View {
         row.run(context)
     }
 
+    /// → on a row that browses opens its list; ← on an empty field leaves the browse list (the field keeps its caret keys while it has text).
+    private func browse() -> KeyPress.Result {
+        guard steps.isEmpty, rows.indices.contains(selected), let next = rows[selected].browse else { return .ignored }
+        steps.append(next)
+        query = ""
+        selected = 0
+        return .handled
+    }
+
+    private func leaveBrowse() -> KeyPress.Result {
+        guard steps.leftArrowGoesBack(query: query) else { return .ignored }
+        back()
+        return .handled
+    }
+
     private func back() {
         guard starting == false else { return }
-        guard steps.isEmpty == false else { return close() }
-        steps.removeLast()
+        guard steps.goBack() else { return close() }
         notSent = nil
         query = ""
         selected = 0
@@ -120,7 +151,7 @@ struct CommandPaletteView: View {
                 Divider()
                 list
                 Divider()
-                Text(steps.last?.hint ?? Copy.paletteCloseHint())
+                Text(footer)
                     .scaledFont(11.5)
                     .foregroundStyle(.secondary)
                     .frame(maxWidth: .infinity, alignment: .leading)
@@ -140,6 +171,8 @@ struct CommandPaletteView: View {
                 openDraft(message)
                 return .handled
             }
+            .onKeyPress(.rightArrow) { browse() }
+            .onKeyPress(.leftArrow) { leaveBrowse() }
             .onKeyPress(.downArrow) { move(1) }
             .onKeyPress(.upArrow) { move(-1) }
             .onChange(of: query) {
@@ -155,6 +188,7 @@ struct CommandPaletteView: View {
 
     @ViewBuilder private var list: some View {
         let rows = rows
+        let titles = Dictionary(emptyGroups.compactMap { group in group.rows.first.map { ($0.id, group.title) } }, uniquingKeysWith: { first, _ in first })
         if case .message(let message)? = steps.last?.content {
             VStack(alignment: .leading, spacing: Tokens.Space.s10) {
                 Text(query.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? message.title : message.titleWithText).scaledFont(12, weight: .semibold).foregroundStyle(.secondary)
@@ -174,6 +208,17 @@ struct CommandPaletteView: View {
                 ScrollView {
                     VStack(spacing: Tokens.Space.none) {
                         ForEach(Array(rows.enumerated()), id: \.element.id) { index, row in
+                            if let group = row.group, group != rows[..<index].last?.group {
+                                Text(group)
+                                    .scaledFont(11.5, weight: .semibold)
+                                    .foregroundStyle(.secondary)
+                                    .frame(maxWidth: .infinity, alignment: .leading)
+                                    .padding(.horizontal, Tokens.Space.s10)
+                                    .padding(.top, index == 0 ? Tokens.Space.s4 : Tokens.Space.s10)
+                                    .padding(.bottom, Tokens.Space.s2)
+                                    .accessibilityAddTraits(.isHeader)
+                            }
+                            if let title = titles[row.id] { PaletteGroupTitle(title: title) }
                             PaletteRowView(row: row, selected: index == selected) { pick(row) }.id(row.id)
                         }
                     }
@@ -183,6 +228,22 @@ struct CommandPaletteView: View {
                 .onChange(of: selected) { if rows.indices.contains(selected) { proxy.scrollTo(rows[selected].id) } }
             }
         }
+    }
+}
+
+/// The title of a group of the empty box, over its first row.
+private struct PaletteGroupTitle: View {
+    let title: String
+
+    var body: some View {
+        Text(title)
+            .scaledFont(11.5, weight: .semibold)
+            .foregroundStyle(.secondary)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.horizontal, Tokens.Space.s10)
+            .padding(.top, Tokens.Space.s8)
+            .padding(.bottom, Tokens.Space.s4)
+            .accessibilityAddTraits(.isHeader)
     }
 }
 

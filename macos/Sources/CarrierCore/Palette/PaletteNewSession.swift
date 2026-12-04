@@ -8,6 +8,8 @@ public struct PaletteStep {
     public enum Content {
         /// Another list of rows, narrowed by what is typed as the first one is.
         case list([PaletteRow])
+        /// A list read from the window's lists each time the box draws, so it follows them while it is open (`PaletteBrowse.swift`).
+        case live((PaletteInput) -> [PaletteRow])
         /// A message to write, with the plan it will start.
         case message(PaletteMessage)
     }

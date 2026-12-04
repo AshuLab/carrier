@@ -1,3 +1,4 @@
+import AppKit
 import CarrierCore
 import CarrierUI
 import SwiftUI
@@ -9,6 +10,8 @@ struct CommandPaletteView: View {
     /// What the sidebar lists now, read where the list is drawn so the rows follow a session or a terminal that opens, closes or is renamed.
     let sessions: () -> [SessionRow]
     let terminals: () -> [TerminalSidebarSection]
+    /// The terminal pane that had the keyboard when the palette opened, which `close` gives it back to.
+    let pane: UUID?
     let close: () -> Void
     @State private var query = ""
     @State private var selected = 0
@@ -55,7 +58,7 @@ struct CommandPaletteView: View {
     private var context: PaletteContext {
         PaletteContext(
             shell: shell, showSettings: { WindowController.shared.showSettings($0, place: $1) }, perform: { WindowController.shared.perform($0) },
-            terminal: { TerminalMenuControls.shared.run($0) }, app: { PaletteApp.run($0) }, systemIsDark: PaletteApp.systemIsDark,
+            terminal: { TerminalMenuControls.shared.run($0, pane: pane) }, app: { PaletteApp.run($0) }, systemIsDark: PaletteApp.systemIsDark,
             newTerminal: { group in
                 if let group { lastTerminalGroup = group.uuidString }
                 WindowController.shared.openNewTerminal(group: group)
@@ -65,13 +68,12 @@ struct CommandPaletteView: View {
     }
 
     /// A row with a step opens it and the box stays. Any other closes the box first, so the keyboard is back where it was before the row goes to its place,
-    /// which takes the focus if it has a use for it. The row runs in the next turn, after the focus the close gives back to a terminal pane has been taken:
-    /// the Terminal menu's actions act on the pane that has the keyboard.
+    /// which takes the focus if it has a use for it. A Terminal menu action is given the pane the keyboard went back to, as that pane's own focus settles later.
     private func pick(_ row: PaletteRow) {
         record(row)
         if let next = row.step { return open(next) }
         close()
-        Task { @MainActor in row.run(context) }
+        row.run(context)
     }
 
     /// What was picked in the first list goes into the recent ones; the choices inside a step do not.
@@ -96,9 +98,12 @@ struct CommandPaletteView: View {
         return .handled
     }
 
-    /// → on a row that browses opens its list; ← on an empty field leaves the browse list (the field keeps its caret keys while it has text).
+    /// → on a row that browses opens its list while the field is empty or the caret is at its end; ← on an empty field leaves the browse list
+    /// (the field keeps its caret keys otherwise).
     private func browse() -> KeyPress.Result {
-        guard steps.isEmpty, rows.indices.contains(selected), let next = rows[selected].browse else { return .ignored }
+        let editor = NSApp.keyWindow?.firstResponder as? NSTextView
+        guard steps.isEmpty, rows.indices.contains(selected), let next = rows[selected].browse,
+              rightArrowBrowses(query: query, selection: editor?.selectedRange()) else { return .ignored }
         open(next)
         return .handled
     }

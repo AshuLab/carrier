@@ -6,6 +6,11 @@ import SwiftUI
 enum PaletteReturn: Equatable {
     case pane(UUID)
     case messageBox(PillTextView)
+
+    var pane: UUID? {
+        if case .pane(let id) = self { return id }
+        return nil
+    }
 }
 
 extension PanelView {

@@ -165,3 +165,20 @@ private func drawn(_ rows: [PaletteRow]) -> [String] {
     wentBack = steps.goBack()
     #expect(wentBack)
 }
+
+@Test func rightBrowsesFromAnEmptyFieldOrWithTheCaretAtTheEndAndOtherwiseMovesTheCaret() {
+    // empty: whatever the editor says
+    #expect(rightArrowBrowses(query: "", selection: nil))
+    #expect(rightArrowBrowses(query: "", selection: NSRange(location: 0, length: 0)))
+    // caret after the last letter, nothing selected
+    #expect(rightArrowBrowses(query: "sess", selection: NSRange(location: 4, length: 0)))
+    // caret inside the text, at its start, or no editor to ask: the caret moves
+    #expect(rightArrowBrowses(query: "sess", selection: NSRange(location: 2, length: 0)) == false)
+    #expect(rightArrowBrowses(query: "sess", selection: NSRange(location: 0, length: 0)) == false)
+    #expect(rightArrowBrowses(query: "sess", selection: nil) == false)
+    // a selection, even one that ends at the end, is collapsed by → and does not browse
+    #expect(rightArrowBrowses(query: "sess", selection: NSRange(location: 2, length: 2)) == false)
+    #expect(rightArrowBrowses(query: "sess", selection: NSRange(location: 0, length: 4)) == false)
+    // the length counts UTF-16 units, as the editor's range does
+    #expect(rightArrowBrowses(query: "sesión 🙂", selection: NSRange(location: 9, length: 0)))
+}

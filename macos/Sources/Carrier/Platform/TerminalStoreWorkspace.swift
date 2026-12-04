@@ -181,11 +181,12 @@ extension CarrierTerminalStore {
 
     /// Resolves the currently focused pane in the key window, if any.
     func focusedPaneTarget() -> (tab: TerminalTab, paneId: UUID)? {
-        if let focusedId = focusedPaneResolverForTests?() ?? focusedPaneId(),
-           let tab = registry.workspaces.lazy.flatMap(\.tabs).first(where: { $0.panes[focusedId] != nil }) {
-            return (tab, focusedId)
-        }
-        return nil
+        (focusedPaneResolverForTests?() ?? focusedPaneId()).flatMap(paneTarget)
+    }
+
+    /// The tab that holds a pane, if it is still open.
+    func paneTarget(_ paneId: UUID) -> (tab: TerminalTab, paneId: UUID)? {
+        registry.workspaces.lazy.flatMap(\.tabs).first(where: { $0.panes[paneId] != nil }).map { ($0, paneId) }
     }
 
     /// Resolves the focused pane in the key window, or falls back to `preferredOwner`'s active pane for menu/keyboard actions.

@@ -335,6 +335,44 @@ private let spanish = (bundle: Copy.bundle("es"), locale: Locale(identifier: "es
         #expect(zoomItem.title == "Restore Split View")
     }
 
+    /// The palette closes and gives the keyboard back to a pane whose editor is an NSText and whose `hasFocus` settles a turn later:
+    /// with no focused pane and the fallback refused, the pane it names is still the one the action acts on.
+    @Test func aPaletteActionActsOnTheNamedPaneWhileTheKeyboardIsInATextAndNothingIsFocusedYet() throws {
+        let suite = "menu-palette-\(UUID().uuidString)"
+        let defaults = UserDefaults(suiteName: suite)!
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let store = CarrierTerminalStore(fileStore: TerminalWorkspaceFileStore(fileURL: nil), preferences: AppPreferences(defaults: defaults), scheme: .dark)
+        defer { store.teardownAll() }
+        let terminal = UUID()
+        let owner = TerminalOwner.terminal(terminal)
+        let controls = TerminalMenuControls(
+            storeProvider: { store }, preferredOwnerProvider: { owner }, allowsPreferredFallback: { false },
+            newTerminalAction: {}, drawerStateProvider: { nil }, bundle: english.bundle, locale: english.locale)
+        _ = store.openTab(for: owner, workingDirectory: "/tmp")
+        let pane = try #require(store.activeTab(for: owner)?.activePaneId)
+
+        // no pane named: the refused fallback leaves every action doing nothing, as the menu does
+        controls.run(.splitRight, pane: nil)
+        controls.run(.rename, pane: nil)
+        #expect(store.activeTab(for: owner)?.paneCount == 1 && store.renamingTerminal == nil)
+
+        controls.run(.rename, pane: pane)
+        #expect(store.renamingTerminal == terminal)
+        controls.run(.splitRight, pane: pane)
+        #expect(store.activeTab(for: owner)?.paneCount == 2)
+        controls.run(.zoomPane, pane: pane)
+        #expect(store.activeTab(for: owner)?.zoomedPaneId == pane)
+        controls.run(.newTab, pane: pane)
+        #expect(store.tabs(for: owner).count == 2)
+        // the pane is named for that one call only
+        controls.run(.splitRight, pane: nil)
+        #expect(store.activeTab(for: owner)?.paneCount == 1)
+        // a pane that is gone names nothing
+        store.renamingTerminal = nil
+        controls.run(.rename, pane: UUID())
+        #expect(store.renamingTerminal == nil)
+    }
+
     @Test func terminalMenuFallbackStopsForTextRespondersAndOtherWindows() {
         let mainWindow = NSWindow(
             contentRect: NSRect(x: -4000, y: -4000, width: 400, height: 300),

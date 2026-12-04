@@ -78,3 +78,9 @@ public extension [PaletteStep] {
         return query.isEmpty
     }
 }
+
+/// →: browses only from an empty field or with the caret after the last letter and nothing selected; anywhere else it moves the caret.
+/// `selection` is the field editor's selected range (nil when there is no editor to ask).
+public func rightArrowBrowses(query: String, selection: NSRange?) -> Bool {
+    query.isEmpty || selection == NSRange(location: (query as NSString).length, length: 0)
+}

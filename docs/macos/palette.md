@@ -11,7 +11,7 @@ Opened with nothing typed it lists what was used last and a few suggested action
   The box is centred over a dimmed window, 640 pt wide and 92 pt under the top, with a field (a magnifier and "Go to something or run an action…") that has the keyboard at once, the list under it and a footer that says "esc to close".
 - **Closing**: ⌘P again, esc, or a click on the dimmed window.
   The keyboard goes back to where it was: the terminal pane or the message box that had it when the palette opened; when neither had it, nothing is restored.
-  The field lets go of the keyboard as the palette closes, and a row that was picked runs in the next turn, so an action finds the pane or the message box with the keyboard and not the field.
+  The field lets go of the keyboard as the palette closes, and a row that was picked runs right after, so an action finds the pane or the message box with the keyboard and not the field.
 - **The list**: with the box empty, see The empty box below; once something is typed, the rows below narrowed by it.
   The views are Home ⌘1, Sessions ⌘2, Terminal ⌘3, Carrier ⌘4, Archive ⌘5, Usage and Settings ⌘,.
   Each row has its icon, its name and, at the right, the key it has today.
@@ -64,14 +64,16 @@ Opened with nothing typed it lists what was used last and a few suggested action
   With neither open it has none of them.
 - **Return runs it as its key or menu item does**: the palette closes first, so the keyboard is back on the pane or the message box, and then the action runs.
   A session action is the shortcut of the same name, through `WindowController.perform` (the call the menu makes), so Archive session refuses a session that works with the same notice the key gives.
-  A terminal action calls the Terminal menu item's own method on `TerminalMenuControls`, so Split right splits the pane that has the keyboard and Rename terminal turns the open terminal's name in the sidebar into a field.
+  A terminal action calls the Terminal menu item's own method on `TerminalMenuControls`, so Split right splits the pane that had the keyboard when the palette opened and Rename terminal turns the open terminal's name in the sidebar into a field.
+  The pane is named to the call, not looked up by its focus: a pane's focus settles a turn after the close gives it the keyboard, and a terminal at its prompt has an editor that the menu's text-field rule would refuse.
   An action the open view cannot do at that moment (Zoom the pane with one pane) does nothing, as its dimmed menu item would.
 - **Keys**: the session actions show what the person set in Settings > Keybindings (none when cleared).
   The terminal actions are not in that table: their keys are fixed in the Terminal menu and the palette writes the same ones.
 - **In the code**: `openActionsSource` and `PaletteTerminalAction` (`CarrierCore/Palette/PaletteOpenActions.swift`); the row takes the open view from `PaletteInput.selection`, and runs through `PaletteContext.perform` and `PaletteContext.terminal`.
-  `PaletteTerminalAction.selector` (`Carrier/App/TerminalMenuControls.swift`) names the menu method each one runs.
+  `PaletteTerminalAction.selector` (`Carrier/App/TerminalMenuControls.swift`) names the menu method each one runs, and `TerminalMenuControls.run(_:pane:)` gives it the pane `PaletteReturn.pane` recorded (`CarrierTerminalStore.paneTarget`).
+  With no pane recorded (the keyboard was elsewhere) the action acts on the open terminal's active pane, as the menu does.
   The words are the copy keys `paletteAction…` in English and Spanish.
-  Tested in `PaletteOpenActionsTests` (which actions for each open view, both languages, the keys moved or cleared, what a row runs) and `MainMenuShortcutsTests` (each terminal action has a Terminal menu item with the key the palette shows).
+  Tested in `PaletteOpenActionsTests` (which actions for each open view, both languages, the keys moved or cleared, what a row runs) and `MainMenuShortcutsTests` (each terminal action has a Terminal menu item with the key the palette shows; an action acts on the pane it is given while nothing is focused and the menu's fallback is refused).
 
 ## New session
 
@@ -120,6 +122,7 @@ Opened with nothing typed it lists what was used last and a few suggested action
 - **The rows**: Sessions and Terminal, in the list of views, have a browse list.
   Return or a click on them still goes to the view; → on the picked row opens the list inside the same box, and the palette stays open.
   On any other row → does nothing.
+  → browses only while the field is empty or the caret is after the last letter with nothing selected; with the caret anywhere else in the text, or a selection, it moves the caret as in any field.
 - **The footer**: while the picked row is Sessions or Terminal it says "→ to browse · esc to close"; on any other row it says "esc to close".
 - **Sessions**: the field says "Filter sessions…" and the list is the sidebar's sessions grouped as its "By state" grouping does: Needs you, Working, Unread and Idle, then Asleep (a group with none is left out), the most recent first in each.
   A row is the session's title with its project under it; archived and snoozed sessions are not listed.
@@ -131,9 +134,9 @@ Opened with nothing typed it lists what was used last and a few suggested action
 - **Following the sidebar**: the list is read from the same lists the sidebar draws each time the box draws, so a session or terminal that opens, closes, is renamed or changes state with the list open shows at once.
 - **In the code**: `PaletteRow.browse` is a `PaletteStep` whose content is `.live`, a function of the `PaletteInput` read at draw time (`CarrierCore/Palette/PaletteBrowse.swift`; `browseSessionRows` uses `sessionGroups(by: .status)` and `browseTerminalRows` the sections of `PaletteInput.terminals`).
   `PaletteRow.group` is the header a row sits under, and `PaletteStep.rows(_:input:)` narrows a step for what is typed.
-  The view handles → and ← and draws the headers (`CommandPaletteView.swift`); `[PaletteStep].goBack()` and `leftArrowGoesBack(query:)` say what esc and ← do to the steps it keeps.
+  The view handles → and ← and draws the headers (`CommandPaletteView.swift`); `[PaletteStep].goBack()` and `leftArrowGoesBack(query:)` say what esc and ← do to the steps it keeps, and `rightArrowBrowses(query:selection:)` whether → browses, given the field editor's selected range.
   The words are the copy keys `paletteBrowseHint`, `paletteBrowseBackHint`, `paletteBrowseSessionsField` and `paletteBrowseTerminalsField` plus the sidebar's own group titles, in English and Spanish.
-  Tested in `PaletteBrowseTests` (which rows browse, the groups and their order for fixture sessions and terminals, the filter, what Return opens, the lists read anew each time, the step back, both languages); the overlay, the keys' handling and the headers' look are looked at in the app, not unit tested.
+  Tested in `PaletteBrowseTests` (which rows browse, the groups and their order for fixture sessions and terminals, the filter, what Return opens, the lists read anew each time, the step back, where the caret lets → browse, both languages); the overlay, the keys' handling and the headers' look are looked at in the app, not unit tested.
 
 ## The empty box
 

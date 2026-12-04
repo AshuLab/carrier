@@ -198,6 +198,8 @@ struct CommandPaletteView: View {
             .onKeyPress(.leftArrow) { leaveBrowse() }
             .onKeyPress(.downArrow) { move(1) }
             .onKeyPress(.upArrow) { move(-1) }
+            // the field is the box's only stop: Tab and ⇧Tab would take the keyboard to the window behind it, where esc does not close the box
+            .onKeyPress(.tab) { .handled }
             .onChange(of: query) {
                 selected = 0
                 notSent = nil

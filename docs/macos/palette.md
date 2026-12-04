@@ -36,6 +36,7 @@ Opened with nothing typed it lists what was used last and a few suggested action
 - **Moving and going**: ↑ and ↓ move the picked row (the first one when the box changes), Return or a click goes to it, and the palette closes first, so the keyboard is back where it was before the view takes it.
   Going to Settings opens the Settings window.
 - **While it is open** every other key of the shortcut table does nothing (⌘2 typed in the field does not change the view, and the menu does not take it either); ⌘A, ⌘C, ⌘V, ⌘X and ⌘Z reach the field as always.
+  Tab and ⇧Tab do nothing: the field is the only stop of the box, and they would take the keyboard to the window behind it, where esc does not close the box.
 - **The key** is one more entry of the table, in the Go to group of Settings > Keybindings, with ⌘P as its default; the person can move it.
   The menu item shows whatever key it has.
 

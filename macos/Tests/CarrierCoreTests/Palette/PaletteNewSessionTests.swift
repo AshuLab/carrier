@@ -47,6 +47,18 @@ private func projectRows(_ language: Language = english) -> [PaletteRow] {
     #expect(paletteNarrow(rows, "infr").map(\.title) == ["infra"])
 }
 
+@Test func withNoAgentChosenAnywhereThePlanSaysTheFirstThatCanWorkAsSettingsDoes() {
+    func agent(_ language: Language) -> String? {
+        var bare = input(language)
+        bare.defaultAgent = ""
+        let row = paletteRows("", input: bare, sources: [newSessionSource])[0]
+        guard case .list(let rows)? = row.step?.content, case .message(let message)? = rows.first(where: { $0.title == "docs-site" })?.step?.content else { return nil }
+        return message.plan.first { $0.label == Copy.paletteLineAgent(bundle: language.bundle, locale: language.locale) }?.value
+    }
+    #expect(agent(english) == "First that can work")
+    #expect(agent(spanish) == Copy.sessionsSettingsFirstProviderShort(bundle: spanish.bundle, locale: spanish.locale))
+}
+
 @Test func aProjectOpensTheFirstMessageWithThePlanItsDefaultsGive() {
     func plan(_ title: String, _ language: Language = english) -> [String] {
         guard case .message(let message)? = projectRows(language).first(where: { $0.title == title })?.step?.content else { return [] }

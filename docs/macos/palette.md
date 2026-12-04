@@ -11,6 +11,7 @@ Opened with nothing typed it lists what was used last and a few suggested action
   The box is centred over a dimmed window, 640 pt wide and 92 pt under the top, with a field (a magnifier and "Go to something or run an action…") that has the keyboard at once, the list under it and a footer that says "esc to close".
 - **Closing**: ⌘P again, esc, or a click on the dimmed window.
   The keyboard goes back to where it was: the terminal pane or the message box that had it when the palette opened; when neither had it, nothing is restored.
+  The field lets go of the keyboard as the palette closes, and a row that was picked runs in the next turn, so an action finds the pane or the message box with the keyboard and not the field.
 - **The list**: with the box empty, see The empty box below; once something is typed, the rows below narrowed by it.
   The views are Home ⌘1, Sessions ⌘2, Terminal ⌘3, Carrier ⌘4, Archive ⌘5, Usage and Settings ⌘,.
   Each row has its icon, its name and, at the right, the key it has today.
@@ -31,7 +32,7 @@ Opened with nothing typed it lists what was used last and a few suggested action
   Return or a click on a choice opens the terminal there (in a group, it lands in that group of the sidebar's Terminal list, and a folded group opens) and the palette closes; typing narrows the choices; the footer says "esc to go back"; esc goes back to the first step, and esc again closes.
 - **Typing** narrows the list; a row stays when every word of the box matches its name, ignoring case and accents, and the best match goes first (the start of the name, then the start of one of its words, then inside it).
   A word also matches a name by its letters in order, but only when the word has at least three letters and its first and last matched letters are no further apart than twice its length: "home" finds Home and not "Switch to the light theme".
-  With no match it says "Nothing matches" and the words.
+  With no match it says "Nothing matches" and the words; a list that is empty with nothing typed (no session or terminal open to browse, no project to start a session in) says "Nothing here yet."
 - **Moving and going**: ↑ and ↓ move the picked row (the first one when the box changes), Return or a click goes to it, and the palette closes first, so the keyboard is back where it was before the view takes it.
   Going to Settings opens the Settings window.
 - **While it is open** every other key of the shortcut table does nothing (⌘2 typed in the field does not change the view, and the menu does not take it either); ⌘A, ⌘C, ⌘V, ⌘X and ⌘Z reach the field as always.
@@ -43,16 +44,17 @@ Opened with nothing typed it lists what was used last and a few suggested action
 - `ShortcutCommand.palette` (`CarrierCore/Shell/Shortcuts.swift`) and `ShortcutAction.palette`, which `WindowShell.perform` turns into a `PaletteRequest` with a count, as the ⌘F search request is (`ShortcutsTests`, `WindowShellTests`).
 - The window's key monitor (`WindowController.makeWindow`) takes ⌘P before the menu and the terminal; while `WindowShell.paletteOpen` it swallows every other table key.
   The terminal store's own monitor takes only ⌘K, ⌘F, ⌘=, ⌘G and ⇧⌘G, so ⌘P reaches the window's (`CarrierTerminalStoreTests`).
-- The box is a SwiftUI overlay of the main window (`Carrier/Features/Palette/CommandPaletteView.swift`), shown by `PanelView` when `paletteOpen`; `Carrier/Features/Epics/PanelPalette.swift` records who had the keyboard (`CarrierTerminalStore.focusedPaneId()` or the `PillTextView` of the message box) and gives it back through `CarrierTerminalStore.focus(paneId:)` or `ConversationAction.focusBox`.
+- The box is a SwiftUI overlay of the main window (`Carrier/Features/Palette/CommandPaletteView.swift`), shown by `PanelView` when `paletteOpen`; `Carrier/Features/Epics/PanelPalette.swift` records who had the keyboard (`CarrierTerminalStore.focusedPaneId()` or the `PillTextView` of the message box) and gives it back through `CarrierTerminalStore.focus(paneId:)` or by making that `PillTextView` the first responder (not through `ConversationAction.focusBox`, which an action of the row would overwrite in the same turn).
+  A ⌘P that only comes from a window reset (the request is cleared) opens nothing.
 - The logic is a pure model in `CarrierCore/Palette/`: `paletteRows(query, input:)` merges the rows of the sources and narrows them (`PaletteModel.swift`, the matching rule in `PaletteMatch.swift`), and the view only draws it and runs the row picked.
   A source is a group of rows (`PaletteSource`, with an `order` that puts the group in the list), each in a file of its own (`PaletteViews.swift` makes the views), and `PaletteSources.swift` lists them one line each; `.gitattributes` keeps the lines both sides add when two branches add a source.
   A row has a stable `id`, an icon, its name, its key and what it does with a `PaletteContext` (the window's shell and the Settings opener); the keys come from `ShortcutTable`, so a moved one shows moved.
   `PaletteSettings.swift` makes the Settings pages and the projects (`PaletteInput.projects`, which the view fills from `ProjectsModel` and the sessions of the panel; `PaletteProject` counts the sessions of a folder); a row may have a `subtitle`, shown after its title and never searched.
   `PaletteThings.swift` makes the open sessions and terminals from `PaletteInput.sessions` and `PaletteInput.terminals`, which `PanelView` hands the view as closures over the sidebar's lists; a row can also have a `detail` line, a `kind` word and `keywords` (found by, not drawn).
   `PaletteNewTerminal.swift` makes New terminal; its row opens a `PaletteStep` (see New session below) with the choices as a list, which `paletteNarrow` narrows, and `PaletteContext.newTerminal` opens the terminal through `WindowController.openNewTerminal(group:)`.
-  The last group is kept by the view in the `paletteLastTerminalGroup` default and read as `PaletteInput.lastTerminalGroup`.
+  The last group is kept by the view in the `palette.lastTerminalGroup` preference (`@AppStorage(Preference.paletteLastTerminalGroup)`, no Settings page) and read as `PaletteInput.lastTerminalGroup`.
   Tested in `Tests/CarrierCoreTests/Palette/` with fixture groups, Settings pages, projects, sessions and terminals, in both languages.
-- The words are copy keys (`shortcutPalette`, `menuItem` `commandPalette`, `paletteField`, `paletteNoMatch`, `paletteCloseHint`, `paletteThingSession`, `paletteThingTerminal`, `paletteActionNewTerminal`, `paletteNewTerminalStandalone`, `paletteNewTerminalWhere`, `paletteLastUsed`) plus the names of the views (`shortcutHome` and its siblings, `sidebarUsage`, `sidebarSettings`) in English and Spanish; the menu item is in `MainMenu.swift` (`MainMenuShortcutsTests`).
+- The words are copy keys (`shortcutPalette`, `menuItem` `commandPalette`, `paletteField`, `paletteNoMatch`, `paletteEmptyList`, `paletteCloseHint`, `paletteThingSession`, `paletteThingTerminal`, `paletteActionNewTerminal`, `paletteNewTerminalStandalone`, `paletteNewTerminalWhere`, `paletteLastUsed`) plus the names of the views (`shortcutHome` and its siblings, `sidebarUsage`, `sidebarSettings`) in English and Spanish; the menu item is in `MainMenu.swift` (`MainMenuShortcutsTests`).
 - The overlay and the focus return have no automated test: the repo has no view tests, and the focus between the window's monitor, the terminal and SwiftUI cannot be seen from a unit test.
 
 ## Actions on the open session or terminal
@@ -76,13 +78,15 @@ Opened with nothing typed it lists what was used last and a few suggested action
 - **The row**: New session ⌘N sits after the views, with the key the person has set; Return or a click opens a second step in the same box, and the palette stays open.
 - **Which project**: the field says "Which project?" and the list is the projects of the Projects list, the last one a session worked in first and tagged "Last used", then the rest by the order of the list; a project hidden in the Projects list is left out, as in the sheet ⌘N opens.
   Typing narrows them as in the first list; the footer says "esc to go back".
-- **The first message**: Return on a project opens the third step, a field ("First message…") over the plan the project's defaults give: its project and folder, its agent and where it works (the project's own, else what Settings > Sessions says; a folder that is not a git repository works in the base folder).
+- **The first message**: Return on a project opens the third step, a field ("First message…") over the plan the project's defaults give: its project and folder, its agent and where it works (the project's own, else what Settings > Sessions says, and "First that can work" when neither names an agent; a folder that is not a git repository works in the base folder).
 - **Opening the draft**: Return with no text, or ⌘↵, closes the palette and opens the new session draft with that project chosen and its defaults applied, as the draft opens today after choosing a project; nothing is created until a message is sent there.
 - **Starting it**: Return with text starts a session in the chosen project with the plan the draft would send for the same project and text (its agent, model, effort, access, where it works and base branch), selects the new session and closes the palette.
   While it starts the note under the plan says "Starting the session…" and Return does nothing more.
   The first message of the session shows in its conversation as it does when the draft sends it, and goes into the draft's history of recent prompts.
 - **When it cannot start**: the palette stays on the message, keeps the text, sends nothing and shows under the plan the reason the draft shows (same words, as a notice): the host is older ("Restart…"), no agent can work (each one's "not installed" or "signed out"), `git` is missing and the project works in a worktree ("git is missing: no worktree, no branch. See Health in Settings"), or the draft's own line under Send ("Choose a workspace and write a message") for anything else it would refuse; a refusal of the open itself is shown in the host's words.
+  The reason is also said aloud to VoiceOver, since the keyboard stays in the field.
   Typing, esc or ⌘↵ clears the reason, and ⌘↵ opens the draft to fix it there.
+  Closing the palette while a session starts (the dimmed window, ⌘P) drops what the start answers: it neither selects the session nor shows a reason, and a session that did start is in the sidebar.
   With `git` missing, a project that works in the base folder starts as usual.
 - **The draft is left alone**: the palette sends through a model of its own, built like the app's draft with the same host and health, so a message being written in the draft is never blanked, and neither a start nor a refusal changes it.
 - **From a project row**: on a project row of the list, ⌘↵ goes straight to the first message of that project, skipping "Which project?", with the plan its defaults give; Return on the same row still opens its page in Settings > Projects.
@@ -141,9 +145,9 @@ Opened with nothing typed it lists what was used last and a few suggested action
 - **Titles**: "Recent" and "Suggested" (Recientes and Sugeridas in Spanish) over the first row of each group.
   Arrows, Return and esc work as in the ranked list.
 - **Typing** anything replaces both groups with the ranked list; clearing the box brings them back.
-- **What is kept**: the row ids, up to twenty, in the `paletteRecent` user default, so they survive closing the app.
+- **What is kept**: the row ids, up to twenty, in the `palette.recent` preference (one id a line, no Settings page), so they survive closing the app.
   A row is looked up in the list as it is when the box opens, so a session or terminal that no longer exists, and an action of a view that is not open, drops out instead of showing a dead row.
   Going to a thing from the sidebar or a key, not through the palette, is not recorded.
-- **In the code**: `PaletteHistory`, `paletteEmptyGroups` and `PaletteGroup` (`CarrierCore/Palette/PaletteRecent.swift`); `CommandPaletteView` records the row in `pick` and draws the titles.
+- **In the code**: `PaletteHistory` (read and written through `AppPreferences`), `paletteEmptyGroups` and `PaletteGroup` (`CarrierCore/Palette/PaletteRecent.swift`); `CommandPaletteView` records the row in `pick` and draws the titles.
   The words are the copy keys `paletteGroupRecent` and `paletteGroupSuggested`.
   Tested in `PaletteRecentTests` (the groups with and without history, the order, the de-duplication, the dead rows, the cap, the history's round trip); the overlay is looked at in the app, not unit tested.

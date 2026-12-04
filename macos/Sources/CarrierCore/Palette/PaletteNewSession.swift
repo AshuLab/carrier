@@ -50,11 +50,14 @@ func newSessionProjects(_ input: PaletteInput) -> [PaletteProject] {
 }
 
 /// The plan a project's defaults give: its agent and where it works, else what Settings > Sessions says (a folder that is not a repository has no worktree).
+/// With no agent chosen anywhere the draft takes the first that can work, which Settings > Sessions words as "First that can work".
 func newSessionPlan(_ project: PaletteProject, _ input: PaletteInput) -> [CardFact] {
     let workIn = project.isGit ? project.defaults.workIn ?? input.defaultWorkIn : .baseFolder
+    let chosen = project.defaults.agent ?? input.defaultAgent
+    let agent = chosen.isEmpty ? Copy.sessionsSettingsFirstProviderShort(bundle: input.bundle, locale: input.locale) : chosen
     return [
         CardFact(label: Copy.paletteLineProject(bundle: input.bundle, locale: input.locale), value: project.name, detail: (project.path as NSString).abbreviatingWithTildeInPath),
-        CardFact(label: Copy.paletteLineAgent(bundle: input.bundle, locale: input.locale), value: project.defaults.agent ?? input.defaultAgent),
+        CardFact(label: Copy.paletteLineAgent(bundle: input.bundle, locale: input.locale), value: agent),
         CardFact(label: Copy.paletteLineWorksIn(bundle: input.bundle, locale: input.locale), value: workIn.title(bundle: input.bundle, locale: input.locale)),
     ]
 }

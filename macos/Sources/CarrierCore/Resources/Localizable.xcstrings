@@ -37886,6 +37886,23 @@
         }
       }
     },
+    "paletteEmptyList": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nothing here yet."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aún no hay nada aquí."
+          }
+        }
+      }
+    },
     "paletteField": {
       "extractionState": "manual",
       "localizations": {

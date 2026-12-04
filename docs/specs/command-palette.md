@@ -35,7 +35,8 @@ Everything is named in English and Spanish, as the rest of the app.
 - *Go to, things*: each open session (by title or project, the most recent first), each open terminal (by name or folder), the Settings pages (one entry per page, found with the Settings index; the rows inside a page are not mapped), and each project, which opens that project's page in Settings > Projects.
 - *Browse*: from Sessions or Terminal in Go to, → lists them inside the palette the way the sidebar does (sessions by Needs you, Working, Unread, Idle; terminals by group), filterable by typing, while Return still opens the view itself.
 - *Create*:
-  - New session asks which project (last used first) as a second step inside the palette, then the first message. With text, Return starts the session with the project's defaults (agent, model, effort, access, where it works, base branch); with none, or with ⌘↵, it opens the draft with the project chosen, so nothing exists until a message is sent, as today.
+  - New session asks which project (last used first) as a second step inside the palette, then the first message.
+    With text, Return starts the session with the project's defaults (agent, model, effort, access, where it works, base branch); with none, or with ⌘↵, it opens the draft with the project chosen, so nothing exists until a message is sent, as today.
   - ⌘↵ on a project row goes straight to that step for that project.
   - New terminal opens a standalone terminal; when terminal groups exist it asks standalone or which group in a second step, and with no groups it opens at once and asks nothing.
 - *On the open session* (listed only while one is open): Stop agent ⌘., Archive session ⇧⌘A, Search sessions ⌘F, Focus the message box ⌘L, Copy last answer ⇧⌘C, Fold tool calls ⌥⌘E.
@@ -115,10 +116,12 @@ Every title, group, step and message is a copy key in English and Spanish (`desi
 
 **Testing seams.**
 
-- Stories 3 to 13, 15 to 18: the pure palette model, tested in `Tests/CarrierCoreTests/Palette/` the way `SettingsIndexTests` tests the index, with fixture sessions, terminals and projects, in both languages, asserting the rows, their order and keys, the steps, and which actions are offered for each open view. Story 10's test asserts the place a project row opens, `SettingsPlace(.projects, [path])`.
+- Stories 3 to 13, 15 to 18: the pure palette model, tested in `Tests/CarrierCoreTests/Palette/` the way `SettingsIndexTests` tests the index, with fixture sessions, terminals and projects, in both languages, asserting the rows, their order and keys, the steps, and which actions are offered for each open view.
+  Story 10's test asserts the place a project row opens, `SettingsPlace(.projects, [path])`.
 - Stories 12 to 14: `NewSessionTests`, with its `FakeChat`: a palette-owned model sends the plan with the project's defaults (`host.plans`), refuses with each blocker's reason (`canSend`, `noAgentReason`, `olderHostNotice`, `gitMissing`), and a second model standing for the draft is left as it was.
 - Stories 1, 19 and 20: `ShortcutsTests` (the default list, no default taken twice, reserved keys), `ShellTitlesTests` (the title in both languages), `WindowShellTests` (`shortcutAction` for ⌘P, and the request `perform` raises), `MainMenuShortcutsTests` for the terminal actions' keys, and `CarrierTerminalStoreTests` with a case that the store does not take ⌘P (`handleKeyDownEvent` returns the event).
-- Story 2 and the overlay itself: no automated test. The repo has no view tests, and the focus passing between the window monitor, the terminal and SwiftUI cannot be observed from a unit test; they are checked in the real app, following `macos-ui-change` and the `--smoke-window` report.
+- Story 2 and the overlay itself: no automated test.
+  The repo has no view tests, and the focus passing between the window monitor, the terminal and SwiftUI cannot be observed from a unit test; they are checked in the real app, following `macos-ui-change` and the `--smoke-window` report.
 
 ## Out of scope
 

@@ -15447,6 +15447,10 @@ public enum Copy {
         String(localized: "paletteNoMatch \(query)", bundle: bundle ?? carrierResources, locale: locale)
     }
 
+    public static func paletteEmptyList(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "paletteEmptyList", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
     public static func paletteCloseHint(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "paletteCloseHint", bundle: bundle ?? carrierResources, locale: locale)
     }

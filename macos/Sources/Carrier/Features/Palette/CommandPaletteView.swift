@@ -17,7 +17,8 @@ struct CommandPaletteView: View {
     /// Why the first message was not sent, in the draft's words, and whether it is being sent: the text stays either way.
     @State private var notSent: String?
     @State private var starting = false
-    @AppStorage("paletteLastTerminalGroup") private var lastTerminalGroup = ""
+    @State private var startTask: Task<Void, Never>?
+    @AppStorage(Preference.paletteLastTerminalGroup) private var lastTerminalGroup
     @FocusState private var focused: Bool
 
     private var rows: [PaletteRow] {
@@ -64,12 +65,13 @@ struct CommandPaletteView: View {
     }
 
     /// A row with a step opens it and the box stays. Any other closes the box first, so the keyboard is back where it was before the row goes to its place,
-    /// which takes the focus if it has a use for it.
+    /// which takes the focus if it has a use for it. The row runs in the next turn, after the focus the close gives back to a terminal pane has been taken:
+    /// the Terminal menu's actions act on the pane that has the keyboard.
     private func pick(_ row: PaletteRow) {
         record(row)
         if let next = row.step { return open(next) }
         close()
-        row.run(context)
+        Task { @MainActor in row.run(context) }
     }
 
     /// What was picked in the first list goes into the recent ones; the choices inside a step do not.
@@ -126,9 +128,11 @@ struct CommandPaletteView: View {
         starting = true
         notSent = nil
         let text = query
-        Task {
+        startTask = Task {
             let result = await message.send(context, text)
             starting = false
+            // closed meanwhile (the dimmed window, ⌘P): the palette is gone, or a new one is open that this start knows nothing of
+            guard Task.isCancelled == false else { return }
             switch result {
             case .started(let id):
                 close()
@@ -161,9 +165,9 @@ struct CommandPaletteView: View {
                     .scaledFont(15)
                     .padding(Tokens.Space.s12)
                     .onSubmit(submit)
-                Divider()
+                SettingsDivider()
                 list
-                Divider()
+                SettingsDivider()
                 Text(footer)
                     .scaledFont(11.5)
                     .foregroundStyle(.secondary)
@@ -193,11 +197,16 @@ struct CommandPaletteView: View {
                 selected = 0
                 notSent = nil
             }
+            // the focus stays in the field, so a refusal is said aloud here
+            .onChange(of: notSent) { _, reason in
+                if let reason { AccessibilityNotification.Announcement(reason).post() }
+            }
             .accessibilityElement(children: .contain)
             .accessibilityLabel(Copy.shortcutPalette())
             .accessibilityAddTraits(.isModal)
         }
         .onAppear { focused = true }
+        .onDisappear { startTask?.cancel() }
     }
 
     @ViewBuilder private var list: some View {
@@ -213,7 +222,8 @@ struct CommandPaletteView: View {
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(Tokens.Space.s16)
         } else if rows.isEmpty {
-            Text(Copy.paletteNoMatch(query: query.trimmingCharacters(in: .whitespaces)))
+            let typed = query.trimmingCharacters(in: .whitespacesAndNewlines)
+            Text(typed.isEmpty ? Copy.paletteEmptyList() : Copy.paletteNoMatch(query: typed))
                 .scaledFont(13)
                 .foregroundStyle(.secondary)
                 .frame(maxWidth: .infinity, minHeight: 120)

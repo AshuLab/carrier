@@ -97,7 +97,7 @@ extension PanelView {
             }
             ToolbarSpacer(.fixed, placement: .primaryAction)
             ToolbarItem(placement: .primaryAction) {
-                ToolbarGlassIconButton(icon: .squareTerminal, active: drawerOpen, name: drawerOpen ? Copy.epicsToolbarHideTerminal() : Copy.epicsToolbarOpenTerminal(path: abbreviatedTerminalPath(session.folder))) {
+                ToolbarGlassIconButton(icon: .squareTerminal, active: drawerOpen, tall: true, name: drawerOpen ? Copy.epicsToolbarHideTerminal() : Copy.epicsToolbarOpenTerminal(path: abbreviatedTerminalPath(session.folder))) {
                     toggleSessionTerminal(for: session)
                 }
                 .glassEffect(.regular, in: .capsule)

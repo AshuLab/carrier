@@ -2,7 +2,7 @@ import CarrierCore
 import CarrierUI
 import SwiftUI
 
-/// The round glass button in a session's header that counts its subagents: a robot and a count, with a turning arc while any launch runs,
+/// The round glass button, as tall as the toolbar's own buttons, in a session's header that counts its subagents: a robot and a count, with a turning arc while any launch runs,
 /// and a small red dot when nothing runs and at least one failed.
 struct SubagentsButton: View {
     let state: SubagentsButtonState
@@ -32,8 +32,8 @@ struct SubagentsButton: View {
     private func button(count: Int, running: Bool, failed: Bool) -> some View {
         Button(action: action) {
             HStack(spacing: Tokens.Space.s5) {
-                Glyph(.robot, size: 12)
-                Text("\(count)").scaledFont(12, weight: .medium).monospacedDigit()
+                Glyph(.robot, size: ToolbarPillButton.toolbarGlyph)
+                Text("\(count)").scaledFont(14, weight: .medium).monospacedDigit()
                 if failed {
                     // the failure is a shape when the person asked for states by shape, as in the list's rows
                     Group {
@@ -46,8 +46,8 @@ struct SubagentsButton: View {
                     .accessibilityHidden(true)
                 }
             }
-            .padding(.horizontal, Tokens.Space.s10)
-            .frame(height: ToolbarPillButton.height)
+            .padding(.horizontal, Tokens.Space.s14)
+            .frame(height: ToolbarPillButton.toolbarHeight)
             .background(Capsule().fill(Color.primary.opacity((hovered || open) && enabled ? 0.1 : 0)))
             .contentShape(Capsule())
         }
@@ -58,7 +58,7 @@ struct SubagentsButton: View {
         .glassEffect(.regular, in: .capsule)
         .overlay {
             if running {
-                GlowEdge(color: .thought, waiting: false, moves: moves ?? (reduceMotion == false), cornerRadius: ToolbarPillButton.height / 2)
+                GlowEdge(color: .thought, waiting: false, moves: moves ?? (reduceMotion == false), cornerRadius: ToolbarPillButton.toolbarHeight / 2)
                     .allowsHitTesting(false)
             }
         }

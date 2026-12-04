@@ -7,6 +7,10 @@ import SwiftUI
 /// the toolbar's glass is taller than these labels need and cannot be made smaller.
 public struct ToolbarPillButton: View {
     public static let height: CGFloat = 28
+    /// The height of the toolbar's own buttons (the sidebar's, ‹ ›): the buttons that stand beside them on glass of their own are this tall.
+    public static let toolbarHeight: CGFloat = 36
+    /// The size of an icon on glass that tall, as the toolbar's own buttons draw theirs.
+    public static let toolbarGlyph: CGFloat = 17
 
     let title: String
     var icon: AppIcon?
@@ -96,17 +100,21 @@ public struct ToolbarGlassIconButton: View {
     let icon: AppIcon
     /// What the button opened is open: a fill of the accent under the icon, so the state is not the color of the icon alone.
     var active = false
+    /// As tall as the toolbar's own buttons (`ToolbarPillButton.toolbarHeight`), for a button that stands beside them.
+    var tall = false
     let name: String
     let action: () -> Void
 
     public init(
         icon: AppIcon,
         active: Bool = false,
+        tall: Bool = false,
         name: String,
         action: @escaping () -> Void
     ) {
         self.icon = icon
         self.active = active
+        self.tall = tall
         self.name = name
         self.action = action
     }
@@ -115,10 +123,10 @@ public struct ToolbarGlassIconButton: View {
 
     public var body: some View {
         Button(action: action) {
-            Glyph(icon, size: 12)
+            Glyph(icon, size: tall ? ToolbarPillButton.toolbarGlyph : 12)
                 .foregroundStyle(active ? AnyShapeStyle(.tint) : AnyShapeStyle(.primary))
-                .padding(.horizontal, Tokens.Space.s10)
-                .frame(height: ToolbarPillButton.height)
+                .padding(.horizontal, tall ? Tokens.Space.s14 : Tokens.Space.s10)
+                .frame(height: tall ? ToolbarPillButton.toolbarHeight : ToolbarPillButton.height)
                 .background(Capsule().fill(active ? AnyShapeStyle(.tint.opacity(0.18)) : AnyShapeStyle(Color.primary.opacity(hovered && enabled ? 0.1 : 0))))
                 .contentShape(Capsule())
         }

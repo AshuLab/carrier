@@ -30,10 +30,16 @@ public struct PaletteStep {
 /// The step that asks for a first message: the plan the project gives it and what Return with no text, or ⌘↵, does.
 public struct PaletteMessage {
     public let title: String
+    /// The title once there is text to send.
+    public let titleWithText: String
+    /// What it says while the session starts.
+    public let starting: String
     public let plan: [CardFact]
     public let note: String
     /// Return with no text and ⌘↵: opens the draft with the project chosen, nothing is created.
     public let openDraft: (PaletteContext) -> Void
+    /// Return with text: starts the session with the project's defaults, or says why not.
+    public let send: (PaletteContext, String) async -> PaletteStart
 }
 
 /// The projects a new session can start in, the last one used first and tagged as such; one that is hidden in the Projects list is left out, as in the sheet New session opens.
@@ -59,8 +65,10 @@ func newSessionMessageStep(_ project: PaletteProject, _ input: PaletteInput) -> 
         field: Copy.paletteMessageField(bundle: input.bundle, locale: input.locale), hint: Copy.paletteMessageHint(bundle: input.bundle, locale: input.locale),
         content: .message(
             PaletteMessage(
-                title: Copy.paletteMessageTitle(bundle: input.bundle, locale: input.locale), plan: newSessionPlan(project, input),
-                note: Copy.paletteMessageNote(bundle: input.bundle, locale: input.locale), openDraft: { $0.startNewSession(project.path) })))
+                title: Copy.paletteMessageTitle(bundle: input.bundle, locale: input.locale), titleWithText: Copy.paletteMessageTitleSend(bundle: input.bundle, locale: input.locale),
+                starting: Copy.paletteMessageStarting(bundle: input.bundle, locale: input.locale), plan: newSessionPlan(project, input),
+                note: Copy.paletteMessageNote(bundle: input.bundle, locale: input.locale), openDraft: { $0.startNewSession(project.path) },
+                send: { await $0.startSession(project.path, $1) })))
 }
 
 /// New session: the row opens the list of projects, and a project opens the first message.

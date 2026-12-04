@@ -38011,13 +38011,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "↵ opens the draft · esc to go back"
+            "value": "↵ starts the session · ⌘↵ opens the draft · esc to go back"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "↵ abre el borrador · esc para volver"
+            "value": "↵ inicia la sesión · ⌘↵ abre el borrador · esc para volver"
           }
         }
       }
@@ -38039,6 +38039,23 @@
         }
       }
     },
+    "paletteMessageStarting": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Starting the session…"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Iniciando la sesión…"
+          }
+        }
+      }
+    },
     "paletteMessageTitle": {
       "extractionState": "manual",
       "localizations": {
@@ -38052,6 +38069,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Abre el borrador"
+          }
+        }
+      }
+    },
+    "paletteMessageTitleSend": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Starts a session"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Inicia una sesión"
           }
         }
       }

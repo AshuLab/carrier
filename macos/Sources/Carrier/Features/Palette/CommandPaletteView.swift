@@ -14,6 +14,9 @@ struct CommandPaletteView: View {
     @State private var selected = 0
     /// The steps a row opened, the last one on screen; esc goes back one before it closes.
     @State private var steps: [PaletteStep] = []
+    /// Why the first message was not sent, in the draft's words, and whether it is being sent: the text stays either way.
+    @State private var notSent: String?
+    @State private var starting = false
     @AppStorage("paletteLastTerminalGroup") private var lastTerminalGroup = ""
     @FocusState private var focused: Bool
 
@@ -54,7 +57,8 @@ struct CommandPaletteView: View {
                 if let group { lastTerminalGroup = group.uuidString }
                 WindowController.shared.openNewTerminal(group: group)
             },
-            startNewSession: { WindowController.shared.startNewSession(in: $0, branch: nil) })
+            startNewSession: { WindowController.shared.startNewSession(in: $0, branch: nil) },
+            startSession: { await WindowController.shared.startSession(in: $0, text: $1) })
     }
 
     /// A row with a step opens it and the box stays. Any other closes the box first, so the keyboard is back where it was before the row goes to its place,
@@ -91,21 +95,38 @@ struct CommandPaletteView: View {
     }
 
     private func back() {
+        guard starting == false else { return }
         guard steps.goBack() else { return close() }
+        notSent = nil
         query = ""
         selected = 0
     }
 
-    /// Return in the first message: with no text the draft opens with the project chosen. Sending a message from here is not wired yet, so text does nothing.
+    /// Return in the first message: with no text the draft opens with the project chosen; with text the session starts, and when it cannot the reason shows and the text stays.
     private func submit() {
         guard case .message(let message)? = steps.last?.content else {
             if rows.indices.contains(selected) { pick(rows[selected]) }
             return
         }
-        if query.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty { openDraft(message) }
+        if query.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty { return openDraft(message) }
+        guard starting == false else { return }
+        starting = true
+        notSent = nil
+        let text = query
+        Task {
+            let result = await message.send(context, text)
+            starting = false
+            switch result {
+            case .started(let id):
+                close()
+                shell.selection = .session(id: id)
+            case .refused(let reason): notSent = reason
+            }
+        }
     }
 
     private func openDraft(_ message: PaletteMessage) {
+        guard starting == false else { return }
         close()
         message.openDraft(context)
     }
@@ -154,7 +175,10 @@ struct CommandPaletteView: View {
             .onKeyPress(.leftArrow) { leaveBrowse() }
             .onKeyPress(.downArrow) { move(1) }
             .onKeyPress(.upArrow) { move(-1) }
-            .onChange(of: query) { selected = 0 }
+            .onChange(of: query) {
+                selected = 0
+                notSent = nil
+            }
             .accessibilityElement(children: .contain)
             .accessibilityLabel(Copy.shortcutPalette())
             .accessibilityAddTraits(.isModal)
@@ -167,9 +191,10 @@ struct CommandPaletteView: View {
         let titles = Dictionary(emptyGroups.compactMap { group in group.rows.first.map { ($0.id, group.title) } }, uniquingKeysWith: { first, _ in first })
         if case .message(let message)? = steps.last?.content {
             VStack(alignment: .leading, spacing: Tokens.Space.s10) {
-                Text(message.title).scaledFont(12, weight: .semibold).foregroundStyle(.secondary)
+                Text(query.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? message.title : message.titleWithText).scaledFont(12, weight: .semibold).foregroundStyle(.secondary)
                 CardFactsGrid(facts: message.plan.map { CardFactsGrid<EmptyView>.Fact(label: $0.label, value: $0.value, detail: $0.detail) }).scaledFont(13)
-                Text(message.note).scaledFont(11.5).foregroundStyle(.secondary)
+                Text(starting ? message.starting : message.note).scaledFont(11.5).foregroundStyle(.secondary)
+                if let notSent { ProblemNotice(sentences: notSent) }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(Tokens.Space.s16)

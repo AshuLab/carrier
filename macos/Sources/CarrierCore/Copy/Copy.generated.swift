@@ -15475,6 +15475,14 @@ public enum Copy {
         String(localized: "paletteMessageTitle", bundle: bundle ?? carrierResources, locale: locale)
     }
 
+    public static func paletteMessageTitleSend(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "paletteMessageTitleSend", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func paletteMessageStarting(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "paletteMessageStarting", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
     public static func paletteMessageNote(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "paletteMessageNote", bundle: bundle ?? carrierResources, locale: locale)
     }

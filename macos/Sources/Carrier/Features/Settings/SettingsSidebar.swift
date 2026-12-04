@@ -115,15 +115,22 @@ struct SettingsSidebar: View {
     private var missing: Int { readinessBanner(missing: setup.missing, detecting: setup.detecting).state == .missing ? 1 : 0 }
 }
 
+/// The tile before a page's name, drawn as the icons of System Settings are: a squircle in the page's bright color, lighter at the top and deeper at the
+/// foot, with a soft sheen over its upper half and one dark hairline around it, and the symbol in white. The hairline is one stroke and the sheen a fill,
+/// with no light line along the edge, because a light line of half a point shows as a ragged white border.
 struct SettingsTile: View {
     let page: SettingsPage
-    @Environment(\.colorScheme) private var scheme
 
     var body: some View {
-        // the system's colors are made for a light window: on a dark one they glow, so they are mixed with black there
-        Glyph(page.icon, size: 13, bold: true).foregroundStyle(.white.opacity(scheme == .dark ? 0.88 : 1))
-            .frame(width: 22, height: 22)
-            .background(RoundedRectangle(cornerRadius: Tokens.Radius.small, style: .continuous).fill(page.tint.mix(with: .black, by: scheme == .dark ? 0.4 : 0.05)))
+        let shape = RoundedRectangle(cornerRadius: Tokens.Radius.small, style: .continuous)
+        Glyph(page.icon, size: 12).foregroundStyle(.white)
+            .shadow(color: .black.opacity(0.25), radius: 0.5, y: 0.5)
+            .frame(width: 20, height: 20)
+            .background(shape.fill(LinearGradient(colors: [page.tint.mix(with: .white, by: 0.18), page.tint.mix(with: .black, by: 0.1)], startPoint: .top, endPoint: .bottom)))
+            .overlay(shape.fill(LinearGradient(colors: [.white.opacity(0.16), .white.opacity(0)], startPoint: .top, endPoint: .center)))
+            .overlay(shape.strokeBorder(Color.black.opacity(0.22), lineWidth: 0.5))
+            // the sidebar's own space between a tile and the name is tight for a tile this small
+            .padding(.trailing, Tokens.Space.s2)
             .accessibilityHidden(true)
     }
 }
@@ -137,16 +144,16 @@ extension SettingsPage {
         case .appearance, .about: .blue
         case .notifications: .red
         case .dictation: .pink
-        case .keepAwake: .yellow
+        case .keepAwake: Color.yellow.mix(with: .orange, by: 0.3)
         case .chat: .teal
         case .sessions: .indigo
-        case .projects: .mint
+        case .projects: Color.mint.mix(with: .green, by: 0.25)
         case .sidebar: .cyan
         case .terminal: Color(Tokens.Tile.terminal)
         case .roles: .orange
         case .identities: .indigo
         case .watching, .health: .green
-        case .behavior: .brown
+        case .behavior: Color.brown.mix(with: .orange, by: 0.35)
         case .permissions: .orange
         }
     }

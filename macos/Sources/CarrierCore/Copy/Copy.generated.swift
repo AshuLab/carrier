@@ -1467,18 +1467,6 @@ public enum Copy {
         String(localized: "sessionDelete", bundle: bundle ?? carrierResources, locale: locale)
     }
 
-    public static func sessionPlaceInFolder(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "sessionPlaceInFolder", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
-    public static func sessionPlaceFolderHelp(folder: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "sessionPlaceFolderHelp \(folder)", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
-    public static func sessionPlaceBranchHelp(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "sessionPlaceBranchHelp", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
     public static func sessionsNew(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "sessionsNew", bundle: bundle ?? carrierResources, locale: locale)
     }
@@ -2333,18 +2321,6 @@ public enum Copy {
 
     public static func sessionMenuRegenerateTitle(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "sessionMenuRegenerateTitle", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
-    public static func chatOpenRevealInFinder(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "chatOpenRevealInFinder", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
-    public static func chatOpenCopyPath(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "chatOpenCopyPath", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
-    public static func chatOpenCopyBranchName(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "chatOpenCopyBranchName", bundle: bundle ?? carrierResources, locale: locale)
     }
 
     public static func chatSessionUntitled(bundle: Bundle? = nil, locale: Locale = .current) -> String {

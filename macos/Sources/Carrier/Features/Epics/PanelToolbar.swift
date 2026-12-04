@@ -86,8 +86,6 @@ extension PanelView {
                     .sharedBackgroundVisibility(.hidden)
                 }
             } else {
-                ToolbarItem(placement: .primaryAction) { SessionPlacePill(row: session) }
-                    .sharedBackgroundVisibility(.hidden)
                 if shell.subagentsList.buttonState != .hidden {
                     ToolbarItem(placement: .primaryAction) { subagentsToolbarButton(shell) }
                         .sharedBackgroundVisibility(.hidden)

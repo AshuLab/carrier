@@ -6918,57 +6918,6 @@
         }
       }
     },
-    "chatOpenCopyBranchName": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Copy branch name"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Copiar nombre de la rama"
-          }
-        }
-      }
-    },
-    "chatOpenCopyPath": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Copy path"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Copiar ruta"
-          }
-        }
-      }
-    },
-    "chatOpenRevealInFinder": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Reveal in Finder"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Mostrar en el Finder"
-          }
-        }
-      }
-    },
     "chatPasteNoField": {
       "extractionState": "manual",
       "localizations": {
@@ -56135,23 +56084,6 @@
         }
       }
     },
-    "sessionPlaceBranchHelp": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "The branch checked out in this worktree"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "La rama activa en este worktree"
-          }
-        }
-      }
-    },
     "sessionPlaceFix": {
       "extractionState": "manual",
       "localizations": {
@@ -56165,40 +56097,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Corrección"
-          }
-        }
-      }
-    },
-    "sessionPlaceFolderHelp %@": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Works in %1$@ itself"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Trabaja en la propia carpeta %1$@"
-          }
-        }
-      }
-    },
-    "sessionPlaceInFolder": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "In the folder"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "En la carpeta"
           }
         }
       }

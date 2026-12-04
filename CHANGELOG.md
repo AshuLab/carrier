@@ -20,6 +20,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Changed
 
+- A session's toolbar no longer shows the branch or "In the folder" at the right (the subtitle already names the worktree's folder); its menu to reveal the folder in Finder and copy its path or branch name goes with it.
 - The back and forward buttons of the main window and of Settings are one capsule with a thin line between them.
 - The themes of Settings › Appearance and Terminal are drawn as a tile of the theme in the version the window shows (light or dark): "Aa" with a selected letter, a prompt with the terminal's cursor in the accent, the accent as a hexagon and, under them, the terminal's sixteen colours as a honeycomb of two rows, instead of a small light and a small dark window.
 - The message box stays under the conversation's text when the Mac shows scroll bars all the time (a mouse, or Show scroll bars: Always): the scroll bar narrows the conversation and the box now leaves the same room.

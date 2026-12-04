@@ -119,7 +119,7 @@ public struct SkillPickerPanel: View {
         VStack(spacing: Tokens.Space.none) {
             SettingsDivider()
             HStack(spacing: Tokens.Space.s10) {
-                Text(footer.line).scaledFont(11).foregroundStyle(.secondary).lineLimit(2).fixedSize(horizontal: false, vertical: true)
+                Text(footer.line).scaledFont(11).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
                 Spacer(minLength: Tokens.Space.s8)
                 Button(action: footer.refresh) { Label(Copy.rolesPickerRefresh(), icon: .refresh).labelStyle(.titleAndIcon) }
                     .buttonStyle(SecondaryCapsuleButtonStyle()).controlSize(.small).disabled(footer.refreshing)
@@ -183,7 +183,7 @@ public struct SkillPickerPanel: View {
 
     private func noteLine(_ note: String) -> some View {
         HStack(spacing: Tokens.Space.s8) {
-            if case .read = list {} else if case .failed = list {} else { ProgressView().controlSize(.small) }
+            if case .reading = list { ProgressView().controlSize(.small) }
             Text(note).scaledFont(12).foregroundStyle(.secondary).multilineTextAlignment(.center)
         }
         .frame(maxWidth: .infinity).padding(Tokens.Space.s16)

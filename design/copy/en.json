@@ -4017,6 +4017,8 @@
   "paletteLineWorksIn": "Works in",
   "paletteThingSession": "Session",
   "paletteThingTerminal": "Terminal",
+  "paletteGroupRecent": "Recent",
+  "paletteGroupSuggested": "Suggested",
   "shortcutNewSession": "New session",
   "shortcutSearch": "Search",
   "shortcutNextSession": "Next session",

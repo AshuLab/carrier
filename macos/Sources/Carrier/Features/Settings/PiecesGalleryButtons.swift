@@ -61,6 +61,10 @@ struct PiecesGalleryButtons: View {
                 GalleryState(.selected) { ToolbarGlassIconButton(icon: .search, active: true, name: sample(.label), action: {}).pill() }
                 GalleryState(.disabled) { ToolbarGlassIconButton(icon: .search, name: sample(.label), action: {}).pill().disabled(true) }
             }
+            GalleryEntry("ToolbarBackForward") {
+                GalleryState(.normal) { ToolbarBackForward(backName: sample(.label), forwardName: sample(.label), canGoBack: true, canGoForward: true, back: {}, forward: {}).pill() }
+                GalleryState(.disabled) { ToolbarBackForward(backName: sample(.label), forwardName: sample(.label), canGoBack: true, canGoForward: false, back: {}, forward: {}).pill() }
+            }
             GalleryEntry("ToolbarSearchField") {
                 GalleryState(.closed) { SearchSample(open: false) }
                 GalleryState(.open) { SearchSample(open: true) }

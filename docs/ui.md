@@ -212,6 +212,12 @@ Takes: `icon`, `active` (what it opened is open), `name`, `action`.
 States: normal; selected (`active`); disabled; hover (live).
 Use for: an icon-only button of a glass strip of the toolbar. Not for: a button with words (that is `ToolbarPillButton`).
 
+### ToolbarBackForward
+Kind: Buttons · File: `macos/Sources/CarrierUI/Buttons/ToolbarBackForward.swift` · Web: `<ToolbarBackForward>`
+Takes: `backName`, `forwardName`, `canGoBack`, `canGoForward`, `backShortcut`, `forwardShortcut`, `back`, `forward`.
+States: both on; back only; forward only; both off (each dimmed).
+Use for: ‹ › of a window's toolbar, the toolbar's own two buttons with a hairline between them, in one `ToolbarItem` (a `ToolbarItemGroup` draws no line); it keeps the toolbar's size and glass, so the item adds none. Not for: a pair of actions that are not history.
+
 ### ToolbarSearchField
 Kind: Buttons · File: `macos/Sources/CarrierUI/Buttons/ToolbarPillButton.swift` · Web: `<ToolbarSearchField>`
 Takes: `query` (nil while closed), `placeholder`, `focused`, `onDismiss`.

@@ -20,6 +20,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Changed
 
+- The back and forward buttons of the main window and of Settings are one capsule with a thin line between them.
 - The themes of Settings › Appearance and Terminal are drawn as a tile of the theme in the version the window shows (light or dark): "Aa" with a selected letter, a prompt with the terminal's cursor in the accent, the accent as a hexagon and, under them, the terminal's sixteen colours as a honeycomb of two rows, instead of a small light and a small dark window.
 - The message box stays under the conversation's text when the Mac shows scroll bars all the time (a mouse, or Show scroll bars: Always): the scroll bar narrows the conversation and the box now leaves the same room.
 - The chat host starts when `engine.json` is missing, is not JSON or does not pass its schema, and reports it as a problem; the engine still refuses to start on it.

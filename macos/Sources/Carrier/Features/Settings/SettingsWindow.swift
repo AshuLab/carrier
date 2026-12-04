@@ -133,11 +133,17 @@ struct SettingsRoot: View {
                 .navigationTitle(title?.text ?? navigator.page.title())
                 .navigationSubtitle(title?.subtitle ?? navigator.page.detail())
                 .toolbar {
-                    ToolbarItemGroup(placement: .navigation) {
-                        Button(action: navigator.back) { Label(Copy.settingsBack(), systemImage: "chevron.backward") }
-                            .disabled(navigator.history.canGoBack == false).keyboardShortcut("[", modifiers: .command).help(Copy.settingsBack())
-                        Button(action: navigator.forward) { Label(Copy.settingsForward(), systemImage: "chevron.forward") }
-                            .disabled(navigator.history.canGoForward == false).keyboardShortcut("]", modifiers: .command).help(Copy.settingsForward())
+                    ToolbarItem(placement: .navigation) {
+                        ToolbarBackForward(
+                            backName: Copy.settingsBack(),
+                            forwardName: Copy.settingsForward(),
+                            canGoBack: navigator.history.canGoBack,
+                            canGoForward: navigator.history.canGoForward,
+                            backShortcut: KeyboardShortcut("[", modifiers: .command),
+                            forwardShortcut: KeyboardShortcut("]", modifiers: .command),
+                            back: navigator.back,
+                            forward: navigator.forward
+                        )
                     }
                     if let headerNote { ToolbarItem(placement: .primaryAction) { SettingsNoteView(note: headerNote, pending: ReloadStatus.shared.pending, ask: { ReloadStatus.shared.ask() }) } }
                     if let actionTitle = headerAction.title {

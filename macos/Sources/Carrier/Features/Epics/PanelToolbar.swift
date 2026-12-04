@@ -13,11 +13,15 @@ extension PanelView {
         }
         // a subagent view has its own ‹ Back, one level up, in the same place: two with the same name would be one too many
         if shell.subagentHeader == nil {
-            ToolbarItemGroup(placement: .navigation) {
-                Button { shell.goBack() } label: { Label(Copy.epicsToolbarBack(), systemIcon: .chevronLeft) }
-                    .disabled(shell.history.canGoBack == false).help(Copy.epicsToolbarBack())
-                Button { shell.goForward() } label: { Label(Copy.epicsToolbarForward(), systemIcon: .chevronRight) }
-                    .disabled(shell.history.canGoForward == false).help(Copy.epicsToolbarForward())
+            ToolbarItem(placement: .navigation) {
+                ToolbarBackForward(
+                    backName: Copy.epicsToolbarBack(),
+                    forwardName: Copy.epicsToolbarForward(),
+                    canGoBack: shell.history.canGoBack,
+                    canGoForward: shell.history.canGoForward,
+                    back: { shell.goBack() },
+                    forward: { shell.goForward() }
+                )
             }
         }
         if let epic {

@@ -15515,6 +15515,14 @@ public enum Copy {
         String(localized: "paletteBrowseTerminalsField", bundle: bundle ?? carrierResources, locale: locale)
     }
 
+    public static func paletteGroupRecent(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "paletteGroupRecent", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func paletteGroupSuggested(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "paletteGroupSuggested", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
     public static func shortcutNewSession(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "shortcutNewSession", bundle: bundle ?? carrierResources, locale: locale)
     }

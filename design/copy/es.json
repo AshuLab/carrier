@@ -4021,6 +4021,8 @@
   "paletteBrowseBackHint": "← o esc para volver",
   "paletteBrowseSessionsField": "Filtrar sesiones…",
   "paletteBrowseTerminalsField": "Filtrar terminales…",
+  "paletteGroupRecent": "Recientes",
+  "paletteGroupSuggested": "Sugeridas",
   "shortcutNewSession": "Nueva sesión",
   "shortcutSearch": "Buscar",
   "shortcutNextSession": "Sesión siguiente",

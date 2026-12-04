@@ -31,13 +31,20 @@ public struct NewExtraReviewer: Equatable, Sendable {
         case .extraReviewerPersona(key: "", let name, let prompt):
             persona = name == nil && prompt == nil ? nil : RolePersona(name: name, prompt: prompt)
         case .extraReviewerSkills(key: "", let stages):
-            for (stage, typed) in stages { skills[stage] = typed }
+            for (stage, typed) in stages { skills[stage] = typed.flatMap { skillKept($0, for: stage) } }
         case .extraReviewerFailover(key: "", let first, let second):
             (self.first, self.second) = (first, second)
         default:
             return false
         }
         return true
+    }
+
+    /// What a stage keeps of a skill typed (or picked): nothing when it is empty or is what Solve runs for the stage anyway, as the engine clears such an entry, so the stage is Solve's again and nothing is sent for it.
+    private func skillKept(_ typed: String, for stage: SkillStage) -> String? {
+        let name = typedSkillName(typed)
+        let solve = RoleSlot.draft.skillStages.firstIndex(of: stage).map { AgentRole.reviewer.solveSkills[$0] }
+        return name.isEmpty || name == solve || name == solve.map({ "solve:" + $0 }) ? nil : typed
     }
 
     /// What goes after `addExtraReviewer`, for the entry the engine has written under `slot`: the persona, the skills and the steps the person filled in, one request each.

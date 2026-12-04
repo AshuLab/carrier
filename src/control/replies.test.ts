@@ -1,7 +1,9 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { expect, test } from 'vitest';
-import type { EpicReply, EventsReply, FileDiffReply, FilesReply, SessionsReply, SkillCreatedReply, SkillListReply } from './replies.ts';
+import type { SkillCreatedReply } from '../chat/skill-create.ts';
+import type { SkillListReply } from '../chat/skill-list.ts';
+import type { EpicReply, EventsReply, FileDiffReply, FilesReply, SessionsReply } from './replies.ts';
 
 // The contract with the macOS app: its tests decode these files (macos/Tests/CarrierCoreTests/RepliesTests.swift).
 // UPDATE_FIXTURES=1 rewrites them. Each sample has a value for every field, in every variant the app must draw.

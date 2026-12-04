@@ -2,8 +2,6 @@ import type { ReviewThread } from '../orchestration/github.ts';
 import type { EpicOptions, PanelAgent, PanelReviewers, UnansweredObservations } from '../status/types.ts';
 import type { executionStates } from '../storage/executions.ts';
 import type { AgentFailure } from '../execution/agent-runner.ts';
-import type { HarnessName } from '../harnesses/names.ts';
-import type { ListedSkill } from '../harnesses/skills.ts';
 
 // What the new control requests answer in `data`. The macOS app has matching types (macos/Sources/CarrierCore/Replies.swift)
 // and decodes the golden files macos/Tests/Fixtures/reply-*.json, written by replies.test.ts. Times are ms since epoch.
@@ -208,14 +206,4 @@ export type FileDiffReply = {
   truncated: boolean;
   /** Set, with no rows, when there is nothing to draw. */
   note: 'binary' | 'too-big' | 'no-changes' | null;
-};
-
-/** What `listSkills` answers: the skills the harness of the role's account lists (`approximate`: read from folders, so a name that is not on it may still exist), the account's name as the app shows it (its `displayName`, else its key) and when the list was read (ms since epoch). */
-export type SkillListReply = { harness: HarnessName; account: string; skills: ListedSkill[]; approximate: boolean; at: number };
-
-/** What `createSkill` answers: the skill's folder in the skill home and each link on its own. `error` of a link that was not made is the code of the failure (`EACCES`, `EROFS`, ...), never a sentence. */
-export type SkillCreatedReply = {
-  name: string;
-  path: string;
-  links: ({ harness: 'claude' | 'agy'; path: string; linked: true } | { harness: 'claude' | 'agy'; path: string; linked: false; error: string })[];
 };

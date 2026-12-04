@@ -1,8 +1,9 @@
 import Foundation
 
-// The `config` capability of the engine (docs/specs/macos-app-as-the-base-for-a-web-front-end.md, section 6; ADR 0053): a change to `engine.json` is a request, and
-// Node's code writes the file and makes the engine run on it. The engine answers it when its hello lists `config`; otherwise (Carrier is stopped, or an older engine)
-// `carrier config` takes the same request, without its `id`, and prints the reply the socket would give.
+// A change to `engine.json` is a request, and Node's code writes the file and makes the engine run on it (docs/specs/macos-app-as-the-base-for-a-web-front-end.md, section 6; ADR 0053).
+// The watched repos, Behavior, the roles (a role's details, repo role, persona, failover, Lead reviewer, orchestrator profile), their skills and the extra reviewers are the chat host's to answer, with the engine stopped or running,
+// when its hello lists `engineConfig` (`skills` for the skills, `extraReviewers` for the extra reviewers; ADR 0067); a host that does not is older than the app and is refused in words that say to restart it.
+// With no host answering, `carrier config` takes the same request, without its `id`, and prints the reply the socket would give.
 
 /// What the person has chosen for an extra reviewer they are adding: the engine refuses it, naming the field, when one is empty.
 public struct ExtraReviewerDraft: Equatable, Sendable {
@@ -57,7 +58,7 @@ public enum EngineConfigChange: Equatable, Sendable {
     case persona(role: AgentRole, name: String?, prompt: String?)
     /// The first two failover steps of a global role; both nil is Switch automatically off.
     case failover(role: AgentRole, first: FailoverStep?, second: FailoverStep?)
-    /// The skills of a global role: a name sets a stage as typed (the engine drops a leading `/` or `$`), `none` on `publish` means no publish skill, nil clears it and a stage left out stays. The engine announces it with `skills`.
+    /// The skills of a global role: a name sets a stage as typed (the engine drops a leading `/` or `$`), `none` on `publish` means no publish skill, nil clears it and a stage left out stays. The host announces it with `skills`.
     case skills(role: AgentRole, [SkillStage: String?])
     /// The skills of an extra reviewer, pointed at by its key: its `review` and `publish`, as `skills` has them.
     case extraReviewerSkills(key: String, [SkillStage: String?])
@@ -95,11 +96,12 @@ public enum EngineConfigChange: Equatable, Sendable {
         }
     }
 
-    /// What the engine's hello has to list for the socket to take it: `skills` for a role's skills, `config` for the rest (an engine that lacks it gets the request through `carrier config`).
+    /// What the hello of the chat host, which writes the file and asks the engine to read it whether or not one runs, has to list for its socket to take it: the host's `engineConfig` for the watched repos, Behavior and the roles, its `skills` for a role's skills and its `extraReviewers` for the extra reviewers' (a host that lacks it is refused, in words that say to restart it).
     var capability: ControlClient.Capability {
         switch self {
+        case .watchedRepos, .behavior, .role, .repoRole, .persona, .failover, .leadReviewer, .orchestratorProfile: .engineConfig
         case .skills, .extraReviewerSkills: .skills
-        default: .config
+        case .addExtraReviewer, .removeExtraReviewer, .repoExtraReviewers, .extraReviewerRole, .extraReviewerPersona, .extraReviewerFailover: .extraReviewers
         }
     }
 
@@ -212,6 +214,9 @@ public enum EngineConfigChange: Equatable, Sendable {
 public struct EngineConfigReply: Decodable, Equatable, Sendable {
     public enum Engine: String, Decodable, Sendable { case applied, refused, notRunning }
 
+    /// The code of the reason the host gives when the engine was there and did not answer its reload.
+    static let noAnswerCode = "providers.engineNoAnswer"
+
     /// Why the engine kept its settings: a text code and its words, the same a refused `reload` gives.
     public struct Reason: Decodable, Equatable, Sendable {
         public let code: String
@@ -229,19 +234,21 @@ public struct EngineConfigReply: Decodable, Equatable, Sendable {
         switch engine {
         case .applied: .applied
         case .notRunning: .nobody
-        case .refused: .refused(Refusal(code: reason?.code, params: reason?.params ?? [:], text: reason?.error ?? "the engine refused the saved settings"))
+        case .refused:
+            reason?.code == Self.noAnswerCode
+                ? .noAnswer : .refused(Refusal(code: reason?.code, params: reason?.params ?? [:], text: reason?.error ?? "the engine refused the saved settings"))
         }
     }
 }
 
-/// How the app sends a change of `engine.json`: to the engine's socket when its hello lists `config`, to `carrier config` otherwise (through the process runner).
+/// How the app sends a change of `engine.json`: to the chat host's socket when its hello lists the capability, to `carrier config` when no host answers (through the process runner), and refused when the host that answers does not list it.
 public struct EngineConfigSender {
-    public let socketPath: () -> String
+    public let hostSocketPath: () -> String
     /// nil in a context that makes no request through `carrier`.
     public let launcher: CarrierConfigLauncher?
 
-    public init(socketPath: @escaping () -> String = { controlSocketPath() }, launcher: CarrierConfigLauncher? = nil) {
-        (self.socketPath, self.launcher) = (socketPath, launcher)
+    public init(hostSocketPath: @escaping () -> String = { chatSocketPath() }, launcher: CarrierConfigLauncher? = nil) {
+        (self.hostSocketPath, self.launcher) = (hostSocketPath, launcher)
     }
 
     /// Answers when the file is saved and the engine has run on it, or kept its settings (the reply says which); throws `ControlError.remote` with the code and the key
@@ -252,13 +259,29 @@ public struct EngineConfigSender {
         return try await launcher.run(change.request, as: EngineConfigReply.self)
     }
 
-    /// The socket's answer; nil, with nothing sent, when no engine answers or its hello does not list `config`. Blocks until the engine has run on the file (10 s at most), so
-    /// the app runs it off the main thread, or, when it quits, in place.
+    /// The socket's answer; nil, with nothing sent, when no process answers. A host whose hello does not list the capability is older than the app: it is sent nothing and refused in the words that say to restart it.
+    /// Blocks until the engine has run on the file (10 s at most), so the app runs it off the main thread, or, when it quits, in place.
     public func sendToSocket(_ change: EngineConfigChange) throws -> EngineConfigReply? {
-        guard let client = ControlClient.connect(path: socketPath(), timeout: 10) else { return nil }
+        guard let client = ControlClient.connect(path: hostSocketPath(), timeout: 10) else { return nil }
         defer { client.close() }
         _ = try client.supportedHello()
-        return try client.request(change.command, requires: change.capability, fields: change.fields, as: EngineConfigReply.self)
+        do { return try chatExchange(client, change.command, requires: change.capability, fields: change.fields) } catch ControlError.remote(let reason) where reason.isHostLacking(change.command) {
+            throw ControlError.remote(.configNeedsNewerHost)
+        }
+    }
+
+    /// What a change still waiting when the app quits runs through `carrier config`: nil when a host answered it (sent, or refused because it is older than the app, or failed), and the command only when no host answers.
+    /// A host that answered is the writer of the file, so `carrier config` never runs beside it.
+    public func commandBeforeQuit(_ change: EngineConfigChange) -> ProcessCommand? {
+        do {
+            if try sendToSocket(change) != nil { return nil }
+        } catch {
+            FileHandle.standardError.write(Data("carrier: the setting pending at quit was not saved: \(error)\n".utf8))
+            return nil
+        }
+        guard var command = launcher?.command() else { return nil }
+        command.input = change.request
+        return command
     }
 }
 

@@ -19,7 +19,7 @@ private func sameJSON(_ a: Data, _ b: Data) throws -> Bool {
     defer { server.stop() }
     let client = try #require(ControlClient.connect(path: server.socketPath))
     let hello = try client.hello()
-    #expect(hello.capabilities == [.sessions, .events, .epic, .files, .fileDiff, .availableRepos, .availableReposPaged, .resumeEpic, .resumeFromStage, .resumeReviewerOptions, .recoverEpic, .dismissEpic, .reload, .config, .extraReviewers, .skills, .skillList, .skillCreate])
+    #expect(hello.capabilities == [.sessions, .events, .epic, .files, .fileDiff, .availableRepos, .availableReposPaged, .resumeEpic, .resumeFromStage, .resumeReviewerOptions, .recoverEpic, .dismissEpic, .reload])
     let repo = ",\"repo\":\"AshuLab/web\",\"issue\":5"
     let id = ",\"executionId\":\"3f2b8c1e-5a4d-4e8b-9c1a-0d2e4f6a8b1c\""
     #expect(try sameJSON(client.request("snapshot"), golden("snapshot.json")))
@@ -34,14 +34,34 @@ private func sameJSON(_ a: Data, _ b: Data) throws -> Bool {
     #expect(try sameJSON(client.request("fileDiff", fields: repo + ",\"section\":\"slice-121\",\"path\":\"src/a.ts\""), first))
 }
 
-// the older engine: it does not announce `skills`, so the app shows a role's skills read only, and it refuses the request it would not know
-@Test func theOlderEngineFixtureDoesNotAnnounceSkillsAndRefusesEditSkills() throws {
-    let server = try FixtureServer(fixtures: fixtures, announcesSkills: false)
+// the engine answers none of what moved to the host: its hello lists none of it and it refuses the requests as unknown
+@Test func theEngineFixtureRefusesWhatMovedToTheHost() throws {
+    let server = try FixtureServer(fixtures: fixtures)
     defer { server.stop() }
     let client = try #require(ControlClient.connect(path: server.socketPath))
+    _ = try client.hello()
+    for (cmd, fields) in [("editSkills", ",\"role\":\"author\",\"skills\":{\"ship\":\"x\"}"), ("setWatchedRepos", ",\"repos\":[]"), ("listSkills", ",\"role\":\"author\""), ("editRole", ",\"role\":\"author\",\"changes\":{}")] {
+        #expect(throws: (any Error).self, Comment(rawValue: cmd)) { try client.request(cmd, fields: fields) }
+    }
+}
+
+// the older host: it does not announce `skills`, so the app refuses a role's skills in the words that say to restart it
+@Test func theOlderHostFixtureDoesNotAnnounceSkills() throws {
+    let server = try FixtureServer(fixtures: fixtures, announcesSkills: false)
+    defer { server.stop() }
+    let client = try #require(ControlClient.connect(path: server.chatSocketPath))
     let hello = try client.hello()
-    #expect(hello.capabilities.contains(.skills) == false && hello.capabilities.contains(.config) && hello.capabilities.contains(.extraReviewers))
-    #expect(throws: (any Error).self) { try client.request("editSkills", fields: ",\"role\":\"author\",\"skills\":{\"ship\":\"x\"}") }
+    #expect(hello.capabilities.contains(.skills) == false && hello.capabilities.contains(.engineConfig) && hello.capabilities.contains(.extraReviewers))
+}
+
+// what `--fixture-older-host` passes: the hello lists none of what a host older than the app lacks, so every save is refused in the words that say to restart it
+@Test func theOlderHostFixtureDoesNotAnnounceTheConfigWritesEither() throws {
+    let server = try FixtureServer(fixtures: fixtures, announcesSkills: false, announcesSkillList: false, announcesConfig: false)
+    defer { server.stop() }
+    let client = try #require(ControlClient.connect(path: server.chatSocketPath))
+    let capabilities = try client.hello().capabilities
+    #expect([ControlClient.Capability.engineConfig, .extraReviewers, .skills, .skillList, .skillCreate].allSatisfy { capabilities.contains($0) == false })
+    #expect(capabilities.contains(.providers))
 }
 
 @Test func theFixtureChatHostAnswersProvidersFromItsGoldenFile() throws {
@@ -280,12 +300,12 @@ private func sameJSON(_ a: Data, _ b: Data) throws -> Bool {
     #expect(try Data(contentsOf: URL(fileURLWithPath: file)) == Data("[1]".utf8))
 }
 
-@Test func theFixtureEngineAnswersSetWatchedReposAndEditBehaviorLikeTheRealEngineAgainstItsScratchFolder() async throws {
+@Test func theFixtureHostAnswersSetWatchedReposAndEditBehaviorLikeTheRealHostAgainstItsScratchFolder() async throws {
     let server = try FixtureServer(fixtures: testPaths().fixtures.path)
     defer { server.stop() }
     let file = CarrierPlaces(folder: server.home).engineConfig
     func written() throws -> [String: Any] { try #require(JSONSerialization.jsonObject(with: Data(contentsOf: URL(fileURLWithPath: file))) as? [String: Any]) }
-    let sender = EngineConfigSender(socketPath: { server.socketPath })
+    let sender = EngineConfigSender(hostSocketPath: { server.chatSocketPath })
 
     // the golden request of the Watching page: a repo that stays keeps its fields, a new one is only its name, every other key stays
     let kept = try written()["repos"] as? [[String: Any]]
@@ -335,7 +355,73 @@ private func sameJSON(_ a: Data, _ b: Data) throws -> Bool {
     #expect(try Data(contentsOf: URL(fileURLWithPath: file)) == before)
 }
 
-/// The fixture engine's `engine.json`, read again after each request, and a sender to its socket.
+@Test func withTheFixtureEngineOffTheHostStillWritesWatchingAndBehaviorAndSaysNobodyWasAskedWhileNothingListensOnTheEnginesSocket() async throws {
+    let server = try FixtureServer(fixtures: testPaths().fixtures.path, engineRunning: false)
+    defer { server.stop() }
+    #expect(ControlClient.connect(path: server.socketPath, timeout: 1) == nil)
+    let file = CarrierPlaces(folder: server.home).engineConfig
+    let sender = EngineConfigSender(hostSocketPath: { server.chatSocketPath })
+    #expect(try await sender.send(.watchedRepos(["acme/api", "new/one"])).outcome == .nobody)
+    var config = EngineConfig()
+    config.logLevel = "debug"
+    #expect(try await sender.send(.behavior(config)).outcome == .nobody)
+    #expect(try EngineConfig(json: Data(contentsOf: URL(fileURLWithPath: file))) == config)
+    let names = try #require((JSONSerialization.jsonObject(with: Data(contentsOf: URL(fileURLWithPath: file))) as? [String: Any])?["repos"] as? [[String: Any]]).compactMap { $0["name"] as? String }
+    #expect(names == ["acme/api", "new/one"])
+    #expect(server.chatRequests["setWatchedRepos"] == 1 && server.chatRequests["editBehavior"] == 1 && server.engineRequests.isEmpty)
+}
+
+@Test func withTheFixtureEngineOffTheHostStillWritesTheRolesRequestsAndSaysNobodyWasAsked() async throws {
+    let server = try FixtureServer(fixtures: testPaths().fixtures.path, engineRunning: false)
+    defer { server.stop() }
+    let file = CarrierPlaces(folder: server.home).engineConfig
+    func written() throws -> [String: Any] { try #require(JSONSerialization.jsonObject(with: Data(contentsOf: URL(fileURLWithPath: file))) as? [String: Any]) }
+    let sender = EngineConfigSender(hostSocketPath: { server.chatSocketPath })
+    #expect(try await sender.send(.role(.author, [.model(" gpt-5 ")])).outcome == .nobody)
+    #expect(try ((written()["agents"] as? [String: Any])?["author"] as? [String: Any])?["model"] as? String == "gpt-5")
+    #expect(try await sender.send(.persona(role: .reviewer, name: "Ada", prompt: nil)).outcome == .nobody)
+    #expect(try await sender.send(.failover(role: .reviewer, first: FailoverStep(provider: "codex"), second: nil)).outcome == .nobody)
+    #expect(try await sender.send(.orchestratorProfile("gh")).outcome == .nobody)
+    #expect(try written()["orchestratorProfile"] as? String == "gh")
+    #expect(try await sender.send(.repoRole(repo: "acme/web", role: .reviewer, fields: nil)).outcome == .nobody)
+    #expect(try await sender.send(.leadReviewer(nil)).outcome == .nobody)
+    // a refusal is the engine's words, the file as it was
+    let before = try Data(contentsOf: URL(fileURLWithPath: file))
+    await #expect(throws: ControlError.self) { _ = try await sender.send(.role(.author, [.provider("nope")])) }
+    #expect(try Data(contentsOf: URL(fileURLWithPath: file)) == before)
+    #expect(server.engineRequests.isEmpty && server.chatRequests["editRole"] == 2 && server.chatRequests["setOrchestratorProfile"] == 1)
+}
+
+@Test func withTheFixtureEngineOffTheHostStillAddsEditsAndRemovesAnExtraReviewerAndSavesARepoListAndSaysNobodyWasAsked() async throws {
+    let server = try FixtureServer(fixtures: testPaths().fixtures.path, engineRunning: false)
+    defer { server.stop() }
+    #expect(ControlClient.connect(path: server.socketPath, timeout: 1) == nil)
+    let file = CarrierPlaces(folder: server.home).engineConfig
+    let sender = EngineConfigSender(hostSocketPath: { server.chatSocketPath })
+    func extras() throws -> [String: Any] {
+        let json = try #require(JSONSerialization.jsonObject(with: Data(contentsOf: URL(fileURLWithPath: file))) as? [String: Any])
+        return try #require((json["agents"] as? [String: Any])?["extraReviewers"] as? [String: Any])
+    }
+    #expect(try await sender.send(.addExtraReviewer(ExtraReviewerDraft(name: "Docs", type: "ux", identity: .gh, provider: "codex", model: "gpt-5"))).outcome == .nobody)
+    #expect(try extras()["docs"] != nil)
+    #expect(try await sender.send(.extraReviewerRole(key: "docs", name: "Documentos", type: nil, [.model("gpt-5-mini")])).outcome == .nobody)
+    #expect(try await sender.send(.extraReviewerPersona(key: "docs", name: "Ada", prompt: nil)).outcome == .nobody)
+    #expect(try await sender.send(.extraReviewerFailover(key: "docs", first: FailoverStep(provider: "claude-work"), second: nil)).outcome == .nobody)
+    #expect(try await sender.send(.extraReviewerSkills(key: "docs", [.review: "my-review"])).outcome == .nobody)
+    let docs = try #require(extras()["docs"] as? [String: Any])
+    #expect(docs["name"] as? String == "Documentos" && docs["model"] as? String == "gpt-5-mini" && docs["skills"] != nil)
+    #expect(try await sender.send(.repoExtraReviewers(repo: "acme/web", [RepoExtraReviewer(key: "ux", type: "ux", name: "UX", profile: "gh", provider: "codex", model: "gpt-5")])).outcome == .nobody)
+    #expect(try await sender.send(.removeExtraReviewer(key: "docs")).outcome == .nobody)
+    #expect(try extras()["docs"] == nil)
+    // what only the real file refuses is refused with its words, off the host and not the engine
+    do { _ = try await sender.send(.removeExtraReviewer(key: "docs")); Issue.record("a reviewer that is gone should be refused") } catch ControlError.remote(let refusal) {
+        #expect(refusal.text == "There is no extra reviewer “docs” in engine.json.")
+    }
+    #expect(server.chatRequests["addExtraReviewer"] == 1 && server.chatRequests["removeExtraReviewer"] == 2 && server.chatRequests["setRepoExtraReviewers"] == 1 && server.chatRequests["editSkills"] == 1)
+    #expect(server.engineRequests.isEmpty)
+}
+
+/// The fixture's `engine.json`, read again after each request, and a sender to its host's socket.
 private struct ScratchEngine {
     let server: FixtureServer
     let file: String
@@ -344,8 +430,8 @@ private struct ScratchEngine {
     init() throws {
         server = try FixtureServer(fixtures: testPaths().fixtures.path)
         file = CarrierPlaces(folder: server.home).engineConfig
-        let path = server.socketPath
-        sender = EngineConfigSender(socketPath: { path })
+        let hostPath = server.chatSocketPath
+        sender = EngineConfigSender(hostSocketPath: { hostPath })
     }
 
     func written() throws -> [String: Any] { try #require(JSONSerialization.jsonObject(with: Data(contentsOf: URL(fileURLWithPath: file))) as? [String: Any]) }

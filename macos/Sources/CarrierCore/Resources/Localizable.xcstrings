@@ -21783,6 +21783,23 @@
         }
       }
     },
+    "engineReloadStopped": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Saved. Carrier is stopped, so it uses the change when it starts."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Guardado. Carrier está detenido, así que usa el cambio cuando arranque."
+          }
+        }
+      }
+    },
     "engineSaveFailed %@": {
       "extractionState": "manual",
       "localizations": {
@@ -30246,6 +30263,67 @@
           "stringUnit": {
             "state": "translated",
             "value": "El shell no respondió en %1$lld segundos. Prueba de nuevo."
+          }
+        }
+      }
+    },
+    "healthSidebarFailedChecks %lld": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%#@count@"
+          },
+          "substitutions": {
+            "count": {
+              "argNum": 1,
+              "formatSpecifier": "lld",
+              "variations": {
+                "plural": {
+                  "one": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%arg check failed"
+                    }
+                  },
+                  "other": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%arg checks failed"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%#@count@"
+          },
+          "substitutions": {
+            "count": {
+              "argNum": 1,
+              "formatSpecifier": "lld",
+              "variations": {
+                "plural": {
+                  "one": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "Falló %arg comprobación"
+                    }
+                  },
+                  "other": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "Fallaron %arg comprobaciones"
+                    }
+                  }
+                }
+              }
+            }
           }
         }
       }
@@ -48598,23 +48676,6 @@
         }
       }
     },
-    "rolesAddReviewerReadOnly": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "The engine that is running does not edit reviewers. Set agents.extraReviewers in engine.json."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "El motor que está corriendo no edita revisores. Define agents.extraReviewers en engine.json."
-          }
-        }
-      }
-    },
     "rolesAllSet": {
       "extractionState": "manual",
       "localizations": {
@@ -48910,23 +48971,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Nombre"
-          }
-        }
-      }
-    },
-    "rolesExtraReadOnly": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "An extra reviewer is shown here and cannot be changed: the engine that is running does not edit them. It is set in agents.extraReviewers of engine.json."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Un revisor extra se muestra aquí y no se puede cambiar: el motor que está corriendo no los edita. Se define en agents.extraReviewers de engine.json."
           }
         }
       }
@@ -51844,6 +51888,23 @@
         }
       }
     },
+    "rolesPickerNeedsNewerHost": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The chat host that is running is older than this app and cannot list skills. Restart it when no session is working. You can still type a name."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El host de chat que está corriendo es más antiguo que esta app y no puede listar skills. Reinícialo cuando no haya ninguna sesión trabajando. Igual puedes escribir un nombre."
+          }
+        }
+      }
+    },
     "rolesPickerNew": {
       "extractionState": "manual",
       "localizations": {
@@ -51874,6 +51935,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Escribe una para esta etapa en tres pasos"
+          }
+        }
+      }
+    },
+    "rolesPickerNoList": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The list of the account is read once the reviewer is added."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La lista de la cuenta se lee cuando se añade el revisor."
           }
         }
       }
@@ -51929,6 +52007,23 @@
         }
       }
     },
+    "rolesPickerTypeName": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Type a skill name"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Escribe el nombre de una skill"
+          }
+        }
+      }
+    },
     "rolesPickerUse %@": {
       "extractionState": "manual",
       "localizations": {
@@ -51959,6 +52054,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "No está en la lista. Se guarda tal como lo escribiste"
+          }
+        }
+      }
+    },
+    "rolesPickerUseDetailNoList": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "It is written as you typed it"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Se guarda tal como lo escribiste"
           }
         }
       }
@@ -52952,6 +53064,23 @@
         }
       }
     },
+    "rolesSkillListNeedsNewerHost": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The chat host that is running is older than this app and cannot list skills. Restart it when no session is working."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El host de chat que está corriendo es más antiguo que esta app y no puede listar skills. Reinícialo cuando no haya ninguna sesión trabajando."
+          }
+        }
+      }
+    },
     "rolesSkillListNow": {
       "extractionState": "manual",
       "localizations": {
@@ -53101,6 +53230,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Un cambio se aplica a los epics que empiecen desde ahora."
+          }
+        }
+      }
+    },
+    "rolesSkillsFooterStopped": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Carrier is stopped. A change is used when it starts."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Carrier está detenido. Un cambio se usa cuando arranque."
           }
         }
       }
@@ -53373,23 +53519,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Revisión"
-          }
-        }
-      }
-    },
-    "rolesStepsTitle": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Steps"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Pasos"
           }
         }
       }
@@ -59352,6 +59481,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Sin usar: Carrier conservó su configuración anterior"
+          }
+        }
+      }
+    },
+    "settingsNoteStopped %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Carrier is stopped. It reads %1$@ when it starts."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Carrier está detenido. Lee %1$@ cuando arranca."
           }
         }
       }
@@ -74780,6 +74926,23 @@
         }
       }
     },
+    "text.app.chatHost.configNeedsNewer": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The chat host that is running is older than this app and cannot save this setting. Restart the chat host (when no session is working) to use it."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El host de chat que se está ejecutando es más antiguo que esta app y no puede guardar este ajuste. Reinicia el host de chat (cuando ninguna sesión esté trabajando) para usarlo."
+          }
+        }
+      }
+    },
     "text.app.chatHost.notAnswering": {
       "extractionState": "manual",
       "localizations": {
@@ -86177,23 +86340,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Aquí solo revisa el Revisor"
-          }
-        }
-      }
-    },
-    "watchingMoreReadOnly": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "This engine does not let the app change this list: edit it in engine.json."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Este motor no deja que la app cambie esta lista: edítala en engine.json."
           }
         }
       }

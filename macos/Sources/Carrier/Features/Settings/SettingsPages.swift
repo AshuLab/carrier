@@ -13,14 +13,6 @@ let settingsColumnWidth: CGFloat = 760
 struct SettingsPages: View {
     let state: ConnectionState?
     let canReload: Bool
-    /// The engine's hello lists `extraReviewers`.
-    var canEditExtraReviewers = false
-    /// The engine's hello lists `skills`.
-    var canEditSkills = false
-    /// The engine's hello lists `skillList`.
-    var canListSkills = false
-    /// The engine's hello lists `skillCreate`.
-    var canCreateSkills = false
     var sessions: [SessionRow] = []
     let navigator: SettingsNavigator
     /// The place the search chose: scrolled to and shown for a moment, once the page is drawn.
@@ -81,17 +73,25 @@ struct SettingsPages: View {
     }
 
     /// The readiness banner and what detecting said belong to the pages where it is fixed, not to every page.
-    private var showsNotices: Bool { (page == .engine || page == .health) && (banner.state != .ready || setup.message != nil) }
+    private var showsReadiness: Bool { (page == .engine || page == .health) && (banner.state != .ready || setup.message != nil) }
+    /// An older host left running because a session is working is said on every page: what it cannot answer is refused with the same words.
+    private var restartNotice: ChatHostNotice? { settingsRestartNotice(restartAdvised: ChatHostStarter.shared.restartAdvised) }
+    private var showsNotices: Bool { restartNotice != nil || showsReadiness }
     private var banner: ReadinessBanner { readinessBanner(missing: setup.missing, detecting: setup.detecting) }
 
     @ViewBuilder private var notices: some View {
         if showsNotices {
             VStack(alignment: .leading, spacing: Tokens.Space.s8) {
-                if banner.state != .ready {
-                    ReadinessBannerView(banner: banner, detecting: setup.detecting) { setup.detect() }
+                if let restartNotice {
+                    ProblemNotice(title: restartNotice.title, detail: restartNotice.line, symbol: .refresh)
                 }
-                if let message = setup.message {
-                    Label(message, icon: .warningFilled).scaledFont(12).foregroundStyle(.orange)
+                if showsReadiness {
+                    if banner.state != .ready {
+                        ReadinessBannerView(banner: banner, detecting: setup.detecting) { setup.detect() }
+                    }
+                    if let message = setup.message {
+                        Label(message, icon: .warningFilled).scaledFont(12).foregroundStyle(.orange)
+                    }
                 }
             }
         }
@@ -111,8 +111,8 @@ struct SettingsPages: View {
         case .providers: ProvidersTabView(place: navigator.place, go: navigator.go, back: navigator.back, openRoles: { navigator.go(.roles) })
         case .engine: EngineTabView(setup: setup)
         case .behavior: BehaviorTabView(go: navigator.go)
-        case .watching: WatchingTabView(place: navigator.place, go: navigator.go, state: state, canReload: canReload, openRoles: { navigator.go(.roles) }, canEditExtras: canEditExtraReviewers)
-        case .roles: RolesTabView(place: navigator.place, go: navigator.go, canEditExtras: canEditExtraReviewers, canEditSkills: canEditSkills, canListSkills: canListSkills, canCreateSkills: canCreateSkills)
+        case .watching: WatchingTabView(place: navigator.place, go: navigator.go, state: state, canReload: canReload, openRoles: { navigator.go(.roles) })
+        case .roles: RolesTabView(place: navigator.place, go: navigator.go, state: state)
         case .identities: IdentitiesTabView(place: navigator.place, go: navigator.go)
         case .sessions: SessionsTabView()
         case .projects: ProjectsTabView(place: navigator.place, go: navigator.go, sessions: sessions, state: state, canReload: canReload)

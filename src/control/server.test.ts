@@ -4,16 +4,12 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { acquireLock } from '../storage/lock.ts';
-import type { EpicReply, EventsReply, FileDiffReply, FilesReply, SkillCreatedReply, SkillListReply } from './replies.ts';
+import type { EpicReply, EventsReply, FileDiffReply, FilesReply } from './replies.ts';
 import { DismissRefused } from '../orchestration/dismiss-refused.ts';
 import { RecoverRefused } from '../orchestration/recover-refused.ts';
 import { ReloadRefused } from '../orchestration/reload-refused.ts';
 import { ResumeRefused } from '../orchestration/resume-refused.ts';
-import { ConfigRefused, editBehavior, setWatchedRepos } from '../config/engine-edit.ts';
-import { engineConfigPathOf } from '../config/places.ts';
-import { addProjects, validEngineFile, validEngineRepos } from '../config/testing.ts';
-import { withEngine, writeEngineConfig, type ConfigReply } from './config.ts';
-import { request, socketPathFits, startControlServer, type EngineFileRequest } from './server.ts';
+import { request, socketPathFits, startControlServer } from './server.ts';
 
 let dir: string;
 let sockets: Socket[];
@@ -22,7 +18,6 @@ beforeEach(() => {
   dir = mkdtempSync(join(tmpdir(), 'cs-')) // short: a socket path holds 103 bytes on macOS;
   sockets = [];
   closers = [];
-  addProjects(dir, [...validEngineRepos, 'new/one', 'a/b']);
 });
 afterEach(() => {
   for (const socket of sockets) socket.destroy();
@@ -38,7 +33,7 @@ const executionId = '3f2b8c1e-5a4d-4e8b-9c1a-0d2e4f6a8b1c';
 function fakeControls() {
   const state = { paused: false, polls: 0, repoPages: [] as number[] };
   const logs = vi.fn((id: string, count: number) => (id === executionId ? ['one', 'two', 'three'].slice(-count) : []));
-  return { state, logs, controls: { poll: () => void state.polls++, setPaused: (paused: boolean) => void (state.paused = paused), logs, sessions: () => ({ sessions: [] }), events: (_id: string, _after: number, _limit: number): EventsReply | null => ({ events: [], next: 0, running: false, structured: true }), epic: (): EpicReply | null | Promise<EpicReply | null> => ({ stages: [], rounds: [], slices: [], slicesTruncated: false, threads: [], threadsTruncated: false, worktrees: [], branch: null, pr: null }), files: (): FilesReply | null | Promise<FilesReply | null> => ({ sections: [], total: null, truncated: false }), fileDiff: (_repo: string, _issue: number, _section: string, _path: string): FileDiffReply | null | Promise<FileDiffReply | null> => ({ rows: [{ sign: '@', text: '@@ -1 +1 @@' }], truncated: false, note: null }), availableRepos: (page: number) => (state.repoPages.push(page), Promise.resolve({ repos: [{ name: 'AshuLab/carrier', private: true, pushedAt: '2026-10-20T10:00:00Z' }], hasMore: page < 3 })), resumeEpic: () => Promise.resolve(), recoverEpic: () => Promise.resolve(), dismissEpic: () => {}, reload: () => {}, setWatchedRepos: (_repos: string[]): ConfigReply => ({ saved: {}, engine: 'applied' }), editBehavior: (_changes: Parameters<typeof editBehavior>[0]): ConfigReply => ({ saved: {}, engine: 'applied' }), editEngineFile: (_command: EngineFileRequest): ConfigReply => ({ saved: {}, engine: 'applied' }), createSkill: (_skill: unknown): SkillCreatedReply => { throw new Error('not used'); }, listSkills: (_role: unknown, _fresh: boolean): Promise<SkillListReply> => Promise.reject(new Error('not used')) } };
+  return { state, logs, controls: { poll: () => void state.polls++, setPaused: (paused: boolean) => void (state.paused = paused), logs, sessions: () => ({ sessions: [] }), events: (_id: string, _after: number, _limit: number): EventsReply | null => ({ events: [], next: 0, running: false, structured: true }), epic: (): EpicReply | null | Promise<EpicReply | null> => ({ stages: [], rounds: [], slices: [], slicesTruncated: false, threads: [], threadsTruncated: false, worktrees: [], branch: null, pr: null }), files: (): FilesReply | null | Promise<FilesReply | null> => ({ sections: [], total: null, truncated: false }), fileDiff: (_repo: string, _issue: number, _section: string, _path: string): FileDiffReply | null | Promise<FileDiffReply | null> => ({ rows: [{ sign: '@', text: '@@ -1 +1 @@' }], truncated: false, note: null }), availableRepos: (page: number) => (state.repoPages.push(page), Promise.resolve({ repos: [{ name: 'AshuLab/carrier', private: true, pushedAt: '2026-10-20T10:00:00Z' }], hasMore: page < 3 })), resumeEpic: () => Promise.resolve(), recoverEpic: () => Promise.resolve(), dismissEpic: () => {}, reload: () => {}} };
 }
 
 const stop = async () => {};
@@ -83,7 +78,7 @@ async function client() {
 test('a client gets a hello, and the snapshot as JSON when it asks', async () => {
   await open();
   const c = await client();
-  expect(c.hello).toEqual({ event: 'hello', protocol: 1, pid: process.pid, startedAt: 1234, version: JSON.parse(readFileSync('package.json', 'utf8')).version, capabilities: ['sessions', 'events', 'epic', 'files', 'fileDiff', 'availableRepos', 'availableReposPaged', 'resumeEpic', 'resumeFromStage', 'resumeReviewerOptions', 'recoverEpic', 'dismissEpic', 'reload', 'config', 'extraReviewers', 'skills', 'skillList', 'skillCreate'] });
+  expect(c.hello).toEqual({ event: 'hello', protocol: 1, pid: process.pid, startedAt: 1234, version: JSON.parse(readFileSync('package.json', 'utf8')).version, capabilities: ['sessions', 'events', 'epic', 'files', 'fileDiff', 'availableRepos', 'availableReposPaged', 'resumeEpic', 'resumeFromStage', 'resumeReviewerOptions', 'recoverEpic', 'dismissEpic', 'reload'] });
   expect(await c.ask('{"id":1,"cmd":"snapshot"}')).toEqual({ id: 1, ok: true, data: snapshotData });
   expect(await c.ask('{"id":7,"cmd":"snapshot"}')).toMatchObject({ id: 7, ok: true });
 });
@@ -484,6 +479,35 @@ test('reload with any field is refused as an invalid request, without reaching t
   expect(reload).not.toHaveBeenCalled();
 });
 
+// ADR 0067: the chat host owns the config files and the skills, so the engine's socket does not know their requests, and its hello lists none of their capabilities.
+const moved = [
+  { cmd: 'setWatchedRepos', repos: ['acme/web'] },
+  { cmd: 'editBehavior', changes: { logLevel: 'debug' } },
+  { cmd: 'editRole', role: 'author', changes: { model: 'opus' } },
+  { cmd: 'editRepoRole', repo: 'acme/web', role: 'author', fields: null },
+  { cmd: 'editPersona', role: 'author', name: 'Ada', prompt: null },
+  { cmd: 'editFailover', role: 'author', first: null, second: null },
+  { cmd: 'setLeadReviewer', draft: null },
+  { cmd: 'setOrchestratorProfile', name: null },
+  { cmd: 'addExtraReviewer', draft: {} },
+  { cmd: 'removeExtraReviewer', key: 'seg' },
+  { cmd: 'setRepoExtraReviewers', repo: 'acme/web', reviewers: null },
+  { cmd: 'editSkills', role: 'author', skills: { ship: 'my-ship' } },
+  { cmd: 'listSkills', role: 'author' },
+  { cmd: 'createSkill', name: 'my-ship', description: 'd', instructions: 'i' },
+];
+test.each(moved)('$cmd is refused as an invalid request, the engine does not answer what the chat host does', async (moved) => {
+  await open();
+  expect(await (await client()).ask(JSON.stringify({ id: 4, ...moved }))).toEqual({ id: 4, ok: false, error: 'invalid request', code: 'request.invalid', params: {} });
+});
+
+test('the hello lists reload and none of the capabilities of what moved to the chat host', async () => {
+  await open();
+  const { hello } = await client();
+  expect(hello.capabilities).toContain('reload');
+  for (const name of ['config', 'engineConfig', 'extraReviewers', 'skills', 'skillList', 'skillCreate']) expect(hello.capabilities).not.toContain(name);
+});
+
 test('the hello no longer lists agentOptions and chooseOptions is refused as an invalid request, without reaching the engine', async () => {
   await open();
   const c = await client();
@@ -557,20 +581,6 @@ test('no request takes a status, a stage or a round, and each accepts exactly th
     resumeEpic: ['author', 'extraReviewers', 'extraRounds', 'from', 'issue', 'lead', 'repo', 'reviewer'],
     recoverEpic: ['issue', 'repo'],
     dismissEpic: ['issue', 'repo'],
-    setWatchedRepos: ['repos'],
-    editBehavior: ['changes'],
-    listSkills: ['fresh', 'role'],
-    createSkill: ['description', 'instructions', 'name'],
-    editRole: ['changes', 'role'],
-    editRepoRole: ['fields', 'repo', 'role'],
-    editPersona: ['name', 'prompt', 'role'],
-    editFailover: ['first', 'role', 'second'],
-    editSkills: ['role', 'skills'],
-    setLeadReviewer: ['draft'],
-    setOrchestratorProfile: ['name'],
-    addExtraReviewer: ['draft'],
-    removeExtraReviewer: ['key'],
-    setRepoExtraReviewers: ['repo', 'reviewers'],
   });
   expect(Object.values(accepted).flat().filter((field) => ['status', 'stage', 'round', 'rounds'].includes(field))).toEqual([]);
 });
@@ -742,255 +752,4 @@ test.each([
   expect(logged).toContain(full);
   expect(logged).toContain(`${Buffer.byteLength(full)} bytes`);
   expect(() => server.close()).not.toThrow();
-});
-
-// The `config` capability: the requests that change engine.json write the file with the code of `config/engine-edit.ts`, then the engine runs on it.
-async function openConfig(reload: () => void) {
-  const file = engineConfigPathOf(dir);
-  writeFileSync(file, JSON.stringify(validEngineFile, null, 2));
-  const controls = { ...fakeControls().controls, setWatchedRepos: (repos: string[]) => withEngine(setWatchedRepos(repos, file, dir), reload), editBehavior: (changes: Parameters<typeof editBehavior>[0]) => withEngine(editBehavior(changes, file, dir), reload), editEngineFile: (command: EngineFileRequest) => withEngine(writeEngineConfig(command, file, dir), reload) };
-  await open(undefined, controls);
-  return { file, c: await client() };
-}
-
-const listed = { harness: 'claude', account: 'Work', skills: [{ name: 'ship', description: 'Ship it', origin: 'own', on: true }], approximate: false, at: 5 };
-
-test('the hello lists skillList, and listSkills answers the list of the role, a fresh one when asked', async () => {
-  const asked: unknown[][] = [];
-  await open(undefined, { ...fakeControls().controls, listSkills: async (role, fresh) => (asked.push([role, fresh]), listed as never) });
-  const c = await client();
-  expect(c.hello.capabilities).toContain('skillList');
-  expect(await c.ask('{"id":4,"cmd":"listSkills","role":"author"}')).toEqual({ id: 4, ok: true, data: listed });
-  expect(await c.ask('{"id":5,"cmd":"listSkills","role":{"extraReviewer":"seg"},"fresh":true}')).toEqual({ id: 5, ok: true, data: listed });
-  expect(asked).toEqual([['author', false], [{ extraReviewer: 'seg' }, true]]);
-});
-
-test('listSkills for a role that does not exist is refused with the code and the words that name it, and a failure is an internal error', async () => {
-  vi.spyOn(console, 'error').mockImplementation(() => {});
-  let fail = false;
-  await open(undefined, { ...fakeControls().controls, listSkills: async () => { throw fail ? new Error('boom') : new ConfigRefused('config.problem', 'There is no extra reviewer “x” in engine.json.', { path: 'agents.extraReviewers.x', problem: 'noEntry' }); } });
-  const c = await client();
-  expect(await c.ask('{"id":4,"cmd":"listSkills","role":{"extraReviewer":"x"}}')).toEqual({ id: 4, ok: false, error: 'There is no extra reviewer “x” in engine.json.', code: 'config.problem', params: { path: 'agents.extraReviewers.x', problem: 'noEntry' } });
-  fail = true;
-  expect(await c.ask('{"id":5,"cmd":"listSkills","role":"author"}')).toEqual({ id: 5, ok: false, error: 'internal error', code: 'request.internal', params: {} });
-});
-
-test.each(['{"id":5,"cmd":"listSkills"}', '{"id":5,"cmd":"listSkills","role":"nobody"}', '{"id":5,"cmd":"listSkills","role":"author","fresh":"yes"}', '{"id":5,"cmd":"listSkills","role":"author","repo":"a/b"}'])('%s is refused as an invalid request', async (line) => {
-  await open();
-  expect(await (await client()).ask(line)).toMatchObject({ id: 5, ok: false, code: 'request.invalid' });
-});
-
-const created = { name: 'my-ship', path: '/h/.agents/skills/my-ship', links: [{ harness: 'claude', path: '/h/.claude/skills/my-ship', linked: true }] };
-
-test('the hello lists skillCreate, and createSkill answers what the engine made', async () => {
-  const asked: unknown[] = [];
-  await open(undefined, { ...fakeControls().controls, createSkill: (skill) => (asked.push(skill), created as never) });
-  const c = await client();
-  expect(c.hello.capabilities).toContain('skillCreate');
-  expect(await c.ask('{"id":4,"cmd":"createSkill","name":"my-ship","description":"Ship it","instructions":"Read the ticket."}')).toEqual({ id: 4, ok: true, data: created });
-  expect(asked).toEqual([{ name: 'my-ship', description: 'Ship it', instructions: 'Read the ticket.' }]);
-});
-
-test('createSkill refused for a name or a place is the code and the words that name it, and a failure is an internal error', async () => {
-  vi.spyOn(console, 'error').mockImplementation(() => {});
-  let fail = false;
-  await open(undefined, { ...fakeControls().controls, createSkill: () => { throw fail ? new Error('boom') : new ConfigRefused('config.problem', 'There is already something at /h/x.', { path: '/h/x', problem: 'exists' }); } });
-  const c = await client();
-  const line = '{"id":4,"cmd":"createSkill","name":"my-ship","description":"d","instructions":"i"}';
-  expect(await c.ask(line)).toEqual({ id: 4, ok: false, error: 'There is already something at /h/x.', code: 'config.problem', params: { path: '/h/x', problem: 'exists' } });
-  fail = true;
-  expect(await c.ask(line.replace('"id":4', '"id":5'))).toEqual({ id: 5, ok: false, error: 'internal error', code: 'request.internal', params: {} });
-});
-
-test.each(['{"id":5,"cmd":"createSkill","description":"d","instructions":"i"}', '{"id":5,"cmd":"createSkill","name":"a","instructions":"i"}', '{"id":5,"cmd":"createSkill","name":"a","description":"d"}', '{"id":5,"cmd":"createSkill","name":7,"description":"d","instructions":"i"}', '{"id":5,"cmd":"createSkill","name":"a","description":"d","instructions":"i","links":[]}'])('%s is refused as an invalid request', async (line) => {
-  await open();
-  expect(await (await client()).ask(line)).toMatchObject({ id: 5, ok: false, code: 'request.invalid' });
-});
-
-test('createSkill caps the description at 1024 and the instructions at 12000 characters: the cap itself passes, one more is request.invalid', async () => {
-  const asked: unknown[] = [];
-  await open(undefined, { ...fakeControls().controls, createSkill: (skill) => (asked.push(skill), created as never) });
-  const c = await client();
-  const ask = (id: number, description: number, instructions: number) => c.ask(JSON.stringify({ id, cmd: 'createSkill', name: 'my-ship', description: 'd'.repeat(description), instructions: 'i'.repeat(instructions) }));
-  expect(await ask(1, 1024, 12_000)).toMatchObject({ id: 1, ok: true });
-  expect(await ask(2, 1025, 1)).toEqual({ id: 2, ok: false, error: 'invalid request', code: 'request.invalid', params: {} });
-  expect(await ask(3, 1, 12_001)).toEqual({ id: 3, ok: false, error: 'invalid request', code: 'request.invalid', params: {} });
-  expect(asked).toHaveLength(1);
-});
-
-test('the hello lists config', async () => {
-  await open();
-  expect((await client()).hello.capabilities).toContain('config');
-});
-
-test('setWatchedRepos writes the list keeping the other keys, makes the engine run on it and answers saved and the engine', async () => {
-  const reload = vi.fn();
-  const { file, c } = await openConfig(reload);
-  const reply = await c.ask('{"id":5,"cmd":"setWatchedRepos","repos":["acme/web","new/one"]}');
-  expect(reply).toEqual({ id: 5, ok: true, data: { saved: { repos: [validEngineFile.repos[1], { name: 'new/one' }] }, engine: 'applied' } });
-  expect(JSON.parse(readFileSync(file, 'utf8'))).toEqual({ ...validEngineFile, repos: [validEngineFile.repos[1], { name: 'new/one' }] });
-  expect(reload).toHaveBeenCalledTimes(1);
-});
-
-test('editBehavior writes the values, a default one taken out, and the engine runs on them', async () => {
-  const reload = vi.fn();
-  const { file, c } = await openConfig(reload);
-  const reply = await c.ask('{"id":6,"cmd":"editBehavior","changes":{"pollIntervalMinutes":2,"logLevel":"info","limits":{"maxReviews":5,"maxExecutionHours":"unlimited"}}}');
-  expect(reply).toEqual({ id: 6, ok: true, data: { saved: { pollIntervalMinutes: 2, limits: { maxExecutionHours: 'unlimited' } }, engine: 'applied' } });
-  expect(JSON.parse(readFileSync(file, 'utf8'))).toEqual({ ...validEngineFile, pollIntervalMinutes: 2, limits: { maxLeadRounds: 2, maxExecutionHours: 'unlimited' } });
-  expect(reload).toHaveBeenCalledTimes(1);
-});
-
-test('a reload the engine refuses leaves the file saved and says engine refused with the reason as a text code', async () => {
-  const problem = 'Invalid config /c/engine.json:\n  repos.2.name: must be owner/name';
-  const { file, c } = await openConfig(() => { throw new ReloadRefused('config.problem', problem, { path: 'repos[2]', problem: 'notARepo' }); });
-  const reply = await c.ask('{"id":5,"cmd":"setWatchedRepos","repos":["a/b"]}');
-  expect(reply).toEqual({ id: 5, ok: true, data: { saved: { repos: [{ name: 'a/b' }] }, engine: 'refused', reason: { code: 'config.problem', params: { path: 'repos[2]', problem: 'notARepo' }, error: problem } } });
-  expect(JSON.parse(readFileSync(file, 'utf8')).repos).toEqual([{ name: 'a/b' }]);
-});
-
-test.each([
-  ['setWatchedRepos', '"repos":["a/b","nope"]', 'nope must be owner/name', { path: 'repos[1]', problem: 'notARepo' }],
-  ['setWatchedRepos', '"repos":["a/b","A/B"]', 'A/B is already watched', { path: 'repos[1]', problem: 'alreadyWatched' }],
-  ['editBehavior', '"changes":{"limits":{"maxReviews":0}}', 'Must be 1 or more', { path: 'limits.maxReviews', problem: 'tooSmall' }],
-  ['editBehavior', '"changes":{"logLevel":"loud"}', 'Must be one of debug, info, warn, error', { path: 'logLevel', problem: 'notOneOf' }],
-])('%s with %s is refused with its words, code and params, no reload, and the file is as it was', async (cmd, fields, words, params) => {
-  const reload = vi.fn();
-  const { file, c } = await openConfig(reload);
-  const before = readFileSync(file, 'utf8');
-  expect(await c.ask(`{"id":5,"cmd":"${cmd}",${fields}}`)).toEqual({ id: 5, ok: false, error: words, code: 'config.problem', params });
-  expect(readFileSync(file, 'utf8')).toBe(before);
-  expect(reload).not.toHaveBeenCalled();
-});
-
-test.each([
-  '{"id":5,"cmd":"setWatchedRepos"}',
-  '{"id":5,"cmd":"setWatchedRepos","repos":"a/b"}',
-  '{"id":5,"cmd":"setWatchedRepos","repos":[1]}',
-  '{"id":5,"cmd":"setWatchedRepos","repos":[],"extra":1}',
-  '{"id":5,"cmd":"editBehavior","changes":{"labels":{}}}',
-  '{"id":5,"cmd":"editBehavior","changes":{"limits":{"maxReviews":"5"}}}',
-  '{"id":5,"cmd":"editBehavior","changes":{"limits":{"idleMinutes":5}}}',
-  '{"id":5,"cmd":"editBehavior"}',
-])('%s is a validation error', async (line) => {
-  const { c } = await openConfig(() => {});
-  expect(await c.ask(line)).toEqual({ id: 5, ok: false, error: 'invalid request', code: 'request.invalid', params: {} });
-});
-
-// the role requests of engine.json (the writing module's own tables are in src/config/role-edit.test.ts)
-test.each([
-  ['editRole', '"role":"author","changes":{"provider":"codex","model":"gpt-5","effort":null}', (file: any) => file.agents.author, { profile: 'author-bot', provider: 'codex', model: 'gpt-5' }],
-  ['editRepoRole', '"repo":"acme/web","role":"reviewer","fields":{"model":"qwen","persona":{"name":"Rex"}}', (file: any) => file.repos[1].agents.reviewer, { model: 'qwen', persona: { name: 'Rex' } }],
-  ['editPersona', '"role":"reviewer","name":"Ada","prompt":null', (file: any) => file.agents.reviewer.persona, { name: 'Ada' }],
-  ['editFailover', '"role":"author","first":{"provider":"codex","model":"g"},"second":null', (file: any) => file.failover.roles.author, [{ provider: 'codex', model: 'g' }]],
-  ['editSkills', '"role":"reviewer","skills":{"review":"/my-review","publish":"none"}', (file: any) => file.agents.reviewer.skills, { review: { review: 'my-review', publish: null } }],
-  ['setLeadReviewer', '"draft":{"identity":{"kind":"gh"},"provider":"claude","model":"opus"}', (file: any) => file.agents.leadReviewer, { profile: 'reviewer-bot', provider: 'claude', model: 'opus' }],
-  ['setOrchestratorProfile', '"name":"author-bot"', (file: any) => file.orchestratorProfile, 'author-bot'],
-  ['addExtraReviewer', '"draft":{"name":"Seguridad API","type":"security","identity":{"kind":"gh"},"provider":"claude","model":"opus"}', (file: any) => file.agents.extraReviewers, { 'seguridad-api': { type: 'security', name: 'Seguridad API', profile: 'reviewer-bot', provider: 'claude', model: 'opus' } }],
-])('%s writes the file, keeping every key it does not touch, makes the engine run on it and answers saved and the engine', async (cmd, fields, read, expected) => {
-  const reload = vi.fn();
-  const { file, c } = await openConfig(reload);
-  const reply = (await c.ask(`{"id":5,"cmd":"${cmd}",${fields}}`)) as { id: number; ok: boolean; data: { engine: string } };
-  expect([reply.id, reply.ok, reply.data.engine]).toEqual([5, true, 'applied']);
-  const after = JSON.parse(readFileSync(file, 'utf8'));
-  expect(read(after)).toEqual(expected);
-  expect(Object.keys(after)).toEqual(Object.keys(validEngineFile));
-  expect(reload).toHaveBeenCalledTimes(1);
-});
-
-test('removeExtraReviewer takes the reviewer out of the file, makes the engine run on it and answers saved and the engine', async () => {
-  const reload = vi.fn();
-  const { file, c } = await openConfig(reload);
-  const sec = { type: 'security', name: 'Sec', profile: 'reviewer-bot', provider: 'claude', model: 'opus' };
-  writeFileSync(file, JSON.stringify({ ...validEngineFile, agents: { ...validEngineFile.agents, extraReviewers: { sec } } }));
-  expect(await c.ask('{"id":5,"cmd":"removeExtraReviewer","key":"sec"}')).toEqual({ id: 5, ok: true, data: { saved: {}, engine: 'applied' } });
-  expect(JSON.parse(readFileSync(file, 'utf8'))).toEqual(validEngineFile);
-  expect(reload).toHaveBeenCalledTimes(1);
-});
-
-test('setRepoExtraReviewers writes the repo\'s own list, makes the engine run on it and answers saved and the engine', async () => {
-  const reload = vi.fn();
-  const { file, c } = await openConfig(reload);
-  const sec = { type: 'security', name: 'Sec', profile: 'reviewer-bot', provider: 'claude', model: 'opus' };
-  expect(await c.ask(JSON.stringify({ id: 5, cmd: 'setRepoExtraReviewers', repo: 'acme/web', reviewers: { sec } }))).toEqual({ id: 5, ok: true, data: { saved: { repos: [{ name: 'acme/web', agents: { author: { model: 'opus' }, extraReviewers: { sec } } }] }, engine: 'applied' } });
-  expect(JSON.parse(readFileSync(file, 'utf8')).repos[1].agents.extraReviewers).toEqual({ sec });
-  expect(reload).toHaveBeenCalledTimes(1);
-});
-
-test('setLeadReviewer with draft null on a file with no lead reviewer answers saved and the engine runs on it', async () => {
-  const reload = vi.fn();
-  const { file, c } = await openConfig(reload);
-  const before = readFileSync(file, 'utf8');
-  expect(await c.ask('{"id":5,"cmd":"setLeadReviewer","draft":null}')).toEqual({ id: 5, ok: true, data: { saved: {}, engine: 'applied' } });
-  expect(readFileSync(file, 'utf8')).toBe(before);
-  expect(reload).toHaveBeenCalledTimes(1);
-});
-
-test.each([
-  ['editRole', '"role":"author","changes":{"provider":"nope"}', 'Provider “nope” is not an account of providers.json. Pick another one.', { path: 'agents.author.provider', problem: 'notAnAccount' }],
-  ['editRole', '"role":"leadReviewer","changes":{"model":"m"}', 'Lead reviewer has no entry in engine.json. Add it there first.', { path: 'agents.leadReviewer', problem: 'noEntry' }],
-  ['editRepoRole', '"repo":"x/y","role":"author","fields":null', 'x/y is no longer in the config file.', { path: 'repos', problem: 'notWatched' }],
-  ['editRepoRole', '"repo":"acme/web","role":"author","fields":{"profile":"ghost"}', 'Identity “ghost” is not declared in profiles. Pick another one.', { path: 'repos[1].agents.author.profile', problem: 'notDeclared' }],
-  ['editPersona', '"role":"author","name":"","prompt":null', 'The persona’s name cannot be empty. Leave it out instead.', { path: 'agents.author.persona.name', problem: 'empty' }],
-  ['editSkills', '"role":"author","skills":{"review":"x"}', 'Author does not run review: it runs ship and fix.', { path: 'agents.author.skills.review', problem: 'notRun' }],
-  ['editSkills', '"role":"reviewer","skills":{"review":"//x"}', expect.stringContaining('agents.reviewer.skills.review.review'), { path: 'agents.reviewer.skills.review.review', problem: 'invalid' }],
-  ['editSkills', '"role":{"extraReviewer":"ghost"},"skills":{"review":"x"}', 'There is no extra reviewer “ghost” in engine.json.', { path: 'agents.extraReviewers.ghost', problem: 'noEntry' }],
-  ['editFailover', '"role":"author","first":null,"second":{"provider":"codex"}', 'Then needs a First step.', { path: 'failover.roles.author.1', problem: 'firstMissing' }],
-  ['editFailover', '"role":"author","first":{"provider":"claude","model":"m"},"second":null', 'First is the role’s own provider and model, so it would move nowhere.', { path: 'failover.roles.author.0', problem: 'stepOwnRole' }],
-  ['editRole', '"role":{"extraReviewer":"ghost"},"changes":{"model":"m"}', 'There is no extra reviewer “ghost” in engine.json.', { path: 'agents.extraReviewers.ghost', problem: 'noEntry' }],
-  ['editPersona', '"role":{"extraReviewer":"ghost"},"name":"Ada","prompt":null', 'There is no extra reviewer “ghost” in engine.json.', { path: 'agents.extraReviewers.ghost', problem: 'noEntry' }],
-  ['editFailover', '"role":{"extraReviewer":"ghost"},"first":{"provider":"codex"},"second":null', 'There is no extra reviewer “ghost” in engine.json.', { path: 'agents.extraReviewers.ghost', problem: 'noEntry' }],
-  ['editRole', '"role":"author","changes":{"name":"Ada"}', 'Author has no name: only an extra reviewer has one.', { path: 'agents.author.name', problem: 'notAnExtraReviewer' }],
-  ['setLeadReviewer', '"draft":{"provider":"claude"}', 'The lead reviewer needs an identity, a model.', { path: 'agents.leadReviewer', problem: 'incomplete' }],
-  ['addExtraReviewer', '"draft":{"name":"Sec","provider":"claude","model":"opus"}', 'An extra reviewer needs type, identity.', { path: 'agents.extraReviewers.type', problem: 'incomplete' }],
-  ['removeExtraReviewer', '"key":"ghost"', 'There is no extra reviewer “ghost” in engine.json.', { path: 'agents.extraReviewers.ghost', problem: 'noEntry' }],
-  ['setRepoExtraReviewers', '"repo":"x/y","reviewers":{}', 'x/y is no longer in the config file.', { path: 'repos', problem: 'notWatched' }],
-  ['setOrchestratorProfile', '"name":"ghost"', expect.stringContaining('orchestratorProfile'), { path: 'orchestratorProfile', problem: 'invalid' }],
-])('%s with %s is refused with its words, code and params, no reload, and the file is as it was', async (cmd, fields, words, params) => {
-  const reload = vi.fn();
-  const { file, c } = await openConfig(reload);
-  const before = readFileSync(file, 'utf8');
-  expect(await c.ask(`{"id":5,"cmd":"${cmd}",${fields}}`)).toEqual({ id: 5, ok: false, error: words, code: 'config.problem', params });
-  expect(readFileSync(file, 'utf8')).toBe(before);
-  expect(reload).not.toHaveBeenCalled();
-});
-
-test.each([
-  '{"id":5,"cmd":"editRole","role":"author"}',
-  '{"id":5,"cmd":"editRole","role":"boss","changes":{}}',
-  '{"id":5,"cmd":"editRole","role":"author","changes":{"identity":{"kind":"forge"}}}',
-  '{"id":5,"cmd":"editRole","role":"author","changes":{"bots":["a"]}}',
-  '{"id":5,"cmd":"editRole","role":{"extraReviewer":5},"changes":{}}',
-  '{"id":5,"cmd":"editRole","role":{"extraReviewer":"a","key":"a"},"changes":{}}',
-  '{"id":5,"cmd":"editRole","role":{},"changes":{}}',
-  '{"id":5,"cmd":"editPersona","role":{"extraReviewer":"a","name":"x"},"name":null,"prompt":null}',
-  '{"id":5,"cmd":"setLeadReviewer","draft":{"name":"Ada"}}',
-  '{"id":5,"cmd":"editRepoRole","repo":"nope","role":"author","fields":null}',
-  '{"id":5,"cmd":"editRepoRole","repo":"a/b","role":"author"}',
-  '{"id":5,"cmd":"editRepoRole","repo":"a/b","role":"author","fields":{"accounts":["a"]}}',
-  '{"id":5,"cmd":"editPersona","role":"author","name":"a"}',
-  '{"id":5,"cmd":"editSkills","role":"author"}',
-  '{"id":5,"cmd":"editSkills","role":"author","skills":{"ship":5}}',
-  '{"id":5,"cmd":"editSkills","role":"author","skills":{"lead":"x"}}',
-  '{"id":5,"cmd":"editFailover","role":"author","first":{"model":"m"},"second":null}',
-  '{"id":5,"cmd":"editFailover","role":"author","first":null,"second":null,"accounts":["a"]}',
-  '{"id":5,"cmd":"setLeadReviewer"}',
-  '{"id":5,"cmd":"setOrchestratorProfile","name":5}',
-  '{"id":5,"cmd":"addExtraReviewer"}',
-  '{"id":5,"cmd":"addExtraReviewer","draft":{"name":"a","key":"a"}}',
-  '{"id":5,"cmd":"removeExtraReviewer"}',
-  '{"id":5,"cmd":"removeExtraReviewer","key":5}',
-  '{"id":5,"cmd":"setRepoExtraReviewers","repo":"acme/web"}',
-  '{"id":5,"cmd":"setRepoExtraReviewers","repo":"acme/web","reviewers":[]}',
-  '{"id":5,"cmd":"setRepoExtraReviewers","repo":"acme/web","reviewers":{"a":{"name":"A","key":"a"}}}',
-])('%s is a validation error', async (line) => {
-  const { c } = await openConfig(() => {});
-  expect(await c.ask(line)).toEqual({ id: 5, ok: false, error: 'invalid request', code: 'request.invalid', params: {} });
-});
-
-test('a write that fails for any other reason is an internal error without the reason', async () => {
-  vi.spyOn(console, 'error').mockImplementation(() => {});
-  await open(undefined, { ...fakeControls().controls, setWatchedRepos: () => { throw new Error('EACCES /secret/path'); } });
-  const reply = await (await client()).ask('{"id":5,"cmd":"setWatchedRepos","repos":[]}');
-  expect(reply).toEqual({ id: 5, ok: false, error: 'internal error', code: 'request.internal', params: {} });
 });

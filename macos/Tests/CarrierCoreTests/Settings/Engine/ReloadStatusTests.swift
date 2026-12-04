@@ -73,10 +73,23 @@ private final class GatedEngine: @unchecked Sendable {
     #expect(status.outcome == .refused(.words("same")) && status.answers == 2)
 }
 
-@MainActor @Test func anEngineThatDoesNotListReloadOrDidNotAnswerIsSaidSoAndNobodyToAskIsNot() {
-    #expect(reloadWords(.nobody, bundle: english.bundle, locale: english.locale) == nil && reloadWords(.applied, bundle: english.bundle, locale: english.locale) == nil)
-    #expect(reloadWords(.unsupported, bundle: english.bundle, locale: english.locale) == nil)
+@MainActor @Test func aStoppedEngineIsSaidToBeStoppedAndAnOlderOneOrOneThatAppliedItSaysNothing() {
+    #expect(reloadWords(.nobody, bundle: english.bundle, locale: english.locale) == "Saved. Carrier is stopped, so it uses the change when it starts.")
+    #expect(reloadWords(.applied, bundle: english.bundle, locale: english.locale) == nil && reloadWords(.unsupported, bundle: english.bundle, locale: english.locale) == nil)
     #expect(reloadWords(.noAnswer, bundle: english.bundle, locale: english.locale)?.contains("did not answer") == true)
+}
+
+@MainActor @Test func theAnswerOfAStoppedEngineIsKeptAsAFactAndNotAsAProblem() async {
+    let engine = GatedEngine(answers: [.nobody])
+    let status = ReloadStatus(reload: engine.reload)
+    await status.ask().value
+    #expect(status.outcome == .nobody && status.isProblem == false)
+    #expect(status.words(bundle: english.bundle, locale: english.locale) == "Saved. Carrier is stopped, so it uses the change when it starts.")
+    // the host's reply to a write while the engine is off is the same answer
+    status.record(.applied)
+    #expect(status.words(bundle: english.bundle, locale: english.locale) == nil)
+    status.record(.nobody)
+    #expect(status.words(bundle: english.bundle, locale: english.locale) != nil && status.isProblem == false)
 }
 
 @MainActor @Test func aStoppedOrRestartedCarrierStartsWithoutTheAnswerOfTheOneBefore() async {

@@ -72,10 +72,14 @@ public final class FixtureServer {
     public var socketPath: String { CarrierPlaces(folder: home).controlSocket }
     public var chatSocketPath: String { CarrierPlaces(folder: home).chatSocket }
 
-    let listener: Int32
+    /// nil when the engine is off (`engineRunning: false`): nothing listens on its socket.
+    let listener: Int32?
+    /// The chat host answers the writes of `engine.json` that moved to it with `notRunning` for the engine when it is off, and `applied` when it runs.
+    let engineRunning: Bool
     private let chatListener: Int32
     let announcesSkills: Bool
     let announcesSkillList: Bool
+    let announcesConfig: Bool
     let chatAgents: Data
     /// The golden replies of the worktree requests, and which of the suggested names `suggestName` answers next.
     let chatWorkspaces: [String: [String: Any]]
@@ -116,7 +120,9 @@ public final class FixtureServer {
     var longChat: [[String: Any]]?
     /// Sessions already titled by `regenerateTitle` or `regenerateTitles`, so a second bulk ask sees 0 left.
     var regeneratedSessionIds: Set<String> = []
-    let chatHello = Data("{\"event\":\"hello\",\"protocol\":1,\"pid\":0,\"startedAt\":0,\"version\":\"fixture\",\"capabilities\":[\"agents\",\"list\",\"open\",\"resume\",\"send\",\"events\",\"answer\",\"setOption\",\"archive\",\"delete\",\"deletePreview\",\"workspace\",\"fetch\",\"suggestName\",\"checkName\",\"cloneRepo\",\"createProject\",\"githubRepos\",\"repoBranches\",\"providers\",\"plan\",\"usage\",\"usageOverride\",\"accountIdentity\",\"accountPalette\",\"switchAgent\",\"interrupt\",\"stopTask\",\"worktreeStart\",\"fetchIfStale\",\"projects\",\"worktreeIntegration\",\"textGenerators\",\"regenerateTitle\",\"regenerateTitles\",\"config\"]}\n".utf8)
+    /// What the chat host's hello lists; `skills`, `skillList` and `skillCreate` follow `announcesSkills` and `announcesSkillList`, and `engineConfig` and `extraReviewers` follow `announcesConfig`.
+    static let chatCapabilities = "agents list open resume send events answer setOption archive delete deletePreview workspace fetch suggestName checkName cloneRepo createProject githubRepos repoBranches providers plan usage usageOverride accountIdentity accountPalette switchAgent interrupt stopTask worktreeStart fetchIfStale projects worktreeIntegration textGenerators regenerateTitle regenerateTitles config engineConfig extraReviewers".split(separator: " ").map(String.init)
+    let chatHello: Data
     let data: [String: Data]
     let hello: Data
     var stopped = false
@@ -140,18 +146,20 @@ public final class FixtureServer {
     {"name":"acme/api","private":true,"pushedAt":"2026-10-15T09:00:00Z"}],"hasMore":false}
     """
 
-    /// The requests that change the roles, personas, failover, extra reviewers, lead reviewer or orchestrator profile in `engine.json`: `engineRolesReply` writes them.
-    static let roleRequests: Set<String> = ["editRole", "editRepoRole", "editPersona", "editFailover", "setLeadReviewer", "editSkills", "setOrchestratorProfile", "addExtraReviewer", "removeExtraReviewer", "setRepoExtraReviewers"]
     /// Accepted and answered with nothing, as the real engine would; the fixture has no one to pause or stop.
     static let controls: Set<String> = ["pause", "resume", "checkNow", "stop", "resumeEpic", "recoverEpic", "dismissEpic", "reload"]
 
     /// `longTranscript`: `events` answers with a made-up transcript of thousands of events instead of the golden file.
-    /// `announcesSkills`: the hello lists `skills` and `editSkills` is answered, as the engine that writes a role's skills does; false is an older engine, whose Skills groups the app shows read only.
-    /// `announcesSkillList`: the hello lists `skillList` and `listSkills` is answered from `reply-skill-lists.json`; false is an engine that cannot be asked, whose Skills groups have no line about the list.
-    /// It also decides `skillCreate`: `createSkill` is answered from `reply-skill-created.json` and the Skills groups can create a skill; false has neither entry.
-    public init(fixtures: String, longTranscript: Bool = false, announcesSkills: Bool = true, announcesSkillList: Bool = true) throws {
+    /// `announcesSkills`: the hello of the host lists `skills` and the host answers `editSkills`; false is a host older than the app, which is refused in the words that say to restart it.
+    /// `announcesSkillList`: the hello lists `skillList` and the host answers `listSkills` from `reply-skill-lists.json`; false is an older host, refused the same way.
+    /// It also decides `skillCreate`: `createSkill` is answered from `reply-skill-created.json`; false has neither entry.
+    /// `announcesConfig`: the hello lists `engineConfig` and `extraReviewers` and the host writes Watching, Behavior, Roles and the extra reviewers; false is an older host, which the app refuses in the words that say to restart it.
+    /// `engineRunning`: false is Carrier stopped: nothing listens on the engine's socket, and the host answers alone, as it does (`setWatchedRepos` and `editBehavior` write the file and say `notRunning`).
+    public init(fixtures: String, longTranscript: Bool = false, announcesSkills: Bool = true, announcesSkillList: Bool = true, announcesConfig: Bool = true, engineRunning: Bool = true) throws {
+        self.engineRunning = engineRunning
         self.announcesSkills = announcesSkills
         self.announcesSkillList = announcesSkillList
+        self.announcesConfig = announcesConfig
         var data: [String: Data] = [:]
         for (name, file) in Self.files {
             do {
@@ -228,9 +236,15 @@ public final class FixtureServer {
             longChat = try JSONSerialization.jsonObject(with: JSONEncoder().encode(longChatEvents(rounds: 500))) as? [[String: Any]]
         }
         self.data = data
-        let announced = ["sessions", "events", "epic", "files", "fileDiff", "availableRepos", "availableReposPaged", "resumeEpic", "resumeFromStage", "resumeReviewerOptions", "recoverEpic", "dismissEpic", "reload", "config", "extraReviewers"] + (announcesSkills ? ["skills"] : []) + (announcesSkillList ? ["skillList", "skillCreate"] : [])
+        let announced = ["sessions", "events", "epic", "files", "fileDiff", "availableRepos", "availableReposPaged", "resumeEpic", "resumeFromStage", "resumeReviewerOptions", "recoverEpic", "dismissEpic", "reload"]
         let names = announced.map { "\"\($0)\"" }.joined(separator: ",")
         hello = Data("{\"event\":\"hello\",\"protocol\":1,\"pid\":\(getpid()),\"startedAt\":0,\"version\":\"fixture\",\"capabilities\":[\(names)]}\n".utf8)
+        var chatCapabilities = Self.chatCapabilities
+        if announcesConfig == false { chatCapabilities.removeAll { $0 == "engineConfig" || $0 == "extraReviewers" } }
+        if announcesSkills { chatCapabilities.append("skills") }
+        if announcesSkillList { chatCapabilities += ["skillList", "skillCreate"] }
+        let chatNames = chatCapabilities.map { "\"\($0)\"" }.joined(separator: ",")
+        chatHello = Data("{\"event\":\"hello\",\"protocol\":1,\"pid\":0,\"startedAt\":0,\"version\":\"fixture\",\"capabilities\":[\(chatNames)]}\n".utf8)
 
         // /tmp, not the default temp folder: a socket path holds 103 bytes and that folder takes about 70
         var template = Array("/tmp/carrier-fixture-XXXXXX".utf8CString)
@@ -251,16 +265,16 @@ public final class FixtureServer {
             let accounts = #"{"providers":{"claude":{"harness":"claude"},"claude-work":{"harness":"claude","displayName":"Work","configDir":"/Users/demo/.claude-work"},"codex":{"harness":"codex","command":"/opt/homebrew/bin/codex"}}}"#
             try Data(accounts.utf8).write(to: URL(fileURLWithPath: places.providers))
             try Self.writeProjects(home: home)
-            listener = try Self.listen(path: places.controlSocket)
+            listener = engineRunning ? try Self.listen(path: places.controlSocket) : nil
             do { chatListener = try Self.listen(path: places.chatSocket) } catch {
-                Darwin.close(listener)
+                if let listener { Darwin.close(listener) }
                 throw error
             }
         } catch {
             try? FileManager.default.removeItem(atPath: home)
             throw error
         }
-        Thread.detachNewThread { [self] in accept(listener, chat: false) }
+        if let listener { Thread.detachNewThread { [self] in accept(listener, chat: false) } }
         Thread.detachNewThread { [self] in accept(chatListener, chat: true) }
     }
 

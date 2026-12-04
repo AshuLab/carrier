@@ -4,7 +4,7 @@ import Testing
 @testable import CarrierCore
 
 // The sheet that creates a skill for a stage (`NewSkillSheet`, ADR 0066): the check of the name, which refuses a name followed by a newline as the engine does, the steps, the hints, what Create and use sends and what it does with each answer.
-// The engine's own request is tested in src/control/skill-create.test.ts and its reply is the golden `reply-skill-created.json`. The view is looked at, not tested.
+// The host's own request is tested in src/chat/skill-create.test.ts and its reply is the golden `reply-skill-created.json`. The view is looked at, not tested.
 
 private let fixtures = testPaths().fixtures
 
@@ -47,10 +47,10 @@ private func listed(_ names: [String], approximate: Bool = false) -> SkillListSt
     #expect(older.requests.isEmpty)
 }
 
-@Test func theFixtureEngineAnswersEachStateTheSheetShows() throws {
+@Test func theFixtureHostAnswersEachStateTheSheetShows() async throws {
     let server = try FixtureServer(fixtures: fixtures.path)
     defer { server.stop() }
-    let client = try #require(ControlClient.connect(path: server.socketPath))
+    let client = try #require(ControlClient.connect(path: server.chatSocketPath))
     #expect(try client.hello().capabilities.contains(.skillCreate))
     let made = try #require(try client.createSkill(name: "weekly-notes", description: "d", instructions: "i"))
     #expect(made.name == "weekly-notes" && made.path.hasSuffix("/weekly-notes") && made.links.allSatisfy(\.linked))
@@ -75,9 +75,30 @@ private func listed(_ names: [String], approximate: Bool = false) -> SkillListSt
 
     let older = try FixtureServer(fixtures: fixtures.path, announcesSkillList: false)
     defer { older.stop() }
-    let old = try #require(ControlClient.connect(path: older.socketPath))
+    let old = try #require(ControlClient.connect(path: older.chatSocketPath))
     #expect(try old.hello().capabilities.contains(.skillCreate) == false)
     #expect(try old.createSkill(name: "x", description: "y", instructions: "z") == nil)
+    old.close()
+    // the app's request tells the person to restart the host, and sends it nothing
+    do {
+        _ = try await NewSkillSheet.socketCreate(socketPath: { older.chatSocketPath })("x", "y", "z")
+        Issue.record("an older host should be refused")
+    } catch ControlError.remote(let refusal) {
+        #expect(refusal.code == Refusal.configNeedsNewerHost.code)
+    }
+    #expect(older.chatRequests["createSkill"] == nil)
+}
+
+@MainActor @Test func withTheEngineStoppedTheHostCreatesTheSkillAndItIsOnTheListItAnswersFromThen() async throws {
+    let server = try FixtureServer(fixtures: fixtures.path, engineRunning: false)
+    defer { server.stop() }
+    #expect(ControlClient.connect(path: server.socketPath, timeout: 1) == nil)
+    let create = NewSkillSheet.socketCreate(socketPath: { server.chatSocketPath })
+    let made = try #require(try await create("weekly-notes", "d", "i"))
+    #expect(made.name == "weekly-notes" && made.links.allSatisfy(\.linked))
+    let list = try #require(try await SkillLists.socketFetch(socketPath: { server.chatSocketPath })(.author, true))
+    #expect(list.skills.contains { $0.name == "weekly-notes" && $0.origin == .own })
+    #expect(server.chatRequests["createSkill"] == 1 && server.engineRequests.isEmpty)
 }
 
 // the words of what the engine refuses
@@ -297,6 +318,17 @@ private final class Chosen {
     // the refusal is about what was typed: it goes when the person changes it
     model.edited()
     #expect(model.outcome == .idle)
+}
+
+@MainActor @Test func aHostOlderThanTheAppIsToldOnTheLastStepWithTheWordsToRestartItAndNothingTypedIsTakenForWrong() async {
+    let chosen = Chosen()
+    let model = ready(sheet(failure: ControlError.remote(.configNeedsNewerHost), chosen: chosen))
+    await model.create()
+    guard case .failed(let words) = model.outcome else { Issue.record("expected a failure, got \(model.outcome)"); return }
+    #expect(words == Refusal.configNeedsNewerHost.shown() && model.step == .create && chosen.lists == 0 && chosen.names.isEmpty)
+    // it is not about what was typed, so typing does not take it away
+    model.edited()
+    #expect(model.outcome == .failed(words))
 }
 
 @MainActor @Test func aSkillThatWasWrittenAndIsNotOnTheListIsNotChosenAndSaysWhichLinkFailedAndTryAgainAsksTheListAgainWithoutWritingTwice() async throws {

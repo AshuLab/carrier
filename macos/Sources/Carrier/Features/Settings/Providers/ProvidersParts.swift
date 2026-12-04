@@ -64,7 +64,7 @@ struct AccountRow: View {
         if account.state == .signedOut {
             HStack(spacing: Tokens.Space.s10) {
                 AccountStateLabel(state: account.state)
-                Button(Copy.providersSignIn(), action: signIn).buttonStyle(SecondaryCapsuleButtonStyle()).controlSize(.small).fixedSize().help(Copy.providersSignInHelp())
+                Button(Copy.providersSignIn(), action: signIn).buttonStyle(SecondaryCapsuleButtonStyle()).fixedSize().help(Copy.providersSignInHelp())
             }
         } else if let usage {
             AccountUsageMeters(usage: usage)

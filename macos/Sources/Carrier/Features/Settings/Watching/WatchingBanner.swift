@@ -23,7 +23,7 @@ struct RefusalBannerView: View {
                 }
                 .scaledFont(11.5).foregroundStyle(.secondary)
                 HStack(spacing: Tokens.Space.s8) {
-                    if let page = banner.fix, let title = banner.fixTitle { Button(title) { fix(page) }.controlSize(.small) }
+                    if let page = banner.fix, let title = banner.fixTitle { Button(title) { fix(page) } }
                     AskAgainButton(pending: reloaded.pending) { reloaded.ask() }
                 }
                 .padding(.top, Tokens.Space.s2)

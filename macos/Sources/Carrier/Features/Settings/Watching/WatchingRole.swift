@@ -50,7 +50,7 @@ struct RepoRoleScreen: View {
             if mine.isOwn {
                 SettingsGroup(title: "") {
                     SettingsTabRow(title: Copy.watchingResetTitle(), detail: Copy.watchingResetDetail(role: row.title()), first: true) {
-                        Button { Task { problem = await save(nil).problem } } label: { Label(Copy.watchingResetTitle(), icon: .refresh) }.controlSize(.small)
+                        Button { Task { problem = await save(nil).problem } } label: { Text(Copy.watchingResetTitle()) }
                     }
                 }
             }

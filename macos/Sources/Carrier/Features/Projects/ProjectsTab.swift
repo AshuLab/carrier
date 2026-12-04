@@ -115,8 +115,8 @@ struct ProjectsTabView: View {
                                 selection: $groupBy
                             )
                         }
-                        Button { adding = true } label: { Label(Copy.projectsAddProject(), icon: .folderPlus).labelStyle(.titleAndIcon) }
-                            .buttonStyle(SecondaryCapsuleButtonStyle()).controlSize(.small)
+                        Button { adding = true } label: { Text(Copy.projectsAddProject()) }
+                            .buttonStyle(SecondaryCapsuleButtonStyle())
                     }
                     FlowLayout(spacing: Tokens.Space.s6) {
                         FilterChip(title: Copy.projectsFilterAll(), on: filter == .all) { filter = .all }
@@ -212,7 +212,7 @@ struct ProjectsTabView: View {
             .frame(maxWidth: .infinity, alignment: .leading)
             if clone.state == .failed {
                 Button(Copy.projectsDismiss()) { Task { await model.dismissClone(clone.repo) } }
-                    .buttonStyle(SecondaryCapsuleButtonStyle()).controlSize(.small)
+                    .buttonStyle(SecondaryCapsuleButtonStyle())
                     .accessibilityLabel(Copy.projectsDismissClone(repo: clone.repo))
             }
         }
@@ -307,7 +307,6 @@ struct ProjectsTabView: View {
                     .help(model.projectsPath)
                 Button(Copy.projectsChange(), action: changeProjectsFolder)
                     .buttonStyle(SecondaryCapsuleButtonStyle())
-                    .controlSize(.small)
                     .help(Copy.projectsChangeHelp())
                 Spacer(minLength: 0)
             }

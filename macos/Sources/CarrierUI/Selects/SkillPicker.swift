@@ -121,8 +121,8 @@ public struct SkillPickerPanel: View {
             HStack(spacing: Tokens.Space.s10) {
                 Text(footer.line).scaledFont(11).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
                 Spacer(minLength: Tokens.Space.s8)
-                Button(action: footer.refresh) { Label(Copy.rolesPickerRefresh(), icon: .refresh).labelStyle(.titleAndIcon) }
-                    .buttonStyle(SecondaryCapsuleButtonStyle()).controlSize(.small).disabled(footer.refreshing)
+                Button(action: footer.refresh) { Text(Copy.rolesPickerRefresh()) }
+                    .buttonStyle(SecondaryCapsuleButtonStyle()).disabled(footer.refreshing)
             }
             .padding(.horizontal, Tokens.Space.s12).padding(.vertical, Tokens.Space.s8)
         }

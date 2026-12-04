@@ -172,15 +172,15 @@ Use for: an action of a page header or beside a message: only its text until the
 
 ### PrimaryCapsuleButtonStyle
 Kind: Buttons · File: `macos/Sources/CarrierUI/Buttons/PrimaryCapsuleButtonStyle.swift` · Web: `<Button variant="primary">`
-Takes: `large` (the one button a screen is about); smaller under `.controlSize(.small)`.
-States: normal; small; large; disabled (grey); pressed (live).
+Takes: `large` (the one button a screen is about). As tall as every button of Settings (`SecondaryCapsuleButtonStyle.height`, 24 pt, 12 pt semibold).
+States: normal; large; disabled (grey); pressed (live).
 Use for: the one main action of a form, a footer or a row: Save, Add, Update. Not for: a second button of the same form (that is `SecondaryCapsuleButtonStyle`).
 
 ### SecondaryCapsuleButtonStyle
 Kind: Buttons · File: `macos/Sources/CarrierUI/Buttons/SecondaryCapsuleButtonStyle.swift` · Web: `<Button variant="secondary">`
-Takes: Nothing; smaller under `.controlSize(.small)`.
-States: normal; small; disabled; hover and pressed (live).
-Use for: every other button of a form: Cancel, Remove, Sign in. Not for: the main action (that is the accent capsule).
+Takes: Nothing. One size for every button of Settings' pages: 24 pt tall (`SecondaryCapsuleButtonStyle.height`), 12 pt medium, a quiet fill with no border; `.controlSize` does nothing to it. A button with `role: .destructive` has its words in red.
+States: normal; danger (red words); disabled; hover and pressed (live).
+Use for: every other button of a form: Cancel, Remove, Sign in. It has words and no icon, unless the icon says what the words do not (a check that turns, a download that advances). Not for: the main action (that is the accent capsule).
 
 ### NoticeActionStyle
 Kind: Buttons · File: `macos/Sources/CarrierUI/Buttons/NoticeActionStyle.swift` · Web: `<NoticeCard.Action>`

@@ -47,12 +47,12 @@ struct RepoScreen: View {
         }
         SettingsGroup(id: "repository", title: Copy.watchingGroupRepository()) {
             SettingsTabRow(id: "project", title: Copy.watchingProject(), detail: project ?? Copy.watchingNotAProject(), first: true) {
-                Button(project == nil ? Copy.watchingAddProject() : Copy.watchingOpenProject(), action: openProject).controlSize(.small)
+                Button(project == nil ? Copy.watchingAddProject() : Copy.watchingOpenProject(), action: openProject)
             }
             if let clonePath = status.clonePath {
                 SettingsTabRow(id: "clone", title: Copy.watchingClone(), detail: tildePath(clonePath), mono: true) {
                     if status.canRevealClone {
-                        Button(Copy.watchingReveal()) { NSWorkspace.shared.activateFileViewerSelecting([URL(fileURLWithPath: clonePath)]) }.controlSize(.small)
+                        Button(Copy.watchingReveal()) { NSWorkspace.shared.activateFileViewerSelecting([URL(fileURLWithPath: clonePath)]) }
                     }
                 }
             }
@@ -60,7 +60,7 @@ struct RepoScreen: View {
         }
         SettingsGroup(title: "") {
             SettingsTabRow(id: "stop-watching", title: Copy.watchingStopTitle(), detail: Copy.watchingStopDetail(), first: true) {
-                Button(role: .destructive, action: stop) { Label(Copy.watchingStopButton(), icon: .trash) }.controlSize(.small)
+                Button(role: .destructive, action: stop) { Text(Copy.watchingStopButton()) }
             }
         }
     }
@@ -77,7 +77,7 @@ struct RepoScreen: View {
         let detail = check.status == .waiting ? (checking ? Copy.watchingChecking() : Copy.watchingWaiting()) : check.status == .ok ? (check.detail ?? "") : ""
         return SettingsTabRow(title: check.title, detail: detail, first: first, problem: wrong, wrapsDetail: true, leading: AnyView(CheckMark(status: check.status, spinning: checking))) {
             if let role = check.anotherIdentity {
-                Button(Copy.watchingUseAnotherIdentity()) { openRole(RoleSlot(role)) }.controlSize(.small)
+                Button(Copy.watchingUseAnotherIdentity()) { openRole(RoleSlot(role)) }
             }
         }
     }

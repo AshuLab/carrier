@@ -44,7 +44,7 @@ extension AddProjectSheet {
                             .help(form.folder)
                         if mode.actsAtOnce {
                             Button(Copy.projectsChooseEllipsis(), action: chooseNewProjectParent)
-                                .buttonStyle(SecondaryCapsuleButtonStyle()).controlSize(.small)
+                                .buttonStyle(SecondaryCapsuleButtonStyle())
                                 .accessibilityLabel(Copy.projectsNewChooseWhere())
                         }
                         Spacer(minLength: 0)

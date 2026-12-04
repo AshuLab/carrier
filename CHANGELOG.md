@@ -20,6 +20,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Changed
 
+- The buttons of Settings' pages are all the same: one height, no border, words without an icon, and red words when what they do removes or deletes something.
 - The colored icons before the pages' names in Settings' sidebar are drawn like the system's: brighter colors lit from above with a soft gradient and a fine edge.
 - The Pin, Snooze and Archive buttons that appear on a session's row in the sidebar are a little larger, with larger icons, so they are easier to see and to hit.
 - The Subagents, Processes and Terminal buttons of a session's toolbar are as tall as the sidebar's and the back and forward buttons, with a larger icon, so they no longer get lost beside them.

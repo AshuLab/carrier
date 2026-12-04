@@ -148,7 +148,7 @@ extension AddProjectSheet {
                         .help(destination.parent + "/" + repo)
                     if destination.canChoose {
                         Button(Copy.projectsChange()) { chooseParent(for: repo, current: destination.parent) }
-                            .buttonStyle(SecondaryCapsuleButtonStyle()).controlSize(.small)
+                            .buttonStyle(SecondaryCapsuleButtonStyle())
                             .accessibilityLabel(Copy.projectsCloneChooseWhere(repo: repo))
                     }
                     Spacer(minLength: 0)

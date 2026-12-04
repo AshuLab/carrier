@@ -27,8 +27,8 @@ import Testing
     return (Int(size.height.rounded()), bytes)
 }
 
-@MainActor @Test func subagentsButtonMatchesToolbarPillHeightAndDistinguishesEachStateWithoutColourAlone() throws {
-    let expectedHeight = Int(ToolbarPillButton.height)
+@MainActor @Test func subagentsButtonMatchesToolbarButtonHeightAndDistinguishesEachStateWithoutColourAlone() throws {
+    let expectedHeight = Int(ToolbarPillButton.toolbarHeight)
     for dark in [false, true] {
         let running = try render(.running(count: 3), spoken: "3 subagents, 2 running", dark: dark)
         let quietClean = try render(.quiet(total: 3, failed: false), spoken: "3 subagents", dark: dark)

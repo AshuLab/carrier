@@ -24,13 +24,12 @@ struct PiecesGalleryButtons: View {
             }
             GalleryEntry("PrimaryCapsuleButtonStyle") {
                 GalleryState(.normal) { Button(sample(.action)) {}.buttonStyle(PrimaryCapsuleButtonStyle()) }
-                GalleryState(.small) { Button(sample(.action)) {}.buttonStyle(PrimaryCapsuleButtonStyle()).controlSize(.small) }
                 GalleryState(.large) { Button(sample(.action)) {}.buttonStyle(PrimaryCapsuleButtonStyle(large: true)) }
                 GalleryState(.disabled) { Button(sample(.action)) {}.buttonStyle(PrimaryCapsuleButtonStyle()).disabled(true) }
             }
             GalleryEntry("SecondaryCapsuleButtonStyle") {
                 GalleryState(.normal) { Button(sample(.cancel)) {}.buttonStyle(SecondaryCapsuleButtonStyle()) }
-                GalleryState(.small) { Button(sample(.cancel)) {}.buttonStyle(SecondaryCapsuleButtonStyle()).controlSize(.small) }
+                GalleryState(.danger) { Button(sample(.cancel), role: .destructive) {}.buttonStyle(SecondaryCapsuleButtonStyle()) }
                 GalleryState(.disabled) { Button(sample(.cancel)) {}.buttonStyle(SecondaryCapsuleButtonStyle()).disabled(true) }
             }
             GalleryEntry("NoticeActionStyle") {

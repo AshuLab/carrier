@@ -56,7 +56,7 @@ struct ProjectDetailView: View {
             if exists == false {
                 SettingsGroup(title: "") {
                     SettingsTabRow(title: Copy.projectsFolderNotFound(), detail: "", first: true, problem: Copy.projectsFolderGone(path: row.path)) {
-                        Button(Copy.projectsLocate(), action: locate).buttonStyle(SecondaryCapsuleButtonStyle()).controlSize(.small)
+                        Button(Copy.projectsLocate(), action: locate).buttonStyle(SecondaryCapsuleButtonStyle())
                     }
                 }
             }
@@ -68,7 +68,7 @@ struct ProjectDetailView: View {
                     HStack(spacing: Tokens.Space.s10) {
                         ProjectIcon(tile: row.tile, imageFolder: model.carrierFolder)
                         Button(Copy.projectsChange()) { pickingIcon = true }
-                            .buttonStyle(SecondaryCapsuleButtonStyle()).controlSize(.small)
+                            .buttonStyle(SecondaryCapsuleButtonStyle())
                             .accessibilityLabel(Copy.projectsChangeIcon())
                             .accessibilityValue(iconSummary)
                             .popover(isPresented: $pickingIcon, arrowEdge: .bottom) {
@@ -136,13 +136,13 @@ struct ProjectDetailView: View {
                     Button {
                         NSWorkspace.shared.activateFileViewerSelecting([URL(fileURLWithPath: (row.path as NSString).expandingTildeInPath)])
                     } label: { Label(Copy.projectsReveal(), icon: .folder).labelStyle(.titleAndIcon) }
-                        .buttonStyle(SecondaryCapsuleButtonStyle()).controlSize(.small).disabled(exists == false)
+                        .buttonStyle(SecondaryCapsuleButtonStyle()).disabled(exists == false)
                 }
                 if page.remote {
                     SettingsTabRow(title: Copy.projectsRemote(), detail: row.repo ?? Copy.projectsNoRemote(), mono: row.repo != nil) {
                         if let repo = row.repo, let url = URL(string: "https://github.com/\(repo)") {
-                            Button { NSWorkspace.shared.open(url) } label: { Label(Copy.projectsOpenGitHub(), icon: .externalLink).labelStyle(.titleAndIcon) }
-                                .buttonStyle(SecondaryCapsuleButtonStyle()).controlSize(.small)
+                            Button { NSWorkspace.shared.open(url) } label: { Text(Copy.projectsOpenGitHub()) }
+                                .buttonStyle(SecondaryCapsuleButtonStyle())
                         }
                     }
                 }
@@ -150,8 +150,8 @@ struct ProjectDetailView: View {
                     title: Copy.projectsRemove(),
                     detail: canDeleteFromDisk(origin: row.origin) ? Copy.projectsRemoveDetailDisk(name: row.name) : Copy.projectsRemoveDetail(name: row.name)
                 ) {
-                    Button(role: .destructive) { canDeleteFromDisk(origin: row.origin) ? (choosingRemove = true) : (confirmingRemove = true) } label: { Label(Copy.projectsRemoveEllipsis(), icon: .trash) }
-                        .buttonStyle(SecondaryCapsuleButtonStyle()).controlSize(.small).disabled(deleting)
+                    Button(role: .destructive) { canDeleteFromDisk(origin: row.origin) ? (choosingRemove = true) : (confirmingRemove = true) } label: { Text(Copy.projectsRemoveEllipsis()) }
+                        .buttonStyle(SecondaryCapsuleButtonStyle()).disabled(deleting)
                 }
             }
         }

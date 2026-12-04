@@ -36,8 +36,8 @@ struct SessionRowView: View {
     @AppStorage(Preference.sidebarRowAge) private var showsAge
     @AppStorage(Preference.appearanceDensity) private var density
     private static let titleLine: CGFloat = 17, detailLine: CGFloat = 15, metaLine: CGFloat = 17
-    /// Pin, Snooze and Archive are three buttons of 22 points with the gaps between them; Restore and Bring back are one.
-    private static let actionsWidth: CGFloat = 70, restoreWidth: CGFloat = 22
+    /// Pin, Snooze and Archive are three buttons of 26 points with the gaps between them; Restore and Bring back are one.
+    private static let actionsWidth: CGFloat = 82, restoreWidth: CGFloat = 26
     /// The orange of "Waiting for you" as text: the system's on dark, a deeper one on light, where the system's is too pale to read.
     static let attention = Color(Tokens.Status.attention)
     /// Whether the ring stays on after the agent stops, to go round once more in green when the turn ended unread (`finished`).
@@ -207,9 +207,9 @@ struct SessionRowView: View {
     /// `why` is what keeps the button off: it is the tooltip then, and what VoiceOver reads after the name.
     private func hoverButton(_ symbol: AppIcon, _ title: String, why: String? = nil, _ action: @escaping () -> Void) -> some View {
         Button(action: action) {
-            Glyph(symbol, size: 11).foregroundStyle(.secondary).frame(width: 22, height: 20).contentShape(Rectangle())
+            Glyph(symbol, size: 14).foregroundStyle(.secondary).frame(width: 26, height: 24).contentShape(Rectangle())
         }
-        .buttonStyle(HoverFillButtonStyle(radius: 5)).disabled(why != nil).help(why ?? title).accessibilityLabel(title).accessibilityHint(why ?? "")
+        .buttonStyle(HoverFillButtonStyle(radius: 6)).disabled(why != nil).help(why ?? title).accessibilityLabel(title).accessibilityHint(why ?? "")
     }
 
     /// What the row says aloud: the title, the state in words (the icon draws it), where it works, the providers and "5 minutes ago",

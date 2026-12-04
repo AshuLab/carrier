@@ -20,6 +20,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Changed
 
+- The Pin, Snooze and Archive buttons that appear on a session's row in the sidebar are a little larger, with larger icons, so they are easier to see and to hit.
 - The Subagents, Processes and Terminal buttons of a session's toolbar are as tall as the sidebar's and the back and forward buttons, with a larger icon, so they no longer get lost beside them.
 - A session's toolbar no longer shows the branch or "In the folder" at the right (the subtitle already names the worktree's folder); its menu to reveal the folder in Finder and copy its path or branch name goes with it.
 - The back and forward buttons of the main window and of Settings are one capsule with a thin line between them.

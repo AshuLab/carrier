@@ -1,55 +1,47 @@
 import { createHash, timingSafeEqual } from 'node:crypto';
 import { existsSync } from 'node:fs';
-import { connect, createServer, type Socket } from 'node:net';
+import { createServer, type IncomingMessage, type ServerResponse } from 'node:http';
+import { connect, type Socket } from 'node:net';
+import type { Duplex } from 'node:stream';
 import { createScopedLogger } from '@ashulab/universal-logger';
-import { z } from 'zod';
+import { WebSocketServer, type WebSocket } from 'ws';
 import type { ListenAddress } from './address.ts';
-import { readLine } from './lines.ts';
 
 const log = createScopedLogger('gateway');
 
-// The server's one door for a client on another machine: a TCP port that checks a token and then joins the client to the engine's or the chat host's own
-// socket. What flows after that is those sockets' protocol, untouched: the engine and the chat host do not know the client is not local.
+// The server's remote connection: a WebSocket a client on another machine opens, which this joins to the engine's or the chat host's own Unix socket.
+// A client on the same machine never comes through here: it opens the Unix socket itself. What flows after the join is that service's protocol, untouched:
+// one JSON message per text frame here, one line on the socket.
 //
-//   client -> {"cmd":"auth","token":"..."}
-//   server -> {"event":"gateway","protocol":1,"serverId":"...","version":"...","services":{"engine":true,"chat":false}}
-//   client -> {"cmd":"connect","service":"chat"}
-//   server -> the service's own hello, and from here its protocol; or {"event":"unavailable","service":"chat"} and the connection closes
+//   GET  /info              the server's identity: {"protocol":1,"serverId":"...","version":"...","services":{"engine":true,"chat":false}}
+//   GET  /engine or /chat   upgrades to a WebSocket joined to that service; its own hello is the first message
 //
-// One connection joins one service, as one Unix connection does today. A client that fails a step is closed with no reply, so a wrong token and a malformed line look alike.
+// Every request carries `Authorization: Bearer <token>`. A wrong or missing token is a 401 with no body, whatever else is wrong with the request;
+// a browser (a request with an Origin) is refused with a 403, since a page must never be able to drive this machine; a service with no socket is a 503.
 
-const STEP_TIMEOUT_MS = 5_000;
-const MAX_STEP_BYTES = 512;
 const MAX_CONNECTIONS = 64;
+const MAX_MESSAGE_BYTES = 64 * 1024; // a request line is 16 KiB at most on the services; this is the frame's own cap
+const HEARTBEAT_MS = 30_000;
+const BUFFER_HIGH = 1024 * 1024;
+const BUFFER_LOW = 256 * 1024;
 
 export const serviceNames = ['engine', 'chat'] as const;
 export type ServiceName = (typeof serviceNames)[number];
 /** Each service's Unix socket. */
 export type ServiceSockets = Record<ServiceName, string>;
 
-const authLine = z.strictObject({ cmd: z.literal('auth'), token: z.string() });
-const connectLine = z.strictObject({ cmd: z.literal('connect'), service: z.enum(serviceNames) });
-
 const digest = (value: string) => createHash('sha256').update(value).digest();
-const line = (message: unknown) => `${JSON.stringify(message)}\n`;
 
-function parse<T>(schema: z.ZodType<T>, text: string): T | null {
-  try {
-    const result = schema.safeParse(JSON.parse(text));
-    return result.success ? result.data : null;
-  } catch {
-    return null;
-  }
-}
+const serviceOf = (path: string): ServiceName | null => {
+  const name = path.slice(1);
+  return (serviceNames as readonly string[]).includes(name) ? (name as ServiceName) : null;
+};
 
-/** Joins the client to the service's socket; null when nothing answers there (the service is not running). */
+/** Joins to the service's socket; null when nothing answers there (the service is not running). */
 function reach(path: string): Promise<Socket | null> {
   return new Promise((resolve) => {
     const upstream = connect(path);
-    upstream.once('connect', () => {
-      upstream.removeAllListeners('error');
-      resolve(upstream);
-    });
+    upstream.once('connect', () => resolve(upstream));
     upstream.once('error', () => {
       upstream.destroy();
       resolve(null);
@@ -57,51 +49,102 @@ function reach(path: string): Promise<Socket | null> {
   });
 }
 
-export async function startGateway({ address, token, serverId, version, sockets }: { address: ListenAddress; token: string; serverId: string; version: string; sockets: ServiceSockets }): Promise<{ port: number; close: () => void }> {
+const refuseUpgrade = (socket: Duplex, status: string) => {
+  socket.end(`HTTP/1.1 ${status}\r\nConnection: close\r\nContent-Length: 0\r\n\r\n`);
+};
+
+export async function startGateway({ address, token, serverId, version, sockets, heartbeatMs = HEARTBEAT_MS }: { address: ListenAddress; token: string; serverId: string; version: string; sockets: ServiceSockets; heartbeatMs?: number }): Promise<{ port: number; close: () => void }> {
   const expected = digest(token);
-  const open = new Set<Socket>();
+  const upstreams = new Set<Socket>();
 
-  const serve = async (client: Socket) => {
-    open.add(client);
-    client.setNoDelay(true);
-    client.on('error', (error) => log.debug('gateway connection error', error));
-    client.once('close', () => open.delete(client));
-    const refuse = (why: string) => {
-      log.warn(`client refused (${why}): ${client.remoteAddress ?? '?'}`);
-      client.destroy();
-    };
-
-    const first = await readLine(client, { maxBytes: MAX_STEP_BYTES, timeoutMs: STEP_TIMEOUT_MS });
-    if (first === null) return refuse('no auth line');
-    const auth = parse(authLine, first.line);
-    if (auth === null) return refuse('not an auth line');
-    if (timingSafeEqual(digest(auth.token), expected) === false) return refuse('wrong token');
-    client.write(line({ event: 'gateway', protocol: 1, serverId, version, services: { engine: existsSync(sockets.engine), chat: existsSync(sockets.chat) } }));
-
-    const second = await readLine(client, { maxBytes: MAX_STEP_BYTES, timeoutMs: STEP_TIMEOUT_MS, initial: first.rest });
-    if (second === null) return refuse('no service chosen');
-    const choice = parse(connectLine, second.line);
-    if (choice === null) return refuse('not a connect line');
-
-    const upstream = await reach(sockets[choice.service]);
-    if (upstream === null || client.destroyed) {
-      upstream?.destroy();
-      client.end(line({ event: 'unavailable', service: choice.service }));
-      return;
-    }
-    open.add(upstream);
-    upstream.on('error', (error) => log.debug('gateway upstream error', error));
-    upstream.once('close', () => {
-      open.delete(upstream);
-      client.destroy();
-    });
-    client.once('close', () => upstream.destroy());
-    if (second.rest.length > 0) upstream.write(second.rest); // a request sent without waiting for the hello
-    client.pipe(upstream);
-    upstream.pipe(client);
+  const authorized = (request: IncomingMessage) => {
+    const header = request.headers.authorization ?? '';
+    return header.startsWith('Bearer ') && timingSafeEqual(digest(header.slice('Bearer '.length)), expected);
   };
 
-  const server = createServer((client) => void serve(client).catch((error) => (log.error('gateway connection failed', error), client.destroy())));
+  const wss = new WebSocketServer({ noServer: true, maxPayload: MAX_MESSAGE_BYTES, perMessageDeflate: false });
+
+  /** One WebSocket and one Unix connection, each ending the other. */
+  const join = (client: WebSocket, upstream: Socket) => {
+    upstreams.add(upstream);
+    let alive = true;
+    client.on('pong', () => void (alive = true));
+    // a client that stops answering is gone: ending it ends the service's connection, which is how a half-open one never lingers
+    const beat = setInterval(() => {
+      if (alive === false) return client.terminate();
+      alive = false;
+      client.ping();
+    }, heartbeatMs);
+    const end = () => {
+      clearInterval(beat);
+      upstreams.delete(upstream);
+      upstream.destroy();
+    };
+    client.once('close', end);
+    client.on('error', (error) => log.debug('gateway client error', error));
+    upstream.on('error', (error) => log.debug('gateway upstream error', error));
+    upstream.once('close', () => {
+      clearInterval(beat);
+      upstreams.delete(upstream);
+      client.close(1001, 'service closed');
+    });
+
+    // the service's lines go out one per text frame
+    upstream.setEncoding('utf8');
+    let pending = '';
+    const sent = () => {
+      if (client.bufferedAmount < BUFFER_LOW) upstream.resume();
+    };
+    upstream.on('data', (chunk: string) => {
+      pending += chunk;
+      for (let at = pending.indexOf('\n'); at >= 0; at = pending.indexOf('\n')) {
+        client.send(pending.slice(0, at), sent);
+        pending = pending.slice(at + 1);
+      }
+      if (client.bufferedAmount > BUFFER_HIGH) upstream.pause(); // a slow client does not make the host's replies pile up here
+    });
+
+    // the client's frames come in one per line
+    client.on('message', (data, isBinary) => {
+      if (isBinary) return client.close(1003, 'text frames only');
+      const text = data.toString('utf8');
+      if (text.includes('\n')) return client.close(1008, 'one message per frame');
+      upstream.write(`${text}\n`);
+    });
+  };
+
+  const server = createServer((request: IncomingMessage, response: ServerResponse) => {
+    const finish = (status: number, body?: unknown) => {
+      response.writeHead(status, body === undefined ? { 'Content-Length': 0 } : { 'Content-Type': 'application/json' });
+      response.end(body === undefined ? undefined : JSON.stringify(body));
+    };
+    if (request.headers.origin !== undefined) return finish(403);
+    if (authorized(request) === false) return finish(401);
+    if (request.method !== 'GET' || new URL(request.url ?? '/', 'http://x').pathname !== '/info') return finish(404);
+    finish(200, { protocol: 1, serverId, version, services: { engine: existsSync(sockets.engine), chat: existsSync(sockets.chat) } });
+  });
+
+  server.on('upgrade', (request: IncomingMessage, socket: Duplex, head: Buffer) => {
+    socket.on('error', (error) => log.debug('gateway connection error', error));
+    void (async () => {
+      if (request.headers.origin !== undefined) return refuseUpgrade(socket, '403 Forbidden');
+      if (authorized(request) === false) {
+        log.warn(`client refused (wrong or missing token): ${request.socket.remoteAddress ?? '?'}`);
+        return refuseUpgrade(socket, '401 Unauthorized');
+      }
+      const service = serviceOf(new URL(request.url ?? '/', 'http://x').pathname);
+      if (service === null) return refuseUpgrade(socket, '404 Not Found');
+      const upstream = await reach(sockets[service]);
+      if (upstream === null) return refuseUpgrade(socket, '503 Service Unavailable');
+      upstream.on('error', () => {}); // until the join takes over
+      if (socket.destroyed) return void upstream.destroy();
+      wss.handleUpgrade(request, socket, head, (client) => join(client, upstream));
+    })().catch((error) => {
+      log.error('gateway upgrade failed', error);
+      socket.destroy();
+    });
+  });
+
   server.maxConnections = MAX_CONNECTIONS;
   server.on('error', (error) => log.error('gateway error', error));
   await new Promise<void>((resolve, reject) => {
@@ -113,7 +156,8 @@ export async function startGateway({ address, token, serverId, version, sockets 
     port: typeof bound === 'object' && bound !== null ? bound.port : address.port,
     close: () => {
       server.close();
-      for (const socket of open) socket.destroy();
+      for (const client of wss.clients) client.terminate();
+      for (const upstream of upstreams) upstream.destroy();
     },
   };
 }

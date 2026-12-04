@@ -26,7 +26,7 @@ export const usage = () => `Usage: carrier --config <path>          run the orch
        carrier chat --archive|--unarchive|--delete <id>   archive, unarchive or delete a chat session
        carrier chat --stop               stop the chat host
        carrier chat-host                 run the chat host in the foreground
-       carrier server [--listen <host:port>]   run the server's front door in the foreground: one port, behind a token, that joins a client to the engine's or the chat host's socket (loopback or Tailscale addresses only; default 127.0.0.1:47770)
+       carrier server [--listen <host:port>]   run the server's remote connection in the foreground: one WebSocket port, behind a token, that joins a client to the engine's or the chat host's socket (loopback or Tailscale addresses only; default 127.0.0.1:47770)
        carrier usage [--json] [--refresh] [--days <7|14|30>] [--provider <all|claude|codex|agy|local>] [--source <all|epic|chat|external>]   live quotas and what was used (starts the chat host if needed)
        carrier config                    change a Carrier folder setting: one request as one line of JSON on standard input, the reply as one line on standard output (exit 1: refused, 2: not a request)
        carrier --version                 print the installed version

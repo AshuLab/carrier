@@ -1,25 +1,30 @@
 import { mkdtempSync, rmSync } from 'node:fs';
-import { connect, createServer, type Server, type Socket } from 'node:net';
+import { createServer, type Server, type Socket } from 'node:net';
+import { request } from 'node:http';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, expect, test } from 'vitest';
+import { WebSocket } from 'ws';
 import { startGateway, type ServiceSockets } from './gateway.ts';
 
 let dir: string;
-let sockets: Socket[];
 let closers: (() => void)[];
 let servers: Server[];
+let clients: WebSocket[];
+let serviceSockets: Socket[];
 beforeEach(() => {
   dir = mkdtempSync(join(tmpdir(), 'gw-')); // short: a socket path holds 103 bytes on macOS
-  sockets = [];
   closers = [];
   servers = [];
+  clients = [];
+  serviceSockets = [];
   paths.engine = '';
   paths.chat = '';
 });
 afterEach(() => {
-  for (const socket of sockets) socket.destroy();
+  for (const client of clients) client.terminate();
   for (const close of closers) close();
+  for (const socket of serviceSockets) socket.destroy();
   for (const server of servers) server.close();
   rmSync(dir, { recursive: true, force: true });
 });
@@ -34,6 +39,7 @@ async function fakeService(name: keyof ServiceSockets) {
   paths[name] = path;
   const received: string[] = [];
   const server = createServer((socket) => {
+    serviceSockets.push(socket);
     socket.setEncoding('utf8');
     socket.write(`{"event":"hello","service":"${name}"}\n`);
     let buffer = '';
@@ -53,62 +59,74 @@ async function fakeService(name: keyof ServiceSockets) {
   return received;
 }
 
-async function gateway() {
-  const g = await startGateway({ address: { host: '127.0.0.1', port: 0 }, token, serverId, version: '9.9.9', sockets: { engine: join(dir, 'engine.sock'), chat: join(dir, 'chat.sock'), ...Object.fromEntries(Object.entries(paths).filter(([, p]) => p !== '')) } });
+async function gateway(heartbeatMs?: number) {
+  const g = await startGateway({ address: { host: '127.0.0.1', port: 0 }, token, serverId, version: '9.9.9', heartbeatMs, sockets: { engine: join(dir, 'engine.sock'), chat: join(dir, 'chat.sock'), ...Object.fromEntries(Object.entries(paths).filter(([, p]) => p !== '')) } });
   closers.push(g.close);
   return g;
 }
 
-/** A TCP client: `next()` is the next line the server sends, or null once it has hung up. */
-function client(port: number) {
-  const socket = connect(port, '127.0.0.1');
-  sockets.push(socket);
-  socket.setEncoding('utf8');
-  const lines: string[] = [];
-  let buffer = '';
-  let ended = false;
+const bearer = (value = token) => ({ Authorization: `Bearer ${value}` });
+
+/** The status of a plain request, and its body. */
+function get(port: number, path: string, headers: Record<string, string> = {}): Promise<{ status: number; body: string }> {
+  return new Promise((resolve, reject) => {
+    const req = request({ host: '127.0.0.1', port, path, headers }, (res) => {
+      let body = '';
+      res.setEncoding('utf8');
+      res.on('data', (chunk: string) => (body += chunk));
+      res.on('end', () => resolve({ status: res.statusCode ?? 0, body }));
+    });
+    req.on('error', reject);
+    req.end();
+  });
+}
+
+/** Opens a WebSocket: the client and its messages so far, or the HTTP status the upgrade was refused with. */
+function open(port: number, path: string, headers: Record<string, string> = bearer(), options: ConstructorParameters<typeof WebSocket>[2] = {}) {
+  const client = new WebSocket(`ws://127.0.0.1:${port}${path}`, { headers, ...options });
+  clients.push(client);
+  const messages: unknown[] = [];
   const waiting: (() => void)[] = [];
-  const wake = () => waiting.splice(0).forEach((resolve) => resolve());
-  socket.on('data', (chunk: string) => {
-    buffer += chunk;
-    for (let end = buffer.indexOf('\n'); end >= 0; end = buffer.indexOf('\n')) {
-      lines.push(buffer.slice(0, end));
-      buffer = buffer.slice(end + 1);
-    }
-    wake();
+  client.on('message', (data) => {
+    messages.push(JSON.parse(data.toString()));
+    waiting.splice(0).forEach((wake) => wake());
   });
-  socket.on('error', () => {});
-  socket.on('close', () => {
-    ended = true;
-    wake();
+  const closedWith = new Promise<number>((resolve) => client.on('close', (code) => resolve(code)));
+  const refused = new Promise<number>((resolve) => {
+    client.on('unexpected-response', (_req, res) => resolve(res.statusCode ?? 0));
+    client.on('error', () => {});
   });
-  const until = async (done: () => boolean) => {
-    while (done() === false) await new Promise<void>((resolve) => waiting.push(resolve));
-  };
   return {
-    socket,
-    send: (text: string) => void socket.write(`${text}\n`),
+    client,
+    refused,
+    closedWith,
+    opened: new Promise<void>((resolve) => client.once('open', () => resolve())),
     next: async () => {
-      await until(() => lines.length > 0 || ended);
-      return lines.length > 0 ? JSON.parse(lines.shift()!) : null;
+      while (messages.length === 0) await new Promise<void>((resolve) => waiting.push(resolve));
+      return messages.shift();
     },
-    closed: () => until(() => ended),
   };
 }
 
-const auth = `{"cmd":"auth","token":"${token}"}`;
-const choose = (service: string) => `{"cmd":"connect","service":"${service}"}`;
-
-test('a client with the token learns the server and which services are up, then reaches the one it chooses', async () => {
+test('GET /info says which server it is and which services have a socket, to a client with the token', async () => {
   await fakeService('chat');
   const g = await gateway();
-  const c = client(g.port);
-  c.send(auth);
-  expect(await c.next()).toEqual({ event: 'gateway', protocol: 1, serverId, version: '9.9.9', services: { engine: false, chat: true } });
-  c.send(choose('chat'));
+  const reply = await get(g.port, '/info', bearer());
+  expect(reply.status).toBe(200);
+  expect(JSON.parse(reply.body)).toEqual({ protocol: 1, serverId, version: '9.9.9', services: { engine: false, chat: true } });
+});
+
+test('a client reaches the service it asks for, the service speaks first and each line is one message', async () => {
+  const received = await fakeService('chat');
+  const g = await gateway();
+  const c = open(g.port, '/chat');
+  await c.opened;
   expect(await c.next()).toEqual({ event: 'hello', service: 'chat' });
-  c.send('{"id":1,"cmd":"list"}');
+  c.client.send('{"id":1,"cmd":"list"}');
+  c.client.send('{"id":2,"cmd":"list"}');
   expect(await c.next()).toEqual({ echo: '{"id":1,"cmd":"list"}' });
+  expect(await c.next()).toEqual({ echo: '{"id":2,"cmd":"list"}' });
+  expect(received).toEqual(['{"id":1,"cmd":"list"}', '{"id":2,"cmd":"list"}']);
 });
 
 test('both services answer through the same port, each on its own connection', async () => {
@@ -116,89 +134,93 @@ test('both services answer through the same port, each on its own connection', a
   await fakeService('chat');
   const g = await gateway();
   for (const service of ['engine', 'chat']) {
-    const c = client(g.port);
-    c.send(auth);
-    await c.next();
-    c.send(choose(service));
+    const c = open(g.port, `/${service}`);
     expect(await c.next(), service).toEqual({ event: 'hello', service });
   }
 });
 
-test('lines sent without waiting reach the service in order: the auth, the choice and a request in one chunk', async () => {
-  const received = await fakeService('chat');
-  const g = await gateway();
-  const c = client(g.port);
-  c.socket.write(`${auth}\n${choose('chat')}\n{"id":1,"cmd":"list"}\n{"id":2,"cmd":"list"}\n`);
-  expect((await c.next()).event).toBe('gateway');
-  expect(await c.next()).toEqual({ event: 'hello', service: 'chat' });
-  expect(await c.next()).toEqual({ echo: '{"id":1,"cmd":"list"}' });
-  expect(await c.next()).toEqual({ echo: '{"id":2,"cmd":"list"}' });
-  expect(received).toEqual(['{"id":1,"cmd":"list"}', '{"id":2,"cmd":"list"}']);
-});
-
-test('a service that is not running is said so, and the connection closes', async () => {
-  const g = await gateway();
-  const c = client(g.port);
-  c.send(auth);
-  expect((await c.next()).services).toEqual({ engine: false, chat: false });
-  c.send(choose('engine'));
-  expect(await c.next()).toEqual({ event: 'unavailable', service: 'engine' });
-  await c.closed();
-});
-
-test('a wrong token, a malformed first line or an unexpected command closes the socket with no reply', async () => {
+test('a wrong, missing or malformed token is a 401 with no body, on /info and on an upgrade, whatever the path', async () => {
   await fakeService('chat');
   const g = await gateway();
-  for (const first of [`{"cmd":"auth","token":"${'b'.repeat(64)}"}`, '{"cmd":"auth"}', 'not json', '{"id":1,"cmd":"snapshot"}', `{"cmd":"auth","token":"${token}","extra":1}`]) {
-    const c = client(g.port);
-    c.send(first);
-    expect(await c.next(), first).toBeNull();
+  for (const headers of [{}, bearer('b'.repeat(64)), { Authorization: token }, { Authorization: `Basic ${token}` }, { Authorization: 'Bearer ' }]) {
+    expect(await get(g.port, '/info', headers), JSON.stringify(headers)).toEqual({ status: 401, body: '' });
+    expect(await open(g.port, '/chat', headers).refused, JSON.stringify(headers)).toBe(401);
+    expect(await open(g.port, '/nothing', headers).refused, JSON.stringify(headers)).toBe(401); // an unknown path tells nothing to one without the token
   }
 });
 
-test('a service that is not in the list, or a second step that is not a choice, closes the socket without reaching anything', async () => {
+test('a service that is not in the list is a 404, and nothing reaches the services', async () => {
   const received = await fakeService('chat');
   const g = await gateway();
-  for (const second of [choose('usage'), choose('../etc'), '{"id":1,"cmd":"list"}', 'nope']) {
-    const c = client(g.port);
-    c.send(auth);
-    await c.next();
-    c.send(second);
-    expect(await c.next(), second).toBeNull();
-  }
+  for (const path of ['/usage', '/../etc', '/chat/extra', '/']) expect(await open(g.port, path).refused, path).toBe(404);
+  expect((await get(g.port, '/other', bearer())).status).toBe(404);
   expect(received).toEqual([]);
 });
 
-test('a line that never ends is cut at 512 bytes', async () => {
+test('a service that is not running is a 503', async () => {
   const g = await gateway();
-  const c = client(g.port);
-  c.socket.write('x'.repeat(600));
-  expect(await c.next()).toBeNull();
+  expect(await open(g.port, '/engine').refused).toBe(503);
+});
+
+test('a browser (a request with an Origin) is refused with a 403, token or not', async () => {
+  await fakeService('chat');
+  const g = await gateway();
+  expect(await open(g.port, '/chat', { ...bearer(), Origin: 'https://evil.example' }).refused).toBe(403);
+  expect(await open(g.port, '/chat', { Origin: 'https://evil.example' }).refused).toBe(403);
+  expect((await get(g.port, '/info', { ...bearer(), Origin: 'https://evil.example' })).status).toBe(403);
+});
+
+test('a frame that is not one text message ends the connection: binary is 1003, two lines in one frame is 1008', async () => {
+  const received = await fakeService('chat');
+  const g = await gateway();
+  const binary = open(g.port, '/chat');
+  await binary.opened;
+  binary.client.send(Buffer.from([1, 2, 3]));
+  expect(await binary.closedWith).toBe(1003);
+  const twoLines = open(g.port, '/chat');
+  await twoLines.opened;
+  twoLines.client.send('{"id":1}\n{"id":2}');
+  expect(await twoLines.closedWith).toBe(1008);
+  expect(received).toEqual([]);
+});
+
+test('a frame over the cap ends the connection (1009)', async () => {
+  await fakeService('chat');
+  const g = await gateway();
+  const c = open(g.port, '/chat');
+  await c.opened;
+  c.client.send('x'.repeat(70 * 1024));
+  expect(await c.closedWith).toBe(1009);
 });
 
 test('the service hanging up closes the client, and the client hanging up closes the service connection', async () => {
   await fakeService('chat');
   const g = await gateway();
-  const c = client(g.port);
-  c.send(auth);
-  await c.next();
-  c.send(choose('chat'));
-  await c.next();
-  c.socket.destroy();
-  await new Promise((resolve) => setTimeout(resolve, 50));
-  const again = client(g.port); // the gateway still serves
-  again.send(auth);
-  expect((await again.next()).event).toBe('gateway');
+  const first = open(g.port, '/chat');
+  await first.next();
+  for (const socket of serviceSockets) socket.destroy();
+  expect(await first.closedWith).toBe(1001);
+  const second = open(g.port, '/chat');
+  await second.next();
+  second.client.close();
+  await second.closedWith;
+  const third = open(g.port, '/chat'); // the gateway still serves
+  expect(await third.next()).toEqual({ event: 'hello', service: 'chat' });
+});
+
+test('a client that stops answering pings is ended', async () => {
+  await fakeService('chat');
+  const g = await gateway(40);
+  const silent = open(g.port, '/chat', bearer(), { autoPong: false });
+  await silent.next();
+  expect(await silent.closedWith).toBe(1006);
 });
 
 test('closing the gateway closes its clients', async () => {
   await fakeService('chat');
   const g = await gateway();
-  const c = client(g.port);
-  c.send(auth);
-  await c.next();
-  c.send(choose('chat'));
+  const c = open(g.port, '/chat');
   await c.next();
   g.close();
-  await c.closed();
+  await c.closedWith;
 });

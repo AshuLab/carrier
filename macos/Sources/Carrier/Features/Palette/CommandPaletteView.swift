@@ -18,11 +18,7 @@ struct CommandPaletteView: View {
     @FocusState private var focused: Bool
 
     private var rows: [PaletteRow] {
-        switch steps.last?.content {
-        case .list(let listed): return paletteNarrow(listed, query)
-        case .message: return []
-        case nil: break
-        }
+        if let step = steps.last { return step.rows(query, input: input) }
         return emptyGroups.isEmpty ? paletteRows(query, input: input) : emptyGroups.flatMap(\.rows)
     }
 
@@ -42,6 +38,12 @@ struct CommandPaletteView: View {
         input.defaultAgent = preferences.newSessionStart.agent
         input.defaultWorkIn = preferences.workIn
         return input
+    }
+
+    /// The footer: the step's own line, and on the first list one that says → browses while the row picked is Sessions or Terminal.
+    private var footer: String {
+        if let step = steps.last { return step.hint }
+        return rows.indices.contains(selected) && rows[selected].browse != nil ? Copy.paletteBrowseHint() : Copy.paletteCloseHint()
     }
 
     private var context: PaletteContext {
@@ -73,9 +75,23 @@ struct CommandPaletteView: View {
         row.run(context)
     }
 
+    /// → on a row that browses opens its list; ← on an empty field leaves the browse list (the field keeps its caret keys while it has text).
+    private func browse() -> KeyPress.Result {
+        guard steps.isEmpty, rows.indices.contains(selected), let next = rows[selected].browse else { return .ignored }
+        steps.append(next)
+        query = ""
+        selected = 0
+        return .handled
+    }
+
+    private func leaveBrowse() -> KeyPress.Result {
+        guard steps.leftArrowGoesBack(query: query) else { return .ignored }
+        back()
+        return .handled
+    }
+
     private func back() {
-        guard steps.isEmpty == false else { return close() }
-        steps.removeLast()
+        guard steps.goBack() else { return close() }
         query = ""
         selected = 0
     }
@@ -114,7 +130,7 @@ struct CommandPaletteView: View {
                 Divider()
                 list
                 Divider()
-                Text(steps.last?.hint ?? Copy.paletteCloseHint())
+                Text(footer)
                     .scaledFont(11.5)
                     .foregroundStyle(.secondary)
                     .frame(maxWidth: .infinity, alignment: .leading)
@@ -134,6 +150,8 @@ struct CommandPaletteView: View {
                 openDraft(message)
                 return .handled
             }
+            .onKeyPress(.rightArrow) { browse() }
+            .onKeyPress(.leftArrow) { leaveBrowse() }
             .onKeyPress(.downArrow) { move(1) }
             .onKeyPress(.upArrow) { move(-1) }
             .onChange(of: query) { selected = 0 }
@@ -165,6 +183,16 @@ struct CommandPaletteView: View {
                 ScrollView {
                     VStack(spacing: Tokens.Space.none) {
                         ForEach(Array(rows.enumerated()), id: \.element.id) { index, row in
+                            if let group = row.group, group != rows[..<index].last?.group {
+                                Text(group)
+                                    .scaledFont(11.5, weight: .semibold)
+                                    .foregroundStyle(.secondary)
+                                    .frame(maxWidth: .infinity, alignment: .leading)
+                                    .padding(.horizontal, Tokens.Space.s10)
+                                    .padding(.top, index == 0 ? Tokens.Space.s4 : Tokens.Space.s10)
+                                    .padding(.bottom, Tokens.Space.s2)
+                                    .accessibilityAddTraits(.isHeader)
+                            }
                             if let title = titles[row.id] { PaletteGroupTitle(title: title) }
                             PaletteRowView(row: row, selected: index == selected) { pick(row) }.id(row.id)
                         }

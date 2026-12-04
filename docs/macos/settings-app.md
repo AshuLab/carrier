@@ -63,7 +63,7 @@ Under `--fixture` the fixture home has a `providers.json` and the fake host's `p
 
 ## Appearance
 
-The Appearance page (`AppearanceTabView` in `Carrier/Features/Settings/AppearanceTab.swift`) starts with the Theme group: the themes as cells in `ThemeGallery` (`CarrierUI/Selects/ThemeGallery.swift`), each a light and a dark preview side by side with the name under them, the chosen one with the accent's edge.
+The Appearance page (`AppearanceTabView` in `Carrier/Features/Settings/AppearanceTab.swift`) starts with the Theme group: the themes as cells in `ThemeGallery` (`CarrierUI/Selects/ThemeGallery.swift`), each the theme's tile (`ThemeTile`: "Aa" with its "a" selected, a prompt with the terminal's cursor, the accent as a hexagon and the terminal's sixteen colours as a two-row honeycomb) in the version the window shows, with the name under it, the chosen one with the accent's edge.
 The cells sit in three fixed rows that fill column by column and the gallery scrolls sideways, so the page is the same height (about 400 points) with twelve themes or forty.
 While there are themes beyond the right edge half a column is cut there, so it is clear there is more; at the end of the scroll the last column is whole.
 An arrow at each side scrolls by three columns, and one that cannot scroll further is not shown.

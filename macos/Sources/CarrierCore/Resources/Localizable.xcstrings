@@ -40245,6 +40245,23 @@
         }
       }
     },
+    "pieceThemeSample": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aa"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aa"
+          }
+        }
+      }
+    },
     "pieceThemes": {
       "extractionState": "manual",
       "localizations": {

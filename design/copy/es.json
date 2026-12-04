@@ -3915,6 +3915,7 @@
   "pieceFoldShowLess": "Mostrar menos",
   "pieceFoldShowMore": "{count, plural, one {Mostrar # línea más} other {Mostrar # líneas más}}",
   "pieceChosen": "Elegido",
+  "pieceThemeSample": "Aa",
   "pieceThemes": "Temas",
   "pieceThemesEarlier": "Mostrar temas anteriores",
   "pieceThemesMore": "Mostrar más temas",

@@ -178,7 +178,8 @@ private func hexPalette(_ hexValues: [UInt32]) -> [RGBA] {
 }
 
 /// Curated 16-color ANSI palettes (0...7 normal, 8...15 bright) harmonized with each of Carrier's 20 themes in both light and dark modes.
-private func themeTerminalPalette(for theme: Theme, scheme: ThemeScheme) -> [RGBA] {
+/// The terminal paints them, and the theme's tile (`themeTileColors`) shows them.
+public func themeTerminalPalette(for theme: Theme, scheme: ThemeScheme) -> [RGBA] {
     switch (theme, scheme) {
     case (.carrier, .dark):
         return hexPalette([

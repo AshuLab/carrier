@@ -15032,6 +15032,10 @@ public enum Copy {
         String(localized: "pieceChosen", bundle: bundle ?? carrierResources, locale: locale)
     }
 
+    public static func pieceThemeSample(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "pieceThemeSample", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
     public static func pieceThemes(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "pieceThemes", bundle: bundle ?? carrierResources, locale: locale)
     }

@@ -24,6 +24,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - Every slider in Settings shows its value at the right (no longer in the line under its title) and marks its track: a mark per value when it moves by steps with from 2 to 20 values (text size, icon weight, code size, message text size, the small sizes of the terminal), and three (first, middle, last) for the sliders with more values or that move smoothly.
 - The folded group of extra rows in Settings › Terminal is called "Advanced" ("Avanzado") instead of "Fine tuning".
 - Settings › Watching's two toolbar buttons (Check now, Watch a project…) are separate glass pills instead of one group.
+- The composer's model menu has smaller sliders and switch (an 18 pt thumb on an 8 pt track, a 30 × 18 switch): the fill is a gradient (green, orange, red for Access) with soft stripes running inside it, quicker while you drag and still with Reduce motion.
 - Terminal's screens no longer end with a "Restore section" footer: the ⋯ menu of the window has the Reset of the screen and the Reset of the whole page, each named for what it resets ("Reset “Colors” to defaults…"), and says the same in the question it asks before it does.
 - A setting that differs from its default shows its restore button as a round icon, and only while the pointer is over its row.
 - Settings > Projects has its Add project button in the window's toolbar, at the right and as a glass pill, which leaves the search field and the Group choice the whole row.

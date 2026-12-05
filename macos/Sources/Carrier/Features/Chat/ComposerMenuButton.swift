@@ -233,6 +233,7 @@ struct ScaleRow: View {
         let steps = scale?.steps ?? []
         let shown = dragging ?? pending ?? scale?.index ?? 0
         let tint = steps.isEmpty ? Color.secondary : color(shown, steps.count)
+        let stops = { (count: Int) in (0..<count).map { color($0, count) } }
         VStack(alignment: .leading, spacing: Tokens.Space.s8) {
             HStack(alignment: .firstTextBaseline) {
                 Text((scale?.title ?? title).uppercased()).scaledFont(11, weight: .semibold).tracking(0.6).foregroundStyle(.secondary)
@@ -244,7 +245,7 @@ struct ScaleRow: View {
                 Capsule().fill(Color.primary.opacity(0.06)).frame(height: 26)
                 Text(" ").scaledFont(11)
             } else {
-                StepSlider(count: steps.count, index: shown, tint: tint, dragging: $dragging) { step in
+                StepSlider(count: steps.count, index: shown, colors: stops(steps.count), dragging: $dragging) { step in
                     guard step != scale?.index else { return }
                     pending = step
                     commit(step)
@@ -286,52 +287,13 @@ struct SwitchRow: View {
                 Text(scale.steps[on ? 1 : 0].detail ?? "").scaledFont(12).foregroundStyle(.primary.opacity(0.75)).fixedSize(horizontal: false, vertical: true)
             }
             Spacer(minLength: 8)
-            Toggle("", isOn: Binding(get: { on }, set: { pending = $0 ? 1 : 0; commit($0 ? 1 : 0) })).labelsHidden().toggleStyle(.switch)
+            Toggle("", isOn: Binding(get: { on }, set: { pending = $0 ? 1 : 0; commit($0 ? 1 : 0) })).labelsHidden()
                 // in a popover, which does not take the window's tint
-                .tint(theme.accent)
+                .toggleStyle(GradientSwitchStyle(tint: theme.accent))
                 .accessibilityLabel(scale.steps[1].label)
         }
         .padding(.horizontal, panelMargin).padding(.vertical, Tokens.Space.s14)
         .overlay(alignment: .top) { Divider() }
         .modifier(Pending(pending: $pending, current: scale.index))
-    }
-}
-
-/// A slider whose values are steps: a track with a dot per step, filled up to a white thumb that moves from step to step. A click or a
-/// drag picks the nearest step; the choice is made when the finger lets go.
-private struct StepSlider: View {
-    let count: Int
-    let index: Int
-    let tint: Color
-    @Binding var dragging: Int?
-    let commit: (Int) -> Void
-    private let thumb: CGFloat = 26
-
-    var body: some View {
-        GeometryReader { geometry in
-            let usable = max(geometry.size.width - thumb, 1)
-            let x = { (step: Int) -> CGFloat in thumb / 2 + (count < 2 ? usable / 2 : usable * CGFloat(step) / CGFloat(count - 1)) }
-            let nearest = { (position: CGFloat) -> Int in min(max(Int(((position - thumb / 2) / usable * CGFloat(count - 1)).rounded()), 0), count - 1) }
-            ZStack(alignment: .leading) {
-                Capsule().fill(Color.primary.opacity(0.14))
-                Capsule().fill(tint).frame(width: x(index) + thumb / 2)
-                ForEach(0..<count, id: \.self) { step in
-                    Circle().fill(step < index ? Color.black.opacity(0.4) : Color.primary.opacity(0.5)).frame(width: 5, height: 5).position(x: x(step), y: thumb / 2)
-                }
-                Circle().fill(.white).shadow(color: .black.opacity(0.35), radius: 2, y: 1).frame(width: thumb, height: thumb).position(x: x(index), y: thumb / 2)
-            }
-            .animation(.smooth(duration: 0.16), value: index)
-            .contentShape(Rectangle())
-            .gesture(
-                DragGesture(minimumDistance: 0)
-                    .onChanged { dragging = nearest($0.location.x) }
-                    .onEnded { value in
-                        let step = nearest(value.location.x)
-                        dragging = nil
-                        commit(step)
-                    }
-            )
-        }
-        .frame(height: thumb)
     }
 }

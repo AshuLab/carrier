@@ -20,6 +20,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Changed
 
+- Settings > Projects has its Add project button in the window's toolbar, at the right and as a glass pill, which leaves the search field and the Group choice the whole row.
 - The choices of a few words in Settings and elsewhere (Large / Small, Snappy / Natural / Off, a download's source) mark the chosen one with a single piece of glass that swells under the pointer, follows it while pressed and settles on the nearest choice, in place of the tinted capsule.
 - The buttons of Settings' pages are all the same: one height, no border, words without an icon, and red words when what they do removes or deletes something.
 - The colored icons before the pages' names in Settings' sidebar are drawn like the system's: brighter colors lit from above with a soft gradient and a fine edge.

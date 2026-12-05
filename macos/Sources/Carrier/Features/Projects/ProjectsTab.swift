@@ -14,6 +14,8 @@ extension ProjectsModel {
 /// `ProjectsModel`'s, which follows `projects.json`; the page has no automated test of its own.
 struct ProjectsTabView: View {
     @Environment(\.pieceTheme) private var theme
+    @Environment(\.settingsHeaderAction) private var headerAction
+    @State private var owner = UUID()
     let place: SettingsPlace
     let go: (SettingsPlace) -> Void
     var sessions: [SessionRow] = []
@@ -115,8 +117,6 @@ struct ProjectsTabView: View {
                                 selection: $groupBy
                             )
                         }
-                        Button { adding = true } label: { Text(Copy.projectsAddProject()) }
-                            .buttonStyle(SecondaryCapsuleButtonStyle())
                     }
                     FlowLayout(spacing: Tokens.Space.s6) {
                         FilterChip(title: Copy.projectsFilterAll(), on: filter == .all) { filter = .all }
@@ -173,7 +173,19 @@ struct ProjectsTabView: View {
         .onChange(of: tags) { _, latest in
             if case .tag(let current) = filter, latest.contains(current) == false { filter = .all }
         }
+        // Add project is the toolbar's, while the list has projects (the empty page has its own, the big one in its middle)
+        .onAppear { publishAdd(shown.isEmpty) }
+        .onChange(of: shown.isEmpty) { _, empty in publishAdd(empty) }
+        .onDisappear { headerAction?.clear(owner) }
         cloneDestinationLine
+    }
+
+    private func publishAdd(_ empty: Bool) {
+        if empty {
+            headerAction?.clear(owner)
+        } else {
+            headerAction?.set(owner, title: Copy.projectsAddProject(), icon: .folderPlus, active: false, help: Copy.projectsAddProject()) { adding = true }
+        }
     }
 
     /// A column title that sorts the list by `key` when clicked; the sorted one shows its direction.

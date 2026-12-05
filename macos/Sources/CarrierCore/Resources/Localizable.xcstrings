@@ -55664,13 +55664,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "With another server in use, the engine, projects, files and terminals still use this Mac: only the sessions and their chat move."
+            "value": "With another server in use, the sessions, their chat, the projects and the folders you browse come from it; the engine, files and terminals still use this Mac."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Con otro servidor en uso, el motor, los proyectos, los archivos y las terminales siguen usando esta Mac: solo se mueven las sesiones y su chat."
+            "value": "Con otro servidor en uso, las sesiones, su chat, los proyectos y las carpetas que exploras vienen de él; el motor, los archivos y las terminales siguen usando esta Mac."
           }
         }
       }

@@ -3657,7 +3657,7 @@
   "serversCheckUnreachable": "Can't reach {host}. Check that the other Mac is awake and running carrier server, and that the address is right.",
   "serversProblemNameTooLong": "That name is too long. Use 100 characters or fewer.",
   "serversThisMacDetail": "Local server",
-  "serversInUseFooter": "With another server in use, the engine, projects, files and terminals still use this Mac: only the sessions and their chat move.",
+  "serversInUseFooter": "With another server in use, the sessions, their chat, the projects and the folders you browse come from it; the engine, files and terminals still use this Mac.",
   "serversUseHint": "Use this server",
   "serversRemove": "Remove",
   "serversRemoveNamed": "Remove {server}",

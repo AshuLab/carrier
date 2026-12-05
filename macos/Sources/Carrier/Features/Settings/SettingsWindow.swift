@@ -160,16 +160,12 @@ struct SettingsRoot: View {
                         }
                         .sharedBackgroundVisibility(.hidden)
                     }
-                    // the actions of a screen that has several (Watching): one glass capsule with a pill for each
-                    if headerButtons.buttons.isEmpty == false {
+                    // the actions of a screen that has several (Watching): each on its own glass capsule
+                    ForEach(headerButtons.buttons, id: \.title) { button in
                         ToolbarItem(placement: .primaryAction) {
-                            HStack(spacing: Tokens.Space.none) {
-                                ForEach(headerButtons.buttons, id: \.title) { button in
-                                    ToolbarPillButton(title: button.title, icon: button.icon, spinning: button.spinning) { headerButtons.run(button.title) }
-                                        .disabled(button.enabled == false).help(button.help.isEmpty ? button.title : button.help)
-                                }
-                            }
-                            .glassEffect(.regular, in: .capsule)
+                            ToolbarPillButton(title: button.title, icon: button.icon, spinning: button.spinning) { headerButtons.run(button.title) }
+                                .disabled(button.enabled == false).help(button.help.isEmpty ? button.title : button.help)
+                                .glassEffect(.regular, in: .capsule)
                         }
                         .sharedBackgroundVisibility(.hidden)
                     }

@@ -37,3 +37,47 @@ struct ShareValueWithCopy: View {
         }
     }
 }
+
+/// A small ⓘ whose tooltip holds the longer word about a row or a group, so the page keeps one short line each and the rest is one pointer away. It is not a button: it only says.
+struct InfoTip: View {
+    let text: String
+
+    var body: some View {
+        Glyph(.info, size: 12).foregroundStyle(.secondary).frame(width: 18, height: 18).tooltip(text).accessibilityLabel(text)
+    }
+}
+
+/// Tailscale's mark, nine dots in three rows, drawn here so no image of theirs is bundled; `dimmed` is the mark of a Tailscale that is not in use.
+struct TailscaleMark: View {
+    var dimmed = false
+
+    var body: some View {
+        Canvas { context, size in
+            let step = size.width / 3
+            let radius = step * 0.36
+            for row in 0..<3 {
+                for column in 0..<3 {
+                    let bright = row == 1 || (row == 2 && column == 1)
+                    let center = CGPoint(x: step * (CGFloat(column) + 0.5), y: step * (CGFloat(row) + 0.5))
+                    let dot = Path(ellipseIn: CGRect(x: center.x - radius, y: center.y - radius, width: radius * 2, height: radius * 2))
+                    context.fill(dot, with: .color(.primary.opacity(dimmed ? 0.25 : (bright ? 1 : 0.3))))
+                }
+            }
+        }
+        .frame(width: 20, height: 20).accessibilityHidden(true)
+    }
+}
+
+/// The tile of a row of the Server page that has a mark of its own (Tailscale's), with a dot at the corner that says how it stands when it is known.
+struct ShareTile<Mark: View>: View {
+    let tone: ServerTone?
+    @ViewBuilder var mark: Mark
+
+    var body: some View {
+        mark.frame(width: 38, height: 38).background(RoundedRectangle(cornerRadius: Tokens.Radius.tile, style: .continuous).fill(Color.primary.opacity(0.08)))
+            .overlay(alignment: .bottomTrailing) {
+                if let tone { Circle().fill(tone.color).frame(width: 9, height: 9).offset(x: Tokens.Space.s3, y: Tokens.Space.s3) }
+            }
+            .accessibilityHidden(true)
+    }
+}

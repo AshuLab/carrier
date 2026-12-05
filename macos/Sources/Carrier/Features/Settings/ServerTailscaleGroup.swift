@@ -1,45 +1,76 @@
+import AppKit
 import CarrierCore
 import CarrierUI
 import SwiftUI
 
-/// The Server page's Tailscale group: how Tailscale stands on this Mac and, while the server is on, the address another device adds. A device signed in to the same Tailscale account
-/// needs no token (the server asks Tailscale whose it is), so this is the way to point a person to: with no Tailscale on the Mac it invites them to get the app and an account.
+/// The Server page's Tailscale group, first of the ways in while the server is on and the one to recommend: one row with Tailscale's mark, how it stands, and the address another device adds. A device
+/// signed in to the same account needs no token (the server asks `tailscale whois` whose it is). With no Tailscale on the Mac the row invites the person to get the app and an account.
 struct ServerTailscaleGroup: View {
+    @Environment(\.pieceTheme) private var theme
     private let model = ServerShareModel.shared
     private static let download = URL(string: "https://tailscale.com/download")
     private static let signUp = URL(string: "https://login.tailscale.com/start")
 
     var body: some View {
-        if let status = model.status {
+        if let status = model.status, status.running {
             let state = ServerShareTailscale(status.tailscale)
-            SettingsGroup(id: "tailscale", title: Copy.serverGroupTailscale(), footer: Copy.serverShareTailscaleFooter()) {
-                row(state)
-                if let address = serverShareAddress(status), status.tailscale.address == status.listen?.host {
-                    SettingsTabRow(id: "tailscale-address", title: Copy.serverShareAddressTitle(), detail: Copy.serverShareAddressDetail(), wrapsDetail: true) {
-                        ShareValueWithCopy(value: address, mono: true)
-                    }
-                }
+            SettingsGroup(id: "tailscale", title: Copy.serverGroupTailscale(), accessory: { recommended }) {
+                SettingsTabRow(
+                    id: "tailscale-state", title: Copy.serverShareTailscaleTitle(), detail: detail(state, listening: listening(status)), first: true, wrapsDetail: true,
+                    leading: AnyView(ShareTile(tone: tone(state)) { TailscaleMark(dimmed: state != .running) }),
+                    titleAccessory: AnyView(InfoTip(text: Copy.serverShareTailscaleFooter()))
+                ) { control(state, status: status) }
             }
         }
     }
 
-    @ViewBuilder private func row(_ state: ServerShareTailscale) -> some View {
+    private var recommended: some View {
+        Text(Copy.serverShareRecommended()).scaledFont(10.5, weight: .semibold).foregroundStyle(theme.accent)
+            .padding(.horizontal, Tokens.Space.s6).padding(.vertical, Tokens.Space.s1).background(Capsule().fill(theme.accent.opacity(0.18)))
+    }
+
+    private func listening(_ status: ServerShareStatus) -> Bool { status.tailscale.address == status.listen?.host }
+
+    private func tone(_ state: ServerShareTailscale) -> ServerTone? {
         switch state {
-        case .running(let name):
-            SettingsTabRow(id: "tailscale-state", title: Copy.serverShareTailscaleTitle(), detail: Copy.serverShareTailscaleRunning(name: name), first: true) { EmptyView() }
+        case .running: .good
+        case .signedOut, .stopped: .pending
+        case .notInstalled: nil
+        }
+    }
+
+    private func detail(_ state: ServerShareTailscale, listening: Bool) -> String {
+        switch state {
+        case .running: listening ? Copy.serverShareTailscaleConnected() : Copy.serverShareTailscaleNotListening()
+        case .notInstalled: Copy.serverShareTailscaleMissing()
+        case .signedOut: Copy.serverShareTailscaleSignedOut()
+        case .stopped: Copy.serverShareTailscaleStopped()
+        }
+    }
+
+    @ViewBuilder private func control(_ state: ServerShareTailscale, status: ServerShareStatus) -> some View {
+        switch state {
+        case .running:
+            if let address = serverShareAddress(status), listening(status) { ShareValueWithCopy(value: address, mono: true) }
         case .notInstalled:
-            SettingsTabRow(id: "tailscale-state", title: Copy.serverShareTailscaleTitle(), detail: Copy.serverShareTailscaleMissing(), first: true, wrapsDetail: true) {
-                HStack(spacing: Tokens.Space.s12) {
-                    if let url = Self.download { Link(Copy.serverShareGetTailscale(), destination: url) }
-                    if let url = Self.signUp { Link(Copy.serverShareTailscaleCreate(), destination: url) }
-                }
+            HStack(spacing: Tokens.Space.s6) {
+                link(Copy.serverShareGetTailscale(), Self.download, primary: true)
+                link(Copy.serverShareTailscaleCreate(), Self.signUp, primary: false)
             }
         case .signedOut:
-            SettingsTabRow(id: "tailscale-state", title: Copy.serverShareTailscaleTitle(), detail: Copy.serverShareTailscaleSignedOut(), first: true, wrapsDetail: true) {
-                if let url = Self.signUp { Link(Copy.serverShareTailscaleCreate(), destination: url) }
-            }
+            link(Copy.serverShareTailscaleCreate(), Self.signUp, primary: false)
         case .stopped:
-            SettingsTabRow(id: "tailscale-state", title: Copy.serverShareTailscaleTitle(), detail: Copy.serverShareTailscaleStopped(), first: true, wrapsDetail: true) { EmptyView() }
+            EmptyView()
+        }
+    }
+
+    @ViewBuilder private func link(_ title: String, _ url: URL?, primary: Bool) -> some View {
+        if let url {
+            if primary {
+                Button { NSWorkspace.shared.open(url) } label: { Text(title) }.buttonStyle(PrimaryCapsuleButtonStyle())
+            } else {
+                Button { NSWorkspace.shared.open(url) } label: { Text(title) }.buttonStyle(SecondaryCapsuleButtonStyle())
+            }
         }
     }
 }

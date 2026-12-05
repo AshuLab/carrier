@@ -27,6 +27,7 @@ struct ServerTabView: View {
             ServerShareGroup()
             ServerTailscaleGroup()
             ServerSSHGroup()
+            ServerTokenGroup()
             SettingsGroup(id: "version", title: Copy.serverGroupVersion(), footer: Copy.serverVersionFooter()) {
                 SettingsTabRow(id: "installed", title: Copy.serverInstalledTitle(), detail: Copy.serverInstalledDetail(), first: true) {
                     Text(serverInstalledValue(model.version)).monospacedDigit().foregroundStyle(.secondary)

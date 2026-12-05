@@ -13795,14 +13795,6 @@ public enum Copy {
         String(localized: "serverShareFailed \(reason)", bundle: bundle ?? carrierResources, locale: locale)
     }
 
-    public static func serverShareAddressTitle(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "serverShareAddressTitle", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
-    public static func serverShareAddressDetail(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "serverShareAddressDetail", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
     public static func serverShareTokenTitle(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "serverShareTokenTitle", bundle: bundle ?? carrierResources, locale: locale)
     }
@@ -13831,10 +13823,6 @@ public enum Copy {
         String(localized: "serverShareTailscaleTitle", bundle: bundle ?? carrierResources, locale: locale)
     }
 
-    public static func serverShareTailscaleRunning(name: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "serverShareTailscaleRunning \(name)", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
     public static func serverShareTailscaleMissing(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "serverShareTailscaleMissing", bundle: bundle ?? carrierResources, locale: locale)
     }
@@ -13845,6 +13833,18 @@ public enum Copy {
 
     public static func serverShareTailscaleStopped(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "serverShareTailscaleStopped", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func serverShareRecommended(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "serverShareRecommended", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func serverShareTailscaleConnected(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "serverShareTailscaleConnected", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func serverShareTailscaleNotListening(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "serverShareTailscaleNotListening", bundle: bundle ?? carrierResources, locale: locale)
     }
 
     public static func serverShareGetTailscale(bundle: Bundle? = nil, locale: Locale = .current) -> String {

@@ -38,7 +38,7 @@ private func status(running isRunning: Bool, host: String = "100.101.102.103", t
     #expect(ServerShareTailscale(.init(installed: false)) == .notInstalled)
     #expect(ServerShareTailscale(.init(installed: true, state: "NeedsLogin")) == .signedOut)
     #expect(ServerShareTailscale(.init(installed: true, state: "Stopped")) == .stopped)
-    #expect(ServerShareTailscale(running) == .running(name: "mac-casa.tail1234.ts.net"))
+    #expect(ServerShareTailscale(running) == .running)
 }
 
 @Test func theCommandIsNilWhileCarrierIsMissing() {

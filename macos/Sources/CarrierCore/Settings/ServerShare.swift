@@ -64,13 +64,13 @@ public func serverShareSSHCommand(user: String, host: String, listen: ServerShar
 /// What the Tailscale row says: its state in a word key for the page to say.
 public enum ServerShareTailscale: Equatable, Sendable {
     case notInstalled, signedOut, stopped
-    /// Running: this Mac's name on the tailnet (or its address).
-    case running(name: String)
+    /// Running; the name and address to give another device are `serverShareAddress`'s.
+    case running
 
     public init(_ tailscale: ServerShareStatus.Tailscale) {
         guard tailscale.installed else { self = .notInstalled; return }
         switch tailscale.state {
-        case "Running": self = .running(name: tailscale.dnsName ?? tailscale.ips?.first ?? "")
+        case "Running": self = .running
         case "NeedsLogin", "NeedsMachineAuth": self = .signedOut
         default: self = .stopped
         }

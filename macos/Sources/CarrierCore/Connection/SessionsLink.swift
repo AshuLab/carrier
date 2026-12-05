@@ -223,9 +223,9 @@ public actor SessionsLink {
 
     /// One request the host said it can answer, on the kept connection, decoded into `Reply`.
     public func read<Reply: Decodable & Sendable>(
-        _ command: String, requires capability: Capability, fields: String = "", also: [(capability: Capability, fields: String)] = []
+        _ command: String, requires capability: Capability, fields: String = "", also: [(capability: Capability, fields: String)] = [], timeout: TimeInterval = 5
     ) async throws -> Reply {
-        try await connection.perform(address) { try await sessionsExchange($0, command, requires: capability, fields: fields, also: also) }
+        try await connection.perform(address) { try await sessionsExchange($0, command, requires: capability, fields: fields, also: also, timeout: timeout) }
     }
 
     /// What the hello of the kept connection said the host can do: read once, when the connection was opened.

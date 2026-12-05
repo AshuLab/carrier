@@ -81,15 +81,17 @@ private func temporaryFolder() throws -> String {
         try? FileManager.default.removeItem(atPath: work)
     }
     for name in ["x/app", "y/app"] { try FileManager.default.createDirectory(atPath: work + "/" + name, withIntermediateDirectories: true) }
-    let model = ProjectsModel(host: CloneHost(writing: carrier), file: ProjectsFile(folder: carrier), bundle: b, locale: l) { _ in nil }
-    model.reload()
+    let host = CloneHost(writing: carrier)
+    host.repoOf = { _ in nil }
+    let model = ProjectsModel(host: host, bundle: b, locale: l, isLocal: { true })
+    await model.refresh()
     #expect(await model.add(folder: work + "/x/app") == .added(work + "/x/app"))
     #expect(await model.add(folder: work + "/y/app") == nil)
     #expect(model.failure == "Los worktrees de app ya usan la carpeta local/app; dos proyectos no pueden compartirla")
     #expect(await model.locate(path: work + "/x/app", to: work + "/missing") == false)
     #expect(model.failure == "Esa carpeta no existe")
     try Data("{".utf8).write(to: ProjectsFile(folder: carrier).url)
-    model.reload()
+    await model.refresh()
     #expect(model.problems.map { $0.text(bundle: b, locale: l) } == ["projects.json no es un JSON válido"])
     #expect(ProjectIconStoreError.unreadableImage.words(bundle: b, locale: l) == "El archivo elegido no se pudo leer como imagen.")
     #expect(ProjectIconStoreError.encodingFailed.words(bundle: b, locale: l) == "La imagen no se pudo guardar como PNG.")
@@ -227,8 +229,8 @@ private func temporaryFolder() throws -> String {
 @Test func theSheetSaysItsModesInSpanish() {
     let settings = ProjectSheetMode.settings, newSession = ProjectSheetMode.newSession
     #expect(settings.title(bundle: b, locale: l) == "Añadir proyecto" && newSession.title(bundle: b, locale: l) == "Elige dónde trabajar")
-    #expect(settings.subtitle(bundle: b, locale: l) == "Pega una dirección de GitHub, busca en tus repositorios o elige una carpeta de este Mac.")
-    #expect(newSession.subtitle(bundle: b, locale: l).hasPrefix("Elige un proyecto, pega una dirección de GitHub o elige una carpeta."))
+    #expect(settings.subtitle(bundle: b, locale: l) == "Elige un proyecto, un repositorio de GitHub o una carpeta. Se añade a los proyectos del servidor en uso.")
+    #expect(newSession.subtitle(bundle: b, locale: l).hasPrefix("Elige un proyecto, un repositorio de GitHub o una carpeta."))
     #expect(settings.fieldPlaceholder(bundle: b, locale: l) == "Pega una dirección de GitHub, busca o escribe una ruta…")
     #expect([settings, newSession].map { $0.folderActionTitle(bundle: b, locale: l) } == ["Añadir", "Usar"])
     #expect([settings, newSession].map { $0.addFolderActionTitle(bundle: b, locale: l) } == ["Añadir como proyecto", "Usar esta carpeta"])
@@ -289,18 +291,18 @@ private func temporaryFolder() throws -> String {
 
 @Test func theNewProjectFormAndTheDropAreSaidInSpanish() async throws {
     var form = NewProjectForm(defaultParent: "/Users/ana/Carrier/projects")
-    #expect(form.problem(taken: { _ in false }, bundle: b, locale: l) == nil)
+    #expect(form.problem(check: .free, bundle: b, locale: l) == nil)
     #expect(form.destinationLine(home: "/Users/ana", bundle: b, locale: l) == "Crea ~/Carrier/projects/local/<name>")
     form.name = "mi-idea"
     #expect(form.destinationLine(home: "/Users/ana", bundle: b, locale: l) == "Crea ~/Carrier/projects/local/mi-idea")
-    #expect(form.problem(taken: { _ in true }, bundle: b, locale: l) == "mi-idea ya es un proyecto; elige otro nombre")
+    #expect(form.problem(check: .taken, bundle: b, locale: l) == "mi-idea ya es un proyecto; elige otro nombre")
     form.name = "-no"
-    #expect(form.problem(taken: { _ in false }, bundle: b, locale: l) == "Un nombre empieza con una letra, un dígito o _")
+    #expect(form.problem(check: .free, bundle: b, locale: l) == "Un nombre empieza con una letra, un dígito o _")
     form.name = "a b"
-    #expect(form.problem(taken: { _ in false }, bundle: b, locale: l) == "Usa solo letras, dígitos, _, . y -")
-    #expect(await applyDroppedProjectPaths([], bundle: b, locale: l) { _ in (nil, nil) } == .refused("No se pudo leer nada de lo que soltaste"))
-    #expect(await applyDroppedProjectPaths(["/a"], bundle: b, locale: l) { _ in (nil, nil) } == .refused("Esa carpeta no se puede añadir"))
-    #expect(await applyDroppedProjectPaths(["/a", "/b"], bundle: b, locale: l) { _ in (nil, "no se puede") } == .refused("a: no se puede\nb: no se puede"))
+    #expect(form.problem(check: .free, bundle: b, locale: l) == "Usa solo letras, dígitos, _, . y -")
+    #expect(await applyDroppedProjectPaths([], home: "/Users/ana", bundle: b, locale: l) { _ in (nil, nil) } == .refused("No se pudo leer nada de lo que soltaste"))
+    #expect(await applyDroppedProjectPaths(["/a"], home: "/Users/ana", bundle: b, locale: l) { _ in (nil, nil) } == .refused("Esa carpeta no se puede añadir"))
+    #expect(await applyDroppedProjectPaths(["/a", "/b"], home: "/Users/ana", bundle: b, locale: l) { _ in (nil, "no se puede") } == .refused("a: no se puede\nb: no se puede"))
 }
 
 // MARK: the Carrier switch, the repository card and the start
@@ -390,7 +392,6 @@ private func temporaryFolder() throws -> String {
     #expect(Copy.newSessionBranchGenerated(prefix: "carrier/", bundle: b, locale: l) == "carrier/<se genera al enviar>")
     #expect(Copy.newSessionStepFetch(ref: "origin/main", bundle: b, locale: l) == "Traer lo último de origin/main")
     #expect(Copy.newSessionWhereFolderDetail(branch: "main", bundle: b, locale: l).hasPrefix("Trabaja en la propia carpeta, en la rama que está activa (main)."))
-    #expect(Copy.newSessionWatchFailed(repo: "acme/web", reason: "x", bundle: b, locale: l) == "acme/web no se pudo añadir a la lista de Carrier: x.")
 }
 
 // MARK: the refusals the sheet builds itself
@@ -415,6 +416,6 @@ private func temporaryFolder() throws -> String {
     #expect(shown(projectFolderRefusal(root + "/file.txt", carrierFolder: carrier)) == "Esa ruta no es una carpeta")
     #expect(shown(projectFolderRefusal(carrier + "/engine", carrierFolder: carrier)) == "Esa carpeta está dentro de la carpeta engine del propio Carrier; un proyecto no puede estar ahí")
     let first = ProjectRow(path: root + "/a", name: "first", repo: "acme/app")
-    #expect(shown(worktreeClashRefusal(folder: root + "/b", repo: "acme/app", among: [first])) == "Los worktrees de first ya usan la carpeta acme/app; dos proyectos no pueden compartirla")
-    #expect(worktreeClashRefusal(folder: root + "/b", repo: "other/app", among: [first]) == nil)
+    #expect(shown(worktreeClashRefusal(folder: root + "/b", repo: "acme/app", among: [first], home: "/Users/ana")) == "Los worktrees de first ya usan la carpeta acme/app; dos proyectos no pueden compartirla")
+    #expect(worktreeClashRefusal(folder: root + "/b", repo: "other/app", among: [first], home: "/Users/ana") == nil)
 }

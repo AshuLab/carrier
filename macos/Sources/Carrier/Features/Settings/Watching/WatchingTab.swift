@@ -94,7 +94,7 @@ struct WatchingTabView: View {
         .preference(key: SettingsTitleKey.self, value: title(chosen, roleRow))
         .onAppear {
             load()
-            projects.reload()
+            Task { await projects.refresh() }
             publishHeader(rows: rows, repo: chosen, role: roleRow)
         }
         .onChange(of: headerButtonsNow(rows: rows, repo: chosen, role: roleRow).map(\.button)) { publishHeader(rows: rows, repo: chosen, role: roleRow) }

@@ -24,6 +24,9 @@ private final class FakeChat: SessionsHost, @unchecked Sendable {
     /// What `workspace` says of each folder; one not listed is a clean git folder on main.
     var workspaces: [String: WorkspaceInfo] = [:]
     var fetched: WorkspaceInfo?
+    /// The projects folder `hostInfo` says: where the host clones and makes projects.
+    var projectsFolder = "/nowhere"
+    func hostInfo() async throws -> HostInfo { HostInfo(home: "/Users/x", projectsFolder: projectsFolder, carrierFolder: "/Users/x/.carrier", hostname: "mac") }
     /// Each `fetch` asked: the folder and whether it asked for the freshness window; `fetchGate` holds the answer until the test lets it go.
     var fetches: [(folder: String, ifStale: Bool)] = []
     var fetchGate: (() async -> Void)?
@@ -89,7 +92,10 @@ private final class FakeChat: SessionsHost, @unchecked Sendable {
     }
     func workspace(_ folder: String) async throws -> WorkspaceInfo {
         if let error = refuse["workspace"] { throw error }
-        return workspaces[folder] ?? cleanRepo(folder)
+        if let listed = workspaces[folder] { return listed }
+        // a repository that was not cloned is not in the projects folder, which the host says as it does for any folder that is not there
+        if folder.hasPrefix(projectsFolder + "/") { throw ControlError.remote(Refusal(code: "folder.missing", text: "That folder does not exist")) }
+        return cleanRepo(folder)
     }
     func fetch(_ folder: String, ifStale: Bool) async throws -> WorkspaceInfo {
         fetches.append((folder, ifStale))
@@ -677,7 +683,7 @@ private func cleanRepo(_ folder: String) -> WorkspaceInfo {
     #expect(try JSONDecoder().decode(SessionRecord.self, from: Data(json.utf8)).workspace == nil)
 }
 
-// The sheet New session opens: what choosing fills, the repository chosen, the watch choice and the clone when the message is sent.
+// The sheet New session opens: what choosing fills, the repository chosen and the clone when the message is sent.
 
 private func projectsRoot(_ names: [String]) throws -> String {
     let root = NSTemporaryDirectory() + "chooser-\(UUID().uuidString)"
@@ -685,39 +691,11 @@ private func projectsRoot(_ names: [String]) throws -> String {
     return root
 }
 
-/// The config file in memory, and the engine that changes it: what `readConfig` gives, what `send` was asked (`sent`), what the engine answers, and a way to make it refuse.
-private final class FakeConfig {
-    var json: Data?
-    var sent: [EngineConfigChange] = []
-    var writes: Int { sent.count }
-    var unwritable = false
-    var reply = EngineConfigReply(engine: .applied)
-    var failure: Error?
-    init(_ text: String? = "{\"repos\": [{\"name\": \"acme/web\"}]}") { json = text.map { Data($0.utf8) } }
-    /// The engine: it keeps a repo's own fields and every other key, as `setWatchedRepos` does.
-    var send: SendEngineConfig {
-        { [self] change in
-            if unwritable { throw ControlError.remote(.words("the config file is not writable")) }
-            if let failure { throw failure }
-            guard case .watchedRepos(let names) = change else { throw ControlError.badLine }
-            var file = (try? JSONSerialization.jsonObject(with: json ?? Data())) as? [String: Any] ?? [:]
-            let kept = file["repos"] as? [[String: Any]] ?? []
-            file["repos"] = names.map { name in kept.first { $0["name"] as? String == name } ?? ["name": name] }
-            json = try? JSONSerialization.data(withJSONObject: file)
-            sent.append(change)
-            return reply
-        }
-    }
-}
-
-@MainActor private func chosenDraft(_ host: FakeChat, projects: String = "/nowhere", config: FakeConfig? = nil) async -> NewSessionModel {
-    let config = config ?? FakeConfig()
-    let model = NewSessionModel(
-        host: host, ensureHost: { true }, log: { _ in }, sleep: { _ in }, projectsFolder: { projects },
-        readConfig: { config.json }, send: config.send, status: ReloadStatus(reload: { .nobody }),
-        bundle: english.bundle, locale: english.locale
-    )
+@MainActor private func chosenDraft(_ host: FakeChat, projects: String = "/nowhere") async -> NewSessionModel {
+    host.projectsFolder = projects
+    let model = NewSessionModel(host: host, ensureHost: { true }, log: { _ in }, sleep: { _ in }, bundle: english.bundle, locale: english.locale)
     await model.load()
+    await model.openPicker()
     return model
 }
 
@@ -730,14 +708,13 @@ private final class FakeConfig {
 @MainActor private func sheet(_ model: NewSessionModel, _ query: String = "", projects: [ProjectRow] = [], repos: [String] = []) -> ProjectSheetState {
     var github = ProjectSheetGithub(defaultParent: model.projectsPath)
     github.repos = repos.map { AvailableRepo(name: $0, isPrivate: false) }
-    github.watched = model.watched
     return projectSheetState(mode: .newSession, query: query, projects: projects, github: github, home: "/Users/nobody")
 }
 
 @MainActor @Test func theSheetListsTheProjectsThatAreNotHiddenFirstThenTheRepositoriesThatAreNotProjects() async {
     let host = FakeChat()
     let model = await chosenDraft(host)
-    model.openPicker()
+    await model.openPicker()
     let projects = [
         ProjectRow(path: "/w/api", name: "API", repo: "acme/api"),
         ProjectRow(path: "/w/old", name: "Old", repo: nil, hidden: true),
@@ -757,9 +734,8 @@ private final class FakeConfig {
     defer { try? FileManager.default.removeItem(atPath: root) }
     let host = FakeChat()
     host.branchesOf["acme/web"] = RepoBranches(defaultBranch: "main", branches: ["main"])
-    let config = FakeConfig()
-    let model = await chosenDraft(host, projects: root, config: config)
-    model.openPicker()
+    let model = await chosenDraft(host, projects: root)
+    await model.openPicker()
     let project = ProjectRow(path: "/w/api", name: "API", repo: "acme/api")
 
     // a project and a typed folder fill the plan with a folder
@@ -779,7 +755,7 @@ private final class FakeConfig {
     #expect(model.newProject == "my-idea" && model.folder == root + "/local/my-idea" && model.repo == nil)
 
     // nothing was asked of the host but what the draft shows, nothing was cloned or made, and nothing was written
-    #expect(host.calls.isEmpty && config.writes == 0)
+    #expect(host.calls.isEmpty)
     #expect(FileManager.default.fileExists(atPath: root + "/acme") == false && FileManager.default.fileExists(atPath: root + "/local") == false)
     #expect(host.plans.isEmpty)
 
@@ -800,7 +776,7 @@ private final class FakeConfig {
     }
     let file = ProjectsFile(folder: carrier)
     let host = FakeChat()
-    let model = NewSessionModel(host: host, ensureHost: { true }, log: { _ in }, sleep: { _ in }, projects: ProjectsModel(host: CloneHost(writing: carrier), file: file, bundle: english.bundle, locale: english.locale) { _ in nil }, bundle: english.bundle, locale: english.locale)
+    let model = NewSessionModel(host: host, ensureHost: { true }, log: { _ in }, sleep: { _ in }, projects: projectsModel(CloneHost(writing: carrier), repo: { _ in nil }), bundle: english.bundle, locale: english.locale)
     await model.choose(folder: folder)
     // the folder is the plan's: no entry yet (the host writes it when the first message is prepared), and nothing to press to add it
     #expect(model.folder == folder && model.workspaceProblem == nil)
@@ -820,7 +796,11 @@ private final class FakeConfig {
     try Data(#"{"projects":[{"path":"\#(work)/mine","origin":"added"}]}"#.utf8).write(to: file.url)
     let remote: (String) -> String? = { $0.hasSuffix("/mine") || $0.hasSuffix("/copy") ? "acme/web" : nil }
     let before = try Data(contentsOf: file.url)
-    let model = NewSessionModel(host: FakeChat(), ensureHost: { true }, log: { _ in }, sleep: { _ in }, projects: ProjectsModel(host: CloneHost(writing: carrier), file: file, bundle: english.bundle, locale: english.locale, remote: remote), bundle: english.bundle, locale: english.locale)
+    let host = FakeChat()
+    host.workspaces[work + "/copy"] = WorkspaceInfo(folder: work + "/copy", repo: .init(owner: "acme", name: "web"))
+    let projects = projectsModel(CloneHost(writing: carrier), repo: remote)
+    await projects.refresh()
+    let model = NewSessionModel(host: host, ensureHost: { true }, log: { _ in }, sleep: { _ in }, projects: projects, bundle: english.bundle, locale: english.locale)
     await model.choose(folder: work + "/copy")
     #expect(model.folder == work + "/mine" && model.workspaceProblem == nil)
     #expect(try Data(contentsOf: file.url) == before)
@@ -837,7 +817,9 @@ private final class FakeConfig {
     }
     let file = ProjectsFile(folder: carrier)
     try Data(#"{"projects":[{"path":"\#(work)/a/app","origin":"added"}]}"#.utf8).write(to: file.url)
-    let model = NewSessionModel(host: FakeChat(), ensureHost: { true }, log: { _ in }, sleep: { _ in }, projects: ProjectsModel(host: CloneHost(writing: carrier), file: file, bundle: english.bundle, locale: english.locale) { _ in nil }, bundle: english.bundle, locale: english.locale)
+    let projects = projectsModel(CloneHost(writing: carrier), repo: { _ in nil })
+    await projects.refresh()
+    let model = NewSessionModel(host: FakeChat(), ensureHost: { true }, log: { _ in }, sleep: { _ in }, projects: projects, bundle: english.bundle, locale: english.locale)
     await model.choose(folder: work + "/b/app")
     #expect(model.workspaceProblem == "The worktrees of app already use the folder local/app; two projects cannot share it" && model.workspace == nil)
     // a folder that is a project already is used as it is, and another with a free name is chosen
@@ -847,32 +829,14 @@ private final class FakeConfig {
     #expect(model.workspaceProblem == nil && model.folder == work + "/c/other")
 }
 
-@MainActor @Test func aRepositoryToCloneOffersToWatchItOnByDefaultAndSaysWhyItCannotBe() async throws {
-    let model = await chosenDraft(FakeChat())  // the config watches acme/web
-    model.openPicker()
-    let fresh = try #require(sheet(model, "AshuLab/carrier").firstResult)
-    #expect(fresh.watch == ProjectSheetWatch(problem: nil) && model.watch)
-    await model.choose(fresh)
-    #expect(model.watching)
-    model.watch = false
-    #expect(model.watching == false)
-    #expect(try #require(sheet(model, "acme/web").firstResult).watch?.problem == "acme/web is already watched")
-    #expect(try #require(sheet(model, "other/web").firstResult).watch?.problem?.contains("same folder name as acme/web") == true)
-    // a folder and a project have no such choice, and Settings' sheet does not offer it
-    #expect(try #require(sheet(model, "/Users/nobody/x").firstResult).watch == nil)
-    let settings = projectSheetState(mode: .settings, query: "AshuLab/carrier", projects: [], github: ProjectSheetGithub(defaultParent: "/p"))
-    #expect(settings.firstResult?.watch == nil && settings.firstResult?.destination?.canChoose == true)
-}
-
 @MainActor @Test func choosingARepositoryToCloneOnlyFillsThePlanWithGitHubsBranchesAndTouchesNothing() async {
     let host = FakeChat()
     host.branchesOf["AshuLab/carrier"] = RepoBranches(defaultBranch: "main", branches: ["main", "feat/x"])
-    let config = FakeConfig()
-    let model = await chosenDraft(host, config: config)
+    let model = await chosenDraft(host)
     await model.choose(folder: "/w/api")
     await model.choose(repo: "AshuLab/carrier")
     // nothing was cloned, nothing was written, and nothing was asked of the folder, which is not there
-    #expect(config.writes == 0 && host.branchCalls == ["AshuLab/carrier"])
+    #expect(host.branchCalls == ["AshuLab/carrier"])
     #expect(model.repo == "AshuLab/carrier" && model.toClone && model.folder == "/nowhere/AshuLab/carrier")
     #expect(model.workspace?.branches.map(\.name) == ["main", "feat/x"] && model.workspace?.branch == "main" && model.startBranch == "main")
     #expect(model.picker(query: "")?.local.map(\.name) == ["main", "feat/x"])
@@ -1000,7 +964,6 @@ private final class FakeConfig {
     #expect(model.offersWorktree == false && model.warning == nil && branchStep(model) == nil && model.picked == nil)
     await model.useWorktree(true)
     #expect(model.worktree == false && model.workspaceProblem == nil)
-    #expect(model.watchNotes.isEmpty)
     model.clearWorkspace()
     #expect(model.newProject == nil && model.folder == nil && model.projectNote == nil)
 }
@@ -1061,222 +1024,6 @@ private final class LateChat: SessionsHost, @unchecked Sendable {
     let none = NewSessionModel(host: dead, ensureHost: { false }, log: { _ in }, sleep: { _ in }, bundle: english.bundle, locale: english.locale)
     await none.load()
     #expect(dead.agentCalls == 1 && none.agents.isEmpty)
-}
-
-// "Let Carrier watch this repo": on by default, off with the reason, and the config write after the clone.
-
-@MainActor @Test func theWatchBoxIsOnByDefaultAndOffWithItsReasonForAWatchedRepoOrAFolderNameClash() async {
-    let model = await chosenDraft(FakeChat())
-    model.openPicker()
-    #expect(model.watch && model.watchProblem(for: "AshuLab/carrier") == nil)
-    #expect(model.watchProblem(for: "acme/web") == "acme/web is already watched")
-    #expect(model.watchProblem(for: "other/web")?.contains("same folder name as acme/web") == true)
-    // `watching` is what it comes to for the repository chosen: nothing chosen, nothing watched
-    #expect(model.watching == false)
-    await model.choose(repo: "other/web")
-    #expect(model.watching == false)
-    await model.choose(repo: "AshuLab/carrier")
-    #expect(model.watching)
-}
-
-/// A session of the host's list in the given stage of its preparation: still preparing, failed at a step, or answered (no preparation left).
-private func listed(_ id: String, _ stage: String) -> SessionRecord {
-    let (state, preparation) = switch stage {
-    case "running": ("preparing", ",\"preparation\":\"running\"")
-    case "failed": ("idle", ",\"preparation\":\"failed\"")
-    default: ("working", "")
-    }
-    let json = """
-    {"id":"\(id)","agent":"claude","harness":"claude","folder":"/projects/AshuLab/carrier","state":"\(state)","createdAt":0,"lastActiveAt":0,"archived":false,"live":true\(preparation)}
-    """
-    return try! JSONDecoder().decode(SessionRecord.self, from: Data(json.utf8))
-}
-
-/// A draft that chose `repo`, wrote its first message and sent it: the session `opened` exists and the repository waits for its `message` step.
-@MainActor private func sentForRepo(_ host: FakeChat, config: FakeConfig, repo: String = "AshuLab/carrier") async -> NewSessionModel {
-    host.branchesOf[repo] = RepoBranches(defaultBranch: "main", branches: ["main"])
-    host.active = [listed(opened, "running")]
-    let model = await chosenDraft(host, config: config)
-    await model.choose(repo: repo)
-    model.text = "hello"
-    #expect(await model.send() == opened)
-    return model
-}
-
-@MainActor @Test func theRepositoryIsAddedToTheConfigOnlyOnceTheMessageStepIsDoneKeepingEverythingElseAndSaysCarrierAppliesItToTheNextEpic() async throws {
-    let config = FakeConfig("""
-    {"note": "kept", "limits": {"maxReviews": 7}, "repos": [{"name": "acme/web", "agents": {"author": {"profile": "p"}}}]}
-    """)
-    let host = FakeChat()
-    let model = await sentForRepo(host, config: config)
-    // preparing, then failed at a step: nothing is written
-    #expect(config.writes == 0)
-    await model.settleWatches()
-    host.active = [listed(opened, "failed")]
-    await model.settleWatches()
-    #expect(config.writes == 0 && model.watchNotes[opened] == nil)
-    // the agent answered: the message step is done
-    host.active = [listed(opened, "answered")]
-    await settle { config.writes == 1 }
-    let saved = try #require(config.json)
-    let file = try #require(try JSONSerialization.jsonObject(with: saved) as? [String: Any])
-    let repos = try #require(file["repos"] as? [[String: Any]])
-    #expect(repos.map { $0["name"] as? String } == ["acme/web", "AshuLab/carrier"] && repos[0]["agents"] != nil && repos[1].keys.sorted() == ["name"])
-    #expect(file["note"] as? String == "kept" && (file["limits"] as? [String: Any])?["maxReviews"] as? Int == 7)
-    await settle { model.watchNotes[opened] != nil }
-    #expect(model.watchNotes[opened] == WatchNote(text: "Carrier applies AshuLab/carrier to the next epic", failed: false))
-    // once: looking again changes nothing
-    await model.settleWatches()
-    try await Task.sleep(for: .milliseconds(30))
-    #expect(config.writes == 1)
-}
-
-@MainActor @Test func aListReadBeforeTheSessionWasOpenedOrOneThatFailedDoesNotDropTheWatchAndTheNextRealOneSettlesIt() async throws {
-    let config = FakeConfig()
-    let host = FakeChat()
-    let (stream, updates) = AsyncStream.makeStream(of: SessionsUpdate.self)
-    host.given = stream
-    let model = await sentForRepo(host, config: config)
-    let preparing = [listed(opened, "running")], answered = [listed(opened, "answered")]
-    // the one in flight when the session was opened, which does not list it; the last good one given at once; a miss
-    updates.yield(SessionsUpdate(active: [], archived: [], readAt: .distantPast))
-    updates.yield(SessionsUpdate(active: [], archived: [], replayed: true, readAt: .distantPast))
-    updates.yield(SessionsUpdate(active: answered, archived: [], stale: true))
-    try await Task.sleep(for: .milliseconds(50))
-    #expect(config.writes == 0)
-    // a read that began after the session was opened settles it
-    updates.yield(SessionsUpdate(active: preparing, archived: []))
-    updates.yield(SessionsUpdate(active: answered, archived: []))
-    await settle { config.writes == 1 }
-    #expect(config.writes == 1)
-    updates.finish()
-    _ = model
-}
-
-@MainActor @Test func theEngineIsAskedForTheListOnceTheRepositoryIsAddedAndNeverWhenItWasNot() async throws {
-    let config = FakeConfig()
-    let host = FakeChat()
-    let model = await sentForRepo(host, config: config)
-    host.active = [listed(opened, "failed")]
-    await model.settleWatches()
-    #expect(config.sent.isEmpty)
-    host.active = [listed(opened, "answered")]
-    await settle { config.sent.count == 1 }
-    #expect(config.sent == [.watchedRepos(["acme/web", "AshuLab/carrier"])])
-    // a config the engine refuses to change: nothing was sent through, and the note says so
-    let stuck = FakeConfig()
-    stuck.unwritable = true
-    let other = FakeChat()
-    let blocked = await sentForRepo(other, config: stuck)
-    other.active = [listed(opened, "answered")]
-    await settle { blocked.watchNotes[opened] != nil }
-    #expect(blocked.watchNotes[opened]?.failed == true && stuck.sent.isEmpty)
-}
-
-@MainActor @Test func aRepositoryTheEngineRefusedToApplyIsInTheListAndTheNoteSaysWhatTheEngineAnswered() async {
-    let config = FakeConfig()
-    config.reply = EngineConfigReply(engine: .refused, reason: .init(code: "config.invalid", params: [:], error: "repos.1.name: bad"))
-    let host = FakeChat()
-    let model = await sentForRepo(host, config: config)
-    host.active = [listed(opened, "answered")]
-    await settle { model.watchNotes[opened] != nil }
-    #expect(configRepoNames(json: config.json ?? Data()) == ["acme/web", "AshuLab/carrier"])
-    #expect(model.watchNotes[opened] == WatchNote(text: "AshuLab/carrier was added to Carrier's list, but Carrier kept its settings: The configuration is not valid", failed: true))
-}
-
-@MainActor @Test func withNoEngineToAskTheNoteSaysCarrierIsStoppedAndWithOneThatDidNotAnswerItSaysSo() async {
-    for (reply, note) in [
-        (EngineConfigReply(engine: .notRunning), WatchNote(text: "Carrier is stopped. It reads AshuLab/carrier when it starts.", failed: false)),
-        (EngineConfigReply(engine: .applied), WatchNote(text: "Carrier applies AshuLab/carrier to the next epic", failed: false)),
-    ] {
-        let config = FakeConfig()
-        config.reply = reply
-        let host = FakeChat()
-        let model = await sentForRepo(host, config: config)
-        host.active = [listed(opened, "answered")]
-        await settle { model.watchNotes[opened] != nil }
-        #expect(configRepoNames(json: config.json ?? Data()) == ["acme/web", "AshuLab/carrier"] && model.watchNotes[opened] == note)
-    }
-    // the request could not be made at all: the list is not changed, and the note says it could not be saved
-    let config = FakeConfig()
-    config.failure = ControlError.timeout
-    let host = FakeChat()
-    let model = await sentForRepo(host, config: config)
-    host.active = [listed(opened, "answered")]
-    await settle { model.watchNotes[opened] != nil }
-    #expect(model.watchNotes[opened] == WatchNote(text: "AshuLab/carrier could not be added to Carrier's list: the config file could not be saved.", failed: true))
-}
-
-@MainActor @Test func aPreparationThatFailedAndThenWorksAfterTryAgainAddsTheRepositoryThen() async {
-    let config = FakeConfig()
-    let host = FakeChat()
-    let model = await sentForRepo(host, config: config)
-    host.active = [listed(opened, "failed")]
-    await model.settleWatches()
-    try? await Task.sleep(for: .milliseconds(30))
-    #expect(config.writes == 0)
-    host.active = [listed(opened, "running")]
-    await model.settleWatches()
-    #expect(config.writes == 0)
-    host.active = [listed(opened, "answered")]
-    await settle { config.writes == 1 }
-    #expect(configRepoNames(json: config.json ?? Data()) == ["acme/web", "AshuLab/carrier"])
-}
-
-@MainActor @Test func aCancelledOrDeletedSessionNeverAddsItsRepository() async throws {
-    let config = FakeConfig()
-    let host = FakeChat()
-    let model = await sentForRepo(host, config: config)
-    host.active = []  // cancelled: the host deleted the session
-    await model.settleWatches()
-    host.active = [listed(opened, "answered")]  // and nothing of the same id comes back to be counted
-    await model.settleWatches()
-    try await Task.sleep(for: .milliseconds(30))
-    #expect(config.writes == 0 && model.watchNotes.isEmpty)
-}
-
-@MainActor @Test func theConfigIsReadAgainJustBeforeTheWrite() async throws {
-    let config = FakeConfig()
-    let host = FakeChat()
-    let model = await sentForRepo(host, config: config)
-    // another tab saves while the session is prepared
-    config.json = Data(#"{"repos": [{"name": "acme/web"}, {"name": "vemec/encaja"}], "pollIntervalMinutes": 3}"#.utf8)
-    host.active = [listed(opened, "answered")]
-    await settle { config.writes == 1 }
-    let saved = try #require(config.json)
-    #expect(configRepoNames(json: saved) == ["acme/web", "vemec/encaja", "AshuLab/carrier"])
-    #expect(String(decoding: saved, as: UTF8.self).contains("pollIntervalMinutes"))
-    withExtendedLifetime(model) {}  // the model is what watches the host and writes the config: it must outlive the wait
-}
-
-@MainActor @Test func withTheBoxOffOrNotAllowedTheSessionIsPreparedAndTheConfigIsNotTouched() async throws {
-    let config = FakeConfig()
-    let host = FakeChat()
-    host.active = [listed(opened, "answered")]
-    for (name, watch) in [("AshuLab/carrier", false), ("acme/web", true), ("other/web", true)] {
-        host.branchesOf[name] = RepoBranches(defaultBranch: "main", branches: ["main"])
-        let model = await chosenDraft(host, config: config)
-        model.watch = watch
-        await model.choose(repo: name)
-        model.text = "hello"
-        #expect(await model.send() == opened)
-        await model.settleWatches()
-        #expect(host.plans.last?.workspace == .repo(name))
-    }
-    try await Task.sleep(for: .milliseconds(30))
-    #expect(config.writes == 0)
-}
-
-@MainActor @Test func aConfigThatCannotBeWrittenIsSaidInTheSessionsNoteAndTheSessionGoesOn() async {
-    for config in [FakeConfig("[1]"), FakeConfig(nil), { let c = FakeConfig(); c.unwritable = true; return c }()] {
-        let host = FakeChat()
-        let model = await sentForRepo(host, config: config)
-        host.active = [listed(opened, "answered")]
-        await settle { model.watchNotes[opened] != nil }
-        #expect(model.watchNotes[opened]?.failed == true)
-        #expect(model.watchNotes[opened]?.text.hasPrefix("AshuLab/carrier could not be added to Carrier's list: ") == true)
-        #expect(config.writes == 0)
-    }
 }
 
 // MARK: the agent's options before a session exists
@@ -1528,7 +1275,7 @@ private func gitHealth(_ git: ToolState) -> HostHealth { HostHealth(git: git, gh
     host.capabilities.insert(.health)
     let store = HealthStore(host: host)
     await store.check(.open)
-    let model = NewSessionModel(host: host, health: store, log: { _ in }, sleep: { _ in }, projectsFolder: { "/nowhere" }, bundle: english.bundle, locale: english.locale)
+    let model = NewSessionModel(host: host, health: store, log: { _ in }, sleep: { _ in }, bundle: english.bundle, locale: english.locale)
     await model.load()
     #expect(model.ghState == .signedOut && model.hostCreates)
     // a folder and a new project never depend on gh
@@ -1709,7 +1456,7 @@ private let accessOptions = claudeOptions + [
 // MARK: what Settings > Sessions says a new session opens in
 
 @MainActor private func draft(_ host: FakeChat, workIn: WorkIn) async -> NewSessionModel {
-    let model = NewSessionModel(host: host, ensureHost: { true }, log: { _ in }, sleep: { _ in }, projectsFolder: { "/nowhere" }, workIn: { workIn }, bundle: english.bundle, locale: english.locale)
+    let model = NewSessionModel(host: host, ensureHost: { true }, log: { _ in }, sleep: { _ in }, workIn: { workIn }, bundle: english.bundle, locale: english.locale)
     await model.load()
     return model
 }
@@ -2122,9 +1869,9 @@ private let freshInfo = WorkspaceInfo(
         folder: "/work/web", branch: "main", defaultBranch: "main",
         branches: [.init(name: "main", remote: false), .init(name: "develop", remote: false), .init(name: "origin/release", remote: true)]
     )
-    let projects = ProjectsModel(host: host, file: ProjectsFile(folder: carrier), bundle: english.bundle, locale: english.locale) { _ in nil }
-    projects.reload()
-    let model = NewSessionModel(host: host, health: health, ensureHost: { true }, log: { _ in }, sleep: { _ in }, projectsFolder: { "/nowhere" }, workIn: { settings }, projects: projects, bundle: english.bundle, locale: english.locale)
+    let projects = projectsModel(CloneHost(writing: carrier), repo: { _ in nil })
+    await projects.refresh()
+    let model = NewSessionModel(host: host, health: health, ensureHost: { true }, log: { _ in }, sleep: { _ in }, workIn: { settings }, projects: projects, bundle: english.bundle, locale: english.locale)
     if loaded { await model.load() }
     return model
 }
@@ -2291,10 +2038,12 @@ private let paletteDefaults = #"{"agent":"claude","model":"haiku","workIn":"work
 
 /// The same draft as `draft`, saying its words in Spanish.
 @MainActor private func spanishDraft(_ host: FakeChat, health: HealthStore? = nil, projects: String = "/nowhere") async -> NewSessionModel {
+    host.projectsFolder = projects
     let model = NewSessionModel(
-        host: host, health: health, ensureHost: { true }, log: { _ in }, sleep: { _ in }, projectsFolder: { projects }, readSessionsConfig: { nil },
+        host: host, health: health, ensureHost: { true }, log: { _ in }, sleep: { _ in }, readSessionsConfig: { nil },
         bundle: spanish.bundle, locale: spanish.locale)
     await model.load()
+    await model.openPicker()
     return model
 }
 

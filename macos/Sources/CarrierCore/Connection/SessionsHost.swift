@@ -130,6 +130,14 @@ public protocol SessionsHost {
     func changeProviders(_ request: ProvidersRequest) async throws -> ProvidersSaved
     /// Changes `projects.json` or `projectsFolder` of `sessions.json` (ProjectsRequests.swift); refused with a code, the file left as it was. Over the socket when the hello lists `config`, through `carrier config` otherwise.
     func changeProjects(_ change: ProjectsChange) async throws -> ProjectsChanged
+    /// Where the host is: its home (what `~` means there), the projects folder, the Carrier folder and its name. Only for a host whose hello lists `hostInfo`.
+    func hostInfo() async throws -> HostInfo
+    /// Every entry of the host's `projects.json` with what the host reads from each folder (there or not, a git repository or not, its GitHub `owner/name`); refused with
+    /// `config.problem` when the file does not match its schema. Only for a host whose hello lists `listProjects`.
+    func listProjects() async throws -> [HostProject]
+    /// The folders inside `path` on the host (absolute or `~`), sorted, with the folder as the host resolved it and its parent; refused in words for a path that is relative,
+    /// missing, not a folder or unreadable. Only for a host whose hello lists `listDirectory`.
+    func listDirectory(_ path: String) async throws -> DirectoryListing
 }
 
 extension SessionsHost {
@@ -185,6 +193,11 @@ extension SessionsHost {
 
     /// A host that cannot say how the machine is refuses; the app only asks one that lists `health`.
     public func health(refresh: Bool) async throws -> HostHealth { throw ControlError.remote(.hostLacks("health")) }
+
+    /// A host that cannot say where it is, list its projects or list a folder refuses; the app only asks one that lists `hostInfo`, `listProjects` and `listDirectory`.
+    public func hostInfo() async throws -> HostInfo { throw ControlError.remote(.hostLacks("hostInfo")) }
+    public func listProjects() async throws -> [HostProject] { throw ControlError.remote(.hostLacks("listProjects")) }
+    public func listDirectory(_ path: String) async throws -> DirectoryListing { throw ControlError.remote(.hostLacks("listDirectory")) }
 
     /// A host that does not write config refuses; the real one always has a way.
     public func editSessionsSettings(_ changes: SessionsSettingChanges) async throws -> SessionsSettingsSaved { throw ControlError.remote(.hostLacks("editSessionsSettings")) }

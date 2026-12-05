@@ -122,6 +122,19 @@ public struct SessionsClient: SessionsHost {
         return try await configLauncher.run(change.request, as: ProjectsChanged.self)
     }
 
+    public func hostInfo() async throws -> HostInfo { try await link.read("hostInfo", requires: .hostInfo) }
+
+    /// The host runs git in each project's folder, so the wait for the reply is longer than the 5 seconds of the other requests.
+    public func listProjects() async throws -> [HostProject] {
+        (try await link.read("listProjects", requires: .listProjects, timeout: 20) as ProjectsListReply).projects
+    }
+
+    public func listDirectory(_ path: String) async throws -> DirectoryListing {
+        // the host's own limit (src/sessions/server.ts): 1 to 4096 characters
+        if path.isEmpty || path.count > 4096 { throw ControlError.remote(.folderUnusable) }
+        return try await link.read("listDirectory", requires: .listDirectory, fields: ",\"path\":\(jsonString(path))", timeout: 10)
+    }
+
     /// From the hello of the connection the link keeps, which was read once.
     public func capabilities() async throws -> Set<Capability> { try await link.capabilities() }
 

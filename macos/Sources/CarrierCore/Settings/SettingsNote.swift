@@ -30,17 +30,6 @@ public func skillsFooter(state: ConnectionState?, bundle: Bundle? = nil, locale:
     state == .stopped ? Copy.rolesSkillsFooterStopped(bundle: bundle, locale: locale) : Copy.rolesSkillsFooter(bundle: bundle, locale: locale)
 }
 
-/// What the new session says of the repo it added, from what the engine answered.
-public func addedRepoNote(_ repo: String, outcome: ReloadOutcome, bundle: Bundle? = nil, locale: Locale = .current) -> (text: String, failed: Bool) {
-    switch outcome {
-    case .applied: (applies(repo, bundle: bundle, locale: locale), false)
-    case .nobody: (stopped(repo, bundle: bundle, locale: locale), false)
-    case .unsupported: (reads(repo, bundle: bundle, locale: locale), false)
-    case .refused(let problem): (Copy.settingsNoteAddedRefused(repo: repo, problem: problem.shown(bundle: bundle, locale: locale), bundle: bundle, locale: locale), true)
-    case .noAnswer: (Copy.settingsNoteAddedNoAnswer(repo: repo, bundle: bundle, locale: locale), true)
-    }
-}
-
 private func applies(_ repo: String, bundle: Bundle?, locale: Locale) -> String { Copy.settingsNoteApplies(repo: repo, bundle: bundle, locale: locale) }
 private func stopped(_ repo: String, bundle: Bundle?, locale: Locale) -> String { Copy.settingsNoteStopped(repo: repo, bundle: bundle, locale: locale) }
 private func reads(_ repo: String, bundle: Bundle?, locale: Locale) -> String { Copy.settingsNoteReads(repo: repo, bundle: bundle, locale: locale) }

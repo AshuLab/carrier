@@ -72,6 +72,7 @@ Images used by the README: [assets](assets/) (`carrier-logo.png`, `app-overview.
 ### Sessions service
 
 - [sessions-service](specs/sessions-service.md): a process that holds chat sessions with any provider's agent. Implemented (v0.1.0).
+- [server-front-door](specs/server-front-door.md): the app as a front end of a server, local or remote. In progress (draft PR #1827); the hand-off.
 - [session-worktrees](specs/session-worktrees.md): a session can work in its own worktree. Implemented (v0.1.0).
 - [workspace-sources](specs/workspace-sources.md): a new session's folder, repository or new project. Implemented (v0.1.0), superseded in part by session-prepared-on-first-message.
 - [sessions-in-the-carrier-folder](specs/sessions-in-the-carrier-folder.md): the sessions service lives in the Carrier folder and the app starts it. Implemented (v0.1.0).

@@ -19,8 +19,8 @@ const log = createScopedLogger('sessions');
 const MAX_LINE_BYTES = 1024 * 1024;
 
 /** The requests a sessions service answers; each slice that adds one adds its name here. */
-export type ChatCapability = 'agents' | 'list' | 'open' | 'resume' | 'send' | 'answer' | 'interrupt' | 'setOption' | 'agentOptions' | 'events' | 'close' | 'archive' | 'delete' | 'workspace' | 'fetch' | 'suggestName' | 'checkName' | 'deletePreview' | 'cloneRepo' | 'createProject' | 'githubRepos' | 'repoBranches' | 'health' | 'providers' | 'plan' | 'stop' | 'reasoning' | 'rename' | 'usage' | 'usageOverride' | 'accountIdentity' | 'accountPalette' | 'switchAgent' | 'stopTask' | 'worktreeStart' | 'fetchIfStale' | 'listsRev' | 'projects' | 'worktreeIntegration' | 'textGenerators' | 'regenerateTitle' | 'regenerateTitles' | 'config' | 'engineConfig' | 'extraReviewers' | 'skills' | 'skillList' | 'skillCreate';
-export const capabilities: ChatCapability[] = ['agents', 'list', 'open', 'resume', 'send', 'answer', 'interrupt', 'setOption', 'agentOptions', 'events', 'close', 'archive', 'delete', 'workspace', 'fetch', 'suggestName', 'checkName', 'deletePreview', 'cloneRepo', 'createProject', 'githubRepos', 'repoBranches', 'health', 'providers', 'plan', 'stop', 'reasoning', 'rename', 'usage', 'usageOverride', 'accountIdentity', 'accountPalette', 'switchAgent', 'stopTask', 'worktreeStart', 'fetchIfStale', 'listsRev', 'projects', 'worktreeIntegration', 'textGenerators', 'regenerateTitle', 'regenerateTitles', 'config', 'engineConfig', 'extraReviewers', 'skills', 'skillList', 'skillCreate'];
+export type ChatCapability = 'agents' | 'list' | 'open' | 'resume' | 'send' | 'answer' | 'interrupt' | 'setOption' | 'agentOptions' | 'events' | 'close' | 'archive' | 'delete' | 'workspace' | 'fetch' | 'suggestName' | 'checkName' | 'deletePreview' | 'cloneRepo' | 'createProject' | 'githubRepos' | 'repoBranches' | 'health' | 'providers' | 'plan' | 'stop' | 'reasoning' | 'rename' | 'usage' | 'usageOverride' | 'accountIdentity' | 'accountPalette' | 'switchAgent' | 'stopTask' | 'worktreeStart' | 'fetchIfStale' | 'listsRev' | 'projects' | 'worktreeIntegration' | 'textGenerators' | 'regenerateTitle' | 'regenerateTitles' | 'config' | 'engineConfig' | 'extraReviewers' | 'skills' | 'skillList' | 'skillCreate' | 'hostInfo' | 'listProjects' | 'listDirectory';
+export const capabilities: ChatCapability[] = ['agents', 'list', 'open', 'resume', 'send', 'answer', 'interrupt', 'setOption', 'agentOptions', 'events', 'close', 'archive', 'delete', 'workspace', 'fetch', 'suggestName', 'checkName', 'deletePreview', 'cloneRepo', 'createProject', 'githubRepos', 'repoBranches', 'health', 'providers', 'plan', 'stop', 'reasoning', 'rename', 'usage', 'usageOverride', 'accountIdentity', 'accountPalette', 'switchAgent', 'stopTask', 'worktreeStart', 'fetchIfStale', 'listsRev', 'projects', 'worktreeIntegration', 'textGenerators', 'regenerateTitle', 'regenerateTitles', 'config', 'engineConfig', 'extraReviewers', 'skills', 'skillList', 'skillCreate', 'hostInfo', 'listProjects', 'listDirectory'];
 
 const id = z.number().int().positive();
 const sessionId = z.uuid();
@@ -134,6 +134,10 @@ export const sessionsRequest = z.union([
   z.strictObject({ id, cmd: z.literal('repoBranches'), repo: z.string().regex(repoNamePattern) }),
   z.strictObject({ id, cmd: z.literal('health'), refresh: z.boolean().optional() }),
   z.strictObject({ id, cmd: z.literal('providers') }),
+  // the `hostInfo`, `listProjects` and `listDirectory` capabilities: what the app's folder chooser reads from the host's disk
+  z.strictObject({ id, cmd: z.literal('hostInfo') }),
+  z.strictObject({ id, cmd: z.literal('listProjects') }),
+  z.strictObject({ id, cmd: z.literal('listDirectory'), path: folderPath }),
   usageRequest,
   usageOverrideRequest,
   editSessionsSettingsRequest,
@@ -227,6 +231,12 @@ export type ChatControls = {
   health(args: Args<'health'>): Promise<unknown>;
   /** The accounts of `providers.json` with their state, the harnesses found with no account and the local servers; a file that does not match answers `problem`. */
   providers(): Promise<unknown>;
+  /** `{ home, projectsFolder, carrierFolder, hostname }`: the host's user home, where clones and new projects go by default, its Carrier folder and its name. */
+  hostInfo(): unknown;
+  /** `{ projects }`: each entry of `projects.json` as the file has it, plus `status` (`ok` or `notFound`), `isGit` and `repo` (`owner/name` of a GitHub `origin`, else null); hidden ones too. */
+  listProjects(): Promise<unknown>;
+  /** `{ path, parent, entries, truncated }`: the folders in an absolute path (`~` is the host's home), sorted by name, at most 2000; refused with `folder.notAbsolute`, `folder.missing`, `folder.notDirectory` or `folder.unreadable`. */
+  listDirectory(args: Args<'listDirectory'>): Promise<unknown>;
   /** Live quotas per account and the history of what was used; a `providers.json` that does not match is refused in words. */
   usage(args: Args<'usage'>): Promise<unknown>;
   /** Sets or clears the price of a model; refused in words for a price that cannot be saved. */
@@ -347,6 +357,12 @@ async function run(request: Exclude<Request, { cmd: 'stop' }>, controls: ChatCon
       return controls.health({ refresh: request.refresh });
     case 'providers':
       return controls.providers();
+    case 'hostInfo':
+      return controls.hostInfo();
+    case 'listProjects':
+      return controls.listProjects();
+    case 'listDirectory':
+      return controls.listDirectory({ path: request.path });
     case 'usage':
       return controls.usage({ refresh: request.refresh, days: request.days, provider: request.provider, source: request.source, search: request.search, account: request.account });
     case 'usageOverride':

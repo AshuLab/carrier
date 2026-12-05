@@ -28,13 +28,13 @@ struct AddRemoteHostSheet: View {
                 Text(Copy.serversHostDetails()).sectionLabel().padding(.horizontal, Tokens.Space.s4)
                 SettingsTabCard {
                     SettingsTabRow(title: Copy.serversAddressTitle(), detail: "", first: true) {
-                        TextField("", text: $address, prompt: Text(Copy.serversAddressPlaceholder())).accessibilityLabel(Copy.serversAddressTitle()).settingsField(width: settingsSelectWidth)
+                        TextField("", text: $address, prompt: Text(Copy.serversAddressPlaceholder())).accessibilityLabel(Copy.serversAddressTitle()).settingsField(width: 300)
                     }
                     SettingsTabRow(title: Copy.serversNameTitle(), detail: "") {
-                        TextField("", text: $name, prompt: Text(Copy.serversNamePlaceholder())).accessibilityLabel(Copy.serversNameTitle()).settingsField(width: settingsSelectWidth)
+                        TextField("", text: $name, prompt: Text(Copy.serversNamePlaceholder())).accessibilityLabel(Copy.serversNameTitle()).settingsField(width: 300)
                     }
                     SettingsTabRow(title: Copy.serversTokenTitle(), detail: "") {
-                        SecureField("", text: $token, prompt: Text(Copy.serversTokenPlaceholder())).accessibilityLabel(Copy.serversTokenTitle()).settingsField(width: settingsSelectWidth)
+                        SecureField("", text: $token, prompt: Text(Copy.serversTokenPlaceholder())).accessibilityLabel(Copy.serversTokenTitle()).settingsField(width: 300)
                     }
                     SettingsTabRow(title: Copy.serversIconTitle(), detail: "") {
                         ChoicePopUp(
@@ -60,7 +60,7 @@ struct AddRemoteHostSheet: View {
             .padding(.horizontal, Tokens.Space.s18).padding(.vertical, Tokens.Space.s12)
         }
         // as wide as the content needs and as tall: a sheet that fills the window leaves its few rows floating in the middle
-        .frame(width: 460).fixedSize(horizontal: false, vertical: true)
+        .frame(width: 580).fixedSize(horizontal: false, vertical: true)
         .writingToolsBehavior(.disabled)
         // a sheet opened from a page that is a form inherits that, and a select outside a form draws the system's box at rest: the sheet is a column of cards, and its
         // select takes the face of the others (words and chevrons, the box under the pointer)

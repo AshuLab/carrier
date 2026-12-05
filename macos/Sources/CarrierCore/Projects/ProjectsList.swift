@@ -2,48 +2,47 @@ import CoreGraphics
 import Foundation
 import Observation
 
-// The Projects page's list (docs/specs/projects.md): one row for each entry of `projects.json`: the rules over the rows.
-// The model that keeps the rows in step with the file is `ProjectsModel.swift`, a row `ProjectRow.swift`, the names and tags `ProjectNaming.swift`.
-// The remote is read from the repository each time and is never stored (docs/adr/0041).
+// The Projects page's list (docs/specs/projects.md): one row for each project the host lists (`listProjects`): the rules over the rows.
+// The model that keeps the rows in step with the host is `ProjectsModel.swift`, a row `ProjectRow.swift`, the names and tags `ProjectNaming.swift`.
+// The remote is read by the host from the repository at each request and is never stored (docs/adr/0041).
 
-/// A row for each entry, in the file's order; `remote` says the GitHub `owner/name` of a folder, if any, `exists` whether the folder is there and `git` whether it is a repository.
-public func projectRows(
-    _ entries: [ProjectEntry], remote: (String) -> String? = originRepo(ofFolder:), exists: (String) -> Bool = projectFolderExists,
-    git: (String) -> Bool = isGitRepository
-) -> [ProjectRow] {
-    entries.map {
-        ProjectRow(
-            path: $0.path,
-            name: $0.name ?? projectFolderName($0.path),
-            customName: $0.name,
-            repo: remote($0.path),
-            pinned: $0.pinned,
-            hidden: $0.hidden,
-            status: exists($0.path) ? .ready : .notFound,
-            origin: $0.origin,
-            tags: $0.tags,
-            iconColor: $0.iconColor.flatMap(ProjectColor.init(rawValue:)),
-            iconMark: $0.iconMark.flatMap(AppIcon.init(rawValue:)),
-            iconImage: $0.iconImage,
-            actions: $0.actions,
-            isGit: git($0.path),
-            defaults: $0.defaults
+/// A row for each project the host listed, in the file's order. The host says whether each folder is there, is a git repository and what its GitHub `owner/name` is; nothing is
+/// read from this Mac. An icon image is a file of the Carrier folder of the Mac the app runs on, so it only draws for the host that is this Mac (`imagesAreHere`); a project of another host has its colour and mark.
+public func projectRows(_ projects: [HostProject], imagesAreHere: Bool = true) -> [ProjectRow] {
+    projects.map {
+        let entry = $0.entry
+        return ProjectRow(
+            path: entry.path,
+            name: entry.name ?? projectFolderName(entry.path),
+            customName: entry.name,
+            repo: $0.repo,
+            pinned: entry.pinned,
+            hidden: entry.hidden,
+            status: $0.found ? .ready : .notFound,
+            origin: entry.origin,
+            tags: entry.tags,
+            iconColor: entry.iconColor.flatMap(ProjectColor.init(rawValue:)),
+            iconMark: entry.iconMark.flatMap(AppIcon.init(rawValue:)),
+            iconImage: imagesAreHere ? entry.iconImage : nil,
+            actions: entry.actions,
+            isGit: $0.isGit,
+            defaults: entry.defaults
         )
     }
 }
 
-/// `rows` with `lastActive` set to the latest `updatedAt` among the `sessions` whose base folder is the project's folder, written any way (`~`, a trailing slash,
-/// a symlink); nil for a project no session worked in. Derived each time and never written to `projects.json`.
-public func projectsWithLastActive(_ rows: [ProjectRow], sessions: [SessionRow]) -> [ProjectRow] {
+/// `rows` with `lastActive` set to the latest `updatedAt` among the `sessions` whose base folder is the project's folder, written with `~` or a trailing slash or not (the paths are
+/// compared as `hostFolder` tidies them against the host's `home`; no symlink is resolved and no disk is read); nil for a project no session worked in. Derived each time and never written to `projects.json`.
+public func projectsWithLastActive(_ rows: [ProjectRow], sessions: [SessionRow], home: String) -> [ProjectRow] {
     var latest: [String: Date] = [:]
     for session in sessions {
-        let key = normalizedFolder(session.base)
+        let key = hostFolder(session.base, home: home)
         if let known = latest[key], known >= session.updatedAt { continue }
         latest[key] = session.updatedAt
     }
     return rows.map { row in
         var row = row
-        row.lastActive = latest[normalizedFolder(row.path)]
+        row.lastActive = latest[hostFolder(row.path, home: home)]
         return row
     }
 }
@@ -58,11 +57,11 @@ public func projectsWithWatched(_ rows: [ProjectRow], repos: [String]?) -> [Proj
     }
 }
 
-/// `rows` with `unpushed` set for those whose folder is in `folders` (the ones whose worktrees the host last said hold work that is not pushed, by the folder with `~` expanded).
-public func projectsWithUnpushed(_ rows: [ProjectRow], folders: Set<String>) -> [ProjectRow] {
+/// `rows` with `unpushed` set for those whose folder is in `folders` (the ones whose worktrees the host last said hold work that is not pushed, by the folder with `~` expanded against the host's `home`).
+public func projectsWithUnpushed(_ rows: [ProjectRow], folders: Set<String>, home: String) -> [ProjectRow] {
     rows.map { row in
         var row = row
-        row.unpushed = folders.contains((row.path as NSString).expandingTildeInPath)
+        row.unpushed = folders.contains(hostFolder(row.path, home: home))
         return row
     }
 }

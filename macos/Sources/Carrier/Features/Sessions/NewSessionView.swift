@@ -81,7 +81,6 @@ struct NewSessionView: View {
             FlowLayout(spacing: Tokens.Space.s8) {
                 Text(Copy.newSessionWorkIn())
                 Button {
-                    if foldersOpen == false { model.openPicker() }
                     foldersOpen.toggle()
                 } label: {
                     chip(

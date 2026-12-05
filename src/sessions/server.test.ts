@@ -109,6 +109,12 @@ const controls = (): ChatControls => ({
   repoBranches: async ({ repo }) => ({ repo }),
   health: async ({ refresh }) => ({ refresh }),
   providers: async () => ({ accounts: [] }),
+  hostInfo: () => ({ home: '/home/me', projectsFolder: '/home/me/projects', carrierFolder: '/home/me/.carrier', hostname: 'box' }),
+  listProjects: async () => ({ projects: [{ path: '/work/app', origin: 'added', status: 'ok', isGit: true, repo: null }] }),
+  listDirectory: async ({ path }) => {
+    if (path === '/gone') throw new ChatRefused('folder.missing', 'That folder does not exist');
+    return { path, parent: null, entries: [], truncated: false };
+  },
   usage: async (args) => ({ args }),
   usageOverride: (args) => {
     if (args.model === 'refused') throw new ChatRefused('usage.priceInvalid', 'That price cannot be saved', { model: 'refused' });
@@ -166,7 +172,7 @@ test('the socket is 0600, and a client gets a hello and the empty list', async (
   await open();
   expect(statSync(join(dir, 'sessions.sock')).mode & 0o777).toBe(0o600);
   const c = await client();
-  expect(c.hello).toMatchObject({ event: 'hello', protocol: 1, pid: process.pid, startedAt: 1234, capabilities: ['agents', 'list', 'open', 'resume', 'send', 'answer', 'interrupt', 'setOption', 'agentOptions', 'events', 'close', 'archive', 'delete', 'workspace', 'fetch', 'suggestName', 'checkName', 'deletePreview', 'cloneRepo', 'createProject', 'githubRepos', 'repoBranches', 'health', 'providers', 'plan', 'stop', 'reasoning', 'rename', 'usage', 'usageOverride', 'accountIdentity', 'accountPalette', 'switchAgent', 'stopTask', 'worktreeStart', 'fetchIfStale', 'listsRev', 'projects', 'worktreeIntegration', 'textGenerators', 'regenerateTitle', 'regenerateTitles', 'config', 'engineConfig', 'extraReviewers', 'skills', 'skillList', 'skillCreate'] });
+  expect(c.hello).toMatchObject({ event: 'hello', protocol: 1, pid: process.pid, startedAt: 1234, capabilities: ['agents', 'list', 'open', 'resume', 'send', 'answer', 'interrupt', 'setOption', 'agentOptions', 'events', 'close', 'archive', 'delete', 'workspace', 'fetch', 'suggestName', 'checkName', 'deletePreview', 'cloneRepo', 'createProject', 'githubRepos', 'repoBranches', 'health', 'providers', 'plan', 'stop', 'reasoning', 'rename', 'usage', 'usageOverride', 'accountIdentity', 'accountPalette', 'switchAgent', 'stopTask', 'worktreeStart', 'fetchIfStale', 'listsRev', 'projects', 'worktreeIntegration', 'textGenerators', 'regenerateTitle', 'regenerateTitles', 'config', 'engineConfig', 'extraReviewers', 'skills', 'skillList', 'skillCreate', 'hostInfo', 'listProjects', 'listDirectory'] });
   expect(typeof c.hello.version).toBe('string');
   expect(await c.ask('{"id":1,"cmd":"list"}')).toEqual({ id: 1, ok: true, data: { sessions: [] } });
 });
@@ -436,6 +442,17 @@ test('projectWorktrees takes a folder and nothing else, and answers the main clo
   expect(await c.ask('{"id":1,"cmd":"projectWorktrees","folder":"/work/app"}')).toEqual({ id: 1, ok: true, data: { main: { path: '/work/app', branch: 'main', state: 'clean' }, worktrees: [{ path: '/home/sessions/worktrees/acme/app/kerrigan', kind: 'session', branch: 'carrier/kerrigan', session: null, lastActiveAt: 1000, activity: null, integration: 'pushed', pullRequest: null }] } });
   expect(await c.ask('{"id":2,"cmd":"projectWorktrees","folder":"/gone"}')).toEqual({ id: 2, ok: false, error: 'That folder does not exist', code: 'folder.notFound', params: {} });
   const bad = ['{"id":10,"cmd":"projectWorktrees"}', '{"id":11,"cmd":"projectWorktrees","folder":""}', '{"id":12,"cmd":"projectWorktrees","folder":"/a","force":true}', `{"id":13,"cmd":"projectWorktrees","folder":"/${'a'.repeat(4096)}"}`];
+  for (const line of bad) expect(await c.ask(line)).toMatchObject({ ok: false, error: 'invalid request', code: 'request.invalid', params: {} });
+});
+
+test('hostInfo, listProjects and listDirectory are read-only requests; listDirectory takes one path of 1 to 4096 characters and a refusal keeps its code', async () => {
+  await open();
+  const c = await client();
+  expect(await c.ask('{"id":1,"cmd":"hostInfo"}')).toEqual({ id: 1, ok: true, data: { home: '/home/me', projectsFolder: '/home/me/projects', carrierFolder: '/home/me/.carrier', hostname: 'box' } });
+  expect(await c.ask('{"id":2,"cmd":"listProjects"}')).toMatchObject({ id: 2, ok: true, data: { projects: [{ path: '/work/app', status: 'ok', isGit: true, repo: null }] } });
+  expect(await c.ask('{"id":3,"cmd":"listDirectory","path":"/work"}')).toEqual({ id: 3, ok: true, data: { path: '/work', parent: null, entries: [], truncated: false } });
+  expect(await c.ask('{"id":4,"cmd":"listDirectory","path":"/gone"}')).toMatchObject({ id: 4, ok: false, error: 'That folder does not exist', code: 'folder.missing' });
+  const bad = ['{"id":10,"cmd":"hostInfo","x":1}', '{"id":11,"cmd":"listProjects","all":true}', '{"id":12,"cmd":"listDirectory"}', '{"id":13,"cmd":"listDirectory","path":""}', `{"id":14,"cmd":"listDirectory","path":"/${'a'.repeat(4096)}"}`, '{"id":15,"cmd":"listDirectory","path":"/a","hidden":true}', '{"id":16,"cmd":"listDirectory","path":1}'];
   for (const line of bad) expect(await c.ask(line)).toMatchObject({ ok: false, error: 'invalid request', code: 'request.invalid', params: {} });
 });
 

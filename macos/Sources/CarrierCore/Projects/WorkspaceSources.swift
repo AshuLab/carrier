@@ -73,19 +73,21 @@ private func realOfNearest(_ path: String) -> String {
     return (realOfNearest(parent) as NSString).appendingPathComponent(ns.lastPathComponent)
 }
 
-private func ownCarrierFolders(carrierFolder: String) -> [(name: String, path: String)] {
-    let places = CarrierPlaces(folder: realOfNearest(carrierFolder))
+/// Carrier's own folders under `carrierFolder`; `real` resolves the symlinks of this Mac's disk first (the check of a folder that is on it), else the paths are only tidied.
+private func ownCarrierFolders(carrierFolder: String, real: Bool = true) -> [(name: String, path: String)] {
+    let places = CarrierPlaces(folder: real ? realOfNearest(carrierFolder) : (carrierFolder as NSString).standardizingPath)
     return [places.engine, places.sessionsState, places.sessionsLogs, places.sessionsWorktrees, places.sessionsPending, places.sessionsData].map { own in
         (name: String(own.dropFirst(places.folder.count + 1)), path: own)
     }
 }
 
 /// Why `folder` cannot be the projects folder, in words; nil when it can. The host's own rule (src/sessions/folder.ts): an absolute path
-/// that is not the Carrier folder's `engine` or the sessions service's own `state`, `logs`, `worktrees`, `pending` or `data`, or inside one, symlinks resolved.
+/// that is not the Carrier folder's `engine` or the sessions service's own `state`, `logs`, `worktrees`, `pending` or `data`, or inside one. `carrierFolder` is the host's, and the paths are
+/// compared as written, tidied of `.` and `..` and with no disk read: the host resolves symlinks when it is asked to clone or make something there, and refuses the same way.
 public func projectsFolderRefusal(_ folder: String, carrierFolder: String) -> Refusal? {
     guard folder.hasPrefix("/") else { return Refusal(code: "folder.projectsNotAbsolute", text: "The projects folder must be an absolute path") }
-    let real = realOfNearest(folder)
-    for (name, own) in ownCarrierFolders(carrierFolder: carrierFolder) {
+    let real = (folder as NSString).standardizingPath
+    for (name, own) in ownCarrierFolders(carrierFolder: carrierFolder, real: false) {
         if real == own || real.hasPrefix(own + "/") {
             return Refusal(code: "folder.insideCarrier", params: ["folder": .string(name)], text: "That folder is inside Carrier's own \(name) folder; the chat never works there")
         }
@@ -125,8 +127,9 @@ private func isLinkedWorktree(_ folder: String) -> Bool {
 }
 
 /// Why `folder` cannot be added as a project, in words; nil when it can. The host's `checkProjectFolder` rule (src/sessions/folder.ts):
-/// an existing, readable folder that is not inside Carrier's own folders (symlinks resolved) and not a worktree linked to another project.
-public func projectFolderRefusal(_ folder: String, carrierFolder: String = currentCarrierFolder()) -> Refusal? {
+/// an existing, readable folder that is not inside Carrier's own folders (symlinks resolved) and not a worktree linked to another project. It reads this Mac's disk: only for a folder
+/// that is on it (the Trash move of a project of this Mac's host); what the sheet asks of a folder, the host answers (`projectPlaceRefusal` and `workspace`).
+public func projectFolderRefusal(_ folder: String, carrierFolder: String) -> Refusal? {
     func refusal(_ code: String, _ text: String) -> Refusal { Refusal(code: code, text: text) }
     guard folder.hasPrefix("/") else { return refusal("folder.notAbsolute", "The folder must be an absolute path") }
     guard let resolved = realpath(folder, nil) else {
@@ -149,18 +152,32 @@ public func projectFolderRefusal(_ folder: String, carrierFolder: String = curre
     return nil
 }
 
+/// Why a folder cannot be a project by where it is, in words; nil when it can: it is not an absolute path, or it is Carrier's own `engine`, `state`, `logs`, `worktrees`, `pending` or `data` folder under the host's
+/// `carrierFolder`, or inside one. Compared as written with no disk read; the host's `workspace` says the rest (that it is there, a folder, readable, a worktree linked to another project).
+public func projectPlaceRefusal(_ folder: String, carrierFolder: String) -> Refusal? {
+    guard folder.hasPrefix("/") else { return Refusal(code: "folder.notAbsolute", text: "The folder must be an absolute path") }
+    let real = (folder as NSString).standardizingPath
+    for (name, own) in ownCarrierFolders(carrierFolder: carrierFolder, real: false) where real == own || real.hasPrefix(own + "/") {
+        return Refusal(code: "folder.projectInsideCarrier", params: ["folder": .string(name)], text: "That folder is inside Carrier's own \(name) folder; a project cannot live there")
+    }
+    return nil
+}
+
+/// The refusal for a folder the host says is a worktree linked to another project.
+public let linkedWorktreeRefusal = Refusal(code: "folder.linkedWorktree", text: "That folder is a worktree linked to another project")
+
 /// The folder of `worktrees/` a repository's worktrees live in: `<owner>/<repo>`, or `local/<folder name>` without a GitHub origin. The rule of
 /// `worktreeDirectory` in src/sessions/names.ts, which `worktreePath` makes worktrees by; `worktree-clash.json` is the table both tests read.
 public func worktreeDirectory(folder: String, repo: String?) -> String {
-    repo ?? "local/" + (normalizedFolder(folder) as NSString).lastPathComponent
+    repo ?? "local/" + (URL(fileURLWithPath: folder).standardized.path as NSString).lastPathComponent
 }
 
 /// Why adding `folder` (whose GitHub `owner/name` is `repo`, if any) would clash with one of `projects`, in words naming it; nil when it would not. A clash is
 /// another project whose worktree directory is the same, compared without regard to case; the same folder is already a project, not a clash.
-/// The twin of `checkWorktreeClash` in src/sessions/names.ts (ADR 0041).
-public func worktreeClashRefusal(folder: String, repo: String?, among projects: [ProjectRow]) -> Refusal? {
+/// The twin of `checkWorktreeClash` in src/sessions/names.ts (ADR 0041); the folders are compared as `isSameSheetFolder` does, against the host's `home`.
+public func worktreeClashRefusal(folder: String, repo: String?, among projects: [ProjectRow], home: String) -> Refusal? {
     let mine = worktreeDirectory(folder: folder, repo: repo)
-    for project in projects where isSameFolder(project.path, folder) == false {
+    for project in projects where isSameSheetFolder(project.path, folder, home: home) == false {
         let theirs = worktreeDirectory(folder: project.path, repo: project.repo)
         if theirs.lowercased() == mine.lowercased() {
             return Refusal(
@@ -186,7 +203,3 @@ public func currentSessionsConfig() throws -> Data? {
     let url = currentSessionsConfigURL()
     return FileManager.default.fileExists(atPath: url.path) ? try Data(contentsOf: url) : nil
 }
-
-/// `projectsFolder` of the sessions service's `sessions.json`.
-public func currentProjectsFolder() -> String { projectsFolder(sessionsJSON: try? currentSessionsConfig(), carrierFolder: currentCarrierFolder(), home: NSHomeDirectory()) }
-

@@ -200,10 +200,12 @@ private func exists(_ path: String) -> Bool { FileManager.default.fileExists(atP
     let project = try scratch.project(scratch.carrier + "/projects/acme/app")
     let worktree = try scratch.project(scratch.carrier + "/sessions/worktrees/acme/app/kerrigan")
     let file = ProjectsFile(folder: scratch.carrier)
-    let model = ProjectsModel(host: CloneHost(writing: file.folder), file: file, remote: { _ in nil }, home: scratch.home)
+    let host = CloneHost(writing: file.folder)
+    host.info = HostInfo(home: scratch.home, projectsFolder: scratch.carrier + "/projects", carrierFolder: scratch.carrier)
+    let model = projectsModel(host, repo: { _ in nil })
     try FileManager.default.createDirectory(at: file.url.deletingLastPathComponent(), withIntermediateDirectories: true)
     try Data(#"{"projects":[{"path":"\#(project)","origin":"cloned"}]}"#.utf8).write(to: file.url, options: .atomic)
-    model.reload()
+    await model.refresh()
     #expect(model.rows.map { $0.path } == [project])
 
     // the Trash refuses: the entry stays, so do the folders
@@ -222,12 +224,11 @@ private func exists(_ path: String) -> Bool { FileManager.default.fileExists(atP
     let added = folder + "/added"
     try FileManager.default.createDirectory(atPath: added, withIntermediateDirectories: true)
     _ = try file.add(folder: added)
-    let rows = projectRows(try file.read()) { _ in nil }
-    #expect(rows.map { $0.origin } == ["added"] && canDeleteFromDisk(origin: rows[0].origin) == false)
-
     // a project the person added is refused by the model too, whatever the dialog offered
-    let model = ProjectsModel(host: CloneHost(writing: file.folder), file: file, remote: { _ in nil })
-    model.reload()
+    let model = projectsModel(CloneHost(writing: file.folder), repo: { _ in nil })
+    await model.refresh()
+    let rows = model.rows
+    #expect(rows.map { $0.origin } == ["added"] && canDeleteFromDisk(origin: rows[0].origin) == false)
     var trashed = 0
     await #expect(throws: ProjectTrashError.self) { try await model.deleteFromDisk(path: added, worktrees: [], trash: { trashed += 1; return $0 }) }
     #expect(trashed == 0 && FileManager.default.fileExists(atPath: added))

@@ -1,0 +1,26 @@
+{
+  "/": { "entries": [{ "name": "Applications" }, { "name": "Users" }] },
+  "/Users": { "entries": [{ "name": "demo" }, { "name": "dev" }] },
+  "/Users/demo": {
+    "entries": [
+      { "name": ".config" },
+      { "name": "Desktop" },
+      { "name": "Documents" },
+      { "name": "code" },
+      { "name": "notes", "git": true }
+    ]
+  },
+  "/Users/demo/code": {
+    "entries": [
+      { "name": "carrier", "git": true },
+      { "name": "a-folder-with-a-name-so-long-that-the-chooser-has-to-cut-it-in-the-middle", "git": true },
+      { "name": "scratch" },
+      { "name": "web", "git": true }
+    ]
+  },
+  "/Users/demo/code/carrier": { "entries": [{ "name": "macos" }, { "name": "src" }, { "name": "docs" }] },
+  "/Users/demo/Desktop": { "entries": [] },
+  "/Users/demo/.config": { "entries": [{ "name": "carrier" }, { "name": "git" }] },
+  "/Users/demo/Documents": { "entries": [{ "name": "taxes" }, { "name": "locked" }] },
+  "/Users/demo/Documents/locked": { "error": "folder.unreadable" }
+}

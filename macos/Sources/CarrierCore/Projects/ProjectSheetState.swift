@@ -21,7 +21,7 @@ public func projectSheetState(
     query: String,
     projects: [ProjectRow],
     github: ProjectSheetGithub? = nil,
-    home: String = NSHomeDirectory(),
+    home: String,
     now: Date = Date(),
     time: TimeFormat = .stored(),
     bundle: Bundle? = nil,
@@ -45,7 +45,6 @@ public func projectSheetState(
         } else if project.unpushed {
             result.attention = Copy.projectsSheetNotPushed(bundle: bundle, locale: locale)
         }
-        result.watching = project.watched
         return result
     }
 
@@ -103,7 +102,6 @@ public func projectSheetState(
                     : Copy.projectsSheetClonedInto(path: abbreviatedSheetPath(parent + "/" + repo, home: home), bundle: bundle, locale: locale),
                 parent: parent, isChosen: chosen != nil, canChoose: mode.actsAtOnce
             ),
-            watch: mode.actsAtOnce ? nil : ProjectSheetWatch(problem: github.watched.flatMap { repoProblem(repo, joining: $0) }),
             checking: listed == nil && github.visibility[key] == .checking
         )
     }

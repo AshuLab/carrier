@@ -51,27 +51,6 @@ func sshAliasedRemote(_ text: String) -> (host: String, path: String)? {
     return (String(host), String(path))
 }
 
-/// The GitHub `owner/name` of the `origin` remote of the repository at `folder`, read from its `.git/config`; nil when it is not a repository, has no
-/// `origin`, or `origin` is not GitHub's. ponytail: a worktree's `.git` is a file, not read; the remote of a linked worktree shows as its path.
-public func originRepo(ofFolder folder: String) -> String? {
-    originRepo(ofFolder: folder, resolvingHost: { _ in nil })
-}
-
-/// `originRepo(ofFolder:)`, where an ssh alias of GitHub counts when `resolvingHost` says so (`gitHubRepo(fromRemote:resolvingHost:)`).
-public func originRepo(ofFolder folder: String, resolvingHost: (String) -> String?) -> String? {
-    let config = (folder as NSString).expandingTildeInPath + "/.git/config"
-    guard let text = try? String(contentsOfFile: config, encoding: .utf8) else { return nil }
-    var inOrigin = false
-    for raw in text.split(whereSeparator: \.isNewline) {
-        let line = raw.trimmingCharacters(in: .whitespaces)
-        if line.hasPrefix("[") { inOrigin = line.replacingOccurrences(of: " ", with: "") == "[remote\"origin\"]"; continue }
-        guard inOrigin, line.hasPrefix("url") else { continue }
-        let parts = line.split(separator: "=", maxSplits: 1).map { $0.trimmingCharacters(in: .whitespaces) }
-        if parts.count == 2, parts[0] == "url" { return gitHubRepo(fromRemote: parts[1], resolvingHost: resolvingHost) }
-    }
-    return nil
-}
-
 /// The folder's own name from a project path (the last path component).
 public func projectFolderName(_ path: String) -> String {
     (path as NSString).lastPathComponent
@@ -125,9 +104,4 @@ public enum ProjectStatus: Equatable, Sendable {
 public func projectFolderExists(_ path: String) -> Bool {
     var isFolder: ObjCBool = false
     return FileManager.default.fileExists(atPath: (path as NSString).expandingTildeInPath, isDirectory: &isFolder) && isFolder.boolValue
-}
-
-/// Whether `folder` (written with `~` or not) is a git repository: it has a `.git`, a folder or the file of a linked worktree.
-public func isGitRepository(_ folder: String) -> Bool {
-    FileManager.default.fileExists(atPath: (folder as NSString).expandingTildeInPath + "/.git")
 }

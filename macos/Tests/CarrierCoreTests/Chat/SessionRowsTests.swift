@@ -285,7 +285,7 @@ private func decodedSession(_ extra: String, state: String = "idle", live: Bool 
 }
 
 @Test func aGroupIsTitledWithTheProjectsNameAndTwoNamesKeepTheirParentFolder() throws {
-    let projects = projectRows(
+    let projects = testRows(
         try readProjects(Data(#"{"projects":[{"path":"/Users/dev/web","origin":"added","name":"Site"},{"path":"/Users/dev/api","origin":"added"}]}"#.utf8)),
         remote: { _ in nil }
     )
@@ -294,12 +294,12 @@ private func decodedSession(_ extra: String, state: String = "idle", live: Bool 
     #expect(retitled(rows, projects: []).map(\.workspace) == rows.map(\.workspace))
 
     // one name on two folders: the parent folder is added to each, whether the name is the project's or the folder's
-    let clash = projectRows(
+    let clash = testRows(
         try readProjects(Data(#"{"projects":[{"path":"/Users/dev/web","origin":"added","name":"api"}]}"#.utf8)), remote: { _ in nil }
     )
     let apis = sessionRows([try session("a", folder: "/Users/dev/web"), try session("b", folder: "/Users/me/api")], bundle: english.bundle, locale: english.locale)
     #expect(retitled(apis, projects: clash).map(\.workspace) == ["dev/api", "me/api"])
-    let twoNames = projectRows(
+    let twoNames = testRows(
         try readProjects(Data(#"{"projects":[{"path":"/Users/dev/web","origin":"added","name":"Site"},{"path":"/Users/me/web","origin":"added","name":"Site"}]}"#.utf8)),
         remote: { _ in nil }
     )

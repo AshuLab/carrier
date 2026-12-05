@@ -91,6 +91,8 @@ struct ProjectIconPopover: View {
     var chooseImageTitle = Copy.projectsChooseImage()
     var note: String?
     var problem: String?
+    /// False when the picture cannot be set (a server that is not this Mac): the button is left out and `note` says why.
+    var canChooseImage = true
 
     private static let tile: CGFloat = 30, gap: CGFloat = 8, columns = 8
     private static let gridWidth = CGFloat(columns) * tile + CGFloat(columns - 1) * gap
@@ -120,11 +122,13 @@ struct ProjectIconPopover: View {
                 }
             }
             SettingsDivider()
-            Button(action: chooseImage) {
-                Label(chooseImageTitle, icon: .photo).labelStyle(.titleAndIcon)
+            if canChooseImage {
+                Button(action: chooseImage) {
+                    Label(chooseImageTitle, icon: .photo).labelStyle(.titleAndIcon)
+                }
+                .buttonStyle(SecondaryCapsuleButtonStyle())
+                .controlSize(.small)
             }
-            .buttonStyle(SecondaryCapsuleButtonStyle())
-            .controlSize(.small)
             if let note { Text(note).scaledFont(11).foregroundStyle(.tertiary).fixedSize(horizontal: false, vertical: true) }
             if let problem { ProblemLine(text: problem, size: 11) }
         }

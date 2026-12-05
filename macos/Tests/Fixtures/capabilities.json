@@ -62,6 +62,9 @@
     "extraReviewers",
     "skills",
     "skillList",
-    "skillCreate"
+    "skillCreate",
+    "hostInfo",
+    "listProjects",
+    "listDirectory"
   ]
 }

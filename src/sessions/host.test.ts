@@ -411,6 +411,22 @@ test('workspace tells a client what a folder is, with the fake git, and refuses 
   client.close();
 });
 
+test('hostInfo, listProjects and listDirectory are answered by the host over its socket', async () => {
+  const git = new FakeGit();
+  await host(new FakeClock(), new FakeChatRunner(), git);
+  const app = join(root, 'app');
+  mkdirSync(join(app, '.git'), { recursive: true });
+  git.repos.set(app, { head: 'main', branches: ['main'], origin: 'https://github.com/acme/app.git' });
+  writeFileSync(join(root, 'projects.json'), JSON.stringify({ projects: [{ path: app, origin: 'added' }] }));
+  const client = await connectControl(join(root, 'sessions', 'state', 'sessions.sock'));
+  expect(client.hello.capabilities).toEqual(expect.arrayContaining(['hostInfo', 'listProjects', 'listDirectory']));
+  expect(await client.request('hostInfo')).toMatchObject({ projectsFolder: join(root, 'projects'), carrierFolder: root });
+  expect(await client.request('listProjects')).toEqual({ projects: [{ path: app, origin: 'added', status: 'ok', isGit: true, repo: 'acme/app' }] });
+  expect(await client.request('listDirectory', { path: root })).toMatchObject({ path: root, entries: expect.arrayContaining([{ name: 'app', path: app, git: true, hidden: false }]) });
+  await expect(client.request('listDirectory', { path: join(root, 'missing') })).rejects.toThrow('does not exist');
+  client.close();
+});
+
 test('fetch runs git fetch origin --prune with a 60 second limit, answers the refreshed workspace and never tells what git said', async () => {
   const git = new FakeGit();
   await host(new FakeClock(), new FakeChatRunner(), git);

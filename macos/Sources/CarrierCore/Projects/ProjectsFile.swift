@@ -196,9 +196,6 @@ public struct ProjectsFile {
         url = URL(fileURLWithPath: CarrierPlaces(folder: folder).projects)
     }
 
-    /// The file of the folder the app works with (`CARRIER_HOME`, else `~/.carrier`), looked up each time.
-    public static func current() -> ProjectsFile { ProjectsFile(folder: currentCarrierFolder()) }
-
     /// The bytes; nil when the file is not there, an error when it is there and cannot be read.
     private func bytes() throws -> Data? { FileManager.default.fileExists(atPath: url.path) ? try Data(contentsOf: url) : nil }
 

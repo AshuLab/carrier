@@ -101,6 +101,13 @@ extension FixtureServer {
             return newProject(id, name, parent: request?["parent"] as? String)
         case "projectClones":
             return Self.answer(id, ["clones": locked { chatClones }])
+        case "hostInfo":
+            return hostInfo(id)
+        case "listProjects":
+            return listProjects(id)
+        case "listDirectory":
+            guard let path = request?["path"] as? String, path.isEmpty == false, path.count <= 4096 else { break }
+            return listDirectory(id, path)
         case "projectWorktrees":
             guard let folder = request?["folder"] as? String else { break }
             var reply = chatProjectWorktrees[(folder as NSString).lastPathComponent] ?? ["main": ["branch": "main"], "worktrees": [Any]()]

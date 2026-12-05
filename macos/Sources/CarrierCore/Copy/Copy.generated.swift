@@ -5073,6 +5073,14 @@ public enum Copy {
         String(localized: "projectsDeleteOnlyMade", bundle: bundle ?? carrierResources, locale: locale)
     }
 
+    public static func projectsDeleteOnlyHere(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "projectsDeleteOnlyHere", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func projectsImageOnlyHere(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "projectsImageOnlyHere", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
     public static func projectsFolderAlreadyProject(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "projectsFolderAlreadyProject", bundle: bundle ?? carrierResources, locale: locale)
     }
@@ -5481,6 +5489,10 @@ public enum Copy {
         String(localized: "projectsSheetSubtitleNewSession", bundle: bundle ?? carrierResources, locale: locale)
     }
 
+    public static func projectsHostMenuLabel(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "projectsHostMenuLabel", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
     public static func projectsSheetPlaceholder(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "projectsSheetPlaceholder", bundle: bundle ?? carrierResources, locale: locale)
     }
@@ -5549,6 +5561,10 @@ public enum Copy {
         String(localized: "projectsSheetPublic", bundle: bundle ?? carrierResources, locale: locale)
     }
 
+    public static func projectsSheetReposNote(path: String, host: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "projectsSheetReposNote \(path) \(host)", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
     public static func projectsSheetClonesInto(path: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "projectsSheetClonesInto \(path)", bundle: bundle ?? carrierResources, locale: locale)
     }
@@ -5571,10 +5587,6 @@ public enum Copy {
 
     public static func projectsSheetLocal(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "projectsSheetLocal", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
-    public static func projectsSheetWatching(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "projectsSheetWatching", bundle: bundle ?? carrierResources, locale: locale)
     }
 
     public static func projectsSheetNotFound(bundle: Bundle? = nil, locale: Locale = .current) -> String {
@@ -5671,18 +5683,6 @@ public enum Copy {
 
     public static func newSessionStepCreateTextClone(name: String, ref: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "newSessionStepCreateTextClone \(name) \(ref)", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
-    public static func newSessionWatchFailed(repo: String, reason: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "newSessionWatchFailed \(repo) \(reason)", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
-    public static func newSessionWatchConfigUnreadable(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "newSessionWatchConfigUnreadable", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
-    public static func newSessionWatchConfigNotSaved(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "newSessionWatchConfigNotSaved", bundle: bundle ?? carrierResources, locale: locale)
     }
 
     public static func projectsActionsTitle(bundle: Bundle? = nil, locale: Locale = .current) -> String {
@@ -6285,10 +6285,6 @@ public enum Copy {
         String(localized: "projectsCloneChooseWhere \(repo)", bundle: bundle ?? carrierResources, locale: locale)
     }
 
-    public static func projectsLetWatchRepo(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "projectsLetWatchRepo", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
     public static func projectsDropAddTitle(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "projectsDropAddTitle", bundle: bundle ?? carrierResources, locale: locale)
     }
@@ -6315,6 +6311,78 @@ public enum Copy {
 
     public static func projectsOpenFolderHelp(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "projectsOpenFolderHelp", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func projectsSheetEmptyLineRemote(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "projectsSheetEmptyLineRemote", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func projectsBrowseTitle(host: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "projectsBrowseTitle \(host)", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func projectsBrowseSubtitleRemote(message: String, host: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "projectsBrowseSubtitleRemote \(message) \(host)", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func projectsBrowseHome(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "projectsBrowseHome", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func projectsBrowseProjects(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "projectsBrowseProjects", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func projectsBrowseRoot(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "projectsBrowseRoot", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func projectsBrowseUp(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "projectsBrowseUp", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func projectsBrowseShowHidden(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "projectsBrowseShowHidden", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func projectsBrowseHideHidden(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "projectsBrowseHideHidden", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func projectsBrowseGit(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "projectsBrowseGit", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func projectsBrowseGitLabel(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "projectsBrowseGitLabel", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func projectsBrowseOpen(name: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "projectsBrowseOpen \(name)", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func projectsBrowseLoading(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "projectsBrowseLoading", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func projectsBrowseTryAgain(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "projectsBrowseTryAgain", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func projectsBrowseEmpty(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "projectsBrowseEmpty", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func projectsBrowseOnlyHidden(count: Int, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "projectsBrowseOnlyHidden \(count)", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func projectsBrowseTruncated(count: Int, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "projectsBrowseTruncated \(count)", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func projectsBrowseChosen(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "projectsBrowseChosen", bundle: bundle ?? carrierResources, locale: locale)
     }
 
     public static func projectsNewProjectEllipsis(bundle: Bundle? = nil, locale: Locale = .current) -> String {
@@ -14516,14 +14584,6 @@ public enum Copy {
 
     public static func settingsNoteStopped(repo: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "settingsNoteStopped \(repo)", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
-    public static func settingsNoteAddedRefused(repo: String, problem: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "settingsNoteAddedRefused \(repo) \(problem)", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
-    public static func settingsNoteAddedNoAnswer(repo: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "settingsNoteAddedNoAnswer \(repo)", bundle: bundle ?? carrierResources, locale: locale)
     }
 
     public enum PublishedVerb: Sendable { case created; case pushed; case updated; case published; case merged; case closed }

@@ -79,7 +79,9 @@ struct ProjectDetailView: View {
                                     setColor: { color in Task { await model.setIconColor(color, path: row.path) } },
                                     setMark: { mark in Task { await model.setIconMark(mark, path: row.path) } },
                                     chooseImage: chooseImage,
-                                    reset: { Task { await model.resetIcon(path: row.path) } }
+                                    reset: { Task { await model.resetIcon(path: row.path) } },
+                                    note: model.hostIsHere ? nil : Copy.projectsImageOnlyHere(),
+                                    canChooseImage: model.hostIsHere
                                 )
                                 .padding(Tokens.Space.s14)
                             }
@@ -134,9 +136,10 @@ struct ProjectDetailView: View {
             SettingsGroup(title: "") {
                 SettingsTabRow(title: Copy.projectsFolder(), detail: row.path, first: true, mono: true) {
                     Button {
-                        NSWorkspace.shared.activateFileViewerSelecting([URL(fileURLWithPath: (row.path as NSString).expandingTildeInPath)])
+                        NSWorkspace.shared.activateFileViewerSelecting([URL(fileURLWithPath: hostFolder(row.path, home: model.home))])
                     } label: { Label(Copy.projectsReveal(), icon: .folder).labelStyle(.titleAndIcon) }
-                        .buttonStyle(SecondaryCapsuleButtonStyle()).controlSize(.small).disabled(exists == false)
+                        // Finder shows this Mac's folders: another server's are not here to reveal
+                        .buttonStyle(SecondaryCapsuleButtonStyle()).controlSize(.small).disabled(exists == false || model.hostIsHere == false)
                 }
                 if page.remote {
                     SettingsTabRow(title: Copy.projectsRemote(), detail: row.repo ?? Copy.projectsNoRemote(), mono: row.repo != nil) {
@@ -148,9 +151,9 @@ struct ProjectDetailView: View {
                 }
                 SettingsTabRow(
                     title: Copy.projectsRemove(),
-                    detail: canDeleteFromDisk(origin: row.origin) ? Copy.projectsRemoveDetailDisk(name: row.name) : Copy.projectsRemoveDetail(name: row.name)
+                    detail: canDeleteFromDisk(origin: row.origin) && model.hostIsHere ? Copy.projectsRemoveDetailDisk(name: row.name) : Copy.projectsRemoveDetail(name: row.name)
                 ) {
-                    Button(role: .destructive) { canDeleteFromDisk(origin: row.origin) ? (choosingRemove = true) : (confirmingRemove = true) } label: { Label(Copy.projectsRemoveEllipsis(), icon: .trash) }
+                    Button(role: .destructive) { canDeleteFromDisk(origin: row.origin) && model.hostIsHere ? (choosingRemove = true) : (confirmingRemove = true) } label: { Label(Copy.projectsRemoveEllipsis(), icon: .trash) }
                         .buttonStyle(SecondaryCapsuleButtonStyle()).controlSize(.small).disabled(deleting)
                 }
             }
@@ -170,7 +173,7 @@ struct ProjectDetailView: View {
         } message: {
             Text(Copy.projectsRemoveDialogMessage(
                 words: projectRemovalWords(),
-                delete: deleteFromDiskWords(worktrees: worktrees?.worktrees.count ?? 0, bytes: model.disk[(row.path as NSString).expandingTildeInPath]?.bytes)))
+                delete: deleteFromDiskWords(worktrees: worktrees?.worktrees.count ?? 0, bytes: model.disk[hostFolder(row.path, home: model.home)]?.bytes)))
         }
         .alert(deletionAsk?.title ?? "", isPresented: Binding(get: { deletionAsk != nil }, set: { if $0 == false { deletionAsk = nil } }), presenting: deletionAsk) { ask in
             Button(ask.canConfirm ? Copy.projectsCancel() : Copy.projectsOk(), role: .cancel) {}

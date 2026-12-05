@@ -97,6 +97,8 @@ public final class FixtureServer {
     /// The clones from Settings the host runs or has failed: `chat-project-clones.json` at the start, then what `cloneProject` and `dismissClone` change (read with `lock`).
     var chatClones: [[String: Any]]
     let chatProviders: [String: Any]
+    /// `chat-directories.json`: the made-up folders `listDirectory` lists, by absolute path.
+    let chatDirectories: [String: [String: Any]]
     let chatNames: [String: Any]
     /// The golden `usage` reply, for any filter.
     let chatUsage: [String: Any]
@@ -121,7 +123,7 @@ public final class FixtureServer {
     /// Sessions already titled by `regenerateTitle` or `regenerateTitles`, so a second bulk ask sees 0 left.
     var regeneratedSessionIds: Set<String> = []
     /// What the sessions service's hello lists; `skills`, `skillList` and `skillCreate` follow `announcesSkills` and `announcesSkillList`, and `engineConfig` and `extraReviewers` follow `announcesConfig`.
-    static let chatCapabilities = "agents list open resume send events answer setOption archive delete deletePreview workspace fetch suggestName checkName cloneRepo createProject githubRepos repoBranches providers plan usage usageOverride accountIdentity accountPalette switchAgent interrupt stopTask worktreeStart fetchIfStale projects worktreeIntegration textGenerators regenerateTitle regenerateTitles config engineConfig extraReviewers".split(separator: " ").map(String.init)
+    static let chatCapabilities = "agents list open resume send events answer setOption archive delete deletePreview workspace fetch suggestName checkName cloneRepo createProject githubRepos repoBranches providers plan usage usageOverride accountIdentity accountPalette switchAgent interrupt stopTask worktreeStart fetchIfStale projects worktreeIntegration textGenerators regenerateTitle regenerateTitles config engineConfig extraReviewers hostInfo listProjects listDirectory".split(separator: " ").map(String.init)
     let sessionsHello: Data
     let data: [String: Data]
     let hello: Data
@@ -213,6 +215,7 @@ public final class FixtureServer {
         chatProjectCleanup = try golden("chat-project-cleanup.json", as: [String: [String: Any]].self)
         chatClones = (try? golden("chat-project-clones.json", as: [String: Any].self))?["clones"] as? [[String: Any]] ?? []
         chatProviders = try golden("chat-providers.json", as: [String: Any].self)
+        chatDirectories = try golden("chat-directories.json", as: [String: [String: Any]].self)
         chatNames = try golden("chat-names.json", as: [String: Any].self)
         chatUsage = try golden("chat-usage.json", as: [String: Any].self)
         guard let previews = (try? JSONSerialization.jsonObject(with: Data(contentsOf: URL(fileURLWithPath: fixtures + "/chat-delete-preview.json"))) as? [String: Any])?["sessions"] as? [[String: Any]]

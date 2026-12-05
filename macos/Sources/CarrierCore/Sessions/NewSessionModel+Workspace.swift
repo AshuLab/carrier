@@ -6,19 +6,28 @@ extension NewSessionModel {
     /// Only the plan is filled: the folder becomes a project when the first message is prepared (ADR 0063). A folder that is a clone of a repository that is a project already
     /// chooses that project instead, and one whose worktree folder is another project's is refused with the reason.
     public func choose(folder path: String) async {
-        await projects?.settleRemote(of: path)
-        if let project = projects?.projectOfClone(at: path) { return await choose(folder: project.path) }
-        reset(folder: path)
-        if projects?.rows.contains(where: { isSameFolder($0.path, path) }) == false, let refusal = projects?.clashRefusal(folder: path, replacing: nil) {
-            workspaceProblem = refusal
-            return
+        // the host says what the folder is once, and the project it may be a clone of, and a clash of worktree folders, are decided from that
+        var known: Result<WorkspaceInfo, Error>?
+        if let projects {
+            do { known = .success(try await host.workspace(path)) } catch { known = .failure(error) }
+            let repo = try? known?.get().repo.map { "\($0.owner)/\($0.name)" }
+            if let project = projects.projectOfClone(at: path, repo: repo) { return await choose(folder: project.path) }
+            reset(folder: path)
+            if projects.rows.contains(where: { isSameSheetFolder($0.path, path, home: projects.home) }) == false, let refusal = projects.clashRefusal(folder: path, repo: repo, replacing: nil) {
+                workspaceProblem = refusal
+                return
+            }
+        } else {
+            reset(folder: path)
         }
-        await read(path)
+        await read(path, known: known)
     }
 
-    func read(_ path: String) async {
+    /// Reads what the host says of the folder into the draft; `known` is the answer a caller already asked for, which is not asked again.
+    func read(_ path: String, known: Result<WorkspaceInfo, Error>? = nil) async {
         do {
-            let info = try await host.workspace(path)
+            let info: WorkspaceInfo
+            if let known { info = try known.get() } else { info = try await host.workspace(path) }
             guard folder == path else { return }
             workspace = info
             await openWhereSettingsSays()
@@ -66,7 +75,7 @@ extension NewSessionModel {
         fetching = false
         unreachable = false
         folder = path
-        projectDefaults = path.flatMap { path in projects?.rows.first { isSameFolder($0.path, path) }?.defaults } ?? ProjectDefaults()
+        projectDefaults = path.flatMap { path in projects?.rows.first { isSameSheetFolder($0.path, path, home: projects?.home ?? home) }?.defaults } ?? ProjectDefaults()
         newProject = nil
         workspace = nil
         workspaceProblem = nil

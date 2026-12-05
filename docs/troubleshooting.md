@@ -183,7 +183,6 @@ Choosing a folder, a repository or a project in New session changes nothing on y
 - **The clone or fetch step fails.** The reason says whether the repository was not found or not visible to your `gh` login, `gh` is missing or signed out, there is no network, or it took longer than ten minutes. Fix that (the Health tab's `gh` row, above) and press Try again.
 - **The app says the host is older and to restart it.** The sessions service that is running does not know how to prepare a plan, and the app sends nothing to it. The app replaces an old host on its own when no session is working; otherwise wait for the session to finish, or stop the host with `carrier chat --stop` (the app starts a new one when you open New session).
 - **The session says a step failed as interrupted (`Carrier stopped while this step was running`).** The sessions service stopped in the middle of the step. Press Try again.
-- **A repository you let Carrier watch is not in the engine's `repos`.** It is added only once the agent has answered, and the engine listens from its next reload, which the app asks for after the save (a Carrier that is stopped, or too old to reload, listens from its next start). A session whose preparation failed or was cancelled adds nothing.
 
 ## An archived session is kept and not deleted
 

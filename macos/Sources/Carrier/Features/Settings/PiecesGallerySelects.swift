@@ -35,6 +35,14 @@ struct PiecesGallerySelects: View {
                 GalleryState(.failed) { SkillPickerSample(list: .failed) }
                 GalleryState(.disabled) { SkillPicker(list: PiecesGalleryData.pickerList(), stage: PiecesGalleryData.pickerStage, which: .publish, label: sample(.label)) { _ in }.disabled(true) }
             }
+            GalleryEntry("HostChip", "HostMenu", "HostMenuItem") {
+                // the live chip opens its menu under it; the others draw the menu open, over rows it floats above
+                GalleryState(.normal) { HostMenuSample(hosts: 3, shown: false) }
+                GalleryState(.open) { HostMenuSample(hosts: 3, shown: true) }
+                GalleryState(.warning) { HostMenuSample(hosts: 3, unreachable: true, shown: true) }
+                GalleryState(.plain) { HostMenuSample(hosts: 1, shown: true) }
+                GalleryState(.disabled) { HostMenuSample(hosts: 3, shown: false).disabled(true) }
+            }
             GalleryEntry("SelectButtonStyle", "SelectChevron") {
                 GalleryState(.normal) { select(disabled: false) }
                 GalleryState(.disabled) { select(disabled: true) }
@@ -132,5 +140,46 @@ private struct SkillPickerSample: View {
                 .background(.regularMaterial, in: RoundedRectangle(cornerRadius: Tokens.Radius.card, style: .continuous))
                 .overlay(RoundedRectangle(cornerRadius: Tokens.Radius.card, style: .continuous).strokeBorder(Color.primary.opacity(0.12), lineWidth: 1))
         }
+    }
+}
+
+/// The chip with its menu: the live chip opens it with `.hostMenu`; `shown` draws the menu open as it floats over rows, so it can be seen without a click.
+/// The icons are made by the caller, as the Remote Hosts sheet makes its host icons.
+private struct HostMenuSample: View {
+    let hosts: Int
+    var unreachable = false
+    let shown: Bool
+    @Environment(\.pieceTheme) private var theme
+    @State private var open = false
+    @State private var chosen = "0"
+
+    private var items: [HostMenuItem] {
+        let icons: [AppIcon] = [.code, .clock, .archive]
+        let titles = [sample(.account), sample(.group), sample(.row)]
+        return (0..<hosts).map { index in
+            let down = unreachable && index == hosts - 1
+            return HostMenuItem(
+                id: "\(index)", icon: Image(nsImage: IconImages.inline(icons[index], side: 15, set: theme.iconSet, weight: theme.iconWeight)).renderingMode(.template),
+                title: titles[index], detail: down ? sample(.problem) : sample(.tag), isEnabled: down == false)
+        }
+    }
+
+    var body: some View {
+        VStack(alignment: .trailing, spacing: Tokens.Space.s8) {
+            HostChip(icon: items[0].icon, name: items.first { $0.id == chosen }?.title ?? sample(.account), isOpen: shown || open) { open.toggle() }
+                .hostMenu(isPresented: $open, label: sample(.label), items: items, chosen: chosen, addTitle: sample(.action), choose: { chosen = $0 }, add: {})
+                .zIndex(1)
+            if shown {
+                ZStack(alignment: .top) {
+                    // what the menu floats over: rows of a list, so the glass has something to blur
+                    VStack(alignment: .leading, spacing: Tokens.Space.s8) {
+                        ForEach(0..<6, id: \.self) { _ in Text(sample(.detail)).scaledFont(12).foregroundStyle(.secondary).lineLimit(1) }
+                    }
+                    .frame(width: 280, alignment: .leading)
+                    HostMenu(label: sample(.label), items: items, chosen: chosen, addTitle: sample(.action), choose: { chosen = $0 }, add: {}, dismiss: {})
+                }
+            }
+        }
+        .frame(width: 280, alignment: .trailing)
     }
 }

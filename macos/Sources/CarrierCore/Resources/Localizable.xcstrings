@@ -35312,57 +35312,6 @@
         }
       }
     },
-    "newSessionWatchConfigNotSaved": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "the config file could not be saved"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "el archivo de configuración no se pudo guardar"
-          }
-        }
-      }
-    },
-    "newSessionWatchConfigUnreadable": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "the config file could not be read or is not a JSON object"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "el archivo de configuración no se pudo leer o no es un objeto JSON"
-          }
-        }
-      }
-    },
-    "newSessionWatchFailed %@ %@": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%1$@ could not be added to Carrier's list: %2$@."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%1$@ no se pudo añadir a la lista de Carrier: %2$@."
-          }
-        }
-      }
-    },
     "newSessionWhereFolderDetail %@": {
       "extractionState": "manual",
       "localizations": {
@@ -41134,6 +41083,339 @@
         }
       }
     },
+    "projectsBrowseChosen": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chosen folder"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Carpeta elegida"
+          }
+        }
+      }
+    },
+    "projectsBrowseEmpty": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "There are no folders in here"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No hay carpetas aquí dentro"
+          }
+        }
+      }
+    },
+    "projectsBrowseGit": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "git"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "git"
+          }
+        }
+      }
+    },
+    "projectsBrowseGitLabel": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Git repository"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Repositorio git"
+          }
+        }
+      }
+    },
+    "projectsBrowseHideHidden": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hide hidden folders"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ocultar carpetas ocultas"
+          }
+        }
+      }
+    },
+    "projectsBrowseHome": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Home"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Inicio"
+          }
+        }
+      }
+    },
+    "projectsBrowseLoading": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reading the folder…"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Leyendo la carpeta…"
+          }
+        }
+      }
+    },
+    "projectsBrowseOnlyHidden %lld": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%#@count@"
+          },
+          "substitutions": {
+            "count": {
+              "argNum": 1,
+              "formatSpecifier": "lld",
+              "variations": {
+                "plural": {
+                  "one": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "Only %arg hidden folder in here. Show hidden folders to see it."
+                    }
+                  },
+                  "other": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "Only %arg hidden folders in here. Show hidden folders to see them."
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%#@count@"
+          },
+          "substitutions": {
+            "count": {
+              "argNum": 1,
+              "formatSpecifier": "lld",
+              "variations": {
+                "plural": {
+                  "one": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "Solo hay %arg carpeta oculta aquí dentro. Muestra las carpetas ocultas para verla."
+                    }
+                  },
+                  "other": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "Solo hay %arg carpetas ocultas aquí dentro. Muestra las carpetas ocultas para verlas."
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "projectsBrowseOpen %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open %1$@"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Abrir %1$@"
+          }
+        }
+      }
+    },
+    "projectsBrowseProjects": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Projects"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Proyectos"
+          }
+        }
+      }
+    },
+    "projectsBrowseRoot": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Root folder"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Carpeta raíz"
+          }
+        }
+      }
+    },
+    "projectsBrowseShowHidden": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Show hidden folders"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mostrar carpetas ocultas"
+          }
+        }
+      }
+    },
+    "projectsBrowseSubtitleRemote %@ %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@. This is %2$@'s disk, not this Mac's."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@. Es el disco de %2$@, no el de este Mac."
+          }
+        }
+      }
+    },
+    "projectsBrowseTitle %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choose a folder on %1$@"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Elige una carpeta en %1$@"
+          }
+        }
+      }
+    },
+    "projectsBrowseTruncated %lld": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Only the first %1$lld folders are listed"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Solo se listan las primeras %1$lld carpetas"
+          }
+        }
+      }
+    },
+    "projectsBrowseTryAgain": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Try again"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Intentar de nuevo"
+          }
+        }
+      }
+    },
+    "projectsBrowseUp": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enclosing folder"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Carpeta contenedora"
+          }
+        }
+      }
+    },
     "projectsCancel": {
       "extractionState": "manual",
       "localizations": {
@@ -42004,6 +42286,23 @@
         }
       }
     },
+    "projectsDeleteOnlyHere": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A project's folder can only be moved to the Trash when the server is this Mac, so nothing was deleted"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La carpeta de un proyecto solo se mueve a la Papelera cuando el servidor es este Mac, así que no se eliminó nada"
+          }
+        }
+      }
+    },
     "projectsDeleteOnlyMade": {
       "extractionState": "manual",
       "localizations": {
@@ -42599,6 +42898,23 @@
         }
       }
     },
+    "projectsHostMenuLabel": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Server in use"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Servidor en uso"
+          }
+        }
+      }
+    },
     "projectsHostNoAnswer": {
       "extractionState": "manual",
       "localizations": {
@@ -42786,6 +43102,23 @@
         }
       }
     },
+    "projectsImageOnlyHere": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A project's picture can only be set when the server is this Mac; its colour and mark work on any server"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La imagen de un proyecto solo se puede poner cuando el servidor es este Mac; su color y su marca funcionan en cualquier servidor"
+          }
+        }
+      }
+    },
     "projectsImageUnreadable": {
       "extractionState": "manual",
       "localizations": {
@@ -42833,23 +43166,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Deja que Carrier vigile este proyecto"
-          }
-        }
-      }
-    },
-    "projectsLetWatchRepo": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Let Carrier watch this repo"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Deja que Carrier vigile este repo"
           }
         }
       }
@@ -43421,13 +43737,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Open a folder on this Mac (⌘O)"
+            "value": "Browse the server's disk and open a folder (⌘O)"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Abrir una carpeta de este Mac (⌘O)"
+            "value": "Explorar el disco del servidor y abrir una carpeta (⌘O)"
           }
         }
       }
@@ -44614,6 +44930,23 @@
         }
       }
     },
+    "projectsSheetEmptyLineRemote": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Paste a GitHub address, type a path starting with ~ or /, or choose Open a folder… below."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pega una dirección de GitHub, escribe una ruta que empiece por ~ o / o elige Abrir una carpeta… abajo."
+          }
+        }
+      }
+    },
     "projectsSheetLoadingRepos": {
       "extractionState": "manual",
       "localizations": {
@@ -44835,19 +45168,36 @@
         }
       }
     },
+    "projectsSheetReposNote %@ %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A repository is cloned into %1$@ on %2$@."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Un repositorio se clona en %1$@ de %2$@."
+          }
+        }
+      }
+    },
     "projectsSheetSubtitleNewSession": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Pick a project, paste a GitHub address, or choose a folder. Nothing is cloned or made until you send the first message."
+            "value": "Pick a project, a GitHub repository or a folder. Nothing is created until you send the first message."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Elige un proyecto, pega una dirección de GitHub o elige una carpeta. No se clona ni se crea nada hasta que envíes el primer mensaje."
+            "value": "Elige un proyecto, un repositorio de GitHub o una carpeta. No se crea nada hasta que envíes el primer mensaje."
           }
         }
       }
@@ -44858,13 +45208,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Paste a GitHub address, search your repositories, or choose a folder on this Mac."
+            "value": "Pick a project, a GitHub repository or a folder. It is added to the projects of the server in use."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Pega una dirección de GitHub, busca en tus repositorios o elige una carpeta de este Mac."
+            "value": "Elige un proyecto, un repositorio de GitHub o una carpeta. Se añade a los proyectos del servidor en uso."
           }
         }
       }
@@ -44933,23 +45283,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Usar esta carpeta"
-          }
-        }
-      }
-    },
-    "projectsSheetWatching": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Carrier watches this project"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Carrier vigila este proyecto"
           }
         }
       }
@@ -61504,40 +61837,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Cada rol del repositorio, y lo que fija por su cuenta"
-          }
-        }
-      }
-    },
-    "settingsNoteAddedNoAnswer %@": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%1$@ was added to Carrier's list, but Carrier did not answer: it may not have applied it."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%1$@ se agregó a la lista de Carrier, pero Carrier no respondió: puede que no lo haya aplicado."
-          }
-        }
-      }
-    },
-    "settingsNoteAddedRefused %@ %@": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%1$@ was added to Carrier's list, but Carrier kept its settings: %2$@"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%1$@ se agregó a la lista de Carrier, pero Carrier conservó su configuración: %2$@"
           }
         }
       }

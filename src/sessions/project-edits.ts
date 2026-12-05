@@ -12,7 +12,7 @@ import { ChatRefused } from './runner.ts';
 type Entry = Record<string, unknown>;
 
 /** The refusal for a field the file's schema refuses (or a file that does not match): the key path and the kind, with the words the app showed. */
-const refusal = ({ path, message, problem }: ProjectsError) => new ChatRefused('config.problem', path === '(file)' || path === '(root)' ? `projects.json ${message}` : `projects.json: ${path} ${message}`, { path, problem });
+export const refusal = ({ path, message, problem }: ProjectsError) => new ChatRefused('config.problem', path === '(file)' || path === '(root)' ? `projects.json ${message}` : `projects.json: ${path} ${message}`, { path, problem });
 
 /** The same folder written two ways: `~` expanded, symlinks resolved, no trailing slash. */
 const sameFolder = (a: string, b: string) => realOfNearest(resolve(expandHome(a))) === realOfNearest(resolve(expandHome(b)));

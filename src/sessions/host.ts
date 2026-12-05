@@ -9,6 +9,7 @@ import { sweepPending } from './attachments.ts';
 import { claudeChatRunner } from './claude.ts';
 import { codexChatRunner } from './codex.ts';
 import { sessionsConfigProblem, editSessionsSettings, readSessionsConfig, type SessionsSettings } from './config.ts';
+import { hostInfo, listDirectory, listProjects } from './browse.ts';
 import { projectEdits } from './project-edits.ts';
 import { createDisk, measureWithDu, type Measure } from './disk.ts';
 import { realGit, retryingOnLock, type Git } from './git.ts';
@@ -180,7 +181,7 @@ export async function startSessionsHost(overrides: Partial<SessionsHostDeps> = {
       joined: () => void idle?.joined(),
       left: () => void idle?.left(),
     };
-    closeServer = (await startSessionsServer({ stateDir, startedAt: deps.clock.now(), controls: { ...sessions, ...usage, projectDisk: disk.projectDisk, cloneRepo: projects.cloneRepo, cloneProject: projects.cloneProject, projectClones: projects.projectClones, dismissClone: projects.dismissClone, newProject: projects.newProject, createProject: projects.createProject, githubRepos: projects.githubRepos, repoBranches: projects.repoBranches, editSessionsSettings: ({ changes }) => editSessionsSettings(changes), ...providersRequests(), ...engineRequests(), ...skillRequests(), ...projectEdits }, stop, clients })).close;
+    closeServer = (await startSessionsServer({ stateDir, startedAt: deps.clock.now(), controls: { ...sessions, ...usage, projectDisk: disk.projectDisk, hostInfo, listProjects: () => listProjects(deps.git), listDirectory, cloneRepo: projects.cloneRepo, cloneProject: projects.cloneProject, projectClones: projects.projectClones, dismissClone: projects.dismissClone, newProject: projects.newProject, createProject: projects.createProject, githubRepos: projects.githubRepos, repoBranches: projects.repoBranches, editSessionsSettings: ({ changes }) => editSessionsSettings(changes), ...providersRequests(), ...engineRequests(), ...skillRequests(), ...projectEdits }, stop, clients })).close;
   } catch (error) {
     close();
     throw error;

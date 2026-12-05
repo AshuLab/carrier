@@ -150,11 +150,15 @@ private func sameJSON(_ a: Data, _ b: Data) throws -> Bool {
     await #expect(throws: ControlError.remote(Refusal(code: "session.switchAgent.busy", params: ["state": "working"], text: "This session is working; interrupt it or wait, then switch its agent"))) { try await host.switchAgent(working.id, to: "codex") }
 }
 
-@Test func theFixtureHomeCarriesProjectsThatTheListShowsWithTheirRemotes() throws {
+@Test func theFixtureHomeCarriesProjectsThatTheListShowsWithTheirRemotes() async throws {
     let server = try FixtureServer(fixtures: fixtures)
     defer { server.stop() }
-    let rows = projectRows(try ProjectsFile(folder: server.home).read())
+    let rows = projectRows(try await SessionsClient(socketPath: { server.sessionsSocketPath }).listProjects())
     #expect(rows.count == 8)
+    // the host read each folder: the made ones are there with their `.git`, the others are gone, and only a GitHub origin is a repository
+    #expect(rows.map(\.status) == [.ready, .ready, .ready, .notFound, .ready, .notFound, .notFound, .notFound])
+    #expect(rows.map(\.isGit) == [true, true, false, false, true, false, false, false])
+    #expect(rows[4].repo == "acme/web" && rows[2].repo == nil)
     #expect(rows.first?.line(bundle: english.bundle, locale: english.locale) == "AshuLab/carrier" && rows.first?.pinned == true && rows.first?.tags == ["swift", "macos"])
     #expect(rows.first?.tile == ProjectTile(name: "carrier", color: .named(.teal), content: .mark(.bolt)))
     #expect(rows[1].name.count > 60 && rows[1].repo?.hasSuffix("/" + rows[1].path.split(separator: "/").last!) == true)
@@ -167,6 +171,36 @@ private func sameJSON(_ a: Data, _ b: Data) throws -> Bool {
     #expect(projectIdentity(path: "/Users/dev/carrier", in: rows).tile == ProjectTile(name: "Carrier app", color: .named(.red), content: .mark(.star)))
     #expect(projectIdentity(path: "/Users/dev/agent-forge", in: rows).tile.image == rows[4].iconImage)
     #expect(projectIdentity(path: "/Users/dev/web", in: rows).tile.image == nil && projectIdentity(repo: "acme/web", in: rows)?.tile.image == rows[4].iconImage)
+}
+
+@Test func theFixtureHostSaysWhereItIsAndListsTheFoldersOfAMadeUpMacAndOfItsOwnHome() async throws {
+    let server = try FixtureServer(fixtures: fixtures)
+    defer { server.stop() }
+    let host = SessionsClient(socketPath: { server.sessionsSocketPath })
+    let announced = try await host.capabilities()
+    #expect(announced.isSuperset(of: [.hostInfo, .listProjects, .listDirectory]))
+    let info = try await host.hostInfo()
+    #expect(info == HostInfo(home: "/Users/demo", projectsFolder: server.home + "/projects", carrierFolder: server.home, hostname: "fixture-mac"))
+    // `~` is the made-up home; the listing is sorted without regard to case, with the dot folders marked and the repositories flagged
+    let home = try await host.listDirectory("~")
+    #expect(home.path == "/Users/demo" && home.parent == "/Users" && home.truncated == false)
+    #expect(home.entries.map(\.name) == [".config", "code", "Desktop", "Documents", "notes"])
+    #expect(home.entries.map(\.hidden) == [true, false, false, false, false] && home.entries.map(\.git) == [false, false, false, false, true])
+    #expect(home.entries[1] == DirectoryEntry(name: "code", path: "/Users/demo/code"))
+    #expect(try await host.listDirectory("/").parent == nil)
+    // inside the scratch home the folders are the real ones, which the projects folder holds
+    #expect(try await host.listDirectory(info.projectsFolder).entries.map(\.name).contains("carrier"))
+    await #expect(throws: ControlError.remote(Refusal(code: "folder.missing", text: "That folder does not exist"))) { try await host.listDirectory("/Users/nobody") }
+    await #expect(throws: ControlError.remote(Refusal(code: "folder.notAbsolute", text: "The folder must be an absolute path"))) { try await host.listDirectory("projects") }
+    // the tree the folder browser walks: a nested level, an empty folder, a hidden one with folders in it, and one the host cannot read
+    #expect(try await host.listDirectory("~/code/carrier").entries.map(\.name) == ["docs", "macos", "src"])
+    #expect(try await host.listDirectory("/Users/demo/Desktop").entries.isEmpty)
+    #expect(try await host.listDirectory("/Users/demo/.config").entries.map(\.name) == ["carrier", "git"])
+    #expect(try await host.listDirectory("/Users/demo/Documents").entries.map(\.name) == ["locked", "taxes"])
+    await #expect(throws: ControlError.remote(Refusal(code: "folder.unreadable", text: "That folder cannot be read"))) { try await host.listDirectory("/Users/demo/Documents/locked") }
+    // a change of the projects folder is what the next `hostInfo` says
+    _ = try await host.changeProjects(.setFolder(server.home + "/elsewhere"))
+    #expect(try await host.hostInfo().projectsFolder == server.home + "/elsewhere")
 }
 
 @Test func theFixtureSessionsHostAnswersTheWorktreesOfAProjectByItsFolderName() async throws {

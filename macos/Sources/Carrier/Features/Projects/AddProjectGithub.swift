@@ -1,4 +1,3 @@
-import AppKit
 import CarrierCore
 import SwiftUI
 
@@ -71,24 +70,5 @@ extension AddProjectSheet {
                 problem = hostNotRunningWords()
             }
         }
-    }
-
-    /// The system's folder panel for the folder this one clone goes in (the default is left as it is); refused for a folder inside Carrier's own.
-    func chooseParent(for repo: String, current: String) {
-        let panel = NSOpenPanel()
-        panel.canChooseFiles = false
-        panel.canChooseDirectories = true
-        panel.canCreateDirectories = true
-        panel.allowsMultipleSelection = false
-        panel.directoryURL = URL(fileURLWithPath: current)
-        panel.prompt = Copy.projectsChoose()
-        panel.message = Copy.projectsCloneIntoMessage(repo: repo)
-        guard panel.runModal() == .OK, let url = panel.url else { return }
-        if let refusal = projectsFolderRefusal(url.path, carrierFolder: currentCarrierFolder()) {
-            problem = refusal.shown()
-            return
-        }
-        problem = nil
-        github.choose(parent: url.path, for: repo)
     }
 }

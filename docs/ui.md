@@ -650,6 +650,24 @@ Takes: `options` (value, title, icon), `selection`.
 States: normal; with icons; hover (live).
 Use for: a few choices that exclude each other in one capsule; the chosen one slides. Not for: a filter that grows with the data.
 
+### HostChip
+Kind: Selects · File: `macos/Sources/CarrierUI/Selects/HostChip.swift` · Web: `<HostChip>`
+Takes: `icon` (an `Image` the caller makes, as the Remote Hosts sheet makes its host icons: `hostIconImage`), `name`, `isOpen` (the stronger fill while its menu is open), `action`.
+States: normal; open (`isOpen`); disabled (dimmed); hover and pressed (live).
+Use for: the chip that says where something acts and opens the list of hosts: the icon, the name in 12 pt and a small up and down pair of chevrons, on a capsule of the text colour at 10 % (14 % under the pointer, 18 % pressed or open); the "Choose where to work" sheet has it at the right of its search field. Not for: a choice among words (that is `SelectMenu`) or a button that acts (that is a capsule).
+
+### HostMenu
+Kind: Selects · File: `macos/Sources/CarrierUI/Selects/HostMenu.swift` · Web: `<HostMenu>`
+Takes: `label` (the small heading), `items` (`HostMenuItem`: `id`, `icon`, `title`, `detail`, `isEnabled`), `chosen` (an item's id), `addTitle` (the accent row at the end), `choose`, `add`, `dismiss` (Escape); `.hostMenu(isPresented:label:items:chosen:addTitle:choose:add:)` on the chip puts it under the chip.
+States: normal (three hosts, the chosen one with a tick); unreachable (`isEnabled` false: the row dimmed, its detail in orange, out of the keyboard's reach); one host only; open under the chip, live (the live chip in the gallery).
+Use for: what `HostChip` opens, in the app's own popover (`.popover`, as `SkillPicker` and the model picker open theirs, so it has the system's edge, arrow, shadow and click-outside), 250 pt wide, with no surface of its own: glass inside the popover's glass drew a second edge across it. The popover is a separate window and does not take the app's tint, so the menu sets `tint(theme.accent)`: the chosen host has `ChosenMark` (the white tick on the accent disc) and the action row is in the accent. Rows are 13 pt over a quiet 11 pt state line, with a faint fill under the pointer or the keyboard (Up and Down, Return chooses, Escape closes); a `SettingsDivider` and the accent action row close it. Choosing a host or the action closes the popover first. Not for: a choice among words (that is `SelectMenu`) or a menu of actions.
+
+### HostMenuItem
+Kind: Selects · File: `macos/Sources/CarrierUI/Selects/HostMenu.swift` · Web: `HostMenuItem` (a plain value)
+Takes: `id`, `icon` (an `Image`), `title`, `detail` (the state, in words), `isEnabled` (false for a host that cannot be reached).
+States: drawn with `HostMenu`.
+Use for: one host of a `HostMenu`, as plain values so the piece names no model type. Not for: anything but that menu.
+
 ### SelectButtonStyle
 Kind: Selects · File: `macos/Sources/CarrierUI/Selects/SelectButtonStyle.swift` · Web: `<SelectButton>`
 Takes: Nothing.
@@ -690,7 +708,7 @@ Use for: what `SkillPicker` opens: a filter that narrows by name and by descript
 
 A web front-end does not copy these; it draws the nearest thing its platform has.
 
-- **Glass.** The toolbar's pills, the accent pill (`AccentGlassPillButton`), the cards of the feed (`NoticeCard`, `WorkCard`, `CodeBlockView`) and the project icon are `glassEffect` surfaces.
+- **Glass.** The toolbar's pills, the accent pill (`AccentGlassPillButton`), the cards of the feed (`NoticeCard`, `WorkCard`, `CodeBlockView`), and the project icon are `glassEffect` surfaces (the host menu is the content of a popover and takes the popover's glass, with none of its own).
   A front-end without glass draws the flat surface that Settings > Chat > Surfaces already offers: the window's colour under a quiet fill and a fine edge.
 - **The window's furniture.** The toolbar and its pills, the sidebar `List`, the Settings window's native `Form` pages and the sheets and alerts are the system's; [the page](#the-page) and [Buttons](#buttons) say how they are used.
 - **System controls with the app's tint.** `SelectMenu` is the system's pop-up, and the switches, sliders and `ProgressView` take the window's `tint`; a web front-end draws its own with the same accent.
@@ -731,10 +749,10 @@ Under its field it has two groups, Projects and then Your repositories, each an 
 A row is a `ProjectIcon` tile, a 13 pt medium title and one 11 pt line of detail: for a project its `owner/repo` (or "local") and its folder, so two projects with one name differ by the folder, and for a repository its description.
 At the trailing side there is quiet `tertiary` text (a project's size and last activity, a repository's last push) and a quiet `Use`, or `Clone…` for a repository, in a `primary` 8 % capsule: a project's shows on hover or when the row is chosen and keeps its place when it does not, a repository's always shows.
 The chosen row is tinted with the accent at 16 % and none of the row is an accent button.
-A repository's row shows the line under it that says where a clone goes (with the small Secondary `Change…` in Settings, or the "Let Carrier watch this repo" switch in New Session) when the row is chosen with the arrow keys or reached with Tab (its focus chooses it, and the line stays while Tab goes on to `Change…` and the switch) or when the pointer is over the row or its line, which are one region, so a click on the row is not the only way to reach them; the pointer does not choose the row, so Return stays with the chosen one.
+A repository's row shows the line under it that says where a clone goes (with the small Secondary `Change…` in Settings; in New Session there is no button, since the host clones into the projects folder) when the row is chosen with the arrow keys or reached with Tab (its focus chooses it, and the line stays while Tab goes on to `Change…`) or when the pointer is over the row or its line, which are one region, so a click on the row is not the only way to reach them; the pointer does not choose the row, so Return stays with the chosen one.
 A row is read aloud with its title, chip, detail or problem, what asks for the person and its trailing text, and says its action word as its hint (`ProjectSheetResult.accessibilityLabel`).
 While the person's repositories are read from GitHub a small `ProgressView` with "Loading your repositories…" sits under the field, and the card of a pasted repository whose visibility is being asked turns a small `ProgressView` (labelled "Checking on GitHub…") before its button.
-A row says only what asks for the person: a small teal `eye` glyph by the title when Carrier watches the project (its accessibility label says so), and an orange `StatusChip` for a folder that is not found (its tile is grey and its badge is `Locate…`, always shown) or for a worktree with work not pushed; never red, and none when nothing asks.
+A row says only what asks for the person: an orange `StatusChip` for a folder that is not found (its tile is grey and its badge is `Locate…`, always shown) or for a worktree with work not pushed; never red, and none when nothing asks.
 What a pasted address or path answers is not a row but a card of its own over the groups (`resultCard`): a `ProjectIcon` tile, a 14 pt semibold name with a `StatusChip` (Private or Public), an optional 12 pt line (the description, or the folder of a path), the sheet's one `PrimaryCapsuleButtonStyle` at the trailing side (Clone and add, Clone and use, Add as project, Use this folder, or Use for what already is a project), and under them, for a clone, the folder it will be saved in with a small Secondary `Change…` (Settings only) or, when something is wrong, the reason in orange (`ProblemLine`) with the button off.
 A page that is a column (`SettingsPage.isColumn`, `settingsColumnWidth`) is centered by `.contentMargins(.horizontal, _, for: .scrollContent)` on its scroll view and never by narrowing the view: the scroll bar stays at the window's edge and what scrolls under the toolbar reaches both sides of it.
 

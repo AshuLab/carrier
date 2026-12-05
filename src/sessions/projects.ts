@@ -111,7 +111,7 @@ function refusal(result: Extract<GitResult, { ok: false }>, did: 'clone' | 'fetc
 }
 
 /** The projects folder of `sessions.json`, read at each call. `inside` is a path below it that is checked again: a projects folder that is the Carrier folder itself would put `engine/x` in the engine's own folder. */
-const projectsFolder = (inside?: string): string => {
+export const projectsFolder = (inside?: string): string => {
   const loaded = readSessionsConfig();
   if (loaded.ok === false) throw new ChatRefused('project.sessionsConfigInvalid', `sessions.json is not valid: ${loaded.errors[0]!.path}: ${loaded.errors[0]!.message}`, { path: loaded.errors[0]!.path, problem: loaded.errors[0]!.message });
   const folder = checkProjectsFolder(loaded.settings.projectsFolder, carrierHome());

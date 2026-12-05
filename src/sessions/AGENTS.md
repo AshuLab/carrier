@@ -40,6 +40,7 @@ Adding a `sessions.json` field: [`src/config/AGENTS.md`](../config/AGENTS.md#add
   `projectWorktrees` (`sessions.ts`, joins `sessions.db`) answers a project's main clone and worktrees with branch, session, age, `activity`, `integration` and `pullRequest`, behind `worktreeIntegration` ([spec](../../docs/specs/worktree-state-in-projects.md)); it and `cleanProjectWorktrees` first refresh the open pull requests (`data.refresh`); the main clone keeps a `state` for the Trash.
   `removeProjectWorktree` takes one folder (`clearWorktree`, the branch stays), refused while its session is open or it has uncommitted changes; `cleanProjectWorktrees` (with `run`) takes the Merged or In main ones with a session and nothing open.
 - `disk.ts`: what a project takes on disk, behind `projects` ([how](../../docs/specs/sessions-host.md#refusals-and-config-requests-in-the-code)).
+- `browse.ts`: `hostInfo`, `listProjects` and `listDirectory`, what a front-end asks of the host's disk ([how](../../docs/specs/sessions-service.md)); each is its own capability.
 - `ChatRefused`, `project-edits.ts`, `providers-requests.ts`, `engine-reload.ts`: [refusals and config requests](../../docs/specs/sessions-host.md#refusals-and-config-requests-in-the-code).
 - `providers.ts`: the `providers` request (accounts with their state, `unadded`, local servers, `textGenerator` or `problem`; from `doctor/detect.ts`).
 - `mcp.ts`: the sessions MCP (ADR 0024), a loopback HTTP server the host starts before `sessions.sock`; toolkits under `mcp/`.

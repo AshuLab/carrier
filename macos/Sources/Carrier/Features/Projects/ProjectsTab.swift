@@ -5,8 +5,8 @@ import SwiftUI
 import UniformTypeIdentifiers
 
 extension ProjectsModel {
-    /// The app's one reading of `projects.json`: the Projects page edits it and the sidebar, the lists and the cards draw from it.
-    static let shared = ProjectsModel(host: SessionsClient(configLauncher: .app), aliases: SSHHostAliases(runner: SystemProcessRunner()))
+    /// The app's one reading of the host's projects: the Projects page edits them and the sidebar, the lists and the cards draw from it.
+    static let shared = ProjectsModel(host: SessionsClient(configLauncher: .app))
 }
 
 /// The Projects page of Settings (docs/specs/projects.md): the person's projects, one row each, and Add project, which takes a folder of the Mac. A row opens
@@ -55,6 +55,8 @@ struct ProjectsTabView: View {
                     }
                 } else {
                     if let failure = model.failure { ProblemLine(text: failure) }
+                    // the host could not be read: the list below is what it last said
+                    if let hostProblem = model.hostProblem { ProblemLine(text: hostProblem) }
                     list
                 }
             } else {
@@ -90,7 +92,7 @@ struct ProjectsTabView: View {
     @ViewBuilder private var list: some View {
         let shown = model.rows + model.cloneRows
         let tags = projectTagsInUse(shown)
-        let groups = projectList(projectsWithWatched(projectsWithDisk(projectsWithLastActive(shown, sessions: sessions), figures: model.disk), repos: watchedRepos), query: query, filter: filter, groupBy: groupBy, order: order)
+        let groups = projectList(projectsWithWatched(projectsWithDisk(projectsWithLastActive(shown, sessions: sessions, home: model.home), figures: model.disk, home: model.home), repos: watchedRepos), query: query, filter: filter, groupBy: groupBy, order: order)
         let now = Date()
         Group {
             if shown.isEmpty {
@@ -298,7 +300,7 @@ struct ProjectsTabView: View {
                     .scaledFont(12)
                     .foregroundStyle(.secondary)
                     .fixedSize()
-                Text((model.projectsPath as NSString).abbreviatingWithTildeInPath)
+                Text(abbreviatedSheetPath(model.projectsPath, home: model.home))
                     .scaledFont(11.5, design: .monospaced)
                     .foregroundStyle(.primary)
                     .lineLimit(1)

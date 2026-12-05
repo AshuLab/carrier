@@ -43,12 +43,7 @@ import Testing
     }
     for ok in ["/data/carrier", "/data/carrier/chat", "/data/carrier/projects", "/data/carrier/engines", "/data/other/engine", "/Users/x/Projects"] { #expect(problem(ok) == nil, "\(ok)") }
     #expect(problem("projects") == "The projects folder must be an absolute path")
-    // a symlink into the engine's folder is refused too
-    let base = NSTemporaryDirectory() + "link-\(UUID().uuidString)"
-    defer { try? FileManager.default.removeItem(atPath: base) }
-    try FileManager.default.createDirectory(atPath: base + "/carrier/engine/worktrees", withIntermediateDirectories: true)
-    try FileManager.default.createSymbolicLink(atPath: base + "/alias", withDestinationPath: base + "/carrier/engine/worktrees")
-    #expect(projectsFolderRefusal(base + "/alias", carrierFolder: base + "/carrier") != nil)
+    // a symlink into the engine's folder is the host's to refuse: the app reads no disk and resolves no link (`checkProjectsFolder` in src/sessions/folder.ts does)
 }
 
 private struct ProjectFolderFixture: Decodable {
@@ -126,7 +121,7 @@ private struct WorktreeClashFixture: Decodable {
     let fixture = try JSONDecoder().decode(WorktreeClashFixture.self, from: Data(contentsOf: url))
     for entry in fixture.cases {
         let others = entry.others.map { ProjectRow(path: $0.path, name: $0.name ?? projectFolderName($0.path), repo: $0.repo) }
-        #expect(worktreeClashRefusal(folder: entry.folder, repo: entry.repo, among: others)?.text == entry.refusal, Comment(rawValue: entry.name))
+        #expect(worktreeClashRefusal(folder: entry.folder, repo: entry.repo, among: others, home: "/Users/ana")?.text == entry.refusal, Comment(rawValue: entry.name))
     }
 }
 

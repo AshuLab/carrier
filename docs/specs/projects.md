@@ -31,7 +31,7 @@ The clones that exist from before are not imported: the list starts empty and th
 A project is born by hand from Settings, or when a new session's plan that clones or creates a workspace is prepared successfully at the first message ([0018](../adr/sessions/0018-a-new-session-is-a-plan-and-the-host-prepares-it-when-the-first-message-is-sent.md)).
 A folder chosen with Open a folder in a new session becomes a project too, when the first message is sent, a repository or not.
 The sheet that New Session opens lists the projects that are not hidden first, with their icons, then the person's repositories that are not projects.
-A repository to clone there keeps the choice "Let Carrier watch this repo", on by default, as today, while Add project in Settings does not watch what it adds: watching is the switch on the project's page.
+Neither it nor Add project in Settings watches what it clones or adds: the sheet is only about projects, and watching is the switch on the project's page.
 Hiding a project takes it out of that sheet and nowhere else.
 
 The page is Projects, in the Workspace group of Settings, between Sessions and Sidebar.
@@ -81,8 +81,8 @@ Deleting from disk is offered only for what Carrier made, moves the folder and i
 20. Removing a project asks whether it leaves only Carrier or its files go too, offers the second only for what Carrier made, stops with the reason at uncommitted changes, branches not pushed or an open session, and moves what it deletes to the Trash.
 21. A project whose folder is gone shows as not found in the list and a notice with Locate… on its page, and its disk is hidden; a folder that is not a git repository shows a project without worktrees, base branch and Carrier, saying why.
 22. `projects.json` is read by the app and the host, written by both without losing keys they do not know, refused with the problem named when it does not match its schema, and an absent file is an empty list.
-23. In New Session a choice made in the sheet only fills the plan and nothing is cloned or written until the first message, a repository to clone keeps "Let Carrier watch this repo" on by default, and in Settings Add project acts at once and does not watch.
-24. The Projects page ends with a line saying where new clones go, with Change…, which writes `projectsFolder`, and the sheet shows each clone's destination with Choose… for that clone only.
+23. In New Session a choice made in the sheet only fills the plan and nothing is cloned or written until the first message, and in Settings Add project acts at once; neither watches what it adds.
+24. The Projects page ends with a line saying where new clones go, with Change…, which writes `projectsFolder`, and the sheet shows each clone's destination with Choose… for that clone only. Open a folder…, Choose… for a clone and Choose… for a new project use one folder browser of the app that lists the host's disk (`listDirectory`), not the system's panel, so they work the same for a local and for a remote server; a folder dropped from Finder is accepted only when the host is this Mac.
 
 ## Decisions
 
@@ -128,7 +128,7 @@ A failing action with `onFail` of `warn` leaves its step done with a notice, one
 An action with its switch off is skipped, and a preparation gets an `action` step only when the project has at least one action on for that moment: with none, no step is added and nothing is shown.
 Actions are read from `projects.json` at each preparation, so a change is for the next one.
 
-**Add project.** The sheet has two modes, Settings (a choice acts at once) and New Session (a choice fills the plan), over one model and one set of rows; the old `WorkspaceSheet`, the scan of the projects folder (`projectFolders(in:)`) and the sheet's footer are removed, and `NewSessionModel` and `settleWatches` stay, pointed at the new rows.
+**Add project.** The sheet has two modes, Settings (a choice acts at once) and New Session (a choice fills the plan), over one model and one set of rows; the old `WorkspaceSheet`, the scan of the projects folder (`projectFolders(in:)`) and the sheet's footer are removed, and `NewSessionModel` stays, pointed at the new rows.
 The model is a pure function of the query and the lists (the pasted address or path recognised, the repositories and folders filtered, a repository or folder already a project told apart, the first result chosen), in `CarrierCore`, with the choice by the keyboard in the view.
 A path is checked by `checkProjectFolder` in `src/sessions/folder.ts`, beside `checkProjectsFolder`, for what the host registers, and by its Swift twin next to `projectsFolderRefusal` in `WorkspaceSources.swift` for what the app adds; both tests share one table of paths.
 The worktree directory rule (`<owner>/<repo>` or `local/<folder name>`, as `worktreePath` in `names.ts` makes it) is checked when a project is added, and a clash is refused with the reason.
@@ -152,7 +152,7 @@ The row goes into `settingsIndex`, and `SettingsIndexDriftTests` keeps it.
 Stories 1, 7, 8, 9, 12, 21: pure functions in `CarrierCore` with Swift Testing in `CarrierCoreTests` (`ProjectRows` for the list's filter, grouping, sort, status and not-found; `ProjectIcon` for the tile; the picker's lists in `NewSession`); the views are not tested and are looked at in the app with the `macos-ui-change` procedure, with the long name, the missing folder, an error and the empty list.
 Stories 2, 3, 6: `checkProjectFolder` and its Swift twin on one table (`folder.test.ts`, `WorkspaceSourcesTests`); the sheet's model in `CarrierCoreTests`; `openPlan` registering an entry on success and not on failure or cancel, with `FakeGit` and the fake runner in `sessions.test.ts`; `projects.test.ts` for a clone from Settings and its progress.
 Stories 4, 5, 22: `src/config/projects.test.ts` for the schema and the writer, the contract fixture with `ContractTests.swift`, `ProjectsFileTests` for the Swift side keeping unknown keys, and `SessionsHostTests` and `FixtureServerTests` for the requests.
-Stories 10, 11, 12, 23: `NewSessionTests` for what the sheet lists, that choosing only fills the plan and nothing is cloned, the watch choice with `settleWatches`, and what the draft is filled with.
+Stories 10, 11, 12, 23: `NewSessionTests` for what the sheet lists, that choosing only fills the plan and nothing is cloned, and what the draft is filled with.
 Story 24: `WorkspaceSourcesTests` for the write of `projectsFolder`, and the destination shown for a clone in the sheet's model.
 Stories 13, 14, 15, 20: `sessions.test.ts` and `worktree` tests on a real repository with `git.integration.test.ts` for the list, the join to sessions, the refusals and that the branch stays; the size table in `db.test.ts`; `server.test.ts` for the requests, the hello and the golden replies; the Remove dialog's words in `CarrierCoreTests`; the Trash move is not tested and is tried by hand.
 Stories 16, 17, 18: `sessions.test.ts` with the new port's fake for the order, the two failure modes, Cancel, the skipped action and the restore; the Actions screen's model in `CarrierCoreTests`.

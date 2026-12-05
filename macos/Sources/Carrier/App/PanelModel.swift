@@ -166,7 +166,7 @@ import SwiftUI
     @MainActor static func makeNewSession() -> NewSessionModel {
         NewSessionModel(host: SessionsClient(), health: AppHealth.store, offers: .shared, ensureHost: {
             await withCheckedContinuation { continuation in SessionsHostStarter.shared.ensureRunning { continuation.resume(returning: $0) } }
-        }, send: EngineConfigSender.app.send, projects: .shared)
+        }, projects: .shared)
     }
 
     /// Return with text in the palette: starts a session in the project with the plan the draft would send; the conversation of the app shows the message.

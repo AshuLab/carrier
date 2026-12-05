@@ -47,11 +47,3 @@ private func running() throws -> ConnectionState {
     let words = "Carrier did not answer: it may not have applied this repository"
     #expect(settingsNote(state: try running(), canReload: true, outcome: .noAnswer, bundle: english.bundle, locale: english.locale) == words)
 }
-
-@Test func theNewSessionSaysTheSameThingsOfTheRepoItAdded() {
-    #expect(addedRepoNote("a/b", outcome: .applied, bundle: english.bundle, locale: english.locale) == (text: "Carrier applies a/b to the next epic", failed: false))
-    #expect(addedRepoNote("a/b", outcome: .nobody, bundle: english.bundle, locale: english.locale) == (text: "Carrier is stopped. It reads a/b when it starts.", failed: false))
-    #expect(addedRepoNote("a/b", outcome: .unsupported, bundle: english.bundle, locale: english.locale) == (text: "Carrier reads a/b when it starts", failed: false))
-    #expect(addedRepoNote("a/b", outcome: .refused(.words("bad")), bundle: english.bundle, locale: english.locale).failed && addedRepoNote("a/b", outcome: .refused(.words("bad")), bundle: english.bundle, locale: english.locale).text.hasSuffix("kept its settings: bad"))
-    #expect(addedRepoNote("a/b", outcome: .noAnswer, bundle: english.bundle, locale: english.locale).failed)
-}

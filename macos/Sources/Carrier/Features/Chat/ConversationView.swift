@@ -117,13 +117,6 @@ struct ConversationView: View {
                         })
                         .transition(.opacity.combined(with: .scale(scale: 0.98, anchor: .top)))
                     }
-                    if let note = draft?.watchNotes[model.sessionId] {
-                        if note.failed {
-                            ProblemLine(text: note.text, size: 11).textSelection(.enabled)
-                        } else {
-                            Label(note.text, icon: .eye).scaledFont(11).foregroundStyle(.secondary).textSelection(.enabled)
-                        }
-                    }
                     let open = openOutcome(model.rows)
                     let (feed, closing) = shown
                     // the answer the person is looking at keeps its footer in view; the rest show it on hover

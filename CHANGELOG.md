@@ -9,6 +9,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ### Changed
 
 - The buttons of a session's header (Subagents, Processes and the terminal) have room between them instead of touching.
+- The filter of Settings > Providers is a glass capsule like the search of the sidebar, resting on the panel instead of inside a card.
 
 ## [0.27.0] - 2026-12-05
 

@@ -5,6 +5,7 @@ import { sessionsPlacesOf, sessionsSocketIn, controlSocketIn, enginePlacesOf, se
 import { version } from '../../../protocol/version.ts';
 import { defaultListen, parseListen, type ListenAddress } from '../../../connection/access/address.ts';
 import { serverId, serverToken } from '../../../connection/access/identity.ts';
+import { ownDeviceCheck } from '../../../connection/access/tailscale.ts';
 import { removeServerState, writeServerState } from '../../../connection/access/state.ts';
 import { startGateway } from '../../../connection/remote/gateway.ts';
 import { installFileLogging } from '../../../logging/logger.ts';
@@ -43,7 +44,7 @@ export async function serverCommand(folder: string, flags: Flags) {
   let gateway: Awaited<ReturnType<typeof startGateway>>;
   try {
     gateway = await startGateway({
-      address, token, serverId: id, version, sockets,
+      address, token, serverId: id, version, sockets, identity: ownDeviceCheck(),
       start: { sessions: async () => void (await startDetached({ label: 'The sessions service', args: ['sessions-host'], socketPath: sockets.sessions, logPath: join(sessionsPlacesOf(folder).logs, 'start.log') })) },
     });
   } catch (error) {
@@ -63,5 +64,5 @@ export async function serverCommand(folder: string, flags: Flags) {
       process.exit(0);
     });
   }
-  process.stdout.write(`Carrier server listening on ${address.host}:${gateway.port} (pid ${process.pid}).\nServer id ${id}. A remote client opens ws://${address.host}:${gateway.port}/sessions or /engine with the header Authorization: Bearer <the token in ${tokenFile}>.\n`);
+  process.stdout.write(`Carrier server listening on ${address.host}:${gateway.port} (pid ${process.pid}).\nServer id ${id}. A remote client opens ws://${address.host}:${gateway.port}/sessions or /engine with the header Authorization: Bearer <the token in ${tokenFile}>, or with no token from another device of the same Tailscale user.\n`);
 }

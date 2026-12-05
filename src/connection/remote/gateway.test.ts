@@ -59,8 +59,8 @@ async function fakeService(name: keyof ServiceSockets) {
   return received;
 }
 
-async function gateway(heartbeatMs?: number, start?: Parameters<typeof startGateway>[0]['start']) {
-  const g = await startGateway({ address: { host: '127.0.0.1', port: 0 }, token, serverId, version: '9.9.9', heartbeatMs, start, sockets: { engine: join(dir, 'engine.sock'), sessions: join(dir, 'sessions.sock'), ...Object.fromEntries(Object.entries(paths).filter(([, p]) => p !== '')) } });
+async function gateway(heartbeatMs?: number, start?: Parameters<typeof startGateway>[0]['start'], identity?: Parameters<typeof startGateway>[0]['identity']) {
+  const g = await startGateway({ address: { host: '127.0.0.1', port: 0 }, token, serverId, version: '9.9.9', heartbeatMs, start, identity, sockets: { engine: join(dir, 'engine.sock'), sessions: join(dir, 'sessions.sock'), ...Object.fromEntries(Object.entries(paths).filter(([, p]) => p !== '')) } });
   closers.push(g.close);
   return g;
 }
@@ -147,6 +147,33 @@ test('a wrong, missing or malformed token is a 401 with no body, on /info and on
     expect(await open(g.port, '/sessions', headers).refused, JSON.stringify(headers)).toBe(401);
     expect(await open(g.port, '/nothing', headers).refused, JSON.stringify(headers)).toBe(401); // an unknown path tells nothing to one without the token
   }
+});
+
+test('a device the identity check lets in needs no token, on /info and on an upgrade; one it does not is a 401', async () => {
+  await fakeService('sessions');
+  const asked: Array<string | undefined> = [];
+  let own = true;
+  const g = await gateway(undefined, undefined, async (remote) => { asked.push(remote); return own; });
+  expect((await get(g.port, '/info', {})).status).toBe(200);
+  const c = open(g.port, '/sessions', {});
+  await c.opened;
+  expect(await c.next()).toEqual({ event: 'hello', service: 'sessions' });
+  expect(asked.length).toBe(2);
+  expect(asked[0]).toMatch(/127\.0\.0\.1$/);
+  own = false;
+  expect(await get(g.port, '/info', {})).toEqual({ status: 401, body: '' });
+  expect(await open(g.port, '/sessions', {}).refused).toBe(401);
+  expect(await open(g.port, '/sessions', bearer('b'.repeat(64))).refused).toBe(401);
+});
+
+test('the token is enough and the identity is not asked; a browser is refused even when the identity would let it in', async () => {
+  await fakeService('sessions');
+  let asked = 0;
+  const g = await gateway(undefined, undefined, async () => { asked += 1; return true; });
+  expect((await get(g.port, '/info', bearer())).status).toBe(200);
+  expect(asked).toBe(0);
+  expect((await get(g.port, '/info', { Origin: 'http://evil.example' })).status).toBe(403);
+  expect(asked).toBe(0);
 });
 
 test('a service that is not in the list is a 404, and nothing reaches the services', async () => {

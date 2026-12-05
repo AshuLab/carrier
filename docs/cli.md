@@ -268,12 +268,12 @@ Every request carries `Authorization: Bearer <token>`:
 
 - `GET /info` answers `{ protocol, serverId, version, services: { engine, sessions } }`, where each service is whether its socket is there.
 - `GET /engine` and `GET /sessions` upgrade to a WebSocket joined to that service's socket. The service's own hello is the first message and from there it is that service's protocol, one JSON message per text frame (a binary frame or a frame with two lines closes the connection).
-- A wrong or missing token is a 401 with no body, whatever the path. A request with an `Origin` (a browser) is a 403, an unknown path a 404 and a service that is not running a 503.
+- A wrong or missing token is a 401 with no body, whatever the path, unless the connection comes from one of the owner's own devices: one that arrives on a Tailscale address (100.64.0.0/10), whose `tailscale whois` says it has no tags and belongs to the user this machine's Tailscale is signed in as, needs no token (what Tailscale said is kept 30 seconds, a refusal 5). A loopback client or an SSH tunnel is never one, so it needs the token. A request with an `Origin` (a browser) is a 403, an unknown path a 404 and a service that is not running a 503.
 - A client that stops answering pings is closed, and so is the service's connection with it.
 
 The Unix sockets stay as they are; the only service the server starts is the sessions service, and only when a remote client asks for it.
 Its log is `<folder>/server/logs/server.log`.
-A token is full control of this machine, so keep the file private; Tailscale's own access rules say who can reach the port, and are not a replacement for it.
+A token is full control of this machine, so keep the file private. A device of the owner's own Tailscale account is full control too, with no token; a device shared in from another account, or a tagged one, is not let in without it.
 
 ## `carrier config`
 

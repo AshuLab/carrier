@@ -28,6 +28,72 @@ const run: Run = (command, args) =>
     execFile(command, args, { timeout: 5000, encoding: 'utf8' }, (error, stdout) => (error === null ? resolve(stdout) : reject(error)));
   });
 
+/** Runs a Tailscale subcommand with the first command line that is there; throws the last error (ENOENT when none is). */
+async function askTailscale(ask: Run, args: string[]): Promise<string> {
+  let last: unknown = Object.assign(new Error('tailscale not found'), { code: 'ENOENT' });
+  for (const command of candidates) {
+    try {
+      return await ask(command, args);
+    } catch (error) {
+      last = error;
+      if ((error as NodeJS.ErrnoException).code !== 'ENOENT') break;
+    }
+  }
+  throw last;
+}
+
+/** Who a device on the tailnet is, for whoever asks: its owner's id, or none for a device with tags (a server a person does not own). */
+export type TailnetIdentity = { user: number | undefined; tagged: boolean };
+
+/** `tailscale whois --json <ip>`: the user and tags of the device at a tailnet address; undefined when Tailscale does not know the address. */
+export async function tailscaleWhois(ip: string, ask: Run = run): Promise<TailnetIdentity | undefined> {
+  try {
+    const value = JSON.parse(await askTailscale(ask, ['whois', '--json', ip])) as { Node?: { User?: unknown; Tags?: unknown }; UserProfile?: { ID?: unknown } };
+    const user = typeof value.UserProfile?.ID === 'number' ? value.UserProfile.ID : typeof value.Node?.User === 'number' ? value.Node.User : undefined;
+    return { user, tagged: Array.isArray(value.Node?.Tags) && value.Node.Tags.length > 0 };
+  } catch {
+    return undefined;
+  }
+}
+
+/** The user this machine's Tailscale is signed in as (`Self.UserID`); undefined when it is not running. */
+export async function tailscaleSelfUser(ask: Run = run): Promise<number | undefined> {
+  try {
+    const value = JSON.parse(await askTailscale(ask, ['status', '--json'])) as { BackendState?: unknown; Self?: { UserID?: unknown } };
+    return value.BackendState === 'Running' && typeof value.Self?.UserID === 'number' ? value.Self.UserID : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+const TTL_MS = 30_000;
+const NO_TTL_MS = 5_000;
+
+/**
+ * Whether a connection that arrives on a tailnet address is one of this machine's owner's own devices, which is what lets it in with no token: Tailscale itself says who the device
+ * belongs to (`whois`) and it is the user this machine is signed in as, and the device has no tags. An address outside the tailnet (a loopback client, an SSH tunnel) is never one, and
+ * what Tailscale answered is kept for 30 seconds (5 for a refusal), so a removed device is out within the half minute and a connection costs no process.
+ */
+export function ownDeviceCheck({ whois = tailscaleWhois, selfUser = tailscaleSelfUser, now = Date.now }: { whois?: (ip: string) => Promise<TailnetIdentity | undefined>; selfUser?: () => Promise<number | undefined>; now?: () => number } = {}) {
+  const kept = new Map<string, { until: number; ok: boolean }>();
+  return async (remote: string | undefined): Promise<boolean> => {
+    const ip = remote?.replace(/^::ffff:/, '');
+    if (ip === undefined || isTailnetAddress(ip) === false) return false;
+    const known = kept.get(ip);
+    if (known !== undefined && known.until > now()) return known.ok;
+    const [who, me] = await Promise.all([whois(ip), selfUser()]);
+    const ok = who !== undefined && me !== undefined && who.tagged === false && who.user === me;
+    kept.set(ip, { until: now() + (ok ? TTL_MS : NO_TTL_MS), ok });
+    return ok;
+  };
+}
+
+/** An IPv4 address in Tailscale's range, 100.64.0.0/10. */
+export function isTailnetAddress(ip: string): boolean {
+  const parts = ip.split('.').map(Number);
+  return parts.length === 4 && parts.every((part) => Number.isInteger(part) && part >= 0 && part <= 255) && parts[0] === 100 && parts[1]! >= 64 && parts[1]! <= 127;
+}
+
 /** Asks the first Tailscale command line that is there; `installed: false` when none is. A Tailscale that is installed but signed out still answers, with its state. */
 export async function tailscaleInfo(ask: Run = run): Promise<TailscaleInfo> {
   for (const command of candidates) {

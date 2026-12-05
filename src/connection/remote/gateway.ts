@@ -53,14 +53,16 @@ const refuseUpgrade = (socket: Duplex, status: string) => {
   socket.end(`HTTP/1.1 ${status}\r\nConnection: close\r\nContent-Length: 0\r\n\r\n`);
 };
 
-export async function startGateway({ address, token, serverId, version, sockets, start, heartbeatMs = HEARTBEAT_MS }: { address: ListenAddress; token: string; serverId: string; version: string; sockets: ServiceSockets; start?: Partial<Record<ServiceName, () => Promise<void>>>; heartbeatMs?: number }): Promise<{ port: number; close: () => void }> {
+export async function startGateway({ address, token, serverId, version, sockets, start, identity, heartbeatMs = HEARTBEAT_MS }: { address: ListenAddress; token: string; serverId: string; version: string; sockets: ServiceSockets; start?: Partial<Record<ServiceName, () => Promise<void>>>; identity?: (remoteAddress: string | undefined) => Promise<boolean>; heartbeatMs?: number }): Promise<{ port: number; close: () => void }> {
   const expected = digest(token);
   const upstreams = new Set<Socket>();
   const starting: Partial<Record<ServiceName, Promise<void>>> = {};
 
-  const authorized = (request: IncomingMessage) => {
+  /** The token, or (when the server was given a way to tell) a device that is the owner's own, with no token at all. */
+  const authorized = async (request: IncomingMessage) => {
     const header = request.headers.authorization ?? '';
-    return header.startsWith('Bearer ') && timingSafeEqual(digest(header.slice('Bearer '.length)), expected);
+    if (header.startsWith('Bearer ') && timingSafeEqual(digest(header.slice('Bearer '.length)), expected)) return true;
+    return identity === undefined ? false : identity(request.socket.remoteAddress);
   };
 
   const wss = new WebSocketServer({ noServer: true, maxPayload: MAX_MESSAGE_BYTES, perMessageDeflate: false });
@@ -114,23 +116,27 @@ export async function startGateway({ address, token, serverId, version, sockets,
     });
   };
 
-  const server = createServer((request: IncomingMessage, response: ServerResponse) => {
+  const server = createServer((request: IncomingMessage, response: ServerResponse) => void (async () => {
     const finish = (status: number, body?: unknown) => {
       response.writeHead(status, body === undefined ? { 'Content-Length': 0 } : { 'Content-Type': 'application/json' });
       response.end(body === undefined ? undefined : JSON.stringify(body));
     };
     if (request.headers.origin !== undefined) return finish(403);
-    if (authorized(request) === false) return finish(401);
+    if ((await authorized(request)) === false) return finish(401);
     if (request.method !== 'GET' || new URL(request.url ?? '/', 'http://x').pathname !== '/info') return finish(404);
     finish(200, { protocol: 1, serverId, version, services: { engine: existsSync(sockets.engine), sessions: existsSync(sockets.sessions) } });
-  });
+  })().catch((error) => {
+    log.error('gateway request failed', error);
+    if (response.headersSent === false) response.writeHead(500, { 'Content-Length': 0 });
+    response.end();
+  }));
 
   server.on('upgrade', (request: IncomingMessage, socket: Duplex, head: Buffer) => {
     socket.on('error', (error) => log.debug('gateway connection error', error));
     void (async () => {
       if (request.headers.origin !== undefined) return refuseUpgrade(socket, '403 Forbidden');
-      if (authorized(request) === false) {
-        log.warn(`client refused (wrong or missing token): ${request.socket.remoteAddress ?? '?'}`);
+      if ((await authorized(request)) === false) {
+        log.warn(`client refused (wrong or missing token, and not the owner's own device): ${request.socket.remoteAddress ?? '?'}`);
         return refuseUpgrade(socket, '401 Unauthorized');
       }
       const service = serviceOf(new URL(request.url ?? '/', 'http://x').pathname);

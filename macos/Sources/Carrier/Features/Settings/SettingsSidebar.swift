@@ -138,7 +138,7 @@ extension SettingsPage {
         case .notifications: .red
         case .dictation: .pink
         case .keepAwake: .yellow
-        case .chat: .teal
+        case .chat, .servers: .teal
         case .sessions: .indigo
         case .projects: .mint
         case .sidebar: .cyan

@@ -277,6 +277,11 @@ struct IndexBuilder {
                 + page(.watching, "stop-watching", "watchingStopTitle", [("stop-watching", "watchingStopTitle", "settingsIndexWatchingStopWatchingDetail")])
         case .behavior:
             return behaviorGroups(bundle: bundle, locale: locale).flatMap { group in given(.behavior, group.id, group.title, group.rows.map { ($0.key, $0.title, $0.detail) }) }
+        case .servers:
+            return page(.servers, "in-use", "serversGroupInUse", [("in-use", "serversGroupInUse", "settingsIndexServersInUseDetail")])
+                + page(.servers, "add", "serversGroupAdd", [
+                    ("name", "serversNameTitle", "serversNameDetail"), ("address", "serversAddressTitle", "serversAddressDetail"), ("token", "serversTokenTitle", "serversTokenDetail"),
+                ])
         case .engine:
             return page(.engine, "starting", "engineGroupStarting", [
                 ("startOnOpen", "engineStartOnOpenTitle", "engineStartOnOpenDetail"),

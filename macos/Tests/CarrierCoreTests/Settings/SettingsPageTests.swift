@@ -26,9 +26,14 @@ import Testing
     #expect(SettingsPage.roles.detail(bundle: english.bundle, locale: english.locale) == "Who works on an epic and where it goes when its tokens run out")
 }
 
-@Test func theSystemGroupHoldsEngineHealthPermissionsAndAboutAtTheFoot() {
+@Test func theSystemGroupHoldsServersEngineHealthPermissionsAndAboutAtTheFoot() {
     #expect(SettingsPage.Group.system.heading(bundle: english.bundle, locale: english.locale) == "System")
-    #expect(SettingsPage.pages(in: .system) == [.engine, .health, .permissions, .about])
+    #expect(SettingsPage.pages(in: .system) == [.servers, .engine, .health, .permissions, .about])
+    #expect(SettingsPage.servers.rawValue == "servers" && SettingsPage.servers.icon == .server)
+    #expect(SettingsPage.servers.title(bundle: english.bundle, locale: english.locale) == "Servers")
+    #expect(SettingsPage.servers.title(bundle: spanish.bundle, locale: spanish.locale) == "Servidores")
+    #expect(SettingsPage.servers.detail(bundle: english.bundle, locale: english.locale) == "Which server the app uses: this Mac or another one")
+    #expect(SettingsPage.servers.detail(bundle: spanish.bundle, locale: spanish.locale) == "Qué servidor usa la app: esta Mac u otro")
     #expect(SettingsPage.engine.detail(bundle: english.bundle, locale: english.locale) == "How the app runs Carrier")
     #expect(SettingsPage.allCases.last == .about)
 }
@@ -37,7 +42,7 @@ import Testing
     #expect(SettingsPage.Group.allCases == [.app, .workspace, .carrier, .system])
     #expect(SettingsPage.Group.allCases.map { $0.heading(bundle: english.bundle, locale: english.locale) } == [nil, "Workspace", "Carrier", "System"])
     #expect(SettingsPage.allCases == SettingsPage.Group.allCases.flatMap { SettingsPage.pages(in: $0) })
-    #expect(SettingsPage.allCases.count == 20)
+    #expect(SettingsPage.allCases.count == 21)
     #expect(SettingsPage.allCases.allSatisfy { !$0.detail(bundle: english.bundle, locale: english.locale).isEmpty })
     // Projects sits between Sessions and Sidebar, with an icon the set already has
     let workspace = SettingsPage.pages(in: .workspace)
@@ -46,7 +51,7 @@ import Testing
 }
 
 @Test func thePagesOfSettingsThatAreSettingsFormsAreTheOnesMadeOfSimpleRows() {
-    #expect(SettingsPage.allCases.filter(\.usesForm) == [.general, .providers, .appearance, .notifications, .keybindings, .dictation, .keepAwake, .chat, .sessions, .sidebar, .terminal, .roles, .identities, .watching, .behavior, .engine, .permissions, .about])
+    #expect(SettingsPage.allCases.filter(\.usesForm) == [.general, .providers, .appearance, .notifications, .keybindings, .dictation, .keepAwake, .chat, .sessions, .sidebar, .terminal, .roles, .identities, .watching, .behavior, .servers, .engine, .permissions, .about])
 }
 
 @Test func theLongPagesAreAColumnAndTheListsAndTablesTakeTheWidth() {

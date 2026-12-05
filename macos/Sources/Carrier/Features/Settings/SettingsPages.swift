@@ -109,6 +109,7 @@ struct SettingsPages: View {
         case .keepAwake: KeepAwakeTabView()
         case .about: AboutTabView(updater: AppUpdater.shared)
         case .providers: ProvidersTabView(place: navigator.place, go: navigator.go, back: navigator.back, openRoles: { navigator.go(.roles) })
+        case .servers: ServersTabView()
         case .engine: EngineTabView(setup: setup)
         case .behavior: BehaviorTabView(go: navigator.go)
         case .watching: WatchingTabView(place: navigator.place, go: navigator.go, state: state, canReload: canReload, openRoles: { navigator.go(.roles) })

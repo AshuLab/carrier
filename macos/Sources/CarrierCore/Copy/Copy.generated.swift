@@ -13635,6 +13635,114 @@ public enum Copy {
         String(localized: "settingsPageBehaviorDetail", bundle: bundle ?? carrierResources, locale: locale)
     }
 
+    public static func settingsPageServers(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "settingsPageServers", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func settingsPageServersDetail(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "settingsPageServersDetail", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func serversGroupInUse(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "serversGroupInUse", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func serversThisMac(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "serversThisMac", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func serversThisMacDetail(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "serversThisMacDetail", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func serversInUseFooter(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "serversInUseFooter", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func serversUseHint(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "serversUseHint", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func serversRemove(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "serversRemove", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func serversRemoveNamed(server: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "serversRemoveNamed \(server)", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func serversGroupAdd(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "serversGroupAdd", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func serversNameTitle(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "serversNameTitle", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func serversNameDetail(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "serversNameDetail", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func serversNamePlaceholder(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "serversNamePlaceholder", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func serversAddressTitle(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "serversAddressTitle", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func serversAddressDetail(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "serversAddressDetail", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func serversAddressPlaceholder(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "serversAddressPlaceholder", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func serversTokenTitle(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "serversTokenTitle", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func serversTokenDetail(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "serversTokenDetail", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func serversTokenPlaceholder(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "serversTokenPlaceholder", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func serversAdd(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "serversAdd", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func serversAddFooter(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "serversAddFooter", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func serversProblemNameEmpty(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "serversProblemNameEmpty", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func serversProblemUrlInvalid(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "serversProblemUrlInvalid", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func serversProblemUrlInsecure(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "serversProblemUrlInsecure", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func serversProblemTokenEmpty(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "serversProblemTokenEmpty", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func serversProblemKeychain(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "serversProblemKeychain", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func settingsIndexServersInUseDetail(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "settingsIndexServersInUseDetail", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
     public static func settingsPageEngine(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "settingsPageEngine", bundle: bundle ?? carrierResources, locale: locale)
     }

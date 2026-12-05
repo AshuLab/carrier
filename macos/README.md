@@ -168,7 +168,7 @@ How the app looks is in [ui](../docs/ui.md); what it does, area by area, is in `
 
 - [The app shell](../docs/macos/app-shell.md): the Dock and menu bar app, the window, the sidebar and its shortcuts, and file icons.
 - [Starting Carrier and the sessions service](../docs/macos/lifecycle.md): Start Carrier, the sessions service, version checks and replacement.
-- [Settings](../docs/macos/settings.md): the sheet and its rail, with a page per group: [App](../docs/macos/settings-app.md), [Chat](../docs/macos/settings.md#sessions-page), [Carrier](../docs/macos/settings-carrier.md) and [Health](../docs/macos/settings-health.md).
+- [Settings](../docs/macos/settings.md): the sheet and its rail, with a page per group: [App](../docs/macos/settings-app.md), [Chat](../docs/macos/settings.md#sessions-page), [Carrier](../docs/macos/settings-carrier.md), [Servers](../docs/macos/settings-servers.md) and [Health](../docs/macos/settings-health.md).
 - [Sessions](../docs/macos/sessions.md): the Sessions home and the Archive.
 - [Chat](../docs/macos/chat.md): the conversation, changing the agent, and the context and limits beside the microphone.
 - [Epics](../docs/macos/epics.md): the resume card, the pipeline, slices and findings, and the Agent output.

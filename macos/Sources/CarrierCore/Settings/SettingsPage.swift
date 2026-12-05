@@ -6,7 +6,7 @@ public enum SettingsPage: String, CaseIterable, Sendable {
     case general, providers, appearance, notifications, keybindings, dictation, keepAwake = "keep-awake"
     case chat, sessions, projects, sidebar, terminal
     case roles, identities, watching, behavior
-    case engine, health, permissions, about
+    case servers, engine, health, permissions, about
 
     /// The page for what was stored as the last page: its identifier, or the English title an earlier build stored; General for anything else.
     public init(stored value: String) {
@@ -33,6 +33,7 @@ public enum SettingsPage: String, CaseIterable, Sendable {
         case .identities: Copy.settingsPageIdentities(bundle: bundle, locale: locale)
         case .watching: Copy.settingsPageWatching(bundle: bundle, locale: locale)
         case .behavior: Copy.settingsPageBehavior(bundle: bundle, locale: locale)
+        case .servers: Copy.settingsPageServers(bundle: bundle, locale: locale)
         case .engine: Copy.settingsPageEngine(bundle: bundle, locale: locale)
         case .health: Copy.settingsPageHealth(bundle: bundle, locale: locale)
         case .permissions: Copy.settingsPagePermissions(bundle: bundle, locale: locale)
@@ -59,7 +60,7 @@ public enum SettingsPage: String, CaseIterable, Sendable {
         case .general, .providers, .appearance, .notifications, .keybindings, .dictation, .keepAwake: .app
         case .chat, .sessions, .projects, .sidebar, .terminal: .workspace
         case .roles, .identities, .watching, .behavior: .carrier
-        case .engine, .health, .permissions, .about: .system
+        case .servers, .engine, .health, .permissions, .about: .system
         }
     }
 
@@ -67,7 +68,7 @@ public enum SettingsPage: String, CaseIterable, Sendable {
     /// would not hold.
     public var usesForm: Bool {
         switch self {
-        case .general, .providers, .appearance, .notifications, .keybindings, .dictation, .keepAwake, .chat, .sessions, .sidebar, .terminal, .roles, .identities, .watching, .behavior, .engine, .permissions, .about: true
+        case .general, .providers, .appearance, .notifications, .keybindings, .dictation, .keepAwake, .chat, .sessions, .sidebar, .terminal, .roles, .identities, .watching, .behavior, .servers, .engine, .permissions, .about: true
         case .projects, .health: false
         }
     }
@@ -95,6 +96,7 @@ public enum SettingsPage: String, CaseIterable, Sendable {
         case .keepAwake: .cup
         case .about: .info
         case .providers: .brain
+        case .servers: .server
         case .engine: .cpu
         case .behavior: .sliders
         case .watching: .inbox
@@ -126,6 +128,7 @@ public enum SettingsPage: String, CaseIterable, Sendable {
         case .identities: Copy.settingsPageIdentitiesDetail(bundle: bundle, locale: locale)
         case .watching: Copy.settingsPageWatchingDetail(bundle: bundle, locale: locale)
         case .behavior: Copy.settingsPageBehaviorDetail(bundle: bundle, locale: locale)
+        case .servers: Copy.settingsPageServersDetail(bundle: bundle, locale: locale)
         case .engine: Copy.settingsPageEngineDetail(bundle: bundle, locale: locale)
         case .health: Copy.settingsPageHealthDetail(bundle: bundle, locale: locale)
         case .permissions: Copy.settingsPagePermissionsDetail(bundle: bundle, locale: locale)

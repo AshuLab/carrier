@@ -79,6 +79,8 @@ else if (cli.flags.help) {
         if (cli.flags.config !== undefined) throw new CliError(2, 'carrier server takes no --config: it runs from the Carrier folder (CARRIER_HOME, else ~/.carrier)');
         if (cli.action === 'start') exit = await (await import('./commands/server-control.ts')).serverStart(folder, cli.flags);
         else if (cli.action === 'stop') exit = await (await import('./commands/server-control.ts')).serverStop(folder);
+        else if (cli.action === 'install') exit = await (await import('./commands/server-control.ts')).serverInstall(folder, cli.flags);
+        else if (cli.action === 'uninstall') exit = await (await import('./commands/server-control.ts')).serverUninstall(folder);
         else if (cli.action === 'status') exit = await (await import('./commands/server-control.ts')).serverStatus(folder, cli.flags);
         else {
           process.title = 'carrier-server'; // what `ps` and Activity Monitor show instead of `node`

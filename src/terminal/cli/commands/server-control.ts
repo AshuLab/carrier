@@ -3,7 +3,9 @@ import { closeSync, mkdirSync, openSync, readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { serverIdPathOf, serverLogPathOf, serverStatePathOf, serverTokenPathOf } from '../../../config/places.ts';
-import { defaultListen } from '../../../connection/access/address.ts';
+import { defaultListen, parseListen } from '../../../connection/access/address.ts';
+import { agentState, installAgent, loadAgent, uninstallAgent } from '../../../connection/access/launchd.ts';
+import { isTailscaleListen } from '../../../connection/access/listen.ts';
 import { isAlive, runningServer } from '../../../connection/access/state.ts';
 import { tailscaleInfo } from '../../../connection/access/tailscale.ts';
 import { CliError } from '../cli-error.ts';
@@ -22,6 +24,11 @@ export async function serverStart(folder: string, flags: Flags): Promise<number>
     said(`Carrier server is already running on ${running.host}:${running.port} (pid ${running.pid}). Stop it first to listen somewhere else.`);
     return 0;
   }
+  // with the login job installed, it is the job that starts the server, so launchd keeps it up after a crash
+  if ((await agentState()).installed) {
+    await loadAgent();
+    return waitUntilListening(statePath, 'Carrier server started by launchd');
+  }
   const logPath = join(dirname(serverLogPathOf(folder)), 'start.log');
   mkdirSync(dirname(logPath), { recursive: true, mode: 0o700 });
   const logFd = openSync(logPath, 'w');
@@ -39,6 +46,53 @@ export async function serverStart(folder: string, flags: Flags): Promise<number>
   }
   const tail = readFileSync(logPath, 'utf8').trimEnd().split('\n').slice(-20);
   throw new CliError(1, exited ? 'Carrier server exited before it was ready:' : `Carrier server did not listen within ${GIVE_UP_MS / 1000} seconds:`, ...tail, `Log: ${logPath}`);
+}
+
+/** Waits until the server says it listens (`server.json`), up to a few seconds; exit 0 with where, else a CliError that points at the log. */
+async function waitUntilListening(statePath: string, what: string): Promise<number> {
+  for (const deadline = Date.now() + GIVE_UP_MS; Date.now() < deadline; await sleep(POLL_MS)) {
+    const state = runningServer(statePath);
+    if (state !== undefined) {
+      said(`${what}: listening on ${state.host}:${state.port} (pid ${state.pid}).`);
+      return 0;
+    }
+  }
+  throw new CliError(1, `${what}, but it was not listening after ${GIVE_UP_MS / 1000} seconds (it waits for Tailscale when it listens on it).`, `Log: ${agentLogPathOf(statePath)}`);
+}
+
+/** The login job's output: next to the server's own log. */
+const agentLogPathOf = (statePath: string) => join(dirname(statePath), 'logs', 'agent.log');
+
+/** `carrier server install [--listen host:port|tailscale]`: the server starts when the person logs in and again if it crashes (a launchd job); it starts now too. Run again to change where it listens. */
+export async function serverInstall(folder: string, flags: Flags): Promise<number> {
+  const listen = flags.listen ?? defaultListen;
+  if (isTailscaleListen(listen) === false) {
+    try {
+      parseListen(listen);
+    } catch (error) {
+      throw new CliError(2, `--listen: ${error instanceof Error ? error.message : String(error)}`);
+    }
+  }
+  const environment: Record<string, string> = { PATH: [dirname(process.execPath), '/opt/homebrew/bin', '/usr/local/bin', '/usr/bin', '/bin'].join(':') };
+  if (process.env.CARRIER_HOME !== undefined) environment.CARRIER_HOME = process.env.CARRIER_HOME;
+  const statePath = serverStatePathOf(folder);
+  const running = runningServer(statePath);
+  // a server run by hand holds the port the job's would take: it is ended first, and the job starts the one that stays
+  if (running !== undefined) await serverStop(folder);
+  try {
+    await installAgent({ program: [process.execPath, ...process.execArgv, process.argv[1]!, 'server', '--listen', listen], environment, logPath: agentLogPathOf(statePath) });
+  } catch (error) {
+    throw new CliError(1, `could not load the launchd job: ${error instanceof Error ? error.message : String(error)}`);
+  }
+  return waitUntilListening(statePath, 'Carrier server will start at login');
+}
+
+/** `carrier server uninstall`: removes the login job and ends the server it started; exit 0 also when there is none. */
+export async function serverUninstall(folder: string): Promise<number> {
+  const was = await uninstallAgent();
+  said(was ? 'Carrier server will no longer start at login.' : 'Carrier server was not set to start at login.');
+  if (runningServer(serverStatePathOf(folder)) !== undefined) await serverStop(folder);
+  return 0;
 }
 
 /** `carrier server stop`: ends the server that `start` (or a foreground `carrier server`) runs; exit 0 also when none runs. */
@@ -73,6 +127,7 @@ export async function serverStatus(folder: string, flags: Flags): Promise<number
       startedAt: state?.startedAt ?? null,
       serverId: state?.serverId ?? null,
       version: state?.version ?? null,
+      startup: await agentState(),
       tokenFile: serverTokenPathOf(folder),
       idFile: serverIdPathOf(folder),
       tailscale,

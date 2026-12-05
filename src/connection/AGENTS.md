@@ -34,6 +34,7 @@ The requests, the status codes and the frame rules are at the top of `gateway.ts
 ## access
 
 - `address.ts`: `--listen`: loopback or Tailscale (100.64.0.0/10) only.
+- `listen.ts` (`--listen tailscale` waits for Tailscale and resolves to its address) and `launchd.ts` (the login job of `carrier server install`: `RunAtLoad`, `KeepAlive` only after a crash, so `server stop` stays stopped).
 - `identity.ts`: the token and the server id, created once, mode 0600; a file that holds something else is an error, never overwritten.
 
 Rules for all of it:

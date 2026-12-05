@@ -1,7 +1,8 @@
 import { isIP } from 'node:net';
 
 /** Where `carrier server` listens when `--listen` is not given: this machine only. */
-export const defaultListen = '127.0.0.1:47770';
+export const defaultPort = 47_770;
+export const defaultListen = `127.0.0.1:${defaultPort}`;
 
 export type ListenAddress = { host: string; port: number };
 

@@ -180,10 +180,11 @@ test('the usage shows the role flags as one pattern, not one line per role and f
   expect(text).not.toContain('one claude option runs both roles');
 });
 
-test('carrier server takes start, stop and status, and nothing else', () => {
-  for (const action of ['start', 'stop', 'status']) expect(parseCli(['server', action])).toMatchObject({ ok: true, command: 'server', action });
+test('carrier server takes start, stop, status, install and uninstall, and nothing else', () => {
+  for (const action of ['start', 'stop', 'status', 'install', 'uninstall']) expect(parseCli(['server', action])).toMatchObject({ ok: true, command: 'server', action });
   expect(parseCli(['server', 'start', '--listen', '100.64.0.1:47770'])).toMatchObject({ ok: true, action: 'start', flags: { listen: '100.64.0.1:47770' } });
   expect(parseCli(['server', '--listen', '127.0.0.1:1'])).toMatchObject({ ok: true, command: 'server' });
+  expect(parseCli(['server', 'install', '--listen', 'tailscale'])).toMatchObject({ ok: true, action: 'install', flags: { listen: 'tailscale' } });
   expect(parseCli(['server'])).not.toHaveProperty('action');
   expect(parseCli(['server', 'restart'])).toMatchObject({ ok: false });
 });

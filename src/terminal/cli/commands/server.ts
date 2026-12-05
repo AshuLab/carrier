@@ -3,7 +3,8 @@ import { dirname } from 'node:path';
 import { createScopedLogger, LogLevel } from '@ashulab/universal-logger';
 import { sessionsPlacesOf, sessionsSocketIn, controlSocketIn, enginePlacesOf, serverIdPathOf, serverLogPathOf, serverStatePathOf, serverTokenPathOf } from '../../../config/places.ts';
 import { version } from '../../../protocol/version.ts';
-import { defaultListen, parseListen, type ListenAddress } from '../../../connection/access/address.ts';
+import { defaultListen, type ListenAddress } from '../../../connection/access/address.ts';
+import { resolveListen } from '../../../connection/access/listen.ts';
 import { serverId, serverToken } from '../../../connection/access/identity.ts';
 import { ownDeviceCheck } from '../../../connection/access/tailscale.ts';
 import { removeServerState, writeServerState } from '../../../connection/access/state.ts';
@@ -23,7 +24,8 @@ import type { Flags } from '../args.ts';
 export async function serverCommand(folder: string, flags: Flags) {
   let address: ListenAddress;
   try {
-    address = parseListen(flags.listen ?? defaultListen);
+    // `tailscale` waits for Tailscale to run, which is what lets launchd start the server at login before it is up
+    address = await resolveListen(flags.listen ?? defaultListen, { say: (text) => process.stdout.write(`${text}\n`) });
   } catch (error) {
     throw new CliError(2, `--listen: ${error instanceof Error ? error.message : String(error)}`);
   }

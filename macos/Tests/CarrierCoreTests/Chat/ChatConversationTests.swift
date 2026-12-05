@@ -397,7 +397,7 @@ private func call(_ id: Int, _ tool: String, _ arg: String = "", output: [String
 @Test func theClientAsksEventsByCursorFromTheFixtureHost() async throws {
     let server = try FixtureServer(fixtures: fixtures)
     defer { server.stop() }
-    let host = SocketChatHost(socketPath: { server.chatSocketPath })
+    let host = SessionsClient(socketPath: { server.sessionsSocketPath })
     let finished = "c3d4e5f6-2a1b-4c8d-9e0f-1a2b3c4d5e03"
     let first = try await host.events(finished, after: 0, limit: 5)
     #expect(first.events.map(\.id) == [1, 2, 3, 4, 5] && first.cursor == 5)
@@ -423,7 +423,7 @@ private func call(_ id: Int, _ tool: String, _ arg: String = "", output: [String
 @Test func theFixtureHostRecordsAnAnswerAndRefusesOneThatIsNotPendingOrNotAChoice() async throws {
     let server = try FixtureServer(fixtures: fixtures)
     defer { server.stop() }
-    let host = SocketChatHost(socketPath: { server.chatSocketPath })
+    let host = SessionsClient(socketPath: { server.sessionsSocketPath })
     let waiting = "8a2e4b6d-1c3f-4d57-8e9a-0b1c2d3e4f02"
     await #expect(throws: ControlError.remote(Refusal(code: "session.approval.choiceUnknown", text: "That is not one of the choices"))) { try await host.answer(waiting, approval: "b1", choice: "maybe") }
     await #expect(throws: ControlError.remote(Refusal(code: "session.approval.notPending", text: "That approval is not pending: it is unknown or was already answered"))) { try await host.answer(waiting, approval: "zz", choice: "accept") }
@@ -435,7 +435,7 @@ private func call(_ id: Int, _ tool: String, _ arg: String = "", output: [String
 @Test func theLongConversationBehindTheFlagIsServedInPagesAndMakesAFeed() async throws {
     let server = try FixtureServer(fixtures: fixtures, longTranscript: true)
     defer { server.stop() }
-    let model = await ConversationModel(host: SocketChatHost(socketPath: { server.chatSocketPath }), sessionId: "5d1f7c3a-0b6e-4a52-9a1d-3c7e8b2f4a01")
+    let model = await ConversationModel(host: SessionsClient(socketPath: { server.sessionsSocketPath }), sessionId: "5d1f7c3a-0b6e-4a52-9a1d-3c7e8b2f4a01")
     await model.poll()
     #expect(await model.cursor == 3500)
     // a message, the two calls as one row, an answer and the turn's end: four rows a round
@@ -445,7 +445,7 @@ private func call(_ id: Int, _ tool: String, _ arg: String = "", output: [String
 @Test func theConversationModelKnowsWhatTheAgentWaitsForFromTheHostsList() async throws {
     let server = try FixtureServer(fixtures: fixtures)
     defer { server.stop() }
-    let host = SocketChatHost(socketPath: { server.chatSocketPath })
+    let host = SessionsClient(socketPath: { server.sessionsSocketPath })
     // the fixture's session whose turn ended while a build runs, and one that waits for nothing
     let building = await ConversationModel(host: host, sessionId: "9b8c7d6e-5f4a-4b3c-8d2e-1f0a9b8c7d07")
     await building.poll()
@@ -458,14 +458,14 @@ private func call(_ id: Int, _ tool: String, _ arg: String = "", output: [String
 @Test func aPollOverTheSocketAsksTheHostForEventsAndForNoList() async throws {
     let server = try FixtureServer(fixtures: fixtures)
     defer { server.stop() }
-    let host = SocketChatHost(socketPath: { server.chatSocketPath })
+    let host = SessionsClient(socketPath: { server.sessionsSocketPath })
     // the fixture's session that waits for a build, and an archived one
     for id in ["9b8c7d6e-5f4a-4b3c-8d2e-1f0a9b8c7d07", "d4e5f6a7-3b2c-4d9e-8f1a-2b3c4d5e6f04"] {
         let model = await ConversationModel(host: host, sessionId: id)
         await model.poll()
         await model.poll()
     }
-    #expect(server.chatRequests["list"] == nil && server.chatRequests["events"] == 4)
+    #expect(server.sessionsRequests["list"] == nil && server.sessionsRequests["events"] == 4)
     let archived = await ConversationModel(host: host, sessionId: "d4e5f6a7-3b2c-4d9e-8f1a-2b3c4d5e6f04")
     await archived.poll()
     #expect(await archived.archived)
@@ -503,7 +503,7 @@ private func call(_ id: Int, _ tool: String, _ arg: String = "", output: [String
 @MainActor @Test func aTaskCanBeStoppedByItselfAndAnInterruptWithNoTurnStopsThemAll() async throws {
     let server = try FixtureServer(fixtures: fixtures)
     defer { server.stop() }
-    let host = SocketChatHost(socketPath: { server.chatSocketPath })
+    let host = SessionsClient(socketPath: { server.sessionsSocketPath })
     let session = "9b8c7d6e-5f4a-4b3c-8d2e-1f0a9b8c7d07"
     #expect(try await host.capabilities().contains(.stopTask))
     let model = ConversationModel(host: host, sessionId: session)
@@ -523,7 +523,7 @@ private func call(_ id: Int, _ tool: String, _ arg: String = "", output: [String
 
 // MARK: the model
 
-private final class ScriptedHost: ChatHost, @unchecked Sendable {
+private final class ScriptedHost: SessionsHost, @unchecked Sendable {
     var events: [ChatEvent] = []
     var streaming = ""
     var failing: Error?
@@ -539,20 +539,20 @@ private final class ScriptedHost: ChatHost, @unchecked Sendable {
     var refusing: ControlError?
     var sent: [String] = []
     var resumed = 0
-    var preparation: ChatSession.Preparation?
+    var preparation: SessionRecord.Preparation?
     var progress: String?
     var retried = 0
     var cancelled = 0
     var refusePreparation: ControlError?
     var cancelPlan: SessionPlan? = SessionPlan(agent: "claude", folder: "/x", text: "hello")
     /// What the hello of the host lists; a host that predates `stopTask` leaves it out.
-    var capabilities: Set<ControlClient.Capability> = [.stopTask]
+    var capabilities: Set<Capability> = [.stopTask]
     var stopped: [String] = []
     var refusingStopTask: ControlError?
     /// The tasks `stopTask` refuses, by id, when the others stop.
     var refusingTasks: [String: ControlError] = [:]
     /// The state the host reports with its events; nil leaves the model's as it was (idle).
-    var state: ChatSession.State?
+    var state: SessionRecord.State?
     /// The folder the summary of `events` says the session works from.
     var baseFolder: String?
     var interrupts = 0
@@ -580,11 +580,11 @@ private final class ScriptedHost: ChatHost, @unchecked Sendable {
     func fetch(_ folder: String, ifStale: Bool) async throws -> WorkspaceInfo { WorkspaceInfo(folder: folder, git: false) }
     func suggestName(_ folder: String) async throws -> String { "" }
     func checkName(_ folder: String, _ name: String) async throws -> NameCheck { NameCheck(valid: true, free: true) }
-    func list(archived: Bool) async throws -> [ChatSession] {
+    func list(archived: Bool) async throws -> [SessionRecord] {
         listed.append(archived)
         guard archived == archivedSession else { return [] }
         let json = #"{"id":"s","agent":"claude","harness":"claude","folder":"/x","state":"idle","createdAt":1,"lastActiveAt":1,"archived":\#(archived),"live":\#(live && archived == false)}"#
-        return [try JSONDecoder().decode(ChatSession.self, from: Data(json.utf8))]
+        return [try JSONDecoder().decode(SessionRecord.self, from: Data(json.utf8))]
     }
     /// What the summary of an `events` reply says of the session, when the host does: as it is, an archived session that was resumed says `live`.
     private var facts: SessionFacts? {
@@ -600,7 +600,7 @@ private final class ScriptedHost: ChatHost, @unchecked Sendable {
     func setOption(_ id: String, option: String, value: String) async throws {}
     func archive(_ id: String, _ archived: Bool) async throws {}
     func delete(_ id: String) async throws {}
-    func capabilities() async throws -> Set<ControlClient.Capability> { capabilities }
+    func capabilities() async throws -> Set<Capability> { capabilities }
     func stopTask(_ id: String, task: String) async throws {
         stopped.append("\(id) \(task)")
         if let refusingStopTask { throw refusingStopTask }
@@ -722,7 +722,7 @@ private func say(_ id: Int) -> ChatEvent { ChatEvent(id: id, at: id, kind: "assi
     host.failing = ControlError.closed
     await model.poll()
     await model.poll()
-    #expect(model.failure == "The chat host is not answering" && model.rows.count == 1 && logged.count == 1)
+    #expect(model.failure == "The sessions service is not answering" && model.rows.count == 1 && logged.count == 1)
     host.failing = nil
     host.events.append(say(2))
     await model.poll()
@@ -1500,7 +1500,7 @@ private func eventsRequest(capabilities: [String]) async throws -> String {
         connection.send("{\"id\":1,\"ok\":true,\"data\":{\"events\":[],\"cursor\":0,\"streaming\":\"\"}}\n")
     }
     defer { server.stop() }
-    let host = SocketChatHost(socketPath: { server.path })
+    let host = SessionsClient(socketPath: { server.path })
     _ = try await host.events(UUID().uuidString, after: 0, limit: 50)
     return asked.value
 }
@@ -1608,9 +1608,9 @@ private func answered(_ json: String) throws -> ChatEvent { try JSONDecoder().de
 }
 
 @Test func aRequestThatTimedOutIsNotSaidToBeSomethingTheHostSentThatWasNotUnderstood() {
-    #expect(ConversationModel.words(ControlError.timeout) == "The chat host took too long to answer")
-    #expect(ConversationModel.words(ControlError.badLine) == "The chat host sent something that was not understood")
-    #expect(ConversationModel.words(ControlError.closed) == "The chat host is not answering")
+    #expect(ConversationModel.words(ControlError.timeout) == "The sessions service took too long to answer")
+    #expect(ConversationModel.words(ControlError.badLine) == "The sessions service sent something that was not understood")
+    #expect(ConversationModel.words(ControlError.closed) == "The sessions service is not answering")
 }
 
 @Test func aTableOfPipesIsOneBlockWithItsAlignmentsAndItsRowsCompleted() {
@@ -1903,7 +1903,7 @@ private func task(_ id: Int, _ at: Int, _ call: String, _ state: String, text: S
 @Test func theFixtureHostServesThreeParallelSubagentsOneEndingAfterTheTurnAndOneThatNeverEnds() async throws {
     let server = try FixtureServer(fixtures: fixtures)
     defer { server.stop() }
-    let host = SocketChatHost(socketPath: { server.chatSocketPath })
+    let host = SessionsClient(socketPath: { server.sessionsSocketPath })
     let session = "a7b8c9d0-6e5f-4a21-9c4d-5e6f7a8b9c07"
     let reply = try await host.events(session, after: 0, limit: 200)
     let rows = chatFeed(reply.events, bundle: english.bundle, locale: english.locale)
@@ -2114,7 +2114,7 @@ private func flow(_ work: SubagentWork?) -> [String] {
 @Test func theFixtureHostListsStopTaskAndStopsARunningSubagentOnlyOnce() async throws {
     let server = try FixtureServer(fixtures: fixtures)
     defer { server.stop() }
-    let host = SocketChatHost(socketPath: { server.chatSocketPath })
+    let host = SessionsClient(socketPath: { server.sessionsSocketPath })
     let id = "a7b8c9d0-6e5f-4a21-9c4d-5e6f7a8b9c07"
     #expect(try await host.capabilities().contains(.stopTask))
     await #expect(throws: ControlError.remote(Refusal(code: "session.task.notRunning", text: "That task is not running"))) { try await host.stopTask(id, task: "t2") } // finished
@@ -2128,7 +2128,7 @@ private func flow(_ work: SubagentWork?) -> [String] {
 @Test func theFixtureHostServesTheSubagentViewWithItsBriefItsThoughtItsMessageAndItsNestedSubagent() async throws {
     let events = try golden("subagents").events
     let work = subagentWork(in: events, call: "a1", bundle: english.bundle, locale: english.locale)
-    #expect(work?.header.title == "Find subagent code in chat host" && work?.header.state == .completed)
+    #expect(work?.header.title == "Find subagent code in sessions service" && work?.header.state == .completed)
     #expect(work?.brief?.hasPrefix("Read the chat adapter in src/chat/claude.ts") == true && work?.brief?.contains("\nReport file paths") == true)
     #expect(flow(work) == [
         "tools: Explored | 1 search | ", "message: translate() never reads parent_tool_use_id.",
@@ -2350,7 +2350,7 @@ private final class Flag: @unchecked Sendable { var raised = false }
 @MainActor @Test func aSessionOffersTheOtherAgentsAndChangesToThePickedOneWithTheNextMessageNotBefore() async throws {
     let server = try FixtureServer(fixtures: fixtures)
     defer { server.stop() }
-    let host = SocketChatHost(socketPath: { server.chatSocketPath })
+    let host = SessionsClient(socketPath: { server.sessionsSocketPath })
 
     // an idle claude session: the panel lists the host's agents (the one not found is listed, off)
     let idle = ConversationModel(host: host, sessionId: "c3d4e5f6-2a1b-4c8d-9e0f-1a2b3c4d5e03")

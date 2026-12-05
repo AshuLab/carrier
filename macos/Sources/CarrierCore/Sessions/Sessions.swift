@@ -1,7 +1,7 @@
 import Foundation
 
 // The Sessions half of the sidebar as plain values (docs/specs/sidebar-home-sessions-carrier.md, Decisions). The sessions epic
-// feeds them from the chat host (ChatSessions.swift). The views map them one to one.
+// feeds them from the sessions service (SessionRows.swift). The views map them one to one.
 
 public enum SessionState: Hashable {
     case working, waiting, idle, done
@@ -266,7 +266,7 @@ public struct SessionGroup: Equatable {
     public var rows: [SessionRow]
 }
 
-/// What the Sessions half reads. The + is always on: a draft that finds no chat host starts it.
+/// What the Sessions half reads. The + is always on: a draft that finds no sessions service starts it.
 public struct Sessions: Equatable {
     public var rows: [SessionRow] = []
 

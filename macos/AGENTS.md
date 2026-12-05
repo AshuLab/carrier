@@ -8,7 +8,7 @@ How to build, test and run it is in [README.md](README.md); what each area does 
 A SwiftPM package for macOS 26+: `CarrierCore` (library), `CarrierUI` (library, the pieces), `Carrier` (AppKit shell), `CarrierCoreTests` and `CarrierTests` (Swift Testing).
 A dependency points down only ([ADR 0052](../docs/adr/design/0052-the-macos-app-is-split-into-three-targets-by-layer-and-each-target-by-area.md)); the areas are Lifecycle, Sessions, Chat, Epics, Projects, Terminal, Dictation, Usage, KeepAwake, Updates, Health and Settings.
 
-- `CarrierCore/<Area>/`: clients, rules, what a view shows, with no SwiftUI or AppKit; `Platform/` has the protocols for what only the machine does, `Connection/` the sockets, `Theme/`, `Copy/` and `Settings/` the generated tokens, words and preference keys (`pnpm design`), `Support/` and `Fixtures/` what is shared.
+- `CarrierCore/<Area>/`: clients, rules, what a view shows, with no SwiftUI or AppKit; `Platform/` has the protocols for what only the machine does, `Connection/` the sockets, `Server/` the transports and the connection to a service of a server ([ADR 0069](../docs/adr/server/0069-the-app-reaches-a-server-through-an-async-transport-and-a-connection-that-does-not-know-which-one.md): `UnixTransport` for the local connection, `WebSocketTransport` for the remote one, `ServiceConnection` over either; nothing outside it opens a socket for a new request, and `ControlClient` goes when the last call site has moved), `Theme/`, `Copy/` and `Settings/` the generated tokens, words and preference keys (`pnpm design`), `Support/` and `Fixtures/` what is shared.
 - `Carrier/App/`: the composition root (`AppDelegate`, `MainMenu`, `PanelModel`, the window), where the controllers are built.
 - `Carrier/Features/<Area>/`: thin views and the models only they use.
 - `Carrier/Platform/`: the implementations of `CarrierCore/Platform/` and every framework import.
@@ -19,7 +19,7 @@ A dependency points down only ([ADR 0052](../docs/adr/design/0052-the-macos-app-
 Where a file goes: a Settings page that changes one area lives in that area, one about Carrier's config or the app as a whole in `Features/Settings/`; a file that needs a platform framework and also draws is split in two; a test goes to the folder of what it tests.
 No view starts a process, reads or writes a file or opens a socket: it asks a model.
 What each area does is in its doc under `docs/macos/` ([the list](README.md#what-the-app-does)), and the code map and tests of lifecycle, epics, dictation, terminal and keep awake are in the section of their doc called "Where it lives in the code" (keep awake: "Code and tests"):
-[lifecycle](../docs/macos/lifecycle.md) (Lifecycle), [app-shell](../docs/macos/app-shell.md) (App), [sessions](../docs/macos/sessions.md), [chat](../docs/macos/chat.md), [new-session](../docs/macos/new-session.md), [epics](../docs/macos/epics.md), [projects](../docs/macos/projects.md), [terminal](../docs/macos/terminal.md), [dictation](../docs/macos/dictation.md), [usage](../docs/macos/usage.md), [keep-awake](../docs/macos/keep-awake.md), [palette](../docs/macos/palette.md), [settings](../docs/macos/settings.md) with [Health](../docs/macos/settings-health.md).
+[lifecycle](../docs/macos/lifecycle.md) (Lifecycle), [app-shell](../docs/macos/app-shell.md) (App), [sessions](../docs/macos/sessions.md), [chat](../docs/macos/chat.md), [new-session](../docs/macos/new-session.md), [epics](../docs/macos/epics.md), [projects](../docs/macos/projects.md), [terminal](../docs/macos/terminal.md), [dictation](../docs/macos/dictation.md), [usage](../docs/macos/usage.md), [keep-awake](../docs/macos/keep-awake.md), [palette](../docs/macos/palette.md), [settings](../docs/macos/settings.md) with [Health](../docs/macos/settings-health.md) and [Servers](../docs/macos/settings-servers.md).
 
 ## Tests
 
@@ -46,7 +46,7 @@ Interface icons: `AppIcon` in three sets (`IconSets.swift`, `IconsTests`), drawn
 The window is `SettingsWindow.swift`, a page's pieces `CarrierUI/` ([settings](../docs/macos/settings.md)); `SettingsIndexDriftTests` keeps the search's `settingsIndex` in step with them.
 The Pieces gallery under `--fixture` (`Carrier/Features/Settings/PiecesGalleryView.swift` and its siblings, its data `CarrierCore/Fixtures/PiecesGalleryData.swift`) is looked at, not tested; `scripts/check-structure.sh` fails for a piece with no `GalleryEntry` ([ui](../docs/ui.md#the-gallery)).
 Where each page lives in the code and what is tested (Providers, Projects, Roles, Sessions, Health): [settings](../docs/macos/settings.md#where-the-pages-live-in-the-code).
-Writes of Watching, Behavior, Roles, skills and extra reviewers go to the chat host, engine stopped or running (`EngineConfigSender`); a host older than the app is refused in words that say to restart it.
+Writes of Watching, Behavior, Roles, skills and extra reviewers go to the sessions service, engine stopped or running (`EngineConfigSender`); a host older than the app is refused in words that say to restart it.
 
 ### Preferences
 
@@ -68,7 +68,7 @@ The worktree choice is `CarrierCore/Projects/WorktreeChoice.swift` (pure values 
 What the person sees: [sessions](../docs/macos/chat.md#conversation).
 
 The words are tested; the Finder and pasteboard calls not.
-`CarrierCore/Connection/ChatLink.swift` reads the chat host ([how](../docs/macos/sessions.md#how-the-app-reads-the-chat-host); `ChatLinkTests`).
+`CarrierCore/Connection/SessionsLink.swift` reads the sessions service ([how](../docs/macos/sessions.md#how-the-app-reads-the-sessions-service); `SessionsLinkTests`).
 A subagent is `Subagent` (`Subagent.swift`), built by `chatFeed` from `task` events and listed by `subagentsList` (`SubagentsListTests`, `SubagentsListViewTests`, `SubagentViewTests`).
 
 ## Platform adapters

@@ -90,7 +90,7 @@ private func launcher(_ runner: FakeRunner) -> CarrierConfigLauncher { CarrierCo
         }
         defer { server.stop() }
         let runner = FakeRunner(.success(ProcessResult(output: "", status: 0)))
-        let saved = try await SocketChatHost(socketPath: { server.path }, configLauncher: launcher(runner)).changeProviders(row.request)
+        let saved = try await SessionsClient(socketPath: { server.path }, configLauncher: launcher(runner)).changeProviders(row.request)
         let first = try #require(asked.all.first)
         var sent = try #require(JSONSerialization.jsonObject(with: Data(first.utf8)) as? [String: Any])
         #expect(sent.removeValue(forKey: "id") != nil)
@@ -112,7 +112,7 @@ private func launcher(_ runner: FakeRunner) -> CarrierConfigLauncher { CarrierCo
         defer { older.stop() }
         let output = String(decoding: try JSONSerialization.data(withJSONObject: reply), as: UTF8.self) + "\n"
         let runner = FakeRunner(.success(ProcessResult(output: output, status: 0)))
-        let saved = try await SocketChatHost(socketPath: { older.path }, configLauncher: launcher(runner)).changeProviders(row.request)
+        let saved = try await SessionsClient(socketPath: { older.path }, configLauncher: launcher(runner)).changeProviders(row.request)
         #expect(asked == false)
         let command = try #require(runner.ran.first)
         #expect(runner.ran.count == 1 && command.program == launched.program && command.arguments == ["config"] && command.environment == launched.environment)
@@ -124,7 +124,7 @@ private func launcher(_ runner: FakeRunner) -> CarrierConfigLauncher { CarrierCo
 
 @Test func withNoHostRunningCarrierConfigGetsAProvidersRequestToo() async throws {
     let runner = FakeRunner(.success(ProcessResult(output: "{\"ok\":true,\"data\":{\"saved\":{},\"engine\":\"notRunning\"}}\n", status: 0)))
-    let saved = try await SocketChatHost(socketPath: { "/tmp/cc-none-\(UUID().uuidString.prefix(8)).sock" }, configLauncher: launcher(runner)).changeProviders(.removeAccount(name: "a"))
+    let saved = try await SessionsClient(socketPath: { "/tmp/cc-none-\(UUID().uuidString.prefix(8)).sock" }, configLauncher: launcher(runner)).changeProviders(.removeAccount(name: "a"))
     #expect(saved.outcome == .nobody && runner.ran.count == 1)
 }
 
@@ -137,15 +137,15 @@ private func launcher(_ runner: FakeRunner) -> CarrierConfigLauncher { CarrierCo
         connection.send("{\"id\":\(id),\"ok\":false,\"error\":\"\(words)\",\"code\":\"account.inUse\",\"params\":{\"name\":\"claude\",\"uses\":\"Author, Chat agent claude\"}}\n")
     }
     defer { server.stop() }
-    await #expect(throws: ControlError.remote(refusal)) { _ = try await SocketChatHost(socketPath: { server.path }).changeProviders(.removeAccount(name: "claude")) }
+    await #expect(throws: ControlError.remote(refusal)) { _ = try await SessionsClient(socketPath: { server.path }).changeProviders(.removeAccount(name: "claude")) }
     let printed = "{\"ok\":false,\"error\":\"\(words)\",\"code\":\"account.inUse\",\"params\":{\"name\":\"claude\",\"uses\":\"Author, Chat agent claude\"}}\n"
     let runner = FakeRunner(.success(ProcessResult(output: printed, status: 1)))
     await #expect(throws: ControlError.remote(refusal)) {
-        _ = try await SocketChatHost(socketPath: { "/tmp/cc-none-\(UUID().uuidString.prefix(8)).sock" }, configLauncher: launcher(runner)).changeProviders(.removeAccount(name: "claude"))
+        _ = try await SessionsClient(socketPath: { "/tmp/cc-none-\(UUID().uuidString.prefix(8)).sock" }, configLauncher: launcher(runner)).changeProviders(.removeAccount(name: "claude"))
     }
     // no carrier to run and no host: said in words, never written
     await #expect(throws: ControlError.remote(.hostLacks("removeAccount"))) {
-        _ = try await SocketChatHost(socketPath: { "/tmp/cc-none-\(UUID().uuidString.prefix(8)).sock" }).changeProviders(.removeAccount(name: "claude"))
+        _ = try await SessionsClient(socketPath: { "/tmp/cc-none-\(UUID().uuidString.prefix(8)).sock" }).changeProviders(.removeAccount(name: "claude"))
     }
 }
 

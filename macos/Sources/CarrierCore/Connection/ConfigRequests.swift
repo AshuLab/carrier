@@ -1,11 +1,11 @@
 import Foundation
 
-// The `config` capability of the chat host (docs/specs/macos-app-as-the-base-for-a-web-front-end.md, section 6; ADR 0053): a change to a file of the Carrier
+// The `config` capability of the sessions service (docs/specs/macos-app-as-the-base-for-a-web-front-end.md, section 6; ADR 0053): a change to a file of the Carrier
 // folder is a request, and Node's code writes the file. The host answers it when its hello lists `config`; otherwise `carrier config` takes the same request,
 // without its `id`, on standard input and prints the reply the socket would give, without its `id`, as one line of JSON.
 
-/// What `editChatSettings` changes in `chat.json`: the keys of the two ages, `worktreeStart` and `idleCloseMinutes`; a value equal to its default is removed from the file.
-public struct ChatSettingChanges: Equatable {
+/// What `editSessionsSettings` changes in `sessions.json`: the keys of the two ages, `worktreeStart` and `idleCloseMinutes`; a value equal to its default is removed from the file.
+public struct SessionsSettingChanges: Equatable {
     public enum Value: Equatable {
         case days(Int), text(String), remove
     }
@@ -15,25 +15,25 @@ public struct ChatSettingChanges: Equatable {
 
     public init(_ values: [String: Value]) { self.values = values }
 
-    public static func ages(_ ages: SessionAges) -> ChatSettingChanges {
+    public static func ages(_ ages: SessionAges) -> SessionsSettingChanges {
         func value(_ age: SessionAge, default fallback: Int) -> Value {
             switch age {
             case .never: .text("never")
             case .days(let days): days == fallback ? .remove : .days(days)
             }
         }
-        return ChatSettingChanges([
+        return SessionsSettingChanges([
             "archiveAfterDays": value(ages.archive, default: defaultArchiveAfterDays),
             "deleteAfterDays": value(ages.delete, default: defaultDeleteAfterDays),
         ])
     }
 
-    public static func worktreeStart(_ start: WorktreeStart) -> ChatSettingChanges {
-        ChatSettingChanges(["worktreeStart": start == defaultWorktreeStart ? .remove : .text(start.rawValue)])
+    public static func worktreeStart(_ start: WorktreeStart) -> SessionsSettingChanges {
+        SessionsSettingChanges(["worktreeStart": start == defaultWorktreeStart ? .remove : .text(start.rawValue)])
     }
 
-    public static func idleClose(_ close: IdleClose) -> ChatSettingChanges {
-        ChatSettingChanges(["idleCloseMinutes": close == defaultIdleClose ? .remove : .days(close.rawValue)])
+    public static func idleClose(_ close: IdleClose) -> SessionsSettingChanges {
+        SessionsSettingChanges(["idleCloseMinutes": close == defaultIdleClose ? .remove : .days(close.rawValue)])
     }
 
     /// The `changes` object as JSON, keys in order; a removal is `null`.
@@ -51,15 +51,15 @@ public struct ChatSettingChanges: Equatable {
     }
 
     /// The request as `carrier config` reads it: the socket's request without its `id`.
-    var request: Data { Data("{\"cmd\":\"editChatSettings\",\"changes\":\(json)}\n".utf8) }
+    var request: Data { Data("{\"cmd\":\"editSessionsSettings\",\"changes\":\(json)}\n".utf8) }
 }
 
-/// The reply of `editChatSettings`: the keys that were asked for, as the file now has them (a removed key is not there).
-public struct ChatSettingsSaved: Decodable, Equatable {
+/// The reply of `editSessionsSettings`: the keys that were asked for, as the file now has them (a removed key is not there).
+public struct SessionsSettingsSaved: Decodable, Equatable {
     public let saved: [String: TextParam]
 }
 
-/// How the app runs `carrier config` when the chat host does not list `config`: the program that runs it, and what it needs.
+/// How the app runs `carrier config` when the sessions service does not list `config`: the program that runs it, and what it needs.
 public struct CarrierConfigLauncher {
     public let runner: any ProcessRunner
     /// nil when there is no `carrier` to run.
@@ -86,7 +86,7 @@ public struct CarrierConfigLauncher {
     }
 }
 
-/// What to run for `carrier config`: `carrier config` (`node <carrier> config` for a script), with the same `PATH` and `CARRIER_HOME` the chat host starts with.
+/// What to run for `carrier config`: `carrier config` (`node <carrier> config` for a script), with the same `PATH` and `CARRIER_HOME` the sessions service starts with.
 /// nil when `startMissing` is not empty.
 public func carrierConfigCommand(settings: SetupSettings, carrier: String?, environment: [String: String], home: String = NSHomeDirectory()) -> ProcessCommand? {
     guard let carrier, startMissing(settings, carrier: carrier).isEmpty else { return nil }

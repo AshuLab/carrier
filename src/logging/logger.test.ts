@@ -9,7 +9,7 @@ import { executionOutput, rotatingFile, taskContext } from './logger.ts';
 
 test('rotatingFile moves a full file aside and keeps at most `keep` files', () => {
   const folder = mkdtempSync(join(tmpdir(), 'carrier-rotate-'));
-  const log = join(folder, 'logs', 'chat-host.log');
+  const log = join(folder, 'logs', 'sessions-host.log');
   try {
     const write = rotatingFile(log, 10, 3);
     for (const line of ['aaaa\n', 'bbbb\n', 'cccc\n', 'dddd\n', 'eeee\n', 'ffff\n', 'gggg\n']) write(line);
@@ -27,7 +27,7 @@ test('rotatingFile moves a full file aside and keeps at most `keep` files', () =
 
 test('rotatingFile never throws when the log was deleted under it: a new one starts and says so', () => {
   const folder = mkdtempSync(join(tmpdir(), 'carrier-rotate-'));
-  const log = join(folder, 'logs', 'chat-host.log');
+  const log = join(folder, 'logs', 'sessions-host.log');
   try {
     const write = rotatingFile(log, 10, 3);
     write('aaaa\nbbbb\n');

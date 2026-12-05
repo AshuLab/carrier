@@ -4,11 +4,11 @@
     "dirs": [
       "home/engine/repos/acme/app",
       "home/engine/worktrees/acme/wt",
-      "home/chat/state",
-      "home/chat/logs",
-      "home/chat/worktrees/acme/wt",
-      "home/chat/pending",
-      "home/chat/sessions",
+      "home/sessions/state",
+      "home/sessions/logs",
+      "home/sessions/worktrees/acme/wt",
+      "home/sessions/pending",
+      "home/sessions/data",
       "home/projects/acme/app",
       "home/engine-old",
       "work/ordinary",
@@ -27,7 +27,7 @@
     },
     "symlinks": {
       "work/link-to-engine": "home/engine/repos/acme/app",
-      "work/link-to-worktrees": "home/chat/worktrees",
+      "work/link-to-worktrees": "home/sessions/worktrees",
       "work/link-to-file": "work/file.txt",
       "work/link-to-ordinary": "work/ordinary",
       "work/link-to-linked-wt": "work/linked-wt",
@@ -126,34 +126,34 @@
       "refusal": "That folder is inside Carrier's own engine folder; a project cannot live there"
     },
     {
-      "name": "chat state folder",
-      "path": "home/chat/state",
-      "refusal": "That folder is inside Carrier's own chat/state folder; a project cannot live there"
+      "name": "sessions state folder",
+      "path": "home/sessions/state",
+      "refusal": "That folder is inside Carrier's own sessions/state folder; a project cannot live there"
     },
     {
-      "name": "chat logs folder",
-      "path": "home/chat/logs",
-      "refusal": "That folder is inside Carrier's own chat/logs folder; a project cannot live there"
+      "name": "sessions logs folder",
+      "path": "home/sessions/logs",
+      "refusal": "That folder is inside Carrier's own sessions/logs folder; a project cannot live there"
     },
     {
-      "name": "chat worktrees folder",
-      "path": "home/chat/worktrees",
-      "refusal": "That folder is inside Carrier's own chat/worktrees folder; a project cannot live there"
+      "name": "sessions worktrees folder",
+      "path": "home/sessions/worktrees",
+      "refusal": "That folder is inside Carrier's own sessions/worktrees folder; a project cannot live there"
     },
     {
-      "name": "session worktree inside chat worktrees",
-      "path": "home/chat/worktrees/acme/wt",
-      "refusal": "That folder is inside Carrier's own chat/worktrees folder; a project cannot live there"
+      "name": "session worktree inside sessions worktrees",
+      "path": "home/sessions/worktrees/acme/wt",
+      "refusal": "That folder is inside Carrier's own sessions/worktrees folder; a project cannot live there"
     },
     {
-      "name": "chat pending folder",
-      "path": "home/chat/pending",
-      "refusal": "That folder is inside Carrier's own chat/pending folder; a project cannot live there"
+      "name": "sessions pending folder",
+      "path": "home/sessions/pending",
+      "refusal": "That folder is inside Carrier's own sessions/pending folder; a project cannot live there"
     },
     {
-      "name": "chat sessions folder",
-      "path": "home/chat/sessions",
-      "refusal": "That folder is inside Carrier's own chat/sessions folder; a project cannot live there"
+      "name": "sessions data folder",
+      "path": "home/sessions/data",
+      "refusal": "That folder is inside Carrier's own sessions/data folder; a project cannot live there"
     },
     {
       "name": "symlink into engine clones",
@@ -161,9 +161,9 @@
       "refusal": "That folder is inside Carrier's own engine folder; a project cannot live there"
     },
     {
-      "name": "symlink into chat worktrees",
+      "name": "symlink into sessions worktrees",
       "path": "work/link-to-worktrees",
-      "refusal": "That folder is inside Carrier's own chat/worktrees folder; a project cannot live there"
+      "refusal": "That folder is inside Carrier's own sessions/worktrees folder; a project cannot live there"
     },
     {
       "name": "engine folder via aliased carrier home",

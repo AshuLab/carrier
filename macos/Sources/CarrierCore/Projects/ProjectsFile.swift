@@ -1,6 +1,6 @@
 import Foundation
 
-// `projects.json` in the Carrier folder (docs/adr/0041): the person's projects, read by the app and written by the chat host (ADR 0053).
+// `projects.json` in the Carrier folder (docs/adr/0041): the person's projects, read by the app and written by the sessions service (ADR 0053).
 // The rules below are `src/config/projects.ts`'s, field by field; `ContractTests` runs the fixture its test writes through both. A file that
 // does not match is reported with the field named.
 

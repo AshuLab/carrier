@@ -19,4 +19,4 @@ A build that only compiles proves nothing: open the app and look.
 8. **Close the loop**: a new or changed piece updates its catalog entry in docs/ui.md and its `GalleryEntry` in the same change; `docs/macos/` if the behavior changed; a CHANGELOG line if a user can see it.
 
 Quit a dev build by its PID, never `osascript ... to quit`: that also quits the installed Carrier.
-For a real chat host behind the app instead of fixtures, use the dev-sandbox skill.
+For a real sessions service behind the app instead of fixtures, use the dev-sandbox skill.

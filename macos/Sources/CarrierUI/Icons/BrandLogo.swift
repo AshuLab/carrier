@@ -10,11 +10,21 @@ public struct BrandLogo: View {
     public static let height: CGFloat = 18
     /// The window's title bar, where the pill and the buttons are centred.
     static let barHeight: CGFloat = 52
-    @MainActor private static var mark: NSImage = {
+    /// The mark as a template image, for a piece or a view that draws it at a place of its own (`ServerBlock`'s tile, the Server page's row).
+    @MainActor public static var mark: NSImage = {
         let image = brandMarkURL().flatMap { NSImage(contentsOf: $0) } ?? NSImage()
         image.isTemplate = true
         return image
     }()
+
+    /// The mark as a template image `side` points wide, for a menu item or a label that takes an image (`SelectMenu`'s icons).
+    @MainActor public static func markImage(side: CGFloat) -> NSImage {
+        let image = (mark.copy() as? NSImage) ?? NSImage()
+        let ratio = image.size.width > 0 ? image.size.height / image.size.width : 1
+        image.size = NSSize(width: side, height: side * ratio)
+        image.isTemplate = true
+        return image
+    }
 
     /// The pink of the dev app's Dock icon (`AppIconDev.icon`).
     private static let devPink = Color(.displayP3, red: 0.96921, green: 0.15760, blue: 0.85935)

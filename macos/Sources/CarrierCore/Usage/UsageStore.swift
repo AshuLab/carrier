@@ -27,11 +27,11 @@ import Observation
     /// The providers whose accounts are shown under their row.
     public var expandedProviders: Set<String> = []
 
-    @ObservationIgnored private let host: ChatHost
+    @ObservationIgnored private let host: SessionsHost
     /// Counts the asks, so an answer to a filter that has since changed does not replace a newer one.
     @ObservationIgnored private var asked = 0
 
-    public init(host: ChatHost) { self.host = host }
+    public init(host: SessionsHost) { self.host = host }
 
     /// Any of the filters that narrow the history is on, so an empty chart can say it is the filters and offer to clear them.
     public var hasActiveFilters: Bool { providerFilter != .all || accountFilter != nil || sourceFilter != .all || searchText.trimmingCharacters(in: .whitespaces).isEmpty == false }

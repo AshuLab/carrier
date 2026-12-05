@@ -3,7 +3,7 @@ import CarrierCore
 
 /// The groups of the status menu under the epics: Sessions, then Terminals and Dictation. Each is a section header and its rows, put before the
 /// Sleep row (the anchor) and rebuilt each time the menu opens, so a closed menu costs nothing and what it says is never stale. They are fed
-/// what the app already keeps alive (the session list `watchChatSessions` polls, the terminals' store, the dictation history), never fetched.
+/// what the app already keeps alive (the session list `watchSessions` polls, the terminals' store, the dictation history), never fetched.
 @MainActor final class StatusMenuGroups: NSObject, NSMenuItemValidation {
     static let shared = StatusMenuGroups()
 
@@ -22,7 +22,7 @@ import CarrierCore
     var entries: () -> [DictationEntry] = { DictationController.shared.records.entries }
     var preferences: () -> AppPreferences = { AppPreferences() }
 
-    /// The latest list of the chat host's sessions, from the app's own poll.
+    /// The latest list of the sessions service's sessions, from the app's own poll.
     func react(toSessions rows: [SessionRow]) { sessions = rows }
 
     func rebuild(_ menu: NSMenu) {

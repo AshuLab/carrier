@@ -17,9 +17,16 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - Opening Settings runs the doctor once and marks the Health row of the sidebar when a check fails, without a dialog and without blocking a page.
 - Settings shows the restart notice when the chat host left running is older than the app, and a request that host does not know is refused with the words that say to restart it.
 - What needs a running engine in Settings (a change applying to the epics that start from now on, the running epics) says that the engine is off, in the same place as the control.
+- `carrier server`: the server's remote connection, for a client on another machine. One WebSocket port (`--listen host:port`, loopback or Tailscale addresses only, default `127.0.0.1:47770`), a token in `<folder>/server.token` sent as `Authorization: Bearer`, and a stable server id in `<folder>/server.id`. `/chat` and `/engine` join the client to that service's own protocol, one message per frame, and `GET /info` says which server it is and which services are up. It starts neither service, and a client on the same machine keeps using the Unix sockets, which do not change.
+- Settings has a Servers page: add the `carrier server` of another Mac (its Tailscale address and token; the token is kept in the Keychain), choose which server the app uses, or remove one.
+  With another server in use, the sessions and their chat come from it and the app starts and replaces nothing on this Mac; the engine, projects, files and terminals still use this Mac.
 
 ### Changed
 
+- Settings' first row is now the Server: the server of this Mac, with the Carrier mark on a tile a little bigger than the others, its state under the name ("Running · 0.26.0") and a page of its own with whether it runs, Start and Stop (Stop asks first), the version it reports and whether that is the app's, and how many sessions it holds.
+  The Servers page is now called Remote Hosts: a list of This Mac and the servers you added, each with whether it answers, its address and its version, a trash icon to remove one, Add Remote Host… in a compact sheet (address, name, token and an icon; it checks the server before keeping it and says what is wrong in words), an icon you can change later with the secondary click, and three rows that say how to use the server of another Mac.
+- The chat host is now the sessions service, under that name everywhere: its folder is `<folder>/sessions/` (with `sessions.db`, `sessions.sock` and `sessions.json`, where it was `chat/`, `chat.db`, `chat.sock` and `chat.json`), its process is `carrier-sessions-host` and the MCP its agents see is `carrier-sessions`.
+  Nothing is migrated: sessions made before this change stay under `<folder>/chat/` and are not shown, and the settings of the old `chat.json` are not read.
 - The chat host starts when `engine.json` is missing, is not JSON or does not pass its schema, and reports it as a problem; the engine still refuses to start on it.
 
 ### Removed

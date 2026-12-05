@@ -1,6 +1,6 @@
 import Foundation
 
-// What the app does about a chat host older than the installed `carrier`. Stopping a host closes its agents' processes and the work
+// What the app does about a sessions service older than the installed `carrier`. Stopping a host closes its agents' processes and the work
 // in them, so only a host with no session working or waiting is replaced.
 
 public enum HostReplacement: Equatable { case keep, replace, askRestart }
@@ -62,11 +62,11 @@ public func engineReplacement(running: String, installed: String, executionsInFl
 }
 
 /// What the Sessions section and the Sessions home say while an older host is left running because a session is working.
-public func chatHostRestartNotice(bundle: Bundle? = nil, locale: Locale = .current) -> ChatHostNotice {
-    ChatHostNotice(title: Copy.lifecycleChatHostOlderTitle(bundle: bundle, locale: locale), line: Copy.lifecycleChatHostOlderLine(bundle: bundle, locale: locale))
+public func sessionsHostRestartNotice(bundle: Bundle? = nil, locale: Locale = .current) -> SessionsHostNotice {
+    SessionsHostNotice(title: Copy.lifecycleSessionsServiceOlderTitle(bundle: bundle, locale: locale), line: Copy.lifecycleSessionsServiceOlderLine(bundle: bundle, locale: locale))
 }
 
 /// What Settings shows above every page: the older-host notice while the app advises a restart, nothing otherwise.
-public func settingsRestartNotice(restartAdvised: Bool, bundle: Bundle? = nil, locale: Locale = .current) -> ChatHostNotice? {
-    restartAdvised ? chatHostRestartNotice(bundle: bundle, locale: locale) : nil
+public func settingsRestartNotice(restartAdvised: Bool, bundle: Bundle? = nil, locale: Locale = .current) -> SessionsHostNotice? {
+    restartAdvised ? sessionsHostRestartNotice(bundle: bundle, locale: locale) : nil
 }

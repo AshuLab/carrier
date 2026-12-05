@@ -2,7 +2,7 @@ import Foundation
 import Testing
 @testable import CarrierCore
 
-// The app's reading of projects.json (docs/adr/0041): a file that does not match is reported with the field. The writing is the host's (src/chat/project-edits.ts); the model's
+// The app's reading of projects.json (docs/adr/0041): a file that does not match is reported with the field. The writing is the host's (src/sessions/project-edits.ts); the model's
 // requests are checked here against the fixture host's code.
 
 private func temporaryFolder() throws -> String {

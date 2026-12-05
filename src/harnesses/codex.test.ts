@@ -161,7 +161,7 @@ test('an effort is passed as -c model_reasoning_effort, in a new run and in a re
   }
 });
 
-test('an engine Codex run gets no chat MCP configuration in its arguments or environment', () => {
+test('an engine Codex run gets no sessions MCP configuration in its arguments or environment', () => {
   const { args, env } = buildCodexCommand(task, ctx);
-  expect(`${args.join('\n')}\n${Object.entries(env).flat().join('\n')}`).not.toMatch(/carrier-chat|mcp_servers|mcp-config/i);
+  expect(`${args.join('\n')}\n${Object.entries(env).flat().join('\n')}`).not.toMatch(/carrier-sessions|mcp_servers|mcp-config/i);
 });

@@ -1,6 +1,6 @@
 import Foundation
 
-// Starting Carrier (or the chat host) from the app, on `ProcessRunner`: the spawn, the wait for the socket or the exit, the retry when a tool
+// Starting Carrier (or the sessions service) from the app, on `ProcessRunner`: the spawn, the wait for the socket or the exit, the retry when a tool
 // was not found, and the log's tail. The decisions it makes are the functions of `StartCarrier.swift`.
 
 /// What to tell the person when a start did not come up: the reason and the end of the start log.

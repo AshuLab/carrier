@@ -39,7 +39,7 @@ func aSubagentViewRunWithNestedSubagentsDrawsNoSubagentRow(width: CGFloat) throw
 
 @MainActor @Test(arguments: [CGFloat(480), 560, 900])
 func aSubagentResultBlockFoldsSummariesLongerThanSixLinesToOneHeight(width: CGFloat) throws {
-    let oneLine = SubagentResultCard(result: SubagentResult(text: "Found the adapter in src/chat/claude.ts.", failed: false))
+    let oneLine = SubagentResultCard(result: SubagentResult(text: "Found the adapter in src/sessions/claude.ts.", failed: false))
     let sixLines = SubagentResultCard(result: SubagentResult(text: (1...6).map { "Line \($0)" }.joined(separator: "\n"), failed: false))
     let sevenLines = SubagentResultCard(result: SubagentResult(text: (1...7).map { "Line \($0)" }.joined(separator: "\n"), failed: false))
     let twentyLines = SubagentResultCard(result: SubagentResult(text: (1...20).map { "Line \($0)" }.joined(separator: "\n"), failed: false))
@@ -64,7 +64,7 @@ func aSubagentResultBlockFoldsSummariesLongerThanSixLinesToOneHeight(width: CGFl
 // The Brief card is capped at two lines when folded, hides its header control for one or two lines, and expands to the full text when opened.
 @MainActor @Test(arguments: [CGFloat(480), 560, 900])
 func aSubagentBriefCardFoldsLongBriefsToTwoLinesAndHidesItsControlForOneOrTwoLines(width: CGFloat) throws {
-    let oneLine = SubagentBriefCard(text: "Find the adapter in src/chat/claude.ts.")
+    let oneLine = SubagentBriefCard(text: "Find the adapter in src/sessions/claude.ts.")
     let twoLines = SubagentBriefCard(text: "Line 1\nLine 2")
     let threeLines = SubagentBriefCard(text: (1...3).map { "Line \($0)" }.joined(separator: "\n"))
     let twentyLines = SubagentBriefCard(text: (1...20).map { "Line \($0)" }.joined(separator: "\n"))

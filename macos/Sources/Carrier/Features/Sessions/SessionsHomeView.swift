@@ -24,8 +24,8 @@ struct SessionsHomeView: View {
         let page = sessionsPage(sessions.rows, by: sort, query: query ?? "", filter: filter, pinned: pinnedIds(pinnedStored))
         let searched = (query ?? "").trimmingCharacters(in: .whitespacesAndNewlines).isEmpty == false
         VStack(spacing: Tokens.Space.none) {
-            if ChatHostStarter.shared.restartAdvised {
-                ProblemNotice(title: chatHostRestartNotice().title, detail: chatHostRestartNotice().line, symbol: .refresh)
+            if SessionsHostStarter.shared.restartAdvised {
+                ProblemNotice(title: sessionsHostRestartNotice().title, detail: sessionsHostRestartNotice().line, symbol: .refresh)
                     .padding(.horizontal, Tokens.Space.s20).padding(.vertical, Tokens.Space.s8)
             }
             sessionsContent(page: page, searched: searched)
@@ -36,7 +36,7 @@ struct SessionsHomeView: View {
 
     @ViewBuilder private func sessionsContent(page: SessionsPage, searched: Bool) -> some View {
         Group {
-            if let notice = chatHostNotice(missing: ChatHostStarter.shared.missing) {
+            if let notice = sessionsHostNotice(missing: SessionsHostStarter.shared.missing) {
                 EmptyStateView(icon: .warning, title: notice.title, line: notice.line).inPageScroll()
             } else if let empty = page.emptyState {
                 VStack(alignment: .leading, spacing: Tokens.Space.none) {

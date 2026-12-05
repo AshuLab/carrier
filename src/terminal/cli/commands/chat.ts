@@ -3,21 +3,21 @@ import { join, resolve } from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
 import type { EventEmitter } from 'node:events';
 import type { Readable } from 'node:stream';
-import { chatConfigPathOf, chatPlacesOf } from '../../../config/places.ts';
+import { sessionsConfigPathOf, sessionsPlacesOf } from '../../../config/places.ts';
 import { CliError } from '../cli-error.ts';
 import { connectControl, ControlUnreachable, type CarrierClient } from '../control-client.ts';
 import { startDetached } from '../detached.ts';
 import { socketGone } from './control.ts';
 
-/** A client on the chat host's socket; null when no host answers. `timeoutMs` bounds the hello and each request (5 s when left out). */
+/** A client on the sessions service's socket; null when no host answers. `timeoutMs` bounds the hello and each request (5 s when left out). */
 async function connectHost(path: string, timeoutMs?: number): Promise<CarrierClient | null> {
   try {
     return await connectControl(path, { timeoutMs });
   } catch (error) {
     if (error instanceof ControlUnreachable === false) throw error;
     if (error.reason === 'not-running') return null;
-    if (error.reason === 'incompatible') throw new CliError(2, 'The running chat host speaks a protocol this command does not (it expects 1). Update one of them.');
-    throw new CliError(1, `The chat host does not answer on ${path}`);
+    if (error.reason === 'incompatible') throw new CliError(2, 'The running sessions service speaks a protocol this command does not (it expects 1). Update one of them.');
+    throw new CliError(1, `The sessions service does not answer on ${path}`);
   }
 }
 
@@ -25,13 +25,13 @@ export const POLL_MS = 200;
 /** How often a chat at the prompt asks after its session: well under half of the host's idle close, which names a session by a request about it. */
 export const KEEP_MS = 20_000;
 
-/** The chat host's client, started on demand. */
+/** The sessions service's client, started on demand. */
 export async function hostClient(socketPath: string, start: typeof startDetached, timeoutMs?: number): Promise<CarrierClient> {
   const client = await connectHost(socketPath, timeoutMs);
   if (client !== null) return client;
-  await start({ label: 'The chat host', args: ['chat-host'], socketPath, logPath: join(chatPlacesOf().logs, 'start.log') });
+  await start({ label: 'The sessions service', args: ['sessions-host'], socketPath, logPath: join(sessionsPlacesOf().logs, 'start.log') });
   const started = await connectHost(socketPath, timeoutMs);
-  if (started === null) throw new CliError(1, 'The chat host stopped answering right after it started');
+  if (started === null) throw new CliError(1, 'The sessions service stopped answering right after it started');
   return started;
 }
 
@@ -228,7 +228,7 @@ async function converse(client: CarrierClient, { start, input, pollMs, keepMs, s
           continue;
         }
         if (client.hello.capabilities.includes('switchAgent') === false) {
-          write('This chat host is older than this command and cannot switch the agent. Leave, stop it with `carrier chat --stop` (when no session is working), and the next `carrier chat` starts a new one.\n');
+          write('This sessions service is older than this command and cannot switch the agent. Leave, stop it with `carrier chat --stop` (when no session is working), and the next `carrier chat` starts a new one.\n');
           continue;
         }
         try {
@@ -264,17 +264,17 @@ export async function chatCommand(
   flags: { list?: boolean; archived?: boolean; stop?: boolean; workspace?: string; agent?: string; resume?: string; archive?: string; unarchive?: string; delete?: string },
   { start = startDetached, input = process.stdin, pollMs = POLL_MS, keepMs = KEEP_MS, now = Date.now, sigint = process }: { start?: typeof startDetached; input?: Readable; pollMs?: number; keepMs?: number; now?: () => number; sigint?: EventEmitter } = {},
 ): Promise<number> {
-  const socketPath = chatPlacesOf().socket;
+  const socketPath = sessionsPlacesOf().socket;
   if (flags.stop) {
     const client = await connectHost(socketPath);
     if (client === null) {
-      process.stdout.write('No chat host is running\n');
+      process.stdout.write('No sessions service is running\n');
       return 0;
     }
     await client.request('stop');
     client.close();
-    if ((await socketGone(socketPath)) === false) throw new CliError(1, `The chat host still answers on ${socketPath} after 15 seconds`);
-    process.stdout.write('Chat host stopped\n');
+    if ((await socketGone(socketPath)) === false) throw new CliError(1, `The sessions service still answers on ${socketPath} after 15 seconds`);
+    process.stdout.write('Sessions service stopped\n');
     return 0;
   }
   if (flags.list) {
@@ -317,7 +317,7 @@ export async function chatCommand(
     const client = await hostClient(socketPath, start);
     try {
       const agent = flags.agent ?? ((await client.request('agents')) as { name: string }[])[0]?.name;
-      if (agent === undefined) throw new CliError(1, `chat.json lists no agents, so there is none to chat with; add one to the "agents" of ${chatConfigPathOf()}`);
+      if (agent === undefined) throw new CliError(1, `sessions.json lists no agents, so there is none to chat with; add one to the "agents" of ${sessionsConfigPathOf()}`);
       await converse(client, { start: { cmd: 'open', agent, folder: resolve(flags.workspace) }, input, pollMs, keepMs, sigint });
     } finally {
       client.close();

@@ -21,7 +21,7 @@ import Testing
 
 @Test func theProjectsFolderIsChatJsonsOrUnderTheCarrierFolder() {
     let home = "/Users/x"
-    func folder(_ json: String?) -> String { projectsFolder(chatJSON: json.map { Data($0.utf8) }, carrierFolder: "/Users/x/.carrier", home: home) }
+    func folder(_ json: String?) -> String { projectsFolder(sessionsJSON: json.map { Data($0.utf8) }, carrierFolder: "/Users/x/.carrier", home: home) }
     #expect(folder(nil) == "/Users/x/.carrier/projects")
     #expect(folder("nope") == "/Users/x/.carrier/projects")
     #expect(folder("{\"agents\":{}}") == "/Users/x/.carrier/projects")
@@ -37,7 +37,7 @@ import Testing
 
 @Test func theProjectsFolderMayNotBeTheEngineOrTheChatsStateLogsOrWorktreesOrInsideThem() throws {
     func problem(_ folder: String) -> String? { projectsFolderRefusal(folder, carrierFolder: "/data/carrier")?.text }
-    for name in ["engine", "chat/state", "chat/logs", "chat/worktrees"] {
+    for name in ["engine", "sessions/state", "sessions/logs", "sessions/worktrees"] {
         #expect(problem("/data/carrier/\(name)")?.contains("Carrier's own \(name) folder") == true)
         #expect(problem("/data/carrier/\(name)/a/b") != nil)
     }
@@ -136,7 +136,7 @@ private struct SameRepositoryFixture: Decodable {
     let notAddresses: [String]
 }
 
-// The twin of the host's `sameRepository` test in src/chat/folder.test.ts: both run the one table, so a change to one fails until the other agrees.
+// The twin of the host's `sameRepository` test in src/sessions/folder.test.ts: both run the one table, so a change to one fails until the other agrees.
 @Test func sameRepositoryMatchesTheSharedTableTheHostChecksToo() throws {
     let url = testPaths().fixtures.appendingPathComponent("same-repository.json")
     let table = try JSONDecoder().decode(SameRepositoryFixture.self, from: Data(contentsOf: url))

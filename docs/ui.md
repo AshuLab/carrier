@@ -614,6 +614,12 @@ Takes: `id`, `title`, `detail`, `first`, `control` (a slot).
 States: normal.
 Use for: a row whose control is wide: title and detail on top, the control under them. Not for: a row with a short control.
 
+### ServerBlock
+Kind: Rows · File: `macos/Sources/CarrierUI/Rows/ServerBlock.swift` · Web: `<ServerBlock>`
+Takes: `title`, `detail`, `dot` (the state's colour).
+States: running (green dot); starting or stopping (orange); stopped (red). The dot is never alone: `detail` says the state in words.
+Use for: the first row of Settings' sidebar, the server: the Carrier mark on a 36 pt tile of the accent, its name and under it a dot and one line ("Running · 0.26.0"). Not for: any other row of the sidebar (that is a `Label` with a `SettingsTile`).
+
 ### SettingsTabRow
 Kind: Rows · File: `macos/Sources/CarrierUI/Rows/SettingsTabRow.swift` · Web: `<SettingsRow>`
 Takes: `id`, `title`, `detail`, `first`, `mono`, `roomy`, `note`, `problem`, `wrapsDetail`, `leading`, `titleAccessory`, `control` (a slot).
@@ -628,14 +634,14 @@ Use for: a sidebar section: an icon, a title and its actions. Not for: a session
 
 ### SelectMenu
 Kind: Selects · File: `macos/Sources/CarrierUI/Selects/SelectMenu.swift` · Web: `<Select>`
-Takes: `items` (the words), `selection` (an index).
-States: normal; disabled; open (the system's menu, live).
+Takes: `items` (the words), `icons` (an image for each item, optional), `selection` (an index).
+States: normal; with icons (in the menu and on the face); disabled; open (the system's menu, live).
 Use for: a choice among a few words, the app's one select. Not for: a few choices at once (that is `SegmentedChoice`).
 
 ### ChoicePopUp
 Kind: Selects · File: `macos/Sources/CarrierUI/Selects/ChoicePopUp.swift` · Web: `<Select>` over values
-Takes: `label`, `options` (value and title), `selection` (the value).
-States: normal; disabled.
+Takes: `label`, `options` (value and title), `icons` (as `SelectMenu`), `selection` (the value).
+States: normal; with icons; disabled.
 Use for: `SelectMenu` over a value, so a page binds the value itself. Not for: an index.
 
 ### SegmentedChoice
@@ -938,7 +944,7 @@ A row that opens an editor or a form shows **a chevron `.chevronRight` at its ri
 - **An agent role in a list that is not the Roles page (the repos') is drawn with `RoleTile`** (the provider's mark in a 34 pt tile, a power symbol when the role is off) and its settings with `roleSummary` (`Identity gh · Account pro · Model sonnet · Effort high`, the label quiet and the value in the text colour).
   In a list that is narrow, the model and the effort go on the first line in the text colour and the account and the identity under it.
   The mark follows the account's harness (`accountIcons`).
-- **The model of a role (or of a failover step) is chosen with `ModelPickerButton`** (`Carrier/Features/Chat/ModelPicker.swift`), never typed: a pill with the provider's mark, the model and the reasoning that opens the chat's panel (the providers that can work as tabs, a search, the models, the `ScaleRow` slider for reasoning). Its choices are `ModelPick` values, and the logic of what it lists (`pickerAccounts`, `modelOptions`, `effortSteps`) is in `CarrierCore/Chat/ModelPicker.swift` with tests. A role runs on its own, so the panel shows its access as full, not as a choice. The Repos page uses the same picker for a repo's own roles, with `inherited:` (the first row of the list, and of the slider, is "Same as everywhere", and the pill says what that is) and `fill: true` (the pill takes the width of the form). Settings > Sessions uses it for what a new session starts with, over the chat host's agents and with `showsAccess: false`, since the person chooses the access in the message box.
+- **The model of a role (or of a failover step) is chosen with `ModelPickerButton`** (`Carrier/Features/Chat/ModelPicker.swift`), never typed: a pill with the provider's mark, the model and the reasoning that opens the chat's panel (the providers that can work as tabs, a search, the models, the `ScaleRow` slider for reasoning). Its choices are `ModelPick` values, and the logic of what it lists (`pickerAccounts`, `modelOptions`, `effortSteps`) is in `CarrierCore/Chat/ModelPicker.swift` with tests. A role runs on its own, so the panel shows its access as full, not as a choice. The Repos page uses the same picker for a repo's own roles, with `inherited:` (the first row of the list, and of the slider, is "Same as everywhere", and the pill says what that is) and `fill: true` (the pill takes the width of the form). Settings > Sessions uses it for what a new session starts with, over the sessions service's agents and with `showsAccess: false`, since the person chooses the access in the message box.
 - **A list that can hold thousands of rows (the dictations of History) draws a page and ends with a Secondary `Show N more`** (small, centred, in the group of the count line), not a `LazyVStack`.
   The page sits in a form inside a `ScrollView`, and the cap is what keeps its cost bounded and testable.
   The cap and what is left are a pure function in `CarrierCore` (`dictationHistory`).
@@ -955,7 +961,7 @@ A row that means nothing yet (Behavior's Lead rounds while the file has no lead 
 
 ## What the engine answers to a save
 
-A page that writes `engine.json` or `providers.json` does not wait for Carrier: it asks the chat host to write, which works with the engine stopped (Watching, Behavior and Roles today), and the host asks the engine to reload and answers what it did; the page keeps that answer (`ReloadStatus.record`, in `CarrierCore/Settings/Engine/EngineReload.swift`) and shows it when it comes; an answer older than the last save is dropped.
+A page that writes `engine.json` or `providers.json` does not wait for Carrier: it asks the sessions service to write, which works with the engine stopped (Watching, Behavior and Roles today), and the host asks the engine to reload and answers what it did; the page keeps that answer (`ReloadStatus.record`, in `CarrierCore/Settings/Engine/EngineReload.swift`) and shows it when it comes; an answer older than the last save is dropped.
 A Carrier that is stopped is a fact and not a problem: the host answers `notRunning`, and `ReloadNote` (and the Behavior header, and the note of Providers) says in plain secondary text "Saved. Carrier is stopped, so it uses the change when it starts.", in the same place as the answers below, so a page is the same with the engine stopped or running.
 A refusal or a missing answer is a problem and is orange: `ProblemLine` (`CarrierUI/Feedback/ProblemLine.swift`) is the line with the warning mark that VoiceOver reads when it appears, and `ReloadNote` (`Carrier/Features/Settings/ReloadNote.swift`; the page passes it the engine's words) is the page's line for the last answer, with "Ask Carrier again" to ask without saving (the Behavior header offers it too; the doctor's "Check again" is another button).
 A running Carrier that is too old to reload is not told at all: it reads the file when it starts, and the next one applies it live.

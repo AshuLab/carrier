@@ -36,7 +36,7 @@ private func page(
 @Test func theProgramsSayTheirVersionsAndWhatIsMissingInSpanish() {
     let rows = page(configured: true)[1].rows
     #expect(rows[0].detail == "Versión 1.4.2" && rows[1].detail == "Versión 22.1.0")
-    #expect(rows[2].detail == "Con lo que se ejecutan el motor y el host del chat")
+    #expect(rows[2].detail == "Con lo que se ejecutan el motor y el servicio de sesiones")
     #expect(rows[3].title == "Buscar las herramientas de nuevo")
     let reading = page(configured: true, programs: programs(version: nil, nodeVersion: nil, read: false))[1].rows
     #expect(reading[0].detail == "Leyendo la versión…" && reading[1].detail == "Leyendo la versión…")
@@ -44,7 +44,7 @@ private func page(
     #expect(silent[0].problem == "No respondió a “carrier --version”" && silent[1].problem == "No respondió a “node --version”")
     let none = page(configured: true, programs: programs(carrier: nil, node: "", path: ""))[1].rows
     #expect(none[0].note == "No encontrado" && none[1].note == "No encontrado")
-    #expect(none[2].detail == "Aún no se encontró, así que el motor y el host del chat parten del PATH del sistema")
+    #expect(none[2].detail == "Aún no se encontró, así que el motor y el servicio de sesiones parten del PATH del sistema")
     let own = page(configured: true, programs: programs(own: true, runs: false))[1].rows[0]
     #expect(own.detail == "Tu propio carrier · Versión 1.4.2" && own.problem == "No se ejecuta nada en esta ruta" && own.offersHomebrew)
 }

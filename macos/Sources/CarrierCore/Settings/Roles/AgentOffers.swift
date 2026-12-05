@@ -40,7 +40,7 @@ import Foundation
     }
 
     /// Asks the host and keeps the answer, on disk too; one that fails leaves what was kept. Asking again while an answer is awaited shares it.
-    @discardableResult public func refresh(_ agent: String, host: ChatHost) async throws -> AgentOffer {
+    @discardableResult public func refresh(_ agent: String, host: SessionsHost) async throws -> AgentOffer {
         if let running = asking[agent] { return try await running.value }
         dropIfChanged()
         let task = Task { try await host.agentOptions(agent) }
@@ -56,7 +56,7 @@ import Foundation
     /// Asks, one at a time, for the agents the host has a binary for and the store has nothing kept for: what the app does when it opens.
     /// Asking launches a real agent with the person's MCP servers, so a kept offer is not asked again here: a draft or the model picker, which
     /// show the kept one meanwhile, ask again when they open.
-    public func warm(host: ChatHost) async {
+    public func warm(host: SessionsHost) async {
         guard let agents = try? await host.agents() else { return }
         for agent in agents where agent.found && offer(agent.name) == nil { _ = try? await refresh(agent.name, host: host) }
     }
@@ -75,12 +75,12 @@ import Foundation
     }
 }
 
-/// Stands for the accounts and the chat agents: a digest of `providers.json` and `chat.json` in the Carrier folder, so a change to
+/// Stands for the accounts and the chat agents: a digest of `providers.json` and `sessions.json` in the Carrier folder, so a change to
 /// either gives another value. A file that is not there counts as empty.
 public func agentOfferFingerprint(carrierFolder: String) -> String {
     let places = CarrierPlaces(folder: carrierFolder)
     var digest = SHA256()
-    for path in [places.providers, places.chatConfig] {
+    for path in [places.providers, places.sessionsConfig] {
         digest.update(data: (try? Data(contentsOf: URL(fileURLWithPath: path))) ?? Data())
         digest.update(data: Data([0]))
     }

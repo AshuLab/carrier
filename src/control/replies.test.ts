@@ -1,8 +1,8 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { expect, test } from 'vitest';
-import type { SkillCreatedReply } from '../chat/skill-create.ts';
-import type { SkillListReply } from '../chat/skill-list.ts';
+import type { SkillCreatedReply } from '../sessions/skill-create.ts';
+import type { SkillListReply } from '../sessions/skill-list.ts';
 import type { EpicReply, EventsReply, FileDiffReply, FilesReply, SessionsReply } from './replies.ts';
 
 // The contract with the macOS app: its tests decode these files (macos/Tests/CarrierCoreTests/RepliesTests.swift).

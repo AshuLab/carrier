@@ -3,8 +3,8 @@
   "events": [
     { "id": 1, "at": 1791960000000, "kind": "user", "text": "Look into how the chat shows tool calls, in three places at once." },
     { "id": 2, "at": 1791960001000, "kind": "reasoning", "text": "Three independent questions: the adapter, the app and the models. I will launch one subagent for each." },
-    { "id": 3, "at": 1791960002000, "kind": "tool_start", "callId": "a1", "tool": "Agent", "arg": "{\"description\":\"Find subagent code in chat host\",\"prompt\":\"Read the chat adapter in src/chat/claude.ts and say whether parent_tool_use_id and the task_* events are kept or dropped.\\nReport file paths and line numbers.\",\"subagent_type\":\"Explore\"}" },
-    { "id": 4, "at": 1791960002100, "kind": "task", "callId": "a1", "taskId": "t1", "state": "started", "agentType": "Explore", "text": "Find subagent code in chat host", "background": true },
+    { "id": 3, "at": 1791960002000, "kind": "tool_start", "callId": "a1", "tool": "Agent", "arg": "{\"description\":\"Find subagent code in sessions service\",\"prompt\":\"Read the chat adapter in src/chat/claude.ts and say whether parent_tool_use_id and the task_* events are kept or dropped.\\nReport file paths and line numbers.\",\"subagent_type\":\"Explore\"}" },
+    { "id": 4, "at": 1791960002100, "kind": "task", "callId": "a1", "taskId": "t1", "state": "started", "agentType": "Explore", "text": "Find subagent code in sessions service", "background": true },
     { "id": 5, "at": 1791960002200, "kind": "tool_start", "callId": "a2", "tool": "Agent", "arg": "{\"description\":\"Map macOS tool rendering\",\"subagent_type\":\"general-purpose\"}" },
     { "id": 6, "at": 1791960002300, "kind": "task", "callId": "a2", "taskId": "t2", "state": "started", "agentType": "general-purpose", "text": "Map macOS tool rendering", "background": true },
     { "id": 7, "at": 1791960002400, "kind": "tool_start", "callId": "a3", "tool": "Agent", "arg": "{\"description\":\"Check the Swift model and a very long title that the row has to cut instead of wrapping it onto a second line\",\"subagent_type\":\"Explore\"}" },

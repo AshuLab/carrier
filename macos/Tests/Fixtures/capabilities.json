@@ -14,7 +14,7 @@
     "dismissEpic",
     "reload"
   ],
-  "chat": [
+  "sessions": [
     "agents",
     "list",
     "open",

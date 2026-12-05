@@ -3,14 +3,14 @@ import CarrierUI
 import SwiftUI
 
 /// The Sessions tab: what a new session starts with and where it opens, the two ages of the session clock (each a number of days or Never) and whether deleting
-/// asks first, and, in dates, what the ages do to a session left alone from today. A change is asked of Carrier's own code as it is made (`editChatSettings`: over the chat host's socket, or
-/// `carrier config` when the host does not list `config`), which writes the chat's `chat.json`; the host reads the file each pass, so nothing is restarted. Reset puts the preferences back and writes the default ages.
+/// asks first, and, in dates, what the ages do to a session left alone from today. A change is asked of Carrier's own code as it is made (`editSessionsSettings`: over the sessions service's socket, or
+/// `carrier config` when the host does not list `config`), which writes the sessions service's `sessions.json`; the host reads the file each pass, so nothing is restarted. Reset puts the preferences back and writes the default ages.
 struct SessionsTabView: View {
     @State private var saved = SessionAges()
     @State private var draft = SessionAges()
-    /// `worktreeStart` of chat.json, as the file says
+    /// `worktreeStart` of sessions.json, as the file says
     @State private var start = defaultWorktreeStart
-    /// `idleCloseMinutes` of chat.json, as the file says
+    /// `idleCloseMinutes` of sessions.json, as the file says
     @State private var idle = defaultIdleClose
     /// fields whose text is not a number yet
     @State private var unparsable: Set<String> = []
@@ -20,8 +20,8 @@ struct SessionsTabView: View {
     @State private var sentIdle = defaultIdleClose
     /// the request in flight; the next one waits for it, so two changes never write the file at once
     @State private var saving: Task<Void, Never>?
-    private let host = SocketChatHost(configLauncher: .app)
-    /// chat.json could not be read: the ages cannot be changed until it can
+    private let host = SessionsClient(configLauncher: .app)
+    /// sessions.json could not be read: the ages cannot be changed until it can
     @State private var unreadable = false
     @AppStorage(Preference.chatConfirmDelete) private var confirmDelete
     @AppStorage(Preference.chatNewSessionAgent) private var startAgent
@@ -96,7 +96,7 @@ struct SessionsTabView: View {
                 }
             }
             SettingsGroup(id: "with-these-ages", title: Copy.sessionsSettingsWithTheseAges()) {
-                // with chat.json unreadable the draft is only the defaults, not what the host will use
+                // with sessions.json unreadable the draft is only the defaults, not what the host will use
                 let line = unreadable ? nil : sessionAgesLine(draft, today: Date(), unparsable: unparsableFields)
                 if let line { SettingsTabRow(title: Copy.sessionsSettingsStopUsingToday(), detail: line, first: true) { EmptyView() } }
                 SettingsTabRow(title: Copy.sessionsSettingsLeftAlone(), detail: Copy.sessionsSettingsLeftAloneDetail(), first: line == nil) { EmptyView() }
@@ -144,11 +144,11 @@ struct SessionsTabView: View {
 
     private func load() {
         do {
-            let file = try currentChatConfig()
-            saved = sessionAges(chatJSON: file)
+            let file = try currentSessionsConfig()
+            saved = sessionAges(sessionsJSON: file)
             draft = saved
-            start = worktreeStart(chatJSON: file)
-            idle = idleClose(chatJSON: file)
+            start = worktreeStart(sessionsJSON: file)
+            idle = idleClose(sessionsJSON: file)
             (sentStart, sentIdle) = (start, idle)
             failure = nil
             unreadable = false
@@ -178,15 +178,15 @@ struct SessionsTabView: View {
     }
 
     /// Sends the change after the one before it; when it is refused or fails, the rows go back to what the file says and the line says why.
-    private func send(_ changes: ChatSettingChanges) {
+    private func send(_ changes: SessionsSettingChanges) {
         let before = saving
         saving = Task {
             await before?.value
             do {
-                _ = try await host.editChatSettings(changes)
+                _ = try await host.editSessionsSettings(changes)
                 failure = nil
             } catch {
-                FileHandle.standardError.write(Data("carrier: saving chat.json failed: \(error)\n".utf8))
+                FileHandle.standardError.write(Data("carrier: saving sessions.json failed: \(error)\n".utf8))
                 let words = Self.words(error)
                 load()
                 failure = words
@@ -201,7 +201,7 @@ struct SessionsTabView: View {
 }
 
 
-/// The providers the chat host lists, the ones whose binary was found marked ready.
+/// The providers the sessions service lists, the ones whose binary was found marked ready.
 @MainActor func startPickerAccounts(_ catalog: ModelCatalog) -> [PickerAccount] {
     catalog.agents.map { PickerAccount(name: $0.name, harness: $0.harness, icon: providerIconName(harness: $0.harness), ready: $0.found) }
 }

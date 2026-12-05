@@ -28,10 +28,10 @@ private func prompts() -> NewSessionPrompts {
 @Test func onlyWhatWasTypedIsKeptNotThePastedTextsNorTheFilePaths() {
     let kept = prompts()
     let withPaste = messageWithPastes("explain this log", pastes: ["line 1\nline 2\nsecret"])
-    kept.remember(withPaste + "\n\nAttached files:\n- /tmp/chat/pending/abc/shot.png")
+    kept.remember(withPaste + "\n\nAttached files:\n- /tmp/sessions/pending/abc/shot.png")
     #expect(kept.recent == ["explain this log"])
     kept.remember(messageWithPastes("", pastes: ["only a pasted text"]))
-    kept.remember("\n\nAttached files:\n- /tmp/chat/pending/abc/shot.png")
+    kept.remember("\n\nAttached files:\n- /tmp/sessions/pending/abc/shot.png")
     #expect(kept.recent == ["explain this log"])
 }
 

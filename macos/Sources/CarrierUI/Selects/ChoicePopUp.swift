@@ -5,21 +5,24 @@ import SwiftUI
 public struct ChoicePopUp<Value: Hashable>: View {
     let label: String
     let options: [(value: Value, title: String)]
+    let icons: [Image?]
     @Binding var selection: Value
 
     public init(
         label: String,
         options: [(value: Value, title: String)],
+        icons: [Image?] = [],
         selection: Binding<Value>
     ) {
         self.label = label
         self.options = options
+        self.icons = icons
         self._selection = selection
     }
 
     public var body: some View {
         SelectMenu(
-            items: options.map(\.title),
+            items: options.map(\.title), icons: icons,
             selection: Binding(
                 get: { options.firstIndex { $0.value == selection } ?? 0 },
                 set: { selection = options[$0].value }

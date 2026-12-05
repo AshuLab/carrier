@@ -1,11 +1,10 @@
 {
-  "chat": [
+  "sessions": [
     "addAccount",
     "addExtraReviewer",
     "addProject",
     "editAccount",
     "editBehavior",
-    "editChatSettings",
     "editFailover",
     "editPersona",
     "editProject",
@@ -14,6 +13,7 @@
     "editProjectTags",
     "editRepoRole",
     "editRole",
+    "editSessionsSettings",
     "editSkills",
     "moveProject",
     "removeAccount",

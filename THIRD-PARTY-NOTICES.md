@@ -47,7 +47,7 @@ The pinned release and its integrity hash are in `macos/Sources/CarrierCore/Reso
 
 ## Claude Agent SDK
 
-The Claude adapter of the chat host (`src/chat/claude.ts`) depends on the npm package
+The Claude adapter of the sessions service (`src/sessions/claude.ts`) depends on the npm package
 [`@anthropic-ai/claude-agent-sdk`](https://www.npmjs.com/package/@anthropic-ai/claude-agent-sdk), pinned to 0.3.311. It
 is not open source and not covered by this repository's MIT licence. Its `package.json` declares the licence as
 "SEE LICENSE IN README.md", and the `LICENSE.md` it ships says, in full:

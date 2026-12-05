@@ -2,8 +2,8 @@ import { mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSyn
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, expect, test } from 'vitest';
-import { ChatRefused } from '../chat/runner.ts';
-import { chatConfigPathOf, engineConfigPathOf, providersPathOf } from './places.ts';
+import { ChatRefused } from '../sessions/runner.ts';
+import { sessionsConfigPathOf, engineConfigPathOf, providersPathOf } from './places.ts';
 import { addAccount, editAccount, normalizedConfigDir, removeAccount, saveAccounts, setAccounts, setTextGenerator } from './providers-edit.ts';
 
 let folder: string;
@@ -108,7 +108,7 @@ test('editAccount refuses an account the file does not have', () => {
 test('removeAccount removes a free account and keeps everything else', () => {
   seed(base);
   mkdirSync(folder, { recursive: true });
-  writeFileSync(chatConfigPathOf(folder), JSON.stringify({ agents: { me: { account: 'codex' } } }));
+  writeFileSync(sessionsConfigPathOf(folder), JSON.stringify({ agents: { me: { account: 'codex' } } }));
   expect(removeAccount('claude', folder)).toEqual({ saved: { providers: {} } });
   expect(written()).toEqual({ ...base, providers: { codex: base.providers.codex } });
 });
@@ -120,7 +120,7 @@ test('removeAccount is refused with who uses the account: a role, a repo overrid
     repos: [{ name: 'acme/web', agents: { reviewer: { provider: 'b' } } }],
     failover: { enabled: false, roles: { author: [{ provider: 'c' }] } },
   }));
-  writeFileSync(chatConfigPathOf(folder), JSON.stringify({ agents: { helper: { account: 'd' } } }));
+  writeFileSync(sessionsConfigPathOf(folder), JSON.stringify({ agents: { helper: { account: 'd' } } }));
   const before = readFileSync(file(), 'utf8');
   const uses = { a: 'Author', b: 'Reviewer in acme/web', c: 'Failover of Author', d: 'Chat agent helper', e: 'Lead reviewer' };
   for (const [name, who] of Object.entries(uses)) {
@@ -130,22 +130,22 @@ test('removeAccount is refused with who uses the account: a role, a repo overrid
   expect(removeAccount('f', folder)).toEqual({ saved: { providers: {} } });
 });
 
-test('without a chat.json the default chat agents use the accounts claude and codex; with agents of its own they do not', () => {
+test('without a sessions.json the default chat agents use the accounts claude and codex; with agents of its own they do not', () => {
   seed({ providers: { claude: { harness: 'claude' }, codex: { harness: 'codex' }, other: { harness: 'codex' } } });
   expect(refusal(() => removeAccount('claude', folder))).toMatchObject({ code: 'account.inUse', params: { uses: 'Chat agent claude' } });
   expect(refusal(() => removeAccount('codex', folder))).toMatchObject({ code: 'account.inUse', params: { uses: 'Chat agent codex' } });
-  writeFileSync(chatConfigPathOf(folder), '{"agents":{"me":{"account":"other"}}}');
+  writeFileSync(sessionsConfigPathOf(folder), '{"agents":{"me":{"account":"other"}}}');
   expect(removeAccount('claude', folder)).toBeTruthy();
 });
 
-test.each([['{ not json'], ['[1]']])('a chat.json that is there and cannot be read (%s) stops the removal, and so does an engine.json', (text) => {
+test.each([['{ not json'], ['[1]']])('a sessions.json that is there and cannot be read (%s) stops the removal, and so does an engine.json', (text) => {
   seed({ providers: { a: { harness: 'claude' } } });
   const before = readFileSync(file(), 'utf8');
-  writeFileSync(chatConfigPathOf(folder), text);
-  expect(refusal(() => removeAccount('a', folder))).toMatchObject({ code: 'config.problem', params: { path: 'chat.json' } });
-  rmSync(chatConfigPathOf(folder));
+  writeFileSync(sessionsConfigPathOf(folder), text);
+  expect(refusal(() => removeAccount('a', folder))).toMatchObject({ code: 'config.problem', params: { path: 'sessions.json' } });
+  rmSync(sessionsConfigPathOf(folder));
   writeFileSync(engineConfigPathOf(folder), text);
-  writeFileSync(chatConfigPathOf(folder), '{"agents":{}}');
+  writeFileSync(sessionsConfigPathOf(folder), '{"agents":{}}');
   expect(refusal(() => removeAccount('a', folder))).toMatchObject({ code: 'config.problem', params: { path: 'engine.json' } });
   expect(readFileSync(file(), 'utf8')).toBe(before);
 });

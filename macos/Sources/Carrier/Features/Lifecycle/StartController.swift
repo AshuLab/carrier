@@ -8,7 +8,7 @@ import SwiftUI
 final class StartController: ObservableObject {
     static let shared = StartController()
 
-    /// The code that starts Carrier and the chat host, on the app's own runner and socket.
+    /// The code that starts Carrier and the sessions service, on the app's own runner and socket.
     static let launcher = CarrierLauncher(runner: SystemProcessRunner(), socket: ControlSocket())
     private let core = CarrierStart(launcher: StartController.launcher)
 

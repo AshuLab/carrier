@@ -217,7 +217,7 @@ private func rows(_ menu: SkillPickerMenu) -> [SkillPickerMenu.Row] { menu.secti
     defer { server.stop() }
     #expect(ControlClient.connect(path: server.socketPath, timeout: 1) == nil)
     // the Reviewer's list has a skill that is off: its dot is off and it cannot be chosen
-    let fetched = try #require(try await SkillLists.socketFetch(socketPath: { server.chatSocketPath })(.reviewer, false))
+    let fetched = try #require(try await SkillLists.socketFetch(socketPath: { server.sessionsSocketPath })(.reviewer, false))
     let picker = menu(.read(fetched), stage("code-review", running: "my-review"), .review, canCreate: true)
     let all = rows(picker)
     #expect(all.contains { $0.title == "ship" && $0.on })
@@ -225,5 +225,5 @@ private func rows(_ menu: SkillPickerMenu) -> [SkillPickerMenu.Row] { menu.secti
     #expect(picker.choosable.contains { $0.title == "my-review" } == false)
     // "Write a skill" is offered last, since the host can create one
     #expect(try #require(all.last).kind == .new)
-    #expect(server.chatRequests["listSkills"] == 1 && server.engineRequests.isEmpty)
+    #expect(server.sessionsRequests["listSkills"] == 1 && server.engineRequests.isEmpty)
 }

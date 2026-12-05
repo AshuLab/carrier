@@ -4,7 +4,7 @@ import Observation
 
 /// `owner/name` of a GitHub remote URL (`git@github.com:o/n.git`, `https://github.com/o/n`, `ssh://git@github.com/o/n.git`); nil for any other host or shape.
 /// An ssh remote on another host (`git@github.com-work:o/n.git`, an alias of the person's ssh config) counts when `resolvingHost` says the host ssh reaches is
-/// GitHub's (`github.com`, `ssh.github.com`), as the chat host does (`resolveOrigin`); without it an alias is not GitHub.
+/// GitHub's (`github.com`, `ssh.github.com`), as the sessions service does (`resolveOrigin`); without it an alias is not GitHub.
 public func gitHubRepo(fromRemote remote: String, resolvingHost: (String) -> String? = { _ in nil }) -> String? {
     let text = remote.trimmingCharacters(in: .whitespaces)
     var path: Substring
@@ -27,7 +27,7 @@ private let gitHubSshHosts = ["github.com", "ssh.github.com"]
 
 /// The host and the `owner/name` path of an ssh remote written `git@host:path` or `ssh://git@host[:port]/path`, for a host that could be one of an ssh config
 /// (letters, digits, dot, dash and underscore, starting with a letter or digit, so it never reads as an option of `ssh`); nil for any other shape. The twin of
-/// `sshAliasOf` in src/chat/folder.ts; `ssh-alias.json` is the table both tests read. Only the URL form has a port: in `git@host:123/app.git` the `123` is the owner.
+/// `sshAliasOf` in src/sessions/folder.ts; `ssh-alias.json` is the table both tests read. Only the URL form has a port: in `git@host:123/app.git` the `123` is the owner.
 func sshAliasedRemote(_ text: String) -> (host: String, path: String)? {
     var rest = Substring(text)
     let isUrl = rest.hasPrefix("ssh://")

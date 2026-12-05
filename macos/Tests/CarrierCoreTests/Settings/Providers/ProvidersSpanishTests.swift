@@ -17,7 +17,7 @@ private func reply(_ json: String? = nil) throws -> HostProviders {
     try JSONDecoder().decode(HostProviders.self, from: json.map { Data($0.utf8) } ?? Data(contentsOf: golden))
 }
 
-private func page(_ json: String? = nil, config: Data? = nil) throws -> ProvidersPage { providersPage(try reply(json), config: config, chat: Data(#"{"agents":{}}"#.utf8)) }
+private func page(_ json: String? = nil, config: Data? = nil) throws -> ProvidersPage { providersPage(try reply(json), config: config, sessions: Data(#"{"agents":{}}"#.utf8)) }
 
 private let config = Data(#"""
 {"agents": {"author": {"provider": "claude"}, "reviewer": {"provider": "codex"}},
@@ -60,9 +60,9 @@ private let config = Data(#"""
 
 @Test func withoutAReplyThePageSaysWhyInSpanish() throws {
     #expect(ProvidersOutcome.unasked.note(bundle: b, locale: l) == "Mirando este Mac…")
-    #expect(ProvidersOutcome.noHost.note(bundle: b, locale: l) == "El host del chat no está en marcha, así que no se miró este Mac. Abre Salud para ver por qué.")
-    #expect(ProvidersOutcome.tooOld.note(bundle: b, locale: l)?.hasPrefix("El host del chat es demasiado antiguo") == true)
-    #expect(ProvidersOutcome.failed("no responde").note(bundle: b, locale: l) == "El host del chat no pudo listar las herramientas de IA: no responde")
+    #expect(ProvidersOutcome.noHost.note(bundle: b, locale: l) == "El servicio de sesiones no está en marcha, así que no se miró este Mac. Abre Salud para ver por qué.")
+    #expect(ProvidersOutcome.tooOld.note(bundle: b, locale: l)?.hasPrefix("El servicio de sesiones es demasiado antiguo") == true)
+    #expect(ProvidersOutcome.failed("no responde").note(bundle: b, locale: l) == "El servicio de sesiones no pudo listar las herramientas de IA: no responde")
     let problem = try reply(#"{"accounts":[],"unadded":[],"servers":[],"problem":{"path":"providers.claude.harness","message":"Invalid option","code":"providers.invalid","params":{}}}"#)
     #expect(ProvidersOutcome.reply(problem).note(bundle: b, locale: l)?.hasPrefix("providers.json no es válido, así que no se muestra ninguna cuenta.") == true)
     #expect(ProvidersOutcome.reply(try reply()).note(bundle: b, locale: l) == nil)

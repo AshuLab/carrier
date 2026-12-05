@@ -85,13 +85,13 @@ public struct AgentOffer: Codable, Equatable {
     }
 }
 
-/// The reply of `switchAgent`: the session as it is now (it has no `live` or the activity of a listed one, so it is not a `ChatSession`) and the new agent's options.
+/// The reply of `switchAgent`: the session as it is now (it has no `live` or the activity of a listed one, so it is not a `SessionRecord`) and the new agent's options.
 public struct AgentSwitch: Decodable, Equatable {
     public struct Session: Decodable, Equatable {
         public let id: String
         public let agent: String
         public let harness: String
-        public let state: ChatSession.State
+        public let state: SessionRecord.State
     }
 
     public let session: Session

@@ -3,8 +3,8 @@ import { createServer } from 'node:net';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
-import { FakeChatRunner } from '../../../chat/fake.ts';
-import { startChatHost } from '../../../chat/host.ts';
+import { FakeChatRunner } from '../../../sessions/fake.ts';
+import { startSessionsHost } from '../../../sessions/host.ts';
 import { FakeClock } from '../../../orchestration/fake.ts';
 import { realHistoryPorts } from '../../../usage/real.ts';
 import type { UsagePorts } from '../../../usage/types.ts';
@@ -58,7 +58,7 @@ const ports: UsagePorts = {
 };
 const host = async () => {
   clock.time = NOW;
-  const { stop } = await startChatHost({ installLogging: () => {}, clock, exit: vi.fn(), signals: false, runners: { claude: new FakeChatRunner() }, usage: { ports, history: realHistoryPorts } });
+  const { stop } = await startSessionsHost({ installLogging: () => {}, clock, exit: vi.fn(), signals: false, runners: { claude: new FakeChatRunner() }, usage: { ports, history: realHistoryPorts } });
   stops.push(stop);
 };
 const never = vi.fn(async () => 0);
@@ -81,7 +81,7 @@ test('the default output is a quota table, the summary and the tables by model a
     return 1;
   });
   expect(await usageCommand({}, { start, now: () => NOW })).toBe(0);
-  expect(start).toHaveBeenCalledWith(expect.objectContaining({ args: ['chat-host'], socketPath: join(root, 'chat', 'state', 'chat.sock') }));
+  expect(start).toHaveBeenCalledWith(expect.objectContaining({ args: ['sessions-host'], socketPath: join(root, 'sessions', 'state', 'sessions.sock') }));
   expect(written.join('')).toBe(
     [
       'Live quotas',
@@ -110,7 +110,7 @@ test('the default output is a quota table, the summary and the tables by model a
 
 test('--json prints exactly what the host answered, and --days, --provider, --source and --refresh reach it', async () => {
   await host();
-  const client = await connectControl(join(root, 'chat', 'state', 'chat.sock'));
+  const client = await connectControl(join(root, 'sessions', 'state', 'sessions.sock'));
   const direct = await client.request('usage', { days: 7, provider: 'claude', source: 'external', refresh: true });
   client.close();
   expect(await usageCommand({ json: true, refresh: true, days: '7', provider: 'claude', source: 'external' }, { start: never })).toBe(0);
@@ -131,18 +131,18 @@ test('the usage request waits as long as the probes and the first read of the lo
   vi.mocked(controlClient.connectControl).mockClear();
   expect(await usageCommand({ json: true }, { start: never })).toBe(0);
   expect(USAGE_TIMEOUT_MS).toBe(45_000);
-  expect(controlClient.connectControl).toHaveBeenCalledWith(join(root, 'chat', 'state', 'chat.sock'), { timeoutMs: USAGE_TIMEOUT_MS });
+  expect(controlClient.connectControl).toHaveBeenCalledWith(join(root, 'sessions', 'state', 'sessions.sock'), { timeoutMs: USAGE_TIMEOUT_MS });
 });
 
-test('an older chat host whose hello does not list usage is told apart, and no usage request is sent', async () => {
+test('an older sessions service whose hello does not list usage is told apart, and no usage request is sent', async () => {
   const requests: string[] = [];
   const server = createServer((socket) => {
     socket.setEncoding('utf8');
     socket.write(`${JSON.stringify({ event: 'hello', protocol: 1, pid: 1, startedAt: 1, version: '0.0.1', capabilities: ['agents', 'list'] })}\n`);
     socket.on('data', (chunk: string) => requests.push(...chunk.split('\n').filter(Boolean)));
   });
-  mkdirSync(join(root, 'chat', 'state'), { recursive: true });
-  await new Promise<void>((resolve) => server.listen(join(root, 'chat', 'state', 'chat.sock'), resolve));
+  mkdirSync(join(root, 'sessions', 'state'), { recursive: true });
+  await new Promise<void>((resolve) => server.listen(join(root, 'sessions', 'state', 'sessions.sock'), resolve));
   stops.push(() => new Promise((resolve) => server.close(() => resolve())));
   await expect(usageCommand({}, { start: never })).rejects.toMatchObject({ code: 1, lines: [expect.stringContaining('carrier chat --stop')] });
   expect(requests).toEqual([]);

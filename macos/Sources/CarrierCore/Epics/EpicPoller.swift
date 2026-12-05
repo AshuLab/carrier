@@ -139,13 +139,13 @@ public final class EpicPoller {
     private var fragmentAsked: [OpenFile: Date] = [:]
     private let now: () -> Date
     private let onUpdate: (EpicRef, EpicData) -> Void
-    private let onCapabilities: (Set<ControlClient.Capability>) -> Void
-    private var capabilities: Set<ControlClient.Capability> = []
+    private let onCapabilities: (Set<Capability>) -> Void
+    private var capabilities: Set<Capability> = []
 
     /// `onUpdate` is called only when a reply changed what is known about that epic; `onCapabilities` when the hello of the connection
     /// being polled lists something other than the last one did.
     public init(
-        now: @escaping () -> Date = Date.init, onCapabilities: @escaping (Set<ControlClient.Capability>) -> Void = { _ in },
+        now: @escaping () -> Date = Date.init, onCapabilities: @escaping (Set<Capability>) -> Void = { _ in },
         onUpdate: @escaping (EpicRef, EpicData) -> Void
     ) {
         self.now = now

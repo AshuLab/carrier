@@ -3,14 +3,14 @@ import Foundation
 import Observation
 
 /// The rows of `projects.json`, kept in step with the file: it follows what another process writes. A file that does not match its schema (or cannot be
-/// read) gives no rows and its problems. A change is a request to the chat host, or to `carrier config` when the host cannot take it (ProjectsRequests.swift): the app reads
+/// read) gives no rows and its problems. A change is a request to the sessions service, or to `carrier config` when the host cannot take it (ProjectsRequests.swift): the app reads
 /// the file and never writes it, and each change waits for the answer.
 @MainActor @Observable public final class ProjectsModel {
     public internal(set) var rows: [ProjectRow] = []
     public private(set) var problems: [ProjectsProblem] = []
     /// Why the last add could not be written, when it could not.
     public private(set) var failure: String?
-    /// Where new clones and new projects go by default (`projectsFolder` of `chat.json`).
+    /// Where new clones and new projects go by default (`projectsFolder` of `sessions.json`).
     public private(set) var projectsPath: String
     /// Why the last Change… of the default folder was refused, in words; the old folder stands.
     public private(set) var projectsFolderProblem: String?
@@ -22,14 +22,14 @@ import Observation
     public private(set) var unpushed: Set<String> = []
     /// The project folders the host has queued or is measuring, as it last said.
     public private(set) var measuring: Set<String> = []
-    @ObservationIgnored private let host: ChatHost
+    @ObservationIgnored private let host: SessionsHost
     @ObservationIgnored private let file: ProjectsFile
     @ObservationIgnored private let imageStore: ProjectIconStore
     @ObservationIgnored let remote: (String) -> String?
     @ObservationIgnored let aliases: SSHHostAliases
     /// The one asking `ssh` for the hosts the last reading met and did not know, which reads the list again when it learned one.
     @ObservationIgnored var resolving: Task<Void, Never>?
-    @ObservationIgnored private let readChatConfig: () throws -> Data?
+    @ObservationIgnored private let readSessionsConfig: () throws -> Data?
     @ObservationIgnored private let home: String
     /// The language of the words the model says (the failures and the problems): the app's, unless a test says another.
     @ObservationIgnored private let bundle: Bundle?
@@ -38,13 +38,13 @@ import Observation
     public var carrierFolder: String { file.folder }
 
     public init(
-        host: ChatHost = SocketChatHost(),
+        host: SessionsHost = SessionsClient(),
         file: ProjectsFile = .current(),
         bundle: Bundle? = nil,
         locale: Locale = .current,
         aliases: SSHHostAliases = SSHHostAliases(runner: nil),
         remote: ((String) -> String?)? = nil,
-        readChatConfig: @escaping () throws -> Data? = currentChatConfig,
+        readSessionsConfig: @escaping () throws -> Data? = currentSessionsConfig,
         home: String = NSHomeDirectory()
     ) {
         self.bundle = bundle
@@ -55,14 +55,14 @@ import Observation
         self.aliases = aliases
         // an ssh alias of GitHub is its repository once `ssh` has said where the host goes (`resolveAliases`); until then it is none
         self.remote = remote ?? { originRepo(ofFolder: $0, resolvingHost: aliases.known) }
-        self.readChatConfig = readChatConfig
+        self.readSessionsConfig = readSessionsConfig
         self.home = home
-        self.projectsPath = projectsFolder(chatJSON: (try? readChatConfig()) ?? nil, carrierFolder: file.folder, home: home)
+        self.projectsPath = projectsFolder(sessionsJSON: (try? readSessionsConfig()) ?? nil, carrierFolder: file.folder, home: home)
     }
 
     /// Reads the file again; the rows and problems change only when they differ, so the page is not drawn again for nothing.
     public func reload() {
-        let nextProjectsPath = projectsFolder(chatJSON: (try? readChatConfig()) ?? nil, carrierFolder: file.folder, home: home)
+        let nextProjectsPath = projectsFolder(sessionsJSON: (try? readSessionsConfig()) ?? nil, carrierFolder: file.folder, home: home)
         if projectsPath != nextProjectsPath { projectsPath = nextProjectsPath }
         var newRows: [ProjectRow] = []
         var newProblems: [ProjectsProblem] = []
@@ -253,12 +253,12 @@ import Observation
     /// Clears the last add failure (for example when a sheet is dismissed).
     public func clearFailure() { failure = nil }
 
-    /// Asks for `folder` as `projectsFolder` in `chat.json`; the host refuses a folder inside Carrier's own folders and the old path stays, with the reason in `projectsFolderProblem`.
+    /// Asks for `folder` as `projectsFolder` in `sessions.json`; the host refuses a folder inside Carrier's own folders and the old path stays, with the reason in `projectsFolderProblem`.
     public func changeProjectsFolder(to folder: String) async {
         do {
             _ = try await host.changeProjects(.setFolder(folder))
             projectsFolderProblem = nil
-            projectsPath = projectsFolder(chatJSON: (try? readChatConfig()) ?? nil, carrierFolder: file.folder, home: home)
+            projectsPath = projectsFolder(sessionsJSON: (try? readSessionsConfig()) ?? nil, carrierFolder: file.folder, home: home)
         } catch {
             projectsFolderProblem = Copy.projectsFolderStays(reason: words(error), folder: projectsPath, bundle: bundle, locale: locale)
         }

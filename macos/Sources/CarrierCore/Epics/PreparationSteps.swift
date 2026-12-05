@@ -31,7 +31,7 @@ public struct StepRow: Equatable, Identifiable {
 /// holds the steps of the original preparation and of the agent's start, so only the `worktree` and `action` steps that end it are the restore's, from the latest `worktree`
 /// one: restores one after another each begin with their own, and a restore that goes on after it stopped keeps the first try's, so its finished actions still show.
 public func preparationSteps(
-    _ events: [ChatEvent], preparation: ChatSession.Preparation?, progress: String? = nil, restoring: Bool = false, bundle: Bundle? = nil, locale: Locale = .current
+    _ events: [ChatEvent], preparation: SessionRecord.Preparation?, progress: String? = nil, restoring: Bool = false, bundle: Bundle? = nil, locale: Locale = .current
 ) -> [StepRow] {
     guard preparation != nil else { return [] }
     var events = events

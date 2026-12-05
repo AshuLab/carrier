@@ -102,8 +102,8 @@ import SwiftUI
         return NSSize(width: max(frameSize.width, least.width), height: max(frameSize.height, least.height))
     }
 
-    /// What the person fixed here is what the chat host needs: look again when they are done.
-    func windowWillClose(_ notification: Notification) { ChatHostStarter.shared.checkAtOpen() }
+    /// What the person fixed here is what the sessions service needs: look again when they are done.
+    func windowWillClose(_ notification: Notification) { SessionsHostStarter.shared.checkAtOpen() }
 }
 
 /// The window's content: the sidebar and, in the detail, the chosen page under the toolbar.

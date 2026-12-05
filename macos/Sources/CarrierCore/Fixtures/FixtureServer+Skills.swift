@@ -1,6 +1,6 @@
 import Foundation
 
-// `editSkills`, as the real chat host answers it (src/config/role-edit.ts, `editSkills`): the role's own `skills`, what is typed made one name, a stage that is empty or equal to what the role takes without its own cleared,
+// `editSkills`, as the real sessions service answers it (src/config/role-edit.ts, `editSkills`): the role's own `skills`, what is typed made one name, a stage that is empty or equal to what the role takes without its own cleared,
 // the same refusals with the same words. Only a host that announces `skills` takes it (`FixtureServer.announcesSkills`).
 // `listSkills` answers the golden `reply-skill-lists.json` by role, so each state of the Skills group's line is on a screen of Roles: the Author has the long list (and a shorter one when it is asked again), the Reviewer one with a skill that is off,
 // Seguridad API none, Usabilidad an approximate list and the Lead reviewer a read that fails. Only a host that announces `skillList` takes it (`FixtureServer.announcesSkillList`).
@@ -94,7 +94,7 @@ extension FixtureServer {
         return Self.line("{\"id\":\(id),\"ok\":true,\"data\":" + String(decoding: fresh, as: UTF8.self) + "}")
     }
 
-    /// `createSkill`: the host's checks in its order, with its words and codes (`createSkill` of src/chat/skill-create.ts), then the golden reply for the name.
+    /// `createSkill`: the host's checks in its order, with its words and codes (`createSkill` of src/sessions/skill-create.ts), then the golden reply for the name.
     func skillCreateReply(_ id: Int, _ request: [String: Any]) -> Data? {
         guard announcesSkillList else { return nil }
         let name = request["name"] as? String ?? ""

@@ -1,6 +1,6 @@
 import Foundation
 
-// `setWatchedRepos` and `editBehavior` as the real chat host answers them on its socket (src/chat/engine-requests.ts) and, below, the role requests as it does (src/config/engine-edit.ts), against the fixture home's `engine.json`: the file is read again, the change applied to its raw
+// `setWatchedRepos` and `editBehavior` as the real sessions service answers them on its socket (src/sessions/engine-requests.ts) and, below, the role requests as it does (src/config/engine-edit.ts), against the fixture home's `engine.json`: the file is read again, the change applied to its raw
 // JSON (every other key and every other repo's fields stay), checked with the words and kinds Node gives, and written only when all hold. The reply is `engine: "applied"`, or `"notRunning"` when the fixture's engine is off (`engineRunning`): there is no engine to
 // run on the file. A change that would make the whole file invalid in a way only the engine's full schema sees is not refused here. This is the only Swift code that writes an `engine.json`.
 
@@ -76,7 +76,7 @@ extension FixtureServer {
     }
 }
 
-// `editRole`, `editRepoRole`, `editPersona`, `editFailover`, `setLeadReviewer` and `setOrchestratorProfile` (answered on the chat socket, as the host does) and the extra reviewers' requests (`FixtureServer+ExtraReviewers.swift`, answered on the chat socket too): the fixture makes the checks Node's `config/role-edit.ts` makes (with its words)
+// `editRole`, `editRepoRole`, `editPersona`, `editFailover`, `setLeadReviewer` and `setOrchestratorProfile` (answered on the sessions socket, as the host does) and the extra reviewers' requests (`FixtureServer+ExtraReviewers.swift`, answered on the sessions socket too): the fixture makes the checks Node's `config/role-edit.ts` makes (with its words)
 // against the fixture home's `engine.json`, `providers.json` and `agent-forge.json`. What Node refuses is refused with the same words; the code is `config.problem` with a key path
 // of `(engine.json)`, the exact path and kind being the real engine's. The reply says `notRunning` when the fixture's engine is off.
 

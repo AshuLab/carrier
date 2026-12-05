@@ -102,8 +102,8 @@ private func retry(_ kept: Kept, scratch: Scratch) -> StartRetry {
         func detectShell() async -> Detection? { nil }
     }
     let scratch = try Scratch()
-    let failure = try #require(await CarrierLauncher(runner: Refusing(), socket: FakeSocket(open: false), poll: .milliseconds(1)).launch(scratch.command(), name: "The chat host", bundle: english.bundle, locale: english.locale))
-    #expect(failure.reason.hasPrefix("The chat host could not be started:") && failure.tail == "(the start log is empty)")
+    let failure = try #require(await CarrierLauncher(runner: Refusing(), socket: FakeSocket(open: false), poll: .milliseconds(1)).launch(scratch.command(), name: "The sessions service", bundle: english.bundle, locale: english.locale))
+    #expect(failure.reason.hasPrefix("The sessions service could not be started:") && failure.tail == "(the start log is empty)")
 }
 
 @Test func aMissingToolAsksTheShellAgainAndStartsOnceMoreWithTheCommandItMakes() async throws {
@@ -139,14 +139,14 @@ private func retry(_ kept: Kept, scratch: Scratch) -> StartRetry {
 @Test func aMissingToolIsNotRetriedWithoutAWayToBuildAnotherCommand() async throws {
     let scratch = try Scratch()
     let runner = FakeProcessRunner(spawns: [.init(exitCode: 1, log: "spawn agent-forge ENOENT")], detection: Detection(path: "/new"))
-    let failure = await launcher(runner, FakeSocket(open: false)).launch(scratch.command(), name: "The chat host", bundle: english.bundle, locale: english.locale)
-    #expect(failure?.reason == "The chat host exited with code 1 before it opened its control socket." && runner.shellAsked == 0 && runner.spawned.count == 1)
+    let failure = await launcher(runner, FakeSocket(open: false)).launch(scratch.command(), name: "The sessions service", bundle: english.bundle, locale: english.locale)
+    #expect(failure?.reason == "The sessions service exited with code 1 before it opened its control socket." && runner.shellAsked == 0 && runner.spawned.count == 1)
 }
 
 @Test func aFailedStartSaysItsReasonInSpanish() async throws {
     let scratch = try Scratch()
     let runner = FakeProcessRunner(spawns: [.init(exitCode: 3)])
-    let failure = try #require(await launcher(runner, FakeSocket(open: false)).launch(scratch.command(), name: "El host de chat", bundle: spanish.bundle, locale: spanish.locale))
-    #expect(failure.reason == "El host de chat salió con el código 3 antes de abrir su socket de control.")
+    let failure = try #require(await launcher(runner, FakeSocket(open: false)).launch(scratch.command(), name: "El servicio de sesiones", bundle: spanish.bundle, locale: spanish.locale))
+    #expect(failure.reason == "El servicio de sesiones salió con el código 3 antes de abrir su socket de control.")
     #expect(failure.tail == "(el registro de arranque está vacío)")
 }

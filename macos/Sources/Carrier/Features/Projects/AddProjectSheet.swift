@@ -31,7 +31,7 @@ struct AddProjectSheet: View {
     /// The `repos` of the engine's config, for the eye of a watched project; nil when the file cannot be read.
     @State private var watchedRepos: [String]?
     @State var checkTask: Task<Void, Never>?
-    @State var capabilities: Set<ControlClient.Capability> = []
+    @State var capabilities: Set<Capability> = []
     /// True while the person's repositories are being read from GitHub.
     @State var loadingRepos = false
     @State var creating = false
@@ -141,7 +141,7 @@ struct AddProjectSheet: View {
                 // Back from New project… shows the chooser again: what was read stays
                 guard loadedOnce == false else { return }
                 loadedOnce = true
-                let host = SocketChatHost()
+                let host = SessionsClient()
                 watchedRepos = watchedRepoNames()
                 newSession?.openPicker()
                 // the worktrees are read apart, one project after another, and a row says what asks for the person when its project's are

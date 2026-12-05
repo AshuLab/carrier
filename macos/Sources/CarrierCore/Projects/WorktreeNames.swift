@@ -1,4 +1,4 @@
-// ponytail: these lists are a copy of src/chat/words.ts (ADR 0014), so a repository that is not on this Mac gets a name before it is
+// ponytail: these lists are a copy of src/sessions/words.ts (ADR 0014), so a repository that is not on this Mac gets a name before it is
 // cloned; the host still refuses a name that turns out taken. Ask the host for one instead if the lists ever drift.
 private let adjectives = [
     "psionic", "cloaked", "burrowed", "sieged", "nuclear", "plasma", "ionic", "adaptive", "stimmed", "hallucinated",

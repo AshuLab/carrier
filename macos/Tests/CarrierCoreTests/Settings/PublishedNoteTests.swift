@@ -2,7 +2,7 @@ import Testing
 @testable import CarrierCore
 
 @Test func aPublishedChangeIsReadWithItsPullRequestAndBranch() {
-    #expect(publishedNote("created 946 (feat/the-chat-host/910-host-wiring)", bundle: english.bundle, locale: english.locale) == PublishedNote(verb: "Created", number: 946, identifier: "946", branch: "feat/the-chat-host/910-host-wiring"))
+    #expect(publishedNote("created 946 (feat/the-sessions-host/910-host-wiring)", bundle: english.bundle, locale: english.locale) == PublishedNote(verb: "Created", number: 946, identifier: "946", branch: "feat/the-sessions-host/910-host-wiring"))
     #expect(publishedNote("pushed 738", bundle: english.bundle, locale: english.locale) == PublishedNote(verb: "Pushed to", number: 738, identifier: "738", branch: nil))
     #expect(publishedNote("created #12 (main)", bundle: english.bundle, locale: english.locale)?.number == 12)
 }

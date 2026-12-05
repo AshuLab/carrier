@@ -11,6 +11,7 @@ struct SettingsSidebar: View {
     @Binding var query: String
     @ObservedObject private var setup = SetupController.shared
     @ObservedObject private var permissions = PermissionsStatus.shared
+    private let serverStatusModel = ServerStatusModel.shared
     // what hides the rows of Blocks and Command line from the search: read here so the list redraws when the buttons under it set them
     @AppStorage(Preference.terminalStyle) private var terminalStyle
     @AppStorage(Preference.terminalShellIntegration) private var terminalIntegration
@@ -40,7 +41,7 @@ struct SettingsSidebar: View {
     /// The providers, accounts and servers of this Mac, which the static index cannot know: the Providers page's own answer, when it has one.
     private var providersEntries: [SettingsEntry] {
         guard case .reply(let reply) = AppHealth.providers.outcome, reply.problem == nil else { return [] }
-        return providersSearchEntries(providersPage(reply, config: currentConfig(), chat: try? currentChatConfig()))
+        return providersSearchEntries(providersPage(reply, config: currentConfig(), sessions: try? currentSessionsConfig()))
     }
 
     /// The extra reviewers of the file, by name, which the static index cannot know.
@@ -105,11 +106,30 @@ struct SettingsSidebar: View {
 
     private func rows(_ group: SettingsPage.Group) -> some View {
         ForEach(SettingsPage.pages(in: group), id: \.self) { page in
-            Label { Text(page.title()) } icon: { SettingsTile(page: page) }.tag(page).help(page == .health ? AppHealth.doctor.state.healthRowHelp(detail: page.detail()) : page.detail())
-                // what Carrier is missing is fixed on these two pages: the sidebar says so, and the banner is on them alone; Health also counts the doctor's failed checks,
-                // as it ran when the window opened; Permissions counts what macOS has not allowed
-                .badge(page == .engine ? missing : page == .health ? AppHealth.doctor.state.healthBadge(missing: missing) : page == .permissions ? permissions.attention.count : 0)
+            if page == .server {
+                serverRow
+            } else {
+                row(page)
+            }
         }
+    }
+
+    /// The server's row: first, with a bigger tile, and its state under the name. It is read when the window opens and when the app comes back to the front.
+    private var serverRow: some View {
+        let status = serverStatusModel.status
+        return ServerBlock(
+            title: SettingsPage.server.title(), detail: serverBlockLine(status, version: serverStatusModel.version), dot: serverTone(status).color
+        )
+        .tag(SettingsPage.server).help(SettingsPage.server.detail())
+        .task { await serverStatusModel.refresh() }
+        .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in Task { await serverStatusModel.refresh() } }
+    }
+
+    private func row(_ page: SettingsPage) -> some View {
+        Label { Text(page.title()) } icon: { SettingsTile(page: page) }.tag(page).help(page == .health ? AppHealth.doctor.state.healthRowHelp(detail: page.detail()) : page.detail())
+            // what Carrier is missing is fixed on these two pages: the sidebar says so, and the banner is on them alone; Health also counts the doctor's failed checks,
+            // as it ran when the window opened; Permissions counts what macOS has not allowed
+            .badge(page == .engine ? missing : page == .health ? AppHealth.doctor.state.healthBadge(missing: missing) : page == .permissions ? permissions.attention.count : 0)
     }
 
     private var missing: Int { readinessBanner(missing: setup.missing, detecting: setup.detecting).state == .missing ? 1 : 0 }
@@ -138,7 +158,8 @@ extension SettingsPage {
         case .notifications: .red
         case .dictation: .pink
         case .keepAwake: .yellow
-        case .chat: .teal
+        case .chat, .servers: .teal
+        case .server: .accentColor
         case .sessions: .indigo
         case .projects: .mint
         case .sidebar: .cyan

@@ -101,6 +101,12 @@ A status that names a later record means that record changed part or all of this
 - [0061](app/0061-the-terminal-sidebar-keeps-its-own-state-in-a-file-beside-the-terminal-layout.md) - The terminal sidebar keeps its own state in a file beside the terminal layout (accepted)
 - [0064](app/0064-the-embedded-terminal-is-carriers-own-on-libghostty-vt-and-ghostty-is-removed.md) - The embedded terminal is Carrier's own, on libghostty-vt, and Ghostty's surface is removed (accepted; supersedes [0027](app/0027-embedded-terminal-runs-in-process-with-ghosttykit.md))
 
+## server
+
+- [0068](server/0068-the-server-is-layered-into-protocol-connection-and-services-and-a-front-end-reaches-it-locally-or-remotely.md) - The server is layered into protocol, connection and services, and a front-end reaches it locally or remotely (proposed; extends [0005](app/0005-engine-independent-of-the-macos-app.md) and [0013](sessions/0013-the-chat-host-is-its-own-process-with-an-adapter-per-provider.md))
+- [0069](server/0069-the-app-reaches-a-server-through-an-async-transport-and-a-connection-that-does-not-know-which-one.md) - The app reaches a server through an async transport and a connection that does not know which one (proposed; step 5 of [0068](server/0068-the-server-is-layered-into-protocol-connection-and-services-and-a-front-end-reaches-it-locally-or-remotely.md))
+- [0070](server/0070-the-chat-host-is-the-sessions-service-and-everything-is-renamed-at-once-with-no-compatibility.md) - The chat host is the sessions service, and everything is renamed at once with no compatibility (proposed; names the service of [0013](sessions/0013-the-chat-host-is-its-own-process-with-an-adapter-per-provider.md) for [0068](server/0068-the-server-is-layered-into-protocol-connection-and-services-and-a-front-end-reaches-it-locally-or-remotely.md))
+
 ## design
 
 - [0052](design/0052-the-macos-app-is-split-into-three-targets-by-layer-and-each-target-by-area.md) - The macOS app is split into three targets by layer, and each target by area (proposed)

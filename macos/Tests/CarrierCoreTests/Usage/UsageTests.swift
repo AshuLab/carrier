@@ -83,8 +83,8 @@ private let none = #"{"tokens":{"input":0,"cachedInput":0,"cacheWrite":0,"output
 
 // MARK: the store, through a fake host
 
-final class UsageHost: ChatHost, @unchecked Sendable {
-    var capabilitiesAnswer: Set<ControlClient.Capability> = [.usage, .usageOverride]
+final class UsageHost: SessionsHost, @unchecked Sendable {
+    var capabilitiesAnswer: Set<Capability> = [.usage, .usageOverride]
     var snapshot: UsageSnapshot
     var failure: Error?
     /// Asked from several tasks at once (an appear and a look again run side by side), so the list is kept under a lock: an append that was lost
@@ -96,7 +96,7 @@ final class UsageHost: ChatHost, @unchecked Sendable {
 
     init(_ snapshot: UsageSnapshot) { self.snapshot = snapshot }
 
-    func capabilities() async throws -> Set<ControlClient.Capability> { capabilitiesAnswer }
+    func capabilities() async throws -> Set<Capability> { capabilitiesAnswer }
     func usage(_ query: UsageQuery) async throws -> UsageSnapshot {
         lock.withLock { asked.append(query) }
         if let failure { throw failure }
@@ -110,7 +110,7 @@ final class UsageHost: ChatHost, @unchecked Sendable {
     func fetch(_ folder: String, ifStale: Bool) async throws -> WorkspaceInfo { WorkspaceInfo(folder: folder, git: false) }
     func suggestName(_ folder: String) async throws -> String { "" }
     func checkName(_ folder: String, _ name: String) async throws -> NameCheck { NameCheck(valid: true, free: true) }
-    func list(archived: Bool) async throws -> [ChatSession] { [] }
+    func list(archived: Bool) async throws -> [SessionRecord] { [] }
     func resume(_ id: String) async throws {}
     func send(_ id: String, _ text: String) async throws {}
     func send(_ id: String, _ text: String, command: String?) async throws {}
@@ -146,7 +146,7 @@ func host() throws -> UsageHost { UsageHost(try JSONDecoder().decode(UsageSnapsh
     await store.load()
     host.failure = ControlError.timeout
     await store.load()
-    #expect(store.snapshot != nil && store.error?.text == "The chat host took too long to answer" && store.isRefreshing == false)
+    #expect(store.snapshot != nil && store.error?.text == "The sessions service took too long to answer" && store.isRefreshing == false)
     host.failure = nil
     await store.load()
     #expect(store.error == nil)
@@ -180,7 +180,7 @@ func host() throws -> UsageHost { UsageHost(try JSONDecoder().decode(UsageSnapsh
     host.capabilitiesAnswer = [.usage]
     let store = UsageStore(host: host)
     await store.load()
-    #expect(store.error?.text == "The chat host is not answering")
+    #expect(store.error?.text == "The sessions service is not answering")
 }
 
 @MainActor @Test func anOverrideIsSentAndTheNumbersAreAskedAgain() async throws {

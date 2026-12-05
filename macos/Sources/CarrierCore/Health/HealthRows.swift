@@ -97,17 +97,17 @@ public func healthSections(host: HostHealth?, facts: CarrierFacts, doctor: Docto
         ? HealthRow(title: carrierCommand, mark: .ok, detail: found)
         : HealthRow(title: carrierCommand, mark: .problem, detail: Copy.healthCarrierNotFound(bundle: bundle, locale: locale), tool: .carrier, state: .missing)
 
-    let chatHost = Copy.healthChatHost(bundle: bundle, locale: locale)
+    let sessionsHost = Copy.healthSessionsService(bundle: bundle, locale: locale)
 
     let hostRow: HealthRow
     if facts.hostRunning == false {
-        hostRow = HealthRow(id: "chat-host", title: chatHost, mark: .problem, detail: Copy.healthHostStopped(bundle: bundle, locale: locale))
+        hostRow = HealthRow(id: "sessions-host", title: sessionsHost, mark: .problem, detail: Copy.healthHostStopped(bundle: bundle, locale: locale))
     } else if let running = facts.hostVersion, let installed = facts.installedVersion,
         hostReplacement(running: running, installed: installed, working: false) != .keep
     {
-        hostRow = HealthRow(id: "chat-host", title: chatHost, mark: .problem, detail: Copy.healthHostOlder(running: running, installed: installed, bundle: bundle, locale: locale))
+        hostRow = HealthRow(id: "sessions-host", title: sessionsHost, mark: .problem, detail: Copy.healthHostOlder(running: running, installed: installed, bundle: bundle, locale: locale))
     } else {
-        hostRow = HealthRow(id: "chat-host", title: chatHost, mark: .ok, detail: facts.hostVersion.map { Copy.healthRunningVersion(version: $0, bundle: bundle, locale: locale) } ?? Copy.healthRunning(bundle: bundle, locale: locale))
+        hostRow = HealthRow(id: "sessions-host", title: sessionsHost, mark: .ok, detail: facts.hostVersion.map { Copy.healthRunningVersion(version: $0, bundle: bundle, locale: locale) } ?? Copy.healthRunning(bundle: bundle, locale: locale))
     }
 
     let engine: HealthRow

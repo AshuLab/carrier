@@ -8,7 +8,7 @@ struct AboutTabView: View {
     /// The same updater as the sidebar's pill: an update found keeps Sparkle's session open, so `canCheck` is false until it is taken or dismissed.
     let updater: any Updater
     @AppStorage(Preference.updatesDelayDays) private var delay
-    private var engine: EngineUpdateState { ChatHostStarter.shared.engineUpdate }
+    private var engine: EngineUpdateState { SessionsHostStarter.shared.engineUpdate }
 
     private var version: String {
         let info = Bundle.main.infoDictionary
@@ -82,7 +82,7 @@ struct AboutTabView: View {
                 }
             }
             SettingsGroup(id: "engine", title: Copy.aboutGroupEngine()) {
-                SettingsTabRow(id: "engine-and-chat-host", title: Copy.aboutRowEngine(), detail: engine.line(), first: true) {
+                SettingsTabRow(id: "engine-and-sessions-host", title: Copy.aboutRowEngine(), detail: engine.line(), first: true) {
                     HStack(spacing: Tokens.Space.s10) {
                         switch engine {
                         case .running: ProgressView().controlSize(.mini).frame(width: 16, height: 16).accessibilityLabel(Copy.updatesUpdating())
@@ -91,7 +91,7 @@ struct AboutTabView: View {
                         case .unknown: EmptyView()
                         }
                         if engine.canRetry {
-                            Button { ChatHostStarter.shared.retryUpgrade() } label: { Label(Copy.aboutTryAgain(), icon: .refresh) }
+                            Button { SessionsHostStarter.shared.retryUpgrade() } label: { Label(Copy.aboutTryAgain(), icon: .refresh) }
                                 .buttonStyle(SecondaryCapsuleButtonStyle())
                         }
                     }

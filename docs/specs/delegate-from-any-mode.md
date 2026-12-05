@@ -8,7 +8,7 @@ Source: AshuLab/carrier#1129
 A person in a chat session says "launch two agents, one on this model and one on that", and in Claude's `auto` mode the agent answers that it cannot: the mode does not ask before a change, and delegation needs `default` or `acceptEdits`.
 The same rule shuts out Claude's `dontAsk` and `plan` and Codex's policy `never`.
 The cause is [0033](../adr/sessions/0033-an-agent-delegates-to-another-agent-through-child-sessions-and-every-delegation-asks-the-person.md), which used the harness's own approval of each `delegate_start` as the person's consent, and offered delegation only where the harness asks.
-The person does not want to be asked: saying it in words is the request, and the agent must be able to call the chat MCP in whatever mode the session is in.
+The person does not want to be asked: saying it in words is the request, and the agent must be able to call the sessions MCP in whatever mode the session is in.
 We know it is fixed when a session in any mode starts child sessions on request, with no refusal and no approval card, and each child runs at the permissions of its parent.
 
 ## Solution
@@ -22,7 +22,7 @@ The check stays in both places where 0033 put it, when the tools are listed and 
 
 **No approval.**
 `delegate_start` is pre-approved like the tools that read.
-The adapters are told the names of every tool of the chat MCP and not only the ones that read.
+The adapters are told the names of every tool of the sessions MCP and not only the ones that read.
 On Claude they go in `allowedTools`, which is what T3 Code does with a wildcard ([research](../research/t3-code-provider-switching.md)), and the adapter's `canUseTool` allows them in the modes that ask for every tool of a server.
 On Codex each gets `approval_mode = "approve"`, which ran under every policy including `never` in the spike.
 What 0033 built for the approval of `delegate_start` goes: its card with the agent, model, level and task, the allowance for the session on both harnesses, and the elicitation that the Codex adapter showed instead of accepting.
@@ -48,7 +48,7 @@ The level of the parent is read from its options at the moment `delegate_start` 
 Nothing new: the child is listed in its parent's summary with its agent, state and level, and the approvals of a child that runs at a level that asks still reach the person as they do now.
 
 **Docs.**
-The spec of [switch and delegate](switch-and-delegate-between-agents.md), `src/chat/AGENTS.md` and any text that says a delegation asks or that some modes cannot delegate are brought to 0036, and the changelog gets a line under Unreleased.
+The spec of [switch and delegate](switch-and-delegate-between-agents.md), `src/sessions/AGENTS.md` and any text that says a delegation asks or that some modes cannot delegate are brought to 0036, and the changelog gets a line under Unreleased.
 
 ## Scope
 
@@ -63,7 +63,7 @@ The spec of [switch and delegate](switch-and-delegate-between-agents.md), `src/c
 ## Decisions
 
 - The scale and the mapping of a child's options are `levels.ts` and nothing else; no new module.
-- The pre-approved tools are all the tools of the chat MCP, which replaces the list of those that only read, because a list of the ones that read would have to name `delegate_start` as the exception 0033 made.
+- The pre-approved tools are all the tools of the sessions MCP, which replaces the list of those that only read, because a list of the ones that read would have to name `delegate_start` as the exception 0033 made.
 - Level 3 exists only for Claude's `auto`; a harness with nothing there steps down, as it already does when its agent is above the parent.
 - A mode the scale does not place is still refused, so a new mode of a harness has to be put on the scale before a session in it can delegate.
 - The approval of `delegate_start`, and the tests that pin it, are deleted and not left behind a flag.
@@ -88,6 +88,6 @@ Testing seams, by story:
 
 - Does a pre-approved `delegate_start` run in Claude's `plan` mode?
   Answered, with a real Claude Code and the cheapest model, through the gated integration test of the Claude adapter.
-  With the tool only in `allowedTools`, the model calls it and the harness still asks the person (a `canUseTool` request for `mcp__carrier-chat__delegate_start`), so no child starts and the turn waits.
-  With the adapter's `canUseTool` allowing the chat MCP's tools in `plan`, the model calls it and the child starts with no approval.
+  With the tool only in `allowedTools`, the model calls it and the harness still asks the person (a `canUseTool` request for `mcp__carrier-sessions__delegate_start`), so no child starts and the turn waits.
+  With the adapter's `canUseTool` allowing the sessions MCP's tools in `plan`, the model calls it and the child starts with no approval.
   In `default`, `acceptEdits`, `auto` and `dontAsk` `allowedTools` is enough.

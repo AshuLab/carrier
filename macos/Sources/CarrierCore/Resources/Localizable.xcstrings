@@ -262,13 +262,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Engine and chat host"
+            "value": "Engine and sessions service"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Motor y host de chat"
+            "value": "Motor y servicio de sesiones"
           }
         }
       }
@@ -21568,13 +21568,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "What the engine and the chat host run with"
+            "value": "What the engine and the sessions service run with"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Con lo que se ejecutan el motor y el host del chat"
+            "value": "Con lo que se ejecutan el motor y el servicio de sesiones"
           }
         }
       }
@@ -21585,13 +21585,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Not found yet, so the engine and the chat host start from the system's"
+            "value": "Not found yet, so the engine and the sessions service start from the system's"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Aún no se encontró, así que el motor y el host del chat parten del PATH del sistema"
+            "value": "Aún no se encontró, así que el motor y el servicio de sesiones parten del PATH del sistema"
           }
         }
       }
@@ -28722,13 +28722,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Asks every provider again, skipping the minute the chat host keeps its answer"
+            "value": "Asks every provider again, skipping the minute the sessions service keeps its answer"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Vuelve a preguntar a cada proveedor, sin esperar el minuto que el host del chat guarda su respuesta"
+            "value": "Vuelve a preguntar a cada proveedor, sin esperar el minuto que el servicio de sesiones guarda su respuesta"
           }
         }
       }
@@ -29621,23 +29621,6 @@
         }
       }
     },
-    "healthChatHost": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Chat host"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Host de chat"
-          }
-        }
-      }
-    },
     "healthCheckAgain": {
       "extractionState": "manual",
       "localizations": {
@@ -29916,13 +29899,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "The chat host is not running, so this Mac was not checked."
+            "value": "The sessions service is not running, so this Mac was not checked."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "El host de chat no se está ejecutando, así que no se comprobó este Mac."
+            "value": "El servicio de sesiones no se está ejecutando, así que no se comprobó este Mac."
           }
         }
       }
@@ -29967,13 +29950,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "The chat host is too old to check this Mac. Restart it to use the installed Carrier."
+            "value": "The sessions service is too old to check this Mac. Restart it to use the installed Carrier."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "El host de chat es demasiado antiguo para comprobar este Mac. Reinícialo para usar el Carrier instalado."
+            "value": "El servicio de sesiones es demasiado antiguo para comprobar este Mac. Reinícialo para usar el Carrier instalado."
           }
         }
       }
@@ -30195,6 +30178,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "En marcha · versión %1$@"
+          }
+        }
+      }
+    },
+    "healthSessionsService": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sessions service"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Servicio de sesiones"
           }
         }
       }
@@ -30974,23 +30974,6 @@
         }
       }
     },
-    "lifecycleAlertChatHostTitle": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "The chat host did not start"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "El host de chat no se inició"
-          }
-        }
-      }
-    },
     "lifecycleAlertLogTail %@": {
       "extractionState": "manual",
       "localizations": {
@@ -31004,6 +30987,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "%1$@ El final de app-start.log:"
+          }
+        }
+      }
+    },
+    "lifecycleAlertSessionsServiceTitle": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The sessions service did not start"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El servicio de sesiones no se inició"
           }
         }
       }
@@ -31140,108 +31140,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Carrier en marcha"
-          }
-        }
-      }
-    },
-    "lifecycleChatHostCannotStart": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "The chat host cannot start"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "El host de chat no puede iniciarse"
-          }
-        }
-      }
-    },
-    "lifecycleChatHostMissingCarrier %@ %@": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "The app did not find %1$@. Run %2$@ in Terminal."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "La app no encontró %1$@. Ejecuta %2$@ en Terminal."
-          }
-        }
-      }
-    },
-    "lifecycleChatHostMissingNode %@": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "The app did not find %1$@. Install it."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "La app no encontró %1$@. Instálalo."
-          }
-        }
-      }
-    },
-    "lifecycleChatHostName": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "The chat host"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "El host de chat"
-          }
-        }
-      }
-    },
-    "lifecycleChatHostOlderLine": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "A session is working, so the app left it running. Restart the chat host when it finishes to use the installed Carrier."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Hay una sesión trabajando, así que la app lo dejó en marcha. Reinicia el host de chat cuando termine para usar el Carrier instalado."
-          }
-        }
-      }
-    },
-    "lifecycleChatHostOlderTitle": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "The chat host is older than Carrier"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "El host de chat es más antiguo que Carrier"
           }
         }
       }
@@ -31531,6 +31429,108 @@
           "stringUnit": {
             "state": "translated",
             "value": "En marcha"
+          }
+        }
+      }
+    },
+    "lifecycleSessionsServiceCannotStart": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The sessions service cannot start"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El servicio de sesiones no puede iniciarse"
+          }
+        }
+      }
+    },
+    "lifecycleSessionsServiceMissingCarrier %@ %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The app did not find %1$@. Run %2$@ in Terminal."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La app no encontró %1$@. Ejecuta %2$@ en Terminal."
+          }
+        }
+      }
+    },
+    "lifecycleSessionsServiceMissingNode %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The app did not find %1$@. Install it."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La app no encontró %1$@. Instálalo."
+          }
+        }
+      }
+    },
+    "lifecycleSessionsServiceName": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The sessions service"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El servicio de sesiones"
+          }
+        }
+      }
+    },
+    "lifecycleSessionsServiceOlderLine": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A session is working, so the app left it running. Restart the sessions service when it finishes to use the installed Carrier."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hay una sesión trabajando, así que la app lo dejó en marcha. Reinicia el servicio de sesiones cuando termine para usar el Carrier instalado."
+          }
+        }
+      }
+    },
+    "lifecycleSessionsServiceOlderTitle": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The sessions service is older than Carrier"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El servicio de sesiones es más antiguo que Carrier"
           }
         }
       }
@@ -34460,13 +34460,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "The chat host is older than this app, so it cannot start a session. Restart it to use the installed Carrier."
+            "value": "The sessions service is older than this app, so it cannot start a session. Restart it to use the installed Carrier."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "El host de chat es más antiguo que esta app, así que no puede iniciar una sesión. Reinícialo para usar el Carrier instalado."
+            "value": "El servicio de sesiones es más antiguo que esta app, así que no puede iniciar una sesión. Reinícialo para usar el Carrier instalado."
           }
         }
       }
@@ -35845,13 +35845,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "The chat host is older than the app"
+            "value": "The sessions service is older than the app"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "El host de chat es más antiguo que la app"
+            "value": "El servicio de sesiones es más antiguo que la app"
           }
         }
       }
@@ -35930,13 +35930,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "The chat host should be restarted (home of Sessions)"
+            "value": "The sessions service should be restarted (home of Sessions)"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Hay que reiniciar el host de chat (inicio de Sesiones)"
+            "value": "Hay que reiniciar el servicio de sesiones (inicio de Sesiones)"
           }
         }
       }
@@ -41976,13 +41976,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "The chat host is older and cannot say whether the folder has unsaved work; restart it"
+            "value": "The sessions service is older and cannot say whether the folder has unsaved work; restart it"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "El host de chat es más antiguo y no puede decir si la carpeta tiene trabajo sin guardar; reinícialo"
+            "value": "El servicio de sesiones es más antiguo y no puede decir si la carpeta tiene trabajo sin guardar; reinícialo"
           }
         }
       }
@@ -42605,13 +42605,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "The chat host did not answer."
+            "value": "The sessions service did not answer."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "El host de chat no respondió."
+            "value": "El servicio de sesiones no respondió."
           }
         }
       }
@@ -42622,13 +42622,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "The chat host did not answer. Nothing was deleted."
+            "value": "The sessions service did not answer. Nothing was deleted."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "El host de chat no respondió. No se eliminó nada."
+            "value": "El servicio de sesiones no respondió. No se eliminó nada."
           }
         }
       }
@@ -46432,13 +46432,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Update carrier and restart the chat host to choose one"
+            "value": "Update carrier and restart the sessions service to choose one"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Actualiza carrier y reinicia el host del chat para elegir uno"
+            "value": "Actualiza carrier y reinicia el servicio de sesiones para elegir uno"
           }
         }
       }
@@ -46925,13 +46925,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "The chat host could not list the AI tools: %1$@"
+            "value": "The sessions service could not list the AI tools: %1$@"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "El host del chat no pudo listar las herramientas de IA: %1$@"
+            "value": "El servicio de sesiones no pudo listar las herramientas de IA: %1$@"
           }
         }
       }
@@ -47605,13 +47605,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "The installed carrier does not know them yet. Update it (brew upgrade carrier) and restart the chat host to set them"
+            "value": "The installed carrier does not know them yet. Update it (brew upgrade carrier) and restart the sessions service to set them"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "El carrier instalado aún no los conoce. Actualízalo (brew upgrade carrier) y reinicia el host del chat para definirlos"
+            "value": "El carrier instalado aún no los conoce. Actualízalo (brew upgrade carrier) y reinicia el servicio de sesiones para definirlos"
           }
         }
       }
@@ -47938,13 +47938,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "The chat host does not know text generators yet. Update carrier (brew upgrade carrier) and restart the chat host."
+            "value": "The sessions service does not know text generators yet. Update carrier (brew upgrade carrier) and restart the sessions service."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "El host del chat aún no conoce los generadores de texto. Actualiza carrier (brew upgrade carrier) y reinicia el host del chat."
+            "value": "El servicio de sesiones aún no conoce los generadores de texto. Actualiza carrier (brew upgrade carrier) y reinicia el servicio de sesiones."
           }
         }
       }
@@ -47955,13 +47955,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "The chat host is not running, so this Mac was not looked at. Open Health to see why."
+            "value": "The sessions service is not running, so this Mac was not looked at. Open Health to see why."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "El host del chat no está en marcha, así que no se miró este Mac. Abre Salud para ver por qué."
+            "value": "El servicio de sesiones no está en marcha, así que no se miró este Mac. Abre Salud para ver por qué."
           }
         }
       }
@@ -48961,13 +48961,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "The chat host is too old to list the AI tools. Restart it to use the installed Carrier."
+            "value": "The sessions service is too old to list the AI tools. Restart it to use the installed Carrier."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "El host del chat es demasiado antiguo para listar las herramientas de IA. Reinícialo para usar el Carrier instalado."
+            "value": "El servicio de sesiones es demasiado antiguo para listar las herramientas de IA. Reinícialo para usar el Carrier instalado."
           }
         }
       }
@@ -52642,13 +52642,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "The chat host that is running is older than this app and cannot list skills. Restart it when no session is working. You can still type a name."
+            "value": "The sessions service that is running is older than this app and cannot list skills. Restart it when no session is working. You can still type a name."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "El host de chat que está corriendo es más antiguo que esta app y no puede listar skills. Reinícialo cuando no haya ninguna sesión trabajando. Igual puedes escribir un nombre."
+            "value": "El servicio de sesiones que está corriendo es más antiguo que esta app y no puede listar skills. Reinícialo cuando no haya ninguna sesión trabajando. Igual puedes escribir un nombre."
           }
         }
       }
@@ -53818,13 +53818,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "The chat host that is running is older than this app and cannot list skills. Restart it when no session is working."
+            "value": "The sessions service that is running is older than this app and cannot list skills. Restart it when no session is working."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "El host de chat que está corriendo es más antiguo que esta app y no puede listar skills. Reinícialo cuando no haya ninguna sesión trabajando."
+            "value": "El servicio de sesiones que está corriendo es más antiguo que esta app y no puede listar skills. Reinícialo cuando no haya ninguna sesión trabajando."
           }
         }
       }
@@ -54420,6 +54420,1366 @@
           "stringUnit": {
             "state": "translated",
             "value": "Usar un revisor líder"
+          }
+        }
+      }
+    },
+    "serverBlockRunning %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Running · %1$@"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "En marcha · %1$@"
+          }
+        }
+      }
+    },
+    "serverCancel": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cancel"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cancelar"
+          }
+        }
+      }
+    },
+    "serverCompatibilityDetail": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "With this version of the app"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Con esta versión de la app"
+          }
+        }
+      }
+    },
+    "serverCompatibilityTitle": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Compatibility"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Compatibilidad"
+          }
+        }
+      }
+    },
+    "serverCompatible": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Compatible"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Compatible"
+          }
+        }
+      }
+    },
+    "serverCompatibleNewer": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Newer than the app"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Más nueva que la app"
+          }
+        }
+      }
+    },
+    "serverCompatibleOlder": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Older than the app. Restart it."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Más antigua que la app. Reinicialo."
+          }
+        }
+      }
+    },
+    "serverConnectionDetail": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "How this app reaches it"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cómo llega la app a él"
+          }
+        }
+      }
+    },
+    "serverConnectionTitle": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Connection"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Conexión"
+          }
+        }
+      }
+    },
+    "serverConnectionValue": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Local · no token"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Local · sin token"
+          }
+        }
+      }
+    },
+    "serverDetailRunning": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Running. The sessions of this Mac are available."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "En marcha. Las sesiones de esta Mac están disponibles."
+          }
+        }
+      }
+    },
+    "serverDetailStopped": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stopped. The sessions of this Mac are not available."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Detenido. Las sesiones de esta Mac no están disponibles."
+          }
+        }
+      }
+    },
+    "serverGroupStatus": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Status"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Estado"
+          }
+        }
+      }
+    },
+    "serverGroupVersion": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Version"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Versión"
+          }
+        }
+      }
+    },
+    "serverInstalledDetail": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "What the server of this Mac reports"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lo que informa el servidor de esta Mac"
+          }
+        }
+      }
+    },
+    "serverInstalledTitle": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Installed"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Instalada"
+          }
+        }
+      }
+    },
+    "serverName": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Carrier Server"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Servidor de Carrier"
+          }
+        }
+      }
+    },
+    "serverSessionsDetail": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "On this Mac"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "En esta Mac"
+          }
+        }
+      }
+    },
+    "serverSessionsTitle": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sessions"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sesiones"
+          }
+        }
+      }
+    },
+    "serverSessionsValue %@ %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ working · %2$@ in total"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ trabajando · %2$@ en total"
+          }
+        }
+      }
+    },
+    "serverStart": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Start Server"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Iniciar servidor"
+          }
+        }
+      }
+    },
+    "serverStatusReading": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Looking…"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mirando…"
+          }
+        }
+      }
+    },
+    "serverStatusRunning": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Running"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "En marcha"
+          }
+        }
+      }
+    },
+    "serverStatusStarting": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Starting…"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Arrancando…"
+          }
+        }
+      }
+    },
+    "serverStatusStopped": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stopped"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Detenido"
+          }
+        }
+      }
+    },
+    "serverStatusStopping": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stopping…"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deteniendo…"
+          }
+        }
+      }
+    },
+    "serverStop": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stop Server…"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Detener servidor…"
+          }
+        }
+      }
+    },
+    "serverStopConfirm": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stop Server"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Detener servidor"
+          }
+        }
+      }
+    },
+    "serverStopFailed": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The server did not stop. Try again."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El servidor no se detuvo. Prueba de nuevo."
+          }
+        }
+      }
+    },
+    "serverStopMessage": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sessions that are working on this Mac will end. Their history is kept. Sessions on other Macs are not touched."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Las sesiones que están trabajando en esta Mac terminarán. Su historial se conserva. Las sesiones de otras Macs no se tocan."
+          }
+        }
+      }
+    },
+    "serverStopTitle": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stop the server?"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "¿Detener el servidor?"
+          }
+        }
+      }
+    },
+    "serverValueNone": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "—"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "—"
+          }
+        }
+      }
+    },
+    "serverVersionFooter": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The server is part of the app and updates with it."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El servidor es parte de la app y se actualiza con ella."
+          }
+        }
+      }
+    },
+    "serversAdd": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Add"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Añadir"
+          }
+        }
+      }
+    },
+    "serversAddChecking": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Checking…"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Comprobando…"
+          }
+        }
+      }
+    },
+    "serversAddHost": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Add Remote Host…"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Agregar servidor remoto…"
+          }
+        }
+      }
+    },
+    "serversAddSheetDetail": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Use the sessions of the Carrier server on another Mac."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Usa las sesiones del servidor de Carrier de otra Mac."
+          }
+        }
+      }
+    },
+    "serversAddSheetTitle": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Add Remote Host"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Agregar servidor remoto"
+          }
+        }
+      }
+    },
+    "serversAddressHelp": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A Tailscale name or address, with :port if it is not 47770. The token is the file server.token in the Carrier folder on that Mac; it is kept in the Keychain."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Un nombre o dirección de Tailscale, con :puerto si no es 47770. El token es el archivo server.token en la carpeta de Carrier de esa Mac; se guarda en el llavero."
+          }
+        }
+      }
+    },
+    "serversAddressPlaceholder": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "mac-casa.tail1234.ts.net"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "mac-casa.tail1234.ts.net"
+          }
+        }
+      }
+    },
+    "serversAddressTitle": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Address"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dirección"
+          }
+        }
+      }
+    },
+    "serversCancel": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cancel"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cancelar"
+          }
+        }
+      }
+    },
+    "serversCheckUnreachable %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Can't reach %1$@. Check that the other Mac is awake and running carrier server, and that the address is right."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No se puede llegar a %1$@. Revisa que la otra Mac esté despierta y ejecutando carrier server, y que la dirección sea correcta."
+          }
+        }
+      }
+    },
+    "serversChecking %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Checking %1$@…"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Comprobando %1$@…"
+          }
+        }
+      }
+    },
+    "serversGroupHosts": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hosts"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Servidores"
+          }
+        }
+      }
+    },
+    "serversGroupHowTo": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Use a server on another Mac"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Usar el servidor de otra Mac"
+          }
+        }
+      }
+    },
+    "serversHostDetails": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Host details"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Datos del servidor"
+          }
+        }
+      }
+    },
+    "serversHowToDetail": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "How to add the Carrier server of another Mac"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cómo agregar el servidor de Carrier de otra Mac"
+          }
+        }
+      }
+    },
+    "serversIconCarrier": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Carrier"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Carrier"
+          }
+        }
+      }
+    },
+    "serversIconChip": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chip"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chip"
+          }
+        }
+      }
+    },
+    "serversIconCloud": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cloud"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nube"
+          }
+        }
+      }
+    },
+    "serversIconDesktop": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Desktop"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Escritorio"
+          }
+        }
+      }
+    },
+    "serversIconDrive": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Drive"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Disco"
+          }
+        }
+      }
+    },
+    "serversIconHome": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Home"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Casa"
+          }
+        }
+      }
+    },
+    "serversIconServer": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Server"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Servidor"
+          }
+        }
+      }
+    },
+    "serversIconTerminal": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Terminal"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Terminal"
+          }
+        }
+      }
+    },
+    "serversIconTitle": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Icon"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ícono"
+          }
+        }
+      }
+    },
+    "serversInUseFooter": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "With another server in use, the engine, projects, files and terminals still use this Mac: only the sessions and their chat move."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Con otro servidor en uso, el motor, los proyectos, los archivos y las terminales siguen usando esta Mac: solo se mueven las sesiones y su chat."
+          }
+        }
+      }
+    },
+    "serversNamePlaceholder": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Same as the address"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Igual que la dirección"
+          }
+        }
+      }
+    },
+    "serversNameTitle": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Name"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nombre"
+          }
+        }
+      }
+    },
+    "serversProblemKeychain": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The token could not be saved in the Keychain, so the server was not added."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No se pudo guardar el token en el Llavero, así que el servidor no se añadió."
+          }
+        }
+      }
+    },
+    "serversProblemNameTooLong": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "That name is too long. Use 100 characters or fewer."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ese nombre es demasiado largo. Usa 100 caracteres o menos."
+          }
+        }
+      }
+    },
+    "serversProblemTokenEmpty": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Paste the server's token."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pega el token del servidor."
+          }
+        }
+      }
+    },
+    "serversProblemUrlInsecure": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A plain ws address must be on Tailscale, on this Mac or a .ts.net name. Anything else needs wss://."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Una dirección ws sin cifrar debe estar en Tailscale, en esta Mac o ser un nombre .ts.net. Cualquier otra necesita wss://."
+          }
+        }
+      }
+    },
+    "serversProblemUrlInvalid": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "That address does not look right. Use a host name or an IP address, such as mac-casa.tail1234.ts.net, with :port or wss:// if needed."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Esa dirección no parece correcta. Usa un nombre de equipo o una dirección IP, como mac-casa.tail1234.ts.net, con :puerto o wss:// si hace falta."
+          }
+        }
+      }
+    },
+    "serversReachConnected": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Connected"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Conectado"
+          }
+        }
+      }
+    },
+    "serversReachUnreachable": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unreachable"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sin respuesta"
+          }
+        }
+      }
+    },
+    "serversRemove": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Remove"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quitar"
+          }
+        }
+      }
+    },
+    "serversRemoveNamed %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Remove %1$@"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quitar %1$@"
+          }
+        }
+      }
+    },
+    "serversStep1Detail": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Listening on its Tailscale address, for example carrier server --listen 100.101.102.3:47770."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Escuchando en su dirección de Tailscale, por ejemplo carrier server --listen 100.101.102.3:47770."
+          }
+        }
+      }
+    },
+    "serversStep1Title": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "On the other Mac, run carrier server"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "En la otra Mac, ejecuta carrier server"
+          }
+        }
+      }
+    },
+    "serversStep2Detail": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The token is the file server.token in the Carrier folder there."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El token es el archivo server.token en la carpeta de Carrier de esa Mac."
+          }
+        }
+      }
+    },
+    "serversStep2Title": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Copy its address and token"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Copia su dirección y su token"
+          }
+        }
+      }
+    },
+    "serversStep3Detail": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choose it in the list to see its sessions. The engine, projects, files and terminals stay on this Mac."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Elígelo en la lista para ver sus sesiones. El motor, los proyectos, los archivos y las terminales siguen en esta Mac."
+          }
+        }
+      }
+    },
+    "serversStep3Title": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Add Remote Host here"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Añádelo aquí"
+          }
+        }
+      }
+    },
+    "serversThisMac": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This Mac"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Esta Mac"
+          }
+        }
+      }
+    },
+    "serversThisMacDetail": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Local server"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Servidor local"
+          }
+        }
+      }
+    },
+    "serversTokenPlaceholder": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Paste the token"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pega el token"
+          }
+        }
+      }
+    },
+    "serversTokenTitle": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Token"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Token"
+          }
+        }
+      }
+    },
+    "serversUseHint": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Use this server"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Usar este servidor"
           }
         }
       }
@@ -57823,13 +59183,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Could not save chat.json: %1$@"
+            "value": "Could not save sessions.json: %1$@"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "No se pudo guardar chat.json: %1$@"
+            "value": "No se pudo guardar sessions.json: %1$@"
           }
         }
       }
@@ -57959,13 +59319,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "chat.json could not be read: %1$@"
+            "value": "sessions.json could not be read: %1$@"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "No se pudo leer chat.json: %1$@"
+            "value": "No se pudo leer sessions.json: %1$@"
           }
         }
       }
@@ -58397,7 +59757,7 @@
         }
       }
     },
-    "settingsIndexAboutEngineAndChatHostDetail": {
+    "settingsIndexAboutEngineAndSessionsServiceDetail": {
       "extractionState": "manual",
       "localizations": {
         "en": {
@@ -59213,23 +60573,6 @@
         }
       }
     },
-    "settingsIndexHealthChatHostDetail": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Whether the chat host runs"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Si el host de chat está corriendo"
-          }
-        }
-      }
-    },
     "settingsIndexHealthEngineDetail": {
       "extractionState": "manual",
       "localizations": {
@@ -59260,6 +60603,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Lo que carrier doctor dice de la configuración del motor"
+          }
+        }
+      }
+    },
+    "settingsIndexHealthSessionsServiceDetail": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Whether the sessions service runs"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Si el servicio de sesiones está corriendo"
           }
         }
       }
@@ -59634,6 +60994,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Un segundo revisor comprueba al primero"
+          }
+        }
+      }
+    },
+    "settingsIndexServersInUseDetail": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choose this Mac or a host you added, or remove one"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Elegí esta Mac o un servidor que agregaste, o quitá uno"
           }
         }
       }
@@ -60824,6 +62201,74 @@
           "stringUnit": {
             "state": "translated",
             "value": "Quién trabaja en un epic y adónde pasa cuando se le acaban los tokens"
+          }
+        }
+      }
+    },
+    "settingsPageServer": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Server"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Servidor"
+          }
+        }
+      }
+    },
+    "settingsPageServerDetail": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Carrier on this Mac"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Carrier en esta Mac"
+          }
+        }
+      }
+    },
+    "settingsPageServers": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Remote Hosts"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Servidores remotos"
+          }
+        }
+      }
+    },
+    "settingsPageServersDetail": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The servers of other Macs this app can use"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Los servidores de otras Macs que la app puede usar"
           }
         }
       }
@@ -75674,142 +77119,6 @@
         }
       }
     },
-    "text.app.chatHost.commandUnsupported %@": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "the chat host does not support %1$@"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "el host de chat no admite %1$@"
-          }
-        }
-      }
-    },
-    "text.app.chatHost.configNeedsNewer": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "The chat host that is running is older than this app and cannot save this setting. Restart the chat host (when no session is working) to use it."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "El host de chat que se está ejecutando es más antiguo que esta app y no puede guardar este ajuste. Reinicia el host de chat (cuando ninguna sesión esté trabajando) para usarlo."
-          }
-        }
-      }
-    },
-    "text.app.chatHost.notAnswering": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "The chat host is not answering"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "El host de chat no responde"
-          }
-        }
-      }
-    },
-    "text.app.chatHost.notRunning": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "The chat host is not running"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "El host de chat no se está ejecutando"
-          }
-        }
-      }
-    },
-    "text.app.chatHost.notUnderstood": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "The chat host sent something that was not understood"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "El host de chat envió algo que no se entendió"
-          }
-        }
-      }
-    },
-    "text.app.chatHost.projectsNeedNewer": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "The chat host that is running is older than this app and cannot manage projects. Restart the chat host (when no session is working) to use it."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "El host de chat que se está ejecutando es más antiguo que esta app y no puede gestionar proyectos. Reinicia el host de chat (cuando ninguna sesión esté trabajando) para usarlos."
-          }
-        }
-      }
-    },
-    "text.app.chatHost.tookTooLong": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "The chat host took too long to answer"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "El host de chat tardó demasiado en responder"
-          }
-        }
-      }
-    },
-    "text.app.chatHost.usageNeedsNewer": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "The chat host that is running is older than this app and does not have Usage. Restart the chat host (when no session is working) to use it."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "El host de chat que se está ejecutando es más antiguo que esta app y no tiene Uso. Reinicia el host de chat (cuando ninguna sesión esté trabajando) para usarlo."
-          }
-        }
-      }
-    },
     "text.app.config.carrierNotFound": {
       "extractionState": "manual",
       "localizations": {
@@ -76048,6 +77357,74 @@
         }
       }
     },
+    "text.app.server.noService": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The server has no such service. It may be older than this app."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El servidor no tiene ese servicio. Puede ser más antiguo que esta app."
+          }
+        }
+      }
+    },
+    "text.app.server.originRefused": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The server refused the connection because it came from a browser."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El servidor rechazó la conexión porque venía de un navegador."
+          }
+        }
+      }
+    },
+    "text.app.server.serviceDown": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The server is up but that service is not running on it."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El servidor está activo pero ese servicio no está corriendo en él."
+          }
+        }
+      }
+    },
+    "text.app.server.unauthorized": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The server did not accept the token. Check it in the server's settings."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El servidor no aceptó el token. Revísalo en los ajustes del servidor."
+          }
+        }
+      }
+    },
     "text.app.session.folderGone": {
       "extractionState": "manual",
       "localizations": {
@@ -76061,6 +77438,142 @@
           "stringUnit": {
             "state": "translated",
             "value": "Su carpeta se eliminó, así que no puede continuar"
+          }
+        }
+      }
+    },
+    "text.app.sessionsService.commandUnsupported %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "the sessions service does not support %1$@"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "el servicio de sesiones no admite %1$@"
+          }
+        }
+      }
+    },
+    "text.app.sessionsService.configNeedsNewer": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The sessions service that is running is older than this app and cannot save this setting. Restart the sessions service (when no session is working) to use it."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El servicio de sesiones que se está ejecutando es más antiguo que esta app y no puede guardar este ajuste. Reinicia el servicio de sesiones (cuando ninguna sesión esté trabajando) para usarlo."
+          }
+        }
+      }
+    },
+    "text.app.sessionsService.notAnswering": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The sessions service is not answering"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El servicio de sesiones no responde"
+          }
+        }
+      }
+    },
+    "text.app.sessionsService.notRunning": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The sessions service is not running"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El servicio de sesiones no se está ejecutando"
+          }
+        }
+      }
+    },
+    "text.app.sessionsService.notUnderstood": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The sessions service sent something that was not understood"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El servicio de sesiones envió algo que no se entendió"
+          }
+        }
+      }
+    },
+    "text.app.sessionsService.projectsNeedNewer": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The sessions service that is running is older than this app and cannot manage projects. Restart the sessions service (when no session is working) to use it."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El servicio de sesiones que se está ejecutando es más antiguo que esta app y no puede gestionar proyectos. Reinicia el servicio de sesiones (cuando ninguna sesión esté trabajando) para usarlos."
+          }
+        }
+      }
+    },
+    "text.app.sessionsService.tookTooLong": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The sessions service took too long to answer"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El servicio de sesiones tardó demasiado en responder"
+          }
+        }
+      }
+    },
+    "text.app.sessionsService.usageNeedsNewer": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The sessions service that is running is older than this app and does not have Usage. Restart the sessions service (when no session is working) to use it."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El servicio de sesiones que se está ejecutando es más antiguo que esta app y no tiene Uso. Reinicia el servicio de sesiones (cuando ninguna sesión esté trabajando) para usarlo."
           }
         }
       }
@@ -77829,13 +79342,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "The fake chat host refused the request"
+            "value": "The fake sessions service refused the request"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "El host de chat de pruebas rechazó la petición"
+            "value": "El servicio de sesiones de pruebas rechazó la petición"
           }
         }
       }
@@ -78214,23 +79727,6 @@
         }
       }
     },
-    "text.project.chatConfigInvalid %@ %@": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "chat.json is not valid: %1$@: %2$@"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "chat.json no es válido: %1$@: %2$@"
-          }
-        }
-      }
-    },
     "text.project.clone.fileInvalid %@ %@ %@ %@": {
       "extractionState": "manual",
       "localizations": {
@@ -78482,6 +79978,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "%1$@ ya es un proyecto"
+          }
+        }
+      }
+    },
+    "text.project.sessionsConfigInvalid %@ %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "sessions.json is not valid: %1$@: %2$@"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "sessions.json no es válido: %1$@: %2$@"
           }
         }
       }

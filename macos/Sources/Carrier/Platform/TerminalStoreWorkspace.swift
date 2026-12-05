@@ -266,7 +266,7 @@ extension CarrierTerminalStore {
         }
     }
 
-    /// Reconciles live session terminals with an authoritative list from the chat host,
+    /// Reconciles live session terminals with an authoritative list from the sessions service,
     /// pruning only sessions missing from two consecutive authoritative snapshots.
     func reconcileKnownSessions(_ knownSessionIds: Set<String>) {
         missingSessionsInPreviousPoll = missingSessionsInPreviousPoll.subtracting(knownSessionIds)

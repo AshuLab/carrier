@@ -2,7 +2,7 @@ import Foundation
 
 // The editor of an account of `providers.json` (docs/specs/providers-in-settings.md, docs/adr/0020). The app checks what it cheaply can while the person types
 // with the rules of `src/config/providers.ts` (the name's pattern, the range of Auto-compact, absolute paths for the binary, the flags Carrier sets itself);
-// the write is a request to the chat host (ADR 0053), which refuses what the rules refuse, and the rest is the host's, which answers `problem` on the next `providers`.
+// the write is a request to the sessions service (ADR 0053), which refuses what the rules refuse, and the rest is the host's, which answers `problem` on the next `providers`.
 
 public enum IdleCompaction: Equatable, CaseIterable {
     case useDefault, never, always

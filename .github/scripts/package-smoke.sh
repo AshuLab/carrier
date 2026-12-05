@@ -20,8 +20,8 @@ pnpm exec carrier --version
 pnpm exec carrier schema > /dev/null
 SMOKE_DIR="$TMP" node --input-type=module -e "
   import { openDatabase } from '@ashulab/carrier/dist/storage/db.js';
-  import { openChatDatabase } from '@ashulab/carrier/dist/chat/db.js';
+  import { openSessionsDatabase } from '@ashulab/carrier/dist/sessions/db.js';
   openDatabase(process.env.SMOKE_DIR + '/engine.db');
-  openChatDatabase(process.env.SMOKE_DIR + '/chat.db');
+  openSessionsDatabase(process.env.SMOKE_DIR + '/sessions.db');
   console.log('both databases migrated');
 "

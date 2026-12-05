@@ -138,7 +138,7 @@ public enum TranscriptItem: Equatable, Identifiable {
     case message(id: Int, text: String)
     case note(id: Int, text: String)
     case error(id: Int, text: String)
-    /// A block of the agent's reasoning (a `reasoning` event, as the chat host stores it). The engine's parsers send none today.
+    /// A block of the agent's reasoning (a `reasoning` event, as the sessions service stores it). The engine's parsers send none today.
     case thought(id: Int, text: String, at: Int)
     case tool(id: Int, ToolCall)
 
@@ -204,7 +204,7 @@ struct TranscriptBuilder: Equatable {
         }
     }
 
-    /// The call as the chat draws it: the start and the end the engine's parser sent, as the chat host would have stored them. The edit's
+    /// The call as the chat draws it: the start and the end the engine's parser sent, as the sessions service would have stored them. The edit's
     /// structured diff replaces the one the chat reads out of an output, a read or a search says what the engine counted (its output is only
     /// the first and last lines) and a failure with no output says why in the engine's words.
     private static func call(_ start: ExecEvent?, _ end: ExecEvent?, id: Int) -> ToolCall {

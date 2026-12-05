@@ -49,7 +49,7 @@ private func sameJSON(_ a: Data, _ b: Data) throws -> Bool {
 @Test func theOlderHostFixtureDoesNotAnnounceSkills() throws {
     let server = try FixtureServer(fixtures: fixtures, announcesSkills: false)
     defer { server.stop() }
-    let client = try #require(ControlClient.connect(path: server.chatSocketPath))
+    let client = try #require(ControlClient.connect(path: server.sessionsSocketPath))
     let hello = try client.hello()
     #expect(hello.capabilities.contains(.skills) == false && hello.capabilities.contains(.engineConfig) && hello.capabilities.contains(.extraReviewers))
 }
@@ -58,16 +58,16 @@ private func sameJSON(_ a: Data, _ b: Data) throws -> Bool {
 @Test func theOlderHostFixtureDoesNotAnnounceTheConfigWritesEither() throws {
     let server = try FixtureServer(fixtures: fixtures, announcesSkills: false, announcesSkillList: false, announcesConfig: false)
     defer { server.stop() }
-    let client = try #require(ControlClient.connect(path: server.chatSocketPath))
+    let client = try #require(ControlClient.connect(path: server.sessionsSocketPath))
     let capabilities = try client.hello().capabilities
-    #expect([ControlClient.Capability.engineConfig, .extraReviewers, .skills, .skillList, .skillCreate].allSatisfy { capabilities.contains($0) == false })
+    #expect([Capability.engineConfig, .extraReviewers, .skills, .skillList, .skillCreate].allSatisfy { capabilities.contains($0) == false })
     #expect(capabilities.contains(.providers))
 }
 
-@Test func theFixtureChatHostAnswersProvidersFromItsGoldenFile() throws {
+@Test func theFixtureSessionsHostAnswersProvidersFromItsGoldenFile() throws {
     let server = try FixtureServer(fixtures: fixtures)
     defer { server.stop() }
-    let client = try #require(ControlClient.connect(path: server.chatSocketPath))
+    let client = try #require(ControlClient.connect(path: server.sessionsSocketPath))
     #expect(try client.hello().capabilities.contains(.providers))
     #expect(try sameJSON(client.request("providers"), golden("chat-providers.json")))
 }
@@ -75,7 +75,7 @@ private func sameJSON(_ a: Data, _ b: Data) throws -> Bool {
 @Test func anAddInTheFixtureHomeTakesTheFoundNotAddedRowAway() throws {
     let server = try FixtureServer(fixtures: fixtures)
     defer { server.stop() }
-    let client = try #require(ControlClient.connect(path: server.chatSocketPath))
+    let client = try #require(ControlClient.connect(path: server.sessionsSocketPath))
     _ = try client.hello()
     _ = fixtureProvidersChange(["cmd": "setAccounts", "accounts": [["name": "agy", "harness": "agy"]]], home: server.home)
     let reply = try JSONDecoder().decode(HostProviders.self, from: client.request("providers"))
@@ -83,10 +83,10 @@ private func sameJSON(_ a: Data, _ b: Data) throws -> Bool {
     #expect(reply.accounts.last?.harness == "agy" && reply.accounts.last?.found == true)
 }
 
-@Test func theFixtureChatHostAnswersUsageFromItsGoldenFile() throws {
+@Test func theFixtureSessionsHostAnswersUsageFromItsGoldenFile() throws {
     let server = try FixtureServer(fixtures: fixtures)
     defer { server.stop() }
-    let client = try #require(ControlClient.connect(path: server.chatSocketPath))
+    let client = try #require(ControlClient.connect(path: server.sessionsSocketPath))
     let capabilities = try client.hello().capabilities
     #expect(capabilities.contains(.usage) && capabilities.contains(.usageOverride))
     #expect(try sameJSON(client.request("usage"), golden("chat-usage.json")))
@@ -130,10 +130,10 @@ private func sameJSON(_ a: Data, _ b: Data) throws -> Bool {
     #expect(throws: FixtureError.self) { try FixtureServer(fixtures: "/nonexistent") }
 }
 
-@Test func theFixtureChatHostSwitchesAnIdleSessionAndRefusesTheRestInWords() async throws {
+@Test func theFixtureSessionsHostSwitchesAnIdleSessionAndRefusesTheRestInWords() async throws {
     let server = try FixtureServer(fixtures: fixtures)
     defer { server.stop() }
-    let host = SocketChatHost(socketPath: { server.chatSocketPath })
+    let host = SessionsClient(socketPath: { server.sessionsSocketPath })
     let sessions = try await host.list(archived: false)
     let idle = try #require(sessions.first { $0.state == .idle && $0.agent == "claude" })
     let working = try #require(sessions.first { $0.state == .working })
@@ -169,10 +169,10 @@ private func sameJSON(_ a: Data, _ b: Data) throws -> Bool {
     #expect(projectIdentity(path: "/Users/dev/web", in: rows).tile.image == nil && projectIdentity(repo: "acme/web", in: rows)?.tile.image == rows[4].iconImage)
 }
 
-@Test func theFixtureChatHostAnswersTheWorktreesOfAProjectByItsFolderName() async throws {
+@Test func theFixtureSessionsHostAnswersTheWorktreesOfAProjectByItsFolderName() async throws {
     let server = try FixtureServer(fixtures: fixtures)
     defer { server.stop() }
-    let host = SocketChatHost(socketPath: { server.chatSocketPath })
+    let host = SessionsClient(socketPath: { server.sessionsSocketPath })
     let listed = try await host.projectWorktrees(server.home + "/projects/carrier")
     #expect(listed.main == .init(path: server.home + "/projects/carrier", branch: "main", state: .notPushed))
     #expect(listed.worktrees.count == 9 && listed.worktrees.contains { $0.session == nil })
@@ -186,10 +186,10 @@ private func sameJSON(_ a: Data, _ b: Data) throws -> Bool {
     #expect(try await host.projectWorktrees(server.home + "/projects/notes") == .init(main: .init(path: server.home + "/projects/notes", branch: "main", state: .clean), worktrees: []))
 }
 
-@Test func theFixtureChatHostAnswersTheDiskOfAProjectByItsFolderNameAndNeverMeasuredForTheRest() async throws {
+@Test func theFixtureSessionsHostAnswersTheDiskOfAProjectByItsFolderNameAndNeverMeasuredForTheRest() async throws {
     let server = try FixtureServer(fixtures: fixtures)
     defer { server.stop() }
-    let host = SocketChatHost(socketPath: { server.chatSocketPath })
+    let host = SessionsClient(socketPath: { server.sessionsSocketPath })
     let carrier = server.home + "/projects/carrier"
     let reply = try await host.projectDisk([carrier, server.home + "/projects/studio"], refresh: .stale)
     #expect(reply.measuring.isEmpty)
@@ -199,12 +199,12 @@ private func sameJSON(_ a: Data, _ b: Data) throws -> Bool {
     #expect(reply.projects[1] == .init(folder: server.home + "/projects/studio", bytes: nil))
 }
 
-@Test func theFixtureChatHostRemovesAWorktreeAsTheHostDoesAndCleansUpTheMergedOnes() async throws {
+@Test func theFixtureSessionsHostRemovesAWorktreeAsTheHostDoesAndCleansUpTheMergedOnes() async throws {
     let server = try FixtureServer(fixtures: fixtures)
     defer { server.stop() }
-    let host = SocketChatHost(socketPath: { server.chatSocketPath })
+    let host = SessionsClient(socketPath: { server.sessionsSocketPath })
     let project = server.home + "/projects/carrier"
-    let worktree = { (name: String) in "/Users/dev/.carrier/chat/worktrees/AshuLab/carrier/" + name }
+    let worktree = { (name: String) in "/Users/dev/.carrier/sessions/worktrees/AshuLab/carrier/" + name }
     // an open session and uncommitted changes are refused with the host's words, and nothing is listed away
     await #expect(throws: ControlError.remote(Refusal(code: "worktree.sessionOpen", text: "Its session is open"))) { try await host.removeProjectWorktree(project, path: worktree("kerrigan")) }
     await #expect(throws: ControlError.remote(Refusal(code: "worktree.uncommitted", text: "It has uncommitted changes"))) { try await host.removeProjectWorktree(project, path: worktree("zeratul")) }
@@ -226,10 +226,10 @@ private func sameJSON(_ a: Data, _ b: Data) throws -> Bool {
     #expect(try await host.cleanProjectWorktrees(project, run: false).removed.isEmpty)
 }
 
-@Test func theFixtureChatHostWritesANewTitleAndRefusesInWordsWhereTheListSaysSo() async throws {
+@Test func theFixtureSessionsHostWritesANewTitleAndRefusesInWordsWhereTheListSaysSo() async throws {
     let server = try FixtureServer(fixtures: fixtures)
     defer { server.stop() }
-    let host = SocketChatHost(socketPath: { server.chatSocketPath })
+    let host = SessionsClient(socketPath: { server.sessionsSocketPath })
     let sessions = try await host.list(archived: false)
     let fixable = try #require(sessions.first { $0.title == "Fix the flaky login test" })
     #expect(try await host.regenerateTitle(fixable.id) == "Regenerated title")
@@ -240,10 +240,10 @@ private func sameJSON(_ a: Data, _ b: Data) throws -> Bool {
     #expect(try await host.list(archived: false).first { $0.id == refused.id }?.title == "Explore the pricing page layout")
 }
 
-@Test func theFixtureChatHostRegeneratesEarlierTitlesWhenAGeneratorIsChosen() async throws {
+@Test func theFixtureSessionsHostRegeneratesEarlierTitlesWhenAGeneratorIsChosen() async throws {
     let server = try FixtureServer(fixtures: fixtures)
     defer { server.stop() }
-    let host = SocketChatHost(socketPath: { server.chatSocketPath })
+    let host = SessionsClient(socketPath: { server.sessionsSocketPath })
     await #expect(throws: ControlError.remote(Refusal(code: "title.noGenerator", text: "Could not write titles: no text generator is chosen; choose one in Providers"))) { _ = try await host.regenerateTitles() }
 
     _ = fixtureProvidersChange(["cmd": "setTextGenerator", "choice": ["server": "ollama", "model": "qwen3:8b"]], home: server.home)
@@ -254,31 +254,31 @@ private func sameJSON(_ a: Data, _ b: Data) throws -> Bool {
     #expect(fixable.title == "Regenerated title")
 }
 
-@Test func theFixtureChatHostWritesItsChatJSONForEditChatSettingsAndRefusesWhatNodeRefuses() async throws {
+@Test func theFixtureSessionsHostWritesItsChatJSONForEditSessionsSettingsAndRefusesWhatNodeRefuses() async throws {
     let server = try FixtureServer(fixtures: testPaths().fixtures.path)
     defer { server.stop() }
-    let host = SocketChatHost(socketPath: { server.chatSocketPath })
+    let host = SessionsClient(socketPath: { server.sessionsSocketPath })
     #expect(try await host.capabilities().contains(.config))
-    let file = CarrierPlaces(folder: server.home).chatConfig
+    let file = CarrierPlaces(folder: server.home).sessionsConfig
     func written() throws -> NSDictionary { try #require(JSONSerialization.jsonObject(with: Data(contentsOf: URL(fileURLWithPath: file))) as? NSDictionary) }
 
     // the golden request: the other keys stay, a null removes a key
     try Data(#"{"agents":{"a":{"account":"claude"}},"idleCloseMinutes":30,"worktreeStart":"remote"}"#.utf8).write(to: URL(fileURLWithPath: file))
-    let changes = ChatSettingChanges(["archiveAfterDays": .days(7), "deleteAfterDays": .text("never"), "worktreeStart": .text("local"), "idleCloseMinutes": .remove])
-    let saved = try await host.editChatSettings(changes)
+    let changes = SessionsSettingChanges(["archiveAfterDays": .days(7), "deleteAfterDays": .text("never"), "worktreeStart": .text("local"), "idleCloseMinutes": .remove])
+    let saved = try await host.editSessionsSettings(changes)
     #expect(saved.saved == ["archiveAfterDays": 7, "deleteAfterDays": "never", "worktreeStart": "local"])
     #expect(try written() == ["agents": ["a": ["account": "claude"]], "archiveAfterDays": 7, "deleteAfterDays": "never", "worktreeStart": "local"])
 
     // a value the schema refuses is refused with the key path and kind, and the file is left as it was
     let before = try Data(contentsOf: URL(fileURLWithPath: file))
     for (changes, path, problem) in [
-        (ChatSettingChanges(["idleCloseMinutes": .days(15)]), "idleCloseMinutes", "invalid_union"),
-        (ChatSettingChanges(["deleteAfterDays": .days(5)]), "deleteAfterDays", "custom"),
-        (ChatSettingChanges(["archiveAfterDays": .days(0)]), "archiveAfterDays", "too_small"),
-        (ChatSettingChanges(["worktreeStart": .text("origin")]), "worktreeStart", "invalid_value"),
+        (SessionsSettingChanges(["idleCloseMinutes": .days(15)]), "idleCloseMinutes", "invalid_union"),
+        (SessionsSettingChanges(["deleteAfterDays": .days(5)]), "deleteAfterDays", "custom"),
+        (SessionsSettingChanges(["archiveAfterDays": .days(0)]), "archiveAfterDays", "too_small"),
+        (SessionsSettingChanges(["worktreeStart": .text("origin")]), "worktreeStart", "invalid_value"),
     ] {
         do {
-            _ = try await host.editChatSettings(changes)
+            _ = try await host.editSessionsSettings(changes)
             Issue.record("\(path) was saved")
         } catch ControlError.remote(let refusal) {
             #expect(refusal.code == "config.problem" && refusal.params == ["path": .string(path), "problem": .string(problem)], Comment(rawValue: path))
@@ -288,11 +288,11 @@ private func sameJSON(_ a: Data, _ b: Data) throws -> Bool {
 
     // a file that does not exist is made, and one that is not a JSON object is refused and left alone
     try FileManager.default.removeItem(atPath: file)
-    _ = try await host.editChatSettings(.idleClose(.oneHour))
+    _ = try await host.editSessionsSettings(.idleClose(.oneHour))
     #expect(try written() == ["idleCloseMinutes": 60])
     try Data("[1]".utf8).write(to: URL(fileURLWithPath: file))
     do {
-        _ = try await host.editChatSettings(.idleClose(.oneHour))
+        _ = try await host.editSessionsSettings(.idleClose(.oneHour))
         Issue.record("a file that is not an object was written")
     } catch ControlError.remote(let refusal) {
         #expect(refusal.code == "config.problem" && refusal.params["problem"] == .string("notAnObject"))
@@ -305,7 +305,7 @@ private func sameJSON(_ a: Data, _ b: Data) throws -> Bool {
     defer { server.stop() }
     let file = CarrierPlaces(folder: server.home).engineConfig
     func written() throws -> [String: Any] { try #require(JSONSerialization.jsonObject(with: Data(contentsOf: URL(fileURLWithPath: file))) as? [String: Any]) }
-    let sender = EngineConfigSender(hostSocketPath: { server.chatSocketPath })
+    let sender = EngineConfigSender(hostAddress: { .unix(path: server.sessionsSocketPath) })
 
     // the golden request of the Watching page: a repo that stays keeps its fields, a new one is only its name, every other key stays
     let kept = try written()["repos"] as? [[String: Any]]
@@ -360,7 +360,7 @@ private func sameJSON(_ a: Data, _ b: Data) throws -> Bool {
     defer { server.stop() }
     #expect(ControlClient.connect(path: server.socketPath, timeout: 1) == nil)
     let file = CarrierPlaces(folder: server.home).engineConfig
-    let sender = EngineConfigSender(hostSocketPath: { server.chatSocketPath })
+    let sender = EngineConfigSender(hostAddress: { .unix(path: server.sessionsSocketPath) })
     #expect(try await sender.send(.watchedRepos(["acme/api", "new/one"])).outcome == .nobody)
     var config = EngineConfig()
     config.logLevel = "debug"
@@ -368,7 +368,7 @@ private func sameJSON(_ a: Data, _ b: Data) throws -> Bool {
     #expect(try EngineConfig(json: Data(contentsOf: URL(fileURLWithPath: file))) == config)
     let names = try #require((JSONSerialization.jsonObject(with: Data(contentsOf: URL(fileURLWithPath: file))) as? [String: Any])?["repos"] as? [[String: Any]]).compactMap { $0["name"] as? String }
     #expect(names == ["acme/api", "new/one"])
-    #expect(server.chatRequests["setWatchedRepos"] == 1 && server.chatRequests["editBehavior"] == 1 && server.engineRequests.isEmpty)
+    #expect(server.sessionsRequests["setWatchedRepos"] == 1 && server.sessionsRequests["editBehavior"] == 1 && server.engineRequests.isEmpty)
 }
 
 @Test func withTheFixtureEngineOffTheHostStillWritesTheRolesRequestsAndSaysNobodyWasAsked() async throws {
@@ -376,7 +376,7 @@ private func sameJSON(_ a: Data, _ b: Data) throws -> Bool {
     defer { server.stop() }
     let file = CarrierPlaces(folder: server.home).engineConfig
     func written() throws -> [String: Any] { try #require(JSONSerialization.jsonObject(with: Data(contentsOf: URL(fileURLWithPath: file))) as? [String: Any]) }
-    let sender = EngineConfigSender(hostSocketPath: { server.chatSocketPath })
+    let sender = EngineConfigSender(hostAddress: { .unix(path: server.sessionsSocketPath) })
     #expect(try await sender.send(.role(.author, [.model(" gpt-5 ")])).outcome == .nobody)
     #expect(try ((written()["agents"] as? [String: Any])?["author"] as? [String: Any])?["model"] as? String == "gpt-5")
     #expect(try await sender.send(.persona(role: .reviewer, name: "Ada", prompt: nil)).outcome == .nobody)
@@ -389,7 +389,7 @@ private func sameJSON(_ a: Data, _ b: Data) throws -> Bool {
     let before = try Data(contentsOf: URL(fileURLWithPath: file))
     await #expect(throws: ControlError.self) { _ = try await sender.send(.role(.author, [.provider("nope")])) }
     #expect(try Data(contentsOf: URL(fileURLWithPath: file)) == before)
-    #expect(server.engineRequests.isEmpty && server.chatRequests["editRole"] == 2 && server.chatRequests["setOrchestratorProfile"] == 1)
+    #expect(server.engineRequests.isEmpty && server.sessionsRequests["editRole"] == 2 && server.sessionsRequests["setOrchestratorProfile"] == 1)
 }
 
 @Test func withTheFixtureEngineOffTheHostStillAddsEditsAndRemovesAnExtraReviewerAndSavesARepoListAndSaysNobodyWasAsked() async throws {
@@ -397,7 +397,7 @@ private func sameJSON(_ a: Data, _ b: Data) throws -> Bool {
     defer { server.stop() }
     #expect(ControlClient.connect(path: server.socketPath, timeout: 1) == nil)
     let file = CarrierPlaces(folder: server.home).engineConfig
-    let sender = EngineConfigSender(hostSocketPath: { server.chatSocketPath })
+    let sender = EngineConfigSender(hostAddress: { .unix(path: server.sessionsSocketPath) })
     func extras() throws -> [String: Any] {
         let json = try #require(JSONSerialization.jsonObject(with: Data(contentsOf: URL(fileURLWithPath: file))) as? [String: Any])
         return try #require((json["agents"] as? [String: Any])?["extraReviewers"] as? [String: Any])
@@ -417,7 +417,7 @@ private func sameJSON(_ a: Data, _ b: Data) throws -> Bool {
     do { _ = try await sender.send(.removeExtraReviewer(key: "docs")); Issue.record("a reviewer that is gone should be refused") } catch ControlError.remote(let refusal) {
         #expect(refusal.text == "There is no extra reviewer “docs” in engine.json.")
     }
-    #expect(server.chatRequests["addExtraReviewer"] == 1 && server.chatRequests["removeExtraReviewer"] == 2 && server.chatRequests["setRepoExtraReviewers"] == 1 && server.chatRequests["editSkills"] == 1)
+    #expect(server.sessionsRequests["addExtraReviewer"] == 1 && server.sessionsRequests["removeExtraReviewer"] == 2 && server.sessionsRequests["setRepoExtraReviewers"] == 1 && server.sessionsRequests["editSkills"] == 1)
     #expect(server.engineRequests.isEmpty)
 }
 
@@ -430,8 +430,8 @@ private struct ScratchEngine {
     init() throws {
         server = try FixtureServer(fixtures: testPaths().fixtures.path)
         file = CarrierPlaces(folder: server.home).engineConfig
-        let hostPath = server.chatSocketPath
-        sender = EngineConfigSender(hostSocketPath: { hostPath })
+        let hostPath = server.sessionsSocketPath
+        sender = EngineConfigSender(hostAddress: { .unix(path: hostPath) })
     }
 
     func written() throws -> [String: Any] { try #require(JSONSerialization.jsonObject(with: Data(contentsOf: URL(fileURLWithPath: file))) as? [String: Any]) }
@@ -654,10 +654,10 @@ private struct ScratchEngine {
     #expect(try Data(contentsOf: URL(fileURLWithPath: engine.file)) == before)
 }
 
-@Test func theFixtureChatHostAnswersTheFiveProvidersRequestsLikeTheRealOneWithTheEnginesAnswer() async throws {
+@Test func theFixtureSessionsHostAnswersTheFiveProvidersRequestsLikeTheRealOneWithTheEnginesAnswer() async throws {
     let server = try FixtureServer(fixtures: testPaths().fixtures.path)
     defer { server.stop() }
-    let host = SocketChatHost(socketPath: { server.chatSocketPath })
+    let host = SessionsClient(socketPath: { server.sessionsSocketPath })
     let file = ProvidersFile(folder: server.home)
     func accounts() throws -> [String] {
         let data = try #require(try file.read())
@@ -701,7 +701,7 @@ private struct ScratchEngine {
     let server = try FixtureServer(fixtures: testPaths().fixtures.path)
     defer { server.stop() }
     let file = ProvidersFile(folder: server.home)
-    let store = ProvidersStore(host: SocketChatHost(socketPath: { server.chatSocketPath }), file: { file }, log: { _ in }, status: ReloadStatus(), bundle: english.bundle, locale: english.locale)
+    let store = ProvidersStore(host: SessionsClient(socketPath: { server.sessionsSocketPath }), file: { file }, log: { _ in }, status: ReloadStatus(), bundle: english.bundle, locale: english.locale)
     await store.load()
     #expect(await store.addAccount(name: "claude-two", harness: "claude", configDir: "~/.claude-two"))
     await store.settled()
@@ -713,10 +713,10 @@ private struct ScratchEngine {
     #expect(try accountDraft(named: "claude-two", in: file.read()) == nil)
 }
 
-@Test func theFixtureChatHostAnswersTheNineProjectRequestsLikeTheRealOneAndWritesItsScratchFolder() async throws {
+@Test func theFixtureSessionsHostAnswersTheNineProjectRequestsLikeTheRealOneAndWritesItsScratchFolder() async throws {
     let server = try FixtureServer(fixtures: testPaths().fixtures.path)
     defer { server.stop() }
-    let host = SocketChatHost(socketPath: { server.chatSocketPath })
+    let host = SessionsClient(socketPath: { server.sessionsSocketPath })
     let file = ProjectsFile(folder: server.home)
     let first = try #require(try file.read().first)
     let folder = server.home + "/elsewhere"
@@ -768,8 +768,8 @@ private struct ScratchEngine {
     }
     #expect(try Data(contentsOf: file.url) == before)
 
-    // the projects folder goes to chat.json, and Carrier's own folders are refused with the old one left
-    let chat = URL(fileURLWithPath: CarrierPlaces(folder: server.home).chatConfig)
+    // the projects folder goes to sessions.json, and Carrier's own folders are refused with the old one left
+    let chat = URL(fileURLWithPath: CarrierPlaces(folder: server.home).sessionsConfig)
     let chatBefore = try Data(contentsOf: chat)
     let set = try await host.changeProjects(.setFolder("/Users/demo/code"))
     #expect(set.saved?.projectsFolder == "/Users/demo/code")

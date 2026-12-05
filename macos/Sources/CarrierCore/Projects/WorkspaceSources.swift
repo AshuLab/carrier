@@ -23,7 +23,7 @@ private let repositoryPattern = try! NSRegularExpression(
     options: [.caseInsensitive])
 
 /// `owner/name`, lower case, of a GitHub repository written as `https`, `ssh` or `owner/name` (with or without `.git` and a trailing slash); nil for any
-/// other host and for what is not an address. The twin of `repositoryKey` in src/chat/folder.ts; `same-repository.json` is the table both tests read.
+/// other host and for what is not an address. The twin of `repositoryKey` in src/sessions/folder.ts; `same-repository.json` is the table both tests read.
 public func repositoryKey(_ address: String) -> String? {
     let text = address.trimmingCharacters(in: .whitespacesAndNewlines)
     let whole = NSRange(text.startIndex..., in: text)
@@ -51,10 +51,10 @@ public func projectNameProblem(_ name: String) -> Refusal? {
     return nil
 }
 
-/// The chat host's projects folder: `projectsFolder` of `chat.json` (`~/` expanded), else `<folder>/projects`; `carrierFolder` is the
+/// The sessions service's projects folder: `projectsFolder` of `sessions.json` (`~/` expanded), else `<folder>/projects`; `carrierFolder` is the
 /// Carrier folder. The file is the host's own level of configuration (ADR 0034), never the engine's config.
-public func projectsFolder(chatJSON: Data?, carrierFolder: String, home: String) -> String {
-    let object = chatJSON.flatMap { try? JSONSerialization.jsonObject(with: $0) } as? [String: Any]
+public func projectsFolder(sessionsJSON: Data?, carrierFolder: String, home: String) -> String {
+    let object = sessionsJSON.flatMap { try? JSONSerialization.jsonObject(with: $0) } as? [String: Any]
     guard let chosen = (object?["projectsFolder"] as? String).flatMap({ $0.isEmpty ? nil : $0 }) else { return CarrierPlaces(folder: carrierFolder).projectsFolder }
     if chosen == "~" { return home }
     return chosen.hasPrefix("~/") ? home + chosen.dropFirst() : chosen
@@ -75,13 +75,13 @@ private func realOfNearest(_ path: String) -> String {
 
 private func ownCarrierFolders(carrierFolder: String) -> [(name: String, path: String)] {
     let places = CarrierPlaces(folder: realOfNearest(carrierFolder))
-    return [places.engine, places.chatState, places.chatLogs, places.chatWorktrees, places.chatPending, places.chatSessions].map { own in
+    return [places.engine, places.sessionsState, places.sessionsLogs, places.sessionsWorktrees, places.sessionsPending, places.sessionsData].map { own in
         (name: String(own.dropFirst(places.folder.count + 1)), path: own)
     }
 }
 
-/// Why `folder` cannot be the projects folder, in words; nil when it can. The host's own rule (src/chat/folder.ts): an absolute path
-/// that is not the Carrier folder's `engine` or the chat's own `state`, `logs`, `worktrees`, `pending` or `sessions`, or inside one, symlinks resolved.
+/// Why `folder` cannot be the projects folder, in words; nil when it can. The host's own rule (src/sessions/folder.ts): an absolute path
+/// that is not the Carrier folder's `engine` or the sessions service's own `state`, `logs`, `worktrees`, `pending` or `data`, or inside one, symlinks resolved.
 public func projectsFolderRefusal(_ folder: String, carrierFolder: String) -> Refusal? {
     guard folder.hasPrefix("/") else { return Refusal(code: "folder.projectsNotAbsolute", text: "The projects folder must be an absolute path") }
     let real = realOfNearest(folder)
@@ -124,7 +124,7 @@ private func isLinkedWorktree(_ folder: String) -> Bool {
     }
 }
 
-/// Why `folder` cannot be added as a project, in words; nil when it can. The host's `checkProjectFolder` rule (src/chat/folder.ts):
+/// Why `folder` cannot be added as a project, in words; nil when it can. The host's `checkProjectFolder` rule (src/sessions/folder.ts):
 /// an existing, readable folder that is not inside Carrier's own folders (symlinks resolved) and not a worktree linked to another project.
 public func projectFolderRefusal(_ folder: String, carrierFolder: String = currentCarrierFolder()) -> Refusal? {
     func refusal(_ code: String, _ text: String) -> Refusal { Refusal(code: code, text: text) }
@@ -150,14 +150,14 @@ public func projectFolderRefusal(_ folder: String, carrierFolder: String = curre
 }
 
 /// The folder of `worktrees/` a repository's worktrees live in: `<owner>/<repo>`, or `local/<folder name>` without a GitHub origin. The rule of
-/// `worktreeDirectory` in src/chat/names.ts, which `worktreePath` makes worktrees by; `worktree-clash.json` is the table both tests read.
+/// `worktreeDirectory` in src/sessions/names.ts, which `worktreePath` makes worktrees by; `worktree-clash.json` is the table both tests read.
 public func worktreeDirectory(folder: String, repo: String?) -> String {
     repo ?? "local/" + (normalizedFolder(folder) as NSString).lastPathComponent
 }
 
 /// Why adding `folder` (whose GitHub `owner/name` is `repo`, if any) would clash with one of `projects`, in words naming it; nil when it would not. A clash is
 /// another project whose worktree directory is the same, compared without regard to case; the same folder is already a project, not a clash.
-/// The twin of `checkWorktreeClash` in src/chat/names.ts (ADR 0041).
+/// The twin of `checkWorktreeClash` in src/sessions/names.ts (ADR 0041).
 public func worktreeClashRefusal(folder: String, repo: String?, among projects: [ProjectRow]) -> Refusal? {
     let mine = worktreeDirectory(folder: folder, repo: repo)
     for project in projects where isSameFolder(project.path, folder) == false {
@@ -179,14 +179,14 @@ public func currentConfig() -> Data? { try? Data(contentsOf: currentConfigURL())
 /// The Carrier folder the app works with: `CARRIER_HOME` in its own environment, else `~/.carrier`.
 public func currentCarrierFolder() -> String { carrierFolder(environment: ProcessInfo.processInfo.environment, home: NSHomeDirectory()) }
 
-private func currentChatConfigURL() -> URL { URL(fileURLWithPath: CarrierPlaces().chatConfig) }
+private func currentSessionsConfigURL() -> URL { URL(fileURLWithPath: CarrierPlaces().sessionsConfig) }
 
-/// The chat's `chat.json`, read each time; nil when it is not there, an error when it is there and cannot be read.
-public func currentChatConfig() throws -> Data? {
-    let url = currentChatConfigURL()
+/// The chat's `sessions.json`, read each time; nil when it is not there, an error when it is there and cannot be read.
+public func currentSessionsConfig() throws -> Data? {
+    let url = currentSessionsConfigURL()
     return FileManager.default.fileExists(atPath: url.path) ? try Data(contentsOf: url) : nil
 }
 
-/// `projectsFolder` of the chat's `chat.json`.
-public func currentProjectsFolder() -> String { projectsFolder(chatJSON: try? currentChatConfig(), carrierFolder: currentCarrierFolder(), home: NSHomeDirectory()) }
+/// `projectsFolder` of the sessions service's `sessions.json`.
+public func currentProjectsFolder() -> String { projectsFolder(sessionsJSON: try? currentSessionsConfig(), carrierFolder: currentCarrierFolder(), home: NSHomeDirectory()) }
 

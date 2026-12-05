@@ -1,6 +1,6 @@
 # Design
 
-**Front-end** - A program that draws Carrier for a person and talks to the engine and the chat host only through their sockets: the terminal panel, the macOS app, and the web front-end to come.
+**Front-end** - A program that draws Carrier for a person and talks to the engine and the sessions service only through their sockets, or through the server's [remote connection](server.md) when it is on another machine: the terminal panel, the macOS app, and the web front-end to come.
 _Avoid_: UI, client (on its own), app (that is the macOS one).
 
 **App area** - One part of a front-end that a person meets as a whole (Sessions, Chat, Epics, Terminal, Dictation, Projects, Usage, Settings and the like), described by one doc under `docs/macos/` and kept in one folder per layer ([0052](../adr/design/0052-the-macos-app-is-split-into-three-targets-by-layer-and-each-target-by-area.md)).

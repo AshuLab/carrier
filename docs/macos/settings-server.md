@@ -17,6 +17,19 @@ For now the server is the sessions service; the engine and the terminals join it
 
 The page is about this Mac whichever server the app shows sessions from: with a server of another Mac in use it still says whether the one on this Mac runs, and Start starts the one on this Mac.
 
+## Connect from another device
+
+A group of its own, between the status and the version (`ServerShareGroup.swift`, `ServerShareModel.swift`, the rules in `CarrierCore/Settings/ServerShare.swift`, `ServerShareTests`), makes the server of this Mac reachable from another device, which adds it as a remote host ([settings-servers](settings-servers.md)):
+
+- **Allow other devices to connect**: a switch. On, the app runs `carrier server start --listen <address>:47770` (the same command a person types, with the Carrier folder as `CARRIER_HOME`); off, `carrier server stop`. The address is this Mac's Tailscale IPv4 when Tailscale runs (`serverShareListen`), so a device on the tailnet reaches this Mac from anywhere, and else the loopback, which only an SSH tunnel reaches (the row says which: "On, for SSH only"). The server it starts brings up the sessions service when a client asks for it, so the Mac does not need the app open for the remote device to work. A failure is the command's own words under the row; with `carrier` or `node` missing it says to fix Settings › Engine.
+- **Tailscale**: how it stands, from `tailscale status --json` through `carrier server status --json`: connected as the Mac's `.ts.net` name; not installed (with Get Tailscale and one line on why both devices need it); signed out; or stopped.
+- **Address** (only while on): what the other device types in Add Remote Host, the Mac's `.ts.net` name with the port when it listens on Tailscale, else the loopback address; with Copy.
+- **Token** (only while on): dots until Show, which reads `server.token` from the Carrier folder (this Mac's own file); Copy copies it without showing it, and it is hidden again when the page goes.
+- **Through SSH** (only while on): the line to run on the other device, `ssh -N -L 47770:<where it listens>:47770 <user>@<this Mac>`, with Copy; the footer says to leave it open and add `127.0.0.1:47770`.
+- The footer warns that the token gives the sessions of this Mac and a view of its folders, and to turn it off when it is not needed.
+
+The page asks `carrier server status --json` when it opens and every ten seconds; under `--fixture` no process runs and the switch moves a sample.
+
 ## How it reads and acts
 
 - `ServerStatusModel` (`Carrier/Features/Settings/ServerStatusModel.swift`) asks the sessions service's socket (`HostProbe`) and, when it answers, lists its sessions.
@@ -28,5 +41,5 @@ The page is about this Mac whichever server the app shows sessions from: with a 
 
 ## Not yet
 
-The uptime, "Allow other Macs to connect" (the address and token of this Mac's own server for another Mac to add) and a server that is more than the sessions service wait for the parent process that supervises its children ([ADR 0068](../adr/server/0068-the-server-is-layered-into-protocol-connection-and-services-and-a-front-end-reaches-it-locally-or-remotely.md)).
+The uptime, a pairing code instead of copying the token, and a server that is more than the sessions service (a terminal service) wait for the parent process that supervises its children ([ADR 0068](../adr/server/0068-the-server-is-layered-into-protocol-connection-and-services-and-a-front-end-reaches-it-locally-or-remotely.md)).
 The Remote Hosts page still chooses one server at a time.

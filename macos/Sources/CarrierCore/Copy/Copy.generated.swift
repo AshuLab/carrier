@@ -13759,6 +13759,106 @@ public enum Copy {
         String(localized: "serverStop", bundle: bundle ?? carrierResources, locale: locale)
     }
 
+    public static func serverGroupShare(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "serverGroupShare", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func serverShareFooter(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "serverShareFooter", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func serverShareTitle(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "serverShareTitle", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func serverShareOff(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "serverShareOff", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func serverShareOnTailscale(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "serverShareOnTailscale", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func serverShareOnLoopback(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "serverShareOnLoopback", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func serverShareWorking(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "serverShareWorking", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func serverShareNoCarrier(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "serverShareNoCarrier", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func serverShareFailed(reason: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "serverShareFailed \(reason)", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func serverShareAddressTitle(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "serverShareAddressTitle", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func serverShareAddressDetail(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "serverShareAddressDetail", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func serverShareTokenTitle(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "serverShareTokenTitle", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func serverShareTokenDetail(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "serverShareTokenDetail", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func serverShareShow(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "serverShareShow", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func serverShareHide(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "serverShareHide", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func serverShareCopy(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "serverShareCopy", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func serverShareCopied(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "serverShareCopied", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func serverShareTailscaleTitle(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "serverShareTailscaleTitle", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func serverShareTailscaleRunning(name: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "serverShareTailscaleRunning \(name)", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func serverShareTailscaleMissing(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "serverShareTailscaleMissing", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func serverShareTailscaleSignedOut(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "serverShareTailscaleSignedOut", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func serverShareTailscaleStopped(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "serverShareTailscaleStopped", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func serverShareGetTailscale(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "serverShareGetTailscale", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func serverShareSSHTitle(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "serverShareSSHTitle", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func serverShareSSHDetail(port: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "serverShareSSHDetail \(port)", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
     public static func serverStopTitle(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "serverStopTitle", bundle: bundle ?? carrierResources, locale: locale)
     }

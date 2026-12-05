@@ -24,6 +24,7 @@ struct ServerTabView: View {
                     Text(Copy.serverConnectionValue()).foregroundStyle(.secondary)
                 }
             }
+            ServerShareGroup()
             SettingsGroup(id: "version", title: Copy.serverGroupVersion(), footer: Copy.serverVersionFooter()) {
                 SettingsTabRow(id: "installed", title: Copy.serverInstalledTitle(), detail: Copy.serverInstalledDetail(), first: true) {
                     Text(serverInstalledValue(model.version)).monospacedDigit().foregroundStyle(.secondary)

@@ -49,10 +49,10 @@ private let l = spanish.locale
 @Test func theAppearancePageQuotesTheCurrentNumbersInSpanish() {
     let page = appearancePage(textSize: 110, iconWeight: 1.25, codeSize: 13, bundle: b, locale: l)
     #expect([page.theme, page.interface, page.icons, page.accessibility, page.code] == ["Tema", "Interfaz", "Iconos", "Accesibilidad", "Código y salida"])
-    #expect(page.textSize.detail == "El tamaño del texto de la interfaz, 110%; los mensajes tienen el suyo en Chat")
+    #expect(page.textSize.detail == "El tamaño del texto de la interfaz; los mensajes tienen el suyo en Chat")
     #expect(page.textSizeValue == "110 por ciento")
     // the weight is written as the language writes numbers: a comma for Argentina
-    #expect(page.iconWeight.detail == "Qué tan gruesos son los trazos de los iconos, 1,25" && page.iconWeightValue == "1,25")
+    #expect(page.iconWeight.detail == "Qué tan gruesos son los trazos de los iconos" && page.iconWeightValue == "1,25")
     #expect(page.codeSizeValue == "13 puntos" && appearancePage(textSize: 100, iconWeight: 1, codeSize: 1, bundle: b, locale: l).codeSizeValue == "1 punto")
     #expect([page.stateWorking, page.stateNeedsAttention, page.stateReady, page.stateProblem] == ["Trabajando", "Requiere atención", "Listo para probar", "Un problema"])
     #expect(page.colorScheme.title == "Esquema de color" && page.accent.title == "Color de énfasis" && page.translucent.title == "Ventanas translúcidas")
@@ -62,9 +62,9 @@ private let l = spanish.locale
 
 @Test func theAppearancePageSaysTheSameEnglishAsBefore() {
     let page = appearancePage(textSize: 110, iconWeight: 1.25, codeSize: 13, bundle: english.bundle, locale: english.locale)
-    #expect(page.textSize.detail == "The size of the text of the interface, 110%; the messages have their own in Chat")
+    #expect(page.textSize.detail == "The size of the text of the interface; the messages have their own in Chat")
     #expect(page.textSizeValue == "110 percent" && page.codeSizeValue == "13 points" && page.codeSize == "Code size")
-    #expect(page.iconWeight.detail == "How thick the strokes of the icons are, 1.25" && page.iconWeightValue == "1.25")
+    #expect(page.iconWeight.detail == "How thick the strokes of the icons are" && page.iconWeightValue == "1.25")
     #expect(appearancePage(textSize: 100, iconWeight: 1, codeSize: 1, bundle: english.bundle, locale: english.locale).codeSizeValue == "1 point")
     #expect(page.iconSet.detail == "The look of the icons of the app: SF Symbols are the Mac's own")
     #expect([page.stateWorking, page.stateNeedsAttention, page.stateReady, page.stateProblem] == ["Working", "Needs attention", "Ready for test", "A problem"])

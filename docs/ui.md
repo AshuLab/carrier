@@ -653,8 +653,8 @@ Use for: a few choices that exclude each other in one capsule: the chosen one is
 ### ValueSlider
 Kind: Selects · File: `macos/Sources/CarrierUI/Selects/ValueSlider.swift` · Web: none
 Takes: `value`, `range`, `step` (nil to move smoothly), `shown` (the value as it reads at the right), `name`, `spoken`.
-States: normal (7 values, a mark under the track at each); long (33 values, no marks); plain (smooth, no marks).
-Use for: every slider of a settings row. The value is always at the right; the marks (the system's `Slider` with `ticks`) show only when the step gives from 2 to 20 values, as more would be a fence. Not for: a choice among a few words (that is `SegmentedChoice`).
+States: normal (7 values, a mark under the track at each); long (33 values, three marks); plain (smooth, three marks).
+Use for: every slider of a settings row. The value is always at the right; a mark under the track (the system's `Slider` with `ticks`) for each value when the step gives from 2 to 20 of them, and for more (or a smooth slider) three: the first, the middle and the last. Not for: a choice among a few words (that is `SegmentedChoice`).
 
 ### SelectButtonStyle
 Kind: Selects · File: `macos/Sources/CarrierUI/Selects/SelectButtonStyle.swift` · Web: `<SelectButton>`

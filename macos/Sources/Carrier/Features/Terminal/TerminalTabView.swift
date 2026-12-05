@@ -15,7 +15,7 @@ struct TerminalTabView: View {
     // read so the page redraws when the style or Shell integration changes, whoever changes it (the notices' buttons set them)
     @AppStorage(Preference.terminalStyle) private var style
     @AppStorage(Preference.terminalShellIntegration) private var integration
-    /// Which subsections have their "Fine tuning" open: closed until opened, and opened for the row a search chose when that row is fine.
+    /// Which subsections have their "Advanced" open: closed until opened, and opened for the row a search chose when that row is fine.
     @State private var fine = FineTuningState()
     /// The row the person last changed or focused on this screen, which decides the state the screen's preview is drawn in (`TerminalScenePreview`): the cursor without the window's focus for the outline's
     /// row, the pointer over a block for the hover's, the bar's and the actions', and the Command line mode of the row. A preview has no control, so it always shows what that row edits; none is the plain state.

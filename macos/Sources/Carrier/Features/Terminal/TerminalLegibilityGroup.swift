@@ -17,7 +17,7 @@ struct TerminalLegibilityGroup: View {
         SettingsGroup(id: "legibility", title: Copy.terminalSettingsLegibility()) {
             SettingsTabRow(
                 id: "minimum-contrast", title: Copy.terminalSettingsContrast(),
-                detail: Copy.terminalSettingsContrastDetail(contrast: TerminalSettings.minimumContrastLabel(minimumContrast)), first: true
+                detail: Copy.terminalSettingsContrastDetail(), first: true
             ) {
                 ValueSlider(
                     value: minimumContrastSelection, range: TerminalSettings.minimumContrastRange, step: 0.5,

@@ -35,14 +35,14 @@ struct TerminalWindowGroup: View {
         SettingsGroup(id: "window-and-margins", title: Copy.terminalSettingsWindowAndMargins()) {
             TerminalSliderRow(
                 id: "terminal-opacity", title: Copy.terminalSettingsOpacity(),
-                detail: Copy.terminalSettingsOpacityDetail(percent: percent),
+                detail: Copy.terminalSettingsOpacityDetail(),
                 value: Binding(get: { shown }, set: { opacity = $0 }), range: TerminalSettings.opacityRange, clamp: TerminalSettings.clampOpacity,
                 spoken: Copy.terminalPercentValue(percent: percent),
                 shown: Copy.terminalLookPercent(percent: String(percent)), step: 0.01, first: true
             )
             SettingsTabRow(
                 id: "horizontal-padding", title: Copy.terminalSettingsPaddingX(),
-                detail: Copy.terminalSettingsPaddingXDetail(size: Int(paddingX.rounded()))
+                detail: Copy.terminalSettingsPaddingXDetail()
             ) {
                 ValueSlider(
                     value: paddingXSelection, range: TerminalSettings.paddingRange, step: 1,
@@ -53,7 +53,7 @@ struct TerminalWindowGroup: View {
             }
             SettingsTabRow(
                 id: "vertical-padding", title: Copy.terminalSettingsPaddingY(),
-                detail: Copy.terminalSettingsPaddingYDetail(size: Int(paddingY.rounded()))
+                detail: Copy.terminalSettingsPaddingYDetail()
             ) {
                 ValueSlider(
                     value: paddingYSelection, range: TerminalSettings.paddingRange, step: 1,

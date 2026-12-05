@@ -3,7 +3,7 @@ import CarrierCore
 import CarrierUI
 import SwiftUI
 
-/// Settings › Terminal › Blocks: how each command's block is drawn, in seven subsections (`TerminalSubsection`, in the table's order), each with its finer rows behind "Fine tuning".
+/// Settings › Terminal › Blocks: how each command's block is drawn, in seven subsections (`TerminalSubsection`, in the table's order), each with its finer rows behind "Advanced".
 /// `fine` says whether a subsection's disclosure is open, and `touched` is told the identifier of a row the person changes or focuses, which the page turns into the preview's pointer simulation.
 /// Blocks exist only in the Carrier style, which is why the screen shows only a notice in Classic (`terminalScreenIsHidden`). Every change applies to the open panes at once.
 struct TerminalBlocksGroup: View {
@@ -51,13 +51,13 @@ struct TerminalBlocksGroup: View {
         let palette = profile.palette
         SettingsGroup(id: "spacing-and-dividers", title: Copy.terminalSettingsBlocksSpacingAndDividers()) {
             sliderRow(
-                id: "block-spacing", Copy.terminalSettingsBlocksSpacing(), Copy.terminalSettingsBlocksSpacingDetail(size: Int(spacing.rounded())),
+                id: "block-spacing", Copy.terminalSettingsBlocksSpacing(), Copy.terminalSettingsBlocksSpacingDetail(),
                 $spacing, TerminalBlocksSettings.spacingRange, TerminalBlocksSettings.clampSpacing, spoken: Copy.terminalPointsValue(count: Int(spacing.rounded())), shown: Copy.terminalLookPoints(points: String(Int(spacing.rounded()))), first: true
             )
             toggleRow(id: "show-dividers", Copy.terminalSettingsBlocksDividers(), Copy.terminalSettingsBlocksDividersDetail(), $showDividers)
             FineTuning(isOpen: fine(.spacingAndDividers)) {
                 sliderRow(
-                    id: "divider-opacity", Copy.terminalSettingsBlocksDividerOpacity(), Copy.terminalSettingsBlocksDividerOpacityDetail(percent: Int((dividerOpacity * 100).rounded())),
+                    id: "divider-opacity", Copy.terminalSettingsBlocksDividerOpacity(), Copy.terminalSettingsBlocksDividerOpacityDetail(),
                     $dividerOpacity, TerminalBlocksSettings.opacityRange, TerminalBlocksSettings.clampDividerOpacity,
                     spoken: Copy.terminalPercentValue(percent: Int((dividerOpacity * 100).rounded())),
                     shown: Copy.terminalLookPercent(percent: String(Int((dividerOpacity * 100).rounded()))), step: 0.01
@@ -77,7 +77,7 @@ struct TerminalBlocksGroup: View {
             colorRow(id: "failed-bar-color", Copy.terminalSettingsBlocksColorFailed(), Copy.terminalSettingsBlocksColorFailedDetail(), $failedColor, palette[1])
             colorRow(id: "running-bar-color", Copy.terminalSettingsBlocksColorRunning(), Copy.terminalSettingsBlocksColorRunningDetail(), $runningColor, palette[3])
             sliderRow(
-                id: "status-bar-width", Copy.terminalSettingsBlocksBarWidth(), Copy.terminalSettingsBlocksBarWidthDetail(size: Int(barWidth.rounded())),
+                id: "status-bar-width", Copy.terminalSettingsBlocksBarWidth(), Copy.terminalSettingsBlocksBarWidthDetail(),
                 $barWidth, TerminalBlocksSettings.statusBarWidthRange, TerminalBlocksSettings.clampStatusBarWidth, spoken: Copy.terminalPointsValue(count: Int(barWidth.rounded())), shown: Copy.terminalLookPoints(points: String(Int(barWidth.rounded())))
             )
             FineTuning(isOpen: fine(.statusBars)) { TerminalLookRows(subsection: .statusBars, fine: true, touched: touched) }
@@ -96,11 +96,11 @@ struct TerminalBlocksGroup: View {
             FineTuning(isOpen: fine(.pointerOverBlock)) {
                 TerminalLookRows(subsection: .pointerOverBlock, fine: true, touched: touched)
                 sliderRow(
-                    id: "hover-margin", Copy.terminalSettingsBlocksHoverMargin(), Copy.terminalSettingsBlocksHoverMarginDetail(size: Int(hoverMargin.rounded())),
+                    id: "hover-margin", Copy.terminalSettingsBlocksHoverMargin(), Copy.terminalSettingsBlocksHoverMarginDetail(),
                     $hoverMargin, TerminalBlocksSettings.hoverMarginRange, TerminalBlocksSettings.clampHoverMargin, spoken: Copy.terminalPointsValue(count: Int(hoverMargin.rounded())), shown: Copy.terminalLookPoints(points: String(Int(hoverMargin.rounded())))
                 )
                 sliderRow(
-                    id: "hover-corner-radius", Copy.terminalSettingsBlocksHoverRadius(), Copy.terminalSettingsBlocksHoverRadiusDetail(size: Int(hoverCornerRadius.rounded())),
+                    id: "hover-corner-radius", Copy.terminalSettingsBlocksHoverRadius(), Copy.terminalSettingsBlocksHoverRadiusDetail(),
                     $hoverCornerRadius, TerminalBlocksSettings.hoverCornerRadiusRange, TerminalBlocksSettings.clampHoverCornerRadius,
                     spoken: Copy.terminalPointsValue(count: Int(hoverCornerRadius.rounded())), shown: Copy.terminalLookPoints(points: String(Int(hoverCornerRadius.rounded())))
                 )

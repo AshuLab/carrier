@@ -91,7 +91,7 @@ struct ChatTabView: View {
                 SettingsTabRow(id: "show-reasoning", title: Copy.chatSettingsShowReasoning(), detail: Copy.chatSettingsShowReasoningDetail()) {
                     Toggle(Copy.chatSettingsShowReasoning(), isOn: $showsReasoning).labelsHidden().toggleStyle(.switch)
                 }
-                SettingsTabRow(id: "message-text-size", title: Copy.chatSettingsTextSize(), detail: Copy.chatSettingsTextSizeDetail(size: Int(textSize))) {
+                SettingsTabRow(id: "message-text-size", title: Copy.chatSettingsTextSize(), detail: Copy.chatSettingsTextSizeDetail()) {
                     ValueSlider(
                         value: $textSize, range: Double(ChatText.sizeRange.lowerBound)...Double(ChatText.sizeRange.upperBound), step: 1,
                         shown: Copy.terminalLookPoints(points: String(Int(textSize))), name: Copy.chatSettingsTextSize(),

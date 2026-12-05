@@ -15,7 +15,7 @@ struct SoundsGroup: View {
         SettingsGroup(id: "sounds", title: Copy.dictationGroupSounds(), footer: Copy.dictationSoundsFooter()) {
             soundRow(id: "start-sound", Copy.dictationStartSound(), detail: Copy.dictationStartSoundDetail(), on: $startOn, name: $start, first: true)
             soundRow(id: "end-sound", Copy.dictationEndSound(), detail: Copy.dictationEndSoundDetail(), on: $endOn, name: $end)
-            SettingsTabRow(id: "volume", title: Copy.dictationVolume(), detail: Copy.dictationVolumeDetail(volume: volume)) {
+            SettingsTabRow(id: "volume", title: Copy.dictationVolume(), detail: Copy.dictationVolumeDetail()) {
                 ValueSlider(
                     value: Binding(get: { Double(volume) }, set: { volume = Int($0.rounded()) }), range: 0...100, step: 1,
                     shown: Copy.terminalLookPercent(percent: String(volume)), name: Copy.dictationVolume(), spoken: Copy.dictationVolumePercent(volume: volume)

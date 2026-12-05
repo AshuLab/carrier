@@ -34,7 +34,7 @@ private struct TerminalLookRow: View {
 
     var body: some View {
         let title = Copy.word(row.title) ?? row.title
-        let detail = (Copy.word(row.detail) ?? row.detail) + " · " + row.shown(value)
+        let detail = Copy.word(row.detail) ?? row.detail
         TerminalSliderRow(
             id: row.id, title: title, detail: detail, value: $value, range: row.range, clamp: row.clamp, spoken: row.spoken(value), shown: row.shown(value), step: row.step, first: first,
             touched: { touched(row.id) })

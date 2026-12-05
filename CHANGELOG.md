@@ -21,7 +21,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ### Changed
 
 - The number fields with − and + (History size in Terminal's command line, and the others) grow with what is typed, so a long number such as 10000 fits on one line, level with the two buttons.
-- Every slider in Settings shows its value at the right, and a slider that moves by steps with from 2 to 20 values (text size, icon weight, code size, message text size, the sizes of the terminal blocks) draws a mark under the track at each one; sliders with more values have none.
+- Every slider in Settings shows its value at the right (no longer in the line under its title) and marks its track: a mark per value when it moves by steps with from 2 to 20 values (text size, icon weight, code size, message text size, the small sizes of the terminal), and three (first, middle, last) for the sliders with more values or that move smoothly.
+- The folded group of extra rows in Settings › Terminal is called "Advanced" ("Avanzado") instead of "Fine tuning".
 - Terminal's screens no longer end with a "Restore section" footer: the ⋯ menu of the window has the Reset of the screen and the Reset of the whole page, each named for what it resets ("Reset “Colors” to defaults…"), and says the same in the question it asks before it does.
 - A setting that differs from its default shows its restore button as a round icon, and only while the pointer is over its row.
 - Settings > Projects has its Add project button in the window's toolbar, at the right and as a glass pill, which leaves the search field and the Group choice the whole row.

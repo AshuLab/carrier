@@ -27,24 +27,28 @@ public struct ValueSlider: View {
         return Int(((range.upperBound - range.lowerBound) / step).rounded()) + 1
     }
 
-    /// The values that get a mark: all of them for 2 to `maxMarks`, none otherwise.
+    /// The values that get a mark: all of them for 2 to `maxMarks`; for more, or a slider that moves smoothly, the first, the middle and the last.
     static func marks(range: ClosedRange<Double>, step: Double?) -> [Double] {
-        guard let step, let count = valueCount(range: range, step: step), (2...maxMarks).contains(count) else { return [] }
-        return (0..<count).map { range.lowerBound + Double($0) * step }
+        if let step, let count = valueCount(range: range, step: step), (2...maxMarks).contains(count) {
+            return (0..<count).map { range.lowerBound + Double($0) * step }
+        }
+        let middle = snap((range.lowerBound + range.upperBound) / 2, range: range, step: step)
+        return [range.lowerBound, middle, range.upperBound]
+    }
+
+    /// `value` on the step it is nearest to, inside the range.
+    static func snap(_ value: Double, range: ClosedRange<Double>, step: Double?) -> Double {
+        guard let step, step > 0 else { return min(max(value, range.lowerBound), range.upperBound) }
+        return min(max(range.lowerBound + ((value - range.lowerBound) / step).rounded() * step, range.lowerBound), range.upperBound)
     }
 
     public var body: some View {
         let marks = Self.marks(range: range, step: step)
         HStack(spacing: Tokens.Space.s8) {
-            Group {
-                if marks.isEmpty {
-                    plain
-                } else {
-                    Slider(value: snapped, in: range, label: { Text(name) }, ticks: { SliderTickContentForEach(marks, id: \.self) { SliderTick($0) } })
-                }
-            }
-            .labelsHidden()
-            .accessibilityLabel(name).accessibilityValue(spoken)
+            // always the slider with its own marks: the one that takes a `step` draws a mark per step, however many
+            Slider(value: snapped, in: range, label: { Text(name) }, ticks: { SliderTickContentForEach(marks, id: \.self) { SliderTick($0) } })
+                .labelsHidden()
+                .accessibilityLabel(name).accessibilityValue(spoken)
             Text(shown)
                 .scaledFont(12).monospacedDigit().foregroundStyle(.secondary).lineLimit(1).minimumScaleFactor(0.8)
                 .frame(width: Self.valueWidth, alignment: .trailing)
@@ -52,22 +56,8 @@ public struct ValueSlider: View {
         }
     }
 
-    @ViewBuilder private var plain: some View {
-        if let step {
-            Slider(value: value, in: range, step: step)
-        } else {
-            Slider(value: value, in: range)
-        }
-    }
-
-    /// The value on the step it is nearest to, so that the thumb stops on the marks.
+    /// The value on the step it is nearest to, so that the thumb stops on the steps.
     private var snapped: Binding<Double> {
-        Binding(
-            get: { value.wrappedValue },
-            set: { new in
-                guard let step else { return value.wrappedValue = new }
-                value.wrappedValue = min(max(range.lowerBound + ((new - range.lowerBound) / step).rounded() * step, range.lowerBound), range.upperBound)
-            }
-        )
+        Binding(get: { value.wrappedValue }, set: { value.wrappedValue = Self.snap($0, range: range, step: step) })
     }
 }

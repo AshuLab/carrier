@@ -52,14 +52,15 @@ struct TerminalBlocksGroup: View {
         SettingsGroup(id: "spacing-and-dividers", title: Copy.terminalSettingsBlocksSpacingAndDividers()) {
             sliderRow(
                 id: "block-spacing", Copy.terminalSettingsBlocksSpacing(), Copy.terminalSettingsBlocksSpacingDetail(size: Int(spacing.rounded())),
-                $spacing, TerminalBlocksSettings.spacingRange, TerminalBlocksSettings.clampSpacing, spoken: Copy.terminalPointsValue(count: Int(spacing.rounded())), first: true
+                $spacing, TerminalBlocksSettings.spacingRange, TerminalBlocksSettings.clampSpacing, spoken: Copy.terminalPointsValue(count: Int(spacing.rounded())), shown: Copy.terminalLookPoints(points: String(Int(spacing.rounded()))), first: true
             )
             toggleRow(id: "show-dividers", Copy.terminalSettingsBlocksDividers(), Copy.terminalSettingsBlocksDividersDetail(), $showDividers)
             FineTuning(isOpen: fine(.spacingAndDividers)) {
                 sliderRow(
                     id: "divider-opacity", Copy.terminalSettingsBlocksDividerOpacity(), Copy.terminalSettingsBlocksDividerOpacityDetail(percent: Int((dividerOpacity * 100).rounded())),
                     $dividerOpacity, TerminalBlocksSettings.opacityRange, TerminalBlocksSettings.clampDividerOpacity,
-                    spoken: Copy.terminalPercentValue(percent: Int((dividerOpacity * 100).rounded())), step: 0.01
+                    spoken: Copy.terminalPercentValue(percent: Int((dividerOpacity * 100).rounded())),
+                    shown: Copy.terminalLookPercent(percent: String(Int((dividerOpacity * 100).rounded()))), step: 0.01
                 )
                 TerminalLookRows(subsection: .spacingAndDividers, fine: true, touched: touched)
             }
@@ -77,7 +78,7 @@ struct TerminalBlocksGroup: View {
             colorRow(id: "running-bar-color", Copy.terminalSettingsBlocksColorRunning(), Copy.terminalSettingsBlocksColorRunningDetail(), $runningColor, palette[3])
             sliderRow(
                 id: "status-bar-width", Copy.terminalSettingsBlocksBarWidth(), Copy.terminalSettingsBlocksBarWidthDetail(size: Int(barWidth.rounded())),
-                $barWidth, TerminalBlocksSettings.statusBarWidthRange, TerminalBlocksSettings.clampStatusBarWidth, spoken: Copy.terminalPointsValue(count: Int(barWidth.rounded()))
+                $barWidth, TerminalBlocksSettings.statusBarWidthRange, TerminalBlocksSettings.clampStatusBarWidth, spoken: Copy.terminalPointsValue(count: Int(barWidth.rounded())), shown: Copy.terminalLookPoints(points: String(Int(barWidth.rounded())))
             )
             FineTuning(isOpen: fine(.statusBars)) { TerminalLookRows(subsection: .statusBars, fine: true, touched: touched) }
         }
@@ -96,12 +97,12 @@ struct TerminalBlocksGroup: View {
                 TerminalLookRows(subsection: .pointerOverBlock, fine: true, touched: touched)
                 sliderRow(
                     id: "hover-margin", Copy.terminalSettingsBlocksHoverMargin(), Copy.terminalSettingsBlocksHoverMarginDetail(size: Int(hoverMargin.rounded())),
-                    $hoverMargin, TerminalBlocksSettings.hoverMarginRange, TerminalBlocksSettings.clampHoverMargin, spoken: Copy.terminalPointsValue(count: Int(hoverMargin.rounded()))
+                    $hoverMargin, TerminalBlocksSettings.hoverMarginRange, TerminalBlocksSettings.clampHoverMargin, spoken: Copy.terminalPointsValue(count: Int(hoverMargin.rounded())), shown: Copy.terminalLookPoints(points: String(Int(hoverMargin.rounded())))
                 )
                 sliderRow(
                     id: "hover-corner-radius", Copy.terminalSettingsBlocksHoverRadius(), Copy.terminalSettingsBlocksHoverRadiusDetail(size: Int(hoverCornerRadius.rounded())),
                     $hoverCornerRadius, TerminalBlocksSettings.hoverCornerRadiusRange, TerminalBlocksSettings.clampHoverCornerRadius,
-                    spoken: Copy.terminalPointsValue(count: Int(hoverCornerRadius.rounded()))
+                    spoken: Copy.terminalPointsValue(count: Int(hoverCornerRadius.rounded())), shown: Copy.terminalLookPoints(points: String(Int(hoverCornerRadius.rounded())))
                 )
             }
         }
@@ -129,8 +130,8 @@ struct TerminalBlocksGroup: View {
 
     private func sliderRow(
         id: String, _ title: String, _ detail: String, _ value: Binding<Double>, _ range: ClosedRange<Double>, _ clamp: @escaping (Double) -> Double,
-        spoken: String, step: Double = 1, first: Bool = false
+        spoken: String, shown: String, step: Double = 1, first: Bool = false
     ) -> some View {
-        TerminalSliderRow(id: id, title: title, detail: detail, value: value, range: range, clamp: clamp, spoken: spoken, step: step, first: first, touched: { touched(id) })
+        TerminalSliderRow(id: id, title: title, detail: detail, value: value, range: range, clamp: clamp, spoken: spoken, shown: shown, step: step, first: first, touched: { touched(id) })
     }
 }

@@ -16,8 +16,11 @@ struct SoundsGroup: View {
             soundRow(id: "start-sound", Copy.dictationStartSound(), detail: Copy.dictationStartSoundDetail(), on: $startOn, name: $start, first: true)
             soundRow(id: "end-sound", Copy.dictationEndSound(), detail: Copy.dictationEndSoundDetail(), on: $endOn, name: $end)
             SettingsTabRow(id: "volume", title: Copy.dictationVolume(), detail: Copy.dictationVolumeDetail(volume: volume)) {
-                Slider(value: Binding(get: { Double(volume) }, set: { volume = Int($0.rounded()) }), in: 0...100)
-                    .labelsHidden().frame(width: settingsSliderWidth).accessibilityLabel(Copy.dictationVolume()).accessibilityValue(Copy.dictationVolumePercent(volume: volume))
+                ValueSlider(
+                    value: Binding(get: { Double(volume) }, set: { volume = Int($0.rounded()) }), range: 0...100, step: 1,
+                    shown: Copy.terminalLookPercent(percent: String(volume)), name: Copy.dictationVolume(), spoken: Copy.dictationVolumePercent(volume: volume)
+                )
+                .frame(width: settingsSliderWidth)
             }
         }
     }

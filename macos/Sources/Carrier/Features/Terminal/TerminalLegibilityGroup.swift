@@ -19,10 +19,12 @@ struct TerminalLegibilityGroup: View {
                 id: "minimum-contrast", title: Copy.terminalSettingsContrast(),
                 detail: Copy.terminalSettingsContrastDetail(contrast: TerminalSettings.minimumContrastLabel(minimumContrast)), first: true
             ) {
-                Slider(value: minimumContrastSelection, in: TerminalSettings.minimumContrastRange)
-                    .labelsHidden().frame(width: settingsSliderWidth)
-                    .accessibilityLabel(Copy.terminalSettingsContrast())
-                    .accessibilityValue(TerminalSettings.minimumContrastLabel(minimumContrast))
+                ValueSlider(
+                    value: minimumContrastSelection, range: TerminalSettings.minimumContrastRange, step: 0.5,
+                    shown: TerminalSettings.minimumContrastLabel(minimumContrast), name: Copy.terminalSettingsContrast(),
+                    spoken: TerminalSettings.minimumContrastLabel(minimumContrast)
+                )
+                .frame(width: settingsSliderWidth)
             }
         }
     }

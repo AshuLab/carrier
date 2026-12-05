@@ -650,6 +650,12 @@ Takes: `options` (value, title, icon), `selection`.
 States: normal; with icons; pressed (live: the piece swells into a bubble). It has no hover effect.
 Use for: a few choices that exclude each other in one capsule: the chosen one is a single piece of system glass (`glassEffect(.regular.interactive())`) that, while pressed, swells into a bubble of clear glass (20% wider, 40% taller, drawn at that size so its ends stay round), follows the pointer and settles on the nearest choice with a spring; a click chooses too. It takes no accent. Not for: a filter that grows with the data.
 
+### ValueSlider
+Kind: Selects · File: `macos/Sources/CarrierUI/Selects/ValueSlider.swift` · Web: none
+Takes: `value`, `range`, `step` (nil to move smoothly), `shown` (the value as it reads at the right), `name`, `spoken`.
+States: normal (7 values, a mark under the track at each); long (33 values, no marks); plain (smooth, no marks).
+Use for: every slider of a settings row. The value is always at the right; the marks (the system's `Slider` with `ticks`) show only when the step gives from 2 to 20 values, as more would be a fence. Not for: a choice among a few words (that is `SegmentedChoice`).
+
 ### SelectButtonStyle
 Kind: Selects · File: `macos/Sources/CarrierUI/Selects/SelectButtonStyle.swift` · Web: `<SelectButton>`
 Takes: Nothing.

@@ -92,8 +92,12 @@ struct ChatTabView: View {
                     Toggle(Copy.chatSettingsShowReasoning(), isOn: $showsReasoning).labelsHidden().toggleStyle(.switch)
                 }
                 SettingsTabRow(id: "message-text-size", title: Copy.chatSettingsTextSize(), detail: Copy.chatSettingsTextSizeDetail(size: Int(textSize))) {
-                    Slider(value: $textSize, in: Double(ChatText.sizeRange.lowerBound)...Double(ChatText.sizeRange.upperBound), step: 1)
-                        .labelsHidden().frame(width: settingsSliderWidth).accessibilityLabel(Copy.chatSettingsTextSize()).accessibilityValue(Copy.chatSettingsTextSizeValue(size: Int(textSize)))
+                    ValueSlider(
+                        value: $textSize, range: Double(ChatText.sizeRange.lowerBound)...Double(ChatText.sizeRange.upperBound), step: 1,
+                        shown: Copy.terminalLookPoints(points: String(Int(textSize))), name: Copy.chatSettingsTextSize(),
+                        spoken: Copy.chatSettingsTextSizeValue(size: Int(textSize))
+                    )
+                    .frame(width: settingsSliderWidth)
                 }
                 SettingsTabRow(id: "line-spacing", title: Copy.chatSettingsLineSpacing(), detail: Copy.chatSettingsLineSpacingDetail()) {
                     ChoicePopUp(label: Copy.chatSettingsLineSpacing(), options: ChatLineSpacing.allCases.map { (value: $0, title: $0.title()) }, selection: $lineSpacing)

@@ -36,7 +36,8 @@ struct TerminalCursorGroup: View {
                 id: "blink-interval", title: Copy.terminalSettingsBlinkInterval(),
                 detail: Copy.terminalSettingsBlinkIntervalDetail(seconds: seconds(blinkInterval)), value: $blinkInterval,
                 range: TerminalSettings.cursorBlinkIntervalRange, clamp: TerminalSettings.clampCursorBlinkInterval,
-                spoken: Copy.terminalSecondsValue(seconds: seconds(blinkInterval)), step: 0.1, touched: { touched("blink-interval") }
+                spoken: Copy.terminalSecondsValue(seconds: seconds(blinkInterval)),
+                shown: Copy.terminalLookSeconds(seconds: seconds(blinkInterval)), step: 0.1, touched: { touched("blink-interval") }
             )
         }
     }

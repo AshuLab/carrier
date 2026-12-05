@@ -56,8 +56,8 @@ struct RepoMoreReviewers: View {
                     if draft == nil {
                         let offer = ExtraReviewerOffer(count: editor.own.count)
                         SettingsTabRow(title: Copy.rolesAddReviewer(), detail: offer.addDetail()) {
-                            Button { draft = .draft } label: { Label(Copy.rolesAddReviewer(), icon: .plus) }
-                                .controlSize(.small).disabled(offer.canAdd == false)
+                            Button { draft = .draft } label: { Text(Copy.rolesAddReviewer()) }
+                                .disabled(offer.canAdd == false)
                         }
                     }
                 } else {
@@ -129,7 +129,7 @@ struct RepoMoreReviewers: View {
                 edit: { await apply($0, to: entry.key, editor: editor) }
             )
             SettingsTabRow(title: Copy.watchingOwnRemoveTitle(name: name(entry)), detail: Copy.watchingOwnRemoveDetail()) {
-                Button(role: .destructive) { removing = entry } label: { Label(Copy.watchingOwnRemoveButton(), icon: .trash) }.controlSize(.small)
+                Button(role: .destructive) { removing = entry } label: { Text(Copy.watchingOwnRemoveButton()) }
             }
         }
         .id(entry.key)
@@ -142,7 +142,7 @@ struct RepoMoreReviewers: View {
                 edit: { await fill($0, editor: editor) }
             )
             SettingsTabRow(title: Copy.watchingOwnDiscard(), detail: Copy.watchingOwnDiscardDetail()) {
-                Button { self.draft = nil } label: { Text(Copy.watchingOwnDiscard()) }.controlSize(.small)
+                Button { self.draft = nil } label: { Text(Copy.watchingOwnDiscard()) }
             }
         }
     }

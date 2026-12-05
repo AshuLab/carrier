@@ -4,7 +4,7 @@ import SwiftUI
 
 /// Settings › Terminal › Command line: which context chips show and in what order, the history, the autosuggestions and Tab completion, how tall the line grows, the look of the chips,
 /// of the suggestion and the busy line, and of the history and completion lists, in five subsections (`TerminalSubsection`, in the table's order), each with its finer rows behind
-/// "Fine tuning". `fine` says whether a subsection's disclosure is open, and `touched` is told the identifier of a row the person changes or focuses, which the page turns into the
+/// "Advanced". `fine` says whether a subsection's disclosure is open, and `touched` is told the identifier of a row the person changes or focuses, which the page turns into the
 /// preview's mode and simulations. The command line exists only in the Carrier style and where the shell has our hooks, which is why the screen shows only a notice (and the find
 /// bar) elsewhere (`terminalScreenIsHidden`). Every change applies to the open panes at once.
 struct TerminalCommandLineGroup: View {

@@ -8,11 +8,11 @@ extension EnvironmentValues {
     @Entry var settingsSave: SettingsSave?
     /// Where a screen puts a toggle or action button in the toolbar (`SettingsHeaderAction`), such as Pin on a project's page.
     @Entry var settingsHeaderAction: SettingsHeaderAction?
-    /// Where a screen puts several action buttons in the toolbar, on one glass capsule (`SettingsHeaderButtons`), such as Check now and Watch a project on Watching.
+    /// Where a screen puts several action buttons in the toolbar, each on its own glass capsule (`SettingsHeaderButtons`), such as Check now and Watch a project on Watching.
     @Entry var settingsHeaderButtons: SettingsHeaderButtons?
 }
 
-/// The action pills a screen puts in the Settings window's toolbar, side by side on one glass capsule: set while the screen is open, cleared when it goes.
+/// The action pills a screen puts in the Settings window's toolbar, side by side, each on its own glass capsule: set while the screen is open, cleared when it goes.
 /// Only what is shown is kept (`SettingsHeaderButton`); each one's action is looked up by its title when it is pressed.
 @MainActor @Observable final class SettingsHeaderButtons {
     private(set) var buttons: [SettingsHeaderButton] = []
@@ -20,6 +20,7 @@ extension EnvironmentValues {
     @ObservationIgnored private var owner: UUID?
 
     func set(_ owner: UUID, _ buttons: [(button: SettingsHeaderButton, run: () -> Void)]) {
+        assert(buttons.count <= SettingsHeaderButtonItems.slots, "the toolbar has a slot for \(SettingsHeaderButtonItems.slots) buttons")
         self.owner = owner
         runs = Dictionary(buttons.map { ($0.button.title, $0.run) }, uniquingKeysWith: { first, _ in first })
         if self.buttons != buttons.map(\.button) { self.buttons = buttons.map(\.button) }

@@ -31,7 +31,7 @@ struct PastedTextCard: View {
                     Text(summary.stats).scaledFont(11).foregroundStyle(.secondary).lineLimit(1)
                 }
                 Spacer(minLength: 12)
-                Button { toggle() } label: { Label(open ? Copy.dictationCollapse() : Copy.dictationExpand(), icon: open ? .chevronUp : .chevronDown) }
+                Button { toggle() } label: { Text(open ? Copy.dictationCollapse() : Copy.dictationExpand()) }
                     .buttonStyle(HoverTextButtonStyle(tint: nil))
                 if let remove {
                     Button(action: remove) {

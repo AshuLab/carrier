@@ -23,8 +23,8 @@ struct ReadinessBannerView: View {
                 Text(banner.detail).scaledFont(11).foregroundStyle(.secondary)
             }
             Spacer(minLength: 8)
-            Button(action: detectAgain) { Label(Copy.engineDetect(), icon: .refresh).labelStyle(.titleAndIcon) }
-                .buttonStyle(SecondaryCapsuleButtonStyle()).controlSize(.small).disabled(detecting)
+            Button(action: detectAgain) { Text(Copy.engineDetect()) }
+                .buttonStyle(SecondaryCapsuleButtonStyle()).disabled(detecting)
         }
         .padding(.horizontal, Tokens.Space.s14).padding(.vertical, Tokens.Space.s12)
         .background(RoundedRectangle(cornerRadius: Tokens.Radius.panel).fill(tint.opacity(0.13)))
@@ -52,11 +52,11 @@ struct CarrierChoice: View {
     var body: some View {
         HStack(spacing: Tokens.Space.s8) {
             if offersHomebrew {
-                Button { setup.carrierOverride = "" } label: { Label(Copy.engineUseHomebrew(), icon: .undo).labelStyle(.titleAndIcon) }
-                    .buttonStyle(SecondaryCapsuleButtonStyle()).controlSize(.small)
+                Button { setup.carrierOverride = "" } label: { Text(Copy.engineUseHomebrew()) }
+                    .buttonStyle(SecondaryCapsuleButtonStyle())
             }
-            Button { choose() } label: { Label(Copy.engineUseAnother(), icon: .folderPlus).labelStyle(.titleAndIcon) }
-                .buttonStyle(SecondaryCapsuleButtonStyle()).controlSize(.small)
+            Button { choose() } label: { Text(Copy.engineUseAnother()) }
+                .buttonStyle(SecondaryCapsuleButtonStyle())
         }
     }
 

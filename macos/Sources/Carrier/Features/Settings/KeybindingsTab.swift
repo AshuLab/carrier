@@ -39,7 +39,7 @@ struct KeybindingsTabView: View {
                 }
                 if table.isDefault(command) == false {
                     Button { table.set(command.defaultCombo, for: command); revision += 1 } label: {
-                        Label(text.defaultButton, icon: .rotate).labelStyle(.titleAndIcon)
+                        Text(text.defaultButton)
                     }
                     .buttonStyle(HoverTextButtonStyle(tint: nil)).accessibilityLabel(text.backToDefault)
                 }

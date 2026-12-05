@@ -49,7 +49,7 @@ public struct CheckButton: View {
         Group {
             switch skin {
             case .capsule:
-                Button(action: action) { faces }.buttonStyle(SecondaryCapsuleButtonStyle()).controlSize(.small).fixedSize()
+                Button(action: action) { faces }.buttonStyle(SecondaryCapsuleButtonStyle()).fixedSize()
             case .text:
                 Button(action: action) { faces }.buttonStyle(HoverTextButtonStyle(tint: nil))
             case .toolbar:

@@ -23,7 +23,7 @@ struct PiecesGalleryFields: View {
             GalleryEntry("SidebarEmptyBlock", "SidebarNoResults") {
                 GalleryState(.empty) { SidebarEmptyBlock(icon: .archive, title: sample(.title), line: sample(.detail)) { EmptyView() }.frame(width: 240) }
                 GalleryState(.withActions) {
-                    SidebarEmptyBlock(icon: .archive, title: sample(.title), line: sample(.detail)) { Button(sample(.action)) {}.buttonStyle(SecondaryCapsuleButtonStyle()).controlSize(.small) }
+                    SidebarEmptyBlock(icon: .archive, title: sample(.title), line: sample(.detail)) { Button(sample(.action)) {}.buttonStyle(SecondaryCapsuleButtonStyle()) }
                         .frame(width: 240)
                 }
                 GalleryState(.noResults) { SidebarNoResults(icon: .search, title: sample(.title), line: sample(.query), clear: {}).frame(width: 240) }

@@ -1467,18 +1467,6 @@ public enum Copy {
         String(localized: "sessionDelete", bundle: bundle ?? carrierResources, locale: locale)
     }
 
-    public static func sessionPlaceInFolder(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "sessionPlaceInFolder", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
-    public static func sessionPlaceFolderHelp(folder: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "sessionPlaceFolderHelp \(folder)", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
-    public static func sessionPlaceBranchHelp(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "sessionPlaceBranchHelp", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
     public static func sessionsNew(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "sessionsNew", bundle: bundle ?? carrierResources, locale: locale)
     }
@@ -2335,18 +2323,6 @@ public enum Copy {
         String(localized: "sessionMenuRegenerateTitle", bundle: bundle ?? carrierResources, locale: locale)
     }
 
-    public static func chatOpenRevealInFinder(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "chatOpenRevealInFinder", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
-    public static func chatOpenCopyPath(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "chatOpenCopyPath", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
-    public static func chatOpenCopyBranchName(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "chatOpenCopyBranchName", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
     public static func chatSessionUntitled(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "chatSessionUntitled", bundle: bundle ?? carrierResources, locale: locale)
     }
@@ -3199,8 +3175,8 @@ public enum Copy {
         String(localized: "chatSettingsTextSize", bundle: bundle ?? carrierResources, locale: locale)
     }
 
-    public static func chatSettingsTextSizeDetail(size: Int, bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "chatSettingsTextSizeDetail \(size)", bundle: bundle ?? carrierResources, locale: locale)
+    public static func chatSettingsTextSizeDetail(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "chatSettingsTextSizeDetail", bundle: bundle ?? carrierResources, locale: locale)
     }
 
     public static func chatSettingsTextSizeValue(size: Int, bundle: Bundle? = nil, locale: Locale = .current) -> String {
@@ -8002,32 +7978,32 @@ public enum Copy {
         String(localized: "terminalSettingsContrast", bundle: bundle ?? carrierResources, locale: locale)
     }
 
-    public static func terminalSettingsContrastDetail(contrast: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "terminalSettingsContrastDetail \(contrast)", bundle: bundle ?? carrierResources, locale: locale)
+    public static func terminalSettingsContrastDetail(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "terminalSettingsContrastDetail", bundle: bundle ?? carrierResources, locale: locale)
     }
 
     public static func terminalSettingsPaddingX(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "terminalSettingsPaddingX", bundle: bundle ?? carrierResources, locale: locale)
     }
 
-    public static func terminalSettingsPaddingXDetail(size: Int, bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "terminalSettingsPaddingXDetail \(size)", bundle: bundle ?? carrierResources, locale: locale)
+    public static func terminalSettingsPaddingXDetail(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "terminalSettingsPaddingXDetail", bundle: bundle ?? carrierResources, locale: locale)
     }
 
     public static func terminalSettingsPaddingY(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "terminalSettingsPaddingY", bundle: bundle ?? carrierResources, locale: locale)
     }
 
-    public static func terminalSettingsPaddingYDetail(size: Int, bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "terminalSettingsPaddingYDetail \(size)", bundle: bundle ?? carrierResources, locale: locale)
+    public static func terminalSettingsPaddingYDetail(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "terminalSettingsPaddingYDetail", bundle: bundle ?? carrierResources, locale: locale)
     }
 
     public static func terminalSettingsOpacity(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "terminalSettingsOpacity", bundle: bundle ?? carrierResources, locale: locale)
     }
 
-    public static func terminalSettingsOpacityDetail(percent: Int, bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "terminalSettingsOpacityDetail \(percent)", bundle: bundle ?? carrierResources, locale: locale)
+    public static func terminalSettingsOpacityDetail(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "terminalSettingsOpacityDetail", bundle: bundle ?? carrierResources, locale: locale)
     }
 
     public static func terminalSettingsLineHeightAndStyles(bundle: Bundle? = nil, locale: Locale = .current) -> String {
@@ -8098,8 +8074,8 @@ public enum Copy {
         String(localized: "terminalSettingsBlinkInterval", bundle: bundle ?? carrierResources, locale: locale)
     }
 
-    public static func terminalSettingsBlinkIntervalDetail(seconds: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "terminalSettingsBlinkIntervalDetail \(seconds)", bundle: bundle ?? carrierResources, locale: locale)
+    public static func terminalSettingsBlinkIntervalDetail(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "terminalSettingsBlinkIntervalDetail", bundle: bundle ?? carrierResources, locale: locale)
     }
 
     public static func terminalSettingsBlocksSpacingAndDividers(bundle: Bundle? = nil, locale: Locale = .current) -> String {
@@ -8134,8 +8110,8 @@ public enum Copy {
         String(localized: "terminalSettingsBlocksSpacing", bundle: bundle ?? carrierResources, locale: locale)
     }
 
-    public static func terminalSettingsBlocksSpacingDetail(size: Int, bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "terminalSettingsBlocksSpacingDetail \(size)", bundle: bundle ?? carrierResources, locale: locale)
+    public static func terminalSettingsBlocksSpacingDetail(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "terminalSettingsBlocksSpacingDetail", bundle: bundle ?? carrierResources, locale: locale)
     }
 
     public static func terminalSettingsBlocksDividers(bundle: Bundle? = nil, locale: Locale = .current) -> String {
@@ -8150,8 +8126,8 @@ public enum Copy {
         String(localized: "terminalSettingsBlocksDividerOpacity", bundle: bundle ?? carrierResources, locale: locale)
     }
 
-    public static func terminalSettingsBlocksDividerOpacityDetail(percent: Int, bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "terminalSettingsBlocksDividerOpacityDetail \(percent)", bundle: bundle ?? carrierResources, locale: locale)
+    public static func terminalSettingsBlocksDividerOpacityDetail(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "terminalSettingsBlocksDividerOpacityDetail", bundle: bundle ?? carrierResources, locale: locale)
     }
 
     public static func terminalSettingsBlocksBarSucceeded(bundle: Bundle? = nil, locale: Locale = .current) -> String {
@@ -8182,8 +8158,8 @@ public enum Copy {
         String(localized: "terminalSettingsBlocksBarWidth", bundle: bundle ?? carrierResources, locale: locale)
     }
 
-    public static func terminalSettingsBlocksBarWidthDetail(size: Int, bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "terminalSettingsBlocksBarWidthDetail \(size)", bundle: bundle ?? carrierResources, locale: locale)
+    public static func terminalSettingsBlocksBarWidthDetail(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "terminalSettingsBlocksBarWidthDetail", bundle: bundle ?? carrierResources, locale: locale)
     }
 
     public static func terminalSettingsBlocksColorSucceeded(bundle: Bundle? = nil, locale: Locale = .current) -> String {
@@ -8394,16 +8370,16 @@ public enum Copy {
         String(localized: "terminalSettingsBlocksHoverMargin", bundle: bundle ?? carrierResources, locale: locale)
     }
 
-    public static func terminalSettingsBlocksHoverMarginDetail(size: Int, bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "terminalSettingsBlocksHoverMarginDetail \(size)", bundle: bundle ?? carrierResources, locale: locale)
+    public static func terminalSettingsBlocksHoverMarginDetail(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "terminalSettingsBlocksHoverMarginDetail", bundle: bundle ?? carrierResources, locale: locale)
     }
 
     public static func terminalSettingsBlocksHoverRadius(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "terminalSettingsBlocksHoverRadius", bundle: bundle ?? carrierResources, locale: locale)
     }
 
-    public static func terminalSettingsBlocksHoverRadiusDetail(size: Int, bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "terminalSettingsBlocksHoverRadiusDetail \(size)", bundle: bundle ?? carrierResources, locale: locale)
+    public static func terminalSettingsBlocksHoverRadiusDetail(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "terminalSettingsBlocksHoverRadiusDetail", bundle: bundle ?? carrierResources, locale: locale)
     }
 
     public static func terminalSettingsBlocksTintFailures(bundle: Bundle? = nil, locale: Locale = .current) -> String {
@@ -10184,8 +10160,8 @@ public enum Copy {
         String(localized: "dictationVolume", bundle: bundle ?? carrierResources, locale: locale)
     }
 
-    public static func dictationVolumeDetail(volume: Int, bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "dictationVolumeDetail \(volume)", bundle: bundle ?? carrierResources, locale: locale)
+    public static func dictationVolumeDetail(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "dictationVolumeDetail", bundle: bundle ?? carrierResources, locale: locale)
     }
 
     public static func dictationVolumePercent(volume: Int, bundle: Bundle? = nil, locale: Locale = .current) -> String {
@@ -13471,8 +13447,12 @@ public enum Copy {
         String(localized: "settingsPageActions", bundle: bundle ?? carrierResources, locale: locale)
     }
 
-    public static func settingsResetMenu(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "settingsResetMenu", bundle: bundle ?? carrierResources, locale: locale)
+    public static func settingsResetMenu(name: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "settingsResetMenu \(name)", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func settingsResetAllMenu(name: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "settingsResetAllMenu \(name)", bundle: bundle ?? carrierResources, locale: locale)
     }
 
     public static func settingsResetTitle(page: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
@@ -13487,8 +13467,8 @@ public enum Copy {
         String(localized: "settingsResetConfirm", bundle: bundle ?? carrierResources, locale: locale)
     }
 
-    public static func settingsResetMessage(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "settingsResetMessage", bundle: bundle ?? carrierResources, locale: locale)
+    public static func settingsResetMessage(name: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "settingsResetMessage \(name)", bundle: bundle ?? carrierResources, locale: locale)
     }
 
     public static func settingsCopy(bundle: Bundle? = nil, locale: Locale = .current) -> String {
@@ -13807,8 +13787,8 @@ public enum Copy {
         String(localized: "appearanceTextSize", bundle: bundle ?? carrierResources, locale: locale)
     }
 
-    public static func appearanceTextSizeDetail(size: Int, bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "appearanceTextSizeDetail \(size)", bundle: bundle ?? carrierResources, locale: locale)
+    public static func appearanceTextSizeDetail(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "appearanceTextSizeDetail", bundle: bundle ?? carrierResources, locale: locale)
     }
 
     public static func appearanceTextSizeValue(size: Int, bundle: Bundle? = nil, locale: Locale = .current) -> String {
@@ -13827,8 +13807,8 @@ public enum Copy {
         String(localized: "appearanceIconWeight", bundle: bundle ?? carrierResources, locale: locale)
     }
 
-    public static func appearanceIconWeightDetail(weight: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "appearanceIconWeightDetail \(weight)", bundle: bundle ?? carrierResources, locale: locale)
+    public static func appearanceIconWeightDetail(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "appearanceIconWeightDetail", bundle: bundle ?? carrierResources, locale: locale)
     }
 
     public static func appearanceDensity(bundle: Bundle? = nil, locale: Locale = .current) -> String {
@@ -15032,6 +15012,10 @@ public enum Copy {
         String(localized: "pieceChosen", bundle: bundle ?? carrierResources, locale: locale)
     }
 
+    public static func pieceThemeSample(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "pieceThemeSample", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
     public static func pieceThemes(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "pieceThemes", bundle: bundle ?? carrierResources, locale: locale)
     }
@@ -15086,14 +15070,6 @@ public enum Copy {
 
     public static func pieceRestoreRow(title: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "pieceRestoreRow \(title)", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
-    public static func pieceRestoreSection(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "pieceRestoreSection", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
-    public static func pieceRestoreSectionDetail(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "pieceRestoreSectionDetail", bundle: bundle ?? carrierResources, locale: locale)
     }
 
     public static func pieceExpanded(bundle: Bundle? = nil, locale: Locale = .current) -> String {

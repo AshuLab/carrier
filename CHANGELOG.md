@@ -20,6 +20,23 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Changed
 
+- The number fields with − and + (History size in Terminal's command line, and the others) grow with what is typed, so a long number such as 10000 fits on one line, level with the two buttons.
+- Every slider in Settings shows its value at the right (no longer in the line under its title) and marks its track: a mark per value when it moves by steps with from 2 to 20 values (text size, icon weight, code size, message text size, the small sizes of the terminal), and three (first, middle, last) for the sliders with more values or that move smoothly.
+- The folded group of extra rows in Settings › Terminal is called "Advanced" ("Avanzado") instead of "Fine tuning".
+- Settings › Watching's two toolbar buttons (Check now, Watch a project…) are separate glass pills instead of one group.
+- The composer's model menu has smaller sliders and switch (an 18 pt thumb on an 8 pt track, a 30 × 18 switch): the fill is a gradient (green, orange, red for Access) with soft stripes running inside it, quicker while you drag and still with Reduce motion.
+- Terminal's screens no longer end with a "Restore section" footer: the ⋯ menu of the window has the Reset of the screen and the Reset of the whole page, each named for what it resets ("Reset “Colors” to defaults…"), and says the same in the question it asks before it does.
+- A setting that differs from its default shows its restore button as a round icon, and only while the pointer is over its row.
+- Settings > Projects has its Add project button in the window's toolbar, at the right and as a glass pill, which leaves the search field and the Group choice the whole row.
+- The choices of a few words in Settings and elsewhere (Large / Small, Snappy / Natural / Off, a download's source) mark the chosen one with a single piece of glass that swells under the pointer, follows it while pressed and settles on the nearest choice, in place of the tinted capsule.
+- The buttons of Settings' pages are all the same: one height, no border, words without an icon, and red words when what they do removes or deletes something.
+- The colored icons before the pages' names in Settings' sidebar are drawn like the system's: brighter colors lit from above with a soft gradient and a fine edge.
+- The Pin, Snooze and Archive buttons that appear on a session's row in the sidebar are a little larger, with larger icons, so they are easier to see and to hit.
+- The Subagents, Processes and Terminal buttons of a session's toolbar are as tall as the sidebar's and the back and forward buttons, with a larger icon, so they no longer get lost beside them.
+- A session's toolbar no longer shows the branch or "In the folder" at the right (the subtitle already names the worktree's folder); its menu to reveal the folder in Finder and copy its path or branch name goes with it.
+- The back and forward buttons of the main window and of Settings are one capsule with a thin line between them.
+- The themes of Settings › Appearance and Terminal are drawn as a tile of the theme in the version the window shows (light or dark): "Aa" with a selected letter, a prompt with the terminal's cursor in the accent, the accent as a hexagon and, under them, the terminal's sixteen colours as a honeycomb of two rows, instead of a small light and a small dark window.
+- The message box stays under the conversation's text when the Mac shows scroll bars all the time (a mouse, or Show scroll bars: Always): the scroll bar narrows the conversation and the box now leaves the same room.
 - The chat host starts when `engine.json` is missing, is not JSON or does not pass its schema, and reports it as a problem; the engine still refuses to start on it.
 
 ### Removed

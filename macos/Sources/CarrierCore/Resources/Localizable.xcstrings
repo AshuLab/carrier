@@ -939,19 +939,19 @@
         }
       }
     },
-    "appearanceIconWeightDetail %@": {
+    "appearanceIconWeightDetail": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "How thick the strokes of the icons are, %1$@"
+            "value": "How thick the strokes of the icons are"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Qué tan gruesos son los trazos de los iconos, %1$@"
+            "value": "Qué tan gruesos son los trazos de los iconos"
           }
         }
       }
@@ -1211,19 +1211,19 @@
         }
       }
     },
-    "appearanceTextSizeDetail %lld": {
+    "appearanceTextSizeDetail": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "The size of the text of the interface, %1$lld%%; the messages have their own in Chat"
+            "value": "The size of the text of the interface; the messages have their own in Chat"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "El tamaño del texto de la interfaz, %1$lld%%; los mensajes tienen el suyo en Chat"
+            "value": "El tamaño del texto de la interfaz; los mensajes tienen el suyo en Chat"
           }
         }
       }
@@ -6918,57 +6918,6 @@
         }
       }
     },
-    "chatOpenCopyBranchName": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Copy branch name"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Copiar nombre de la rama"
-          }
-        }
-      }
-    },
-    "chatOpenCopyPath": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Copy path"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Copiar ruta"
-          }
-        }
-      }
-    },
-    "chatOpenRevealInFinder": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Reveal in Finder"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Mostrar en el Finder"
-          }
-        }
-      }
-    },
     "chatPasteNoField": {
       "extractionState": "manual",
       "localizations": {
@@ -9129,19 +9078,19 @@
         }
       }
     },
-    "chatSettingsTextSizeDetail %lld": {
+    "chatSettingsTextSizeDetail": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "The size of the text of the messages, %1$lld pt, apart from the text size of the app"
+            "value": "The size of the text of the messages, apart from the text size of the app"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "El tamaño del texto de los mensajes, %1$lld pt, aparte del tamaño del texto de la app"
+            "value": "El tamaño del texto de los mensajes, aparte del tamaño del texto de la app"
           }
         }
       }
@@ -19489,19 +19438,19 @@
         }
       }
     },
-    "dictationVolumeDetail %lld": {
+    "dictationVolumeDetail": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "For both sounds, in the global dictation only; %1$lld%%"
+            "value": "For both sounds, in the global dictation only"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Para los dos sonidos, solo en el dictado global; %1$lld %%"
+            "value": "Para los dos sonidos, solo en el dictado global"
           }
         }
       }
@@ -38779,13 +38728,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Fine tuning"
+            "value": "Advanced"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ajuste fino"
+            "value": "Avanzado"
           }
         }
       }
@@ -38966,40 +38915,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Restaurar %1$@"
-          }
-        }
-      }
-    },
-    "pieceRestoreSection": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Restore section"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Restaurar sección"
-          }
-        }
-      }
-    },
-    "pieceRestoreSectionDetail": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Puts every setting of this section back to its default."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Devuelve todos los ajustes de esta sección a su valor por defecto."
           }
         }
       }
@@ -40241,6 +40156,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Trabajando"
+          }
+        }
+      }
+    },
+    "pieceThemeSample": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aa"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aa"
           }
         }
       }
@@ -56118,23 +56050,6 @@
         }
       }
     },
-    "sessionPlaceBranchHelp": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "The branch checked out in this worktree"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "La rama activa en este worktree"
-          }
-        }
-      }
-    },
     "sessionPlaceFix": {
       "extractionState": "manual",
       "localizations": {
@@ -56148,40 +56063,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Corrección"
-          }
-        }
-      }
-    },
-    "sessionPlaceFolderHelp %@": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Works in %1$@ itself"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Trabaja en la propia carpeta %1$@"
-          }
-        }
-      }
-    },
-    "sessionPlaceInFolder": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "In the folder"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "En la carpeta"
           }
         }
       }
@@ -60964,6 +60845,23 @@
         }
       }
     },
+    "settingsResetAllMenu %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reset all of %1$@ to defaults…"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Restablecer todo %1$@ a sus valores por defecto…"
+          }
+        }
+      }
+    },
     "settingsResetCancel": {
       "extractionState": "manual",
       "localizations": {
@@ -60998,36 +60896,36 @@
         }
       }
     },
-    "settingsResetMenu": {
+    "settingsResetMenu %@": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Reset this page…"
+            "value": "Reset “%1$@” to defaults…"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Restablecer esta página…"
+            "value": "Restablecer «%1$@» a sus valores por defecto…"
           }
         }
       }
     },
-    "settingsResetMessage": {
+    "settingsResetMessage %@": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Every setting on this page goes back to how it came. This can’t be undone."
+            "value": "Every setting in “%1$@” goes back to its default. This can’t be undone."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Todos los ajustes de esta página vuelven a como venían. Esto no se puede deshacer."
+            "value": "Todos los ajustes de «%1$@» vuelven a su valor por defecto. Esto no se puede deshacer."
           }
         }
       }
@@ -70492,19 +70390,19 @@
         }
       }
     },
-    "terminalSettingsBlinkIntervalDetail %@": {
+    "terminalSettingsBlinkIntervalDetail": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Seconds the cursor stays on, then off · %1$@ s"
+            "value": "Seconds the cursor stays on, then off"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Segundos que el cursor está encendido y luego apagado · %1$@ s"
+            "value": "Segundos que el cursor está encendido y luego apagado"
           }
         }
       }
@@ -70798,19 +70696,19 @@
         }
       }
     },
-    "terminalSettingsBlocksBarWidthDetail %lld": {
+    "terminalSettingsBlocksBarWidthDetail": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Thickness of the bar · %1$lld pt"
+            "value": "Thickness of the bar"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Grosor de la barra · %1$lld pt"
+            "value": "Grosor de la barra"
           }
         }
       }
@@ -70985,19 +70883,19 @@
         }
       }
     },
-    "terminalSettingsBlocksDividerOpacityDetail %lld": {
+    "terminalSettingsBlocksDividerOpacityDetail": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "How strong the line between blocks is · %1$lld %%"
+            "value": "How strong the line between blocks is"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Qué tan marcada es la línea entre bloques · %1$lld %%"
+            "value": "Qué tan marcada es la línea entre bloques"
           }
         }
       }
@@ -71155,19 +71053,19 @@
         }
       }
     },
-    "terminalSettingsBlocksHoverMarginDetail %lld": {
+    "terminalSettingsBlocksHoverMarginDetail": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Inset from the pane's edges and the blocks around it; 0 runs edge to edge · %1$lld pt"
+            "value": "Inset from the pane's edges and the blocks around it; 0 runs edge to edge"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Distancia a los bordes del panel y a los bloques vecinos; 0 va de borde a borde · %1$lld pt"
+            "value": "Distancia a los bordes del panel y a los bloques vecinos; 0 va de borde a borde"
           }
         }
       }
@@ -71189,19 +71087,19 @@
         }
       }
     },
-    "terminalSettingsBlocksHoverRadiusDetail %lld": {
+    "terminalSettingsBlocksHoverRadiusDetail": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Corners of the hover when it has a margin · %1$lld pt"
+            "value": "Corners of the hover when it has a margin"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Esquinas del resaltado cuando tiene margen · %1$lld pt"
+            "value": "Esquinas del resaltado cuando tiene margen"
           }
         }
       }
@@ -71359,19 +71257,19 @@
         }
       }
     },
-    "terminalSettingsBlocksSpacingDetail %lld": {
+    "terminalSettingsBlocksSpacingDetail": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Room above each block's header and below its output · %1$lld pt"
+            "value": "Room above each block's header and below its output"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Espacio sobre el encabezado de cada bloque y bajo su salida · %1$lld pt"
+            "value": "Espacio sobre el encabezado de cada bloque y bajo su salida"
           }
         }
       }
@@ -72600,19 +72498,19 @@
         }
       }
     },
-    "terminalSettingsContrastDetail %@": {
+    "terminalSettingsContrastDetail": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Raises low-contrast ANSI text · %1$@"
+            "value": "Raises low-contrast ANSI text"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Realza el texto ANSI de poco contraste · %1$@"
+            "value": "Realza el texto ANSI de poco contraste"
           }
         }
       }
@@ -73460,19 +73358,19 @@
         }
       }
     },
-    "terminalSettingsOpacityDetail %lld": {
+    "terminalSettingsOpacityDetail": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "%1$lld %%. It shows as glass behind the pane when Translucent windows is on. Applies at once to open panes"
+            "value": "It shows as glass behind the pane when Translucent windows is on. Applies at once to open panes"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "%1$lld %%. Se ve como cristal detrás del panel cuando Ventanas translúcidas está activo. Se aplica al instante a los paneles abiertos"
+            "value": "Se ve como cristal detrás del panel cuando Ventanas translúcidas está activo. Se aplica al instante a los paneles abiertos"
           }
         }
       }
@@ -73528,19 +73426,19 @@
         }
       }
     },
-    "terminalSettingsPaddingXDetail %lld": {
+    "terminalSettingsPaddingXDetail": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Left and right margin inside each pane · %1$lld pt"
+            "value": "Left and right margin inside each pane"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Margen izquierdo y derecho dentro de cada panel · %1$lld pt"
+            "value": "Margen izquierdo y derecho dentro de cada panel"
           }
         }
       }
@@ -73562,19 +73460,19 @@
         }
       }
     },
-    "terminalSettingsPaddingYDetail %lld": {
+    "terminalSettingsPaddingYDetail": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Top and bottom margin inside each pane · %1$lld pt"
+            "value": "Top and bottom margin inside each pane"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Margen superior e inferior dentro de cada panel · %1$lld pt"
+            "value": "Margen superior e inferior dentro de cada panel"
           }
         }
       }

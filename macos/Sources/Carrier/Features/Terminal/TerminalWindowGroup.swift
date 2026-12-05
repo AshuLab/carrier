@@ -35,27 +35,32 @@ struct TerminalWindowGroup: View {
         SettingsGroup(id: "window-and-margins", title: Copy.terminalSettingsWindowAndMargins()) {
             TerminalSliderRow(
                 id: "terminal-opacity", title: Copy.terminalSettingsOpacity(),
-                detail: Copy.terminalSettingsOpacityDetail(percent: percent),
+                detail: Copy.terminalSettingsOpacityDetail(),
                 value: Binding(get: { shown }, set: { opacity = $0 }), range: TerminalSettings.opacityRange, clamp: TerminalSettings.clampOpacity,
-                spoken: Copy.terminalPercentValue(percent: percent), step: 0.01, first: true
+                spoken: Copy.terminalPercentValue(percent: percent),
+                shown: Copy.terminalLookPercent(percent: String(percent)), step: 0.01, first: true
             )
             SettingsTabRow(
                 id: "horizontal-padding", title: Copy.terminalSettingsPaddingX(),
-                detail: Copy.terminalSettingsPaddingXDetail(size: Int(paddingX.rounded()))
+                detail: Copy.terminalSettingsPaddingXDetail()
             ) {
-                Slider(value: paddingXSelection, in: TerminalSettings.paddingRange)
-                    .labelsHidden().frame(width: settingsSliderWidth)
-                    .accessibilityLabel(Copy.terminalSettingsPaddingX())
-                    .accessibilityValue(Copy.terminalPointsValue(count: Int(paddingX.rounded())))
+                ValueSlider(
+                    value: paddingXSelection, range: TerminalSettings.paddingRange, step: 1,
+                    shown: Copy.terminalLookPoints(points: String(Int(paddingX.rounded()))), name: Copy.terminalSettingsPaddingX(),
+                    spoken: Copy.terminalPointsValue(count: Int(paddingX.rounded()))
+                )
+                .frame(width: settingsSliderWidth)
             }
             SettingsTabRow(
                 id: "vertical-padding", title: Copy.terminalSettingsPaddingY(),
-                detail: Copy.terminalSettingsPaddingYDetail(size: Int(paddingY.rounded()))
+                detail: Copy.terminalSettingsPaddingYDetail()
             ) {
-                Slider(value: paddingYSelection, in: TerminalSettings.paddingRange)
-                    .labelsHidden().frame(width: settingsSliderWidth)
-                    .accessibilityLabel(Copy.terminalSettingsPaddingY())
-                    .accessibilityValue(Copy.terminalPointsValue(count: Int(paddingY.rounded())))
+                ValueSlider(
+                    value: paddingYSelection, range: TerminalSettings.paddingRange, step: 1,
+                    shown: Copy.terminalLookPoints(points: String(Int(paddingY.rounded()))), name: Copy.terminalSettingsPaddingY(),
+                    spoken: Copy.terminalPointsValue(count: Int(paddingY.rounded()))
+                )
+                .frame(width: settingsSliderWidth)
             }
         }
     }

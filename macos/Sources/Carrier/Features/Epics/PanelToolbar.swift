@@ -13,11 +13,15 @@ extension PanelView {
         }
         // a subagent view has its own ‹ Back, one level up, in the same place: two with the same name would be one too many
         if shell.subagentHeader == nil {
-            ToolbarItemGroup(placement: .navigation) {
-                Button { shell.goBack() } label: { Label(Copy.epicsToolbarBack(), systemIcon: .chevronLeft) }
-                    .disabled(shell.history.canGoBack == false).help(Copy.epicsToolbarBack())
-                Button { shell.goForward() } label: { Label(Copy.epicsToolbarForward(), systemIcon: .chevronRight) }
-                    .disabled(shell.history.canGoForward == false).help(Copy.epicsToolbarForward())
+            ToolbarItem(placement: .navigation) {
+                ToolbarBackForward(
+                    backName: Copy.epicsToolbarBack(),
+                    forwardName: Copy.epicsToolbarForward(),
+                    canGoBack: shell.history.canGoBack,
+                    canGoForward: shell.history.canGoForward,
+                    back: { shell.goBack() },
+                    forward: { shell.goForward() }
+                )
             }
         }
         if let epic {
@@ -82,8 +86,6 @@ extension PanelView {
                     .sharedBackgroundVisibility(.hidden)
                 }
             } else {
-                ToolbarItem(placement: .primaryAction) { SessionPlacePill(row: session) }
-                    .sharedBackgroundVisibility(.hidden)
                 if shell.subagentsList.buttonState != .hidden {
                     ToolbarItem(placement: .primaryAction) { subagentsToolbarButton(shell) }
                         .sharedBackgroundVisibility(.hidden)
@@ -95,7 +97,7 @@ extension PanelView {
             }
             ToolbarSpacer(.fixed, placement: .primaryAction)
             ToolbarItem(placement: .primaryAction) {
-                ToolbarGlassIconButton(icon: .squareTerminal, active: drawerOpen, name: drawerOpen ? Copy.epicsToolbarHideTerminal() : Copy.epicsToolbarOpenTerminal(path: abbreviatedTerminalPath(session.folder))) {
+                ToolbarGlassIconButton(icon: .squareTerminal, active: drawerOpen, tall: true, name: drawerOpen ? Copy.epicsToolbarHideTerminal() : Copy.epicsToolbarOpenTerminal(path: abbreviatedTerminalPath(session.folder))) {
                     toggleSessionTerminal(for: session)
                 }
                 .glassEffect(.regular, in: .capsule)

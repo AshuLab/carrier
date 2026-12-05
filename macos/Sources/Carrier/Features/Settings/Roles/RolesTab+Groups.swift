@@ -99,8 +99,8 @@ extension RolesTabView {
                                 ProblemLine(text: skillMissingSentence(item.name), size: 12).textSelection(.enabled)
                                 Spacer(minLength: 0)
                                 if creates, skillNameProblem(item.name) == nil {
-                                    Button { openSkill(item.stage, name: item.name) } label: { Label(Copy.rolesPickerCreate(name: item.name), icon: .plus).labelStyle(.titleAndIcon) }
-                                        .buttonStyle(SecondaryCapsuleButtonStyle()).controlSize(.small)
+                                    Button { openSkill(item.stage, name: item.name) } label: { Text(Copy.rolesPickerCreate(name: item.name)) }
+                                        .buttonStyle(SecondaryCapsuleButtonStyle())
                                 }
                             }
                         }
@@ -215,8 +215,8 @@ extension RolesTabView {
     func removal(_ row: RoleRow) -> some View {
         SettingsGroup(title: "") {
             SettingsTabRow(title: Copy.rolesRemoveTitle(name: row.title()), detail: Copy.rolesRemoveDetail(), first: true) {
-                Button(role: .destructive) { confirmingRemove = true } label: { Label(Copy.rolesRemoveButton(), icon: .trash) }
-                    .buttonStyle(SecondaryCapsuleButtonStyle()).controlSize(.small)
+                Button(role: .destructive) { confirmingRemove = true } label: { Text(Copy.rolesRemoveButton()) }
+                    .buttonStyle(SecondaryCapsuleButtonStyle())
             }
             refusal("remove")
         }
@@ -229,7 +229,7 @@ extension RolesTabView {
             SettingsTabRow(title: Copy.rolesSharedWithTitle(), detail: Copy.rolesSharedWithDetail()) {
                 FlowLayout(spacing: Tokens.Space.s4) {
                     ForEach(others) { other in
-                        Button(other.title()) { open(other.slot) }.buttonStyle(SecondaryCapsuleButtonStyle()).controlSize(.small)
+                        Button(other.title()) { open(other.slot) }.buttonStyle(SecondaryCapsuleButtonStyle())
                     }
                 }
                 .frame(maxWidth: 280, alignment: .trailing)

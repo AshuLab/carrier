@@ -20,13 +20,13 @@ It is presentation only: no `terminal.*` key is renamed or removed, none changes
 **Home.**
 Opening Settings › Terminal shows the family names (Appearance; Blocks and command line; Behavior) and, under each, its cards, one under another, each as wide as the page: a coloured icon tile, the screen's title and a one-line description that has the room to read whole.
 All nine cards are the same: no card shows a picture (the thumbnails of the first design were dropped), and none is smaller than the rest.
-A card shows no count of changes: the person sees what differs on entering a screen, by the ↺ of each row and the enabled "Restore section" footer.
+A card shows no count of changes: the person sees what differs on entering a screen, by the ↺ of each row (and, since the footer was dropped, the screen's Reset in the toolbar's ⋯ menu).
 There is no other counter anywhere: no "N settings", "N fine" or "N screens", and no "N changed" text in a screen.
 
 **Screens.**
 A card opens its screen: the title bar reads the screen's name, and Settings' own ‹ › history walks back to the home and through the screens as it does through Dictation's (there is no "‹ Terminal" button of its own).
 A screen is titled subsections, each a group of rows, then a footer at the end of the scrolling content (not pinned), the same on all nine: a line saying what it does and a "Restore section" button at its right, disabled while nothing on the screen differs from its default (a hidden Blocks screen, which shows no row, keeps the footer with the button disabled).
-In a subsection the everyday rows come first; the fine-tuning rows are behind a collapsed "Fine tuning" disclosure at the end of that subsection, which remembers whether it is open while the page lives.
+In a subsection the everyday rows come first; the fine-tuning rows are behind a collapsed "Advanced" disclosure at the end of that subsection, which remembers whether it is open while the page lives.
 Nothing in a screen says how many rows there are or how many are fine.
 
 **Rows and restoring.**
@@ -167,7 +167,7 @@ Heights are the prototype's, in points, and the owner looks at them in `--fixtur
 1. Opening Settings › Terminal shows the home: three families and nine cards, one under another and as wide as the page, with a title and a one-line description each (the thumbnails the first design gave six of them were dropped).
 2. A card shows no "N changes" pill or count: inside a screen, a row that differs shows its ↺ and the "Restore section" footer is enabled.
 3. A card opens its screen, and ‹ › of Settings go back to the home and walk through the screens.
-4. A screen has titled subsections, its everyday rows visible, and each subsection's fine-tuning rows behind a collapsed "Fine tuning" disclosure; the nine screens hold exactly the rows of the table, each key once.
+4. A screen has titled subsections, its everyday rows visible, and each subsection's fine-tuning rows behind a collapsed "Advanced" disclosure; the nine screens hold exactly the rows of the table, each key once.
 5. A row that differs from its default has ↺ next to its title, which returns it to its default (to following, for a colour or a "same as" setting).
 6. Each screen ends with a "Restore section" footer, always there, its button disabled while nothing differs (a hidden Blocks screen, which shows no row, has it disabled).
 7. The ANSI palette is one row of 16 swatches in an 8x2 grid, with one ↺ for all, a marker on each changed swatch and a ↺ in a single colour's popover.

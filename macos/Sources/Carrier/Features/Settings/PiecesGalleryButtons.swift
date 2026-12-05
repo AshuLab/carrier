@@ -24,13 +24,12 @@ struct PiecesGalleryButtons: View {
             }
             GalleryEntry("PrimaryCapsuleButtonStyle") {
                 GalleryState(.normal) { Button(sample(.action)) {}.buttonStyle(PrimaryCapsuleButtonStyle()) }
-                GalleryState(.small) { Button(sample(.action)) {}.buttonStyle(PrimaryCapsuleButtonStyle()).controlSize(.small) }
                 GalleryState(.large) { Button(sample(.action)) {}.buttonStyle(PrimaryCapsuleButtonStyle(large: true)) }
                 GalleryState(.disabled) { Button(sample(.action)) {}.buttonStyle(PrimaryCapsuleButtonStyle()).disabled(true) }
             }
             GalleryEntry("SecondaryCapsuleButtonStyle") {
                 GalleryState(.normal) { Button(sample(.cancel)) {}.buttonStyle(SecondaryCapsuleButtonStyle()) }
-                GalleryState(.small) { Button(sample(.cancel)) {}.buttonStyle(SecondaryCapsuleButtonStyle()).controlSize(.small) }
+                GalleryState(.danger) { Button(sample(.cancel), role: .destructive) {}.buttonStyle(SecondaryCapsuleButtonStyle()) }
                 GalleryState(.disabled) { Button(sample(.cancel)) {}.buttonStyle(SecondaryCapsuleButtonStyle()).disabled(true) }
             }
             GalleryEntry("NoticeActionStyle") {
@@ -60,6 +59,10 @@ struct PiecesGalleryButtons: View {
                 GalleryState(.normal) { ToolbarGlassIconButton(icon: .search, name: sample(.label), action: {}).pill() }
                 GalleryState(.selected) { ToolbarGlassIconButton(icon: .search, active: true, name: sample(.label), action: {}).pill() }
                 GalleryState(.disabled) { ToolbarGlassIconButton(icon: .search, name: sample(.label), action: {}).pill().disabled(true) }
+            }
+            GalleryEntry("ToolbarBackForward") {
+                GalleryState(.normal) { ToolbarBackForward(backName: sample(.label), forwardName: sample(.label), canGoBack: true, canGoForward: true, back: {}, forward: {}).pill() }
+                GalleryState(.disabled) { ToolbarBackForward(backName: sample(.label), forwardName: sample(.label), canGoBack: true, canGoForward: false, back: {}, forward: {}).pill() }
             }
             GalleryEntry("ToolbarSearchField") {
                 GalleryState(.closed) { SearchSample(open: false) }

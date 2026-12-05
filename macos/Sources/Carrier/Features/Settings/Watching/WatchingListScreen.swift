@@ -150,7 +150,7 @@ struct WatchPicker: View {
             }
             Divider()
             HStack(spacing: Tokens.Space.s8) {
-                Button(action: addProject) { Label(Copy.watchingAddProject(), icon: .folderPlus) }.buttonStyle(SecondaryCapsuleButtonStyle()).controlSize(.small)
+                Button(action: addProject) { Text(Copy.watchingAddProject()) }.buttonStyle(SecondaryCapsuleButtonStyle())
                 Text(Copy.watchingCloneOrOpen()).scaledFont(11).foregroundStyle(.secondary)
             }
         }

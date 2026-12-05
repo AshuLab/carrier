@@ -85,6 +85,7 @@ public struct SettingsTabRow<Control: View>: View {
                 control.environment(\.settingsInvalid, problem != nil)
             }
             .frame(minHeight: 36)
+            .restoreHover()
             .settingsAnchored(id)
         } else {
             HStack(spacing: Tokens.Space.s12) {
@@ -95,6 +96,7 @@ public struct SettingsTabRow<Control: View>: View {
             }
             .padding(.vertical, roomy ? Tokens.Space.s14 : Tokens.Space.s10).frame(minHeight: 46)
             .overlay(alignment: .top) { if first == false { SettingsDivider() } }
+            .restoreHover()
             .settingsAnchored(id)
         }
     }

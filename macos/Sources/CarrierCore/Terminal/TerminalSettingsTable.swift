@@ -1,7 +1,7 @@
 import Foundation
 
 /// A row of Settings › Terminal: the identifier its view carries (`SettingsTabRow(id:)`), the preference keys it edits (none for a row that only lists, as each chip's),
-/// the subsection it is drawn in, and whether it is fine tuning, which a screen folds behind its "Fine tuning" disclosure (the search tuning rows of Colors,
+/// the subsection it is drawn in, and whether it is fine tuning, which a screen folds behind its "Advanced" disclosure (the search tuning rows of Colors,
 /// the styles of Text, the thicknesses of Cursor, the finer rows of each subsection of Blocks and Command line and of the find bar, and the bell's least interval).
 public struct TerminalSettingsRow: Equatable, Sendable {
     public let subsection: TerminalSubsection
@@ -157,7 +157,7 @@ public enum TerminalSettingsTable {
     }
 }
 
-/// Which subsections of a screen are open in their "Fine tuning" disclosure while the page lives: closed until opened, and opened for a row a search chose when that row is
+/// Which subsections of a screen are open in their "Advanced" disclosure while the page lives: closed until opened, and opened for a row a search chose when that row is
 /// fine (`TerminalSettingsRow.fine`).
 public struct FineTuningState: Equatable, Sendable {
     public private(set) var open: Set<TerminalSubsection> = []

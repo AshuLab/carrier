@@ -140,7 +140,7 @@ private struct SpeechModelRowView: View {
     @ViewBuilder private var action: some View {
         switch row.action {
         case .download(let size):
-            Button { download(row.id) } label: { Label(Copy.dictationDownload(size: size), icon: .download).lineLimit(1).fixedSize() }.buttonStyle(SecondaryCapsuleButtonStyle()).controlSize(.small)
+            Button { download(row.id) } label: { Text(Copy.dictationDownload(size: size)).lineLimit(1).fixedSize() }.buttonStyle(SecondaryCapsuleButtonStyle())
         case .downloading(let percent):
             HStack(spacing: Tokens.Space.s6) {
                 ProgressView(value: Double(percent), total: 100)
@@ -151,7 +151,7 @@ private struct SpeechModelRowView: View {
             VStack(alignment: .trailing, spacing: Tokens.Space.s2) {
                 Label(cause, icon: .warningFilled).scaledFont(11).foregroundStyle(.orange).multilineTextAlignment(.trailing)
                     .fixedSize(horizontal: false, vertical: true)
-                Button { download(row.id) } label: { Label(Copy.dictationRetry(), icon: .refresh) }.buttonStyle(SecondaryCapsuleButtonStyle()).controlSize(.small)
+                Button { download(row.id) } label: { Text(Copy.dictationRetry()) }.buttonStyle(SecondaryCapsuleButtonStyle())
             }
         case .delete:
             IconButton(icon: .trash, name: Copy.dictationDeleteModel(model: row.name)) { delete(row.id) }

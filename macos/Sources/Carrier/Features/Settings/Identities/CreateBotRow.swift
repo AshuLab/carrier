@@ -10,7 +10,7 @@ struct CreateBotRow: View {
 
     var body: some View {
         SettingsTabRow(id: "create-a-bot", title: Copy.identitiesCreateBotTitle(), detail: failure ?? Copy.identitiesCreateBotDetail()) {
-            Button { open() } label: { Label(Copy.identitiesCreateBotTitle(), icon: .plus) }.buttonStyle(SecondaryCapsuleButtonStyle()).controlSize(.small).help(Copy.identitiesCreateBotHelp())
+            Button { open() } label: { Text(Copy.identitiesCreateBotTitle()) }.buttonStyle(SecondaryCapsuleButtonStyle()).help(Copy.identitiesCreateBotHelp())
         }
     }
 

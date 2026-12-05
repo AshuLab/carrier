@@ -78,7 +78,7 @@ struct NotificationsTabView: View {
                 }
                 .disabled(quiet == false)
                 SettingsTabRow(id: "send-a-test", title: page.sendTest, detail: Copy.notificationsSendTestDetail()) {
-                    Button { send() } label: { Label(page.sendTest, icon: .send) }.disabled(permission == .noBundle)
+                    Button { send() } label: { Text(page.sendTest) }.disabled(permission == .noBundle)
                 }
             }
             if let testAdvice {

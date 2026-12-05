@@ -51,13 +51,7 @@ struct PiecesGalleryLayout: View {
             }
             GalleryEntry("SectionScreen") {
                 GalleryState(.normal) {
-                    SectionScreen(title: sample(.title), detail: sample(.detail), restore: (enabled: true, action: {})) {
-                        SettingsGroup(title: sample(.group)) { SettingsTabRow(title: sample(.row), detail: sample(.rowDetail), first: true) { EmptyView() } }
-                    }
-                    .frame(width: 420)
-                }
-                GalleryState(.disabled) {
-                    SectionScreen(title: sample(.title), detail: sample(.detail), restore: (enabled: false, action: {})) {
+                    SectionScreen(title: sample(.title), detail: sample(.detail), restore: {}) {
                         SettingsGroup(title: sample(.group)) { SettingsTabRow(title: sample(.row), detail: sample(.rowDetail), first: true) { EmptyView() } }
                     }
                     .frame(width: 420)

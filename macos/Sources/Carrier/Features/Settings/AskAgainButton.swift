@@ -8,7 +8,7 @@ struct AskAgainButton: View {
     let action: () -> Void
 
     var body: some View {
-        Button(action: action) { Label(Copy.engineAskAgain(), icon: .refresh) }
-            .buttonStyle(SecondaryCapsuleButtonStyle()).controlSize(.small).disabled(pending)
+        Button(action: action) { Text(Copy.engineAskAgain()) }
+            .buttonStyle(SecondaryCapsuleButtonStyle()).disabled(pending)
     }
 }

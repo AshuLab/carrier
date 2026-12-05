@@ -172,15 +172,15 @@ Use for: an action of a page header or beside a message: only its text until the
 
 ### PrimaryCapsuleButtonStyle
 Kind: Buttons · File: `macos/Sources/CarrierUI/Buttons/PrimaryCapsuleButtonStyle.swift` · Web: `<Button variant="primary">`
-Takes: `large` (the one button a screen is about); smaller under `.controlSize(.small)`.
-States: normal; small; large; disabled (grey); pressed (live).
+Takes: `large` (the one button a screen is about). As tall as every button of Settings (`SecondaryCapsuleButtonStyle.height`, 24 pt, 12 pt semibold).
+States: normal; large; disabled (grey); pressed (live).
 Use for: the one main action of a form, a footer or a row: Save, Add, Update. Not for: a second button of the same form (that is `SecondaryCapsuleButtonStyle`).
 
 ### SecondaryCapsuleButtonStyle
 Kind: Buttons · File: `macos/Sources/CarrierUI/Buttons/SecondaryCapsuleButtonStyle.swift` · Web: `<Button variant="secondary">`
-Takes: Nothing; smaller under `.controlSize(.small)`.
-States: normal; small; disabled; hover and pressed (live).
-Use for: every other button of a form: Cancel, Remove, Sign in. Not for: the main action (that is the accent capsule).
+Takes: Nothing. One size for every button of Settings' pages: 24 pt tall (`SecondaryCapsuleButtonStyle.height`), 12 pt medium, a quiet fill with no border; `.controlSize` does nothing to it. A button with `role: .destructive` has its words in red.
+States: normal; danger (red words); disabled; hover and pressed (live).
+Use for: every other button of a form: Cancel, Remove, Sign in. It has words and no icon, unless the icon says what the words do not (a check that turns, a download that advances). Not for: the main action (that is the accent capsule).
 
 ### NoticeActionStyle
 Kind: Buttons · File: `macos/Sources/CarrierUI/Buttons/NoticeActionStyle.swift` · Web: `<NoticeCard.Action>`
@@ -208,9 +208,15 @@ Use for: the main action of a header or of an empty state, on accent glass: New 
 
 ### ToolbarGlassIconButton
 Kind: Buttons · File: `macos/Sources/CarrierUI/Buttons/ToolbarPillButton.swift` · Web: `<ToolbarGlassIconButton>`
-Takes: `icon`, `active` (what it opened is open), `name`, `action`.
+Takes: `icon`, `active` (what it opened is open), `tall` (36 pt, `ToolbarPillButton.toolbarHeight`, the height of the toolbar's own buttons, with a 17 pt icon, `ToolbarPillButton.toolbarGlyph`), `name`, `action`.
 States: normal; selected (`active`); disabled; hover (live).
 Use for: an icon-only button of a glass strip of the toolbar. Not for: a button with words (that is `ToolbarPillButton`).
+
+### ToolbarBackForward
+Kind: Buttons · File: `macos/Sources/CarrierUI/Buttons/ToolbarBackForward.swift` · Web: `<ToolbarBackForward>`
+Takes: `backName`, `forwardName`, `canGoBack`, `canGoForward`, `backShortcut`, `forwardShortcut`, `back`, `forward`.
+States: both on; back only; forward only; both off (each dimmed).
+Use for: ‹ › of a window's toolbar, the toolbar's own two buttons with a hairline between them, in one `ToolbarItem` (a `ToolbarItemGroup` draws no line); it keeps the toolbar's size and glass, so the item adds none. Not for: a pair of actions that are not history.
 
 ### ToolbarSearchField
 Kind: Buttons · File: `macos/Sources/CarrierUI/Buttons/ToolbarPillButton.swift` · Web: `<ToolbarSearchField>`
@@ -372,7 +378,7 @@ Use for: a light over a text that is being written. Not for: a spinner.
 Kind: Fields · File: `macos/Sources/CarrierUI/Fields/NumberField.swift` · Web: `<NumberField>`
 Takes: `key`, `value` and `unparsable` (bindings), `parse`, `format`, `step`.
 States: normal; error (an orange ring, from the row's `problem`); focus (live).
-Use for: a number with minus and plus buttons that Save follows as it is typed. Not for: a text (that is `SettingsField`).
+Use for: a number with minus and plus buttons that Save follows as it is typed; the field is one line, 24 pt tall like the buttons and as wide as the digits typed need (at least 42 pt), so a long number is not cut. Not for: a text (that is `SettingsField`).
 
 ### SettingsField
 Kind: Fields · File: `macos/Sources/CarrierUI/Fields/SettingsField.swift` · Web: `<TextField>`
@@ -514,9 +520,9 @@ Use for: a sample of what the rows around it change, inside their group. Not for
 
 ### SectionScreen
 Kind: Layout · File: `macos/Sources/CarrierUI/Layout/SectionScreen.swift` · Web: `<SectionScreen>`
-Takes: `title`, `detail` (the window's toolbar shows them in place of the page's), `reset`, `restore` (whether the section differs from its defaults, and what takes it back: the footer every screen ends with), its groups as content.
-States: normal (the footer at the end of the groups: a line about what Restore section does and the quiet button at its right, under a separator); disabled (nothing to restore: the footer stays, the button dimmed).
-Use for: the screen a `SectionCard` opens: the page's body under the screen's own name; its way back is the window's own ‹, the screen sets no toolbar button for it. Not for: a page's first screen (that is `SettingsPageBody`). A sample of what a screen's rows change is one more block among its groups (a `SettingsGroup` headed "Preview"; Terminal's is `TerminalScenePreview`), never pinned above them, collapsible or given controls, and the footer stays the last thing.
+Takes: `title`, `detail` (the window's toolbar shows them in place of the page's), `reset` (the page's Reset), `restore` (what takes the screen's own rows back to their defaults); both are in the toolbar's ⋯ menu, named for what they reset, and the screen has no footer or button for them. Its groups are the content.
+States: normal.
+Use for: the screen a `SectionCard` opens: the page's body under the screen's own name; its way back is the window's own ‹, the screen sets no toolbar button for it. Not for: a page's first screen (that is `SettingsPageBody`). A sample of what a screen's rows change is one more block among its groups (a `SettingsGroup` headed "Preview"; Terminal's is `TerminalScenePreview`), never pinned above them, collapsible or given controls.
 
 ### FineTuning
 Kind: Layout · File: `macos/Sources/CarrierUI/Layout/FineTuning.swift` · Web: `<FineTuning>`
@@ -605,7 +611,7 @@ Use for: a row that opens a screen, a chevron at its end and clickable all over.
 ### RestoreIcon
 Kind: Rows · File: `macos/Sources/CarrierUI/Rows/RestoreIcon.swift` · Web: `<RestoreIcon>`
 Takes: nothing of its own: a page puts a `SettingsRowRestore` (is the row with this `id` modified, and take it back) in `\.settingsRestore`, and every `SettingsTabRow` and `SettingsStackedRow` with an `id` below it asks.
-States: normal (no icon: the row is as its default says); with changes (an icon-only ↺ in the accent right after the title, named "Restore" and the row's title; it comes and goes as the preferences change). Pressed dims it; there is no pointer state.
+States: normal (no icon: the row is as its default says); with changes (an icon-only ↺ in a round accent-tinted container, right after the title, named "Restore" and the row's title; it shows only while the pointer is over the row, `restoreHover`, and takes the room it needs always so the title does not move; it comes and goes as the preferences change). Pressed dims it.
 Use for: the way back from one setting that differs from its default (Settings › Terminal). Not for: a page's whole Reset (that is the toolbar's) or a section's (that is `SectionScreen`'s `restore`).
 
 ### SettingsStackedRow
@@ -641,8 +647,14 @@ Use for: `SelectMenu` over a value, so a page binds the value itself. Not for: a
 ### SegmentedChoice
 Kind: Selects · File: `macos/Sources/CarrierUI/Selects/SegmentedChoice.swift` · Web: `<SegmentedChoice>`
 Takes: `options` (value, title, icon), `selection`.
-States: normal; with icons; hover (live).
-Use for: a few choices that exclude each other in one capsule; the chosen one slides. Not for: a filter that grows with the data.
+States: normal; with icons; pressed (live: the piece swells into a bubble). It has no hover effect.
+Use for: a few choices that exclude each other in one capsule: the chosen one is a single piece of system glass (`glassEffect(.regular.interactive())`) that, while pressed, swells into a bubble of clear glass (20% wider, 40% taller, drawn at that size so its ends stay round), follows the pointer and settles on the nearest choice with a spring; a click chooses too. It takes no accent. Not for: a filter that grows with the data.
+
+### ValueSlider
+Kind: Selects · File: `macos/Sources/CarrierUI/Selects/ValueSlider.swift` · Web: none
+Takes: `value`, `range`, `step` (nil to move smoothly), `shown` (the value as it reads at the right), `name`, `spoken`.
+States: normal (7 values, a mark under the track at each); long (33 values, three marks); plain (smooth, three marks).
+Use for: every slider of a settings row. The value is always at the right; a mark under the track (the system's `Slider` with `ticks`) for each value when the step gives from 2 to 20 of them, and for more (or a smooth slider) three: the first, the middle and the last. Not for: a choice among a few words (that is `SegmentedChoice`).
 
 ### SelectButtonStyle
 Kind: Selects · File: `macos/Sources/CarrierUI/Selects/SelectButtonStyle.swift` · Web: `<SelectButton>`
@@ -662,11 +674,17 @@ Takes: `swatches` (`SwatchGrid.Swatch`: an id the search finds it by, the name V
 States: normal; with changes (a small accent marker at the corner of each changed swatch); a swatch opens its popover when pressed (live).
 Use for: many colours that are one setting (the terminal's sixteen ANSI colours, 8 by 2), in a row of their own: the page puts the one ↺ for all of them in that row's title (`RestoreIcon`, with a row that has the sixteen keys), and the popover is the caller's, with its own icon-only ↺ shown only for a changed colour. Not for: one colour (that is two `ColorDisc`s) or a choice of one among a few (that is `SegmentedChoice`).
 
+### ThemeTile
+Kind: Selects · File: `macos/Sources/CarrierUI/Selects/ThemeTile.swift` · Web: `<ThemeTile>`
+Takes: `theme` and `scheme` (the version of the theme to draw), or `colors` (`ThemeTileColors`, what `themeTileColors(_:scheme:)` of `CarrierCore/Theme` makes: the window, the sidebar and the accent, the text over each and over the selection, and the terminal's sixteen colours); it takes its width from the room it is given.
+States: normal (a theme with an accent of its own); plain (Carrier's own, which draws the Mac's accent); in light and dark by the gallery's switch.
+Use for: the picture of a theme wherever one is shown, the gallery of themes first. It draws on the window's colour "Aa" with its "a" selected (the selection colour of the terminal, the accent over the window), a prompt `~/` on the sidebar's colour with the terminal's block cursor in the accent, the accent as a hexagon and, under them, the terminal's sixteen colours as a honeycomb of two rows, the eight normal ones and the eight bright ones, with a gap wide enough to show the window's colour between hexagons whose corners are rounded (`0.22` of their width). Every size inside is a share of the width, so the card is the same drawing at any width; "Aa" is the copy key `pieceThemeSample`. A hairline around each hexagon keeps the black of a dark window and the white of a light one from vanishing. Hidden from VoiceOver: whatever holds it names the theme. Not for: a place that needs the theme's name (it draws none; the gallery puts it under the tile).
+
 ### ThemeGallery
 Kind: Selects · File: `macos/Sources/CarrierUI/Selects/ThemeGallery.swift` · Web: `<ThemeGallery>`
 Takes: `cells` (`ThemeCell`: an id, the name it goes by and the theme drawn), `chosen` (a cell's id), `action` (the id picked).
 States: normal (the chosen cell with the accent's edge and a tick before its name, and a ring inside the edge while the gallery has the keyboard); long (forty cells: three rows, half a column cut at the right edge, the forward arrow); at the end (the last column whole, the back arrow only); with a leading cell (the terminal's: the first cell draws a theme under "Same as app" and is the chosen one); hover and focus (live).
-Use for: choosing one theme among many: cells of a light and a dark preview with the name under them, in three fixed rows that fill column by column and scroll sideways, so the page's height does not change with the number of themes; the arrows at the sides scroll by three columns and hide at the ends; up and down move a cell inside a column and left and right one column (`themeGalleryMove`), choosing as they go and scrolling until the cell is whole. The piece draws the cells it is given, so a leading cell is only a cell the caller puts first: the terminal's page builds its list with `terminalThemeCells` (`CarrierCore/Theme`), whose first cell is the app's theme with the words "Same as app" and which is the chosen one while the terminal has no theme of its own. Not for: a choice among a few words (that is `SelectMenu` or `SegmentedChoice`).
+Use for: choosing one theme among many: cells of the theme's tile (`ThemeTile`, in the version the window shows) with the name under it, in three fixed rows that fill column by column and scroll sideways, so the page's height does not change with the number of themes; the arrows at the sides scroll by three columns and hide at the ends; up and down move a cell inside a column and left and right one column (`themeGalleryMove`), choosing as they go and scrolling until the cell is whole. The piece draws the cells it is given, so a leading cell is only a cell the caller puts first: the terminal's page builds its list with `terminalThemeCells` (`CarrierCore/Theme`), whose first cell is the app's theme with the words "Same as app" and which is the chosen one while the terminal has no theme of its own. Not for: a choice among a few words (that is `SelectMenu` or `SegmentedChoice`).
 
 ### SkillPicker
 Kind: Selects · File: `macos/Sources/CarrierUI/Selects/SkillPicker.swift` · Web: `<SkillPicker>`
@@ -695,7 +713,7 @@ A web front-end does not copy these; it draws the nearest thing its platform has
 ## The page
 
 A Settings page is groups of rows under the window's toolbar, which says what page it is (`SettingsWindow.swift`; the rows, groups, selects and fields it is made of are under `CarrierUI/`, General, Appearance and Notifications are files of `Features/Settings/`, the Sidebar page is `Carrier/Features/Sessions/SidebarTab.swift` and the Chat page `Carrier/Features/Chat/ChatTab.swift`).
-Settings is a window of its own with a native sidebar (`List` in `.sidebar` style, a colored tile before each name, `SettingsTile`) and a toolbar: the page's name is the title and its line the subtitle, ‹ › go back and forward, the page's note (`SettingsNoteView`) and, only on a page that has a Reset, the ⋯ menu are at the right. A page with screens of its own (Providers) sets its screen's title and subtitle (`SettingsTitle`), a screen that edits something (an account) asks the toolbar for its Save or Add (`SettingsSave`), on an accent glass pill with the verb's own icon (Save a check, Add a plus), and a screen with a toggle in its header (Pin on a project's page) asks for a `SettingsHeaderAction` pill (`ToolbarPillButton`). There is no header inside the page and no close button: ⌘W closes the window.
+Settings is a window of its own with a native sidebar (`List` in `.sidebar` style, a colored tile before each name, `SettingsTile`: a 20 pt squircle, the size of System Settings' icons, in a bright color with a gradient and a fine dark edge, as System Settings' icons) and a toolbar: the page's name is the title and its line the subtitle, ‹ › go back and forward, the page's note (`SettingsNoteView`) and, only on a page that has a Reset, the ⋯ menu are at the right. A page with screens of its own (Providers) sets its screen's title and subtitle (`SettingsTitle`), a screen that edits something (an account) asks the toolbar for its Save or Add (`SettingsSave`), on an accent glass pill with the verb's own icon (Save a check, Add a plus), and a screen with a toggle in its header (Pin on a project's page) asks for a `SettingsHeaderAction` pill (`ToolbarPillButton`). There is no header inside the page and no close button: ⌘W closes the window.
 A sidebar row's mark is the system's `.badge` count: Health's is the doctor's failed checks (it runs once when the window opens, never in the background or on a save), Permissions' is what macOS has not allowed, and a doctor that could not run marks nothing; its tooltip says how many failed.
 
 | Piece | What it is |
@@ -749,11 +767,11 @@ Work the agent did (calls, thoughts, messages, an error) is drawn with the chat'
 - **Subagent view (`SubagentView`)**: what replaces the conversation when a row of the Subagents list is tapped, one component that takes `SubagentWork` (header description, brief and flow items) and so serves the epic's slice card (`SliceCardView`, a row that opens it) unchanged.
   It pins the brief at the top as `SubagentBriefCard` (`.workCard()`, labelled "Brief", two lines with a header control to open the rest when longer, and hidden when there is no brief) while `FlowItemView` for the subagent's own groups, thoughts and messages (the same live line and chip, keeping one run line per launch with no nested subagent row) and `SubagentResultCard` scroll under it, and in the message box's place `SubagentNote`: a `workCard()` with "Subagent work is read-only." and a ‹ Back to chat button (‹ Back to Agent output from a slice card).
   All three are on `chatSurface` or the work card shell, so Settings > Chat > Surfaces applies.
-  Its **header** is the window's toolbar (`PanelView`, in `PanelToolbar.swift`): the sidebar's round button, a round ‹ Back button (to the conversation) in the place of the window's own ‹ › (back and forward through the places chosen, which a subagent view does not draw, so there are never two ‹), then `SubagentTitle` (the description, 13 pt semibold, over "<type> · Subagent of <session title>", 11 pt `secondary`), and where the worktree pill is `SubagentStatePill` (Running with a timer, Finished · duration, Failed or Stopped); the panel button stays; a slice card's has the epic's title in the subtitle ("Builder · <epic>") and the pill where the epic's links are, and no Stop.
+  Its **header** is the window's toolbar (`PanelView`, in `PanelToolbar.swift`): the sidebar's round button, a round ‹ Back button (to the conversation) in the place of the window's own ‹ › (back and forward through the places chosen, which a subagent view does not draw, so there are never two ‹), then `SubagentTitle` (the description, 13 pt semibold, over "<type> · Subagent of <session title>", 11 pt `secondary`), and `SubagentStatePill` (Running with a timer, Finished · duration, Failed or Stopped); the panel button stays; a slice card's has the epic's title in the subtitle ("Builder · <epic>") and the pill where the epic's links are, and no Stop.
   While the subagent runs, a Stop `ToolbarPillButton` (red stop icon, on its own glass capsule) follows the state pill; it is gone once the subagent ended and never drawn for a host that does not list `stopTask`, nor for a slice card's subagent.
   `SubagentTitle` is 34 pt high (the round buttons') and cuts a long title on one line, so the header is as high as the conversation's at any width (`SubagentHeaderTests`, 480, 560 and 900 pt, four states, a 120-character title; a slice card's, Builder and Reviewer, three states).
   Its two lines follow the text size up to 14 and 12 pt and no further, because at 130 % they would be 39 pt and spill out of the toolbar (`theTitleLinesFitTheHeaderAtEveryTextSize`).
-- **Subagents button (`SubagentsButton`)**: the round glass capsule (`ToolbarPillButton.height`, `.glassEffect(.regular, in: .capsule)`) next to a session's worktree pill (and before the state pill while a conversation's subagent view is open), showing a robot (`Glyph(.robot, size: 12)`) and the count.
+- **Subagents button (`SubagentsButton`)**: the round glass capsule (`ToolbarPillButton.toolbarHeight`, 36 pt like the sidebar's and ‹ ›, `.glassEffect(.regular, in: .capsule)`) at the right of a session's toolbar (and before the state pill while a conversation's subagent view is open), showing a robot (`Glyph(.robot, size: 12)`) and the count.
   While any launch runs, `GlowEdge` turns a thin arc around the capsule; when nothing runs, there is no arc and a 6 pt red dot appears if any subagent failed.
   Its state never depends on colour alone: the arc, the dot and the count carry it, and VoiceOver reads the running or failed counts in words.
 - **Subagents list (`SubagentsListPopover`, `LaunchHeader`, `SubagentsListRow`)**: the system popover opened under `SubagentsButton` (600 pt wide, capped at 400 pt and never taller than the window allows, scrolling when longer) grouping open launches with running ones first and finished ones below, most recent first, and replacing subagent rows in conversations and subagent views while each launch keeps its run line ("N subagents · Waiting for them…" while any of its subagents runs, whether or not the turn has ended).
@@ -797,7 +815,7 @@ A feed that is a column of the window (the Agent output of an epic) is not made 
 - **A problem the person is told of in a session or in a new one is `ProblemNotice`** (orange for what is theirs to solve: a refusal of the host, a name that cannot be used, no provider ready, a host older than the app (also over every page of Settings); red for what failed: a session that could not be read, a dictation, a folder), or `BannerView` for a refused send or a failed turn (it adds Try again and the line that says where to sign in); never a plain coloured line under the box.
   Every message of the conversation that is not a message is one `NoticeCard`. `splitNotice` breaks a sentence into title and detail. `--fixture` has the session "Notices" (`NoticesGalleryView`) with all of them at once, to look at a change to one beside the rest.
   What is left as a line on purpose: Settings' `ProblemLine`, the dictation widget's own notices, the sidebar's blocks (a narrow column) and the text inside a row of a list.
-- **Background processes are a button in the window header and a list under it (`ProcessesButton`, `ProcessesListPopover`)**, never a card over the message box: the round glass capsule (`ToolbarPillButton.height`, `.glassEffect(.regular, in: .capsule)`) after the Subagents button, with the prompt glyph (`Glyph(.terminal, size: 12)`) and the count, drawn only while the session has a process.
+- **Background processes are a button in the window header and a list under it (`ProcessesButton`, `ProcessesListPopover`)**, never a card over the message box: the round glass capsule (`ToolbarPillButton.toolbarHeight`, 36 pt, `.glassEffect(.regular, in: .capsule)`) after the Subagents button, with the prompt glyph (`Glyph(.terminal, size: 12)`) and the count, drawn only while the session has a process.
   It is grey and still, with no arc, glow, dot or shimmer, even with Reduce Motion off, so nothing in it reads as the model working; its tooltip and VoiceOver say "N processes still running".
   The system popover under it (440 pt wide, never taller than 320 pt, scrolling when longer) has a 30 pt row for each process: its name in monospace cut in the middle (the end of a command is what tells two apart; the tooltip has it whole), how long it has run from when the host first saw it, and its own Stop (`NoticeActionStyle(quiet: true)`); with more than one, Stop all at the foot.
   Its buttons are `NoticeActionStyle` with no card around them, so they take its grey default (`noticeTint`).
@@ -806,7 +824,7 @@ A feed that is a column of the window (the Agent output of an epic) is not made 
 - **The header's terminal button is `AppIcon.squareTerminal`** (a square with a prompt: it opens the session's terminal drawer), so it is not read as the Processes button next to it, whose glyph is the bare prompt (`AppIcon.terminal`, which also stands for a shell command everywhere else).
 - **The actions of a `NoticeCard` are `NoticeActionStyle`, never the accent**: the accent the person chose does not read on the card's glass (violet on grey was 2.7:1). The main action is the card's own colour (lighter on dark, deeper on light) on a pill of that colour; the quiet one (Copy details, the cross that drops a queued message) is near-primary words with a pill under the pointer. The card hands its colour down in `noticeTint`. Its detail and hint are `primary` at 78 %, not `secondary`.
 - **Links in a toolbar are `ToolbarPillButton`s on one glass capsule**; the item hides the toolbar's own glass (`sharedBackgroundVisibility(.hidden)`).
-- **A screen with several actions puts them in the toolbar through `SettingsHeaderButtons`** (`settingsHeaderButtons` in the environment: `set(owner, [(button, run)])` when it appears and whenever a button's state changes, `clear(owner)` when it goes), which draws one glass capsule with a `ToolbarPillButton` for each (Watching's Check now and Watch a project…); a single toggle is `SettingsHeaderAction` (Pin). Not buttons in the page's first row.
+- **A screen with several actions puts them in the toolbar through `SettingsHeaderButtons`** (`settingsHeaderButtons` in the environment: `set(owner, [(button, run)])` when it appears and whenever a button's state changes, `clear(owner)` when it goes), which draws a `ToolbarPillButton` on its own glass capsule for each (Watching's Check now and Watch a project…); a single toggle is `SettingsHeaderAction` (Pin). Not buttons in the page's first row.
 
 ## Lines
 

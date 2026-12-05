@@ -12,6 +12,8 @@ struct TerminalSliderRow: View {
     let range: ClosedRange<Double>
     let clamp: (Double) -> Double
     let spoken: String
+    /// The value as it reads at the right of the slider (`3 pt`, `12 %`).
+    let shown: String
     var step: Double = 1
     var first = false
     /// Called when the person changes the slider or it gets the keyboard focus, never when the pointer is over it.
@@ -21,10 +23,8 @@ struct TerminalSliderRow: View {
     var body: some View {
         let stored = Binding(get: { clamp(value) }, set: { value = clamp(($0 / step).rounded() * step) })
         SettingsTabRow(id: id, title: title, detail: detail, first: first) {
-            Slider(value: stored, in: range)
-                .labelsHidden().frame(width: settingsSliderWidth)
-                .accessibilityLabel(title)
-                .accessibilityValue(spoken)
+            ValueSlider(value: stored, range: range, step: step, shown: shown, name: title, spoken: spoken)
+                .frame(width: settingsSliderWidth)
                 .focused($focused)
         }
         .onChange(of: focused) { if focused { touched() } }

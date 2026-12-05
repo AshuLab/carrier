@@ -44,7 +44,7 @@ struct ProjectActionsView: View {
             ForEach(Array(items.enumerated()), id: \.element.id) { offset, item in
                 actionRows(item, first: offset == 0)
             }
-            Button { add(when) } label: { Label(Copy.projectsAddAction(), icon: .plus).labelStyle(.titleAndIcon) }
+            Button { add(when) } label: { Text(Copy.projectsAddAction()) }
                 .buttonStyle(HoverTextButtonStyle(tint: nil))
                 .padding(.vertical, Tokens.Space.s10)
                 .frame(maxWidth: .infinity, alignment: .leading)

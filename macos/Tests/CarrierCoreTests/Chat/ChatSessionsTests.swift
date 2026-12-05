@@ -741,24 +741,17 @@ private func worktreeSession() throws -> ChatSession {
             """.utf8))
 }
 
-@Test func theTitleBarSaysTheTitleAndWhereAFolderSessionWorks() throws {
+@Test func theTitleBarSaysTheTitleAndTheWorkspaceOfAFolderSession() throws {
     let row = sessionRows([try session("plain", folder: "/Users/dev/web", title: "Explore")], bundle: english.bundle, locale: english.locale)[0]
     #expect(conversationTitle(row, bundle: english.bundle, locale: english.locale) == "Explore")
     #expect(conversationSubtitle(row) == "web")
-    #expect(openMenuItems(row, bundle: english.bundle, locale: english.locale) == [
-        OpenItem(title: "Reveal in Finder", action: .reveal(path: "/Users/dev/web")), OpenItem(title: "Copy path", action: .copy("/Users/dev/web")),
-    ])
 }
 
-@Test func theTitleBarSaysTheBranchOfAWorktreeSessionAndItsMenuCopiesIt() throws {
+@Test func theTitleBarSaysTheWorktreeFolderOfAWorktreeSession() throws {
     let row = sessionRows([try worktreeSession()], bundle: english.bundle, locale: english.locale)[0]
     // the project and, after it, the worktree's folder
     #expect(conversationSubtitle(row) == "web · fix")
     #expect(row.branchFrom == "main")
-    #expect(openMenuItems(row, bundle: english.bundle, locale: english.locale) == [
-        OpenItem(title: "Reveal in Finder", action: .reveal(path: "/w/fix")), OpenItem(title: "Copy path", action: .copy("/w/fix")),
-        OpenItem(title: "Copy branch name", action: .copy("carrier/fix")),
-    ])
 }
 
 @Test func aSessionWithoutATitleIsANewSessionInTheTitleBar() throws {

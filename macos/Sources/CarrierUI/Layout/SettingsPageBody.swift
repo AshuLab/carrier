@@ -5,9 +5,13 @@ import SwiftUI
 /// with many controls gives `reset`: the toolbar's menu runs it after asking.
 public struct SettingsPageBody<Content: View>: View {
     var reset: (() -> Void)?
+    /// What the Reset of this screen alone does, for a page that has screens.
+    var section: (() -> Void)?
     @ViewBuilder var content: Content
 
-    public init(reset: (() -> Void)? = nil, @ViewBuilder content: () -> Content) { self.reset = reset; self.content = content() }
+    public init(reset: (() -> Void)? = nil, section: (() -> Void)? = nil, @ViewBuilder content: () -> Content) {
+        self.reset = reset; self.section = section; self.content = content()
+    }
     @Environment(\.settingsForm) private var form
     @Environment(\.settingsReset) private var resetter
     @State private var owner = UUID()
@@ -20,7 +24,7 @@ public struct SettingsPageBody<Content: View>: View {
                 VStack(alignment: .leading, spacing: Tokens.Space.s12) { content }.frame(maxWidth: .infinity, alignment: .leading)
             }
         }
-        .onAppear { if let reset { resetter?.set(owner, reset) } }
+        .onAppear { if let reset { resetter?.set(owner, reset, section: section) } }
         .onDisappear { resetter?.clear(owner) }
     }
 }

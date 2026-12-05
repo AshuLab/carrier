@@ -14,6 +14,15 @@ struct PiecesGallerySelects: View {
                 GalleryState(.normal) { SegmentSample(icons: false) }
                 GalleryState(.withIcon) { SegmentSample(icons: true) }
             }
+            GalleryEntry("ValueSlider") {
+                GalleryState(.normal) { SliderSample(values: 7, stepped: true) }
+                GalleryState(.long) { SliderSample(values: 33, stepped: true) }
+                GalleryState(.plain) { SliderSample(values: 0, stepped: false) }
+            }
+            GalleryEntry("ThemeTile") {
+                GalleryState(.normal) { ThemeTileSample(theme: .ocean) }
+                GalleryState(.plain) { ThemeTileSample(theme: .carrier) }
+            }
             GalleryEntry("ThemeGallery") {
                 GalleryState(.normal) { ThemeGallerySample(count: Theme.allCases.count, chosen: 1) }
                 GalleryState(.long) { ThemeGallerySample(count: 40, chosen: 0) }
@@ -85,6 +94,29 @@ private struct SegmentSample: View {
         let marks: [AppIcon] = [.code, .clock, .archive]
         SegmentedChoice(options: choices().map { (value: $0.value, title: $0.title, icon: icons ? marks[$0.value] : nil) }, selection: $value)
     }
+}
+
+/// A slider of 7 values (it marks each), of 33 (it marks none) and one that moves smoothly.
+private struct SliderSample: View {
+    let values: Int
+    let stepped: Bool
+    @State private var value = 2.0
+
+    var body: some View {
+        ValueSlider(
+            value: $value, range: 0...(stepped ? Double(values - 1) : 100), step: stepped ? 1 : nil,
+            shown: String(Int(value.rounded())), name: sample(.label), spoken: String(Int(value.rounded()))
+        )
+        .frame(width: 240)
+    }
+}
+
+/// A theme's tile in the scheme the gallery shows (its Light and Dark switch sets the colour scheme of what it draws), at the width a cell of the theme gallery gets.
+private struct ThemeTileSample: View {
+    let theme: Theme
+    @Environment(\.colorScheme) private var colorScheme
+
+    var body: some View { ThemeTile(theme: theme, scheme: colorScheme == .dark ? .dark : .light).frame(width: 190) }
 }
 
 private struct ThemeGallerySample: View {

@@ -89,8 +89,8 @@ struct CleanupGroup: View {
                 testPanel(Copy.cleanupGroupDictated(), text: cleanupSample(), tint: .secondary)
                 HStack {
                     Spacer()
-                    Button { Task { await cleanup.runTest() } } label: { Label(Copy.cleanupGroupCleanSample(), icon: .arrowDown) }
-                        .buttonStyle(SecondaryCapsuleButtonStyle()).controlSize(.small).disabled(cleanup.test == .running)
+                    Button { Task { await cleanup.runTest() } } label: { Text(Copy.cleanupGroupCleanSample()) }
+                        .buttonStyle(SecondaryCapsuleButtonStyle()).disabled(cleanup.test == .running)
                     Spacer()
                 }
                 testOutput

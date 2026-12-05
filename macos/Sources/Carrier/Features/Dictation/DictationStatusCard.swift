@@ -37,8 +37,8 @@ struct DictationStatusCard: View {
                 }
                 ForEach(readiness.items.compactMap(\.fix), id: \.self) { fix in
                     // each says what it opens, so two of them side by side are told apart and the spoken name is the one on the button
-                    Button { open(fix) } label: { Label(fix == .openMicrophoneSettings ? Copy.dictationOpenMicrophoneSettings() : Copy.dictationOpenAccessibilitySettings(), icon: .settings).labelStyle(.titleAndIcon) }
-                        .buttonStyle(SecondaryCapsuleButtonStyle()).controlSize(.small)
+                    Button { open(fix) } label: { Text(fix == .openMicrophoneSettings ? Copy.dictationOpenMicrophoneSettings() : Copy.dictationOpenAccessibilitySettings()) }
+                        .buttonStyle(SecondaryCapsuleButtonStyle())
                 }
             }
             Spacer(minLength: 8)

@@ -124,7 +124,6 @@ struct ProjectIconPopover: View {
                 Label(chooseImageTitle, icon: .photo).labelStyle(.titleAndIcon)
             }
             .buttonStyle(SecondaryCapsuleButtonStyle())
-            .controlSize(.small)
             if let note { Text(note).scaledFont(11).foregroundStyle(.tertiary).fixedSize(horizontal: false, vertical: true) }
             if let problem { ProblemLine(text: problem, size: 11) }
         }

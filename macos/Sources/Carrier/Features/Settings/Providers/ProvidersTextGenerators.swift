@@ -12,8 +12,8 @@ extension ProvidersTabView {
         SettingsGroup(id: "text-generators", title: Copy.providersGroupGenerators(), footer: Copy.providersGeneratorsFooter()) {
             SettingsTabRow(title: Copy.providersInUse(), detail: page.generatorInUse() ?? Copy.providersNoneChosen(), first: true) {
                 if page.textGenerator != nil, store.generatorEditable {
-                    Button { Task { await store.chooseTextGenerator(nil) } } label: { Label(Copy.providersClear(), icon: .close) }
-                        .buttonStyle(SecondaryCapsuleButtonStyle()).controlSize(.small).fixedSize().help(Copy.providersClearHelp())
+                    Button { Task { await store.chooseTextGenerator(nil) } } label: { Text(Copy.providersClear()) }
+                        .buttonStyle(SecondaryCapsuleButtonStyle()).fixedSize().help(Copy.providersClearHelp())
                 }
             }
             if store.generatorEditable {
@@ -75,7 +75,7 @@ extension ProvidersTabView {
                 } label: {
                     Label(Copy.providersWriteTitles(), icon: .sparkles)
                 }
-                .buttonStyle(SecondaryCapsuleButtonStyle()).controlSize(.small).fixedSize()
+                .buttonStyle(SecondaryCapsuleButtonStyle()).fixedSize()
                 .disabled(store.retitling)
                 .help(Copy.providersWriteTitlesHelp())
             }

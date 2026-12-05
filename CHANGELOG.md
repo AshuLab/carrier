@@ -20,6 +20,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Changed
 
+- The number fields with − and + (History size in Terminal's command line, and the others) grow with what is typed, so a long number such as 10000 fits on one line, level with the two buttons.
 - Terminal's screens no longer end with a "Restore section" footer: the ⋯ menu of the window has the Reset of the screen and the Reset of the whole page, each named for what it resets ("Reset “Colors” to defaults…"), and says the same in the question it asks before it does.
 - A setting that differs from its default shows its restore button as a round icon, and only while the pointer is over its row.
 - Settings > Projects has its Add project button in the window's toolbar, at the right and as a glass pill, which leaves the search field and the Group choice the whole row.

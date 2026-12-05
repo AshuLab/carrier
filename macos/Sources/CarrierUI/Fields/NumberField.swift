@@ -2,7 +2,7 @@ import CarrierCore
 import SwiftUI
 
 /// A text field that hands its number to `value` as it is typed, so Save is on at once; text that is not a number yet is
-/// reported through `unparsable` and the value keeps its last good number.
+/// reported through `unparsable` and the value keeps its last good number. It grows with what is typed, so a long number is never cut or pushed to a second line.
 public struct NumberField<Value: Equatable>: View {
     let key: String
     @Binding var value: Value
@@ -34,7 +34,10 @@ public struct NumberField<Value: Equatable>: View {
     public var body: some View {
         HStack(spacing: Tokens.Space.none) {
             stepButton(.minus, -1)
-            TextField("", text: $text).textFieldStyle(.plain).multilineTextAlignment(.center).frame(width: 42).focused($focused)
+            // one line, as wide as what is typed needs (42 for the usual two or three digits, wider for 10000), and as tall as the − and + beside it so it sits in their middle
+            // a form makes a field's title its label and moves its text for it: here the field has none, as `settingsField` has none
+            TextField("", text: $text).textFieldStyle(.plain).labelsHidden().multilineTextAlignment(.center).monospacedDigit().lineLimit(1)
+                .frame(width: max(42, CGFloat(text.count) * 8 + 16), height: 24).focused($focused).focusEffectDisabled()
             stepButton(.plus, 1)
         }
         .padding(Tokens.Space.s2)

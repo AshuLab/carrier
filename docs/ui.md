@@ -378,7 +378,7 @@ Use for: a light over a text that is being written. Not for: a spinner.
 Kind: Fields · File: `macos/Sources/CarrierUI/Fields/NumberField.swift` · Web: `<NumberField>`
 Takes: `key`, `value` and `unparsable` (bindings), `parse`, `format`, `step`.
 States: normal; error (an orange ring, from the row's `problem`); focus (live).
-Use for: a number with minus and plus buttons that Save follows as it is typed. Not for: a text (that is `SettingsField`).
+Use for: a number with minus and plus buttons that Save follows as it is typed; the field is one line, 24 pt tall like the buttons and as wide as the digits typed need (at least 42 pt), so a long number is not cut. Not for: a text (that is `SettingsField`).
 
 ### SettingsField
 Kind: Fields · File: `macos/Sources/CarrierUI/Fields/SettingsField.swift` · Web: `<TextField>`

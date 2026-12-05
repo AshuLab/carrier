@@ -63,6 +63,8 @@ public struct CarrierPlaces: Sendable, Equatable {
     /// The images a person uploads as the icon of a terminal or a terminal group: `<random>.png`, 64 px (ADR 0061).
     public var terminalIcons: String { app + "/terminal-icons" }
     public var terminals: String { appState + "/terminals.json" }
+    /// The servers the person added and which one is active (ADR 0069); the tokens are in the Keychain, never here.
+    public var servers: String { appState + "/servers.json" }
     public var dictations: String { appState + "/dictations.jsonl" }
     public var dictationStatistics: String { appState + "/dictation-statistics.json" }
     public var dictationAudio: String { appState + "/audio" }

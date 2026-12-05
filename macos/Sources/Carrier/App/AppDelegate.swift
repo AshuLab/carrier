@@ -31,6 +31,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         if let fixtures = Self.fixturesPath() { startFixtureMode(fixtures) } else {
             // before the models and the terminal shim are written in it
             prepareAppCache(CarrierPlaces())
+            // before any client asks where the sessions service is: the servers the person added, and the one in use
+            if Self.selfTestPath() == nil {
+                ServerRegistry.shared.use(file: StateFile(fileURL: URL(fileURLWithPath: CarrierPlaces().servers), label: "servers"), tokens: KeychainTokenStore())
+            }
             // Apple's recognizer, which the box's microphone needs: it appears once the system has said which languages it supports; FluidAudio's and Whisper's follow
             Task {
                 Signposts.launch.emitEvent("recognizers task")

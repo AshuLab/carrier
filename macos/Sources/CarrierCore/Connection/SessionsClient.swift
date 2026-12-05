@@ -12,7 +12,7 @@ public struct SessionsClient: SessionsHost {
     /// How `carrier config` is run for a request the host cannot take; nil in a context that makes none.
     private let configLauncher: CarrierConfigLauncher?
 
-    public init(address: @escaping () -> ServiceAddress = { .unix(path: sessionsSocketPath()) }, configLauncher: CarrierConfigLauncher? = nil) {
+    public init(address: @escaping () -> ServiceAddress = { ServerRegistry.shared.address(for: .sessions) }, configLauncher: CarrierConfigLauncher? = nil) {
         self.address = address
         self.configLauncher = configLauncher
     }

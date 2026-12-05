@@ -248,7 +248,7 @@ public struct EngineConfigSender {
     /// nil in a context that makes no request through `carrier`.
     public let launcher: CarrierConfigLauncher?
 
-    public init(hostAddress: @escaping () -> ServiceAddress = { .unix(path: sessionsSocketPath()) }, launcher: CarrierConfigLauncher? = nil) {
+    public init(hostAddress: @escaping () -> ServiceAddress = { ServerRegistry.shared.address(for: .sessions) }, launcher: CarrierConfigLauncher? = nil) {
         (self.hostAddress, self.launcher) = (hostAddress, launcher)
     }
 

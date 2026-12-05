@@ -31,6 +31,13 @@ import Observation
     func ensureRunning(done: @escaping (Bool) -> Void) { run(alertWhenMissing: true, done: done) }
 
     private func run(alertWhenMissing: Bool, done: @escaping (Bool) -> Void) {
+        // a server of another machine is not this app's to start, replace or stop: it only asks whether it answers (docs/adr/server/0069)
+        guard ServerRegistry.shared.activeIsLocal else {
+            missing = []
+            restartAdvised = false
+            checkRemote(done: done)
+            return
+        }
         let settings = SetupController.shared.settings, carrier = SetupController.shared.carrier
         let command = startSessionsHostCommand(settings: settings, carrier: carrier, environment: ProcessInfo.processInfo.environment)
         // the socket asked here and the one the start waits on are the same: the Carrier folder decides both
@@ -80,6 +87,20 @@ import Observation
                     }
                 }
             }
+        }
+    }
+
+    /// Whether the active server, which is on another machine, answers: its hello is read and the connection closed. Nothing is started and nothing is said, since what
+    /// a person can do about a server that is down is not in this app.
+    private func checkRemote(done: @escaping (Bool) -> Void) {
+        let address = ServerRegistry.shared.address(for: .sessions)
+        Task {
+            var answers = false
+            if let connection = try? await ServiceConnection.open(address) {
+                answers = true
+                await connection.close()
+            }
+            await MainActor.run { done(answers) }
         }
     }
 

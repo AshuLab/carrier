@@ -520,9 +520,9 @@ Use for: a sample of what the rows around it change, inside their group. Not for
 
 ### SectionScreen
 Kind: Layout · File: `macos/Sources/CarrierUI/Layout/SectionScreen.swift` · Web: `<SectionScreen>`
-Takes: `title`, `detail` (the window's toolbar shows them in place of the page's), `reset`, `restore` (whether the section differs from its defaults, and what takes it back: the footer every screen ends with), its groups as content.
-States: normal (the footer at the end of the groups: a line about what Restore section does and the quiet button at its right, under a separator); disabled (nothing to restore: the footer stays, the button dimmed).
-Use for: the screen a `SectionCard` opens: the page's body under the screen's own name; its way back is the window's own ‹, the screen sets no toolbar button for it. Not for: a page's first screen (that is `SettingsPageBody`). A sample of what a screen's rows change is one more block among its groups (a `SettingsGroup` headed "Preview"; Terminal's is `TerminalScenePreview`), never pinned above them, collapsible or given controls, and the footer stays the last thing.
+Takes: `title`, `detail` (the window's toolbar shows them in place of the page's), `reset` (the page's Reset), `restore` (what takes the screen's own rows back to their defaults); both are in the toolbar's ⋯ menu, named for what they reset, and the screen has no footer or button for them. Its groups are the content.
+States: normal.
+Use for: the screen a `SectionCard` opens: the page's body under the screen's own name; its way back is the window's own ‹, the screen sets no toolbar button for it. Not for: a page's first screen (that is `SettingsPageBody`). A sample of what a screen's rows change is one more block among its groups (a `SettingsGroup` headed "Preview"; Terminal's is `TerminalScenePreview`), never pinned above them, collapsible or given controls.
 
 ### FineTuning
 Kind: Layout · File: `macos/Sources/CarrierUI/Layout/FineTuning.swift` · Web: `<FineTuning>`
@@ -611,7 +611,7 @@ Use for: a row that opens a screen, a chevron at its end and clickable all over.
 ### RestoreIcon
 Kind: Rows · File: `macos/Sources/CarrierUI/Rows/RestoreIcon.swift` · Web: `<RestoreIcon>`
 Takes: nothing of its own: a page puts a `SettingsRowRestore` (is the row with this `id` modified, and take it back) in `\.settingsRestore`, and every `SettingsTabRow` and `SettingsStackedRow` with an `id` below it asks.
-States: normal (no icon: the row is as its default says); with changes (an icon-only ↺ in the accent right after the title, named "Restore" and the row's title; it comes and goes as the preferences change). Pressed dims it; there is no pointer state.
+States: normal (no icon: the row is as its default says); with changes (an icon-only ↺ in a round accent-tinted container, right after the title, named "Restore" and the row's title; it shows only while the pointer is over the row, `restoreHover`, and takes the room it needs always so the title does not move; it comes and goes as the preferences change). Pressed dims it.
 Use for: the way back from one setting that differs from its default (Settings › Terminal). Not for: a page's whole Reset (that is the toolbar's) or a section's (that is `SectionScreen`'s `restore`).
 
 ### SettingsStackedRow

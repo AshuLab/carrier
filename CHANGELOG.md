@@ -20,6 +20,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Changed
 
+- Terminal's screens no longer end with a "Restore section" footer: the ⋯ menu of the window has the Reset of the screen and the Reset of the whole page, each named for what it resets ("Reset “Colors” to defaults…"), and says the same in the question it asks before it does.
+- A setting that differs from its default shows its restore button as a round icon, and only while the pointer is over its row.
 - Settings > Projects has its Add project button in the window's toolbar, at the right and as a glass pill, which leaves the search field and the Group choice the whole row.
 - The choices of a few words in Settings and elsewhere (Large / Small, Snappy / Natural / Off, a download's source) mark the chosen one with a single piece of glass that swells under the pointer, follows it while pressed and settles on the nearest choice, in place of the tinted capsule.
 - The buttons of Settings' pages are all the same: one height, no border, words without an icon, and red words when what they do removes or deletes something.

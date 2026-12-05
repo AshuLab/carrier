@@ -118,7 +118,8 @@ struct SettingsRoot: View {
     @State private var headerAction = SettingsHeaderAction()
     @State private var headerButtons = SettingsHeaderButtons()
     @State private var title: SettingsTitle?
-    @State private var confirmingReset = false
+    /// What the menu's Reset in question will reset, while the person is being asked: the name it says and what runs.
+    @State private var resetRequest: ResetRequest?
 
     var body: some View {
         @Bindable var navigator = navigator
@@ -183,7 +184,14 @@ struct SettingsRoot: View {
                     if resetter.action != nil {
                         ToolbarItem(placement: .primaryAction) {
                             Menu {
-                                Button { confirmingReset = true } label: { Label(Copy.settingsResetMenu(), systemImage: "arrow.counterclockwise") }
+                                // each item names what it resets: the screen that is open, when it has a Reset of its own, and the page it is of
+                                let page = navigator.page.title()
+                                if let section = resetter.section, let name = title?.text {
+                                    Button { resetRequest = ResetRequest(name: name, run: section) } label: { Label(Copy.settingsResetMenu(name: name), systemImage: "arrow.counterclockwise") }
+                                    Button { resetRequest = ResetRequest(name: page, run: { resetter.action?() }) } label: { Label(Copy.settingsResetAllMenu(name: page), systemImage: "arrow.counterclockwise") }
+                                } else {
+                                    Button { resetRequest = ResetRequest(name: page, run: { resetter.action?() }) } label: { Label(Copy.settingsResetMenu(name: page), systemImage: "arrow.counterclockwise") }
+                                }
                             } label: {
                                 Image(systemName: "ellipsis")
                             }
@@ -198,11 +206,15 @@ struct SettingsRoot: View {
         .environment(\.settingsHeaderButtons, headerButtons)
         // the session rows of the Sidebar page's preview read what the main window gives its own
         .environment(model.actions)
-        .alert(Copy.settingsResetTitle(page: navigator.page.title()), isPresented: $confirmingReset) {
+        .alert(
+            Copy.settingsResetTitle(page: resetRequest?.name ?? ""),
+            isPresented: Binding(get: { resetRequest != nil }, set: { if $0 == false { resetRequest = nil } }),
+            presenting: resetRequest
+        ) { request in
             Button(Copy.settingsResetCancel(), role: .cancel) {}
-            Button(Copy.settingsResetConfirm(), role: .destructive) { resetter.action?() }
-        } message: {
-            Text(Copy.settingsResetMessage())
+            Button(Copy.settingsResetConfirm(), role: .destructive) { request.run() }
+        } message: { request in
+            Text(Copy.settingsResetMessage(name: request.name))
         }
         // the size of a Text with no font of its own, so it follows the text size too
         .scaledFont(13)
@@ -213,4 +225,10 @@ struct SettingsRoot: View {
             if let note, note.tone == .problem, note.announces { AccessibilityNotification.Announcement(note.text).post() }
         }
     }
+}
+
+/// A Reset the menu offers, once chosen and until the person confirms it or not: `name` is what it resets, in the words of its item and of the question.
+private struct ResetRequest {
+    let name: String
+    let run: () -> Void
 }

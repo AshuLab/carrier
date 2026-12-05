@@ -13447,8 +13447,12 @@ public enum Copy {
         String(localized: "settingsPageActions", bundle: bundle ?? carrierResources, locale: locale)
     }
 
-    public static func settingsResetMenu(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "settingsResetMenu", bundle: bundle ?? carrierResources, locale: locale)
+    public static func settingsResetMenu(name: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "settingsResetMenu \(name)", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func settingsResetAllMenu(name: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "settingsResetAllMenu \(name)", bundle: bundle ?? carrierResources, locale: locale)
     }
 
     public static func settingsResetTitle(page: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
@@ -13463,8 +13467,8 @@ public enum Copy {
         String(localized: "settingsResetConfirm", bundle: bundle ?? carrierResources, locale: locale)
     }
 
-    public static func settingsResetMessage(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "settingsResetMessage", bundle: bundle ?? carrierResources, locale: locale)
+    public static func settingsResetMessage(name: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "settingsResetMessage \(name)", bundle: bundle ?? carrierResources, locale: locale)
     }
 
     public static func settingsCopy(bundle: Bundle? = nil, locale: Locale = .current) -> String {
@@ -15066,14 +15070,6 @@ public enum Copy {
 
     public static func pieceRestoreRow(title: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "pieceRestoreRow \(title)", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
-    public static func pieceRestoreSection(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "pieceRestoreSection", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
-    public static func pieceRestoreSectionDetail(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "pieceRestoreSectionDetail", bundle: bundle ?? carrierResources, locale: locale)
     }
 
     public static func pieceExpanded(bundle: Bundle? = nil, locale: Locale = .current) -> String {

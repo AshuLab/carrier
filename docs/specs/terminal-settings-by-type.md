@@ -20,7 +20,7 @@ It is presentation only: no `terminal.*` key is renamed or removed, none changes
 **Home.**
 Opening Settings › Terminal shows the family names (Appearance; Blocks and command line; Behavior) and, under each, its cards, one under another, each as wide as the page: a coloured icon tile, the screen's title and a one-line description that has the room to read whole.
 All nine cards are the same: no card shows a picture (the thumbnails of the first design were dropped), and none is smaller than the rest.
-A card shows no count of changes: the person sees what differs on entering a screen, by the ↺ of each row and the enabled "Restore section" footer.
+A card shows no count of changes: the person sees what differs on entering a screen, by the ↺ of each row (and, since the footer was dropped, the screen's Reset in the toolbar's ⋯ menu).
 There is no other counter anywhere: no "N settings", "N fine" or "N screens", and no "N changed" text in a screen.
 
 **Screens.**

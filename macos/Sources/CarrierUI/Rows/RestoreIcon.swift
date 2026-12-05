@@ -12,12 +12,25 @@ public struct SettingsRowRestore {
 
 extension EnvironmentValues {
     @Entry public var settingsRestore: SettingsRowRestore?
+    /// Whether the pointer is over the row the view is in: the ↺ of a modified row shows only then.
+    @Entry var restoreRowHovered = false
 }
 
 extension View {
-    /// Puts the icon-only ↺ of the row `id` right after the title this is applied to, only while the row is modified; where the page gives no `\.settingsRestore`, or the row has no `id`,
-    /// it is the title alone. The icon reads the preferences again whenever any changes, so it comes and goes as the value does.
+    /// Puts the icon-only ↺ of the row `id` right after the title this is applied to, only while the row is modified and the pointer is over the row (`restoreHover`); where the page gives no
+    /// `\.settingsRestore`, or the row has no `id`, it is the title alone. The icon reads the preferences again whenever any changes, so it comes and goes as the value does.
     func restoreIcon(id: String?, title: String) -> some View { modifier(RestoreIcon(id: id, title: title)) }
+
+    /// Tells the ↺ of the row this is applied to whether the pointer is over the row, the whole of it and not only the title.
+    func restoreHover() -> some View { modifier(RestoreHover()) }
+}
+
+private struct RestoreHover: ViewModifier {
+    @State private var hovered = false
+
+    func body(content: Content) -> some View {
+        content.contentShape(Rectangle()).onHover { hovered = $0 }.environment(\.restoreRowHovered, hovered)
+    }
 }
 
 private struct RestoreIcon: ViewModifier {
@@ -27,17 +40,23 @@ private struct RestoreIcon: ViewModifier {
     @State private var modified = false
     @Environment(\.colorScheme) private var scheme
     @Environment(\.pieceTheme) private var theme
+    @Environment(\.restoreRowHovered) private var rowHovered
 
     func body(content: Content) -> some View {
         if let rows, let id {
-            HStack(spacing: Tokens.Space.s2) {
+            HStack(spacing: Tokens.Space.s8) {
                 content
                 if modified {
                     Button { rows.restore(id) } label: {
-                        Glyph(.rotate, size: 12, bold: true).foregroundStyle(theme.accentInk(scheme)).frame(width: 22, height: 22).contentShape(Circle())
+                        Glyph(.rotate, size: 12, bold: true).foregroundStyle(theme.accentInk(scheme)).frame(width: 18, height: 18)
+                            .background(Circle().fill(theme.accent.opacity(0.22)))
+                            .contentShape(Circle())
                     }
                     .buttonStyle(RestoreIconStyle())
                     .accessibilityLabel(Copy.pieceRestoreRow(title: title))
+                    // laid out whether or not it shows, so the title does not move as the pointer comes in; hidden, it takes no click
+                    .opacity(rowHovered ? 1 : 0).allowsHitTesting(rowHovered)
+                    .animation(.easeOut(duration: 0.12), value: rowHovered)
                     // a title that wraps keeps the icon on its last line's end without growing the row
                     .padding(.vertical, -Tokens.Space.s4)
                 }

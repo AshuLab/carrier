@@ -161,10 +161,10 @@ private let l = spanish.locale
 @Test func theWindowSaysItsWordsInSpanish() {
     #expect(Copy.settingsWindowTitle(bundle: b, locale: l) == "Ajustes" && Copy.settingsSearchPrompt(bundle: b, locale: l) == "Buscar ajustes")
     #expect(Copy.settingsBack(bundle: b, locale: l) == "Atrás" && Copy.settingsForward(bundle: b, locale: l) == "Adelante")
-    #expect(Copy.settingsPageActions(bundle: b, locale: l) == "Acciones de la página" && Copy.settingsResetMenu(bundle: b, locale: l) == "Restablecer esta página…")
+    #expect(Copy.settingsPageActions(bundle: b, locale: l) == "Acciones de la página" && Copy.settingsResetMenu(name: "Terminal", bundle: b, locale: l) == "Restablecer «Terminal» a sus valores por defecto…" && Copy.settingsResetAllMenu(name: "Terminal", bundle: b, locale: l) == "Restablecer todo Terminal a sus valores por defecto…")
     #expect(Copy.settingsResetTitle(page: "Apariencia", bundle: b, locale: l) == "¿Restablecer Apariencia?")
     #expect(Copy.settingsResetCancel(bundle: b, locale: l) == "Cancelar" && Copy.settingsResetConfirm(bundle: b, locale: l) == "Restablecer")
-    #expect(Copy.settingsResetMessage(bundle: b, locale: l) == "Todos los ajustes de esta página vuelven a como venían. Esto no se puede deshacer.")
+    #expect(Copy.settingsResetMessage(name: "Colores", bundle: b, locale: l) == "Todos los ajustes de «Colores» vuelven a su valor por defecto. Esto no se puede deshacer.")
     #expect(Copy.settingsCopy(bundle: b, locale: l) == "Copiar")
 }
 
@@ -172,8 +172,8 @@ private let l = spanish.locale
     let e = english
     #expect(Copy.settingsWindowTitle(bundle: e.bundle, locale: e.locale) == "Settings" && Copy.settingsSearchPrompt(bundle: e.bundle, locale: e.locale) == "Search settings")
     #expect(Copy.settingsResetTitle(page: "Appearance", bundle: e.bundle, locale: e.locale) == "Reset Appearance?")
-    #expect(Copy.settingsResetMessage(bundle: e.bundle, locale: e.locale) == "Every setting on this page goes back to how it came. This can’t be undone.")
-    #expect(Copy.settingsResetMenu(bundle: e.bundle, locale: e.locale) == "Reset this page…" && Copy.settingsPageActions(bundle: e.bundle, locale: e.locale) == "Page actions")
+    #expect(Copy.settingsResetMessage(name: "Colors", bundle: e.bundle, locale: e.locale) == "Every setting in “Colors” goes back to its default. This can’t be undone.")
+    #expect(Copy.settingsResetMenu(name: "Terminal", bundle: e.bundle, locale: e.locale) == "Reset “Terminal” to defaults…" && Copy.settingsResetAllMenu(name: "Terminal", bundle: e.bundle, locale: e.locale) == "Reset all of Terminal to defaults…" && Copy.settingsPageActions(bundle: e.bundle, locale: e.locale) == "Page actions")
     #expect(SettingsPage.allCases.map { $0.title(bundle: e.bundle, locale: e.locale) } == [
         "General", "Providers", "Appearance", "Notifications", "Keybindings", "Dictation", "Keep awake", "Chat", "Sessions", "Projects", "Sidebar", "Terminal", "Roles", "Identities", "Watching",
         "Behavior", "Engine", "Health", "Permissions", "About",

@@ -20,6 +20,7 @@ extension EnvironmentValues {
     @ObservationIgnored private var owner: UUID?
 
     func set(_ owner: UUID, _ buttons: [(button: SettingsHeaderButton, run: () -> Void)]) {
+        assert(buttons.count <= SettingsHeaderButtonItems.slots, "the toolbar has a slot for \(SettingsHeaderButtonItems.slots) buttons")
         self.owner = owner
         runs = Dictionary(buttons.map { ($0.button.title, $0.run) }, uniquingKeysWith: { first, _ in first })
         if self.buttons != buttons.map(\.button) { self.buttons = buttons.map(\.button) }

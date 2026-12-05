@@ -322,9 +322,6 @@ private func group(_ events: [ChatEvent]) -> ToolGroup {
     }
     let untitled = sessionRows([try decoded("")], bundle: es.bundle, locale: es.locale)[0]
     #expect(untitled.title == "Sesión sin título" && conversationTitle(untitled, bundle: es.bundle, locale: es.locale) == "Nueva sesión")
-    #expect(openMenuItems(untitled, bundle: es.bundle, locale: es.locale).map(\.title) == ["Mostrar en el Finder", "Copiar ruta"])
-    let worktree = row("w", branch: "carrier/fix")
-    #expect(openMenuItems(worktree, bundle: es.bundle, locale: es.locale).map(\.title) == ["Mostrar en el Finder", "Copiar ruta", "Copiar nombre de la rama"])
 }
 
 @Test func theSessionPeekIsSpanish() {

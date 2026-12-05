@@ -18,8 +18,8 @@ struct ServersTabView: View {
             choices: choices, active: ServerRegistry.shared.active, thisMac: (local.status, local.version), reach: hosts.reach)
         SettingsPageBody {
             SettingsGroup(id: "hosts", title: Copy.serversGroupHosts(), footer: Copy.serversInUseFooter(), accessory: {
-                Button { adding = true } label: { Label(Copy.serversAddHost(), icon: .plus).labelStyle(.titleAndIcon) }
-                    .buttonStyle(SecondaryCapsuleButtonStyle()).controlSize(.small)
+                Button { adding = true } label: { Text(Copy.serversAddHost()) }
+                    .buttonStyle(SecondaryCapsuleButtonStyle())
             }) {
                 ForEach(Array(rows.enumerated()), id: \.element.id) { index, row in hostRow(row, first: index == 0) }
             }

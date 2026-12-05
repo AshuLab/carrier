@@ -2,7 +2,7 @@ import CarrierCore
 import CarrierUI
 import SwiftUI
 
-/// The round glass button in a session's header that counts its background processes: the prompt glyph and the count. It is grey and still, with no
+/// The round glass button, as tall as the toolbar's own buttons, in a session's header that counts its background processes: the prompt glyph and the count. It is grey and still, with no
 /// arc, glow or dot, because nothing here is asked of the person and nothing in it should read as the model working. It is drawn only with a process.
 struct ProcessesButton: View {
     let card: ProcessesCard
@@ -16,11 +16,11 @@ struct ProcessesButton: View {
     var body: some View {
         Button(action: action) {
             HStack(spacing: Tokens.Space.s5) {
-                Glyph(.terminal, size: 12)
-                Text("\(card.processes.count)").scaledFont(12, weight: .medium).monospacedDigit()
+                Glyph(.terminal, size: ToolbarPillButton.toolbarGlyph)
+                Text("\(card.processes.count)").scaledFont(14, weight: .medium).monospacedDigit()
             }
-            .padding(.horizontal, Tokens.Space.s10)
-            .frame(height: ToolbarPillButton.height)
+            .padding(.horizontal, Tokens.Space.s14)
+            .frame(height: ToolbarPillButton.toolbarHeight)
             .background(Capsule().fill(Color.primary.opacity((hovered || open) && enabled ? 0.1 : 0)))
             .contentShape(Capsule())
         }

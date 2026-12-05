@@ -4,7 +4,7 @@ import SwiftUI
 
 /// Settings › Terminal › Colors: each colour of the terminal's theme, which follows the chosen theme until the person picks one, in five subsections (Text and background, Cursor,
 /// Selection, Search, ANSI palette). A picked colour replaces that colour of the theme in use alone, so changing the theme keeps it. Every change applies to the open panes at once.
-/// The five are one view because all show what the theme gives, from the same preferences. The Search subsection folds its two tuning sliders behind "Fine tuning" (`searchFineOpen`).
+/// The five are one view because all show what the theme gives, from the same preferences. The Search subsection folds its two tuning sliders behind "Advanced" (`searchFineOpen`).
 struct TerminalColorsGroup: View {
     @Binding var searchFineOpen: Bool
     @AppStorage(Preference.appearanceColorScheme) private var colorScheme

@@ -50,7 +50,7 @@ struct ServerTabView: View {
     @ViewBuilder private func action(_ status: ServerStatus) -> some View {
         switch status {
         case .running:
-            Button { confirmingStop = true } label: { Text(Copy.serverStop()) }.buttonStyle(SecondaryCapsuleButtonStyle()).controlSize(.small)
+            Button { confirmingStop = true } label: { Text(Copy.serverStop()) }.buttonStyle(SecondaryCapsuleButtonStyle())
         case .stopped:
             Button { model.start() } label: { Text(Copy.serverStart()) }.buttonStyle(PrimaryCapsuleButtonStyle())
         case .reading, .starting, .stopping:

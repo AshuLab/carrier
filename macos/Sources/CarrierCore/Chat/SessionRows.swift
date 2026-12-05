@@ -29,39 +29,18 @@ public func sessionRows(_ sessions: [SessionRecord], bundle: Bundle? = nil, loca
     }
 }
 
-/// What the Open menu of a conversation's title bar does.
-public enum OpenAction: Equatable {
-    case reveal(path: String)
-    case copy(String)
-}
-
-public struct OpenItem: Equatable {
-    public let title: String
-    public let action: OpenAction
-}
-
 /// The title bar's name for a conversation: the session's title, "New session" while it has none.
 public func conversationTitle(_ row: SessionRow, bundle: Bundle? = nil, locale: Locale = .current) -> String {
     row.titled ? row.title : Copy.sessionsNew(bundle: bundle, locale: locale)
 }
 
-/// The line under the title: the workspace. Where the session works (a worktree or the folder itself) is the pill in the toolbar.
+/// The line under the title: the workspace. The worktree's folder name tells where it works.
 public func conversationSubtitle(_ row: SessionRow) -> String {
     row.branch == nil ? row.workspace : "\(row.workspace) · \(worktreeFolderName(row))"
 }
 
 /// The name of a session's folder: for a worktree what tells it from the project's other worktrees.
 public func worktreeFolderName(_ row: SessionRow) -> String { (row.folder as NSString).lastPathComponent }
-
-/// The Open menu: reveal the session's folder, copy its path and, for a worktree, copy its branch name.
-public func openMenuItems(_ row: SessionRow, bundle: Bundle? = nil, locale: Locale = .current) -> [OpenItem] {
-    var items = [
-        OpenItem(title: Copy.chatOpenRevealInFinder(bundle: bundle, locale: locale), action: .reveal(path: row.folder)),
-        OpenItem(title: Copy.chatOpenCopyPath(bundle: bundle, locale: locale), action: .copy(row.folder)),
-    ]
-    if let branch = row.branch { items.append(OpenItem(title: Copy.chatOpenCopyBranchName(bundle: bundle, locale: locale), action: .copy(branch))) }
-    return items
-}
 
 /// The title of the group of each base folder: the project's name when it is one, else the folder's name, with the parent folder added when two
 /// different base folders would have the same title.

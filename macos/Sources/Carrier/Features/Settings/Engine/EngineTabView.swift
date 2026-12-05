@@ -55,8 +55,8 @@ struct EngineTabView: View {
                             HStack(spacing: Tokens.Space.s8) {
                                 // beside the button, so the button keeps its size and its name while it works
                                 if setup.detecting { ProgressView().controlSize(.small).accessibilityLabel(Copy.engineDetecting()) }
-                                Button { setup.detect(); start.refreshConfig() } label: { Label(Copy.engineDetect(), icon: .refresh).labelStyle(.titleAndIcon) }
-                                    .buttonStyle(SecondaryCapsuleButtonStyle()).controlSize(.small).disabled(setup.detecting)
+                                Button { setup.detect(); start.refreshConfig() } label: { Text(Copy.engineDetect()) }
+                                    .buttonStyle(SecondaryCapsuleButtonStyle()).disabled(setup.detecting)
                             }
                             .onChange(of: setup.detecting) { _, detecting in
                                 if detecting == false { AccessibilityNotification.Announcement(setup.message ?? Copy.engineDetectionFinished()).post() }
@@ -68,7 +68,7 @@ struct EngineTabView: View {
                                     let url = URL(fileURLWithPath: file.path)
                                     if file.action == .reveal { NSWorkspace.shared.activateFileViewerSelecting([url]) } else { NSWorkspace.shared.open(url) }
                                 } label: { Label(file.buttonTitle(), icon: file.exists ? (file.action == .reveal ? .folder : .fileText) : .folderQuestion).labelStyle(.titleAndIcon) }
-                                    .buttonStyle(SecondaryCapsuleButtonStyle()).controlSize(.small).disabled(file.exists == false)
+                                    .buttonStyle(SecondaryCapsuleButtonStyle()).disabled(file.exists == false)
                                     .accessibilityLabel(Copy.engineFileAccessibility(button: file.buttonTitle(), row: row.title))
                             }
                         }

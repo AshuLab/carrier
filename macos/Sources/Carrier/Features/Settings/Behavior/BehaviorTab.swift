@@ -87,7 +87,7 @@ struct BehaviorTabView: View {
     /// The line under a dimmed Lead rounds: why, and the way to the lead's screen.
     private var noLead: some View {
         SettingsTabRow(title: Copy.behaviorLeadOffTitle(), detail: Copy.behaviorLeadOffDetail()) {
-            Button(Copy.behaviorOpenLead()) { go(SettingsPlace(.roles, path: [AgentRole.leadReviewer.rawValue])) }.controlSize(.small)
+            Button(Copy.behaviorOpenLead()) { go(SettingsPlace(.roles, path: [AgentRole.leadReviewer.rawValue])) }
         }
     }
 

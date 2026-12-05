@@ -2,7 +2,7 @@ import CarrierCore
 import CarrierUI
 import SwiftUI
 
-/// Settings › Terminal › Alerts and safety: its Bell subsection (what a program's bell does and how its flash looks, with the least time between two bells behind "Fine tuning", which
+/// Settings › Terminal › Alerts and safety: its Bell subsection (what a program's bell does and how its flash looks, with the least time between two bells behind "Advanced", which
 /// `fineOpen` says is open or not) and its Safety one (asking before an unsafe paste, a program writing to the clipboard and Secure Keyboard Entry).
 /// The package plays the sound, flashes the pane and asks its own questions; these rows only choose. Every change applies to the open panes at once.
 struct TerminalSafetyGroup: View {

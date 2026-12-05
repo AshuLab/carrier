@@ -7,7 +7,7 @@ import SwiftUI
 /// (`TerminalScenePreview`; where it goes is each screen's, in `screenView`); each group is its own file, so the
 /// groups a later change adds do not grow this one. Blocks and Command line say why they are hidden while the style is Classic or Shell integration is off, with the button that
 /// fixes it (`terminalHiddenCauses`); the find bar's subsection stays, with a preview that draws only its Search mode. The page's Reset is the toolbar's, on the home and on every screen. The page draws no pointer-over effect and
-/// no tooltip (`\.pointerEffects`), gives every row its ↺ (`\.settingsRestore`, `TerminalRestore`) and each screen the same "Restore section" footer.
+/// no tooltip (`\.pointerEffects`), gives every row its ↺ (`\.settingsRestore`, `TerminalRestore`) and each screen a Reset of its own rows in the toolbar's menu, before the page's.
 struct TerminalTabView: View {
     /// Where the page is: nothing for the home, or the path of one of its screens.
     var place = SettingsPlace(.terminal)
@@ -15,9 +15,7 @@ struct TerminalTabView: View {
     // read so the page redraws when the style or Shell integration changes, whoever changes it (the notices' buttons set them)
     @AppStorage(Preference.terminalStyle) private var style
     @AppStorage(Preference.terminalShellIntegration) private var integration
-    /// Counted again whenever a preference changes, so the Restore section button follows the values.
-    @State private var changed = 0
-    /// Which subsections have their "Fine tuning" open: closed until opened, and opened for the row a search chose when that row is fine.
+    /// Which subsections have their "Advanced" open: closed until opened, and opened for the row a search chose when that row is fine.
     @State private var fine = FineTuningState()
     /// The row the person last changed or focused on this screen, which decides the state the screen's preview is drawn in (`TerminalScenePreview`): the cursor without the window's focus for the outline's
     /// row, the pointer over a block for the hover's, the bar's and the actions', and the Command line mode of the row. A preview has no control, so it always shows what that row edits; none is the plain state.
@@ -43,7 +41,6 @@ struct TerminalTabView: View {
         .onChange(of: screen) { touchedRow = nil }
         .environment(\.pointerEffects, false)
         .environment(\.settingsRestore, Self.rowRestore)
-        .onReceive(NotificationCenter.default.publisher(for: UserDefaults.didChangeNotification)) { _ in changed += 1 }
         .onChange(of: targetRow, initial: true) { if let targetRow { fine.reveal(rowID: targetRow) } }
     }
 
@@ -92,7 +89,7 @@ struct TerminalTabView: View {
         let visible = TerminalRestore.visibleRows(of: screen, hidden: hidden)
         return SectionScreen(
             title: screen.title(), detail: screen.detail(), reset: reset,
-            restore: (TerminalRestore.anyModified(visible), { TerminalRestore.restore(visible) })
+            restore: { TerminalRestore.restore(visible) }
         ) {
             if terminalScreenIsHidden(screen, hidden: hidden) { SettingsGroup(title: "") { notice(screen) } }
             switch screen {

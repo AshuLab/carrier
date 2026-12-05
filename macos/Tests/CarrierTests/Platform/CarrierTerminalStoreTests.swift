@@ -32,11 +32,17 @@ private final class FakeProcessInspector: TerminalProcessInspecting {
     }
 }
 
+/// Polls on the main actor until `condition` holds. The limit counts polls that ran, not the clock: the events a session's exit comes in on are served by the
+/// main queue, and while another test keeps the main thread busy for seconds none of them is, so a deadline on the clock would pass with the event still in
+/// the queue. A wall-clock cap far above the limit is only there so that a hang still ends.
 @MainActor
 private func waitUntil(timeoutSeconds: TimeInterval = 10.0, _ condition: @MainActor () -> Bool) async -> Bool {
-    let deadline = Date().addingTimeInterval(timeoutSeconds)
+    let pollSeconds = 0.005
+    let hardDeadline = Date().addingTimeInterval(timeoutSeconds * 12)
+    var polls = 0
     while condition() == false {
-        if Date() >= deadline { return false }
+        polls += 1
+        if Double(polls) * pollSeconds > timeoutSeconds || Date() >= hardDeadline { return false }
         await Task.yield()
         try? await Task.sleep(nanoseconds: 5_000_000)
     }

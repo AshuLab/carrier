@@ -3,7 +3,7 @@ import CarrierUI
 import SwiftUI
 
 /// Settings › Terminal › Text › Font, and Line height and styles: the font, its size and ligatures, each following Appearance › Code and output until the person chooses, then the line
-/// height, with the faint text and the thickness of the lines behind "Fine tuning" (`stylesFineOpen`). Two subsections of one view, as the table puts them on one screen, with `between`
+/// height, with the faint text and the thickness of the lines behind "Advanced" (`stylesFineOpen`). Two subsections of one view, as the table puts them on one screen, with `between`
 /// (the screen's preview) as a block of its own between them.
 struct TerminalTypographyGroup<Between: View>: View {
     @Binding var stylesFineOpen: Bool

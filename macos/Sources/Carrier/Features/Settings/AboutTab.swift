@@ -26,8 +26,8 @@ struct AboutTabView: View {
                 }
                 HStack(spacing: Tokens.Space.s8) {
                     ForEach(aboutLinks(), id: \.title) { link in
-                        Button { NSWorkspace.shared.open(link.url) } label: { Label(link.title, icon: .arrowUpRight) }
-                            .buttonStyle(SecondaryCapsuleButtonStyle()).controlSize(.small)
+                        Button { NSWorkspace.shared.open(link.url) } label: { Text(link.title) }
+                            .buttonStyle(SecondaryCapsuleButtonStyle())
                     }
                 }
             }
@@ -45,11 +45,11 @@ struct AboutTabView: View {
         if let action = updater.flow.phase.settingsAction() {
             HStack(spacing: Tokens.Space.s10) {
                 if action.working { ProgressView().controlSize(.mini).frame(width: 16, height: 16).accessibilityLabel(Copy.updatesUpdating()) }
-                Button { updater.press() } label: { Label(action.title, icon: action.symbol) }
+                Button { updater.press() } label: { Text(action.title) }
                     .buttonStyle(PrimaryCapsuleButtonStyle()).disabled(action.working)
             }
         } else {
-            Button { updater.checkNow() } label: { Label(Copy.aboutCheckNow(), icon: .refresh) }
+            Button { updater.checkNow() } label: { Text(Copy.aboutCheckNow()) }
                 .buttonStyle(SecondaryCapsuleButtonStyle()).disabled(updater.canCheck == false)
         }
     }
@@ -59,7 +59,7 @@ struct AboutTabView: View {
             SettingsGroup(id: "about", title: Copy.aboutGroupAbout()) {
                 identity
                 SettingsTabRow(id: "star-carrier-on-github", title: Copy.aboutStarTitle(), detail: Copy.aboutStarDetail()) {
-                    Button { if let url = browserURL(repositoryURL) { NSWorkspace.shared.open(url) } } label: { Label(Copy.aboutStarButton(), icon: .star) }
+                    Button { if let url = browserURL(repositoryURL) { NSWorkspace.shared.open(url) } } label: { Text(Copy.aboutStarButton()) }
                         .buttonStyle(SecondaryCapsuleButtonStyle())
                 }
             }
@@ -91,7 +91,7 @@ struct AboutTabView: View {
                         case .unknown: EmptyView()
                         }
                         if engine.canRetry {
-                            Button { SessionsHostStarter.shared.retryUpgrade() } label: { Label(Copy.aboutTryAgain(), icon: .refresh) }
+                            Button { SessionsHostStarter.shared.retryUpgrade() } label: { Text(Copy.aboutTryAgain()) }
                                 .buttonStyle(SecondaryCapsuleButtonStyle())
                         }
                     }

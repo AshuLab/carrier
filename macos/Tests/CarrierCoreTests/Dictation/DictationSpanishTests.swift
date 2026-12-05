@@ -326,7 +326,7 @@ private func count(daysAgo: Int, words: Int, dictations: Int = 1, seconds: Doubl
     #expect(Copy.dictationShortcutSet(shortcut: "⌥⇧ Space", bundle: b, locale: l) == "Atajo establecido en ⌥⇧ Space")
     #expect(Copy.dictationWidgetPreviewLabel(style: "Mediano", theme: "Negro", bundle: b, locale: l) == "Vista previa del widget Mediano, Negro")
     #expect(Copy.dictationTypingSpeedProblem(low: 10, high: 300, bundle: b, locale: l) == "Debe estar entre 10 y 300")
-    #expect(Copy.dictationVolumeDetail(volume: 60, bundle: b, locale: l) == "Para los dos sonidos, solo en el dictado global; 60 %")
+    #expect(Copy.dictationVolumeDetail(bundle: b, locale: l) == "Para los dos sonidos, solo en el dictado global")
     #expect(Copy.dictationVolumePercent(volume: 60, bundle: b, locale: l) == "60 por ciento")
     #expect(Copy.dictationShowMore(count: 100, bundle: b, locale: l) == "Mostrar 100 más")
     #expect(Copy.dictationPerDay(metric: "Palabras", bundle: b, locale: l) == "Palabras por día")

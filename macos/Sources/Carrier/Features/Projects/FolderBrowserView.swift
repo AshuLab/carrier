@@ -133,7 +133,7 @@ struct FolderBrowserView: View {
                         HStack(spacing: Tokens.Space.s10) {
                             ProblemLine(text: words)
                             Spacer(minLength: 8)
-                            Button(Copy.projectsBrowseTryAgain()) { model.retry() }.buttonStyle(SecondaryCapsuleButtonStyle()).controlSize(.small)
+                            Button(Copy.projectsBrowseTryAgain()) { model.retry() }.buttonStyle(SecondaryCapsuleButtonStyle())
                         }
                         .padding(Tokens.Space.s12).frame(maxWidth: .infinity, alignment: .leading).settingsCard()
                     case .loading where model.state == nil:

@@ -2,7 +2,7 @@ import CarrierCore
 import SwiftUI
 
 /// The themes as cells in three fixed rows that fill column by column and scroll sideways, so the page keeps its height however many themes there
-/// are: a cell is a light and a dark preview side by side with the name under them, the chosen one with the accent's edge. Half a column is cut at the
+/// are: a cell is the theme's tile (`ThemeTile`, in the version the window shows) with the name under it, the chosen one with the accent's edge. Half a column is cut at the
 /// right edge while there are cells beyond it, an arrow at each side scrolls by a page of columns (hidden when it cannot scroll further), and with
 /// the keyboard up and down move one cell inside a column and left and right one column, choosing as they go (`themeGalleryMove`); the gallery
 /// scrolls until the chosen cell is whole. It takes the cells and the chosen one's id and says which was picked; the terminal's gallery gives it a
@@ -106,7 +106,7 @@ public struct ThemeGallery: View {
     }
 }
 
-/// One cell: the light and the dark preview of a theme side by side, its name under them, and the accent's edge when it is the chosen one.
+/// One cell: the theme's tile in the version the window shows, its name under it, and the accent's edge on the tile when it is the chosen one.
 private struct ThemeCellButton: View {
     let cell: ThemeCell
     let chosen: Bool
@@ -114,27 +114,25 @@ private struct ThemeCellButton: View {
     let focused: Bool
     let action: () -> Void
     @Environment(\.pieceTheme) private var pieceTheme
+    @Environment(\.colorScheme) private var colorScheme
 
     var body: some View {
         Button(action: action) {
-            VStack(spacing: Tokens.Space.s8) {
-                HStack(spacing: Tokens.Space.s6) {
-                    ThemePreview(theme: cell.theme, scheme: .light)
-                    ThemePreview(theme: cell.theme, scheme: .dark)
-                }
+            VStack(spacing: Tokens.Space.s6) {
+                ThemeTile(theme: cell.theme, scheme: colorScheme == .dark ? .dark : .light)
+                    .overlay(RoundedRectangle(cornerRadius: Tokens.Radius.card).strokeBorder(chosen ? pieceTheme.accent : Color.clear, lineWidth: 2))
+                    .overlay {
+                        if chosen && focused {
+                            RoundedRectangle(cornerRadius: Tokens.Radius.card).inset(by: Tokens.Space.s3).strokeBorder(Color.primary.opacity(0.6), lineWidth: 1)
+                        }
+                    }
                 // a tick before the name says which is chosen where the accent's edge is too faint to tell (a light Ayu, Rosé Pine or Everforest)
                 HStack(spacing: Tokens.Space.s4) {
                     if chosen { Glyph(.check, size: 11, bold: true) }
                     Text(cell.title).scaledFont(12).lineLimit(1)
                 }
             }
-            .padding(Tokens.Space.s8).frame(maxWidth: .infinity)
-            .overlay(RoundedRectangle(cornerRadius: Tokens.Radius.card).strokeBorder(chosen ? pieceTheme.accent : Color.secondary.opacity(0.2), lineWidth: chosen ? 2 : 1))
-            .overlay {
-                if chosen && focused {
-                    RoundedRectangle(cornerRadius: Tokens.Radius.card).inset(by: Tokens.Space.s3).strokeBorder(Color.primary.opacity(0.6), lineWidth: 1)
-                }
-            }
+            .padding(Tokens.Space.s4).frame(maxWidth: .infinity)
             .contentShape(RoundedRectangle(cornerRadius: Tokens.Radius.card))
         }
         .buttonStyle(ThemeCellButtonStyle())
@@ -158,46 +156,5 @@ private struct ThemeCellButtonStyle: ButtonStyle {
                 .onPointerOver { hovered = $0 }
                 .animation(.easeOut(duration: 0.12), value: fill)
         }
-    }
-}
-
-/// A made-up window in one version of a theme: a sidebar with a selected row, a title, two messages and a button in the accent. Only
-/// what the theme paints (the window, the sidebar, the accent); the grey of the text is a stand-in.
-private struct ThemePreview: View {
-    let theme: Theme
-    let scheme: ThemeScheme
-
-    var body: some View {
-        let surfaces = themeSurfaces(theme, scheme: scheme, translucent: false)
-        let accent = surfaces.accent.map(Color.init) ?? .accentColor
-        let ink = scheme == .dark ? Color.white : Color.black
-        HStack(spacing: Tokens.Space.none) {
-            VStack(alignment: .leading, spacing: Tokens.Space.s5) {
-                Capsule().fill(ink.opacity(0.25)).frame(width: 14, height: 3)
-                RoundedRectangle(cornerRadius: Tokens.Radius.tiny).fill(accent.opacity(0.35)).frame(height: 8)
-                Capsule().fill(ink.opacity(0.2)).frame(width: 18, height: 3)
-                Capsule().fill(ink.opacity(0.2)).frame(width: 14, height: 3)
-                Spacer(minLength: 0)
-            }
-            .padding(Tokens.Space.s6).frame(width: 34).background(Color(surfaces.sidebar))
-            VStack(alignment: .leading, spacing: Tokens.Space.s6) {
-                Capsule().fill(ink.opacity(0.4)).frame(maxWidth: 28).frame(height: 4)
-                VStack(alignment: .leading, spacing: Tokens.Space.s3) {
-                    Capsule().fill(ink.opacity(0.22)).frame(height: 3)
-                    Capsule().fill(ink.opacity(0.22)).frame(maxWidth: 34).frame(height: 3)
-                }
-                .padding(Tokens.Space.s5).frame(maxWidth: .infinity, alignment: .leading)
-                .background(RoundedRectangle(cornerRadius: Tokens.Radius.tiny).fill(ink.opacity(0.07)))
-                Spacer(minLength: 0)
-                HStack(spacing: Tokens.Space.s4) {
-                    Capsule().fill(ink.opacity(0.12)).frame(height: 8)
-                    Capsule().fill(accent).frame(width: 14, height: 8)
-                }
-            }
-            .padding(Tokens.Space.s6).frame(maxWidth: .infinity).background(Color(surfaces.window))
-        }
-        .frame(height: 84).clipShape(RoundedRectangle(cornerRadius: Tokens.Radius.control))
-        .overlay(RoundedRectangle(cornerRadius: Tokens.Radius.control).strokeBorder(Color.secondary.opacity(0.3), lineWidth: 0.5))
-        .accessibilityHidden(true)
     }
 }

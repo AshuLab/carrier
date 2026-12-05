@@ -96,11 +96,7 @@ private func isolated() -> (UserDefaults, () -> Void) {
 }
 
 @Test func theWordsForRestoringAreSaidInBothLanguages() {
-    #expect(Copy.pieceRestoreSection(bundle: english.bundle, locale: english.locale) == "Restore section")
-    #expect(Copy.pieceRestoreSectionDetail(bundle: english.bundle, locale: english.locale) == "Puts every setting of this section back to its default.")
     #expect(Copy.pieceRestoreRow(title: "Cursor style", bundle: english.bundle, locale: english.locale) == "Restore Cursor style")
-    #expect(Copy.pieceRestoreSection(bundle: spanish.bundle, locale: spanish.locale) == "Restaurar sección")
-    #expect(Copy.pieceRestoreSectionDetail(bundle: spanish.bundle, locale: spanish.locale) == "Devuelve todos los ajustes de esta sección a su valor por defecto.")
     #expect(Copy.pieceRestoreRow(title: "Estilo del cursor", bundle: spanish.bundle, locale: spanish.locale) == "Restaurar Estilo del cursor")
 }
 

@@ -87,20 +87,20 @@ private func ask(
     #expect(Copy.terminalPoints(size: 13, bundle: b, locale: l) == "13 pt")
     #expect(Copy.terminalSameAsApp(theme: "Ocean", bundle: b, locale: l) == "Igual que la app (Ocean)")
     #expect(Copy.terminalSameAsAppearance(value: "Menlo", bundle: b, locale: l) == "Igual que Apariencia (Menlo)")
-    #expect(Copy.terminalSettingsContrastDetail(contrast: "3,0 : 1", bundle: b, locale: l) == "Realza el texto ANSI de poco contraste · 3,0 : 1")
-    #expect(Copy.terminalSettingsPaddingXDetail(size: 10, bundle: b, locale: l) == "Margen izquierdo y derecho dentro de cada panel · 10 pt")
-    #expect(Copy.terminalSettingsPaddingYDetail(size: 8, bundle: b, locale: l) == "Margen superior e inferior dentro de cada panel · 8 pt")
+    #expect(Copy.terminalSettingsContrastDetail(bundle: b, locale: l) == "Realza el texto ANSI de poco contraste")
+    #expect(Copy.terminalSettingsPaddingXDetail(bundle: b, locale: l) == "Margen izquierdo y derecho dentro de cada panel")
+    #expect(Copy.terminalSettingsPaddingYDetail(bundle: b, locale: l) == "Margen superior e inferior dentro de cada panel")
     #expect(Copy.terminalPointsValue(count: 1, bundle: b, locale: l) == "1 punto")
     #expect(Copy.terminalPointsValue(count: 10, bundle: b, locale: l) == "10 puntos")
     #expect(Copy.terminalPercentValue(percent: 50, bundle: b, locale: l) == "50 por ciento")
 }
 
 @Test func theRowsOfBlocksAreSaidInSpanish() {
-    #expect(Copy.terminalSettingsBlocksSpacingDetail(size: 8, bundle: b, locale: l) == "Espacio sobre el encabezado de cada bloque y bajo su salida · 8 pt")
-    #expect(Copy.terminalSettingsBlocksDividerOpacityDetail(percent: 12, bundle: b, locale: l) == "Qué tan marcada es la línea entre bloques · 12 %")
-    #expect(Copy.terminalSettingsBlocksBarWidthDetail(size: 3, bundle: b, locale: l) == "Grosor de la barra · 3 pt")
-    #expect(Copy.terminalSettingsBlocksHoverMarginDetail(size: 0, bundle: b, locale: l).hasSuffix("0 va de borde a borde · 0 pt"))
-    #expect(Copy.terminalSettingsBlocksHoverRadiusDetail(size: 6, bundle: b, locale: l) == "Esquinas del resaltado cuando tiene margen · 6 pt")
+    #expect(Copy.terminalSettingsBlocksSpacingDetail(bundle: b, locale: l) == "Espacio sobre el encabezado de cada bloque y bajo su salida")
+    #expect(Copy.terminalSettingsBlocksDividerOpacityDetail(bundle: b, locale: l) == "Qué tan marcada es la línea entre bloques")
+    #expect(Copy.terminalSettingsBlocksBarWidthDetail(bundle: b, locale: l) == "Grosor de la barra")
+    #expect(Copy.terminalSettingsBlocksHoverMarginDetail(bundle: b, locale: l).hasSuffix("0 va de borde a borde"))
+    #expect(Copy.terminalSettingsBlocksHoverRadiusDetail(bundle: b, locale: l) == "Esquinas del resaltado cuando tiene margen")
     #expect(Copy.terminalSettingsBlocksFollowTheme(bundle: b, locale: l) == "Seguir el tema" && Copy.terminalSettingsBlocksPickColor(bundle: b, locale: l) == "Elegir un color")
     #expect(Copy.terminalSettingsBlocksColorSucceededDetail(bundle: b, locale: l).hasPrefix("El color de la barra de un comando que terminó bien"))
     #expect(Copy.terminalSettingsBlocksPinCommand(bundle: b, locale: l) == "Comando fijado")
@@ -124,7 +124,7 @@ private func ask(
     #expect(Copy.terminalSettingsFallbackMoveDown(font: "Menlo", bundle: b, locale: l) == "Bajar Menlo")
     #expect(Copy.terminalSettingsFallbackRemove(font: "Menlo", bundle: b, locale: l) == "Quitar Menlo")
     #expect(Copy.terminalSettingsFallbackFontsNone(bundle: b, locale: l).hasPrefix("Ninguna"))
-    #expect(Copy.terminalSettingsBlinkIntervalDetail(seconds: "0,6", bundle: b, locale: l).hasSuffix("· 0,6 s"))
+    #expect(Copy.terminalSettingsBlinkIntervalDetail(bundle: b, locale: l).hasSuffix("luego apagado"))
     #expect(Copy.terminalSecondsValue(seconds: "0,6", bundle: b, locale: l) == "0,6 segundos")
 }
 
@@ -359,7 +359,7 @@ private func ask(
 
 @Test func theOpacityAndTheRowsOfShellAndNewTerminalsAreSaidInSpanish() {
     #expect(Copy.terminalSettingsOpacity(bundle: b, locale: l) == "Opacidad")
-    #expect(Copy.terminalSettingsOpacityDetail(percent: 40, bundle: b, locale: l).hasPrefix("40 %. Se ve como cristal"))
+    #expect(Copy.terminalSettingsOpacityDetail(bundle: b, locale: l).hasPrefix("Se ve como cristal"))
     #expect(Copy.terminalSettingsStartFolder(bundle: b, locale: l) == "Carpeta de inicio")
     #expect(Copy.terminalSettingsStartFolderPlaceholder(bundle: b, locale: l) == "Carpeta personal")
     #expect(Copy.terminalSettingsEnvironment(bundle: b, locale: l) == "Entorno")
@@ -461,7 +461,7 @@ private func ask(
     #expect(TerminalFamily.behavior.screens.flatMap(\.subsections).compactMap { Copy.word($0.titleKey, bundle: b) } == [
         "Teclado y ratón", "Memoria", "Paneles", "Campana", "Seguridad", "Shell", "Al abrir una terminal", "Al cerrar",
     ])
-    #expect(Copy.pieceFineTuning(bundle: b, locale: l) == "Ajuste fino" && Copy.pieceExpanded(bundle: b, locale: l) == "Expandido" && Copy.pieceCollapsed(bundle: b, locale: l) == "Contraído")
+    #expect(Copy.pieceFineTuning(bundle: b, locale: l) == "Avanzado" && Copy.pieceExpanded(bundle: b, locale: l) == "Expandido" && Copy.pieceCollapsed(bundle: b, locale: l) == "Contraído")
 }
 
 @Test func theHomeAndTheScreensOfSettingsAreSaidInEnglish() {

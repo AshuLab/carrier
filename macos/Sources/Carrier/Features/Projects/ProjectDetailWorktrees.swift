@@ -56,8 +56,8 @@ extension ProjectDetailView {
                 }
                 if let cleanup, let words = cleanUpWords(cleanup) {
                     SettingsTabRow(title: Copy.projectsCleanUpTitle(), detail: Copy.projectsCleanUpDetail(words: words)) {
-                        Button { confirmingCleanup = true } label: { Label(Copy.projectsCleanUp(), icon: .trash) }
-                            .buttonStyle(SecondaryCapsuleButtonStyle()).controlSize(.small)
+                        Button { confirmingCleanup = true } label: { Text(Copy.projectsCleanUp()) }
+                            .buttonStyle(SecondaryCapsuleButtonStyle())
                             .disabled(removing.isEmpty == false)
                     }
                 }

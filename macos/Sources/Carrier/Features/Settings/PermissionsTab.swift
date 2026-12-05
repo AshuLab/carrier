@@ -26,7 +26,7 @@ struct PermissionsTabView: View {
                     HStack(spacing: Tokens.Space.s8) {
                         PermissionChip(answer: PermissionAnswer(accessibilityTrusted: status.accessibilityTrusted))
                         if status.accessibilityTrusted == false {
-                            Button { FocusedField.resetPermission() } label: { Label(Copy.dictationReset(), icon: .refresh) }.help(Copy.dictationResetHelp())
+                            Button { FocusedField.resetPermission() } label: { Text(Copy.dictationReset()) }.help(Copy.dictationResetHelp())
                         }
                         openButton { FocusedField.openSettings() }
                     }
@@ -41,7 +41,7 @@ struct PermissionsTabView: View {
                         PermissionChip(answer: status.notifications?.answer ?? .notAsked, checking: status.notifications == nil)
                         if status.notifications == .notAsked {
                             // the first notification is what asks macOS
-                            Button { SystemNotificationCentre.shared.sendTest() } label: { Label(page.allow, icon: .check) }.buttonStyle(PrimaryCapsuleButtonStyle())
+                            Button { SystemNotificationCentre.shared.sendTest() } label: { Text(page.allow) }.buttonStyle(PrimaryCapsuleButtonStyle())
                         }
                         if status.notifications != .noBundle { openButton { NSWorkspace.shared.open(Self.notificationsSettingsURL) } }
                     }
@@ -49,14 +49,14 @@ struct PermissionsTabView: View {
                 }
             }
         }
-        .buttonStyle(SecondaryCapsuleButtonStyle()).controlSize(.small)
+        .buttonStyle(SecondaryCapsuleButtonStyle())
         .task { status.refresh() }
         // back from System Settings, where the person may have changed the answer
         .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in status.refresh() }
     }
 
     private func openButton(_ action: @escaping () -> Void) -> some View {
-        Button(action: action) { Label(Copy.dictationOpenSystemSettings(), icon: .settings) }
+        Button(action: action) { Text(Copy.dictationOpenSystemSettings()) }
     }
 
     /// What macOS says of how notifications show, while they are allowed.
@@ -93,7 +93,7 @@ struct PermissionNotice: View {
     var body: some View {
         SettingsGroup(title: "") {
             SettingsTabRow(title: title, detail: "", first: true, problem: detail) {
-                Button(action: open) { Label(Copy.permissionsOpen(), icon: .arrowRight) }.buttonStyle(SecondaryCapsuleButtonStyle()).controlSize(.small)
+                Button(action: open) { Text(Copy.permissionsOpen()) }.buttonStyle(SecondaryCapsuleButtonStyle())
             }
         }
     }

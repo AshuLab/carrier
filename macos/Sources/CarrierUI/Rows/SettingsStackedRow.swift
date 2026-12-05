@@ -34,6 +34,7 @@ public struct SettingsStackedRow<Control: View>: View {
         }
         .padding(.vertical, form ? Tokens.Space.s4 : Tokens.Space.s12).frame(maxWidth: .infinity, alignment: .leading)
         .overlay(alignment: .top) { if first == false && form == false { SettingsDivider() } }
+        .restoreHover()
         .settingsAnchored(id)
     }
 }

@@ -225,7 +225,7 @@ struct SkillScreen: View {
             if model.step != .fits { VStack(spacing: Tokens.Space.s14) { SettingsDivider(); footer(model) } }
         } else {
             HStack {
-                Button(action: leave) { Label(Copy.rolesNewBack(), icon: .arrowLeft).labelStyle(.titleAndIcon) }.buttonStyle(SecondaryCapsuleButtonStyle())
+                Button(action: leave) { Text(Copy.rolesNewBack()) }.buttonStyle(SecondaryCapsuleButtonStyle())
                 Spacer(minLength: 8)
             }
         }
@@ -237,9 +237,9 @@ struct SkillScreen: View {
         case .fits: EmptyView()
         case .write:
             HStack {
-                Button { model.back() } label: { Label(Copy.rolesNewBack(), icon: .arrowLeft).labelStyle(.titleAndIcon) }.buttonStyle(SecondaryCapsuleButtonStyle())
+                Button { model.back() } label: { Text(Copy.rolesNewBack()) }.buttonStyle(SecondaryCapsuleButtonStyle())
                 Spacer(minLength: 8)
-                Button { model.next() } label: { Label(Copy.rolesNewContinue(), icon: .arrowRight).labelStyle(.titleAndIcon) }
+                Button { model.next() } label: { Text(Copy.rolesNewContinue()) }
                     .buttonStyle(PrimaryCapsuleButtonStyle()).disabled(model.canContinue == false)
             }
         case .create:
@@ -247,15 +247,15 @@ struct SkillScreen: View {
                 switch model.outcome {
                 case .ready, .notChosen:
                     Spacer(minLength: 8)
-                    Button(action: leave) { Label(Copy.rolesNewDone(), icon: .check).labelStyle(.titleAndIcon) }.buttonStyle(PrimaryCapsuleButtonStyle())
+                    Button(action: leave) { Text(Copy.rolesNewDone()) }.buttonStyle(PrimaryCapsuleButtonStyle())
                 case .notListed:
-                    Button(action: leave) { Label(Copy.rolesNewDone(), icon: .close).labelStyle(.titleAndIcon) }.buttonStyle(SecondaryCapsuleButtonStyle())
+                    Button(action: leave) { Text(Copy.rolesNewDone()) }.buttonStyle(SecondaryCapsuleButtonStyle())
                     Spacer(minLength: 8)
-                    Button { Task { await model.tryAgain() } } label: { Label(Copy.rolesNewTryAgain(), icon: .refresh).labelStyle(.titleAndIcon) }.buttonStyle(PrimaryCapsuleButtonStyle())
+                    Button { Task { await model.tryAgain() } } label: { Text(Copy.rolesNewTryAgain()) }.buttonStyle(PrimaryCapsuleButtonStyle())
                 case .idle, .working, .failed, .refused:
-                    Button { model.back() } label: { Label(Copy.rolesNewBack(), icon: .arrowLeft).labelStyle(.titleAndIcon) }.buttonStyle(SecondaryCapsuleButtonStyle()).disabled(working)
+                    Button { model.back() } label: { Text(Copy.rolesNewBack()) }.buttonStyle(SecondaryCapsuleButtonStyle()).disabled(working)
                     Spacer(minLength: 8)
-                    Button { Task { await model.create() } } label: { Label(Copy.rolesNewCreate(), icon: .plus).labelStyle(.titleAndIcon) }
+                    Button { Task { await model.create() } } label: { Text(Copy.rolesNewCreate()) }
                         .buttonStyle(PrimaryCapsuleButtonStyle()).disabled(working)
                 }
             }

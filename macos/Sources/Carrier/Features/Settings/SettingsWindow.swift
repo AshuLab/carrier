@@ -118,7 +118,8 @@ struct SettingsRoot: View {
     @State private var headerAction = SettingsHeaderAction()
     @State private var headerButtons = SettingsHeaderButtons()
     @State private var title: SettingsTitle?
-    @State private var confirmingReset = false
+    /// What the menu's Reset in question will reset, while the person is being asked: the name it says and what runs.
+    @State private var resetRequest: ResetRequest?
 
     var body: some View {
         @Bindable var navigator = navigator
@@ -133,11 +134,17 @@ struct SettingsRoot: View {
                 .navigationTitle(title?.text ?? navigator.page.title())
                 .navigationSubtitle(title?.subtitle ?? navigator.page.detail())
                 .toolbar {
-                    ToolbarItemGroup(placement: .navigation) {
-                        Button(action: navigator.back) { Label(Copy.settingsBack(), systemImage: "chevron.backward") }
-                            .disabled(navigator.history.canGoBack == false).keyboardShortcut("[", modifiers: .command).help(Copy.settingsBack())
-                        Button(action: navigator.forward) { Label(Copy.settingsForward(), systemImage: "chevron.forward") }
-                            .disabled(navigator.history.canGoForward == false).keyboardShortcut("]", modifiers: .command).help(Copy.settingsForward())
+                    ToolbarItem(placement: .navigation) {
+                        ToolbarBackForward(
+                            backName: Copy.settingsBack(),
+                            forwardName: Copy.settingsForward(),
+                            canGoBack: navigator.history.canGoBack,
+                            canGoForward: navigator.history.canGoForward,
+                            backShortcut: KeyboardShortcut("[", modifiers: .command),
+                            forwardShortcut: KeyboardShortcut("]", modifiers: .command),
+                            back: navigator.back,
+                            forward: navigator.forward
+                        )
                     }
                     if let headerNote { ToolbarItem(placement: .primaryAction) { SettingsNoteView(note: headerNote, pending: ReloadStatus.shared.pending, ask: { ReloadStatus.shared.ask() }) } }
                     if let actionTitle = headerAction.title {
@@ -153,19 +160,8 @@ struct SettingsRoot: View {
                         }
                         .sharedBackgroundVisibility(.hidden)
                     }
-                    // the actions of a screen that has several (Watching): one glass capsule with a pill for each
-                    if headerButtons.buttons.isEmpty == false {
-                        ToolbarItem(placement: .primaryAction) {
-                            HStack(spacing: Tokens.Space.none) {
-                                ForEach(headerButtons.buttons, id: \.title) { button in
-                                    ToolbarPillButton(title: button.title, icon: button.icon, spinning: button.spinning) { headerButtons.run(button.title) }
-                                        .disabled(button.enabled == false).help(button.help.isEmpty ? button.title : button.help)
-                                }
-                            }
-                            .glassEffect(.regular, in: .capsule)
-                        }
-                        .sharedBackgroundVisibility(.hidden)
-                    }
+                    // the actions of a screen that has several (Watching): each on its own glass capsule
+                    SettingsHeaderButtonItems(buttons: headerButtons)
                     // the save of a screen that edits something (an account): on its own glass pill, as the window's other actions
                     if let saveTitle = saver.title {
                         ToolbarItem(placement: .primaryAction) {
@@ -177,7 +173,14 @@ struct SettingsRoot: View {
                     if resetter.action != nil {
                         ToolbarItem(placement: .primaryAction) {
                             Menu {
-                                Button { confirmingReset = true } label: { Label(Copy.settingsResetMenu(), systemImage: "arrow.counterclockwise") }
+                                // each item names what it resets: the screen that is open, when it has a Reset of its own, and the page it is of
+                                let page = navigator.page.title()
+                                if let section = resetter.section, let name = title?.text {
+                                    Button { resetRequest = ResetRequest(name: name, run: section) } label: { Label(Copy.settingsResetMenu(name: name), systemImage: "arrow.counterclockwise") }
+                                    Button { resetRequest = ResetRequest(name: page, run: { resetter.action?() }) } label: { Label(Copy.settingsResetAllMenu(name: page), systemImage: "arrow.counterclockwise") }
+                                } else {
+                                    Button { resetRequest = ResetRequest(name: page, run: { resetter.action?() }) } label: { Label(Copy.settingsResetMenu(name: page), systemImage: "arrow.counterclockwise") }
+                                }
                             } label: {
                                 Image(systemName: "ellipsis")
                             }
@@ -192,11 +195,15 @@ struct SettingsRoot: View {
         .environment(\.settingsHeaderButtons, headerButtons)
         // the session rows of the Sidebar page's preview read what the main window gives its own
         .environment(model.actions)
-        .alert(Copy.settingsResetTitle(page: navigator.page.title()), isPresented: $confirmingReset) {
+        .alert(
+            Copy.settingsResetTitle(page: resetRequest?.name ?? ""),
+            isPresented: Binding(get: { resetRequest != nil }, set: { if $0 == false { resetRequest = nil } }),
+            presenting: resetRequest
+        ) { request in
             Button(Copy.settingsResetCancel(), role: .cancel) {}
-            Button(Copy.settingsResetConfirm(), role: .destructive) { resetter.action?() }
-        } message: {
-            Text(Copy.settingsResetMessage())
+            Button(Copy.settingsResetConfirm(), role: .destructive) { request.run() }
+        } message: { request in
+            Text(Copy.settingsResetMessage(name: request.name))
         }
         // the size of a Text with no font of its own, so it follows the text size too
         .scaledFont(13)
@@ -207,4 +214,10 @@ struct SettingsRoot: View {
             if let note, note.tone == .problem, note.announces { AccessibilityNotification.Announcement(note.text).post() }
         }
     }
+}
+
+/// A Reset the menu offers, once chosen and until the person confirms it or not: `name` is what it resets, in the words of its item and of the question.
+private struct ResetRequest {
+    let name: String
+    let run: () -> Void
 }

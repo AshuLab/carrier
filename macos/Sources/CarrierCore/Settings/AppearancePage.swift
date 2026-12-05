@@ -43,9 +43,9 @@ public func appearancePage(textSize: Int, iconWeight: Double, codeSize: Int, bun
         Copy.appearanceCode(bundle: bundle, locale: locale))
     let look = (
         row(Copy.appearanceColorScheme(bundle: bundle, locale: locale), Copy.appearanceColorSchemeDetail(bundle: bundle, locale: locale)),
-        row(Copy.appearanceTextSize(bundle: bundle, locale: locale), Copy.appearanceTextSizeDetail(size: textSize, bundle: bundle, locale: locale)),
+        row(Copy.appearanceTextSize(bundle: bundle, locale: locale), Copy.appearanceTextSizeDetail(bundle: bundle, locale: locale)),
         row(Copy.appearanceIconSet(bundle: bundle, locale: locale), Copy.appearanceIconSetDetail(bundle: bundle, locale: locale)),
-        row(Copy.appearanceIconWeight(bundle: bundle, locale: locale), Copy.appearanceIconWeightDetail(weight: weight, bundle: bundle, locale: locale)),
+        row(Copy.appearanceIconWeight(bundle: bundle, locale: locale), Copy.appearanceIconWeightDetail(bundle: bundle, locale: locale)),
         row(Copy.appearanceDensity(bundle: bundle, locale: locale), Copy.appearanceDensityDetail(bundle: bundle, locale: locale)),
         row(Copy.appearanceByShape(bundle: bundle, locale: locale), Copy.appearanceByShapeDetail(bundle: bundle, locale: locale)))
     let color = (

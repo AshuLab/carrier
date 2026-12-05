@@ -99,11 +99,12 @@ struct AppearanceTabView: View {
             }
             SettingsGroup(id: "interface", title: page.interface) {
                 SettingsTabRow(id: "text-size", title: page.textSize.title, detail: page.textSize.detail, first: true) {
-                    Slider(
+                    ValueSlider(
                         value: Binding(get: { Double(textSize) }, set: { textSize = Int($0) }),
-                        in: Double(TypeScale.range.lowerBound)...Double(TypeScale.range.upperBound), step: 5
+                        range: Double(TypeScale.range.lowerBound)...Double(TypeScale.range.upperBound), step: 5,
+                        shown: Copy.terminalLookPercent(percent: String(textSize)), name: page.textSize.title, spoken: page.textSizeValue
                     )
-                    .labelsHidden().frame(width: settingsSliderWidth).accessibilityLabel(page.textSize.title).accessibilityValue(page.textSizeValue)
+                    .frame(width: settingsSliderWidth)
                 }
                 SettingsTabRow(id: "density", title: page.density.title, detail: page.density.detail) {
                     ChoicePopUp(label: page.density.title, options: Density.allCases.map { (value: $0, title: $0.title()) }, selection: $density)
@@ -117,9 +118,11 @@ struct AppearanceTabView: View {
                     )
                 }
                 SettingsTabRow(id: "icon-weight", title: page.iconWeight.title, detail: page.iconWeight.detail) {
-                    Slider(value: $iconWeight, in: IconWeight.range, step: IconWeight.step)
-                        .labelsHidden().frame(width: settingsSliderWidth)
-                        .accessibilityLabel(page.iconWeight.title).accessibilityValue(page.iconWeightValue)
+                    ValueSlider(
+                        value: $iconWeight, range: IconWeight.range, step: IconWeight.step,
+                        shown: iconWeight.formatted(.number.precision(.fractionLength(0...2))), name: page.iconWeight.title, spoken: page.iconWeightValue
+                    )
+                    .frame(width: settingsSliderWidth)
                 }
                 iconsPreview
             }
@@ -141,8 +144,11 @@ struct AppearanceTabView: View {
                     )
                 }
                 SettingsTabRow(id: "size", title: page.size.title, detail: page.size.detail) {
-                    Slider(value: $codeSize, in: Double(MonospaceSettings.sizeRange.lowerBound)...Double(MonospaceSettings.sizeRange.upperBound), step: 1)
-                        .labelsHidden().frame(width: settingsSliderWidth).accessibilityLabel(page.codeSize).accessibilityValue(page.codeSizeValue)
+                    ValueSlider(
+                        value: $codeSize, range: Double(MonospaceSettings.sizeRange.lowerBound)...Double(MonospaceSettings.sizeRange.upperBound), step: 1,
+                        shown: Copy.terminalLookPoints(points: String(Int(codeSize))), name: page.codeSize, spoken: page.codeSizeValue
+                    )
+                    .frame(width: settingsSliderWidth)
                 }
                 SettingsTabRow(id: "line-height", title: page.lineHeight.title, detail: page.lineHeight.detail) {
                     ChoicePopUp(label: page.lineHeight.title, options: LineHeight.allCases.map { (value: $0, title: $0.title()) }, selection: $lineHeight)

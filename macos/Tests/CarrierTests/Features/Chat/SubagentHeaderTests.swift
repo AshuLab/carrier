@@ -123,6 +123,7 @@ func theSubagentHeaderWithTheSubagentsButtonKeepsItsHeightAtEveryWidth(width: CG
         renderer.scale = 2
         let image = try #require(renderer.cgImage)
         #expect(image.width == Int(width) * 2)
-        #expect(image.height == Int(SubagentTitle.height) * 2)
+        // the buttons are as tall as the toolbar's own, which is taller than the title
+        #expect(image.height == Int(max(SubagentTitle.height, ToolbarPillButton.toolbarHeight)) * 2)
     }
 }

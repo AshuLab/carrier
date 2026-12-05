@@ -313,8 +313,8 @@ struct RolesTabView: View {
             SettingsTabRow(title: Copy.rolesParallelAdd(), detail: offer.addDetail(), first: true) {
                 HStack(spacing: Tokens.Space.s12) {
                     ReviewerMeter(used: 1 + offer.count, max: 1 + RoleSlot.maxExtra)
-                    Button(action: add) { Label(Copy.rolesParallelAdd(), icon: .plus) }
-                        .buttonStyle(SecondaryCapsuleButtonStyle()).controlSize(.small).disabled(offer.canAdd == false)
+                    Button(action: add) { Text(Copy.rolesParallelAdd()) }
+                        .buttonStyle(SecondaryCapsuleButtonStyle()).disabled(offer.canAdd == false)
                 }
             }
         }

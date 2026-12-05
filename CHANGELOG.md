@@ -8,15 +8,6 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Added
 
-- `⌘P` (View > Command Palette, a shortcut you can move in Settings > Keybindings) opens a box over the window to go to places and run actions from the keyboard.
-  Type to narrow the list, Return runs the row; with nothing typed it shows what you used last and a few suggested actions.
-  It goes to a view, a Settings page, a project's page, or any open session or terminal by name, and runs the actions of the open session or terminal, the Carrier controls and the app's actions.
-  New terminal (asking the group only when groups exist) and New session (choosing the project) are in it too: type the first message and Return starts the session, or the box says why it cannot start; `⌘↵` on a project goes straight to that step.
-  `→` on Sessions or Terminal lists them inside the same box, grouped as the sidebar does, and `←` or esc steps back.
-- Settings works the same with the engine stopped as with it running: Watching, Behavior, Roles (extra reviewers included) and Skills save from the app, and the Skills group keeps its picker, its dots and "Write a skill", so a new machine can be configured before the first `carrier start`. The chat host now owns `engine.json` and writes it, and asks a running engine to reload afterwards.
-- Opening Settings runs the doctor once and marks the Health row of the sidebar when a check fails, without a dialog and without blocking a page.
-- Settings shows the restart notice when the chat host left running is older than the app, and a request that host does not know is refused with the words that say to restart it.
-- What needs a running engine in Settings (a change applying to the epics that start from now on, the running epics) says that the engine is off, in the same place as the control.
 - `carrier server`: the server's remote connection, for a client on another machine. One WebSocket port (`--listen host:port`, loopback or Tailscale addresses only, default `127.0.0.1:47770`), a token in `<folder>/server.token` sent as `Authorization: Bearer`, and a stable server id in `<folder>/server.id`. `/chat` and `/engine` join the client to that service's own protocol, one message per frame, and `GET /info` says which server it is and which services are up. It starts neither service, and a client on the same machine keeps using the Unix sockets, which do not change.
 - Settings has a Servers page: add the `carrier server` of another Mac (its Tailscale address and token; the token is kept in the Keychain), choose which server the app uses, or remove one.
   With another server in use, the sessions and their chat come from it and the app starts and replaces nothing on this Mac; the engine, projects, files and terminals still use this Mac.
@@ -29,6 +20,42 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   The Servers page is now called Remote Hosts: a list of This Mac and the servers you added, each with whether it answers, its address and its version, a trash icon to remove one, Add Remote Host… in a compact sheet (address, name, token and an icon; it checks the server before keeping it and says what is wrong in words), an icon you can change later with the secondary click, and three rows that say how to use the server of another Mac.
 - The chat host is now the sessions service, under that name everywhere: its folder is `<folder>/sessions/` (with `sessions.db`, `sessions.sock` and `sessions.json`, where it was `chat/`, `chat.db`, `chat.sock` and `chat.json`), its process is `carrier-sessions-host` and the MCP its agents see is `carrier-sessions`.
   Nothing is migrated: sessions made before this change stay under `<folder>/chat/` and are not shown, and the settings of the old `chat.json` are not read.
+
+## [0.27.0] - 2026-12-05
+
+A command palette (`⌘P`) to go anywhere and run actions from the keyboard, and Settings that works the same with the engine stopped; plus a round of polish on sliders, buttons, toolbars and themes.
+
+### Added
+
+- `⌘P` (View > Command Palette, a shortcut you can move in Settings > Keybindings) opens a box over the window to go to places and run actions from the keyboard.
+  Type to narrow the list, Return runs the row; with nothing typed it shows what you used last and a few suggested actions.
+  It goes to a view, a Settings page, a project's page, or any open session or terminal by name, and runs the actions of the open session or terminal, the Carrier controls and the app's actions.
+  New terminal (asking the group only when groups exist) and New session (choosing the project) are in it too: type the first message and Return starts the session, or the box says why it cannot start; `⌘↵` on a project goes straight to that step.
+  `→` on Sessions or Terminal lists them inside the same box, grouped as the sidebar does, and `←` or esc steps back.
+- Settings works the same with the engine stopped as with it running: Watching, Behavior, Roles (extra reviewers included) and Skills save from the app, and the Skills group keeps its picker, its dots and "Write a skill", so a new machine can be configured before the first `carrier start`. The chat host now owns `engine.json` and writes it, and asks a running engine to reload afterwards.
+- Opening Settings runs the doctor once and marks the Health row of the sidebar when a check fails, without a dialog and without blocking a page.
+- Settings shows the restart notice when the chat host left running is older than the app, and a request that host does not know is refused with the words that say to restart it.
+- What needs a running engine in Settings (a change applying to the epics that start from now on, the running epics) says that the engine is off, in the same place as the control.
+
+### Changed
+
+- The number fields with − and + (History size in Terminal's command line, and the others) grow with what is typed, so a long number such as 10000 fits on one line, level with the two buttons.
+- Every slider in Settings shows its value at the right (no longer in the line under its title) and marks its track: a mark per value when it moves by steps with from 2 to 20 values (text size, icon weight, code size, message text size, the small sizes of the terminal), and three (first, middle, last) for the sliders with more values or that move smoothly.
+- The folded group of extra rows in Settings › Terminal is called "Advanced" ("Avanzado") instead of "Fine tuning".
+- Settings › Watching's two toolbar buttons (Check now, Watch a project…) are separate glass pills instead of one group.
+- The composer's model menu has smaller sliders and switch (an 18 pt thumb on an 8 pt track, a 30 × 18 switch): the fill is a gradient (green, orange, red for Access) with soft stripes running inside it, quicker while you drag and still with Reduce motion.
+- Terminal's screens no longer end with a "Restore section" footer: the ⋯ menu of the window has the Reset of the screen and the Reset of the whole page, each named for what it resets ("Reset “Colors” to defaults…"), and says the same in the question it asks before it does.
+- A setting that differs from its default shows its restore button as a round icon, and only while the pointer is over its row.
+- Settings > Projects has its Add project button in the window's toolbar, at the right and as a glass pill, which leaves the search field and the Group choice the whole row.
+- The choices of a few words in Settings and elsewhere (Large / Small, Snappy / Natural / Off, a download's source) mark the chosen one with a single piece of glass that swells under the pointer, follows it while pressed and settles on the nearest choice, in place of the tinted capsule.
+- The buttons of Settings' pages are all the same: one height, no border, words without an icon, and red words when what they do removes or deletes something.
+- The colored icons before the pages' names in Settings' sidebar are drawn like the system's: brighter colors lit from above with a soft gradient and a fine edge.
+- The Pin, Snooze and Archive buttons that appear on a session's row in the sidebar are a little larger, with larger icons, so they are easier to see and to hit.
+- The Subagents, Processes and Terminal buttons of a session's toolbar are as tall as the sidebar's and the back and forward buttons, with a larger icon, so they no longer get lost beside them.
+- A session's toolbar no longer shows the branch or "In the folder" at the right (the subtitle already names the worktree's folder); its menu to reveal the folder in Finder and copy its path or branch name goes with it.
+- The back and forward buttons of the main window and of Settings are one capsule with a thin line between them.
+- The themes of Settings › Appearance and Terminal are drawn as a tile of the theme in the version the window shows (light or dark): "Aa" with a selected letter, a prompt with the terminal's cursor in the accent, the accent as a hexagon and, under them, the terminal's sixteen colours as a honeycomb of two rows, instead of a small light and a small dark window.
+- The message box stays under the conversation's text when the Mac shows scroll bars all the time (a mouse, or Show scroll bars: Always): the scroll bar narrows the conversation and the box now leaves the same room.
 - The chat host starts when `engine.json` is missing, is not JSON or does not pass its schema, and reports it as a problem; the engine still refuses to start on it.
 
 ### Removed

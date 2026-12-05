@@ -64,7 +64,6 @@ private let choices: [ServerChoice] = [.thisMac, .remote(home), .remote(office)]
      "Esa dirección no parece correcta. Usa un nombre de equipo o una dirección IP, como mac-casa.tail1234.ts.net, con :puerto o wss:// si hace falta."),
     (ServerProblem.urlInsecure, "A plain ws address must be on Tailscale, on this Mac or a .ts.net name. Anything else needs wss://.",
      "Una dirección ws sin cifrar debe estar en Tailscale, en esta Mac o ser un nombre .ts.net. Cualquier otra necesita wss://."),
-    (ServerProblem.tokenEmpty, "Paste the server's token.", "Pega el token del servidor."),
 ])
 func eachProblemWithWhatWasTypedIsSaidInWordsInBothLanguages(problem: ServerProblem, inEnglish: String, inSpanish: String) {
     #expect(serverAddProblem(problem, bundle: english.bundle, locale: english.locale) == inEnglish)
@@ -108,7 +107,6 @@ private struct RefusingTokens: TokenStore {
         (String(repeating: "x", count: 101), "mac-casa.tail1234.ts.net", "t", "That name is too long. Use 100 characters or fewer."),
         ("Home", "not a url", "t", "That address does not look right. Use a host name or an IP address, such as mac-casa.tail1234.ts.net, with :port or wss:// if needed."),
         ("Home", "ws://example.com", "t", "A plain ws address must be on Tailscale, on this Mac or a .ts.net name. Anything else needs wss://."),
-        ("Home", "mac-casa.tail1234.ts.net", "  ", "Paste the server's token."),
     ]
     for (name, address, token, words) in attempts {
         do { try registry.add(name: name, address: address, token: token); Issue.record("added") } catch {

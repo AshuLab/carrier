@@ -54961,6 +54961,23 @@
         }
       }
     },
+    "serverGroupSSH": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "SSH"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "SSH"
+          }
+        }
+      }
+    },
     "serverGroupShare": {
       "extractionState": "manual",
       "localizations": {
@@ -54991,6 +55008,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Estado"
+          }
+        }
+      }
+    },
+    "serverGroupTailscale": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tailscale"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tailscale"
           }
         }
       }
@@ -55120,13 +55154,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "What the other device types in Add Remote Host."
+            "value": "What the other device types in Add Remote Host. A device on your own Tailscale account needs no token."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Lo que el otro dispositivo escribe en Agregar servidor remoto."
+            "value": "Lo que el otro dispositivo escribe en Agregar servidor remoto. Un dispositivo de tu propia cuenta de Tailscale no necesita token."
           }
         }
       }
@@ -55205,13 +55239,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Anyone with the token can use the sessions of this Mac and see its folders. Keep it private, and turn this off when you do not need it."
+            "value": "Anyone who gets in can use the sessions of this Mac and see its folders. Turn this off when you do not need it."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Quien tenga el token puede usar las sesiones de esta Mac y ver sus carpetas. Mantenlo privado y apágalo cuando no lo necesites."
+            "value": "Quien logre entrar puede usar las sesiones de esta Mac y ver sus carpetas. Apágalo cuando no lo necesites."
           }
         }
       }
@@ -55324,13 +55358,30 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Without Tailscale: on the other device run this line, leave it open, and add 127.0.0.1:%1$@ as the address."
+            "value": "Without Tailscale: on the other device run this line and leave it open, then add 127.0.0.1:%1$@ as the address, with the token."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Sin Tailscale: en el otro dispositivo ejecuta esta línea, déjala abierta y agrega 127.0.0.1:%1$@ como dirección."
+            "value": "Sin Tailscale: en el otro dispositivo ejecuta esta línea y déjala abierta, luego agrega 127.0.0.1:%1$@ como dirección, con el token."
+          }
+        }
+      }
+    },
+    "serverShareSSHOff": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Turn on sharing above to get the line that opens a tunnel from another device."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enciende arriba el permiso para obtener la línea que abre un túnel desde otro dispositivo."
           }
         }
       }
@@ -55341,13 +55392,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Through SSH"
+            "value": "Tunnel"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Por SSH"
+            "value": "Túnel"
           }
         }
       }
@@ -55369,19 +55420,53 @@
         }
       }
     },
+    "serverShareTailscaleCreate": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Create an account"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Crear una cuenta"
+          }
+        }
+      }
+    },
+    "serverShareTailscaleFooter": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A device signed in to your Tailscale account connects with no token. One that was shared with you from another account needs the token."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Un dispositivo con la sesión de tu cuenta de Tailscale se conecta sin token. Uno que te compartieron desde otra cuenta necesita el token."
+          }
+        }
+      }
+    },
     "serverShareTailscaleMissing": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Not installed. With Tailscale on this Mac and on the other device, signed in to the same account, they reach each other over the internet."
+            "value": "Not installed. Tailscale is a free account that joins your devices in a private network: install it here and on the other device, sign in to the same account, and they reach each other from anywhere."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "No está instalado. Con Tailscale en esta Mac y en el otro dispositivo, con la misma cuenta, se alcanzan por internet."
+            "value": "No está instalado. Tailscale es una cuenta gratuita que une tus dispositivos en una red privada: instálalo aquí y en el otro dispositivo, inicia sesión con la misma cuenta y se alcanzan desde cualquier lugar."
           }
         }
       }
@@ -55409,13 +55494,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Installed, but signed out. Open Tailscale and sign in to use it."
+            "value": "Installed, but signed out. Open Tailscale and sign in, or create a free account."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Instalado, pero sin sesión. Abre Tailscale e inicia sesión para usarlo."
+            "value": "Instalado, pero sin sesión. Abre Tailscale e inicia sesión, o crea una cuenta gratuita."
           }
         }
       }
@@ -55477,13 +55562,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "What the other device types as its token. It is made once and kept in the Carrier folder."
+            "value": "For a device that is not on your Tailscale account, and for SSH. It is made once and kept in the Carrier folder."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Lo que el otro dispositivo escribe como token. Se hace una vez y queda en la carpeta de Carrier."
+            "value": "Para un dispositivo que no está en tu cuenta de Tailscale, y para SSH. Se hace una vez y queda en la carpeta de Carrier."
           }
         }
       }
@@ -55834,13 +55919,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "A Tailscale name or address, with :port if it is not 47770. The token is the file server.token in the Carrier folder on that Mac; it is kept in the Keychain."
+            "value": "A Tailscale name or address, with :port if it is not 47770. If this Mac is signed in to the same Tailscale account as the server, no token is needed; otherwise paste the file server.token from the Carrier folder on that Mac (it is kept in the Keychain)."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Un nombre o dirección de Tailscale, con :puerto si no es 47770. El token es el archivo server.token en la carpeta de Carrier de esa Mac; se guarda en el llavero."
+            "value": "Un nombre o dirección de Tailscale, con :puerto si no es 47770. Si esta Mac tiene la misma cuenta de Tailscale que el servidor, no hace falta token; si no, pega el archivo server.token de la carpeta de Carrier de esa Mac (se guarda en el llavero)."
           }
         }
       }
@@ -56236,23 +56321,6 @@
         }
       }
     },
-    "serversProblemTokenEmpty": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Paste the server's token."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Pega el token del servidor."
-          }
-        }
-      }
-    },
     "serversProblemUrlInsecure": {
       "extractionState": "manual",
       "localizations": {
@@ -56531,13 +56599,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Paste the token"
+            "value": "Only if the server asks for it"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Pega el token"
+            "value": "Solo si el servidor lo pide"
           }
         }
       }
@@ -56548,13 +56616,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Token"
+            "value": "Token (optional)"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Token"
+            "value": "Token (opcional)"
           }
         }
       }

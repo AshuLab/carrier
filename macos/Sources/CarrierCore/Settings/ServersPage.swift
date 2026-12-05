@@ -76,6 +76,5 @@ public func serverAddProblem(_ error: any Error, bundle: Bundle? = nil, locale: 
     case .nameTooLong: return Copy.serversProblemNameTooLong(bundle: bundle, locale: locale)
     case .urlInvalid: return Copy.serversProblemUrlInvalid(bundle: bundle, locale: locale)
     case .urlInsecure: return Copy.serversProblemUrlInsecure(bundle: bundle, locale: locale)
-    case .tokenEmpty: return Copy.serversProblemTokenEmpty(bundle: bundle, locale: locale)
     }
 }

@@ -17,17 +17,17 @@ A server is a `carrier server` running on another Mac; "This Mac" is the app's o
   The footer says that sessions come from one host at a time for now, that the project sheet lists every host, and that the engine, files and terminals still use this Mac.
 - **Add Remote Host…**: a small Secondary button at the right of the group's title opens a compact sheet, 580 pt wide and as tall as its content (its fields 300 pt wide, so a long address fits) (`AddRemoteHostSheet`).
   A header has the Carrier mark on a tile, the title and one line; under it a "Host details" card with four rows: Address, Name, Token and Icon; under the card one line (how to fill it, or "Checking {host}…", or the problem); Cancel and one Primary, Add, at the bottom.
-  Add is off until the address and the token are filled and while the server is being checked.
+  Add is off until the address is filled and while the server is being checked. The token is optional: left empty, the app sends none, and a server of the same Tailscale account lets this Mac in anyway.
   The address is what is typed (`mac-casa.tail1234.ts.net`, `100.101.102.103:47770`, `wss://host`): without a scheme it is `ws://`, and without a port it is 47770.
   A plain `ws://` address has to be on Tailscale (100.64.0.0/10, `fd7a:115c:a1e0::/48` or a `.ts.net` name) or loopback; anything else needs `wss://`, since the token would otherwise travel in the clear (`serverURL`).
   The name may be left empty (its field says "Same as the address"): the server is then called by its host (at most 100 characters).
-  The token is a `SecureField`, goes to the Keychain through `ServerRegistry.add` and is never shown again, written to `servers.json` or logged.
+  The token (optional) is a `SecureField`, goes to the Keychain through `ServerRegistry.add` and is never shown again, written to `servers.json` or logged.
   The icon is chosen in a pop-up with the Carrier mark first (the default) and Desktop, Server, Home, Cloud, Chip, Drive and Terminal after it (`HostIcon`).
   Add first checks the server: it opens its sessions service with the token and reads its hello (`RemoteHostsModel.verify`), and only a server that answered is kept.
-  What is wrong is one orange line (`ProblemLine`) under the card, in words: a name that is too long, an address that does not read, a plain `ws://` address that is not Tailscale or loopback, no token (`serverAddProblem`), the server's own refusal (a wrong token), a server that cannot be reached (`serverCheckProblem`), or the Keychain refusing the token (the server is then not added).
+  What is wrong is one orange line (`ProblemLine`) under the card, in words: a name that is too long, an address that does not read, a plain `ws://` address that is not Tailscale or loopback (`serverAddProblem`), the server's own refusal (a wrong token), a server that cannot be reached (`serverCheckProblem`), or the Keychain refusing the token (the server is then not added).
   The line goes away when a field changes.
   A server that was added is not made the one in use: the person chooses it in the list, or in the host chip of the project sheet, whose menu has the same Add Remote Host… ([projects](projects.md), `HostChip`, `HostMenu`).
-- **Use a server on another Mac**: three rows that say how: run `carrier server` there, listening on its Tailscale address (`--listen`); copy its address and the token, which is the file `server.token` in its Carrier folder; add it here.
+- **Use a server on another Mac**: three rows that say how: run `carrier server` there, listening on its Tailscale address (`--listen`); copy its address and, unless this Mac is signed in to the same Tailscale account, the token, which is the file `server.token` in its Carrier folder; add it here.
 - The Settings search finds the page and its two groups (`SettingsIndex`: `servers.hosts`, `servers.use-another-mac`).
 
 The registry is `ServerRegistry.shared`, which the app points at `servers.json` and the Keychain at launch; under `--fixture` and `--selftest` it stays in memory, so the page works there and keeps nothing.

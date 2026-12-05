@@ -6,7 +6,6 @@ public enum ServerProblem: Error, Equatable, Sendable {
     case urlInvalid
     /// A plain `ws://` address that is not loopback, Tailscale's range or a `.ts.net` name: the token would travel in the clear.
     case urlInsecure
-    case tokenEmpty
 }
 
 /// The address of a server on another machine, as the person typed it (`mac-casa.tail1234.ts.net`, `100.101.102.103:47770`, `wss://host`), made into the URL the app opens.

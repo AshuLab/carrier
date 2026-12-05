@@ -13,7 +13,8 @@ public final class WebSocketTransport: Transport, @unchecked Sendable {
     /// Opens the WebSocket at `url` and starts reading it; whether the server accepted it is known by the first message or by the failure of `messages`.
     public init(url: URL, token: String) {
         var request = URLRequest(url: url)
-        request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
+        // no token is a server that knows this Mac by its Tailscale account: the request goes with no header
+        if token.isEmpty == false { request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization") }
         // a session of its own: it holds no cookies and no cache, and invalidating it at the end releases the task
         session = URLSession(configuration: .ephemeral)
         task = session.webSocketTask(with: request)

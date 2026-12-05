@@ -18,7 +18,7 @@ struct AddRemoteHostSheet: View {
     @State private var checking = false
 
     private var host: String { (try? serverURL(address).get().host) ?? address.trimmingCharacters(in: .whitespaces) }
-    private var canAdd: Bool { address.trimmingCharacters(in: .whitespaces).isEmpty == false && token.trimmingCharacters(in: .whitespaces).isEmpty == false && checking == false }
+    private var canAdd: Bool { address.trimmingCharacters(in: .whitespaces).isEmpty == false && checking == false }
 
     var body: some View {
         VStack(alignment: .leading, spacing: Tokens.Space.none) {

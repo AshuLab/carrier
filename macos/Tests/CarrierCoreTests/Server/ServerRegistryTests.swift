@@ -67,8 +67,17 @@ func anAddressThatIsNotAServerIsInvalid(typed: String) {
     #expect(throws: ServerProblem.nameTooLong) { try registry.add(name: String(repeating: "x", count: 101), address: "100.64.0.1", token: "t") }
     #expect(throws: ServerProblem.urlInvalid) { try registry.add(name: "x", address: "", token: "t") }
     #expect(throws: ServerProblem.urlInsecure) { try registry.add(name: "x", address: "192.168.1.5", token: "t") }
-    #expect(throws: ServerProblem.tokenEmpty) { try registry.add(name: "x", address: "100.64.0.1", token: " ") }
     #expect(registry.choices == [.thisMac])
+}
+
+@Test func aServerIsAddedWithNoTokenAndNothingIsKeptForIt() throws {
+    let tokens = MemoryTokenStore()
+    let registry = registry(tokens: tokens)
+    let record = try registry.add(name: "Studio", address: "100.64.0.1", token: "  ")
+    #expect(registry.choices == [.thisMac, .remote(record)])
+    #expect(tokens.token(for: record.id) == nil)
+    guard case .webSocket(_, let token) = registry.address(of: record, for: .sessions) else { Issue.record("not a WebSocket"); return }
+    #expect(token.isEmpty)
 }
 
 @Test func theServersAndTheActiveOneSurviveARestartButTheTokenIsNotInTheFile() throws {

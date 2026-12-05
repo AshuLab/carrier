@@ -133,7 +133,7 @@ public final class ServerRegistry: Sendable {
         return .remote(record.url, token: token, service: service)
     }
 
-    /// Adds a server and keeps its token; the new one is not made active. The name is optional: without one the server is called by its host. Throws what is wrong
+    /// Adds a server and keeps its token, when it has one (a server of the person's own Tailscale account lets this Mac in with none); the new one is not made active. The name is optional: without one the server is called by its host. Throws what is wrong
     /// with what was typed, with nothing kept.
     @discardableResult
     public func add(name: String, address: String, token: String, icon: HostIcon = .carrier) throws -> ServerRecord {
@@ -141,10 +141,9 @@ public final class ServerRegistry: Sendable {
         let token = token.trimmingCharacters(in: .whitespacesAndNewlines)
         guard typed.count <= 100 else { throw ServerProblem.nameTooLong }
         let url = try serverURL(address).get()
-        guard token.isEmpty == false, token.count <= 512 else { throw ServerProblem.tokenEmpty }
         let record = ServerRecord(name: typed.isEmpty ? (url.host ?? address) : typed, url: url, icon: icon)
         try backing.withLock { backing in
-            try backing.tokens.set(token, for: record.id)
+            if token.isEmpty == false { try backing.tokens.set(token, for: record.id) }
             backing.state.servers.append(record)
             backing.file.save(backing.state)
         }

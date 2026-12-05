@@ -13851,6 +13851,26 @@ public enum Copy {
         String(localized: "serverShareGetTailscale", bundle: bundle ?? carrierResources, locale: locale)
     }
 
+    public static func serverShareTailscaleCreate(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "serverShareTailscaleCreate", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func serverGroupTailscale(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "serverGroupTailscale", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func serverShareTailscaleFooter(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "serverShareTailscaleFooter", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func serverGroupSSH(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "serverGroupSSH", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func serverShareSSHOff(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "serverShareSSHOff", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
     public static func serverShareSSHTitle(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "serverShareSSHTitle", bundle: bundle ?? carrierResources, locale: locale)
     }
@@ -14133,10 +14153,6 @@ public enum Copy {
 
     public static func serversProblemUrlInsecure(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "serversProblemUrlInsecure", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
-    public static func serversProblemTokenEmpty(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "serversProblemTokenEmpty", bundle: bundle ?? carrierResources, locale: locale)
     }
 
     public static func serversProblemKeychain(bundle: Bundle? = nil, locale: Locale = .current) -> String {

@@ -22,11 +22,13 @@ The page is about this Mac whichever server the app shows sessions from: with a 
 A group of its own, between the status and the version (`ServerShareGroup.swift`, `ServerShareModel.swift`, the rules in `CarrierCore/Settings/ServerShare.swift`, `ServerShareTests`), makes the server of this Mac reachable from another device, which adds it as a remote host ([settings-servers](settings-servers.md)):
 
 - **Allow other devices to connect**: a switch. On, the app runs `carrier server start --listen <address>:47770` (the same command a person types, with the Carrier folder as `CARRIER_HOME`); off, `carrier server stop`. The address is this Mac's Tailscale IPv4 when Tailscale runs (`serverShareListen`), so a device on the tailnet reaches this Mac from anywhere, and else the loopback, which only an SSH tunnel reaches (the row says which: "On, for SSH only"). The server it starts brings up the sessions service when a client asks for it, so the Mac does not need the app open for the remote device to work. A failure is the command's own words under the row; with `carrier` or `node` missing it says to fix Settings › Engine.
-- **Tailscale**: how it stands, from `tailscale status --json` through `carrier server status --json`: connected as the Mac's `.ts.net` name; not installed (with Get Tailscale and one line on why both devices need it); signed out; or stopped.
-- **Address** (only while on): what the other device types in Add Remote Host, the Mac's `.ts.net` name with the port when it listens on Tailscale, else the loopback address; with Copy.
-- **Token** (only while on): dots until Show, which reads `server.token` from the Carrier folder (this Mac's own file); Copy copies it without showing it, and it is hidden again when the page goes.
-- **Through SSH** (only while on): the line to run on the other device, `ssh -N -L 47770:<where it listens>:47770 <user>@<this Mac>`, with Copy; the footer says to leave it open and add `127.0.0.1:47770`.
-- The footer warns that the token gives the sessions of this Mac and a view of its folders, and to turn it off when it is not needed.
+- **Token** (only while on): dots until Show, which reads `server.token` from the Carrier folder (this Mac's own file); Copy copies it without showing it, and it is hidden again when the page goes. It is for a device that is not on this Mac's Tailscale account and for SSH.
+- The footer warns that whoever gets in can use the sessions of this Mac and see its folders, and to turn it off when it is not needed.
+
+Under it two groups of their own say how to reach the server, so a person follows one way and not both (`ServerTailscaleGroup.swift`, `ServerSSHGroup.swift`):
+
+- **Tailscale**: how it stands, from `tailscale status --json` through `carrier server status --json`: connected as the Mac's `.ts.net` name; not installed (Get Tailscale and Create an account, with one line on what it is: a free account that joins the person's devices in a private network); signed out (with Create an account); or stopped. While the server listens on Tailscale, an **Address** row: what the other device types in Add Remote Host, the Mac's `.ts.net` name with the port, with Copy. The footer says a device signed in to the same account connects with no token (the server asks `tailscale whois` whose it is) and one shared in from another account needs the token.
+- **SSH**: the **Tunnel** line to run on the other device, `ssh -N -L 47770:<where it listens>:47770 <user>@<this Mac>`, with Copy; the footer says to leave it open and add `127.0.0.1:47770` with the token. While the server is off the row says to turn it on above.
 
 The page asks `carrier server status --json` when it opens and every ten seconds; under `--fixture` no process runs and the switch moves a sample.
 

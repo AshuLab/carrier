@@ -6,6 +6,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Changed
+
+- The buttons of a session's header (Subagents, Processes and the terminal) have room between them instead of touching.
+
 ## [0.27.0] - 2026-12-05
 
 A command palette (`⌘P`) to go anywhere and run actions from the keyboard, and Settings that works the same with the engine stopped; plus a round of polish on sliders, buttons, toolbars and themes.

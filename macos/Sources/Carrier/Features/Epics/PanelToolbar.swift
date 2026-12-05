@@ -101,6 +101,7 @@ extension PanelView {
                     toggleSessionTerminal(for: session)
                 }
                 .glassEffect(.regular, in: .capsule)
+                .padding(.leading, Tokens.Space.s8)
                 .padding(.trailing, Tokens.Space.s10)
             }
             .sharedBackgroundVisibility(.hidden)
@@ -150,6 +151,8 @@ extension PanelView {
         ) {
             subagentsOpen.toggle()
         }
+        // the toolbar draws no gap between items that hide their own glass: Processes, when it follows, gets it from here
+        .padding(.trailing, shell.processes == nil ? Tokens.Space.none : Tokens.Space.s8)
         .popover(isPresented: $subagentsOpen, arrowEdge: .bottom) {
             SubagentsListPopover(
                 list: shell.subagentsList,

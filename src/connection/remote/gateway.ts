@@ -53,9 +53,10 @@ const refuseUpgrade = (socket: Duplex, status: string) => {
   socket.end(`HTTP/1.1 ${status}\r\nConnection: close\r\nContent-Length: 0\r\n\r\n`);
 };
 
-export async function startGateway({ address, token, serverId, version, sockets, heartbeatMs = HEARTBEAT_MS }: { address: ListenAddress; token: string; serverId: string; version: string; sockets: ServiceSockets; heartbeatMs?: number }): Promise<{ port: number; close: () => void }> {
+export async function startGateway({ address, token, serverId, version, sockets, start, heartbeatMs = HEARTBEAT_MS }: { address: ListenAddress; token: string; serverId: string; version: string; sockets: ServiceSockets; start?: Partial<Record<ServiceName, () => Promise<void>>>; heartbeatMs?: number }): Promise<{ port: number; close: () => void }> {
   const expected = digest(token);
   const upstreams = new Set<Socket>();
+  const starting: Partial<Record<ServiceName, Promise<void>>> = {};
 
   const authorized = (request: IncomingMessage) => {
     const header = request.headers.authorization ?? '';
@@ -134,7 +135,15 @@ export async function startGateway({ address, token, serverId, version, sockets,
       }
       const service = serviceOf(new URL(request.url ?? '/', 'http://x').pathname);
       if (service === null) return refuseUpgrade(socket, '404 Not Found');
-      const upstream = await reach(sockets[service]);
+      let upstream = await reach(sockets[service]);
+      // a service that is not running is started when a client asks for it (one start at a time), so a server with nobody at the other end does not answer 503 for good
+      if (upstream === null && start?.[service] !== undefined) {
+        starting[service] ??= start[service]!()
+          .catch((error) => log.warn(`could not start the ${service} service`, error))
+          .finally(() => delete starting[service]);
+        await starting[service];
+        upstream = await reach(sockets[service]);
+      }
       if (upstream === null) return refuseUpgrade(socket, '503 Service Unavailable');
       upstream.on('error', () => {}); // until the join takes over
       if (socket.destroyed) return void upstream.destroy();

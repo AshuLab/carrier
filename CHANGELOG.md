@@ -9,6 +9,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ### Added
 
 - `carrier server`: the server's remote connection, for a client on another machine. One WebSocket port (`--listen host:port`, loopback or Tailscale addresses only, default `127.0.0.1:47770`), a token in `<folder>/server.token` sent as `Authorization: Bearer`, and a stable server id in `<folder>/server.id`. `/chat` and `/engine` join the client to that service's own protocol, one message per frame, and `GET /info` says which server it is and which services are up. It starts neither service, and a client on the same machine keeps using the Unix sockets, which do not change.
+- `carrier server start`, `stop` and `status [--json]` run the server's remote connection detached, end it and say whether it runs, where, the token file and what Tailscale says of this machine (its addresses and `.ts.net` name). The server also starts the sessions service when a client asks for it and it is not running, so a remote client no longer gets a 503 for a service that left after its last client.
 - Settings has a Servers page: add the `carrier server` of another Mac (its Tailscale address and token; the token is kept in the Keychain), choose which server the app uses, or remove one.
   With another server in use, the sessions and their chat come from it and the app starts and replaces nothing on this Mac; the engine, projects, files and terminals still use this Mac.
 

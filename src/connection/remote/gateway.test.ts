@@ -59,8 +59,8 @@ async function fakeService(name: keyof ServiceSockets) {
   return received;
 }
 
-async function gateway(heartbeatMs?: number) {
-  const g = await startGateway({ address: { host: '127.0.0.1', port: 0 }, token, serverId, version: '9.9.9', heartbeatMs, sockets: { engine: join(dir, 'engine.sock'), sessions: join(dir, 'sessions.sock'), ...Object.fromEntries(Object.entries(paths).filter(([, p]) => p !== '')) } });
+async function gateway(heartbeatMs?: number, start?: Parameters<typeof startGateway>[0]['start']) {
+  const g = await startGateway({ address: { host: '127.0.0.1', port: 0 }, token, serverId, version: '9.9.9', heartbeatMs, start, sockets: { engine: join(dir, 'engine.sock'), sessions: join(dir, 'sessions.sock'), ...Object.fromEntries(Object.entries(paths).filter(([, p]) => p !== '')) } });
   closers.push(g.close);
   return g;
 }
@@ -223,4 +223,25 @@ test('closing the gateway closes its clients', async () => {
   await c.next();
   g.close();
   await c.closedWith;
+});
+
+test('a service that is not running is started when a client asks, once for clients that ask together, and then reached', async () => {
+  let starts = 0;
+  const g = await gateway(undefined, {
+    sessions: async () => {
+      starts++;
+      await new Promise((resolve) => setTimeout(resolve, 50));
+      await fakeService('sessions');
+    },
+  });
+  const [a, b] = [open(g.port, '/sessions'), open(g.port, '/sessions')];
+  expect(await a.next()).toEqual({ event: 'hello', service: 'sessions' });
+  expect(await b.next()).toEqual({ event: 'hello', service: 'sessions' });
+  expect(starts).toBe(1);
+});
+
+test('a service that cannot be started is still a 503, and a service with no way to start is not started', async () => {
+  const failing = await gateway(undefined, { sessions: async () => { throw new Error('no node'); } });
+  expect(await open(failing.port, '/sessions').refused).toBe(503);
+  expect(await open(failing.port, '/engine').refused).toBe(503);
 });

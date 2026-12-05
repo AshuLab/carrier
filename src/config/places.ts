@@ -19,6 +19,8 @@ export const sessionsConfigPathOf = (folder = carrierHome()) => join(folder, 'se
 export const serverTokenPathOf = (folder = carrierHome()) => join(folder, 'server.token');
 export const serverIdPathOf = (folder = carrierHome()) => join(folder, 'server.id');
 /** The front door's log. */
+/** What a running `carrier server` says of itself (pid, address, start): written when it listens, removed when it stops. */
+export const serverStatePathOf = (folder = carrierHome()) => join(folder, 'server', 'server.json');
 export const serverLogPathOf = (folder = carrierHome()) => join(folder, 'server', 'logs', 'server.log');
 
 /** The accounts both processes read, `<folder>/providers.json` (ADR 0020). */

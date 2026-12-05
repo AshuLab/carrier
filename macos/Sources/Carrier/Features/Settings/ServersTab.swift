@@ -2,58 +2,60 @@ import CarrierCore
 import CarrierUI
 import SwiftUI
 
-/// The Servers page of Settings (docs/macos/settings-servers.md): which server the app uses, and the servers of other Macs it can add and
-/// remove. The rows and the words are `serverRows` and `serverAddProblem`; what is kept is `ServerRegistry.shared` (docs/adr/server/0069).
-/// Choosing a server moves the sessions and their chat at once: the list is asked again and the sessions service is looked at again.
+/// The Remote Hosts page of Settings (docs/macos/settings-servers.md): This Mac and the servers of other Macs the person added, each with whether it answers and
+/// its version, which one the app shows sessions from, and how to add another. The rows and the words are `serverRows` and `serverAddProblem`; what is kept is
+/// `ServerRegistry.shared` (docs/adr/server/0069). Choosing a server moves the sessions and their chat at once: the list is asked again and the sessions service is
+/// looked at again.
 struct ServersTabView: View {
-    @State private var rows = Self.current()
-    @State private var name = ""
-    @State private var address = ""
-    @State private var token = ""
-    /// What is wrong with what was typed, or why the server was not added; cleared by the next change of a field.
-    @State private var problem: String?
-
-    private static func current() -> [ServerRow] {
-        serverRows(choices: ServerRegistry.shared.choices, active: ServerRegistry.shared.active)
-    }
+    private let local = ServerStatusModel.shared
+    private let hosts = RemoteHostsModel.shared
+    @State private var choices = ServerRegistry.shared.choices
+    @State private var adding = false
+    @Environment(\.pieceTheme) private var theme
 
     var body: some View {
+        let rows = serverRows(
+            choices: choices, active: ServerRegistry.shared.active, thisMac: (local.status, local.version), reach: hosts.reach)
         SettingsPageBody {
-            SettingsGroup(id: "in-use", title: Copy.serversGroupInUse(), footer: Copy.serversInUseFooter()) {
-                ForEach(Array(rows.enumerated()), id: \.element.id) { index, row in serverRow(row, first: index == 0) }
+            SettingsGroup(id: "hosts", title: Copy.serversGroupHosts(), footer: Copy.serversInUseFooter(), accessory: {
+                Button { adding = true } label: { Label(Copy.serversAddHost(), icon: .plus).labelStyle(.titleAndIcon) }
+                    .buttonStyle(SecondaryCapsuleButtonStyle()).controlSize(.small)
+            }) {
+                ForEach(Array(rows.enumerated()), id: \.element.id) { index, row in hostRow(row, first: index == 0) }
             }
-            SettingsGroup(id: "add", title: Copy.serversGroupAdd(), footer: Copy.serversAddFooter()) {
-                SettingsTabRow(id: "name", title: Copy.serversNameTitle(), detail: Copy.serversNameDetail(), first: true) {
-                    TextField("", text: $name, prompt: Text(Copy.serversNamePlaceholder())).accessibilityLabel(Copy.serversNameTitle()).settingsField(width: settingsSelectWidth)
-                }
-                SettingsTabRow(id: "address", title: Copy.serversAddressTitle(), detail: Copy.serversAddressDetail()) {
-                    TextField("", text: $address, prompt: Text(Copy.serversAddressPlaceholder())).accessibilityLabel(Copy.serversAddressTitle()).settingsField(width: settingsSelectWidth)
-                }
-                SettingsTabRow(id: "token", title: Copy.serversTokenTitle(), detail: Copy.serversTokenDetail()) {
-                    SecureField("", text: $token, prompt: Text(Copy.serversTokenPlaceholder())).accessibilityLabel(Copy.serversTokenTitle()).settingsField(width: settingsSelectWidth)
-                }
-                HStack(alignment: .center, spacing: Tokens.Space.s12) {
-                    if let problem { ProblemLine(text: problem) }
-                    Spacer(minLength: Tokens.Space.s8)
-                    Button { add() } label: { Label(Copy.serversAdd(), icon: .plus).labelStyle(.titleAndIcon) }.buttonStyle(PrimaryCapsuleButtonStyle())
-                }
-                .padding(.vertical, Tokens.Space.s4)
+            SettingsGroup(id: "use-another-mac", title: Copy.serversGroupHowTo()) {
+                SettingsTabRow(title: Copy.serversStep1Title(), detail: Copy.serversStep1Detail(), first: true) { EmptyView() }
+                SettingsTabRow(title: Copy.serversStep2Title(), detail: Copy.serversStep2Detail()) { EmptyView() }
+                SettingsTabRow(title: Copy.serversStep3Title(), detail: Copy.serversStep3Detail()) { EmptyView() }
             }
         }
-        .writingToolsBehavior(.disabled)
-        .onAppear { rows = Self.current() }
-        .onChange(of: name) { problem = nil }
-        .onChange(of: address) { problem = nil }
-        .onChange(of: token) { problem = nil }
+        // the page looks again at each server while it is open, and at this Mac's; the task goes with the page
+        .task {
+            while Task.isCancelled == false {
+                async let thisMac: Void = local.refresh()
+                await hosts.refresh(ServerRegistry.shared.choices.compactMap { if case .remote(let record) = $0 { record } else { nil } })
+                await thisMac
+                try? await Task.sleep(for: .seconds(8))
+            }
+        }
+        .onAppear { choices = ServerRegistry.shared.choices }
+        .sheet(isPresented: $adding) {
+            AddRemoteHostSheet {
+                choices = ServerRegistry.shared.choices
+                Task { await hosts.refresh(remoteRecords) }
+            }
+            .themed()
+        }
     }
 
+    private var remoteRecords: [ServerRecord] { ServerRegistry.shared.choices.compactMap { if case .remote(let record) = $0 { record } else { nil } } }
+
     /// A row is clickable all over and chooses its server; Remove inside it keeps its own click. The server in use has the mark.
-    private func serverRow(_ row: ServerRow, first: Bool) -> some View {
-        SettingsTabRow(title: row.title, detail: row.detail, first: first) {
+    private func hostRow(_ row: ServerRow, first: Bool) -> some View {
+        SettingsTabRow(title: row.title, detail: row.detail, first: first, leading: AnyView(ServerTile(tone: row.tone, icon: row.icon, remote: row.record != nil))) {
             HStack(spacing: Tokens.Space.s10) {
                 if let record = row.record {
-                    Button { remove(record, wasInUse: row.isChosen) } label: { Label(Copy.serversRemove(), icon: .trash).labelStyle(.titleAndIcon) }
-                        .buttonStyle(SecondaryCapsuleButtonStyle()).controlSize(.small).accessibilityLabel(Copy.serversRemoveNamed(server: row.title))
+                    IconButton(icon: .trash, name: Copy.serversRemoveNamed(server: row.title)) { remove(record, wasInUse: row.isChosen) }
                 }
                 // the same slot in every row, so the marks line up whether or not a row has Remove
                 ZStack { if row.isChosen { ChosenMark() } }.frame(width: 18, height: 18)
@@ -64,6 +66,19 @@ struct ServersTabView: View {
         .accessibilityElement(children: .contain)
         .accessibilityAddTraits(row.isChosen ? .isSelected : [])
         .accessibilityAction(named: Copy.serversUseHint()) { choose(row) }
+        // the icon of a server added is changed here, with a click of the secondary button: the sheet is only for adding
+        .contextMenu {
+            if let record = row.record {
+                Picker(Copy.serversIconTitle(), selection: Binding(get: { record.icon }, set: { setIcon($0, of: record) })) {
+                    ForEach(HostIcon.allCases, id: \.self) { choice in Label { Text(choice.title()) } icon: { hostIconImage(choice, side: 14, theme: theme) }.tag(choice) }
+                }
+            }
+        }
+    }
+
+    private func setIcon(_ icon: HostIcon, of record: ServerRecord) {
+        ServerRegistry.shared.setIcon(icon, for: record)
+        choices = ServerRegistry.shared.choices
     }
 
     private func choose(_ row: ServerRow) {
@@ -74,27 +89,13 @@ struct ServersTabView: View {
 
     private func remove(_ record: ServerRecord, wasInUse: Bool) {
         ServerRegistry.shared.remove(record)
-        if wasInUse { changedServer() } else { rows = Self.current() }
+        if wasInUse { changedServer() } else { choices = ServerRegistry.shared.choices }
     }
 
     /// The server in use is another: show it, ask it for the sessions and look at its sessions service.
     private func changedServer() {
-        rows = Self.current()
+        choices = ServerRegistry.shared.choices
         SessionsClient().refreshSessions(archived: false)
         SessionsHostStarter.shared.checkAtOpen()
-    }
-
-    /// Adds the server with the token typed and clears the form; the new server is not made the one in use.
-    private func add() {
-        do {
-            try ServerRegistry.shared.add(name: name, address: address, token: token)
-            (name, address, token) = ("", "", "")
-            problem = nil
-            rows = Self.current()
-        } catch {
-            // a mistake in what was typed is expected; anything else (the Keychain refusing) is logged, with no token in it
-            if error is ServerProblem == false { NSLog("Carrier: adding a server failed: %@", String(describing: error)) }
-            problem = serverAddProblem(error)
-        }
     }
 }

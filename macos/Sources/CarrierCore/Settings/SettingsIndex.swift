@@ -277,11 +277,12 @@ struct IndexBuilder {
                 + page(.watching, "stop-watching", "watchingStopTitle", [("stop-watching", "watchingStopTitle", "settingsIndexWatchingStopWatchingDetail")])
         case .behavior:
             return behaviorGroups(bundle: bundle, locale: locale).flatMap { group in given(.behavior, group.id, group.title, group.rows.map { ($0.key, $0.title, $0.detail) }) }
+        case .server:
+            return page(.server, "status", "serverGroupStatus", [("server", "serverName", "settingsPageServerDetail"), ("sessions", "serverSessionsTitle", "serverSessionsDetail"), ("connection", "serverConnectionTitle", "serverConnectionDetail")])
+                + page(.server, "version", "serverGroupVersion", [("installed", "serverInstalledTitle", "serverInstalledDetail"), ("compatibility", "serverCompatibilityTitle", "serverCompatibilityDetail")])
         case .servers:
-            return page(.servers, "in-use", "serversGroupInUse", [("in-use", "serversGroupInUse", "settingsIndexServersInUseDetail")])
-                + page(.servers, "add", "serversGroupAdd", [
-                    ("name", "serversNameTitle", "serversNameDetail"), ("address", "serversAddressTitle", "serversAddressDetail"), ("token", "serversTokenTitle", "serversTokenDetail"),
-                ])
+            return page(.servers, "hosts", "serversGroupHosts", [("hosts", "serversGroupHosts", "settingsIndexServersInUseDetail")])
+                + page(.servers, "use-another-mac", "serversGroupHowTo", [("use-another-mac", "serversGroupHowTo", "serversHowToDetail")])
         case .engine:
             return page(.engine, "starting", "engineGroupStarting", [
                 ("startOnOpen", "engineStartOnOpenTitle", "engineStartOnOpenDetail"),

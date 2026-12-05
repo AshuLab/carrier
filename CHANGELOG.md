@@ -23,6 +23,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Changed
 
+- Settings' first row is now the Server: the server of this Mac, with the Carrier mark on a tile a little bigger than the others, its state under the name ("Running · 0.26.0") and a page of its own with whether it runs, Start and Stop (Stop asks first), the version it reports and whether that is the app's, and how many sessions it holds.
+  The Servers page is now called Remote Hosts: a list of This Mac and the servers you added, each with whether it answers, its address and its version, a trash icon to remove one, Add Remote Host… in a compact sheet (address, name, token and an icon; it checks the server before keeping it and says what is wrong in words), an icon you can change later with the secondary click, and three rows that say how to use the server of another Mac.
 - The chat host is now the sessions service, under that name everywhere: its folder is `<folder>/sessions/` (with `sessions.db`, `sessions.sock` and `sessions.json`, where it was `chat/`, `chat.db`, `chat.sock` and `chat.json`), its process is `carrier-sessions-host` and the MCP its agents see is `carrier-sessions`.
   Nothing is migrated: sessions made before this change stay under `<folder>/chat/` and are not shown, and the settings of the old `chat.json` are not read.
 - The chat host starts when `engine.json` is missing, is not JSON or does not pass its schema, and reports it as a problem; the engine still refuses to start on it.

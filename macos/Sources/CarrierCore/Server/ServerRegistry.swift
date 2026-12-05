@@ -7,8 +7,18 @@ public struct ServerRecord: Codable, Equatable, Identifiable, Sendable {
     public var name: String
     /// The server's base address (`ws://host:47770`); the service paths are added by `ServiceAddress.remote`.
     public var url: URL
+    public var icon: HostIcon
 
-    public init(id: UUID = UUID(), name: String, url: URL) { (self.id, self.name, self.url) = (id, name, url) }
+    public init(id: UUID = UUID(), name: String, url: URL, icon: HostIcon = .carrier) { (self.id, self.name, self.url, self.icon) = (id, name, url, icon) }
+
+    /// A server kept before it had an icon reads as the Carrier mark.
+    public init(from decoder: any Decoder) throws {
+        let values = try decoder.container(keyedBy: CodingKeys.self)
+        id = try values.decode(UUID.self, forKey: .id)
+        name = try values.decode(String.self, forKey: .name)
+        url = try values.decode(URL.self, forKey: .url)
+        icon = try values.decodeIfPresent(HostIcon.self, forKey: .icon) ?? .carrier
+    }
 }
 
 /// The server the app talks to: this Mac's own, or one the person added.
@@ -107,15 +117,22 @@ public final class ServerRegistry: Sendable {
         }
     }
 
-    /// Adds a server and keeps its token; the new one is not made active. Throws what is wrong with what was typed, with nothing kept.
+    /// Where the service `service` of `record` is, with its token, whether or not it is the one in use: what the Remote Hosts page asks to see if each answers.
+    public func address(of record: ServerRecord, for service: ServiceName) -> ServiceAddress {
+        let token = backing.withLock { $0.tokens.token(for: record.id) } ?? ""
+        return .remote(record.url, token: token, service: service)
+    }
+
+    /// Adds a server and keeps its token; the new one is not made active. The name is optional: without one the server is called by its host. Throws what is wrong
+    /// with what was typed, with nothing kept.
     @discardableResult
-    public func add(name: String, address: String, token: String) throws -> ServerRecord {
-        let name = name.trimmingCharacters(in: .whitespacesAndNewlines)
+    public func add(name: String, address: String, token: String, icon: HostIcon = .carrier) throws -> ServerRecord {
+        let typed = name.trimmingCharacters(in: .whitespacesAndNewlines)
         let token = token.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard name.isEmpty == false, name.count <= 100 else { throw ServerProblem.nameEmpty }
+        guard typed.count <= 100 else { throw ServerProblem.nameTooLong }
         let url = try serverURL(address).get()
         guard token.isEmpty == false, token.count <= 512 else { throw ServerProblem.tokenEmpty }
-        let record = ServerRecord(name: name, url: url)
+        let record = ServerRecord(name: typed.isEmpty ? (url.host ?? address) : typed, url: url, icon: icon)
         try backing.withLock { backing in
             try backing.tokens.set(token, for: record.id)
             backing.state.servers.append(record)
@@ -133,6 +150,15 @@ public final class ServerRegistry: Sendable {
                 guard backing.state.servers.contains(where: { $0.id == record.id }) else { return }
                 backing.state.active = record.id
             }
+            backing.file.save(backing.state)
+        }
+    }
+
+    /// Gives a server another icon. A server that is not in the list is ignored.
+    public func setIcon(_ icon: HostIcon, for record: ServerRecord) {
+        backing.withLock { backing in
+            guard let index = backing.state.servers.firstIndex(where: { $0.id == record.id }) else { return }
+            backing.state.servers[index].icon = icon
             backing.file.save(backing.state)
         }
     }

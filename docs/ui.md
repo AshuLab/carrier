@@ -614,6 +614,12 @@ Takes: `id`, `title`, `detail`, `first`, `control` (a slot).
 States: normal.
 Use for: a row whose control is wide: title and detail on top, the control under them. Not for: a row with a short control.
 
+### ServerBlock
+Kind: Rows · File: `macos/Sources/CarrierUI/Rows/ServerBlock.swift` · Web: `<ServerBlock>`
+Takes: `title`, `detail`, `dot` (the state's colour).
+States: running (green dot); starting or stopping (orange); stopped (red). The dot is never alone: `detail` says the state in words.
+Use for: the first row of Settings' sidebar, the server: the Carrier mark on a 36 pt tile of the accent, its name and under it a dot and one line ("Running · 0.26.0"). Not for: any other row of the sidebar (that is a `Label` with a `SettingsTile`).
+
 ### SettingsTabRow
 Kind: Rows · File: `macos/Sources/CarrierUI/Rows/SettingsTabRow.swift` · Web: `<SettingsRow>`
 Takes: `id`, `title`, `detail`, `first`, `mono`, `roomy`, `note`, `problem`, `wrapsDetail`, `leading`, `titleAccessory`, `control` (a slot).
@@ -628,14 +634,14 @@ Use for: a sidebar section: an icon, a title and its actions. Not for: a session
 
 ### SelectMenu
 Kind: Selects · File: `macos/Sources/CarrierUI/Selects/SelectMenu.swift` · Web: `<Select>`
-Takes: `items` (the words), `selection` (an index).
-States: normal; disabled; open (the system's menu, live).
+Takes: `items` (the words), `icons` (an image for each item, optional), `selection` (an index).
+States: normal; with icons (in the menu and on the face); disabled; open (the system's menu, live).
 Use for: a choice among a few words, the app's one select. Not for: a few choices at once (that is `SegmentedChoice`).
 
 ### ChoicePopUp
 Kind: Selects · File: `macos/Sources/CarrierUI/Selects/ChoicePopUp.swift` · Web: `<Select>` over values
-Takes: `label`, `options` (value and title), `selection` (the value).
-States: normal; disabled.
+Takes: `label`, `options` (value and title), `icons` (as `SelectMenu`), `selection` (the value).
+States: normal; with icons; disabled.
 Use for: `SelectMenu` over a value, so a page binds the value itself. Not for: an index.
 
 ### SegmentedChoice

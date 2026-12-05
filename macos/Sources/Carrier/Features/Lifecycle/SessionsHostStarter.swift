@@ -30,9 +30,12 @@ import Observation
     /// false after the alert.
     func ensureRunning(done: @escaping (Bool) -> Void) { run(alertWhenMissing: true, done: done) }
 
-    private func run(alertWhenMissing: Bool, done: @escaping (Bool) -> Void) {
+    /// The Server page's Start: the server of this Mac, whichever server the app shows sessions from, with the alert if it cannot be started.
+    func startThisMac(done: @escaping (Bool) -> Void) { run(alertWhenMissing: true, thisMac: true, done: done) }
+
+    private func run(alertWhenMissing: Bool, thisMac: Bool = false, done: @escaping (Bool) -> Void) {
         // a server of another machine is not this app's to start, replace or stop: it only asks whether it answers (docs/adr/server/0069)
-        guard ServerRegistry.shared.activeIsLocal else {
+        guard thisMac || ServerRegistry.shared.activeIsLocal else {
             missing = []
             restartAdvised = false
             checkRemote(done: done)
@@ -95,10 +98,12 @@ import Observation
     private func checkRemote(done: @escaping (Bool) -> Void) {
         let address = ServerRegistry.shared.address(for: .sessions)
         Task {
-            var answers = false
+            let answers: Bool
             if let connection = try? await ServiceConnection.open(address) {
                 answers = true
                 await connection.close()
+            } else {
+                answers = false
             }
             await MainActor.run { done(answers) }
         }

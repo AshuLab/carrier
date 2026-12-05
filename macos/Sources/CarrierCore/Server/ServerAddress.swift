@@ -2,7 +2,7 @@ import Foundation
 
 /// Why a server cannot be added as the person typed it.
 public enum ServerProblem: Error, Equatable, Sendable {
-    case nameEmpty
+    case nameTooLong
     case urlInvalid
     /// A plain `ws://` address that is not loopback, Tailscale's range or a `.ts.net` name: the token would travel in the clear.
     case urlInsecure

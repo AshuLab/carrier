@@ -64,7 +64,7 @@ func anAddressThatIsNotAServerIsInvalid(typed: String) {
 @Test func nothingIsKeptForWhatCannotBeAdded() {
     let tokens = MemoryTokenStore()
     let registry = registry(tokens: tokens)
-    #expect(throws: ServerProblem.nameEmpty) { try registry.add(name: "  ", address: "100.64.0.1", token: "t") }
+    #expect(throws: ServerProblem.nameTooLong) { try registry.add(name: String(repeating: "x", count: 101), address: "100.64.0.1", token: "t") }
     #expect(throws: ServerProblem.urlInvalid) { try registry.add(name: "x", address: "", token: "t") }
     #expect(throws: ServerProblem.urlInsecure) { try registry.add(name: "x", address: "192.168.1.5", token: "t") }
     #expect(throws: ServerProblem.tokenEmpty) { try registry.add(name: "x", address: "100.64.0.1", token: " ") }
@@ -98,4 +98,32 @@ func anAddressThatIsNotAServerIsInvalid(typed: String) {
     let registry = registry()
     registry.select(.remote(ServerRecord(name: "ghost", url: URL(string: "ws://100.64.0.1:47770")!)))
     #expect(registry.active == .thisMac)
+}
+
+@Test func aServerWithNoNameIsCalledByItsHostAndTakesTheIconItWasGiven() throws {
+    let registry = registry()
+    let plain = try registry.add(name: "  ", address: "Mac-Casa.tail1234.ts.net", token: "t")
+    #expect(plain.name == "mac-casa.tail1234.ts.net" && plain.icon == .carrier)
+    let iconed = try registry.add(name: "Nube", address: "100.64.0.2", token: "t", icon: .cloud)
+    #expect(iconed.name == "Nube" && iconed.icon == .cloud)
+}
+
+@Test func theIconOfAServerAddedChangesAndSurvivesARestart() throws {
+    let file = scratchFile()
+    let tokens = MemoryTokenStore()
+    let first = registry(file: file, tokens: tokens)
+    let record = try first.add(name: "Casa", address: "100.64.0.9", token: "t")
+    first.setIcon(.home, for: record)
+    // a server that was never added is ignored
+    first.setIcon(.cloud, for: ServerRecord(name: "ghost", url: URL(string: "ws://100.64.0.1:47770")!))
+    #expect(first.choices == [.thisMac, .remote(ServerRecord(id: record.id, name: "Casa", url: record.url, icon: .home))])
+    let second = registry(file: file, tokens: tokens)
+    guard case .remote(let kept) = second.choices.last else { Issue.record("the server was not kept"); return }
+    #expect(kept.icon == .home)
+}
+
+@Test func aServerKeptBeforeIconsExistedReadsAsTheCarrierMark() throws {
+    let json = #"{"id":"6F1E4B3A-0C55-4B0E-9E3F-2D8E5B9A1C77","name":"Casa","url":"ws://100.64.0.9:47770"}"#
+    let record = try JSONDecoder().decode(ServerRecord.self, from: Data(json.utf8))
+    #expect(record.icon == .carrier && record.name == "Casa")
 }

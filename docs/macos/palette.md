@@ -17,7 +17,7 @@ Opened with nothing typed it lists what was used last and a few suggested action
   Each row has its icon, its name and, at the right, the key it has today.
   The key is the one the person has set in Settings > Keybindings (none when they cleared it); Settings keeps the system's ⌘, and Usage has none.
   The names are in the app's language (Inicio, Sesiones, Terminal, Carrier, Archivadas, Uso and Ajustes in Spanish).
-- **Settings pages**: each of the twenty-one pages is a row under the views, by the title the Settings index gives it (so "keybind" finds Keybindings and "atajos" finds Atajos de teclado); Return opens the Settings window on that page.
+- **Settings pages**: each of the twenty-two pages is a row under the views, by the title the Settings index gives it (so "keybind" finds Keybindings and "atajos" finds Atajos de teclado); Return opens the Settings window on that page.
 - **Projects**: each project of the Projects list is a row by its name, with its folder and its sessions after it ("~/code/carrier · 3 sessions", the archived ones not counted); Return opens its page in Settings > Projects.
   The rows are read from the list each time the box draws, so a project added or removed shows or goes without reopening the app.
   The folder and the count are shown, not searched.

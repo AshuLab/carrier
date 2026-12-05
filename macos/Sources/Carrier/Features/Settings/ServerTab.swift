@@ -6,6 +6,7 @@ import SwiftUI
 /// it. Whether it runs, Start and Stop, the version it reports and whether that is the app's. The words are `ServerPage.swift`'s; what is read is `ServerStatusModel`.
 struct ServerTabView: View {
     private let model = ServerStatusModel.shared
+    private let share = ServerShareModel.shared
     @State private var confirmingStop = false
     private static let appVersion = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? ""
 
@@ -14,16 +15,15 @@ struct ServerTabView: View {
         SettingsPageBody {
             SettingsGroup(id: "status", title: Copy.serverGroupStatus()) {
                 SettingsTabRow(
-                    id: "server", title: Copy.serverName(), detail: serverStatusDetail(status), first: true, problem: model.failure,
-                    leading: AnyView(ServerTile(tone: serverTone(status)))
+                    id: "server", title: Copy.serverName(), detail: statusDetail(status), first: true, problem: model.failure,
+                    leading: AnyView(ServerTile(tone: serverTone(status))),
+                    titleAccessory: share.status.flatMap { serverDetailsText($0) }.map { AnyView(InfoTip(text: $0)) }
                 ) { action(status) }
                 SettingsTabRow(id: "sessions", title: Copy.serverSessionsTitle(), detail: Copy.serverSessionsDetail()) {
                     Text(serverSessionsValue(working: model.counts?.working, total: model.counts?.total)).foregroundStyle(.secondary)
                 }
-                SettingsTabRow(id: "connection", title: Copy.serverConnectionTitle(), detail: Copy.serverConnectionDetail()) {
-                    Text(Copy.serverConnectionValue()).foregroundStyle(.secondary)
-                }
             }
+            ServerStartupGroup()
             ServerShareGroup()
             ServerTailscaleGroup()
             ServerSSHGroup()
@@ -48,6 +48,12 @@ struct ServerTabView: View {
             Button(Copy.serverStopConfirm(), role: .destructive) { model.stop() }
             Button(Copy.serverCancel(), role: .cancel) {}
         } message: { Text(Copy.serverStopMessage()) }
+    }
+
+    /// How the server stands, and, when the server's remote connection says since when it listens, for how long it has been up.
+    private func statusDetail(_ status: ServerStatus) -> String {
+        guard status == .running, let started = share.status?.startedAt, share.status?.running == true else { return serverStatusDetail(status) }
+        return serverUptime(since: Date(timeIntervalSince1970: started / 1000))
     }
 
     /// Stop while it runs (it asks first), Start while it is stopped, and a spinner while something is going on.

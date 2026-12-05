@@ -54876,57 +54876,6 @@
         }
       }
     },
-    "serverConnectionDetail": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "How this app reaches it"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Cómo llega la app a él"
-          }
-        }
-      }
-    },
-    "serverConnectionTitle": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Connection"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Conexión"
-          }
-        }
-      }
-    },
-    "serverConnectionValue": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Local · no token"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Local · sin token"
-          }
-        }
-      }
-    },
     "serverDetailRunning": {
       "extractionState": "manual",
       "localizations": {
@@ -54961,6 +54910,40 @@
         }
       }
     },
+    "serverDetails %@ %@ %@ %@ %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Process %1$@ · version %2$@\nListening on %3$@\nServer id %4$@\nLog: %5$@"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Proceso %1$@ · versión %2$@\nEscucha en %3$@\nId del servidor %4$@\nRegistro: %5$@"
+          }
+        }
+      }
+    },
+    "serverDetailsName": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Server details"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Detalles del servidor"
+          }
+        }
+      }
+    },
     "serverGroupSSH": {
       "extractionState": "manual",
       "localizations": {
@@ -54991,6 +54974,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Conectar desde otro dispositivo"
+          }
+        }
+      }
+    },
+    "serverGroupStartup": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Startup"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Arranque"
           }
         }
       }
@@ -55624,6 +55624,108 @@
         }
       }
     },
+    "serverStartupInfo": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Carrier starts the server when you log in to this Mac and starts it again if it crashes, so another device can connect without the app open. Stop ends it until you log in again or start it here."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Carrier inicia el servidor al iniciar sesión en esta Mac y lo vuelve a iniciar si se cae, para que otro dispositivo se conecte sin la app abierta. Detener lo apaga hasta que vuelvas a iniciar sesión o lo inicies desde aquí."
+          }
+        }
+      }
+    },
+    "serverStartupNotRunning": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "On, but the server is not running. Check the log in the Carrier folder."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Encendido, pero el servidor no está corriendo. Revisa el registro en la carpeta de Carrier."
+          }
+        }
+      }
+    },
+    "serverStartupOff": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Off. The server runs only while you start it from here or from the app."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apagado. El servidor corre solo mientras lo inicias desde aquí o desde la app."
+          }
+        }
+      }
+    },
+    "serverStartupOn": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "On. Starts when you log in and again if it crashes."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Encendido. Inicia al iniciar sesión y otra vez si se cae."
+          }
+        }
+      }
+    },
+    "serverStartupTitle": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keep the server running"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mantener el servidor encendido"
+          }
+        }
+      }
+    },
+    "serverStartupWaiting": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "On. Waiting for Tailscale to come up before it listens…"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Encendido. Esperando a que Tailscale esté listo para escuchar…"
+          }
+        }
+      }
+    },
     "serverStatusReading": {
       "extractionState": "manual",
       "localizations": {
@@ -55790,6 +55892,40 @@
           "stringUnit": {
             "state": "translated",
             "value": "¿Detener el servidor?"
+          }
+        }
+      }
+    },
+    "serverUptime %@ %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Running for %1$@, since %2$@."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "En marcha desde hace %1$@, desde las %2$@."
+          }
+        }
+      }
+    },
+    "serverUptimeJustNow": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "less than a minute"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "menos de un minuto"
           }
         }
       }

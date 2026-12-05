@@ -22,7 +22,7 @@ import Observation
     func refresh() async {
         guard busy == false else { return }
         if fixture {
-            status = status ?? ServerShareStatus(running: false, listen: nil, tokenFile: "", tailscale: Self.sample)
+            status = status ?? ServerShareStatus(running: false, listen: nil, startup: .init(installed: false), tokenFile: "", tailscale: Self.sample)
             return
         }
         guard let result = await run(["status", "--json"]) else { return }
@@ -37,7 +37,7 @@ import Observation
         defer { busy = false }
         if fixture {
             let listen = on ? ServerShareStatus.Listen(host: current.tailscale.address ?? "127.0.0.1", port: 47770) : nil
-            status = ServerShareStatus(running: on, listen: listen, tokenFile: "", tailscale: current.tailscale)
+            status = ServerShareStatus(running: on, listen: listen, pid: on ? 4242 : nil, startedAt: on ? Date().timeIntervalSince1970 * 1000 : nil, version: on ? "0.27.0" : nil, startup: current.startup, tokenFile: "", tailscale: current.tailscale)
             return
         }
         let arguments = on ? ["start", "--listen", serverShareListen(current.tailscale)] : ["stop"]
@@ -47,6 +47,32 @@ import Observation
         }
         if result.status != 0 { failure = Copy.serverShareFailed(reason: result.error.isEmpty ? String(result.status) : result.error) }
         token = nil
+        if let result = await run(["status", "--json"]), let decoded = decodeServerShare(result.output) { status = decoded }
+    }
+
+    /// Makes the server start when the person logs in and again if it crashes (`carrier server install`, listening where `serverStartupListen` says), or stops doing that. Turning it off leaves
+    /// the server running as it was, listening where it did: `uninstall` ends it, so it is started again by hand.
+    func setStartup(_ on: Bool) async {
+        guard busy == false, let current = status else { return }
+        busy = true
+        failure = nil
+        defer { busy = false }
+        if fixture {
+            status = current.with(startup: .init(installed: on, loaded: on))
+            return
+        }
+        var steps = on ? [["install", "--listen", serverStartupListen(current.tailscale)]] : [["uninstall"]]
+        if on == false, current.running, let listen = current.listen { steps.append(["start", "--listen", "\(listen.host):\(listen.port)"]) }
+        for arguments in steps {
+            guard let result = await run(arguments) else {
+                failure = Copy.serverShareNoCarrier()
+                return
+            }
+            if result.status != 0 {
+                failure = Copy.serverShareFailed(reason: result.error.isEmpty ? String(result.status) : result.error)
+                break
+            }
+        }
         if let result = await run(["status", "--json"]), let decoded = decodeServerShare(result.output) { status = decoded }
     }
 

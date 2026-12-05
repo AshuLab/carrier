@@ -25,12 +25,35 @@ public struct ServerShareStatus: Decodable, Equatable, Sendable {
         public var address: String? { state == "Running" ? ips?.first : nil }
     }
 
+    /// The login job of `carrier server install`: its file is there, and launchd has it loaded.
+    public struct Startup: Decodable, Equatable, Sendable {
+        public let installed: Bool
+        public let loaded: Bool
+
+        public init(installed: Bool, loaded: Bool = false) { (self.installed, self.loaded) = (installed, loaded) }
+    }
+
     public let running: Bool
     public let listen: Listen?
+    public let pid: Int?
+    /// Milliseconds since 1970 when the server began to listen.
+    public let startedAt: Double?
+    public let serverId: String?
+    public let version: String?
+    public let startup: Startup?
     public let tokenFile: String
     public let tailscale: Tailscale
 
-    public init(running: Bool, listen: Listen?, tokenFile: String, tailscale: Tailscale) { (self.running, self.listen, self.tokenFile, self.tailscale) = (running, listen, tokenFile, tailscale) }
+    public init(
+        running: Bool, listen: Listen?, pid: Int? = nil, startedAt: Double? = nil, serverId: String? = nil, version: String? = nil, startup: Startup? = nil, tokenFile: String, tailscale: Tailscale
+    ) {
+        (self.running, self.listen, self.pid, self.startedAt, self.serverId, self.version, self.startup, self.tokenFile, self.tailscale) = (running, listen, pid, startedAt, serverId, version, startup, tokenFile, tailscale)
+    }
+
+    /// The same, with the login job as given.
+    public func with(startup: Startup) -> ServerShareStatus {
+        ServerShareStatus(running: running, listen: listen, pid: pid, startedAt: startedAt, serverId: serverId, version: version, startup: startup, tokenFile: tokenFile, tailscale: tailscale)
+    }
 }
 
 public func decodeServerShare(_ data: Data) -> ServerShareStatus? { try? JSONDecoder().decode(ServerShareStatus.self, from: data) }
@@ -75,4 +98,42 @@ public enum ServerShareTailscale: Equatable, Sendable {
         default: self = .stopped
         }
     }
+}
+
+/// How long the server has been up and since when: "Running for 3 h 12 min, since 15:04." Under a minute it says so.
+public func serverUptime(since started: Date, now: Date = Date(), bundle: Bundle? = nil, locale: Locale = .current) -> String {
+    let formatter = DateComponentsFormatter()
+    formatter.allowedUnits = [.day, .hour, .minute]
+    formatter.unitsStyle = .abbreviated
+    formatter.maximumUnitCount = 2
+    var calendar = Calendar.current
+    calendar.locale = locale
+    formatter.calendar = calendar
+    let seconds = max(0, now.timeIntervalSince(started))
+    let duration = seconds < 60 ? Copy.serverUptimeJustNow(bundle: bundle, locale: locale) : (formatter.string(from: seconds) ?? "")
+    let time = started.formatted(Date.FormatStyle(date: .omitted, time: .shortened).locale(locale))
+    return Copy.serverUptime(duration: duration, time: time, bundle: bundle, locale: locale)
+}
+
+/// What the Startup row says: the login job is not there, it is and the server runs, or it is and the server is not listening (waiting for Tailscale to come up, or failing).
+public enum ServerStartupState: Equatable, Sendable {
+    case off, on, waitingForTailscale, notRunning
+
+    public init(_ status: ServerShareStatus) {
+        guard status.startup?.installed == true else { self = .off; return }
+        if status.running { self = .on; return }
+        self = status.tailscale.installed && status.tailscale.state != "Running" ? .waitingForTailscale : .notRunning
+    }
+}
+
+/// Where the login job listens: Tailscale's address, whatever it is when the Mac starts, when Tailscale is on this Mac, else the loopback for an SSH tunnel.
+public func serverStartupListen(_ tailscale: ServerShareStatus.Tailscale, port: Int = 47770) -> String { tailscale.installed ? "tailscale:\(port)" : "127.0.0.1:\(port)" }
+
+/// The popover of the server's row: its process, version, where it listens, its id and its log.
+public func serverDetailsText(_ status: ServerShareStatus, bundle: Bundle? = nil, locale: Locale = .current) -> String? {
+    guard status.running, let listen = status.listen else { return nil }
+    let folder = (status.tokenFile as NSString).deletingLastPathComponent
+    return Copy.serverDetails(
+        pid: status.pid.map(String.init) ?? "?", version: status.version ?? "?", address: "\(listen.host):\(listen.port)", id: status.serverId ?? "?",
+        log: folder.isEmpty ? "" : folder + "/server/logs/server.log", bundle: bundle, locale: locale)
 }

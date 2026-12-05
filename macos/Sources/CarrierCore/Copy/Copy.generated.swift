@@ -13911,16 +13911,48 @@ public enum Copy {
         String(localized: "serverValueNone", bundle: bundle ?? carrierResources, locale: locale)
     }
 
-    public static func serverConnectionTitle(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "serverConnectionTitle", bundle: bundle ?? carrierResources, locale: locale)
+    public static func serverUptime(duration: String, time: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "serverUptime \(duration) \(time)", bundle: bundle ?? carrierResources, locale: locale)
     }
 
-    public static func serverConnectionDetail(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "serverConnectionDetail", bundle: bundle ?? carrierResources, locale: locale)
+    public static func serverUptimeJustNow(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "serverUptimeJustNow", bundle: bundle ?? carrierResources, locale: locale)
     }
 
-    public static func serverConnectionValue(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "serverConnectionValue", bundle: bundle ?? carrierResources, locale: locale)
+    public static func serverDetails(pid: String, version: String, address: String, id: String, log: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "serverDetails \(pid) \(version) \(address) \(id) \(log)", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func serverDetailsName(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "serverDetailsName", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func serverGroupStartup(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "serverGroupStartup", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func serverStartupTitle(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "serverStartupTitle", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func serverStartupInfo(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "serverStartupInfo", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func serverStartupOff(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "serverStartupOff", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func serverStartupOn(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "serverStartupOn", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func serverStartupWaiting(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "serverStartupWaiting", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func serverStartupNotRunning(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "serverStartupNotRunning", bundle: bundle ?? carrierResources, locale: locale)
     }
 
     public static func serverGroupVersion(bundle: Bundle? = nil, locale: Locale = .current) -> String {

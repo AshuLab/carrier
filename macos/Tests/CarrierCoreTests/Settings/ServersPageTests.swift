@@ -132,7 +132,7 @@ private struct RefusingTokens: TokenStore {
 
 @Test func theServerPageIsSearchableByItsRowsInBothLanguages() {
     let entries = buildSettingsIndex(bundle: english.bundle, locale: english.locale).filter { $0.page == .server }
-    #expect(entries.map(\.anchor) == ["server", "server.status.server", "server.status.sessions", "server.status.connection", "server.version.installed", "server.version.compatibility"])
+    #expect(entries.map(\.anchor) == ["server", "server.status.server", "server.status.sessions", "server.startup.startup-switch", "server.share.share-switch", "server.version.installed", "server.version.compatibility"])
     let spanishEntries = buildSettingsIndex(bundle: spanish.bundle, locale: spanish.locale).filter { $0.page == .server }
-    #expect(spanishEntries.map(\.title) == ["Servidor", "Servidor de Carrier", "Sesiones", "Conexión", "Instalada", "Compatibilidad"])
+    #expect(spanishEntries.map(\.title) == ["Servidor", "Servidor de Carrier", "Sesiones", "Mantener el servidor encendido", "Permitir que otros dispositivos se conecten", "Instalada", "Compatibilidad"])
 }

@@ -45,3 +45,44 @@ private func status(running isRunning: Bool, host: String = "100.101.102.103", t
     let settings = SetupSettings()
     #expect(serverShareCommand(settings: settings, carrier: nil, environment: [:], arguments: ["status"]) == nil)
 }
+
+private func installed(running isRunning: Bool, tailscale: ServerShareStatus.Tailscale = running) -> ServerShareStatus {
+    ServerShareStatus(running: isRunning, listen: isRunning ? .init(host: "100.101.102.103", port: 47770) : nil, startup: .init(installed: true, loaded: true), tokenFile: "/c/server.token", tailscale: tailscale)
+}
+
+@Test func theStartupAnswerAndTheTimeTheServerBeganAreDecoded() throws {
+    let json = #"{"running":true,"listen":{"host":"127.0.0.1","port":47770},"pid":7,"startedAt":1796496547000,"serverId":"abc","version":"0.27.0","startup":{"installed":true,"loaded":true},"tokenFile":"/c/server.token","tailscale":{"installed":false}}"#
+    let decoded = try #require(decodeServerShare(Data(json.utf8)))
+    #expect(decoded.startup == .init(installed: true, loaded: true) && decoded.pid == 7 && decoded.startedAt == 1_796_496_547_000 && decoded.serverId == "abc" && decoded.version == "0.27.0")
+    let older = try #require(decodeServerShare(Data(#"{"running":false,"listen":null,"tokenFile":"/t","tailscale":{"installed":false}}"#.utf8)))
+    #expect(older.startup == nil)
+}
+
+@Test func theStartupRowSaysOffOnWaitingForTailscaleOrNotRunning() {
+    #expect(ServerStartupState(status(running: true)) == .off)
+    #expect(ServerStartupState(installed(running: true)) == .on)
+    #expect(ServerStartupState(installed(running: false)) == .notRunning)
+    #expect(ServerStartupState(installed(running: false, tailscale: .init(installed: true, state: "Stopped"))) == .waitingForTailscale)
+    #expect(ServerStartupState(installed(running: false, tailscale: .init(installed: false))) == .notRunning)
+}
+
+@Test func theLoginJobListensOnTailscaleWhateverItsAddressIsWhenTailscaleIsHereAndOnLoopbackOtherwise() {
+    #expect(serverStartupListen(running) == "tailscale:47770")
+    #expect(serverStartupListen(.init(installed: true, state: "Stopped")) == "tailscale:47770")
+    #expect(serverStartupListen(.init(installed: false)) == "127.0.0.1:47770")
+}
+
+@Test func theUptimeSaysHowLongAndSinceWhen() {
+    let locale = Locale(identifier: "en_US")
+    let start = Date(timeIntervalSince1970: 1_000_000)
+    let now = start.addingTimeInterval(3 * 3600 + 12 * 60 + 30)
+    let text = serverUptime(since: start, now: now, locale: locale)
+    #expect(text.hasPrefix("Running for 3h 12m, since ") || text.hasPrefix("Running for 3 hr, 12 min, since "))
+    #expect(serverUptime(since: start, now: start.addingTimeInterval(20), locale: locale).hasPrefix("Running for less than a minute, since "))
+}
+
+@Test func theDetailsGiveTheProcessTheAddressTheIdAndTheLogOnlyWhileItRuns() throws {
+    let text = try #require(serverDetailsText(ServerShareStatus(running: true, listen: .init(host: "127.0.0.1", port: 47770), pid: 7, serverId: "abc", version: "0.27.0", tokenFile: "/c/server.token", tailscale: running)))
+    #expect(text == "Process 7 · version 0.27.0\nListening on 127.0.0.1:47770\nServer id abc\nLog: /c/server/logs/server.log")
+    #expect(serverDetailsText(status(running: false)) == nil)
+}

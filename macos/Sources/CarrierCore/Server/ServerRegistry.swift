@@ -117,6 +117,16 @@ public final class ServerRegistry: Sendable {
         }
     }
 
+    /// Where the service `service` of `choice` is, whether or not it is the one in use: This Mac's Unix socket or the server's WebSocket. What lets a screen read from several servers at once.
+    public func address(of choice: ServerChoice, for service: ServiceName) -> ServiceAddress {
+        switch choice {
+        case .thisMac:
+            let places = places()
+            return .unix(path: service == .engine ? places.controlSocket : places.sessionsSocket)
+        case .remote(let record): return address(of: record, for: service)
+        }
+    }
+
     /// Where the service `service` of `record` is, with its token, whether or not it is the one in use: what the Remote Hosts page asks to see if each answers.
     public func address(of record: ServerRecord, for service: ServiceName) -> ServiceAddress {
         let token = backing.withLock { $0.tokens.token(for: record.id) } ?? ""

@@ -5469,6 +5469,14 @@ public enum Copy {
         String(localized: "projectsHostMenuLabel", bundle: bundle ?? carrierResources, locale: locale)
     }
 
+    public static func projectsAllHosts(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "projectsAllHosts", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func projectsAllHostsDetail(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "projectsAllHostsDetail", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
     public static func projectsSheetPlaceholder(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "projectsSheetPlaceholder", bundle: bundle ?? carrierResources, locale: locale)
     }
@@ -6207,6 +6215,14 @@ public enum Copy {
 
     public static func projectsNewNameHint(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "projectsNewNameHint", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func projectsNewOn(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "projectsNewOn", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func projectsGhOnHost(host: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "projectsGhOnHost \(host)", bundle: bundle ?? carrierResources, locale: locale)
     }
 
     public static func projectsNewCreateIn(bundle: Bundle? = nil, locale: Locale = .current) -> String {
@@ -13965,6 +13981,14 @@ public enum Copy {
 
     public static func serversInUseFooter(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "serversInUseFooter", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func serversShowSessions(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "serversShowSessions", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func serversShowingSessions(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "serversShowingSessions", bundle: bundle ?? carrierResources, locale: locale)
     }
 
     public static func serversUseHint(bundle: Bundle? = nil, locale: Locale = .current) -> String {

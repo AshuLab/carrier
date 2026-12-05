@@ -40947,6 +40947,40 @@
         }
       }
     },
+    "projectsAllHosts": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "All hosts"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Todos los hosts"
+          }
+        }
+      }
+    },
+    "projectsAllHostsDetail": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Projects of every host"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Proyectos de todos los hosts"
+          }
+        }
+      }
+    },
     "projectsAlsoDelete": {
       "extractionState": "manual",
       "localizations": {
@@ -42745,6 +42779,23 @@
         }
       }
     },
+    "projectsGhOnHost %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The sign-in is on %1$@, not on this Mac: run it there."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El inicio de sesión es de %1$@, no de esta Mac: ejecútalo allí."
+          }
+        }
+      }
+    },
     "projectsGroup": {
       "extractionState": "manual",
       "localizations": {
@@ -42836,13 +42887,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Server in use"
+            "value": "Show projects from"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Servidor en uso"
+            "value": "Mostrar proyectos de"
           }
         }
       }
@@ -43370,6 +43421,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "%1$@ ya es un proyecto; elige otro nombre"
+          }
+        }
+      }
+    },
+    "projectsNewOn": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "On"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "En"
           }
         }
       }
@@ -55664,13 +55732,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "With another server in use, the sessions, their chat, the projects and the folders you browse come from it; the engine, files and terminals still use this Mac."
+            "value": "Sessions come from one host at a time for now, and the project sheet lists every host. The engine, files and terminals still use this Mac."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Con otro servidor en uso, las sesiones, su chat, los proyectos y las carpetas que exploras vienen de él; el motor, los archivos y las terminales siguen usando esta Mac."
+            "value": "Por ahora las sesiones vienen de un host a la vez, y el sheet de proyectos lista todos los hosts. El motor, los archivos y las terminales siguen usando esta Mac."
           }
         }
       }
@@ -55862,6 +55930,40 @@
         }
       }
     },
+    "serversShowSessions": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Show sessions"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mostrar sesiones"
+          }
+        }
+      }
+    },
+    "serversShowingSessions": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Showing sessions"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mostrando sesiones"
+          }
+        }
+      }
+    },
     "serversStep1Detail": {
       "extractionState": "manual",
       "localizations": {
@@ -55936,13 +56038,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Choose it in the list to see its sessions. The engine, projects, files and terminals stay on this Mac."
+            "value": "Choose it in the list to see its sessions and projects. The engine, files and terminals stay on this Mac."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Elígelo en la lista para ver sus sesiones. El motor, los proyectos, los archivos y las terminales siguen en esta Mac."
+            "value": "Elígelo en la lista para ver sus sesiones y proyectos. El motor, los archivos y las terminales siguen en esta Mac."
           }
         }
       }

@@ -22,6 +22,10 @@ extension AddProjectSheet {
                     }
                 }
                 VStack(alignment: .leading, spacing: Tokens.Space.s6) {
+                    Text(Copy.projectsNewOn()).sectionLabel()
+                    hostLine
+                }
+                VStack(alignment: .leading, spacing: Tokens.Space.s6) {
                     Text(Copy.projectsName()).sectionLabel()
                     TextField("", text: $form.name, prompt: Text(Copy.projectsNewNamePrompt()))
                         .settingsField(icon: .folder, focused: $nameFocused)

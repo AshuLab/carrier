@@ -57,8 +57,16 @@ struct ServersTabView: View {
                 if let record = row.record {
                     IconButton(icon: .trash, name: Copy.serversRemoveNamed(server: row.title)) { remove(record, wasInUse: row.isChosen) }
                 }
-                // the same slot in every row, so the marks line up whether or not a row has Remove
-                ZStack { if row.isChosen { ChosenMark() } }.frame(width: 18, height: 18)
+                // the same slot in every row: the host the sessions come from says so, and each other host has the button that makes it so
+                Group {
+                    if row.isChosen {
+                        StatusChip(text: Copy.serversShowingSessions(), tint: .green)
+                    } else {
+                        Button { choose(row) } label: { Text(Copy.serversShowSessions()) }
+                            .buttonStyle(SecondaryCapsuleButtonStyle()).disabled(row.tone == .bad && row.record != nil)
+                    }
+                }
+                .frame(width: 150, alignment: .trailing)
             }
         }
         .contentShape(Rectangle())

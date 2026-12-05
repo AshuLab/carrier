@@ -10,11 +10,11 @@ A server is a `carrier server` running on another Mac; "This Mac" is the app's o
   "Running · Local server · 0.26.0" for This Mac, "Connected · ws://100.101.102.103:47770 · 0.26.0" for a server that answered, "Unreachable · wss://host" for one that did not and "Looking… · ws://…" until it has (`serverRows`, `HostReach`).
   A server's address is shown as the app uses it, so the scheme can be read.
   The page looks at each server when it opens and every eight seconds after, all at once, by opening its sessions service, reading its hello and closing it (`RemoteHostsModel`); a server that does not answer is a state of its row, not an error.
-  The one in use has the check mark (`ChosenMark`).
+  The host the sessions come from says "Showing sessions" in a green chip at the end of its row and each other host has a Show sessions button there (disabled while it does not answer): for now the sidebar shows the sessions of one host at a time, and the button is how that is changed.
   A click anywhere on a row makes it the one in use: the sessions, their chat, the projects and the folders of the project sheet come from that server from then on, the list of sessions is asked again and the sessions service is looked at again (`SessionsClient.refreshSessions`, `SessionsHostStarter.checkAtOpen`).
   The secondary click on an added server's row opens a menu with its icon (`setIcon`), the way to change it later.
   Each added server has a trash icon (no question first: adding it again takes its name, address and token); removing the one in use goes back to This Mac.
-  The footer says that with another server in use the sessions, their chat, the projects and the folders browsed come from it, and the engine, files and terminals still use this Mac.
+  The footer says that sessions come from one host at a time for now, that the project sheet lists every host, and that the engine, files and terminals still use this Mac.
 - **Add Remote Host…**: a small Secondary button at the right of the group's title opens a compact sheet, 580 pt wide and as tall as its content (its fields 300 pt wide, so a long address fits) (`AddRemoteHostSheet`).
   A header has the Carrier mark on a tile, the title and one line; under it a "Host details" card with four rows: Address, Name, Token and Icon; under the card one line (how to fill it, or "Checking {host}…", or the problem); Cancel and one Primary, Add, at the bottom.
   Add is off until the address and the token are filled and while the server is being checked.

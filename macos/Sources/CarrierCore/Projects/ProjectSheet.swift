@@ -71,7 +71,9 @@ public struct ProjectSheetResult: Equatable, Identifiable, Sendable {
         }
     }
 
-    public let id: String
+    public private(set) var id: String
+    /// The server whose project this is, when the sheet lists the projects of several; nil for the server the sheet acts on.
+    public private(set) var host: String?
     public let kind: Kind
     public let title: String
     public var detail: String
@@ -99,6 +101,14 @@ public struct ProjectSheetResult: Equatable, Identifiable, Sendable {
     public func accessibilityLabel(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         let said: [String?] = problem.map { [title, chip, $0] } ?? [title, chip, detail, attention, trailing]
         return said.compactMap { $0 }.filter { $0.isEmpty == false }.joined(separator: ", ")
+    }
+
+    /// The same result as a row of another server: its id says which, so two servers with a folder of the same path are two rows.
+    public func onHost(_ host: String) -> ProjectSheetResult {
+        var copy = self
+        copy.id = host + "|" + id
+        copy.host = host
+        return copy
     }
 
     /// Whether the result is a project whose folder is gone: its tile is grey and its action is Locate…, which points it at another folder.
@@ -172,6 +182,13 @@ public struct ProjectSheetSection: Equatable, Identifiable, Sendable {
     public let id: String
     public let title: String?
     public let items: [ProjectSheetResult]
+    /// The server these rows are of, when the sheet lists several; nil for the one it acts on.
+    public var host: String?
+
+    /// The projects of another server, from what `projectSheetState` gave for it: only its projects (a typed path and the repositories are of the server the sheet acts on), each as that server's row.
+    public static func projects(of host: String, in state: ProjectSheetState) -> [ProjectSheetSection] {
+        state.sections.filter { $0.id == "projects" }.map { ProjectSheetSection(id: host + "|" + $0.id, title: $0.title, items: $0.items.map { $0.onHost(host) }, host: host) }
+    }
 }
 
 /// `path` against the host's `home` (what `~` means on the host, empty when it is not known yet): `~` and `~/…` expanded, `.` and `..` tidied, a trailing slash dropped. Nothing is read from a disk:

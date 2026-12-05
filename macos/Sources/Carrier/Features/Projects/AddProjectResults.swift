@@ -21,9 +21,10 @@ extension AddProjectSheet {
         } else {
             ScrollView {
                 LazyVStack(alignment: .leading, spacing: Tokens.Space.s14) {
-                    hostHeading
-                    ForEach(current.sections) { section in
+                    ForEach(Array(current.sections.enumerated()), id: \.element.id) { position, section in
                         VStack(alignment: .leading, spacing: Tokens.Space.s6) {
+                            // each host's projects go under its own heading, the one the sheet acts on first
+                            if position == 0 || current.sections[position - 1].host != section.host { hostHeading(section.host) }
                             if let title = section.title {
                                 VStack(alignment: .leading, spacing: Tokens.Space.s2) {
                                     Text(title).sectionLabel()
@@ -56,11 +57,24 @@ extension AddProjectSheet {
                             }
                         }
                     }
+                    unreachableHosts
                 }
                 .padding(.horizontal, Tokens.Space.s16)
                 .padding(.vertical, Tokens.Space.s14)
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
+        }
+    }
+
+    /// A host whose projects could not be read says so under its own heading, so a missing host is not a host with no projects.
+    @ViewBuilder var unreachableHosts: some View {
+        if showAll {
+            ForEach(hostRows.filter { $0.isChosen == false && others[$0.id]?.problem != nil }) { row in
+                VStack(alignment: .leading, spacing: Tokens.Space.s6) {
+                    hostHeading(row.id)
+                    ProblemLine(text: others[row.id]?.problem ?? "", announces: false).padding(.horizontal, Tokens.Space.s10)
+                }
+            }
         }
     }
 

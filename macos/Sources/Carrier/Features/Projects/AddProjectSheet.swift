@@ -42,6 +42,10 @@ struct AddProjectSheet: View {
     /// Counts the times the host in use changed, so the sheet reads the new one again.
     @State var hostEpoch = 0
     @State var hostMenuOpen = false
+    /// Whether the list shows the projects of every host (the default) or only the one the sheet acts on.
+    @State var showAll = true
+    /// What the other hosts said of their projects, by host id.
+    @State var others: [String: OtherHost] = [:]
     @State var addingHost = false
     @FocusState private var fieldFocused: Bool
     @FocusState var nameFocused: Bool
@@ -58,7 +62,8 @@ struct AddProjectSheet: View {
         var known = github
         known.defaultParent = defaultParent
         let projects = projectsWithUnpushed(projectsWithDisk(projectsWithLastActive(model.rows, sessions: sessions, home: model.home), figures: model.disk, home: model.home), folders: model.unpushed, home: model.home)
-        return projectSheetState(mode: mode, query: query, projects: projects, github: known, home: model.home)
+        let own = projectSheetState(mode: mode, query: query, projects: projects, github: known, home: model.home)
+        return showAll ? own.appending(otherSections) : own
     }
 
     var body: some View {
@@ -74,6 +79,7 @@ struct AddProjectSheet: View {
             await RemoteHostsModel.shared.refresh(ServerRegistry.shared.choices.compactMap { if case .remote(let record) = $0 { record } else { nil } })
             let host = SessionsClient()
             async let ready: Void = model.refresh()
+            async let othersRead: Void = loadOtherHosts()
             if hostEpoch > 0 { await newSession?.load() } else { await newSession?.openPicker() }
             await ready
             // the worktrees are read apart, one project after another, and a row says what asks for the person when its project's are
@@ -83,6 +89,7 @@ struct AddProjectSheet: View {
             sessions = sessionRows(active + archived)
             await loadRepositories(host)
             await unpushed
+            await othersRead
         }
     }
 
@@ -129,12 +136,17 @@ struct AddProjectSheet: View {
                         ProblemLine(text: hostProblem, announces: false)
                     }
                     if let gh = newSession?.ghState, gh.blocks {
-                        HealthFixButton(tool: .gh, state: gh)
-                        Button(Copy.projectsOpenHealth()) {
-                            dismiss()
-                            openHealth()
+                        if model.hostIsHere {
+                            HealthFixButton(tool: .gh, state: gh)
+                            Button(Copy.projectsOpenHealth()) {
+                                dismiss()
+                                openHealth()
+                            }
+                            .buttonStyle(.link).scaledFont(12)
+                        } else {
+                            // the command and Health are of this Mac: another server's gh is signed in on that server
+                            Text(Copy.projectsGhOnHost(host: ServerRegistry.shared.active.displayName())).scaledFont(12).foregroundStyle(.secondary)
                         }
-                        .buttonStyle(.link).scaledFont(12)
                     }
                 }
                 .padding(.horizontal, Tokens.Space.s24)
@@ -240,6 +252,10 @@ struct AddProjectSheet: View {
 
     func activate(_ item: ProjectSheetResult) {
         guard item.isEnabled else { return }
+        if item.host != nil {
+            openOnOtherHost(item)
+            return
+        }
         if item.isMissing {
             locate(item)
             return

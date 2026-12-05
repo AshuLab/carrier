@@ -16,7 +16,7 @@ The person who asked for this put the rule as a principle: the app is only a vis
 We make the server in use the only source of projects, folders and GitHub state for the app.
 The sessions service answers three read-only requests, listed in `capabilities`: `hostInfo` (the home of the user it runs as, its projects folder, its Carrier folder and its name), `listProjects` (every entry of `projects.json` with `status`, `isGit` and `repo`, the repository its `origin` names, ssh aliases resolved by the server) and `listDirectory` (the folders of a path, for a folder browser).
 `ProjectsModel`, the project sheet and a folder browser the app draws itself (`FolderBrowserView`, in place of `NSOpenPanel` for Open a folder… and every Choose…) are built on those and on the requests that already existed (`projectDisk`, `projectClones`, the change requests), and a change is a request to the server, never a write of the file.
-The same sheet serves New session and Settings › Projects, shows the server it works on with a chip that lists the servers and Add Remote Host…, and for now works on the server in use only: choosing another host in the chip makes it the one in use, as in Remote Hosts.
+The same sheet serves New session and Settings › Projects, shows the server it works on with a chip that lists the servers and Add Remote Host…, and lists the projects of every host (an All hosts choice and each host as a filter) while it acts on the server in use: choosing a host or a project of another host makes it the one in use, as in Remote Hosts.
 What is of this Mac by nature stays on this Mac and is offered only when the server in use is This Mac: a folder dragged from Finder, a project's icon image, the move to the Trash, Reveal in Finder and Locate….
 
 ## Alternatives considered
@@ -28,9 +28,9 @@ It also leaves the app unable to be a front end of a server that is not on its m
 Browse with a general file service (read, write, watch) instead of three read-only requests.
 It would serve the files panel and terminals later, but it is a much bigger surface to secure before anything needs it, and we only know the three reads the sheet requires.
 
-Group the sheet by host with several servers connected at once now.
-It is what the person wants in the end, but it needs a client per host, a merged list of sessions and session ids that carry the host; doing it inside the sheet first would build a half of that twice.
-It is the next stage, recorded in [the hand-off](../../specs/server-front-door.md).
+Act on every host at once from the sheet now (repositories, clone and the plan per host).
+The sheet lists every host's projects, but the plan and the sessions still follow one host; acting on several would need a merged list of sessions and session ids that carry the host, so only the reading is per host.
+The rest is the next stage, recorded in [the hand-off](../../specs/server-front-door.md).
 
 ## Consequences
 

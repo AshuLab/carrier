@@ -161,14 +161,7 @@ struct SettingsRoot: View {
                         .sharedBackgroundVisibility(.hidden)
                     }
                     // the actions of a screen that has several (Watching): each on its own glass capsule
-                    ForEach(headerButtons.buttons, id: \.title) { button in
-                        ToolbarItem(placement: .primaryAction) {
-                            ToolbarPillButton(title: button.title, icon: button.icon, spinning: button.spinning) { headerButtons.run(button.title) }
-                                .disabled(button.enabled == false).help(button.help.isEmpty ? button.title : button.help)
-                                .glassEffect(.regular, in: .capsule)
-                        }
-                        .sharedBackgroundVisibility(.hidden)
-                    }
+                    SettingsHeaderButtonItems(buttons: headerButtons)
                     // the save of a screen that edits something (an account): on its own glass pill, as the window's other actions
                     if let saveTitle = saver.title {
                         ToolbarItem(placement: .primaryAction) {

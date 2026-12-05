@@ -38,12 +38,22 @@ struct ShareValueWithCopy: View {
     }
 }
 
-/// A small ⓘ whose tooltip holds the longer word about a row or a group, so the page keeps one short line each and the rest is one pointer away. It is not a button: it only says.
+/// An ⓘ button that opens the longer word about a row or a group in a popover, as the help buttons of macOS do (a click opens it, a click outside or Escape closes it), so the page keeps one
+/// short line each and the rest is one click away.
 struct InfoTip: View {
     let text: String
+    @State private var open = false
+    @Environment(\.pieceTheme) private var theme
 
     var body: some View {
-        Glyph(.info, size: 12).foregroundStyle(.secondary).frame(width: 18, height: 18).tooltip(text).accessibilityLabel(text)
+        Button { open.toggle() } label: {
+            Glyph(.info, size: 16).foregroundStyle(open ? theme.accent : .secondary).frame(width: 24, height: 24).contentShape(Rectangle())
+        }
+        .buttonStyle(HoverFillButtonStyle(open: open))
+        .accessibilityLabel(text)
+        .popover(isPresented: $open, arrowEdge: .bottom) {
+            Text(text).scaledFont(12).fixedSize(horizontal: false, vertical: true).frame(width: 280, alignment: .leading).padding(Tokens.Space.s12)
+        }
     }
 }
 

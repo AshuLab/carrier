@@ -6,6 +6,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [0.27.0] - 2026-12-05
+
+A command palette (`⌘P`) to go anywhere and run actions from the keyboard, and Settings that works the same with the engine stopped; plus a round of polish on sliders, buttons, toolbars and themes.
+
 ### Added
 
 - `⌘P` (View > Command Palette, a shortcut you can move in Settings > Keybindings) opens a box over the window to go to places and run actions from the keyboard.

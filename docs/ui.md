@@ -647,8 +647,8 @@ Use for: `SelectMenu` over a value, so a page binds the value itself. Not for: a
 ### SegmentedChoice
 Kind: Selects · File: `macos/Sources/CarrierUI/Selects/SegmentedChoice.swift` · Web: `<SegmentedChoice>`
 Takes: `options` (value, title, icon), `selection`.
-States: normal; with icons; hover (live).
-Use for: a few choices that exclude each other in one capsule; the chosen one slides. Not for: a filter that grows with the data.
+States: normal; with icons; pressed (live: the piece swells into a bubble). It has no hover effect.
+Use for: a few choices that exclude each other in one capsule: the chosen one is a single piece of system glass (`glassEffect(.regular.interactive())`) that, while pressed, swells into a bubble of clear glass (20% wider, 40% taller, drawn at that size so its ends stay round), follows the pointer and settles on the nearest choice with a spring; a click chooses too. It takes no accent. Not for: a filter that grows with the data.
 
 ### SelectButtonStyle
 Kind: Selects · File: `macos/Sources/CarrierUI/Selects/SelectButtonStyle.swift` · Web: `<SelectButton>`

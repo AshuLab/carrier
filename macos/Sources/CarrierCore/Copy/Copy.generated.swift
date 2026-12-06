@@ -10308,8 +10308,8 @@ public enum Copy {
         String(localized: "dictationUseModel \(model)", bundle: bundle ?? carrierResources, locale: locale)
     }
 
-    public static func dictationDownload(size: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "dictationDownload \(size)", bundle: bundle ?? carrierResources, locale: locale)
+    public static func dictationDownload(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "dictationDownload", bundle: bundle ?? carrierResources, locale: locale)
     }
 
     public static func dictationCancelDownload(model: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {

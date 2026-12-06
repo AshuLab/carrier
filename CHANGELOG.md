@@ -31,6 +31,15 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   The Servers page is now called Remote Hosts: a list of This Mac and the servers you added, each with whether it answers, its address and its version, a trash icon to remove one, Add Remote Host… in a compact sheet (address, name, token and an icon; it checks the server before keeping it and says what is wrong in words), an icon you can change later with the secondary click, and three rows that say how to use the server of another Mac.
 - The chat host is now the sessions service, under that name everywhere: its folder is `<folder>/sessions/` (with `sessions.db`, `sessions.sock` and `sessions.json`, where it was `chat/`, `chat.db`, `chat.sock` and `chat.json`), its process is `carrier-sessions-host` and the MCP its agents see is `carrier-sessions`.
   Nothing is migrated: sessions made before this change stay under `<folder>/chat/` and are not shown, and the settings of the old `chat.json` are not read.
+- The buttons of a session's header (Subagents, Processes and the terminal) have room between them instead of touching.
+- The filter of Settings > Providers is a glass capsule like the search of the sidebar, resting on the panel instead of inside a card.
+- The close button of a terminal tab is the system's `xmark.circle.fill`, larger, instead of a small cross.
+- Settings > Dictation: the radio of the speech models has more weight and contrast, and the Download button no longer repeats the size, which has its own column.
+- The two buttons of Settings > Watching (Check now and Watch a project…) have room between them instead of touching.
+
+### Fixed
+
+- The Subagents list of a session's header stays open when its button is clicked; it closed again a moment after opening.
 
 ## [0.27.0] - 2026-12-05
 

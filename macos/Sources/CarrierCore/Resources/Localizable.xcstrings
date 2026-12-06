@@ -14945,19 +14945,19 @@
         }
       }
     },
-    "dictationDownload %@": {
+    "dictationDownload": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Download · %1$@"
+            "value": "Download"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Descargar · %1$@"
+            "value": "Descargar"
           }
         }
       }

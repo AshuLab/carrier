@@ -2820,7 +2820,7 @@
   "dictationLanguagesDetects": "{languages} · Detects the language",
   "dictationDetectsLanguage": "Detects the language",
   "dictationUseModel": "Use {model}",
-  "dictationDownload": "Download · {size}",
+  "dictationDownload": "Download",
   "dictationCancelDownload": "Cancel the download of {model}",
   "dictationRetry": "Retry",
   "dictationDeleteModel": "Delete {model}",

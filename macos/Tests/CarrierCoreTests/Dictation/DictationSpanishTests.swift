@@ -332,7 +332,7 @@ private func count(daysAgo: Int, words: Int, dictations: Int = 1, seconds: Doubl
     #expect(Copy.dictationPerDay(metric: "Palabras", bundle: b, locale: l) == "Palabras por día")
     #expect(Copy.dictationTranscriptionValue(taken: "Al instante", audio: "6 s", bundle: b, locale: l) == "Al instante para 6 s de audio")
     #expect(Copy.dictationDeleteModelTitle(model: "Whisper Tiny", bundle: b, locale: l) == "¿Eliminar Whisper Tiny?")
-    #expect(Copy.dictationDownload(size: "500 MB", bundle: b, locale: l) == "Descargar · 500 MB")
+    #expect(Copy.dictationDownload(bundle: b, locale: l) == "Descargar")
     #expect(Copy.dictationOpenCard(model: "Whisper Tiny", bundle: b, locale: l) == "Abrir la ficha de Whisper Tiny")
     #expect(Copy.dictationDownloadedModelsDetail(size: "1.2 GB", bundle: b, locale: l) == "1.2 GB en la carpeta de Carrier")
 }

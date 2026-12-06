@@ -72,10 +72,10 @@ struct TerminalTabChip: View {
 
             if showsClose {
                 Button(action: close) {
-                    Glyph(.close, size: 8.5, bold: true)
+                    // the system's own clear symbol, as the search fields have it: a filled circle that already reads as a button
+                    Image(systemName: "xmark.circle.fill")
+                        .scaledFont(14)
                         .foregroundStyle(closeHovered ? .primary : .secondary)
-                        .frame(width: 16, height: 16)
-                        .background(Circle().fill(Color.primary.opacity(closeHovered ? 0.14 : 0)))
                         .frame(width: 22, height: 22)
                         .contentShape(Circle())
                 }

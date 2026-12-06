@@ -906,13 +906,17 @@ test('listWatchedRepos answers the repos of engine.json in its order and whether
   expect(readFileSync(engineFile(), 'utf8')).toBe(text);
 });
 
+test('listWatchedRepos says repos: null for a host with no engine.json: Carrier is not set up there, which is not an error', async () => {
+  seedEngine();
+  rmSync(engineFile());
+  expect(await ask({ cmd: 'listWatchedRepos' })).toMatchObject({ ok: true, data: { repos: null, engineRunning: false } });
+});
+
 test.each([
-  ['is not there', undefined, 'notFound'],
   ['is not JSON', '{ nope', 'notJson'],
   ['is not an object', '[]', 'notAnObject'],
 ])('listWatchedRepos is refused for an engine.json that %s, with its key path and kind', async (_what, text, kind) => {
-  seedEngine(text ?? validEngineFile);
-  if (text === undefined) rmSync(engineFile());
+  seedEngine(text);
   expect(await ask({ cmd: 'listWatchedRepos' })).toMatchObject({ ok: false, code: 'config.problem', params: { path: '(file)', problem: kind } });
 });
 

@@ -109,6 +109,7 @@ A status that names a later record means that record changed part or all of this
 - [0071](server/0071-the-app-reads-projects-and-folders-from-the-server-in-use-and-never-from-this-macs-disk.md) - The app reads projects and folders from the server in use, and never from this Mac's disk (proposed; extends [0069](server/0069-the-app-reaches-a-server-through-an-async-transport-and-a-connection-that-does-not-know-which-one.md))
 - [0072](server/0072-a-device-of-the-owners-own-tailscale-account-needs-no-token-and-every-other-way-in-keeps-it.md) - A device of the owner's own Tailscale account needs no token, and every other way in keeps it (proposed; extends [0068](server/0068-the-server-is-layered-into-protocol-connection-and-services-and-a-front-end-reaches-it-locally-or-remotely.md))
 - [0073](server/0073-the-server-starts-at-login-through-a-launchd-job-that-restarts-it-only-after-a-crash.md) - The server starts at login through a launchd job that restarts it only after a crash (proposed; extends [0068](server/0068-the-server-is-layered-into-protocol-connection-and-services-and-a-front-end-reaches-it-locally-or-remotely.md))
+- [0074](server/0074-project-requests-follow-one-naming-convention-and-the-server-owns-what-a-project-holds.md) - Project requests follow one naming convention, break the old names at once, and the server owns what a project holds (proposed; extends [0071](server/0071-the-app-reads-projects-and-folders-from-the-server-in-use-and-never-from-this-macs-disk.md))
 
 ## design
 

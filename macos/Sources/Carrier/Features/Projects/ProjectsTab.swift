@@ -27,7 +27,6 @@ struct ProjectsTabView: View {
     /// The engine config's repos as the file is when the page opens (and after a change of the switch); nil when it cannot be read.
     @State private var watchedRepos: [String]?
     @State private var query = ""
-    @State private var sort: ProjectSortKey = .name
     @State private var adding = false
     /// Counts the times the host in use changed from this page, so the sections are drawn again.
     @State private var hostEpoch = 0
@@ -113,7 +112,7 @@ struct ProjectsTabView: View {
         let reads = reads()
         let everything = projectHostSections(reads)
         let nothingAtAll = everything.allSatisfy { $0.state == .empty }
-        let sections = projectHostSections(reads, query: query, order: sort.order)
+        let sections = projectHostSections(reads, query: query)
         let now = Date()
         Group {
             if nothingAtAll {
@@ -125,23 +124,8 @@ struct ProjectsTabView: View {
                     .frame(minHeight: 260)
                 }
             } else {
-                // the search is the glass field the Providers page has, with Sort beside it
-                SettingsGroup(title: "") {
-                    HStack(spacing: Tokens.Space.s10) {
-                        TextField("", text: $query, prompt: Text(Copy.projectsSearch()))
-                            .accessibilityLabel(Copy.projectsSearch())
-                            .settingsField(icon: .search)
-                            .writingToolsBehavior(.disabled)
-                        HStack(spacing: Tokens.Space.s6) {
-                            Text(Copy.projectsSortLabel()).scaledFont(12).foregroundStyle(.secondary)
-                            ChoicePopUp(
-                                label: Copy.projectsSortLabel(),
-                                options: ProjectSortKey.allCases.map { (value: $0, title: $0.title()) },
-                                selection: $sort
-                            )
-                        }
-                    }
-                }
+                // the search is the glass field of the Providers page, in a card-less group so it rests on the panel
+                SettingsGroup(title: "", card: false) { GlassSearchField(text: $query, prompt: Copy.projectsSearch()) }
                 ForEach(sections) { section in hostGroup(section, several: sections.count > 1, now: now) }
             }
         }

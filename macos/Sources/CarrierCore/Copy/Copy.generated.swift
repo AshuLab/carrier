@@ -16571,22 +16571,6 @@ public enum Copy {
         String(localized: "serversEmptyHow3", bundle: bundle ?? carrierResources, locale: locale)
     }
 
-    public static func projectsSortLabel(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "projectsSortLabel", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
-    public static func projectsSortName(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "projectsSortName", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
-    public static func projectsSortLastActive(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "projectsSortLastActive", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
-    public static func projectsSortSize(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "projectsSortSize", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
     public static func projectsHostCount(count: Int, bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "projectsHostCount \(count)", bundle: bundle ?? carrierResources, locale: locale)
     }

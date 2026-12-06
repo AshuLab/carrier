@@ -548,8 +548,6 @@ private func session(_ base: String, _ ago: TimeInterval, now: Date) -> SessionR
     #expect(ProjectOrder() == ProjectSortKey.name.order && ProjectSortKey.name.order == ProjectOrder(key: .name, ascending: true))
     #expect(ProjectSortKey.lastActive.order == ProjectOrder(key: .lastActive, ascending: false))
     #expect(ProjectSortKey.disk.order == ProjectOrder(key: .disk, ascending: false))
-    #expect(ProjectSortKey.allCases.map { $0.title(bundle: english.bundle, locale: english.locale) } == ["Name", "Last active", "Size"])
-    #expect(ProjectSortKey.allCases.map { $0.title(bundle: spanish.bundle, locale: spanish.locale) } == ["Nombre", "Última actividad", "Tamaño"])
 }
 
 @MainActor @Test func removingAProjectTakesOnlyItsEntryAndItsImageAndLeavesTheEngineConfigFolderAndWorktreesAlone() async throws {

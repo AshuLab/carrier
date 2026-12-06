@@ -35,7 +35,7 @@ Neither it nor Add project in Settings watches what it clones or adds: the sheet
 Hiding a project takes it out of that sheet and nowhere else.
 
 The page is Projects, in the Workspace group of Settings, between Sessions and Sidebar.
-It is a list of rows, in the column the other pages of Settings have, with a search (name, repository, path and tag) and a Sort choice (name, last activity or size), one listing for each host when there are several, each read on its own (skeleton rows the first time, Updating when read again); each row says the project's name, tags, repository and path, when a session last worked in it (derived from the sessions, never stored) and its size, and ends in a chevron; the pinned come first, and then the list is in the order the Sort says. Whether Carrier watches a project is not on the list: it is a switch of the project's own page.
+It is a list of rows, in the column the other pages of Settings have, with a search (name, repository, path and tag) one listing for each host when there are several, each read on its own (skeleton rows the first time, Updating when read again); each row says the project's name, tags, repository and path, when a session last worked in it (derived from the sessions, never stored) and its size, and ends in a chevron; the pinned come first, and then by name. Whether Carrier watches a project is not on the list: it is a switch of the project's own page.
 A project that is cloning shows its progress and is not open yet, and one whose folder is gone shows as not found.
 Choosing a row opens the project as a page of its own, in a centred column, with the toolbar's back returning to the list and the toolbar naming the project.
 

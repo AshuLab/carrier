@@ -392,6 +392,12 @@ Takes: `.settingsField(width:icon:focused:)` on a `TextField`.
 States: empty; with text; with an icon; error (an orange ring and a mark); focus (live).
 Use for: a text field of a form: a quiet fill and the accent as its ring. Not for: a search of a sidebar (that is `SidebarSearchField`).
 
+### GlassSearchField
+Kind: Fields · File: `macos/Sources/CarrierUI/Fields/GlassSearchField.swift` · Web: `<SearchField>`
+Takes: `text` (a binding) and `prompt`.
+States: empty; with text (the clear button); focus (live: the system's focus colour as the ring).
+Use for: the search of a Settings page that is a list (Providers, Projects), in a card-less `SettingsGroup(title: "", card: false)`: a 28 pt glass capsule, the loupe and the text at 13, Escape clears it. Not for: a field of a form (that is `SettingsField`) nor the search of the sidebar (that is `SidebarSearchField`).
+
 ### SidebarSearchField
 Kind: Fields · File: `macos/Sources/CarrierUI/Fields/SidebarSearch.swift` · Web: `<SidebarSearchField>`
 Takes: `placeholder`, `text`, `focus`, `close`.

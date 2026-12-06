@@ -55,20 +55,11 @@ public func projectsWithUnpushed(_ rows: [ProjectRow], folders: Set<String>, hom
     }
 }
 
-/// What the Projects list is ordered by, inside each host: the name, when a session last worked in the project, or what it takes on disk (the Sort choice).
+/// What the Projects list is ordered by, inside each host: the name (the page's order), when a session last worked in the project, or what it takes on disk.
 public enum ProjectSortKey: String, CaseIterable, Equatable, Hashable, Sendable {
     case name
     case lastActive
     case disk
-
-    /// The words of the Sort choice.
-    public func title(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        switch self {
-        case .name: Copy.projectsSortName(bundle: bundle, locale: locale)
-        case .lastActive: Copy.projectsSortLastActive(bundle: bundle, locale: locale)
-        case .disk: Copy.projectsSortSize(bundle: bundle, locale: locale)
-        }
-    }
 
     /// The direction a key starts in: A to Z for the name, most recent first and biggest first for the others.
     public var order: ProjectOrder { ProjectOrder(key: self, ascending: self == .name) }

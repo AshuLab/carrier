@@ -97,10 +97,10 @@ The app writes no config file: `ContractTests` lists the requests of the session
 ### Projects
 
 What the person sees: [projects](projects.md#projects-page).
-The pure rules live in `CarrierCore` (`ProjectsList`, `ProjectSheet`, `ProjectIcon`, `ProjectIconStore`, `ProjectActions`, `ProjectDeletion`, `ProjectWatch`, `ProjectWorktrees`, `ProjectDisk`, `WorkspaceSources`, `ProjectsFile`), each with a `*Tests` of its name; `ProjectsModel` follows the file (another process's write, a file that does not match, refused folders) and `ProjectsModel.shared` is the app's one reading of it.
+The pure rules live in `CarrierCore` (`ProjectsList`, `ProjectSheet`, `ProjectIcon`, `ProjectIconImages`, `ProjectIconEncoding`, `ProjectActions`, `ProjectDeletion`, `ProjectWatch`, `ProjectWorktrees`, `ProjectDisk`, `WorkspaceSources`, `ProjectsFile`), each with a `*Tests` of its name; `ProjectsModel` follows the file (another process's write, a file that does not match, refused folders) and `ProjectsModel.shared` is the app's one reading of it.
 Gotchas:
-- An edit changes only its own key: `setDefault` writes `defaults` (the `editProjectDefaults` request, read by `NewSessionModel.projectDefaults`), `setHidden` `hidden`, `locate` only `path`, `remove` only the entry and its image copy.
-- The Carrier switch asks the engine to change Watching's list (`watchChange` makes the list, `saveEngineConfig` sends it: `setWatchedRepos` to the sessions service's socket, or `carrier config`; `EngineConfigRequests.swift`, `EngineConfigRequestsTests`).
+- An edit changes only its own key: `setDefault` writes `defaults` (the `updateProjectDefaults` request, read by `NewSessionModel.projectDefaults`), `setHidden` `hidden`, `locate` only `path`, `remove` only the entry (the host deletes the image it keeps).
+- The Carrier switch asks the project's host (`watchProject` and `unwatchProject`, and `listWatchedRepos` to read; `ProjectsModel.setWatching`, `refreshWatched`), so it works on any host; the Watching page keeps `setWatchedRepos` and `saveEngineConfig`.
 - Deleting what Carrier made goes to the Trash (`moveProjectToTrash`, tried by hand) after `projectDeletionCheck`.
 - `projectFolderRefusal` shares `Tests/Fixtures/project-folder.json` with `src/sessions/folder.ts`.
 - `projectIdentity`/`projectTile` (`CarrierCore/Projects/ProjectIcon.swift`) give the tile and title wherever a project shows; `retitled(_:projects:)` (`SessionRows.swift`) does it for the sidebar.

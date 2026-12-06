@@ -23,6 +23,12 @@ private func status(running isRunning: Bool, host: String = "100.101.102.103", t
     #expect(serverShareListen(.init(installed: false)) == "127.0.0.1:47770")
 }
 
+@Test func turningTheServerOnLeavesListenOutWhenTheLoginJobDecidesWhereItListens() {
+    #expect(serverShareStartArguments(status(running: false)) == ["start", "--listen", "100.101.102.103:47770"])
+    let withJob = ServerShareStatus(running: false, listen: nil, startup: .init(installed: true, loaded: true), tokenFile: "/c/server.token", tailscale: running)
+    #expect(serverShareStartArguments(withJob) == ["start"])
+}
+
 @Test func theAddressIsTheTailnetNameWhenItListensThereAndTheListenAddressOtherwise() {
     #expect(serverShareAddress(status(running: true)) == "mac-casa.tail1234.ts.net:47770")
     #expect(serverShareAddress(status(running: true, host: "127.0.0.1")) == "127.0.0.1:47770")

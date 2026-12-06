@@ -8,9 +8,10 @@ import { LOCK_WORDS } from '../execution/git-lock.ts';
 import { FakeChatRunner, FakeGit, fakeProjects } from './fake.ts';
 import { retryingOnLock } from './git.ts';
 import { startSessionsHost } from './host.ts';
+import { createProject, createProjects } from './projects.ts';
 import { ChatRefused } from './runner.ts';
 
-// The host's cloneRepo request through its socket, with a fake git and a fake `gh` token.
+// The clone engine behind `cloneProject` (`cloneRepo` of `createProjects`) and the folder `newProject` makes, with a fake git and a fake `gh` token; the requests of the socket are further down.
 let root: string;
 let stops: (() => Promise<void>)[];
 let git: FakeGit;
@@ -32,6 +33,18 @@ afterEach(async () => {
   vi.unstubAllEnvs();
 });
 
+/** The engine `cloneProject` runs on, shared by every `engineClient` as the host's is. */
+let engine: ReturnType<typeof createProjects>;
+beforeEach(() => void (engine = createProjects({ git, clock: new FakeClock(), token: () => token(), github: { repos: async () => ({ repos: [], hasMore: false }), login: async () => 'me', branches: async () => ({ default: 'main', branches: ['main'], hasMore: false }) } })));
+/** One who asks the engine to clone, as a request on a connection did: closing it aborts what it waits for. */
+function engineClient() {
+  const gone = new AbortController();
+  return {
+    request: (cmd: 'cloneRepo' | 'createProject', fields: { repo?: string; name?: string }) => (cmd === 'cloneRepo' ? engine.cloneRepo({ repo: fields.repo! }, gone.signal) : createProject(git, fields.name!)),
+    close: () => gone.abort(),
+  };
+}
+
 let hosted = false;
 async function connect() {
   if (hosted === false) await start();
@@ -45,9 +58,8 @@ async function start() {
 const projects = () => join(root, 'projects');
 const clones = () => git.calls.filter((call) => call.args[0] === 'clone');
 
-test('the host lists cloneRepo, and a repository that is not there is cloned to <projects>/<owner>/<repo>', async () => {
-  const client = await connect();
-  expect(client.hello.capabilities).toContain('cloneRepo');
+test('a repository that is not there is cloned to <projects>/<owner>/<repo>', async () => {
+  const client = engineClient();
   expect(await client.request('cloneRepo', { repo: 'acme/app' })).toEqual({ folder: join(projects(), 'acme', 'app'), repo: 'acme/app', fetched: false });
   expect(clones()).toHaveLength(1);
   expect(clones()[0]).toMatchObject({ folder: join(projects(), 'acme'), args: ['clone', '--', 'https://github.com/acme/app.git', join(projects(), 'acme', 'app')], timeoutMs: 10 * 60_000 });
@@ -55,7 +67,7 @@ test('the host lists cloneRepo, and a repository that is not there is cloned to 
 });
 
 test('the token reaches git in the environment and in no argument, and a failure never tells what git said', async () => {
-  const client = await connect();
+  const client = engineClient();
   git.failures.set(`clone -- https://github.com/acme/app.git ${join(projects(), 'acme', 'app')}`, { ok: false, code: 128, stderr: 'fatal: unable to access https://x:ghp_secrettoken@github.com/acme/app.git/' });
   const error = await client.request('cloneRepo', { repo: 'acme/app' }).catch((e: Error) => e.message);
   expect(error).not.toContain('ghp_secrettoken');
@@ -71,7 +83,7 @@ test('a repository already there (a .git whose origin is it) is fetched, with th
   const dest = join(projects(), 'acme', 'app');
   mkdirSync(join(dest, '.git'), { recursive: true });
   git.repos.set(dest, { head: 'main', branches: ['main'], origin: 'git@github.com:Acme/App.git' });
-  const client = await connect();
+  const client = engineClient();
   expect(await client.request('cloneRepo', { repo: 'acme/app' })).toEqual({ folder: dest, repo: 'acme/app', fetched: true });
   expect(clones()).toHaveLength(0);
   const fetch = git.calls.find((call) => call.args[0] === 'fetch')!;
@@ -85,7 +97,7 @@ test('a repository already there whose origin is an ssh alias of GitHub is fetch
   mkdirSync(join(dest, '.git'), { recursive: true });
   git.sshHosts = { 'github.com-emu': 'github.com', 'gitlab-me': 'gitlab.com' };
   git.repos.set(dest, { head: 'main', branches: ['main'], origin: 'git@github.com-emu:Acme/App.git' });
-  const client = await connect();
+  const client = engineClient();
   expect(await client.request('cloneRepo', { repo: 'acme/app' })).toEqual({ folder: dest, repo: 'acme/app', fetched: true });
   expect(clones()).toHaveLength(0);
   git.repos.set(dest, { head: 'main', branches: ['main'], origin: 'git@gitlab-me:acme/app.git' });
@@ -97,7 +109,7 @@ test('anything else at the path stops the request with a reason and is left unto
   const dest = join(projects(), 'acme', 'app');
   mkdirSync(dest, { recursive: true });
   writeFileSync(join(dest, 'mine.txt'), 'mine');
-  const client = await connect();
+  const client = engineClient();
   await expect(client.request('cloneRepo', { repo: 'acme/app' })).rejects.toThrow('not a clone of acme/app');
   mkdirSync(join(dest, '.git'));
   git.repos.set(dest, { head: 'main', branches: ['main'], origin: 'https://github.com/acme/other.git' });
@@ -109,9 +121,9 @@ test('anything else at the path stops the request with a reason and is left unto
   client.close();
 });
 
-test('a repo that is empty, has a .. part, has more or fewer than two parts or is not a string never reaches git', async () => {
-  const client = await connect();
-  for (const repo of ['', '../x', 'a/..', 'a/b/c', 'solo', '/a', 'a//b', 7, null]) await expect(client.request('cloneRepo', { repo } as never)).rejects.toThrow('invalid request');
+test('a repo that is empty, has a .. part or has more or fewer than two parts never reaches git', async () => {
+  const client = engineClient();
+  for (const repo of ['', '../x', 'a/..', 'a/b/c', 'solo', '/a', 'a//b']) await expect(client.request('cloneRepo', { repo } as never)).rejects.toThrow('is not a repository');
   expect(git.calls).toHaveLength(0);
   client.close();
 });
@@ -122,7 +134,7 @@ test.each([
   ['a command that took too long', { ok: false, code: null, timedOut: true, stderr: 'git took too long' }, 'The clone took more than ten minutes and was stopped'],
   ['anything else', { ok: false, code: 1, stderr: 'fatal: something with a https://x:tok@github.com url' }, 'git could not clone acme/app'],
 ] as const)('%s comes back as its own sentence and leaves nothing behind', async (_name, failure, sentence) => {
-  const client = await connect();
+  const client = engineClient();
   git.failures.set(`clone -- https://github.com/acme/app.git ${join(projects(), 'acme', 'app')}`, failure);
   await expect(client.request('cloneRepo', { repo: 'acme/app' })).rejects.toThrow(new RegExp(`^${sentence}$`));
   expect(existsSync(join(projects(), 'acme', 'app'))).toBe(false);
@@ -134,14 +146,14 @@ test('a failed fetch keeps the clone and says so in words', async () => {
   mkdirSync(join(dest, '.git'), { recursive: true });
   git.repos.set(dest, { head: 'main', branches: ['main'], origin: 'https://github.com/acme/app.git' });
   git.failures.set('fetch origin --prune', { ok: false, code: null, timedOut: true, stderr: 'git took too long' });
-  const client = await connect();
+  const client = engineClient();
   await expect(client.request('cloneRepo', { repo: 'acme/app' })).rejects.toThrow('The fetch took more than ten minutes and was stopped');
   expect(existsSync(join(dest, '.git'))).toBe(true);
   client.close();
 });
 
 test('gh missing or signed out is a refusal with its own sentence, before git runs', async () => {
-  const client = await connect();
+  const client = engineClient();
   token = async () => {
     throw new ChatRefused('github.notSignedIn', 'gh is not signed in to GitHub; run "gh auth login"');
   };
@@ -154,14 +166,14 @@ test('gh missing or signed out is a refusal with its own sentence, before git ru
 test('when the client closes the connection the clone is aborted and the destination this request made is removed', async () => {
   let release!: () => void;
   git.clonePending = new Promise((resolve) => (release = resolve));
-  const client = await connect();
+  const client = engineClient();
   const dest = join(projects(), 'acme', 'app');
   void client.request('cloneRepo', { repo: 'acme/app' }).catch(() => {});
   await vi.waitFor(() => expect(existsSync(dest)).toBe(true)); // the half-made clone
   client.close();
   await vi.waitFor(() => expect(existsSync(dest)).toBe(false));
   release();
-  const again = await connect();
+  const again = engineClient();
   git.clonePending = undefined;
   expect(await again.request('cloneRepo', { repo: 'acme/app' })).toMatchObject({ fetched: false }); // nothing of the aborted one is in the way
   again.close();
@@ -172,7 +184,7 @@ test('an abort during a fetch leaves the clone that was already there', async ()
   mkdirSync(join(dest, '.git'), { recursive: true });
   git.repos.set(dest, { head: 'main', branches: ['main'], origin: 'https://github.com/acme/app.git' });
   token = () => new Promise(() => {}); // never answers: the request is still waiting when the client leaves
-  const client = await connect();
+  const client = engineClient();
   void client.request('cloneRepo', { repo: 'acme/app' }).catch(() => {});
   await new Promise((resolve) => setTimeout(resolve, 50));
   client.close();
@@ -183,8 +195,8 @@ test('an abort during a fetch leaves the clone that was already there', async ()
 test('two requests for the same repository at the same time share one clone, and it goes on while one of them is still waiting', async () => {
   let release!: () => void;
   git.clonePending = new Promise((resolve) => (release = resolve));
-  const first = await connect();
-  const second = await connect();
+  const first = engineClient();
+  const second = engineClient();
   const one = first.request('cloneRepo', { repo: 'acme/app' });
   await vi.waitFor(() => expect(clones()).toHaveLength(1));
   const two = second.request('cloneRepo', { repo: 'ACME/app' }); // same repository, other spelling
@@ -200,7 +212,7 @@ test('two requests for the same repository at the same time share one clone, and
 });
 
 test('the projects folder is read from sessions.json at each request, ~ expanded, with no restart', async () => {
-  const client = await connect();
+  const client = engineClient();
   const elsewhere = join(root, 'elsewhere');
   writeConfig({ projectsFolder: elsewhere });
   expect(await client.request('cloneRepo', { repo: 'acme/app' })).toMatchObject({ folder: join(elsewhere, 'acme', 'app') });
@@ -214,7 +226,7 @@ test('the projects folder is read from sessions.json at each request, ~ expanded
 });
 
 test.each(['engine', join('sessions', 'state'), join('sessions', 'logs'), join('sessions', 'worktrees')])('a projects folder inside the Carrier folder\'s %s is refused with a reason and git is not run', async (name) => {
-  const client = await connect();
+  const client = engineClient();
   writeConfig({ projectsFolder: join(root, name, 'mine') });
   await expect(client.request('cloneRepo', { repo: 'acme/app' })).rejects.toThrow(`inside Carrier's own ${name} folder`);
   expect(git.calls).toHaveLength(0);
@@ -222,7 +234,7 @@ test.each(['engine', join('sessions', 'state'), join('sessions', 'logs'), join('
 });
 
 test("a projects folder that is the Carrier folder cannot reach the engine's folder", async () => {
-  const client = await connect();
+  const client = engineClient();
   writeConfig({ projectsFolder: root });
   await expect(client.request('cloneRepo', { repo: 'engine/x' })).rejects.toThrow("inside Carrier's own engine folder");
   expect(git.calls).toHaveLength(0);
@@ -231,7 +243,7 @@ test("a projects folder that is the Carrier folder cannot reach the engine's fol
 });
 
 test('a sessions.json that cannot be read or is not valid is a refusal in words', async () => {
-  const client = await connect();
+  const client = engineClient();
   writeFileSync(sessionsJson(), '{ nope');
   await expect(client.request('cloneRepo', { repo: 'acme/app' })).rejects.toThrow('sessions.json is not valid: (file): is not valid JSON');
   writeConfig({ projectsFolder: 'relative/dir' });
@@ -241,9 +253,8 @@ test('a sessions.json that cannot be read or is not valid is a refusal in words'
 
 const localProject = (name: string) => join(projects(), 'local', name);
 
-test('the host lists createProject, and a free name makes <projects>/local/<name> with git init -b main', async () => {
-  const client = await connect();
-  expect(client.hello.capabilities).toContain('createProject');
+test('a free name makes <projects>/local/<name> with git init -b main', async () => {
+  const client = engineClient();
   expect(await client.request('createProject', { name: 'my-app' })).toEqual({ folder: localProject('my-app') });
   expect(existsSync(localProject('my-app'))).toBe(true);
   expect(git.calls).toEqual([{ folder: localProject('my-app'), args: ['init', '-b', 'main'], timeoutMs: undefined, env: undefined }]);
@@ -255,7 +266,7 @@ test('a name that is taken, by a folder or a file, is refused with a reason and 
   mkdirSync(localProject('mine'), { recursive: true });
   writeFileSync(join(localProject('mine'), 'mine.txt'), 'mine');
   writeFileSync(localProject('file'), 'a file');
-  const client = await connect();
+  const client = engineClient();
   await expect(client.request('createProject', { name: 'mine' })).rejects.toThrow('mine is already a project');
   await expect(client.request('createProject', { name: 'file' })).rejects.toThrow('file is already a project');
   expect(existsSync(join(localProject('mine'), 'mine.txt'))).toBe(true);
@@ -266,7 +277,7 @@ test('a name that is taken, by a folder or a file, is refused with a reason and 
 
 test('a git init that fails removes what the request made and says so without git\'s words', async () => {
   git.failures.set('init -b main', { ok: false, code: 1, stderr: 'fatal: something with a https://x:tok@github.com url' });
-  const client = await connect();
+  const client = engineClient();
   await expect(client.request('createProject', { name: 'broken' })).rejects.toThrow(/^git could not start the project broken$/);
   expect(existsSync(localProject('broken'))).toBe(false);
   git.failures.clear();
@@ -275,16 +286,16 @@ test('a git init that fails removes what the request made and says so without gi
 });
 
 test('a name that is empty, dotted or has a slash never makes a folder', async () => {
-  const client = await connect();
-  for (const name of ['', '.', '..', '.hidden', 'a/b', '../escape', '/abs', 'a'.repeat(101), 7, null]) await expect(client.request('createProject', { name } as never)).rejects.toThrow('invalid request');
+  const client = engineClient();
+  for (const name of ['', '.', '..', '.hidden', 'a/b', '../escape', '/abs', 'a'.repeat(101)]) await expect(client.request('createProject', { name } as never)).rejects.toThrow('is not a plain folder name');
   expect(git.calls).toHaveLength(0);
   expect(existsSync(join(projects(), 'local'))).toBe(false);
   expect(existsSync(join(root, 'escape'))).toBe(false);
   client.close();
 });
 
-test('createProject follows the projects folder of sessions.json and refuses one inside the engine folder', async () => {
-  const client = await connect();
+test('a new project follows the projects folder of sessions.json and refuses one inside the engine folder', async () => {
+  const client = engineClient();
   const elsewhere = join(root, 'elsewhere');
   writeConfig({ projectsFolder: elsewhere });
   expect(await client.request('createProject', { name: 'x' })).toEqual({ folder: join(elsewhere, 'local', 'x') });
@@ -495,10 +506,10 @@ test('cloneProject answers at once, lists the clone with git\'s progress, and re
   expect(await host.cloneProject({ repo: 'acme/app' })).toEqual({ repo: 'acme/app', folder: dest, state: 'cloning' });
   await vi.waitFor(() => expect(clones()).toHaveLength(1));
   git.emitProgress('Receiving objects: 45% (45/100)');
-  expect(host.projectClones()).toEqual({ clones: [{ repo: 'acme/app', folder: dest, state: 'cloning', progress: 'Receiving objects: 45%' }] });
+  expect(host.listProjectClones()).toEqual({ clones: [{ repo: 'acme/app', folder: dest, state: 'cloning', progress: 'Receiving objects: 45%' }] });
   expect(existsSync(join(root, 'projects.json'))).toBe(false);
   release();
-  await vi.waitFor(() => expect(host.projectClones()).toEqual({ clones: [] }));
+  await vi.waitFor(() => expect(host.listProjectClones()).toEqual({ clones: [] }));
   expect(registered()).toEqual([{ path: dest, origin: 'cloned' }]);
 });
 
@@ -510,7 +521,7 @@ test('a second clone of the same repository while one runs is shared, even for a
   expect(second).toEqual(first);
   await vi.waitFor(() => expect(clones()).toHaveLength(1));
   release();
-  await vi.waitFor(() => expect(host.projectClones().clones).toHaveLength(0));
+  await vi.waitFor(() => expect(host.listProjectClones().clones).toHaveLength(0));
   expect(clones()).toHaveLength(1);
   expect(registered()).toHaveLength(1);
 });
@@ -526,7 +537,7 @@ test('two requests for one repository that overlap share one clone, also while e
   expect(second).toEqual(first);
   await vi.waitFor(() => expect(clones()).toHaveLength(1));
   release();
-  await vi.waitFor(() => expect(host.projectClones().clones).toHaveLength(0));
+  await vi.waitFor(() => expect(host.listProjectClones().clones).toHaveLength(0));
   expect(clones()).toHaveLength(1);
   expect(registered().map((entry: { path: string }) => entry.path)).toEqual([other, first.folder]);
 });
@@ -535,7 +546,7 @@ test('a clone for this once goes to <parent>/<owner>/<repo> and leaves sessions.
   const host = fakeProjects(git);
   const parent = join(root, 'work');
   expect((await host.cloneProject({ repo: 'acme/app', parent })).folder).toBe(join(parent, 'acme', 'app'));
-  await vi.waitFor(() => expect(host.projectClones().clones).toHaveLength(0));
+  await vi.waitFor(() => expect(host.listProjectClones().clones).toHaveLength(0));
   expect(clones()[0]!.args.at(-1)).toBe(join(parent, 'acme', 'app'));
   expect(registered()).toEqual([{ path: join(parent, 'acme', 'app'), origin: 'cloned' }]);
   expect(JSON.parse(readFileSync(sessionsJson(), 'utf8'))).toEqual({});
@@ -560,8 +571,8 @@ test('a failed clone stays listed with its reason, never what git said, until it
   git.failures.set(`clone -- https://github.com/acme/app.git ${dest}`, { ok: false, code: 128, stderr: 'fatal: something with https://x:ghp_secrettoken@github.com/acme/app.git/' });
   const host = fakeProjects(git);
   await host.cloneProject({ repo: 'acme/app' });
-  await vi.waitFor(() => expect(host.projectClones().clones[0]?.state).toBe('failed'));
-  expect(host.projectClones()).toEqual({ clones: [{ repo: 'acme/app', folder: dest, state: 'failed', error: 'git could not clone acme/app', code: 'project.gitFailed', params: { repo: 'acme/app', step: 'clone' } }] });
+  await vi.waitFor(() => expect(host.listProjectClones().clones[0]?.state).toBe('failed'));
+  expect(host.listProjectClones()).toEqual({ clones: [{ repo: 'acme/app', folder: dest, state: 'failed', error: 'git could not clone acme/app', code: 'project.gitFailed', params: { repo: 'acme/app', step: 'clone' } }] });
   expect(existsSync(join(root, 'projects.json'))).toBe(false);
   expect(host.dismissClone({ repo: 'acme/app' })).toEqual({ clones: [] });
   git.failures.clear();
@@ -575,7 +586,7 @@ test('dismissClone leaves a clone that is running', async () => {
   await host.cloneProject({ repo: 'acme/app' });
   expect(host.dismissClone({ repo: 'acme/app' }).clones).toHaveLength(1);
   release();
-  await vi.waitFor(() => expect(host.projectClones().clones).toHaveLength(0));
+  await vi.waitFor(() => expect(host.listProjectClones().clones).toHaveLength(0));
 });
 
 test('a repository already there is fetched and registered as added, not cloned', async () => {
@@ -610,7 +621,7 @@ test('a repository that is a project by its origin, wherever its folder is, answ
   expect(await host.cloneProject({ repo: 'ACME/app', parent: join(root, 'elsewhere') })).toMatchObject({ folder: there, state: 'alreadyProject' });
   expect(clones()).toHaveLength(0);
   expect(existsSync(join(projects(), 'acme'))).toBe(false);
-  expect(host.projectClones()).toEqual({ clones: [] });
+  expect(host.listProjectClones()).toEqual({ clones: [] });
   expect(readFileSync(join(root, 'projects.json'), 'utf8')).toBe(before);
 });
 
@@ -645,7 +656,7 @@ test('a folder that becomes a project while git is asked about the others is fou
   await expect(host.cloneProject({ repo: 'acme/app' })).rejects.toThrow('acme/app is already a project');
   expect(added).toBe(true);
   expect(clones()).toHaveLength(0);
-  expect(host.projectClones()).toEqual({ clones: [] });
+  expect(host.listProjectClones()).toEqual({ clones: [] });
 });
 
 test('a repository whose folder is a project under another spelling (~/ or a symlink) is refused, and a projects.json that does not match refuses before anything is cloned', async () => {
@@ -662,7 +673,7 @@ test('a repository whose folder is a project under another spelling (~/ or a sym
   writeFileSync(join(root, 'projects.json'), '{"projects": 7}');
   await expect(host.cloneProject({ repo: 'acme/other' })).rejects.toThrow(/^projects\.json .*fix the file and try again$/);
   expect(clones()).toHaveLength(0);
-  expect(host.projectClones().clones).toEqual([]);
+  expect(host.listProjectClones().clones).toEqual([]);
 });
 
 // Two folders of one repository can no longer both be projects (the origin match answers first), so the worktree clash is tested with what still shares a directory:
@@ -675,8 +686,8 @@ test('a clone whose worktree directory is another project\'s is not registered, 
   writeFileSync(join(root, 'projects.json'), before);
   const host = fakeProjects(git);
   await host.cloneProject({ repo: 'local/app' });
-  await vi.waitFor(() => expect(host.projectClones().clones[0]?.state).toBe('failed'));
-  expect(host.projectClones().clones[0]!.error).toContain('The worktrees of App copy already use the folder local/app; two projects cannot share it');
+  await vi.waitFor(() => expect(host.listProjectClones().clones[0]?.state).toBe('failed'));
+  expect(host.listProjectClones().clones[0]!.error).toContain('The worktrees of App copy already use the folder local/app; two projects cannot share it');
   expect(readFileSync(join(root, 'projects.json'), 'utf8')).toBe(before);
   await host.cloneProject({ repo: 'other/app' });
   await vi.waitFor(() => expect(registered()).toHaveLength(2));
@@ -688,7 +699,7 @@ test('a parent inside Carrier\'s own folders and a name that is not owner/name n
   await expect(host.cloneProject({ repo: 'acme/app', parent: 'relative' })).rejects.toThrow('absolute');
   await expect(host.cloneProject({ repo: '../x' })).rejects.toThrow('not a repository');
   expect(git.calls).toHaveLength(0);
-  expect(host.projectClones()).toEqual({ clones: [] });
+  expect(host.listProjectClones()).toEqual({ clones: [] });
 });
 
 test('a projects.json that does not match is not written over: the clone is refused before git runs and the failure says to fix the file', async () => {

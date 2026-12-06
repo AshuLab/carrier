@@ -7,4 +7,8 @@ struct SettingsHeaderButton: Equatable {
     var enabled = true
     var spinning = false
     var help = ""
+    /// The screen's one main action, on accent glass (a project's New session here).
+    var primary = false
+    /// A toggle that is on (a project's Pinned): its icon takes the accent.
+    var active = false
 }

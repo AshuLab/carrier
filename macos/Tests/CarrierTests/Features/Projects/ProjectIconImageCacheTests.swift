@@ -21,7 +21,7 @@ private func makeCGImage(width: Int = 64, height: Int = 64) throws -> CGImage {
     try FileManager.default.createDirectory(atPath: folder, withIntermediateDirectories: true)
     defer { try? FileManager.default.removeItem(atPath: folder) }
 
-    let store = ProjectIconStore(folder: folder)
+    let store = ProjectIconStore.terminalIcons(folder: folder)
     let saved = try store.save(cgImage: try makeCGImage())
 
     let loaded = try #require(ProjectIconImageCache.image(named: saved, in: store))
@@ -32,9 +32,37 @@ private func makeCGImage(width: Int = 64, height: Int = 64) throws -> CGImage {
     #expect(ProjectIconImageCache.image(named: saved, in: store) == nil)
     #expect(ProjectIconImageCache.image(named: "missing.png", in: store) == nil)
 
-    // a corrupt file in project-icons does not fail and returns nil
+    // a corrupt file in terminal-icons does not fail and returns nil
     try FileManager.default.createDirectory(at: store.directory, withIntermediateDirectories: true)
     let corruptURL = try #require(store.fileURL(for: "broken.png"))
     try Data("not a png".utf8).write(to: corruptURL)
     #expect(ProjectIconImageCache.image(named: "broken.png", in: store) == nil)
+}
+
+/// Waits for the picture `images` is asked for, which comes with the host's answer.
+@MainActor private func picture(_ ref: ProjectIconImageRef, in images: ProjectIconImages) async -> Data? {
+    for _ in 0..<200 {
+        if let data = images.data(for: ref) { return data }
+        try? await Task.sleep(for: .milliseconds(25))
+    }
+    return nil
+}
+
+@MainActor @Test func aProjectsPictureIsDrawnFromTheBytesItsHostGaveAndNilBeforeThemOrWhenThereIsNone() async throws {
+    let server = try FixtureServer(fixtures: testPaths().fixtures.path)
+    defer { server.stop() }
+    let host = SessionsClient(socketPath: { server.sessionsSocketPath })
+    let rows = projectRows(try await host.listProjects())
+    let studio = rows[4]
+    let ref = ProjectIconImageRef(path: studio.path, name: try #require(studio.iconImage))
+    let images = ProjectIconImages(host: host)
+    // the first read starts the ask and draws nothing yet
+    #expect(ProjectIconImageCache.image(for: ref, in: images) == nil)
+    #expect(await picture(ref, in: images) != nil)
+    let drawn = try #require(ProjectIconImageCache.image(for: ref, in: images))
+    #expect(drawn.size.width > 0)
+    // a project whose entry names no picture the host has is never drawn, and the host is not trusted to name another one's
+    let none = ProjectIconImageRef(path: rows[3].path, name: "missing.png")
+    #expect(await picture(none, in: images) == nil)
+    #expect(ProjectIconImageCache.image(for: none, in: images) == nil)
 }

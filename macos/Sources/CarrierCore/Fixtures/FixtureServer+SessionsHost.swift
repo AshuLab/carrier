@@ -99,7 +99,7 @@ extension FixtureServer {
         case "newProject":
             guard let name = request?["name"] as? String else { break }
             return newProject(id, name, parent: request?["parent"] as? String)
-        case "projectClones":
+        case "listProjectClones":
             return Self.answer(id, ["clones": locked { chatClones }])
         case "hostInfo":
             return hostInfo(id)
@@ -108,44 +108,8 @@ extension FixtureServer {
         case "listDirectory":
             guard let path = request?["path"] as? String, path.isEmpty == false, path.count <= 4096 else { break }
             return listDirectory(id, path)
-        case "projectWorktrees":
-            guard let folder = request?["folder"] as? String else { break }
-            var reply = chatProjectWorktrees[(folder as NSString).lastPathComponent] ?? ["main": ["branch": "main"], "worktrees": [Any]()]
-            let main = reply["main"] as? [String: Any]
-            reply["main"] = ["path": folder, "branch": main?["branch"] ?? NSNull(), "state": main?["state"] ?? "clean"]
-            let gone = locked { removedWorktrees }
-            reply["worktrees"] = (reply["worktrees"] as? [[String: Any]])?.filter { gone.contains($0["path"] as? String ?? "") == false }
-            return Self.answer(id, reply)
-        case "projectDisk":
-            guard let folders = request?["folders"] as? [String] else { break }
-            return Self.answer(id, ["projects": folders.map { folder in
-                guard var figure = chatProjectDisk[(folder as NSString).lastPathComponent] else {
-                    return ["folder": folder, "bytes": NSNull(), "measuredAt": NSNull(), "parts": [String: Any]()] as [String: Any]
-                }
-                // the golden file names the project's own folder "main", as the host's answer names it by its real path
-                figure["parts"] = (figure["parts"] as? [String: Any] ?? [:]).reduce(into: [String: Any]()) { $0[$1.key == "main" ? folder : $1.key] = $1.value }
-                figure["folder"] = folder
-                return figure
-            }, "measuring": [String]()])
-        case "removeProjectWorktree":
-            guard let folder = request?["folder"] as? String, let path = request?["path"] as? String else { break }
-            let listed = chatProjectWorktrees[(folder as NSString).lastPathComponent]?["worktrees"] as? [[String: Any]] ?? []
-            // only a session's worktree can be removed: an epic's, a reviewer's and the person's own are the engine's or theirs
-            guard let found = listed.first(where: { $0["path"] as? String == path && ($0["kind"] as? String ?? "session") == "session" }), locked({ removedWorktrees.contains(path) }) == false else { return Self.refused(id, "worktree.unknown", "That is not a worktree of this project") }
-            switch found["activity"] as? String {
-            case "sessionOpen": return Self.refused(id, "worktree.sessionOpen", "Its session is open")
-            case "uncommitted": return Self.refused(id, "worktree.uncommitted", "It has uncommitted changes")
-            default:
-                locked { _ = removedWorktrees.insert(path) }
-                return Self.answer(id, [String: Any]())
-            }
-        case "cleanProjectWorktrees":
-            guard let folder = request?["folder"] as? String else { break }
-            let planned = chatProjectCleanup[(folder as NSString).lastPathComponent] ?? ["removed": [Any](), "skipped": [Any]()]
-            let gone = locked { removedWorktrees }
-            let removed = (planned["removed"] as? [[String: Any]] ?? []).filter { gone.contains($0["path"] as? String ?? "") == false }
-            if request?["run"] as? Bool == true { locked { removedWorktrees.formUnion(removed.compactMap { $0["path"] as? String }) } }
-            return Self.answer(id, ["removed": removed, "skipped": planned["skipped"] ?? [Any]()])
+        case "listProjectWorktrees", "listProjectDisk", "removeProjectWorktree", "previewProjectCleanup", "cleanProjectWorktrees", "setProjectIconImage", "getProjectIconImage", "deleteProjectFolder", "listWatchedRepos", "watchProject", "unwatchProject":
+            if let answer = projectsHostReply(id, request ?? [:]) { return answer }
         case "dismissClone":
             guard let repo = request?["repo"] as? String else { break }
             return Self.answer(id, ["clones": locked {
@@ -282,7 +246,7 @@ extension FixtureServer {
             case .data(let data): return Self.answer(id, data)
             case .refused(let reason): return Self.refused(id, reason.code ?? "request.invalid", reason.text, reason.params)
             }
-        case "addProject", "removeProject", "editProject", "moveProject", "editProjectIcon", "editProjectDefaults", "editProjectTags", "setProjectActions", "setProjectsFolder":
+        case "addProject", "removeProject", "updateProject", "moveProject", "updateProjectIcon", "updateProjectDefaults", "updateProjectTags", "updateProjectActions", "setProjectsFolder":
             guard let cmd = request?["cmd"] as? String, let request, let change = ProjectsChange(cmd: cmd, request: request) else { break }
             let (data, refusal) = applyProjectsChange(change, home: home)
             if let refusal { return Self.refused(id, refusal.code ?? "request.internal", refusal.text, refusal.params) }

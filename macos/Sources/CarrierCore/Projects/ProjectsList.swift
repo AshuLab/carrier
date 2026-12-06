@@ -6,8 +6,8 @@ import Observation
 // The remote is read by the host from the repository at each request and is never stored (docs/adr/0041).
 
 /// A row for each project the host listed, in the file's order. The host says whether each folder is there, is a git repository and what its GitHub `owner/name` is; nothing is
-/// read from this Mac. An icon image is a file of the Carrier folder of the Mac the app runs on, so it only draws for the host that is this Mac (`imagesAreHere`); a project of another host has its colour and mark.
-public func projectRows(_ projects: [HostProject], imagesAreHere: Bool = true) -> [ProjectRow] {
+/// read from this Mac.
+public func projectRows(_ projects: [HostProject]) -> [ProjectRow] {
     projects.map {
         let entry = $0.entry
         return ProjectRow(
@@ -22,7 +22,7 @@ public func projectRows(_ projects: [HostProject], imagesAreHere: Bool = true) -
             tags: entry.tags,
             iconColor: entry.iconColor.flatMap(ProjectColor.init(rawValue:)),
             iconMark: entry.iconMark.flatMap(AppIcon.init(rawValue:)),
-            iconImage: imagesAreHere ? entry.iconImage : nil,
+            iconImage: entry.iconImage,
             actions: entry.actions,
             isGit: $0.isGit,
             defaults: entry.defaults

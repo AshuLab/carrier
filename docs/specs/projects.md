@@ -39,8 +39,9 @@ It is a list of rows, in the column the other pages of Settings have, with a sea
 A project that is cloning shows its progress and is not open yet, and one whose folder is gone shows as not found.
 Choosing a row opens the project as a page of its own, in a centred column, with the toolbar's back returning to the list and the toolbar naming the project.
 
-The project's page has these groups, in this order: Identity (name, icon colour and mark or image, tags); New sessions here (whether it shows when starting a session, agent, work in, base branch); Worktrees and disk (the total and a bar, the main clone and each worktree with its branch, the session that made it, its age, its state and its size; a button to clean up the merged ones and one to remove a worktree, which take only the worktree's folder as [0035](../adr/projects/0035-a-worktree-folder-goes-when-its-work-is-done-and-its-branch-stays.md) does, so the branch and the session stay and the next message brings the folder back and runs the actions; neither touches a worktree with uncommitted changes or one whose session is open); Carrier (only the watch switch, off and explained when there is no GitHub origin); Actions (one row with how many, opening a screen of its own); and Folder (path, remote and Remove).
-A folder that is not a git repository is a project too, without Worktrees, base branch and Carrier, and says why.
+The project's page opens with a header that is not a card (the icon, a click on it changes it; the name as a field; the host it is on and its repository; the tags) and has, in the toolbar, Pin and New session here. Under the header its groups are, in this order: Location (the folder and, with a repository, GitHub); New sessions (Offer this project, which is whether it shows when starting a session; Start with; Work in; Base branch; and Actions as the last row, with how many, opening a screen of its own); Worktrees and disk (the total and a bar, the main clone and each worktree with its branch, the session that made it, its age, one verdict chip with the facts under it, and its size; a button to clean up the finished ones and one to remove a worktree, which take only the worktree's folder as [0035](../adr/projects/0035-a-worktree-folder-goes-when-its-work-is-done-and-its-branch-stays.md) does, so the branch and the session stay and the next message brings the folder back and runs the actions; neither touches a worktree with uncommitted changes or one whose session is open); Watching (only the watch switch, off and explained when there is no GitHub remote); and Remove.
+A project of another host is shown and edited through that host, without making it the server in use; New session here waits until that host is the one in use, and says so. A host that does not answer shows its last answer, dimmed and read-only, under a notice with View host.
+A folder that is not a git repository is a project too, without Worktrees and disk, Work in and Base branch, and its Watching switch says it needs a GitHub remote.
 A project whose folder is gone shows a notice with Locate… and hides the disk.
 Watching writes the project's `owner/name` to `engine.json`'s `repos`, read as it is when the page opens; removing a project never touches it, and the Repos page's picker offers only projects.
 
@@ -99,7 +100,7 @@ type ProjectEntry = {
   pinned?: boolean;
   hidden?: boolean;
   tags?: string[]; // trimmed, lower case, no repeats
-  icon?: { color?: string; mark?: string; image?: string }; // image: a file name in the app's project-icons folder
+  icon?: { color?: string; mark?: string; image?: string }; // image: a file name in the host's sessions/project-icons folder, put by setProjectIconImage
   defaults?: { agent?: string; workIn?: 'baseFolder' | 'worktree'; baseBranch?: string };
   actions?: { name: string; command: string; when: 'newWorktree' | 'afterClone'; on?: boolean; onFail?: 'warn' | 'stop' }[];
 };
@@ -134,11 +135,11 @@ The model is a pure function of the query and the lists (the pasted address or p
 A path is checked by `checkProjectFolder` in `src/sessions/folder.ts`, beside `checkProjectsFolder`, for what the host registers, and by its Swift twin next to `projectsFolderRefusal` in `WorkspaceSources.swift` for what the app adds; both tests share one table of paths.
 The worktree directory rule (`<owner>/<repo>` or `local/<folder name>`, as `worktreePath` in `names.ts` makes it) is checked when a project is added, and a clash is refused with the reason.
 
-**Remove.** The app moves the folder and the worktrees to the Trash with `FileManager.trashItem`, after asking the host for the project's worktrees again at that moment, and refuses on what that answer shows (uncommitted changes, a branch not pushed, a session working, waiting or open) unless the person confirmed the first two after seeing them.
+**Remove.** For a host that is not this Mac the app asks the host to delete the folder (`deleteProjectFolder`), which refuses while a worktree or the folder holds work that is not saved or a session is open. On this Mac the app moves the folder and the worktrees to the Trash with `FileManager.trashItem`, after asking the host for the project's worktrees again at that moment, and refuses on what that answer shows (uncommitted changes, a branch not pushed, a session working, waiting or open) unless the person confirmed the first two after seeing them.
 The dialog's words are a pure function of that answer and the project's `origin`.
 
 **Where the identity shows.** A pure function gives a tile from a path and the list (`ProjectIcon.swift`, `SessionRows.swift`'s group title, the new session picker, and the epic row by the `origin` of the repository); two projects with one name keep the parent folder added to the group title, as the sidebar does for folders.
-The image is copied by the app, reduced to 256 points, into `<folder>/app/project-icons/<random>.png`, and the entry names the file; it is removed with the project, and a missing file draws the colour and mark.
+The image is made small enough by the app (a PNG at most 128 points, else a JPEG, at most 32 KiB) and sent to the project's host with `setProjectIconImage`; the host keeps it in `<folder>/sessions/project-icons/<uuid>.png` or `.jpg`, names it in the entry, clears the colour and mark, deletes the previous image and deletes it with the project, and the app asks for it with `getProjectIconImage`, so a project on any host can have one. A missing file draws the colour and mark.
 
 **What the page is.** `SettingsPage.projects` with `usesForm` and `isColumn` false, as Repos and Health, and a project and its Actions are places of Settings with a path (`SettingsPlace`, `SettingsTitle`), as Providers and Agents have; a list row, a tile, a chip, a select and a sort title reuse the pieces of [ui](../ui.md), and a piece that is missing is added there.
 The row goes into `settingsIndex`, and `SettingsIndexDriftTests` keeps it.

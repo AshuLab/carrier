@@ -32,7 +32,7 @@ One process writes each of the four config files, and a front-end (the Mac app) 
 | `engine.json` | the sessions service (`engineConfig` and `skills`, with the engine stopped or running) | `setWatchedRepos`, `editBehavior`, `editRole`, `editRepoRole`, `editPersona`, `editFailover`, `setLeadReviewer`, `setOrchestratorProfile`, `editSkills` |
 | `engine.json` | the sessions service (`extraReviewers`, with the engine stopped or running) | `addExtraReviewer`, `removeExtraReviewer`, `setRepoExtraReviewers` |
 | `providers.json` | the sessions service | `setAccounts`, `addAccount`, `editAccount`, `removeAccount`, `setTextGenerator` |
-| `projects.json` | the sessions service | `addProject`, `removeProject`, `editProject`, `moveProject`, `editProjectIcon`, `editProjectDefaults`, `editProjectTags`, `setProjectActions` |
+| `projects.json` | the sessions service | `addProject`, `removeProject`, `updateProject`, `moveProject`, `updateProjectIcon`, `setProjectIconImage`, `updateProjectDefaults`, `updateProjectTags`, `updateProjectActions` |
 | `sessions.json` | the sessions service | `editSessionsSettings`, `setProjectsFolder` |
 
 The sessions service also adds a project to `projects.json` by itself when a session or a clone starts in a folder it does not list.
@@ -646,11 +646,11 @@ What can be worked out is never stored: the remote, the branch, the worktrees an
 
 The projects folder is `<folder>/projects` by default (`~/.carrier/projects`), at the top of the Carrier folder and owned by neither process ([ADR 0062](adr/projects/0062-the-engine-cuts-each-epics-worktree-from-the-projects-own-clone-and-the-projects-folder-is-at-the-top-of-the-carrier-folder.md)); `projectsFolder` in `sessions.json` replaces it.
 The Projects page of the app ends with a line that says where new clones go, with a `Change…` that writes `projectsFolder` and keeps every other key of `sessions.json`.
-The sessions service clones a GitHub repository for a session when the first message is sent (the `clone` step of a plan, or the older `cloneRepo` request).
+The sessions service clones a GitHub repository for a session when the first message is sent (the `clone` step of a plan).
 It goes to `<projects folder>/<owner>/<repo>`; one already there (a `.git` whose `origin` is that repository) is fetched instead, and anything else at that path stops the request and is left untouched.
 The clone and the fetch use the token of your active `gh` login, handed to git in its environment, so `gh` must be installed and signed in.
 Each git command has ten minutes.
-A new project (the `project` step of a plan the host prepares when the first message is sent, the older `createProject` request, or `newProject` from Settings, which also registers it in `projects.json` with origin `created` and may go under another folder for that one project) is a folder at `<projects folder>/local/<name>` with `git init -b main`; the name is a plain folder name (letters, digits, `_`, `.` and `-`, at most a hundred, not starting with a dot or a dash), one that is taken is refused and nothing is changed.
+A new project (the `project` step of a plan the host prepares when the first message is sent, or `newProject` from Settings, which also registers it in `projects.json` with origin `created` and may go under another folder for that one project) is a folder at `<projects folder>/local/<name>` with `git init -b main`; the name is a plain folder name (letters, digits, `_`, `.` and `-`, at most a hundred, not starting with a dot or a dash), one that is taken is refused and nothing is changed.
 Its branches are listed, without the repository being on your Mac, for the draft's worktree choice (the `repoBranches` request, with the same `gh` login).
 The same host lists your repositories for the app's "My GitHub repositories" step (the `githubRepos` request, thirty a page, with the same `gh` login): every repository that login can read, as owner, collaborator or organisation member, archived and disabled ones left out; it needs no config.
 The Projects page of the app clones into the same folder (or into a parent chosen for that one clone), in the background, and registers the folder in `projects.json` when it ends; it never adds the repository to `engine.json`'s `repos`.

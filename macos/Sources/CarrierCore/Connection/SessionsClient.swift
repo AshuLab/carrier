@@ -5,7 +5,7 @@ import Foundation
 /// everything else is an action, one connection per call. A host that is not there, or goes away mid-call, is `ControlError.closed`; an error reply is `.remote`.
 public struct SessionsClient: SessionsHost {
     /// Read at each request: the person may change server, and the Carrier folder is worked out again at each connection.
-    private let address: () -> ServiceAddress
+    let address: () -> ServiceAddress
     /// What each session's options and commands were when the host last sent them, so the host can leave them out of the next answers.
     private let lists = ListsMemory()
 
@@ -115,8 +115,8 @@ public struct SessionsClient: SessionsHost {
 
     public func changeProjects(_ change: ProjectsChange) async throws -> ProjectsChanged {
         let target = address()
-        if (try? await capabilities())?.contains(.config) == true {
-            return try await sessionsRequest(target, change.cmd, requires: .config, fields: change.fields)
+        if (try? await capabilities())?.contains(.projectsV2) == true {
+            return try await sessionsRequest(target, change.cmd, requires: .projectsV2, fields: change.fields)
         }
         guard let configLauncher else { throw ControlError.remote(.hostLacks(change.cmd)) }
         return try await configLauncher.run(change.request, as: ProjectsChanged.self)
@@ -161,43 +161,9 @@ public struct SessionsClient: SessionsHost {
         return try await projectsRequest(target, "cloneProject", fields: fields)
     }
 
-    public func projectClones() async throws -> [ProjectClone] {
+    public func listProjectClones() async throws -> [ProjectClone] {
         let target = address()
-        return (try await projectsRequest(target, "projectClones") as ProjectClonesReply).clones
-    }
-
-    public func projectWorktrees(_ folder: String) async throws -> ProjectWorktrees {
-        // the host's own limit (src/sessions/server.ts): a folder that is not empty or over 4096 characters
-        if folder.isEmpty || folder.count > 4096 { throw ControlError.remote(.folderUnusable) }
-        let fields = ",\"folder\":\(jsonString(folder))"
-        let target = address()
-        return try await projectsRequest(target, "projectWorktrees", requires: .worktreeIntegration, fields: fields)
-    }
-
-    public func projectDisk(_ folders: [String], refresh: ProjectDiskRefresh) async throws -> ProjectDiskReply {
-        // the host's own limits (src/sessions/server.ts): 1 to 500 folders, none empty or over 4096 characters; what it would refuse never goes out
-        let asked = folders.filter { $0.isEmpty == false && $0.count <= 4096 }.prefix(500)
-        if asked.isEmpty { return ProjectDiskReply(projects: []) }
-        let fields = ",\"folders\":[" + asked.map(jsonString).joined(separator: ",") + "]" + (refresh == .read ? "" : ",\"refresh\":\"\(refresh.rawValue)\"")
-        let target = address()
-        return try await projectsRequest(target, "projectDisk", fields: fields)
-    }
-
-    public func removeProjectWorktree(_ folder: String, path worktree: String) async throws {
-        // the host's own limits (src/sessions/server.ts): neither empty nor over 4096 characters
-        if folder.isEmpty || folder.count > 4096 || worktree.isEmpty || worktree.count > 4096 { throw ControlError.remote(.folderUnusable) }
-        let fields = ",\"folder\":\(jsonString(folder)),\"path\":\(jsonString(worktree))"
-        let target = address()
-        // git removes the folder with what it ignores (dependencies, builds), which can take a while
-        let _: AnyReply = try await projectsRequest(target, "removeProjectWorktree", fields: fields, timeout: 120)
-    }
-
-    public func cleanProjectWorktrees(_ folder: String, run: Bool) async throws -> ProjectCleanup {
-        if folder.isEmpty || folder.count > 4096 { throw ControlError.remote(.folderUnusable) }
-        let fields = ",\"folder\":\(jsonString(folder))" + (run ? ",\"run\":true" : "")
-        let target = address()
-        // the host measures each folder before it answers, and removing them one by one takes as long as each takes
-        return try await projectsRequest(target, "cleanProjectWorktrees", fields: fields, timeout: run ? 600 : 120)
+        return (try await projectsRequest(target, "listProjectClones") as ProjectClonesReply).clones
     }
 
     public func dismissClone(_ repo: String) async throws -> [ProjectClone] {

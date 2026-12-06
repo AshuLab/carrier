@@ -123,7 +123,7 @@ private struct WatchingRowView: View {
 /// is there, off, with the reason. Add project… opens the sheet that chooses where to work, where a folder is added or a repository cloned.
 struct WatchPicker: View {
     let choices: [WatchChoice]
-    let carrierFolder: String
+    let images: ProjectIconImages
     let watch: (String) -> Void
     let addProject: () -> Void
     @State private var query = ""
@@ -162,7 +162,7 @@ struct WatchPicker: View {
             if let repo = choice.project.repo, choice.canWatch { watch(repo) }
         } label: {
             HStack(spacing: Tokens.Space.s10) {
-                ProjectIcon(tile: choice.project.tile, imageFolder: carrierFolder)
+                ProjectIcon(tile: choice.project.tile, images: images)
                 VStack(alignment: .leading, spacing: Tokens.Space.s1) {
                     Text(choice.project.name).lineLimit(1)
                     Text(choice.reason ?? choice.project.repo ?? "").scaledFont(11).foregroundStyle(.secondary).lineLimit(2).fixedSize(horizontal: false, vertical: true)

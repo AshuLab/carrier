@@ -1,19 +1,21 @@
-import { mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { connect, type Socket } from 'node:net';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
-import { sessionsConfigPathOf, engineConfigPathOf, projectsPathOf, providersPathOf } from '../config/places.ts';
+import { sessionsConfigPathOf, sessionsPlacesOf, engineConfigPathOf, projectsPathOf, providersPathOf } from '../config/places.ts';
 import { validEngineFile, validEngineRepos, addProjects } from '../config/testing.ts';
 import { editSessionsSettings } from './config.ts';
 import { engineRequests } from './engine-requests.ts';
 import { skillRequests } from './skill-requests.ts';
 import { createSkills } from '../harnesses/skills.ts';
 import { fakeEngine } from './fake-engine.ts';
+import { getProjectIconImage } from './browse.ts';
 import { projectEdits } from './project-edits.ts';
 import { providersRequests } from './providers-requests.ts';
 import { ChatRefused, textCode } from './runner.ts';
+import { MAX_ICON_BASE64 } from './project-icons.ts';
 import { startSessionsServer, type ChatControls } from './server.ts';
 
 let dir: string;
@@ -79,32 +81,36 @@ const controls = (): ChatControls => ({
   fetch: async ({ folder }) => ({ folder, fetched: true }),
   suggestName: async ({ folder }) => ({ name: `named-in-${folder}` }),
   checkName: async ({ name }) => ({ valid: true, free: true, name }),
-  cloneRepo: async ({ repo }, gone) => {
-    seen.push(gone);
-    return { repo };
-  },
   cloneProject: async ({ repo, parent }) => {
     if (repo === 'acme/missing') throw new ChatRefused('project.exists', 'acme/missing is already a project', { repo: 'acme/missing' });
     if (repo === 'acme/known') return { repo, folder: '/work/known', state: 'alreadyProject' };
     return { repo, folder: `${parent ?? '/projects'}/${repo}`, state: 'cloning' };
   },
-  projectClones: () => ({ clones: [{ repo: 'acme/app', folder: '/projects/acme/app', state: 'cloning', progress: 'Receiving objects: 45%' }] }),
-  projectWorktrees: async ({ folder }) => {
-    if (folder === '/gone') throw new ChatRefused('folder.notFound', 'That folder does not exist');
-    return { main: { path: folder, branch: 'main', state: 'clean' }, worktrees: [{ path: '/home/sessions/worktrees/acme/app/kerrigan', kind: 'session', branch: 'carrier/kerrigan', session: null, lastActiveAt: 1000, activity: null, integration: 'pushed', pullRequest: null }] };
-  },
-  projectDisk: ({ folders, refresh }) => ({ projects: folders.map((folder) => ({ folder, bytes: 2048, measuredAt: 5, parts: { [folder]: 2048 } })), measuring: refresh === 'now' ? folders : [] }),
+  listProjectClones: () => ({ clones: [{ repo: 'acme/app', folder: '/projects/acme/app', state: 'cloning', progress: 'Receiving objects: 45%' }] }),
+  listProjectWorktrees: async ({ folders }) => ({
+    projects: folders.map((folder) =>
+      folder === '/gone'
+        ? { folder, error: { code: 'folder.missing', text: 'That folder does not exist', params: {} } }
+        : { folder, main: { path: folder, branch: 'main', state: 'clean' }, worktrees: [{ path: '/home/sessions/worktrees/acme/app/kerrigan', kind: 'session', branch: 'carrier/kerrigan', session: null, lastActiveAt: 1000, activity: null, integration: 'pushed', pullRequest: null }] },
+    ),
+  }),
+  listProjectDisk: ({ folders, refresh }) => ({ projects: folders.map((folder) => ({ folder, bytes: 2048, measuredAt: 5, parts: { [folder]: 2048 } })), measuring: refresh === 'now' ? folders : [] }),
   removeProjectWorktree: async ({ path }) => {
     if (path === '/open') throw new ChatRefused('worktree.sessionOpen', 'Its session is open');
     return {};
   },
-  cleanProjectWorktrees: async ({ run }) => ({ removed: [{ path: '/w/a', bytes: run ? 2048 : 1024 }], skipped: [{ path: '/w/b', reason: 'It has uncommitted changes' }] }),
+  previewProjectCleanup: async () => ({ removed: [{ path: '/w/a', bytes: 1024 }], skipped: [{ path: '/w/b', reason: 'It has uncommitted changes' }] }),
+  cleanProjectWorktrees: async () => ({ removed: [{ path: '/w/a', bytes: 2048 }], skipped: [{ path: '/w/b', reason: 'It has uncommitted changes' }] }),
+  deleteProjectFolder: async ({ path }) => {
+    if (path === '/w/added') throw new ChatRefused('project.notMadeByCarrier', `${path} was not cloned or created by Carrier, so Carrier does not delete its folder`, { path });
+    if (path === '/w/busy') return { deleted: false, blockers: [{ path: '/w/busy', kind: 'main', reason: 'uncommitted' }] };
+    return { deleted: true, path, removedWorktrees: [], leftWorktrees: [] };
+  },
   dismissClone: () => ({ clones: [] }),
   newProject: async ({ name, parent }) => {
     if (name === 'taken') throw new ChatRefused('project.nameTaken', 'taken is already a project; choose another name', { name: 'taken' });
     return { folder: `${parent ?? '/projects'}/local/${name}` };
   },
-  createProject: async ({ name }) => ({ folder: `/projects/local/${name}` }),
   githubRepos: async ({ page }) => ({ page }),
   repoBranches: async ({ repo }) => ({ repo }),
   health: async ({ refresh }) => ({ refresh }),
@@ -115,6 +121,7 @@ const controls = (): ChatControls => ({
     if (path === '/gone') throw new ChatRefused('folder.missing', 'That folder does not exist');
     return { path, parent: null, entries: [], truncated: false };
   },
+  getProjectIconImage: (args) => getProjectIconImage(args, home()),
   usage: async (args) => ({ args }),
   usageOverride: (args) => {
     if (args.model === 'refused') throw new ChatRefused('usage.priceInvalid', 'That price cannot be saved', { model: 'refused' });
@@ -127,15 +134,15 @@ const controls = (): ChatControls => ({
   ...skillRequests(home(), harness(), userHome()),
   addProject: (args) => projectEdits.addProject(args, home()),
   removeProject: (args) => projectEdits.removeProject(args, home()),
-  editProject: (args) => projectEdits.editProject(args, home()),
+  updateProject: (args) => projectEdits.updateProject(args, home()),
   moveProject: (args) => projectEdits.moveProject(args, home()),
-  editProjectIcon: (args) => projectEdits.editProjectIcon(args, home()),
-  editProjectDefaults: (args) => projectEdits.editProjectDefaults(args, home()),
-  editProjectTags: (args) => projectEdits.editProjectTags(args, home()),
-  setProjectActions: (args) => projectEdits.setProjectActions(args, home()),
+  updateProjectIcon: (args) => projectEdits.updateProjectIcon(args, home()),
+  setProjectIconImage: (args) => projectEdits.setProjectIconImage(args, home()),
+  updateProjectDefaults: (args) => projectEdits.updateProjectDefaults(args, home()),
+  updateProjectTags: (args) => projectEdits.updateProjectTags(args, home()),
+  updateProjectActions: (args) => projectEdits.updateProjectActions(args, home()),
   setProjectsFolder: (args) => projectEdits.setProjectsFolder(args, home()),
 });
-const seen: AbortSignal[] = [];
 let refuseBulkTitles = false;
 async function open({ stop = async () => {}, clients = noClients } = {}) {
   refuseBulkTitles = false;
@@ -172,7 +179,7 @@ test('the socket is 0600, and a client gets a hello and the empty list', async (
   await open();
   expect(statSync(join(dir, 'sessions.sock')).mode & 0o777).toBe(0o600);
   const c = await client();
-  expect(c.hello).toMatchObject({ event: 'hello', protocol: 1, pid: process.pid, startedAt: 1234, capabilities: ['agents', 'list', 'open', 'resume', 'send', 'answer', 'interrupt', 'setOption', 'agentOptions', 'events', 'close', 'archive', 'delete', 'workspace', 'fetch', 'suggestName', 'checkName', 'deletePreview', 'cloneRepo', 'createProject', 'githubRepos', 'repoBranches', 'health', 'providers', 'plan', 'stop', 'reasoning', 'rename', 'usage', 'usageOverride', 'accountIdentity', 'accountPalette', 'switchAgent', 'stopTask', 'worktreeStart', 'fetchIfStale', 'listsRev', 'projects', 'worktreeIntegration', 'textGenerators', 'regenerateTitle', 'regenerateTitles', 'config', 'engineConfig', 'extraReviewers', 'skills', 'skillList', 'skillCreate', 'hostInfo', 'listProjects', 'listDirectory'] });
+  expect(c.hello).toMatchObject({ event: 'hello', protocol: 1, pid: process.pid, startedAt: 1234, capabilities: ['agents', 'list', 'open', 'resume', 'send', 'answer', 'interrupt', 'setOption', 'agentOptions', 'events', 'close', 'archive', 'delete', 'workspace', 'fetch', 'suggestName', 'checkName', 'deletePreview', 'githubRepos', 'repoBranches', 'health', 'providers', 'plan', 'stop', 'reasoning', 'rename', 'usage', 'usageOverride', 'accountIdentity', 'accountPalette', 'switchAgent', 'stopTask', 'worktreeStart', 'fetchIfStale', 'listsRev', 'projects', 'worktreeIntegration', 'textGenerators', 'regenerateTitle', 'regenerateTitles', 'config', 'engineConfig', 'extraReviewers', 'skills', 'skillList', 'skillCreate', 'hostInfo', 'listProjects', 'listDirectory', 'projectIcons', 'deleteProjectFolder', 'projectsV2'] });
   expect(typeof c.hello.version).toBe('string');
   expect(await c.ask('{"id":1,"cmd":"list"}')).toEqual({ id: 1, ok: true, data: { sessions: [] } });
 });
@@ -391,30 +398,6 @@ test('suggestName takes a folder, checkName a folder and a name, and nothing els
   expect(await c.ask('{"id":9,"cmd":"checkName","folder":"/x","name":"a","force":true}')).toEqual({ id: 9, ok: false, error: 'invalid request', code: 'request.invalid', params: {} });
 });
 
-test('cloneRepo takes one owner/name repo and nothing else, and its signal aborts when the client leaves', async () => {
-  await open();
-  const c = await client();
-  expect(await c.ask('{"id":1,"cmd":"cloneRepo","repo":"acme/app"}')).toEqual({ id: 1, ok: true, data: { repo: 'acme/app' } });
-  for (const [id, extra] of [[2, ''], [3, ',"repo":""'], [4, ',"repo":"../x"'], [5, ',"repo":"a/..'], [6, ',"repo":"a/b/c"'], [7, ',"repo":"solo"'], [8, ',"repo":7'], [9, ',"repo":"a/b","force":true']] as const) {
-    expect(await c.ask(`{"id":${id},"cmd":"cloneRepo"${extra}${id === 5 ? '"' : ''}}`)).toEqual({ id, ok: false, error: 'invalid request', code: 'request.invalid', params: {} });
-  }
-  expect(seen).toHaveLength(1);
-  expect(seen[0]!.aborted).toBe(false);
-  c.socket.destroy();
-  await vi.waitFor(() => expect(seen[0]!.aborted).toBe(true));
-});
-
-test('createProject takes one plain folder name and nothing else', async () => {
-  await open();
-  const c = await client();
-  expect(await c.ask('{"id":1,"cmd":"createProject","name":"my-app.2"}')).toEqual({ id: 1, ok: true, data: { folder: '/projects/local/my-app.2' } });
-  const bad = ['""', '"."', '".."', '".hidden"', '"a/b"', '"../x"', '"-x"', '"a b"', `"${'a'.repeat(101)}"`, '7'];
-  for (const [index, name] of bad.entries()) expect(await c.ask(`{"id":${index + 2},"cmd":"createProject","name":${name}}`)).toEqual({ id: index + 2, ok: false, error: 'invalid request', code: 'request.invalid', params: {} });
-  expect(await c.ask('{"id":20,"cmd":"createProject"}')).toEqual({ id: 20, ok: false, error: 'invalid request', code: 'request.invalid', params: {} });
-  expect(await c.ask('{"id":21,"cmd":"createProject","name":"a","force":true}')).toEqual({ id: 21, ok: false, error: 'invalid request', code: 'request.invalid', params: {} });
-  expect(await c.ask(`{"id":22,"cmd":"createProject","name":"${'a'.repeat(100)}"}`)).toMatchObject({ ok: true });
-});
-
 test('the projects requests: a clone starts and answers at once, the clones in flight are listed, a failed one is dismissed', async () => {
   await open();
   const c = await client();
@@ -422,26 +405,48 @@ test('the projects requests: a clone starts and answers at once, the clones in f
   expect(await c.ask('{"id":2,"cmd":"cloneProject","repo":"acme/app","parent":"/work"}')).toMatchObject({ ok: true, data: { folder: '/work/acme/app' } });
   expect(await c.ask('{"id":4,"cmd":"cloneProject","repo":"acme/known"}')).toEqual({ id: 4, ok: true, data: { repo: 'acme/known', folder: '/work/known', state: 'alreadyProject' } });
   expect(await c.ask('{"id":3,"cmd":"cloneProject","repo":"acme/missing"}')).toEqual({ id: 3, ok: false, error: 'acme/missing is already a project', code: 'project.exists', params: { repo: 'acme/missing' } });
-  expect(await c.ask('{"id":4,"cmd":"projectClones"}')).toEqual({ id: 4, ok: true, data: { clones: [{ repo: 'acme/app', folder: '/projects/acme/app', state: 'cloning', progress: 'Receiving objects: 45%' }] } });
+  expect(await c.ask('{"id":4,"cmd":"listProjectClones"}')).toEqual({ id: 4, ok: true, data: { clones: [{ repo: 'acme/app', folder: '/projects/acme/app', state: 'cloning', progress: 'Receiving objects: 45%' }] } });
   expect(await c.ask('{"id":5,"cmd":"dismissClone","repo":"acme/app"}')).toEqual({ id: 5, ok: true, data: { clones: [] } });
   const bad = [
     '{"id":10,"cmd":"cloneProject"}',
     '{"id":11,"cmd":"cloneProject","repo":"../x"}',
     '{"id":12,"cmd":"cloneProject","repo":"a/b","parent":""}',
     '{"id":13,"cmd":"cloneProject","repo":"a/b","force":true}',
-    '{"id":14,"cmd":"projectClones","repo":"a/b"}',
+    '{"id":14,"cmd":"listProjectClones","repo":"a/b"}',
     '{"id":15,"cmd":"dismissClone"}',
     '{"id":16,"cmd":"dismissClone","repo":"a/b/c"}',
   ];
   for (const line of bad) expect(await c.ask(line)).toMatchObject({ ok: false, error: 'invalid request', code: 'request.invalid', params: {} });
 });
 
-test('projectWorktrees takes a folder and nothing else, and answers the main clone and the worktrees', async () => {
+test('listProjectWorktrees takes one to a hundred folders and nothing else, and answers each in the order asked, a refused one with its error beside the others', async () => {
   await open();
   const c = await client();
-  expect(await c.ask('{"id":1,"cmd":"projectWorktrees","folder":"/work/app"}')).toEqual({ id: 1, ok: true, data: { main: { path: '/work/app', branch: 'main', state: 'clean' }, worktrees: [{ path: '/home/sessions/worktrees/acme/app/kerrigan', kind: 'session', branch: 'carrier/kerrigan', session: null, lastActiveAt: 1000, activity: null, integration: 'pushed', pullRequest: null }] } });
-  expect(await c.ask('{"id":2,"cmd":"projectWorktrees","folder":"/gone"}')).toEqual({ id: 2, ok: false, error: 'That folder does not exist', code: 'folder.notFound', params: {} });
-  const bad = ['{"id":10,"cmd":"projectWorktrees"}', '{"id":11,"cmd":"projectWorktrees","folder":""}', '{"id":12,"cmd":"projectWorktrees","folder":"/a","force":true}', `{"id":13,"cmd":"projectWorktrees","folder":"/${'a'.repeat(4096)}"}`];
+  const worktrees = [{ path: '/home/sessions/worktrees/acme/app/kerrigan', kind: 'session', branch: 'carrier/kerrigan', session: null, lastActiveAt: 1000, activity: null, integration: 'pushed', pullRequest: null }];
+  expect(await c.ask('{"id":1,"cmd":"listProjectWorktrees","folders":["/work/app","/gone","/work/b"]}')).toEqual({
+    id: 1,
+    ok: true,
+    data: {
+      projects: [
+        { folder: '/work/app', main: { path: '/work/app', branch: 'main', state: 'clean' }, worktrees },
+        { folder: '/gone', error: { code: 'folder.missing', text: 'That folder does not exist', params: {} } },
+        { folder: '/work/b', main: { path: '/work/b', branch: 'main', state: 'clean' }, worktrees },
+      ],
+    },
+  });
+  const many = JSON.stringify(Array.from({ length: 100 }, (_, index) => `/w/${index}`));
+  expect(await c.ask(`{"id":2,"cmd":"listProjectWorktrees","folders":${many}}`)).toMatchObject({ ok: true });
+  const bad = [
+    '{"id":10,"cmd":"listProjectWorktrees"}',
+    '{"id":11,"cmd":"listProjectWorktrees","folders":[]}',
+    '{"id":12,"cmd":"listProjectWorktrees","folders":[""]}',
+    '{"id":13,"cmd":"listProjectWorktrees","folders":["/a"],"force":true}',
+    `{"id":14,"cmd":"listProjectWorktrees","folders":["/${'a'.repeat(4096)}"]}`,
+    '{"id":15,"cmd":"listProjectWorktrees","folder":"/a"}',
+    '{"id":16,"cmd":"listProjectWorktrees","folders":"/a"}',
+    `{"id":17,"cmd":"listProjectWorktrees","folders":${JSON.stringify(Array.from({ length: 101 }, () => '/a'))}}`,
+    '{"id":18,"cmd":"projectWorktrees","folder":"/a"}',
+  ];
   for (const line of bad) expect(await c.ask(line)).toMatchObject({ ok: false, error: 'invalid request', code: 'request.invalid', params: {} });
 });
 
@@ -456,27 +461,25 @@ test('hostInfo, listProjects and listDirectory are read-only requests; listDirec
   for (const line of bad) expect(await c.ask(line)).toMatchObject({ ok: false, error: 'invalid request', code: 'request.invalid', params: {} });
 });
 
-test('projectDisk takes one to 500 folders and a refresh of stale or now, and nothing else', async () => {
+test('listProjectDisk takes one to 500 folders and a refresh of stale or now, and nothing else', async () => {
   await open();
   const c = await client();
-  expect(await c.ask('{"id":1,"cmd":"projectDisk","folders":["/work/app"]}')).toEqual({ id: 1, ok: true, data: { projects: [{ folder: '/work/app', bytes: 2048, measuredAt: 5, parts: { '/work/app': 2048 } }], measuring: [] } });
-  expect(await c.ask('{"id":2,"cmd":"projectDisk","folders":["/work/app"],"refresh":"now"}')).toMatchObject({ ok: true, data: { measuring: ['/work/app'] } });
+  expect(await c.ask('{"id":1,"cmd":"listProjectDisk","folders":["/work/app"]}')).toEqual({ id: 1, ok: true, data: { projects: [{ folder: '/work/app', bytes: 2048, measuredAt: 5, parts: { '/work/app': 2048 } }], measuring: [] } });
+  expect(await c.ask('{"id":2,"cmd":"listProjectDisk","folders":["/work/app"],"refresh":"now"}')).toMatchObject({ ok: true, data: { measuring: ['/work/app'] } });
   const many = JSON.stringify(Array.from({ length: 500 }, (_, index) => `/w/${index}`));
-  expect(await c.ask(`{"id":3,"cmd":"projectDisk","folders":${many}}`)).toMatchObject({ ok: true });
-  const bad = ['{"id":10,"cmd":"projectDisk"}', '{"id":11,"cmd":"projectDisk","folders":[]}', '{"id":12,"cmd":"projectDisk","folders":[""]}', '{"id":13,"cmd":"projectDisk","folders":["/a"],"refresh":"always"}', '{"id":14,"cmd":"projectDisk","folders":["/a"],"force":true}', `{"id":15,"cmd":"projectDisk","folders":${JSON.stringify(Array.from({ length: 501 }, () => '/a'))}}`, `{"id":16,"cmd":"projectDisk","folders":["/${'a'.repeat(4096)}"]}`, '{"id":17,"cmd":"projectDisk","folders":"/a"}'];
+  expect(await c.ask(`{"id":3,"cmd":"listProjectDisk","folders":${many}}`)).toMatchObject({ ok: true });
+  const bad = ['{"id":10,"cmd":"listProjectDisk"}', '{"id":11,"cmd":"listProjectDisk","folders":[]}', '{"id":12,"cmd":"listProjectDisk","folders":[""]}', '{"id":13,"cmd":"listProjectDisk","folders":["/a"],"refresh":"always"}', '{"id":14,"cmd":"listProjectDisk","folders":["/a"],"force":true}', `{"id":15,"cmd":"listProjectDisk","folders":${JSON.stringify(Array.from({ length: 501 }, () => '/a'))}}`, `{"id":16,"cmd":"listProjectDisk","folders":["/${'a'.repeat(4096)}"]}`, '{"id":17,"cmd":"listProjectDisk","folders":"/a"}'];
   for (const line of bad) expect(await c.ask(line)).toMatchObject({ ok: false, error: 'invalid request', code: 'request.invalid', params: {} });
 });
 
-test('removeProjectWorktree takes a project folder and a worktree path, and cleanProjectWorktrees a folder and whether to run', async () => {
+test('removeProjectWorktree takes a project folder and a worktree path; previewProjectCleanup and cleanProjectWorktrees a folder, the first removing nothing', async () => {
   await open();
   const c = await client();
   expect(await c.ask('{"id":1,"cmd":"removeProjectWorktree","folder":"/work/app","path":"/w/a"}')).toEqual({ id: 1, ok: true, data: {} });
   expect(await c.ask('{"id":2,"cmd":"removeProjectWorktree","folder":"/work/app","path":"/open"}')).toEqual({ id: 2, ok: false, error: 'Its session is open', code: 'worktree.sessionOpen', params: {} });
-  const removed = [{ path: '/w/a', bytes: 1024 }];
   const skipped = [{ path: '/w/b', reason: 'It has uncommitted changes' }];
-  // asking without `run` only says what would go; the answer to `run` is what went
-  expect(await c.ask('{"id":3,"cmd":"cleanProjectWorktrees","folder":"/work/app"}')).toEqual({ id: 3, ok: true, data: { removed, skipped } });
-  expect(await c.ask('{"id":4,"cmd":"cleanProjectWorktrees","folder":"/work/app","run":true}')).toEqual({ id: 4, ok: true, data: { removed: [{ path: '/w/a', bytes: 2048 }], skipped } });
+  expect(await c.ask('{"id":3,"cmd":"previewProjectCleanup","folder":"/work/app"}')).toEqual({ id: 3, ok: true, data: { removed: [{ path: '/w/a', bytes: 1024 }], skipped } });
+  expect(await c.ask('{"id":4,"cmd":"cleanProjectWorktrees","folder":"/work/app"}')).toEqual({ id: 4, ok: true, data: { removed: [{ path: '/w/a', bytes: 2048 }], skipped } });
   const bad = [
     '{"id":10,"cmd":"removeProjectWorktree","folder":"/a"}',
     '{"id":11,"cmd":"removeProjectWorktree","path":"/a"}',
@@ -484,10 +487,43 @@ test('removeProjectWorktree takes a project folder and a worktree path, and clea
     '{"id":13,"cmd":"removeProjectWorktree","folder":"/a","path":"/b","force":true}',
     `{"id":14,"cmd":"removeProjectWorktree","folder":"/a","path":"/${'a'.repeat(4096)}"}`,
     '{"id":15,"cmd":"cleanProjectWorktrees"}',
-    '{"id":16,"cmd":"cleanProjectWorktrees","folder":"/a","run":"yes"}',
-    '{"id":17,"cmd":"cleanProjectWorktrees","folder":"/a","run":true,"force":true}',
+    '{"id":16,"cmd":"cleanProjectWorktrees","folder":"/a","run":false}', // `run` is gone: there is a preview request and a clean-up request
+    '{"id":17,"cmd":"cleanProjectWorktrees","folder":"/a","force":true}',
+    '{"id":18,"cmd":"previewProjectCleanup"}',
+    '{"id":19,"cmd":"previewProjectCleanup","folder":"/a","run":true}',
+    `{"id":20,"cmd":"previewProjectCleanup","folder":"/${'a'.repeat(4096)}"}`,
   ];
   for (const line of bad) expect(await c.ask(line)).toMatchObject({ ok: false, error: 'invalid request', code: 'request.invalid', params: {} });
+});
+
+test('deleteProjectFolder takes one path and nothing else, with no force; its refusals keep their codes and the work that stops it is a reply', async () => {
+  await open();
+  const c = await client();
+  expect(await c.ask('{"id":1,"cmd":"deleteProjectFolder","path":"/w/mine"}')).toEqual({ id: 1, ok: true, data: { deleted: true, path: '/w/mine', removedWorktrees: [], leftWorktrees: [] } });
+  expect(await c.ask('{"id":2,"cmd":"deleteProjectFolder","path":"/w/added"}')).toMatchObject({ id: 2, ok: false, code: 'project.notMadeByCarrier', params: { path: '/w/added' } });
+  expect(await c.ask('{"id":3,"cmd":"deleteProjectFolder","path":"/w/busy"}')).toEqual({ id: 3, ok: true, data: { deleted: false, blockers: [{ path: '/w/busy', kind: 'main', reason: 'uncommitted' }] } });
+  const bad = ['{"id":10,"cmd":"deleteProjectFolder"}', '{"id":11,"cmd":"deleteProjectFolder","path":""}', '{"id":12,"cmd":"deleteProjectFolder","path":"/a","force":true}', '{"id":13,"cmd":"deleteProjectFolder","path":3}', `{"id":14,"cmd":"deleteProjectFolder","path":"/${'a'.repeat(4096)}"}`, '{"id":15,"cmd":"deleteProjectFolder","folder":"/a"}'];
+  for (const line of bad) expect(await c.ask(line)).toMatchObject({ ok: false, error: 'invalid request', code: 'request.invalid', params: {} });
+});
+
+test('the removed names are invalid requests: createProject, cloneRepo, projectWorktrees, projectDisk, projectClones and the edit and set names of the project writes', async () => {
+  await open();
+  const c = await client();
+  const gone = [
+    { cmd: 'createProject', name: 'a' },
+    { cmd: 'cloneRepo', repo: 'a/b' },
+    { cmd: 'projectWorktrees', folder: '/a' },
+    { cmd: 'projectDisk', folders: ['/a'] },
+    { cmd: 'projectClones' },
+    { cmd: 'editProject', path: '/a', key: 'name', value: 'x' },
+    { cmd: 'editProjectIcon', path: '/a', changes: {} },
+    { cmd: 'editProjectDefaults', path: '/a', changes: {} },
+    { cmd: 'editProjectTags', path: '/a', add: [], remove: [] },
+    { cmd: 'setProjectActions', path: '/a', actions: [] },
+  ];
+  for (const request of gone) expect(await c.ask(JSON.stringify({ id: 1, ...request }))).toMatchObject({ ok: false, code: 'request.invalid' });
+  expect(c.hello.capabilities).not.toContain('cloneRepo');
+  expect(c.hello.capabilities).not.toContain('createProject');
 });
 
 test('newProject takes a plain folder name and an optional parent, and nothing else', async () => {
@@ -859,6 +895,66 @@ test('with an engine running they answer applied, or refused with the engine rea
   expect(engineAfter().repos.map((repo: { name: string }) => repo.name)).toEqual(['acme/web', 'new/one']);
 });
 
+test('listWatchedRepos answers the repos of engine.json in its order and whether an engine answers, and writes nothing', async () => {
+  seedEngine();
+  const text = readFileSync(engineFile(), 'utf8');
+  expect(await ask({ cmd: 'listWatchedRepos' })).toEqual({ id: 1, ok: true, data: { repos: ['AshuLab/carrier', 'acme/web'], engineRunning: false } });
+  const engine = await fakeEngine(home(), 'applied');
+  closers.push(engine.close);
+  expect(await ask({ cmd: 'listWatchedRepos' })).toEqual({ id: 1, ok: true, data: { repos: ['AshuLab/carrier', 'acme/web'], engineRunning: true } });
+  expect(engine.reloads).toBe(0); // it asked nothing of the engine: the hello is the answer
+  expect(readFileSync(engineFile(), 'utf8')).toBe(text);
+});
+
+test.each([
+  ['is not there', undefined, 'notFound'],
+  ['is not JSON', '{ nope', 'notJson'],
+  ['is not an object', '[]', 'notAnObject'],
+])('listWatchedRepos is refused for an engine.json that %s, with its key path and kind', async (_what, text, kind) => {
+  seedEngine(text ?? validEngineFile);
+  if (text === undefined) rmSync(engineFile());
+  expect(await ask({ cmd: 'listWatchedRepos' })).toMatchObject({ ok: false, code: 'config.problem', params: { path: '(file)', problem: kind } });
+});
+
+test('watchProject adds one repo and unwatchProject takes one out, each read and written by the service and answering what setWatchedRepos does', async () => {
+  seedEngine();
+  expect(await ask({ cmd: 'watchProject', repo: 'new/one' })).toEqual({ id: 1, ok: true, data: { saved: { repos: [...validEngineFile.repos, { name: 'new/one' }] }, engine: 'notRunning' } });
+  expect(engineAfter().repos.map((repo: { name: string }) => repo.name)).toEqual(['AshuLab/carrier', 'acme/web', 'new/one']);
+  expect(engineAfter().repos[1]).toEqual(validEngineFile.repos[1]); // a repo that stays keeps its own fields
+  expect(await ask({ cmd: 'watchProject', repo: 'NEW/ONE' })).toMatchObject({ ok: true, data: { saved: { repos: [validEngineFile.repos[0], validEngineFile.repos[1], { name: 'new/one' }] } } }); // already watched, whatever its case
+  expect(await ask({ cmd: 'unwatchProject', repo: 'ACME/web' })).toEqual({ id: 1, ok: true, data: { saved: { repos: [validEngineFile.repos[0], { name: 'new/one' }] }, engine: 'notRunning' } });
+  expect(engineAfter().repos.map((repo: { name: string }) => repo.name)).toEqual(['AshuLab/carrier', 'new/one']);
+});
+
+test('with an engine running, watchProject and unwatchProject answer applied, or refused with the engine reason, the file written either way', async () => {
+  seedEngine();
+  const applied = await fakeEngine(home(), 'applied');
+  closers.push(applied.close);
+  expect(await ask({ cmd: 'watchProject', repo: 'new/one' })).toMatchObject({ ok: true, data: { engine: 'applied' } });
+  expect(applied.reloads).toBe(1);
+  applied.close();
+  rmSync(join(home(), 'engine'), { recursive: true });
+  const reason = { error: 'repos[1]: is not a project', code: 'config.problem', params: { path: 'repos[1]', problem: 'notAProject' } };
+  closers.push((await fakeEngine(home(), reason)).close);
+  expect(await ask({ cmd: 'unwatchProject', repo: 'new/one' })).toMatchObject({ ok: true, data: { engine: 'refused', reason } });
+  expect(engineAfter().repos.map((repo: { name: string }) => repo.name)).toEqual(['AshuLab/carrier', 'acme/web']);
+});
+
+test('watchProject is refused with the rules of the whole list, and engine.json is left as it was', async () => {
+  seedEngine();
+  const text = readFileSync(engineFile(), 'utf8');
+  expect(await ask({ cmd: 'watchProject', repo: 'nope' })).toMatchObject({ ok: false, code: 'config.problem', params: { path: 'repos[2]', problem: 'notARepo' } });
+  expect(await ask({ cmd: 'watchProject', repo: 'other/Web' })).toMatchObject({ ok: false, code: 'config.problem', params: { path: 'repos[2]', problem: 'sameFolderName' } });
+  expect(await ask({ cmd: 'watchProject', repo: 'no/project' })).toMatchObject({ ok: false, code: 'config.problem', params: { path: 'repos[2]', problem: 'notAProject' } });
+  expect(readFileSync(engineFile(), 'utf8')).toBe(text);
+});
+
+test.each([[{ cmd: 'watchProject' }], [{ cmd: 'watchProject', repo: 3 }], [{ cmd: 'watchProject', repo: 'a/b', extra: 1 }], [{ cmd: 'watchProject', repo: `a/${'b'.repeat(200)}` }], [{ cmd: 'unwatchProject' }], [{ cmd: 'unwatchProject', repos: ['a/b'] }], [{ cmd: 'listWatchedRepos', repos: [] }]])('%o is refused as an invalid request', async (request) => {
+  seedEngine();
+  expect(await ask(request)).toMatchObject({ ok: false, code: 'request.invalid' });
+  expect(engineAfter()).toEqual(validEngineFile);
+});
+
 test('a value the engine schema refuses is refused with its key path and kind, and engine.json is left as it was', async () => {
   seedEngine();
   const text = readFileSync(engineFile(), 'utf8');
@@ -1098,13 +1194,27 @@ test.each([
   [{ cmd: 'addProject', folder: '' }],
   [{ cmd: 'addProject', folder: '/w/a', extra: 1 }],
   [{ cmd: 'removeProject', path: 3 }],
-  [{ cmd: 'editProject', path: '/w/a', key: 'origin', value: 'cloned' }],
-  [{ cmd: 'editProject', path: '/w/a', key: 'name', value: 3 }],
+  [{ cmd: 'updateProject', path: '/w/a' }], // at least one field
+  [{ cmd: 'updateProject', path: '/w/a', origin: 'cloned' }],
+  [{ cmd: 'updateProject', path: '/w/a', key: 'name', value: 'x' }], // the key and value form is gone
+  [{ cmd: 'updateProject', path: '/w/a', name: 3 }],
+  [{ cmd: 'updateProject', path: '/w/a', pinned: null }],
+  [{ cmd: 'updateProject', path: '/w/a', hidden: 'yes' }],
+  [{ cmd: 'updateProject', path: '/w/a', name: `x${'y'.repeat(4096)}` }],
   [{ cmd: 'moveProject', path: '/w/a' }],
-  [{ cmd: 'editProjectIcon', path: '/w/a', changes: { size: 3 } }],
-  [{ cmd: 'editProjectDefaults', path: '/w/a', changes: { access: 'plan' } }],
-  [{ cmd: 'editProjectTags', path: '/w/a', add: 'x', remove: [] }],
-  [{ cmd: 'setProjectActions', path: '/w/a', actions: [{ name: 'a', command: 'b', when: 'afterClone', timeout: 3 }] }],
+  [{ cmd: 'updateProjectIcon', path: '/w/a', changes: { size: 3 } }],
+  [{ cmd: 'updateProjectIcon', path: '/w/a', changes: { image: 'x.png' } }], // the name of an image is the service's, never a client's
+  [{ cmd: 'updateProjectIcon', path: '/w/a', changes: { image: '../../projects.json' } }],
+  [{ cmd: 'setProjectIconImage', path: '/w/a', mime: 'image/gif', data: 'AAAA' }],
+  [{ cmd: 'setProjectIconImage', path: '/w/a', mime: 'image/png' }],
+  [{ cmd: 'setProjectIconImage', path: '/w/a', mime: 'image/png', data: '' }],
+  [{ cmd: 'setProjectIconImage', path: '/w/a', mime: 'image/png', data: 'AAAA', name: 'x.png' }],
+  [{ cmd: 'setProjectIconImage', path: '/w/a', mime: 'image/png', data: 'A'.repeat(MAX_ICON_BASE64 + 4) }],
+  [{ cmd: 'getProjectIconImage', path: '' }],
+  [{ cmd: 'getProjectIconImage', path: '/w/a', mime: 'image/png' }],
+  [{ cmd: 'updateProjectDefaults', path: '/w/a', changes: { access: 'plan' } }],
+  [{ cmd: 'updateProjectTags', path: '/w/a', add: 'x', remove: [] }],
+  [{ cmd: 'updateProjectActions', path: '/w/a', actions: [{ name: 'a', command: 'b', when: 'afterClone', timeout: 3 }] }],
   [{ cmd: 'setProjectsFolder', folder: 4 }],
 ])('%o is refused as an invalid request', async (request) => {
   seedProjects([{ path: '/w/a', origin: 'added' }]);
@@ -1114,12 +1224,15 @@ test.each([
 test('a refused change of a project answers its code and the key path and kind, and leaves the file as it was', async () => {
   const text = `${JSON.stringify({ projects: [{ path: '/w/a', origin: 'added' }] }, null, 2)}\n`;
   seedProjects([{ path: '/w/a', origin: 'added' }]);
-  expect(await ask({ cmd: 'editProject', path: '/w/a', key: 'name', value: true })).toMatchObject({ ok: false, code: 'config.problem', params: { path: 'projects.0.name', problem: 'invalid_type' } });
-  expect(await ask({ cmd: 'editProject', path: '/w/none', key: 'name', value: 'x' })).toMatchObject({ ok: false, code: 'project.missing', params: { path: '/w/none' } });
+  expect(await ask({ cmd: 'updateProject', path: '/w/a', name: '  ' })).toMatchObject({ ok: false, code: 'config.problem', params: { path: 'projects.0.name', problem: 'invalid_format' } });
+  expect(await ask({ cmd: 'updateProject', path: '/w/none', name: 'x' })).toMatchObject({ ok: false, code: 'project.missing', params: { path: '/w/none' } });
   expect(readFileSync(projectsFile(), 'utf8')).toBe(text);
 });
 
-test('the nine project requests and their replies are the golden file', async () => {
+const tinyPng = Buffer.concat([Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]), Buffer.from('tiny png')]).toString('base64');
+const tinyJpeg = Buffer.concat([Buffer.from([0xff, 0xd8, 0xff, 0xe0]), Buffer.from('tiny jpeg')]).toString('base64');
+
+test('the project requests and their replies are the golden file', async () => {
   const alpha = { path: '/Users/example/work/alpha', name: 'alpha', origin: 'cloned', tags: ['a', 'b'], icon: { color: 'blue', image: 'alpha.png' }, defaults: { agent: 'claude', model: 'opus' } };
   seedProjects([alpha, { path: '/Users/example/work/beta', origin: 'added' }]);
   mkdirSync(home(), { recursive: true });
@@ -1128,22 +1241,31 @@ test('the nine project requests and their replies are the golden file', async ()
     ['addProject', { cmd: 'addProject', folder: '/Users/example/work/gamma' }],
     ['addProjectExisting', { cmd: 'addProject', folder: '/Users/example/work/gamma/' }],
     ['removeProject', { cmd: 'removeProject', path: '/Users/example/work/beta' }],
-    ['editProject', { cmd: 'editProject', path: alpha.path, key: 'name', value: 'Alpha' }],
+    ['updateProject', { cmd: 'updateProject', path: alpha.path, name: 'Alpha' }],
+    ['updateProjectPinHide', { cmd: 'updateProject', path: '/Users/example/work/gamma', name: ' Gamma ', pinned: true, hidden: true }],
+    ['updateProjectUnpin', { cmd: 'updateProject', path: '/Users/example/work/gamma', pinned: false }],
+    ['updateProjectClearName', { cmd: 'updateProject', path: '/Users/example/work/gamma', name: null, hidden: false }],
     ['moveProject', { cmd: 'moveProject', path: alpha.path, folder: '/Users/example/work/alpha-2' }],
-    ['editProjectIcon', { cmd: 'editProjectIcon', path: '/Users/example/work/alpha-2', changes: { color: null, mark: 'bolt' } }],
-    ['editProjectDefaults', { cmd: 'editProjectDefaults', path: '/Users/example/work/alpha-2', changes: { model: null, workIn: 'worktree' } }],
-    ['editProjectTags', { cmd: 'editProjectTags', path: '/Users/example/work/alpha-2', add: ['C', ' d '], remove: ['a'] }],
-    ['setProjectActions', { cmd: 'setProjectActions', path: '/Users/example/work/alpha-2', actions: [{ name: 'Install', command: 'pnpm i', when: 'newWorktree', onFail: 'stop' }] }],
+    ['updateProjectIcon', { cmd: 'updateProjectIcon', path: '/Users/example/work/alpha-2', changes: { color: null, mark: 'bolt' } }],
+    ['updateProjectIconClearImage', { cmd: 'updateProjectIcon', path: '/Users/example/work/alpha-2', changes: { image: null } }],
+    ['setProjectIconImage', { cmd: 'setProjectIconImage', path: '/Users/example/work/alpha-2', mime: 'image/png', data: tinyPng }],
+    ['setProjectIconImageReplace', { cmd: 'setProjectIconImage', path: '/Users/example/work/alpha-2', mime: 'image/jpeg', data: tinyJpeg }],
+    ['updateProjectDefaults', { cmd: 'updateProjectDefaults', path: '/Users/example/work/alpha-2', changes: { model: null, workIn: 'worktree' } }],
+    ['updateProjectTags', { cmd: 'updateProjectTags', path: '/Users/example/work/alpha-2', add: ['C', ' d '], remove: ['a'] }],
+    ['updateProjectActions', { cmd: 'updateProjectActions', path: '/Users/example/work/alpha-2', actions: [{ name: 'Install', command: 'pnpm i', when: 'newWorktree', onFail: 'stop' }] }],
     ['setProjectsFolder', { cmd: 'setProjectsFolder', folder: '/Users/example/projects' }],
     ['missing', { cmd: 'removeProject', path: '/Users/example/work/none' }],
-    ['refused', { cmd: 'editProject', path: '/Users/example/work/gamma', key: 'name', value: true }],
+    ['refused', { cmd: 'updateProject', path: '/Users/example/work/gamma', name: '  ' }],
+    ['refusedImage', { cmd: 'setProjectIconImage', path: '/Users/example/work/gamma', mime: 'image/jpeg', data: tinyPng }],
   ];
   await open();
   const c = await client();
   const golden: Record<string, unknown> = {};
+  const generated = /[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}\.(png|jpg)/g;
   for (const [name, request] of steps) {
     const { id, ...reply } = await c.ask(JSON.stringify({ id: 1, ...request }));
-    golden[name] = { request, reply };
+    // the name the service gives an image is random: the golden holds the shape of one
+    golden[name] = { request, reply: JSON.parse(JSON.stringify(reply).replace(generated, (found) => `00000000-0000-4000-8000-000000000000.${found.slice(-3).replace('.', '')}`)) };
   }
   // what the app sends and the host answers (macos/Tests/CarrierCoreTests/Connection/ProjectsRequestsTests.swift); UPDATE_FIXTURES=1 rewrites it
   const json = `${JSON.stringify(golden, null, 2)}\n`;
@@ -1151,4 +1273,30 @@ test('the nine project requests and their replies are the golden file', async ()
   if (process.env.UPDATE_FIXTURES === '1') writeFileSync(path, json);
   expect(json).toBe(readFileSync(path, 'utf8'));
   expect(JSON.parse(readFileSync(sessionsConfigPathOf(home()), 'utf8'))).toEqual({ archiveAfterDays: 20, projectsFolder: '/Users/example/projects' });
+});
+
+test('setProjectIconImage keeps the image and getProjectIconImage answers it with its type; the name is the service\'s and a project with none answers null', async () => {
+  seedProjects([{ path: '/w/a', origin: 'added' }, { path: '/w/b', origin: 'added' }]);
+  expect(await ask({ cmd: 'getProjectIconImage', path: '/w/a' })).toEqual({ id: 1, ok: true, data: { image: null } });
+  const saved = await ask({ cmd: 'setProjectIconImage', path: '/w/a', mime: 'image/png', data: tinyPng });
+  expect(saved).toMatchObject({ ok: true, data: { saved: { path: '/w/a', icon: { image: expect.stringMatching(/^[0-9a-f-]{36}\.png$/) } } } });
+  expect(await ask({ cmd: 'getProjectIconImage', path: '/w/a' })).toEqual({ id: 1, ok: true, data: { image: { mime: 'image/png', data: tinyPng } } });
+  expect(await ask({ cmd: 'getProjectIconImage', path: '/w/b' })).toEqual({ id: 1, ok: true, data: { image: null } });
+  expect(await ask({ cmd: 'getProjectIconImage', path: '/w/none' })).toMatchObject({ ok: false, code: 'project.missing', params: { path: '/w/none' } });
+  expect(await ask({ cmd: 'updateProjectIcon', path: '/w/a', changes: { image: null } })).toMatchObject({ ok: true });
+  expect(await ask({ cmd: 'getProjectIconImage', path: '/w/a' })).toEqual({ id: 1, ok: true, data: { image: null } });
+});
+
+test('an image the service refuses is refused with its code, and nothing is kept', async () => {
+  seedProjects([{ path: '/w/a', origin: 'added' }]);
+  const text = readFileSync(projectsFile(), 'utf8');
+  expect(await ask({ cmd: 'setProjectIconImage', path: '/w/a', mime: 'image/jpeg', data: tinyPng })).toMatchObject({ ok: false, code: 'project.imageNotAllowed' });
+  expect(await ask({ cmd: 'setProjectIconImage', path: '/w/a', mime: 'image/png', data: '!!!!' })).toMatchObject({ ok: false, code: 'project.imageNotEncoded' });
+  // one byte over the cap still fits the line, so the service says why; anything longer is not a request
+  const of = (bytes: number) => Buffer.concat([Buffer.from(tinyPng, 'base64'), Buffer.alloc(bytes - Buffer.from(tinyPng, 'base64').length)]).toString('base64');
+  expect(await ask({ cmd: 'setProjectIconImage', path: '/w/a', mime: 'image/png', data: of(32_769) })).toMatchObject({ ok: false, code: 'project.imageTooLarge', params: { bytes: 32_769, max: 32_768 } });
+  expect(await ask({ cmd: 'setProjectIconImage', path: '/w/a', mime: 'image/png', data: of(40_000) })).toMatchObject({ ok: false, code: 'request.invalid' });
+  expect(await ask({ cmd: 'setProjectIconImage', path: '/w/none', mime: 'image/png', data: tinyPng })).toMatchObject({ ok: false, code: 'project.missing' });
+  expect(readFileSync(projectsFile(), 'utf8')).toBe(text);
+  expect(existsSync(sessionsPlacesOf(home()).icons)).toBe(false);
 });

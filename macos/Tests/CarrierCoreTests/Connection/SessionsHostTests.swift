@@ -106,7 +106,7 @@ private func hello(_ capabilities: String = "\"agents\",\"list\"", protocol vers
     let server = try FixtureServer(fixtures: fixtures)
     defer { server.stop() }
     let client = try #require(ControlClient.connect(path: server.sessionsSocketPath))
-    #expect(try client.hello().capabilities == [.agents, .list, .open, .resume, .send, .events, .answer, .setOption, .archive, .delete, .deletePreview, .workspace, .fetch, .suggestName, .checkName, .cloneRepo, .createProject, .githubRepos, .repoBranches, .providers, .plan, .usage, .usageOverride, .accountIdentity, .accountPalette, .switchAgent, .interrupt, .stopTask, .worktreeStart, .fetchIfStale, .projects, .worktreeIntegration, .textGenerators, .regenerateTitle, .regenerateTitles, .config, .engineConfig, .extraReviewers, .skills, .skillList, .skillCreate, .hostInfo, .listProjects, .listDirectory])
+    #expect(try client.hello().capabilities == [.agents, .list, .open, .resume, .send, .events, .answer, .setOption, .archive, .delete, .deletePreview, .workspace, .fetch, .suggestName, .checkName, .githubRepos, .repoBranches, .providers, .plan, .usage, .usageOverride, .accountIdentity, .accountPalette, .switchAgent, .interrupt, .stopTask, .worktreeStart, .fetchIfStale, .projects, .worktreeIntegration, .textGenerators, .regenerateTitle, .regenerateTitles, .config, .engineConfig, .extraReviewers, .skills, .skillList, .skillCreate, .hostInfo, .listProjects, .listDirectory, .projectIcons, .deleteProjectFolder, .projectsV2])
 }
 
 @Test func theFixtureHostAnswersAnythingElseWithAnError() throws {
@@ -571,7 +571,7 @@ private func eventsReply(_ id: Int, rev: String, lists: String) -> String {
     let host = SessionsClient(socketPath: { server.sessionsSocketPath })
     #expect(try await host.capabilities().contains(.projects))
     // the golden reply: one clone running with git's progress line, one failed with its reason
-    let listed = try await host.projectClones()
+    let listed = try await host.listProjectClones()
     #expect(listed == [
         ProjectClone(repo: "acme/docs", folder: "/tmp/carrier-projects/acme/docs", state: .cloning, progress: "Receiving objects: 62%"),
         ProjectClone(repo: "acme/private-tools", folder: "/tmp/carrier-projects/acme/private-tools", state: .failed, error: "acme/private-tools was not found, or your GitHub login cannot see it"),
@@ -581,7 +581,7 @@ private func eventsReply(_ id: Int, rev: String, lists: String) -> String {
     #expect(started.state == .cloning && started.folder.hasSuffix("/projects/vemec/encaja"))
     // asking again, even for another folder, is the clone that runs
     #expect(try await host.cloneProject("Vemec/Encaja", into: "/tmp/elsewhere") == started)
-    #expect(try await host.projectClones().count == 3)
+    #expect(try await host.listProjectClones().count == 3)
     await #expect(throws: ControlError.remote(Refusal(code: "github.repoNotFound", params: ["repo": "AshuLab/nope"], text: "AshuLab/nope was not found, or your GitHub login cannot see it"))) { _ = try await host.cloneProject("AshuLab/nope", into: nil) }
     // a failed clone goes when it is dismissed, a running one stays
     #expect(try await host.dismissClone("acme/private-tools").map(\.repo) == ["acme/docs", "vemec/encaja"])
@@ -592,7 +592,7 @@ private func eventsReply(_ id: Int, rev: String, lists: String) -> String {
     var wire: [String] = []
     let reply = #"{"repo":"acme/app","folder":"/w/acme/app","state":"cloning"}"#
     let server = TestServer { connection in
-        connection.send(hello("\"projects\""))
+        connection.send(hello("\"projectsV2\""))
         for _ in 0..<2 {
             guard let line = connection.readLine(), let id = (try? JSONSerialization.jsonObject(with: Data(line.utf8)) as? [String: Any])?["id"] as? Int else { return }
             wire.append(line)
@@ -621,7 +621,7 @@ private func eventsReply(_ id: Int, rev: String, lists: String) -> String {
     defer { older.stop() }
     let old = SessionsClient(socketPath: { older.path })
     await #expect(throws: ControlError.remote(.projectsNeedNewerHost)) { _ = try await old.cloneProject("acme/app", into: nil) }
-    await #expect(throws: ControlError.remote(.projectsNeedNewerHost)) { _ = try await old.projectClones() }
+    await #expect(throws: ControlError.remote(.projectsNeedNewerHost)) { _ = try await old.listProjectClones() }
     #expect(asked == false)
     #expect(projectsNeedNewerHost.contains("older") && projectsNeedNewerHost.contains("Restart"))
 }
@@ -652,7 +652,7 @@ private func eventsReply(_ id: Int, rev: String, lists: String) -> String {
     let wire = Asked()
     let golden = try String(contentsOfFile: fixtures + "/chat-new-project.json", encoding: .utf8).trimmingCharacters(in: .whitespacesAndNewlines)
     let server = TestServer { connection in
-        connection.send(hello("\"projects\""))
+        connection.send(hello("\"projectsV2\""))
         guard let line = connection.readLine(), let id = (try? JSONSerialization.jsonObject(with: Data(line.utf8)) as? [String: Any])?["id"] as? Int else { return }
         wire.add(line)
         connection.send("{\"id\":\(id),\"ok\":true,\"data\":\(golden)}\n")
@@ -678,7 +678,7 @@ private func eventsReply(_ id: Int, rev: String, lists: String) -> String {
 @Test func theProjectDiskRequestGoesOnTheWireWithTheHostsLimitsAndItsReplyDecodes() async throws {
     let wire = Asked()
     let server = TestServer { connection in
-        connection.send(hello("\"projects\""))
+        connection.send(hello("\"projectsV2\""))
         while let line = connection.readLine(), let id = (try? JSONSerialization.jsonObject(with: Data(line.utf8)) as? [String: Any])?["id"] as? Int {
             wire.add(line)
             connection.send("{\"id\":\(id),\"ok\":true,\"data\":{\"projects\":[{\"folder\":\"/w \\\"x\\\"\",\"bytes\":6420000000,\"measuredAt\":1792000000000,\"parts\":{\"/w \\\"x\\\"\":6420000000}},{\"folder\":\"/new\",\"bytes\":null,\"measuredAt\":null,\"parts\":{}}],\"measuring\":[\"/new\"]}}\n")
@@ -686,16 +686,16 @@ private func eventsReply(_ id: Int, rev: String, lists: String) -> String {
     }
     defer { server.stop() }
     let host = SessionsClient(socketPath: { server.path })
-    let reply = try await host.projectDisk(["/w \"x\"", "/new"], refresh: .stale)
+    let reply = try await host.listProjectDisk(["/w \"x\"", "/new"], refresh: .stale)
     #expect(reply.projects == [.init(folder: "/w \"x\"", bytes: 6_420_000_000, measuredAt: 1_792_000_000_000, parts: ["/w \"x\"": 6_420_000_000]), .init(folder: "/new", bytes: nil)])
     #expect(reply.measuring == ["/new"])
     // a read sends no refresh; what the host would refuse (an empty folder, one over 4096 characters) never goes out, and with nothing left nothing is asked
-    _ = try await host.projectDisk(["/a", "", String(repeating: "a", count: 4097)], refresh: .read)
-    let none = try await host.projectDisk(["", String(repeating: "a", count: 4097)], refresh: .now)
+    _ = try await host.listProjectDisk(["/a", "", String(repeating: "a", count: 4097)], refresh: .read)
+    let none = try await host.listProjectDisk(["", String(repeating: "a", count: 4097)], refresh: .now)
     #expect(none == ProjectDiskReply(projects: []))
     let sent = try wire.all.map { try #require(try JSONSerialization.jsonObject(with: Data($0.utf8)) as? [String: Any]) }
     #expect(sent.count == 2)
-    #expect(sent[0]["cmd"] as? String == "projectDisk" && sent[0]["folders"] as? [String] == ["/w \"x\"", "/new"] && sent[0]["refresh"] as? String == "stale" && sent[0].keys.sorted() == ["cmd", "folders", "id", "refresh"])
+    #expect(sent[0]["cmd"] as? String == "listProjectDisk" && sent[0]["folders"] as? [String] == ["/w \"x\"", "/new"] && sent[0]["refresh"] as? String == "stale" && sent[0].keys.sorted() == ["cmd", "folders", "id", "refresh"])
     #expect(sent[1]["folders"] as? [String] == ["/a"] && sent[1].keys.sorted() == ["cmd", "folders", "id"])
 
     // a host without the capability is told it is older, and is sent nothing
@@ -705,44 +705,52 @@ private func eventsReply(_ id: Int, rev: String, lists: String) -> String {
         asked = connection.readRequestId() != nil
     }
     defer { older.stop() }
-    await #expect(throws: ControlError.remote(.projectsNeedNewerHost)) { _ = try await SessionsClient(socketPath: { older.path }).projectDisk(["/w"], refresh: .now) }
+    await #expect(throws: ControlError.remote(.projectsNeedNewerHost)) { _ = try await SessionsClient(socketPath: { older.path }).listProjectDisk(["/w"], refresh: .now) }
     #expect(asked == false)
 }
 
-@Test func theProjectWorktreesRequestGoesOnTheWireAndTheGoldenReplyDecodes() async throws {
+@Test func theProjectWorktreesRequestGoesOnTheWireWithTheFoldersAndEachFoldersEntryDecodesWithItsOwnFailure() async throws {
     let wire = Asked()
     let golden = try String(contentsOfFile: fixtures + "/chat-project-worktrees.json", encoding: .utf8)
-    let carrier = try #require(try JSONSerialization.jsonObject(with: Data(golden.utf8)) as? [String: Any])["carrier"] as Any
-    let reply = String(decoding: try JSONSerialization.data(withJSONObject: carrier), as: UTF8.self)
+    let carrier = try #require(try JSONSerialization.jsonObject(with: Data(golden.utf8)) as? [String: Any])["carrier"] as? [String: Any]
+    var entry = try #require(carrier)
+    entry["folder"] = "/w \"x\""
+    let gone: [String: Any] = ["folder": "/gone", "error": ["code": "folder.missing", "text": "That folder does not exist", "params": [String: String]()]]
+    let reply = String(decoding: try JSONSerialization.data(withJSONObject: ["projects": [entry, gone]]), as: UTF8.self)
     let server = TestServer { connection in
-        connection.send(hello("\"projects\",\"worktreeIntegration\""))
+        connection.send(hello("\"projectsV2\""))
         guard let line = connection.readLine(), let id = (try? JSONSerialization.jsonObject(with: Data(line.utf8)) as? [String: Any])?["id"] as? Int else { return }
         wire.add(line)
         connection.send("{\"id\":\(id),\"ok\":true,\"data\":\(reply)}\n")
     }
     defer { server.stop() }
     let host = SessionsClient(socketPath: { server.path })
-    let listed = try await host.projectWorktrees("/w \"x\"")
+    let answers = try await host.listProjectWorktrees(["/w \"x\"", "/gone", ""])
+    #expect(answers.map(\.folder) == ["/w \"x\"", "/gone"])
+    guard case .listed(let listed) = answers[0].outcome else { Issue.record("the first folder was listed"); return }
     #expect(listed.main == .init(path: "/Users/dev/projects/carrier", branch: "main", state: .notPushed))
     #expect(listed.worktrees.map(\.kind) == Array(repeating: .session, count: 6) + [.epic, .reviewer, .own])
     #expect(listed.worktrees.map(\.activity) == [.sessionOpen, nil, .uncommitted, nil, nil, nil, nil, nil, .uncommitted])
     #expect(listed.worktrees.map(\.integration) == [.prOpen, .merged, .prClosed, .notPushed, .pushed, .inMain, .inMain, .pushed, .notPushed])
     #expect(listed.worktrees[0].pullRequest == .init(number: 1496, url: "https://github.com/AshuLab/carrier/pull/1496") && listed.worktrees[3].pullRequest == nil)
     #expect(listed.worktrees[3].session == .init(id: "s-ahead") && listed.worktrees[5].session == nil)
+    // the folder the host could not read is refused in its own entry, with the words and the code it gave
+    #expect(answers[1].outcome == .refused(Refusal(code: "folder.missing", params: [:], text: "That folder does not exist")))
     let sent = try #require(try JSONSerialization.jsonObject(with: Data(wire.all[0].utf8)) as? [String: Any])
-    #expect(sent["cmd"] as? String == "projectWorktrees" && sent["folder"] as? String == "/w \"x\"" && sent.keys.sorted() == ["cmd", "folder", "id"])
-    // what the host would refuse never goes out
-    await #expect(throws: ControlError.remote(.folderUnusable)) { _ = try await host.projectWorktrees("") }
+    #expect(sent["cmd"] as? String == "listProjectWorktrees" && sent["folders"] as? [String] == ["/w \"x\"", "/gone"] && sent.keys.sorted() == ["cmd", "folders", "id"])
+    // what the host would refuse never goes out, and with nothing left nothing is asked
+    #expect(try await host.listProjectWorktrees([""]).isEmpty)
+    #expect(wire.all.count == 1)
 
-    // a host without the capability is told it is older, and is sent nothing; one that has `projects` but not `worktreeIntegration` answers the old `state`, so it is not asked either
-    for listed in ["\"plan\"", "\"projects\""] {
+    // a host without the capability is told it is older, and is sent nothing; one that has `projects` but not `projectsV2` still has the old command names, so it is not asked either
+    for listed in ["\"plan\"", "\"projects\",\"worktreeIntegration\""] {
         var asked = false
         let older = TestServer { connection in
             connection.send(hello(listed))
             asked = connection.readRequestId() != nil
         }
         defer { older.stop() }
-        await #expect(throws: ControlError.remote(.projectsNeedNewerHost)) { _ = try await SessionsClient(socketPath: { older.path }).projectWorktrees("/w") }
+        await #expect(throws: ControlError.remote(.projectsNeedNewerHost)) { _ = try await SessionsClient(socketPath: { older.path }).listProjectWorktrees(["/w"]) }
         #expect(asked == false)
     }
 }
@@ -753,26 +761,28 @@ private func eventsReply(_ id: Int, rev: String, lists: String) -> String {
     let carrier = try #require(try JSONSerialization.jsonObject(with: Data(golden.utf8)) as? [String: Any])["carrier"] as Any
     let reply = String(decoding: try JSONSerialization.data(withJSONObject: carrier), as: UTF8.self)
     let server = TestServer { connection in
-        connection.send(hello("\"projects\""))
-        guard let line = connection.readLine(), let id = (try? JSONSerialization.jsonObject(with: Data(line.utf8)) as? [String: Any])?["id"] as? Int else { return }
-        wire.add(line)
-        let cmd = (try? JSONSerialization.jsonObject(with: Data(line.utf8)) as? [String: Any])?["cmd"] as? String
-        connection.send(cmd == "removeProjectWorktree" ? "{\"id\":\(id),\"ok\":false,\"error\":\"It has uncommitted changes\"}\n" : "{\"id\":\(id),\"ok\":true,\"data\":\(reply)}\n")
+        connection.send(hello("\"projectsV2\""))
+        while let line = connection.readLine(), let id = (try? JSONSerialization.jsonObject(with: Data(line.utf8)) as? [String: Any])?["id"] as? Int {
+            wire.add(line)
+            let cmd = (try? JSONSerialization.jsonObject(with: Data(line.utf8)) as? [String: Any])?["cmd"] as? String
+            connection.send(cmd == "removeProjectWorktree" ? "{\"id\":\(id),\"ok\":false,\"error\":\"It has uncommitted changes\"}\n" : "{\"id\":\(id),\"ok\":true,\"data\":\(reply)}\n")
+        }
     }
     defer { server.stop() }
     let host = SessionsClient(socketPath: { server.path })
-    let preview = try await host.cleanProjectWorktrees("/p/app", run: false)
+    let preview = try await host.previewProjectCleanup("/p/app")
     #expect(cleanUpWords(preview) == "1 worktree, \(ByteCountFormatter.string(fromByteCount: 1_288_490_189, countStyle: .file))" && preview.skipped.map(\.reason) == ["It has uncommitted changes"])
-    _ = try await host.cleanProjectWorktrees("/p/app", run: true)
+    _ = try await host.cleanProjectWorktrees("/p/app")
     await #expect(throws: ControlError.remote(.words("It has uncommitted changes"))) { try await host.removeProjectWorktree("/p/app", path: "/w/a \"x\"") }
     // what the host would refuse never goes out
     await #expect(throws: ControlError.remote(.folderUnusable)) { try await host.removeProjectWorktree("/p/app", path: "") }
-    await #expect(throws: ControlError.remote(.folderUnusable)) { _ = try await host.cleanProjectWorktrees("", run: true) }
+    await #expect(throws: ControlError.remote(.folderUnusable)) { _ = try await host.cleanProjectWorktrees("") }
+    await #expect(throws: ControlError.remote(.folderUnusable)) { _ = try await host.previewProjectCleanup("") }
 
     let sent = try wire.all.map { try #require(try JSONSerialization.jsonObject(with: Data($0.utf8)) as? [String: Any]) }
     #expect(sent.count == 3)
-    #expect(sent[0].keys.sorted() == ["cmd", "folder", "id"] && sent[0]["cmd"] as? String == "cleanProjectWorktrees")
-    #expect(sent[1].keys.sorted() == ["cmd", "folder", "id", "run"] && sent[1]["run"] as? Bool == true)
+    #expect(sent[0].keys.sorted() == ["cmd", "folder", "id"] && sent[0]["cmd"] as? String == "previewProjectCleanup")
+    #expect(sent[1].keys.sorted() == ["cmd", "folder", "id"] && sent[1]["cmd"] as? String == "cleanProjectWorktrees")
     #expect(sent[2].keys.sorted() == ["cmd", "folder", "id", "path"] && sent[2]["path"] as? String == "/w/a \"x\"" && sent[2]["cmd"] as? String == "removeProjectWorktree")
 
     // a host without the capability is told it is older, and is sent nothing
@@ -784,7 +794,7 @@ private func eventsReply(_ id: Int, rev: String, lists: String) -> String {
     defer { older.stop() }
     let oldHost = SessionsClient(socketPath: { older.path })
     await #expect(throws: ControlError.remote(.projectsNeedNewerHost)) { try await oldHost.removeProjectWorktree("/p/app", path: "/w") }
-    await #expect(throws: ControlError.remote(.projectsNeedNewerHost)) { _ = try await oldHost.cleanProjectWorktrees("/p/app", run: false) }
+    await #expect(throws: ControlError.remote(.projectsNeedNewerHost)) { _ = try await oldHost.previewProjectCleanup("/p/app") }
     #expect(asked == false)
 }
 

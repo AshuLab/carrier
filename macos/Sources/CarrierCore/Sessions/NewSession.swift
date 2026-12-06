@@ -97,7 +97,7 @@ public func agentChoices(_ agents: [ChatAgent], health: HostHealth? = nil) -> [A
     public internal(set) var hostOlder = false
     /// What the draft says then, and why nothing is sent.
     public var olderHostNotice: String { Copy.newSessionOlderHost(bundle: bundle, locale: locale) }
-    /// Whether the host can make a new project (its hello lists `createProject`): the sheet offers New project… only then.
+    /// Whether the host can make a new project (its hello lists `projects`): the sheet offers New project… only then.
     public internal(set) var hostCreates = false
     /// The repository `owner/name` the plan is for, nil when it is for a folder or a new project. Nothing is cloned and nothing is written
     /// when it is chosen: the host clones it (or fetches it when it is in the projects folder) when the message is sent.

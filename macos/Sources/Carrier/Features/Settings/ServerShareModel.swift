@@ -43,7 +43,7 @@ import Observation
             status = ServerShareStatus(running: on, listen: listen, pid: on ? 4242 : nil, startedAt: on ? Date().timeIntervalSince1970 * 1000 : nil, version: on ? "0.27.0" : nil, startup: current.startup, tokenFile: "", tailscale: current.tailscale)
             return
         }
-        let arguments = on ? ["start", "--listen", serverShareListen(current.tailscale)] : ["stop"]
+        let arguments = on ? serverShareStartArguments(current) : ["stop"]
         guard let result = await run(arguments) else {
             failure = Copy.serverShareNoCarrier()
             return

@@ -34,7 +34,7 @@ export type DiskDeps = { db: SessionsDb; clock: Clock; git: Git; measure: Measur
 
 /**
  * What projects take on disk. A figure is a project's main clone and its worktrees (those git lists that are still there), measured one folder at a time
- * in the background, one project at a time, and kept with when it was taken in `project_sizes`. `projectDisk` answers what is known at once: `stale` queues the projects never
+ * in the background, one project at a time, and kept with when it was taken in `project_sizes`. `listProjectDisk` answers what is known at once: `stale` queues the projects never
  * measured or measured a day ago or more, `now` queues all it is asked about, and `measuring` says which of them are queued or running.
  */
 export function createDisk({ db, clock, git, measure }: DiskDeps) {
@@ -71,7 +71,7 @@ export function createDisk({ db, clock, git, measure }: DiskDeps) {
   }
 
   return {
-    projectDisk({ folders, refresh }: { folders: string[]; refresh?: 'stale' | 'now' }): ProjectDisk {
+    listProjectDisk({ folders, refresh }: { folders: string[]; refresh?: 'stale' | 'now' }): ProjectDisk {
       const now = clock.now();
       const projects: ProjectFigure[] = [];
       for (const folder of folders) {

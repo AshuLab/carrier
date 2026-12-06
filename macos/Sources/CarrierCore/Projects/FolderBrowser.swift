@@ -191,6 +191,8 @@ public enum FolderBrowserPurpose: Equatable, Sendable {
     case cloneParent(repo: String)
     /// Choose… for the folder a new project is made in.
     case newProjectParent
+    /// Locate… for the new place of the project called `name`, whose folder is gone.
+    case locateProject(name: String)
 
     /// The line under the title.
     public func message(bundle: Bundle? = nil, locale: Locale = .current) -> String {
@@ -198,6 +200,7 @@ public enum FolderBrowserPurpose: Equatable, Sendable {
         case .openFolder(let mode): mode.openPanelMessage(bundle: bundle, locale: locale)
         case .cloneParent(let repo): Copy.projectsCloneIntoMessage(repo: repo, bundle: bundle, locale: locale)
         case .newProjectParent: Copy.projectsNewPanelMessage(bundle: bundle, locale: locale)
+        case .locateProject(let name): Copy.projectsLocateMessage(name: name, bundle: bundle, locale: locale)
         }
     }
 
@@ -206,6 +209,7 @@ public enum FolderBrowserPurpose: Equatable, Sendable {
         switch self {
         case .openFolder(let mode): mode.addFolderActionTitle(bundle: bundle, locale: locale)
         case .cloneParent, .newProjectParent: Copy.projectsSheetUseThisFolder(bundle: bundle, locale: locale)
+        case .locateProject: Copy.projectsLocatePrompt(bundle: bundle, locale: locale)
         }
     }
 
@@ -213,7 +217,7 @@ public enum FolderBrowserPurpose: Equatable, Sendable {
     /// a folder to open is any, and the host judges it when it is added.
     public func refusal(of path: String, carrierFolder: String, bundle: Bundle? = nil, locale: Locale = .current) -> String? {
         switch self {
-        case .openFolder: nil
+        case .openFolder, .locateProject: nil
         case .cloneParent, .newProjectParent: projectsFolderRefusal(path, carrierFolder: carrierFolder)?.shown(bundle: bundle, locale: locale)
         }
     }

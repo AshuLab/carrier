@@ -117,7 +117,7 @@ struct SettingsPages: View {
         case .roles: RolesTabView(place: navigator.place, go: navigator.go, state: state)
         case .identities: IdentitiesTabView(place: navigator.place, go: navigator.go)
         case .sessions: SessionsTabView()
-        case .projects: ProjectsTabView(place: navigator.place, go: navigator.go, sessions: sessions, state: state, canReload: canReload)
+        case .projects: ProjectsTabView(place: navigator.place, go: navigator.go, sessions: sessions, state: state)
         case .notifications: NotificationsTabView(centre: SystemNotificationCentre.shared, reader: SystemNotificationCentre.shared, openPermissions: { navigator.go(.permissions) })
         case .health: HealthTabView(state: state)
         case .permissions: PermissionsTabView()

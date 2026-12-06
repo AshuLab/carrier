@@ -33,6 +33,17 @@ export async function reloadEngine(folder = carrierHome()): Promise<EngineAnswer
   }
 }
 
+/** Whether an engine answers on its socket in the Carrier folder, as `reloadEngine` finds out before it asks for the reload. Never throws for an engine that is not there. */
+export async function engineRunning(folder = carrierHome()): Promise<boolean> {
+  try {
+    (await connectControl(enginePlacesOf(folder).socket, { timeoutMs: 3000 })).close();
+    return true;
+  } catch (error) {
+    if (error instanceof ControlUnreachable === false) throw error;
+    return false;
+  }
+}
+
 /** What a request that wrote `providers.json` answers: the part it saved, and what the engine did with the file. */
 export const withEngine = async <T extends object>(written: T, folder = carrierHome()) => ({ ...written, ...(await reloadEngine(folder)) });
 

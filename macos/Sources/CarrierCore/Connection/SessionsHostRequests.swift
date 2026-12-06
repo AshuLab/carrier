@@ -47,9 +47,16 @@ func usageRequest<Reply: Decodable & Sendable>(_ address: ServiceAddress, _ comm
 }
 
 /// `sessionsRequest` for the `projects` capability (or `capability`, for a request whose reply changed later), but a host that does not list it is told in the words of what to do about it.
-func projectsRequest<Reply: Decodable & Sendable>(_ address: ServiceAddress, _ command: String, requires capability: Capability = .projects, fields: String = "", timeout: TimeInterval = 5) async throws -> Reply {
+func projectsRequest<Reply: Decodable & Sendable>(_ address: ServiceAddress, _ command: String, requires capability: Capability = .projectsV2, fields: String = "", timeout: TimeInterval = 5) async throws -> Reply {
     do { return try await sessionsRequest(address, command, requires: capability, fields: fields, timeout: timeout) } catch ControlError.remote(let reason) where reason.isHostLacking(command) {
         throw ControlError.remote(.projectsNeedNewerHost)
+    }
+}
+
+/// `sessionsRequest` for the `engineConfig` capability, but a host that does not list it is told in the words of what to do about it.
+func engineConfigRequest<Reply: Decodable & Sendable>(_ address: ServiceAddress, _ command: String, fields: String = "", timeout: TimeInterval = 5) async throws -> Reply {
+    do { return try await sessionsRequest(address, command, requires: .engineConfig, fields: fields, timeout: timeout) } catch ControlError.remote(let reason) where reason.isHostLacking(command) {
+        throw ControlError.remote(.configNeedsNewerHost)
     }
 }
 

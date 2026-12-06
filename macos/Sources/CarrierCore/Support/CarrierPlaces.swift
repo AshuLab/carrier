@@ -44,6 +44,8 @@ public struct CarrierPlaces: Sendable, Equatable {
     public var sessionsStartLog: String { sessionsLogs + "/app-start.log" }
     public var sessionsSocket: String { sessionsState + "/sessions.sock" }
     public var sessionsWorktrees: String { sessions + "/worktrees" }
+    /// The images of the projects' icons, which the sessions service keeps (`setProjectIconImage`).
+    public var sessionsIcons: String { sessions + "/project-icons" }
     /// The app's copies of the files a person attaches, until the message goes: `<id>/<name>`. The host then moves each one into
     /// `sessions/data/<session>/attachments/` and sweeps what was never sent after a day.
     public var sessionsPending: String { sessions + "/pending" }
@@ -58,8 +60,6 @@ public struct CarrierPlaces: Sendable, Equatable {
     public var appMetrics: String { appLogs + "/metrics" }
     /// Kept out of Time Machine (`prepareAppCache`).
     public var appCache: String { app + "/cache" }
-    /// Project icon images chosen by the person: `<random>.png`.
-    public var projectIcons: String { app + "/project-icons" }
     /// The images a person uploads as the icon of a terminal or a terminal group: `<random>.png`, 64 px (ADR 0061).
     public var terminalIcons: String { app + "/terminal-icons" }
     public var terminals: String { appState + "/terminals.json" }

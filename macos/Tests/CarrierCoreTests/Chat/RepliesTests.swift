@@ -214,5 +214,5 @@ private func epicJSON(_ extra: String) -> String {
 
     let skipped: ProjectCleanup.Skipped = try decode(#"{"path":"/p","reason":"r","code":"worktree.uncommitted","params":{}}"#)
     #expect(skipped.code == "worktree.uncommitted")
-    #expect(try decode(#"{"path":"/p","reason":"r"}"# as String, as: ProjectCleanup.Skipped.self).code == nil)
+    #expect(throws: DecodingError.self) { try decode(#"{"path":"/p","reason":"r"}"# as String, as: ProjectCleanup.Skipped.self) }
 }

@@ -99,6 +99,11 @@ public func serverShareSSHHosts(localName: String?, lanAddress: String?, tailnet
     return hosts
 }
 
+/// What `carrier server` is asked to turn the remote connection on: with the login job installed the job decides where it listens and `--listen` is refused, so it is left out.
+public func serverShareStartArguments(_ status: ServerShareStatus) -> [String] {
+    status.startup?.installed == true ? ["start"] : ["start", "--listen", serverShareListen(status.tailscale)]
+}
+
 /// A host name as Bonjour says it: with `.local` at the end unless it is already a dotted name.
 public func bonjourName(_ name: String) -> String { name.isEmpty || name.contains(".") ? name : name + ".local" }
 

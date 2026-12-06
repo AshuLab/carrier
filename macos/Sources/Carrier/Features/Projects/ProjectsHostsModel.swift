@@ -16,6 +16,14 @@ import Observation
     /// Whether the host has said something (its projects, or why not) at least once, which is what makes a new read a refresh.
     func loaded(_ id: String) -> Bool { models[id]?.loaded == true }
 
+    /// The model of a host that is not the one in use, made the first time it is asked for: the Projects page's lists read through it, and so does the page of one of its projects, which edits it.
+    func model(for choice: ServerChoice) -> ProjectsModel {
+        if let known = models[choice.id] { return known }
+        let made = ProjectsModel(host: SessionsClient(address: { ServerRegistry.shared.address(of: choice, for: .sessions) }), isLocal: { choice.isLocal }, name: { choice.displayName() })
+        models[choice.id] = made
+        return made
+    }
+
     /// Reads each host but the one in use that answers, or was not given up on (`reach` says a server did not answer), all at once and each marked as it finishes; a host that is gone
     /// from the list is forgotten.
     func refresh(_ choices: [ServerChoice], inUse: ServerChoice, reach: [UUID: HostReach]) async {
@@ -26,10 +34,7 @@ import Observation
         var asked: [(id: String, model: ProjectsModel)] = []
         for choice in others {
             if case .remote(let record) = choice, reach[record.id] == .unreachable { continue }
-            if models[choice.id] == nil {
-                models[choice.id] = ProjectsModel(host: SessionsClient(address: { ServerRegistry.shared.address(of: choice, for: .sessions) }), isLocal: { choice.isLocal })
-            }
-            if let model = models[choice.id] { asked.append((choice.id, model)) }
+            asked.append((choice.id, model(for: choice)))
         }
         reading.formUnion(asked.map(\.id))
         await withTaskGroup(of: Void.self) { group in

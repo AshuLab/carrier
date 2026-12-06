@@ -179,7 +179,7 @@ struct WatchingTabView: View {
     // MARK: Watch a project
 
     private var picker: some View {
-        WatchPicker(choices: watchChoices(projects: projects.rows, watched: draft), carrierFolder: projects.carrierFolder) { repo in
+        WatchPicker(choices: watchChoices(projects: projects.rows, watched: draft), images: projects.iconImages) { repo in
             picking = false
             draft.append(repo)
         } addProject: {

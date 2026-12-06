@@ -77,10 +77,12 @@ export type SessionsPlaces = {
   pending: string;
   /** What belongs to one session and goes with it: `<session>/attachments/<id>/<name>`. */
   data: string;
+  /** The images the projects' icons name (`icon.image` of `projects.json`): `<uuid>.png` or `<uuid>.jpg`, written and deleted only by the sessions service. */
+  icons: string;
 };
 
 export function sessionsPlacesOf(folder = carrierHome()): SessionsPlaces {
   const dir = join(folder, 'sessions');
   const state = join(dir, 'state');
-  return { dir, state, socket: sessionsSocketIn(state), logs: join(dir, 'logs'), worktrees: join(dir, 'worktrees'), pending: join(dir, 'pending'), data: join(dir, 'data') };
+  return { dir, state, socket: sessionsSocketIn(state), logs: join(dir, 'logs'), worktrees: join(dir, 'worktrees'), pending: join(dir, 'pending'), data: join(dir, 'data'), icons: join(dir, 'project-icons') };
 }

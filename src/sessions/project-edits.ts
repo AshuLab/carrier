@@ -3,6 +3,7 @@ import { carrierHome, expandHome } from '../config/places.ts';
 import { readProjectsFile, updateProjectsFile, type ProjectEntry, type ProjectsError } from '../config/projects.ts';
 import { editSessionsSettings } from './config.ts';
 import { checkProjectsFolder, realOfNearest } from './folder.ts';
+import { deleteIcon, iconBytes, storeIcon, type IconMime } from './project-icons.ts';
 import { ChatRefused } from './runner.ts';
 
 // The changes to `projects.json` (and `projectsFolder` of `sessions.json`) the `config` capability answers (ADR 0053): each takes what the Swift function it replaced took,
@@ -17,10 +18,13 @@ export const refusal = ({ path, message, problem }: ProjectsError) => new ChatRe
 /** The same folder written two ways: `~` expanded, symlinks resolved, no trailing slash. */
 const sameFolder = (a: string, b: string) => realOfNearest(resolve(expandHome(a))) === realOfNearest(resolve(expandHome(b)));
 
-/** Writes what `change` makes of the entries; a refusal of the schema is thrown as a `ChatRefused` and the file stays as it was. */
+/** Writes what `change` makes of the entries; a refusal of the schema is thrown as a `ChatRefused` and the file stays as it was. An icon image that no entry names any more is deleted once the file is written. */
 function write(folder: string, change: (entries: ProjectEntry[]) => ProjectEntry[]): ProjectEntry[] {
-  const result = updateProjectsFile(change, folder);
+  let before: ProjectEntry[] = [];
+  const result = updateProjectsFile((entries) => change((before = entries)), folder);
   if (result.ok === false) throw refusal(result.errors[0]!);
+  const named = new Set(result.projects.map((entry) => entry.icon?.image));
+  for (const entry of before) if (entry.icon?.image !== undefined && named.has(entry.icon.image) === false) deleteIcon(entry.icon.image, folder);
   return result.projects;
 }
 
@@ -77,9 +81,14 @@ export const projectEdits = {
     return { removed: path };
   },
 
-  /** Sets one key of the entry (`name`, `pinned` or `hidden`), or takes it out when `value` is null. */
-  editProject({ path, key, value }: { path: string; key: 'name' | 'pinned' | 'hidden'; value: string | boolean | null }, home = carrierHome()) {
-    return editEntry(path, home, (entry) => set(entry, key, value));
+  /** Sets the keys given: `name` trimmed (null takes it out, so the folder's name shows; a blank one is refused by the schema), `pinned` and `hidden` (false takes the key out). The keys left out stay. */
+  updateProject({ path, name, pinned, hidden }: { path: string; name?: string | null; pinned?: boolean; hidden?: boolean }, home = carrierHome()) {
+    return editEntry(path, home, (entry) => {
+      if (name !== undefined) set(entry, 'name', name === null ? null : name.trim());
+      if (pinned !== undefined) set(entry, 'pinned', pinned ? true : null);
+      if (hidden !== undefined) set(entry, 'hidden', hidden ? true : null);
+      return entry;
+    });
   },
 
   /** Points the entry at `folder`; a folder that is another project's, written any way, is refused. Every other key stays. */
@@ -91,18 +100,32 @@ export const projectEdits = {
     });
   },
 
-  /** Sets or removes (null) keys of `icon`; `icon` goes when none remains. */
-  editProjectIcon({ path, changes }: { path: string; changes: Record<string, unknown> }, home = carrierHome()) {
+  /** Sets or removes (null) `color` and `mark` of `icon`, and takes `image` out (null; its file is deleted unless another project names it): the image is only set by `setProjectIconImage`. `icon` goes when none remains. */
+  updateProjectIcon({ path, changes }: { path: string; changes: { color?: string | null; mark?: string | null; image?: null } }, home = carrierHome()) {
     return editEntry(path, home, (entry) => setIn(entry, 'icon', changes));
   },
 
+  /** Keeps `data` (base64 of a PNG or JPEG of at most 32 KiB, checked by its first bytes, not by `mime`) in the service's own icons folder under a name it makes, points `icon.image` at it, takes `color` and `mark` out and deletes the file it replaces. */
+  setProjectIconImage({ path, mime, data }: { path: string; mime: IconMime; data: string }, home = carrierHome()) {
+    const current = readProjectsFile(home);
+    if (current.ok === false) throw refusal(current.errors[0]!);
+    if (current.projects.some((entry) => entry.path === path) === false) throw new ChatRefused('project.missing', `No project has the path ${path}`, { path });
+    const name = storeIcon(mime, iconBytes(mime, data), home);
+    try {
+      return editEntry(path, home, (entry) => setIn(entry, 'icon', { color: null, mark: null, image: name }));
+    } catch (error) {
+      deleteIcon(name, home); // the entry does not name it: nothing else will
+      throw error;
+    }
+  },
+
   /** Sets or removes (null) keys of `defaults`; `defaults` goes when none remains. */
-  editProjectDefaults({ path, changes }: { path: string; changes: Record<string, unknown> }, home = carrierHome()) {
+  updateProjectDefaults({ path, changes }: { path: string; changes: Record<string, unknown> }, home = carrierHome()) {
     return editEntry(path, home, (entry) => setIn(entry, 'defaults', changes));
   },
 
   /** Takes `remove` out of the tags and puts `add` in, normalized and deduplicated; `tags` goes when none remains. */
-  editProjectTags({ path, add, remove }: { path: string; add: string[]; remove: string[] }, home = carrierHome()) {
+  updateProjectTags({ path, add, remove }: { path: string; add: string[]; remove: string[] }, home = carrierHome()) {
     const removed = new Set(remove.map(tag));
     return editEntry(path, home, (entry) => {
       const next = normalizedTags([...((entry.tags as string[] | undefined) ?? []).filter((text) => removed.has(text) === false), ...add]);
@@ -111,7 +134,7 @@ export const projectEdits = {
   },
 
   /** Replaces the actions; one with a blank name or command is refused by the schema, and `actions` goes when none is given. */
-  setProjectActions({ path, actions }: { path: string; actions: Entry[] }, home = carrierHome()) {
+  updateProjectActions({ path, actions }: { path: string; actions: Entry[] }, home = carrierHome()) {
     return editEntry(path, home, (entry) => set(entry, 'actions', actions.length === 0 ? null : actions.map(encodedAction)));
   },
 

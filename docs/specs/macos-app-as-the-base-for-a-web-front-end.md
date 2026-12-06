@@ -219,12 +219,12 @@ The requests replace today's Swift writes one to one; each takes what the Swift 
 | --- | --- | --- |
 | sessions service | `addProject { folder }` | `applyingProjectAdd` |
 | sessions service | `removeProject { path }` | `applyingProjectRemoval` |
-| sessions service | `editProject { path, key, value }` | `applyingProjectEdit`, `applyingProjectObjectEdit` |
+| sessions service | `updateProject { path, name?, pinned?, hidden? }` | `applyingProjectEdit`, `applyingProjectObjectEdit` |
 | sessions service | `moveProject { path, folder }` | `applyingProjectLocation` |
-| sessions service | `editProjectIcon { path, changes }` | `applyingProjectIconEdit` |
-| sessions service | `editProjectDefaults { path, changes }` | `applyingProjectDefaultsEdit` |
-| sessions service | `editProjectTags { path, add, remove }` | `applyingProjectTagsEdit` (its `transform` becomes the two lists) |
-| sessions service | `setProjectActions { path, actions }` | `applyingProjectActions` |
+| sessions service | `updateProjectIcon { path, changes }` | `applyingProjectIconEdit` |
+| sessions service | `updateProjectDefaults { path, changes }` | `applyingProjectDefaultsEdit` |
+| sessions service | `updateProjectTags { path, add, remove }` | `applyingProjectTagsEdit` (its `transform` becomes the two lists) |
+| sessions service | `updateProjectActions { path, actions }` | `applyingProjectActions` |
 | sessions service | `setProjectsFolder { folder }` | `applyingProjectsFolder` with `writeCurrentSessionsConfig` |
 | sessions service | `editSessionsSettings { changes }` | the `sessions.json` write of `Carrier/SessionsTab.swift` |
 | sessions service | `setAccounts { accounts }` | `applyingAccounts` (`ProvidersPage`) |

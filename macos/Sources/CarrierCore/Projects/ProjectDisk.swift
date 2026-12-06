@@ -20,7 +20,7 @@ public struct ProjectDiskFigure: Decodable, Equatable, Sendable {
     }
 }
 
-/// The reply of `projectDisk`: a figure for each folder the host would measure, and which of them are queued or being measured.
+/// The reply of `listProjectDisk`: a figure for each folder the host would measure, and which of them are queued or being measured.
 public struct ProjectDiskReply: Decodable, Equatable, Sendable {
     public let projects: [ProjectDiskFigure]
     public let measuring: [String]
@@ -31,7 +31,7 @@ public struct ProjectDiskReply: Decodable, Equatable, Sendable {
     }
 }
 
-/// What a `projectDisk` ask makes the host measure: nothing (`read`), the projects never measured or measured a day ago or more (`stale`), or all of them (`now`).
+/// What a `listProjectDisk` ask makes the host measure: nothing (`read`), the projects never measured or measured a day ago or more (`stale`), or all of them (`now`).
 public enum ProjectDiskRefresh: String, Sendable {
     case read, stale, now
 }

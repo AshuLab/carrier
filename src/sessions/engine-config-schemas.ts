@@ -10,6 +10,10 @@ const repo = z
   .refine((value) => value.split('/').every((part) => part !== '.' && part !== '..'));
 const whole = z.number().finite();
 export const setWatchedReposRequest = z.strictObject({ id, cmd: z.literal('setWatchedRepos'), repos: z.array(z.string().max(200)).max(500) });
+// One repo joins or leaves the watched ones: the service reads the list, changes it and writes it with the rules of `setWatchedRepos`, so a front end sends no list that may be out of date.
+export const watchProjectRequest = z.strictObject({ id, cmd: z.literal('watchProject'), repo: z.string().max(200) });
+export const unwatchProjectRequest = z.strictObject({ id, cmd: z.literal('unwatchProject'), repo: z.string().max(200) });
+export const listWatchedReposRequest = z.strictObject({ id, cmd: z.literal('listWatchedRepos') });
 export const editBehaviorRequest = z.strictObject({
   id,
   cmd: z.literal('editBehavior'),

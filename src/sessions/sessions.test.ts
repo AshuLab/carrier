@@ -5021,3 +5021,135 @@ test('a projects.json that does not match tells in a notice with its code, the k
   await vi.waitFor(() => expect(actionStepsOf(s, session.id).at(-1)).toBe('message:running'));
   expect(noticeCodes(s, session.id).filter(({ code }) => code === 'session.notice.actionsNotRun')).toEqual([{ code: 'session.notice.actionsNotRun', params: { path: 'projects.0.actions.0.command', problem: 'must not be blank' } }]);
 });
+
+// The requests that read a project's worktrees and delete its folder, over the fake git: `listProjectWorktrees`, `previewProjectCleanup`, `cleanProjectWorktrees` and `deleteProjectFolder`.
+describe('a project, its worktrees and its folder', () => {
+  /** A host whose projects folder is `dir` and whose only project, `work`, is of origin `origin`: the fake git knows its repository and every worktree it makes. */
+  function projectSetup(origin: 'cloned' | 'created' | 'added' = 'cloned') {
+    const s = worktreeSetup();
+    mkdirSync(join(dir, 'home'), { recursive: true });
+    writeFileSync(join(dir, 'home', 'sessions.json'), JSON.stringify({ projectsFolder: realpathSync(dir) }));
+    writeFileSync(join(dir, projectsFile), JSON.stringify({ projects: [{ path: s.repo, origin, icon: { image: 'ignored.png' } }] }));
+    const entries = () => JSON.parse(readFileSync(join(dir, projectsFile), 'utf8')).projects as { path: string }[];
+    return { ...s, entries };
+  }
+
+  test('listProjectWorktrees answers each folder in the order asked, and one that is refused does not fail the others', async () => {
+    const s = projectSetup();
+    const inside = await s.inWorktree('one');
+    const plain = join(realpathSync(dir), 'plain'); // a folder that is not a repository
+    mkdirSync(plain);
+    const { projects } = await s.sessions.listProjectWorktrees({ folders: [plain, join(dir, 'gone'), 'relative/folder', s.repo] });
+    expect(projects.map((project) => project.folder)).toEqual([plain, join(dir, 'gone'), 'relative/folder', s.repo]);
+    expect(projects[0]).toEqual({ folder: plain, error: { code: 'worktree.listFailed', text: 'Git could not list the worktrees of this folder', params: {} } });
+    expect(projects[1]).toEqual({ folder: join(dir, 'gone'), error: { code: 'folder.missing', text: 'That folder does not exist', params: {} } });
+    expect(projects[2]).toEqual({ folder: 'relative/folder', error: { code: 'folder.notAbsolute', text: 'The folder must be an absolute path', params: {} } });
+    expect(projects[3]).toMatchObject({ folder: s.repo, main: { path: s.repo, branch: 'main', state: 'clean' }, worktrees: [{ path: inside.path, kind: 'session', session: { id: inside.id }, branch: inside.branch }] });
+    expect('error' in projects[3]!).toBe(false);
+  });
+
+  test('an unexpected failure of one folder is logged and answered as an internal error beside the others', async () => {
+    const s = projectSetup();
+    const run = s.git.run.bind(s.git);
+    s.git.run = async (folder, args, options) => {
+      if (folder === s.repo && args[0] === 'rev-parse' && args.includes('refs/remotes/origin/HEAD^{commit}')) throw new Error('disk on fire');
+      return run(folder, args, options);
+    };
+    const other = join(realpathSync(dir), 'other');
+    mkdirSync(other);
+    s.git.repos.set(other, { head: 'main', branches: ['main'] });
+    const { projects } = await s.sessions.listProjectWorktrees({ folders: [s.repo, other] });
+    expect(projects[0]).toEqual({ folder: s.repo, error: { code: 'request.internal', text: 'internal error', params: {} } });
+    expect(projects[1]).toMatchObject({ folder: other, main: { branch: 'main' } });
+  });
+
+  test('previewProjectCleanup removes nothing and says what cleanProjectWorktrees then removes; neither has a run option', async () => {
+    const s = projectSetup();
+    const merged = await s.inWorktree('merged');
+    s.db.update(schemaSessions).set({ prState: 'merged', prNumber: 4, prUrl: 'https://github.com/acme/app/pull/4', prRepo: 'acme/app' }).where(eq(schemaSessions.id, merged.id)).run();
+    const preview = await s.sessions.previewProjectCleanup({ folder: s.repo });
+    expect(preview).toEqual({ removed: [{ path: merged.path, bytes: expect.any(Number) }], skipped: [] });
+    expect(existsSync(merged.path)).toBe(true);
+    expect(await s.sessions.cleanProjectWorktrees({ folder: s.repo })).toEqual(preview);
+    expect(existsSync(merged.path)).toBe(false);
+  });
+
+  test('deleteProjectFolder deletes the folder and the entry of a project that holds no work, removes its session worktrees outside the folder keeping their branches and sessions, and leaves the worktrees that are not its own', async () => {
+    const s = projectSetup();
+    const one = await s.inWorktree('one');
+    const two = await s.inWorktree('two');
+    // the person's own worktree, elsewhere, and one that lies inside the project folder
+    const own = join(realpathSync(dir), 'own-worktree');
+    const nested = join(s.repo, 'nested-worktree');
+    for (const path of [own, nested]) {
+      mkdirSync(path, { recursive: true });
+      writeFileSync(join(path, '.git'), 'gitdir: x');
+      s.base.branches.push(path === own ? 'mine' : 'nested');
+      (s.git.repos.get(s.repo)!.worktrees ??= []).push({ path, branch: path === own ? 'mine' : 'nested' });
+      s.git.repos.set(path, { head: path === own ? 'mine' : 'nested', branches: [path === own ? 'mine' : 'nested'] });
+    }
+    writeFileSync(join(s.repo, 'readme.md'), 'x');
+    const reply = await s.sessions.deleteProjectFolder({ path: s.repo });
+    expect(reply).toEqual({ deleted: true, path: s.repo, removedWorktrees: [one.path, two.path].sort(), leftWorktrees: [{ path: realpathSync(own), kind: 'own' }] });
+    expect(existsSync(s.repo)).toBe(false);
+    expect(existsSync(one.path) || existsSync(two.path)).toBe(false);
+    expect(existsSync(own)).toBe(true);
+    expect(s.entries()).toEqual([]);
+    expect(sessionIds(s).sort()).toEqual([one.id, two.id].sort()); // the sessions stay; their worktrees' branches too
+    expect(s.base.branches).toEqual(expect.arrayContaining([one.branch, two.branch]));
+  });
+
+  test.each<[string, { status?: string[]; unpushed?: number }, string]>([
+    ['a worktree with uncommitted changes', { status: [' M a.ts'] }, 'uncommitted'],
+    ['a worktree with commits that are nowhere else', { unpushed: 2 }, 'notPushed'],
+  ])('deleteProjectFolder with %s answers it as a blocker and deletes nothing', async (_what, found, reason) => {
+    const s = projectSetup();
+    const clean = await s.inWorktree('clean');
+    const blocked = await s.inWorktree('blocked', found);
+    expect(await s.sessions.deleteProjectFolder({ path: s.repo })).toEqual({ deleted: false, blockers: [{ path: blocked.path, kind: 'worktree', reason }] });
+    expect(existsSync(s.repo) && existsSync(clean.path) && existsSync(blocked.path)).toBe(true);
+    expect(s.entries()).toEqual([{ path: s.repo, origin: 'cloned', icon: { image: 'ignored.png' } }]);
+  });
+
+  test('deleteProjectFolder with an open session answers sessionOpen, and one for its main clone with unsaved work says so, every reason at once', async () => {
+    const s = projectSetup();
+    const { session } = await s.sessions.open({ agent: 'claude', folder: s.repo, worktree: { from: 'main', name: 'live' } });
+    const workspace = session.workspace as { path: string; branch: string };
+    s.git.repos.set(workspace.path, { head: workspace.branch, branches: [workspace.branch], status: [' M b.ts'] });
+    s.git.repos.get(s.repo)!.status = ['?? new.txt'];
+    s.git.repos.get(s.repo)!.unpushed = { main: 3 };
+    const reply = (await s.sessions.deleteProjectFolder({ path: s.repo })) as { deleted: false; blockers: { path: string; kind: string; reason: string }[] };
+    expect(reply.deleted).toBe(false);
+    expect(reply.blockers).toEqual([
+      { path: s.repo, kind: 'main', reason: 'uncommitted' },
+      { path: s.repo, kind: 'main', reason: 'notPushed' },
+      { path: workspace.path, kind: 'worktree', reason: 'sessionOpen' },
+      { path: workspace.path, kind: 'worktree', reason: 'uncommitted' },
+    ]);
+    expect(existsSync(s.repo) && existsSync(workspace.path)).toBe(true);
+  });
+
+  test("deleteProjectFolder refuses a project that is not Carrier's with its own code and touches nothing", async () => {
+    const s = projectSetup('added');
+    await expect(s.sessions.deleteProjectFolder({ path: s.repo })).rejects.toMatchObject({ code: 'project.notMadeByCarrier' });
+    await expect(s.sessions.deleteProjectFolder({ path: join(s.repo, 'x') })).rejects.toMatchObject({ code: 'project.missing' });
+    expect(existsSync(s.repo)).toBe(true);
+    expect(s.git.calls.filter(({ args }) => args[0] === 'worktree' && args[1] === 'remove')).toEqual([]);
+  });
+
+  test('a folder that cannot be deleted completely keeps the entry and says so', async () => {
+    const s = projectSetup('created');
+    const guarded = join(s.repo, 'guarded');
+    mkdirSync(guarded);
+    writeFileSync(join(guarded, 'x'), 'x');
+    const { chmodSync } = await import('node:fs');
+    chmodSync(guarded, 0o500);
+    try {
+      if (process.getuid?.() === 0) return; // root can delete it
+      await expect(s.sessions.deleteProjectFolder({ path: s.repo })).rejects.toMatchObject({ code: 'project.deleteFailed' });
+      expect(s.entries()).toHaveLength(1);
+    } finally {
+      chmodSync(guarded, 0o700);
+    }
+  });
+});

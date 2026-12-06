@@ -116,7 +116,7 @@ extension AddProjectSheet {
     @MainActor private static func read(_ row: ServerRow) async -> OtherHost {
         guard row.tone != .bad || row.record == nil else { return OtherHost(rows: [], home: "", problem: row.detail) }
         let choice = row.choice
-        let model = ProjectsModel(host: SessionsClient(address: { ServerRegistry.shared.address(of: choice, for: .sessions) }), isLocal: { choice.isLocal })
+        let model = ProjectsModel(host: SessionsClient(address: { ServerRegistry.shared.address(of: choice, for: .sessions) }), isLocal: { choice.isLocal }, name: { choice.displayName() })
         await model.refresh()
         return OtherHost(rows: model.rows, home: model.home, problem: model.hostProblem)
     }

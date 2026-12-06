@@ -36,6 +36,55 @@ final class CloneHost: SessionsHost, @unchecked Sendable {
         if let refusal { throw ControlError.remote(refusal) }
         return try JSONDecoder().decode(ProjectsChanged.self, from: JSONSerialization.data(withJSONObject: data ?? [:]))
     }
+    /// The images `setProjectIconImage` was given, by path; it writes the entry as the host does, under a name of its own, with the colour and the mark cleared.
+    private(set) var images: [(path: String, image: ProjectIconImage)] = []
+    func setProjectIconImage(path: String, image: ProjectIconImage) async throws {
+        lock.withLock { images.append((path, image)) }
+        if let failure { throw failure }
+        guard let writes else { throw ControlError.remote(.projectsNeedNewerHost) }
+        try fixtureEditProjects(home: writes) { projects in
+            guard let at = projects.firstIndex(where: { $0["path"] as? String == path }) else { return }
+            projects[at]["icon"] = ["image": UUID().uuidString.lowercased() + (image.mime == .png ? ".png" : ".jpg")]
+        }
+    }
+    /// What `deleteProjectFolder` answers and the paths it was asked for.
+    var deletion: ProjectFolderDeletion = .deleted(path: "", removedWorktrees: [], leftWorktrees: [])
+    private(set) var deletesAsked: [String] = []
+    func deleteProjectFolder(path: String) async throws -> ProjectFolderDeletion {
+        lock.withLock { deletesAsked.append(path) }
+        if let failure { throw failure }
+        if case .deleted = deletion, let writes { try fixtureEditProjects(home: writes) { $0.removeAll { $0["path"] as? String == path } } }
+        return deletion
+    }
+    /// The repositories the host's engine watches, whether it runs and what it answers to a change; `watchesAsked` are the calls, as "watch owner/name" or "unwatch owner/name".
+    var watched: [String] = []
+    var engineRunning = true
+    var engineOutcome = ReloadOutcome.applied
+    private(set) var watchesAsked: [String] = []
+    func listWatchedRepos() async throws -> WatchedRepos {
+        if let failure { throw failure }
+        return WatchedRepos(repos: watched, engineRunning: engineRunning)
+    }
+    func watchProject(_ repo: String) async throws -> WatchedReposSaved {
+        lock.withLock { watchesAsked.append("watch " + repo) }
+        if let failure { throw failure }
+        if isWatched(repo, in: watched) == false { watched.append(repo) }
+        return WatchedReposSaved(repos: watched, outcome: engineOutcome)
+    }
+    func unwatchProject(_ repo: String) async throws -> WatchedReposSaved {
+        lock.withLock { watchesAsked.append("unwatch " + repo) }
+        if let failure { throw failure }
+        watched.removeAll { $0.lowercased() == repo.lowercased() }
+        return WatchedReposSaved(repos: watched, outcome: engineOutcome)
+    }
+    /// The picture `getProjectIconImage` answers for every project (nil: none), and how many times it was asked.
+    var iconImage: ProjectIconImage?
+    private(set) var iconAsks = 0
+    func getProjectIconImage(path: String) async throws -> ProjectIconImage? {
+        lock.withLock { iconAsks += 1 }
+        if let failure { throw failure }
+        return iconImage
+    }
     var current: [ProjectClone] { get { lock.withLock { clones } } set { lock.withLock { clones = newValue } } }
 
     func cloneProject(_ repo: String, into parent: String?) async throws -> ProjectClone {
@@ -52,21 +101,27 @@ final class CloneHost: SessionsHost, @unchecked Sendable {
         if let registerIn { try registerIn.add(folder: folder) }
         return folder
     }
-    func projectClones() async throws -> [ProjectClone] {
+    func listProjectClones() async throws -> [ProjectClone] {
         lock.withLock { asked += 1 }
         if let failure { throw failure }
         return current
     }
-    /// What `projectWorktrees` answers, by folder; a folder not listed is refused as a host that predates it does.
+    /// What `listProjectWorktrees` answers, by folder; a folder not listed is refused in its own entry, as the host refuses one that is not there.
     var worktrees: [String: ProjectWorktrees] = [:]
-    func projectWorktrees(_ folder: String) async throws -> ProjectWorktrees {
-        if let reply = lock.withLock({ worktrees[folder] }) { return reply }
-        throw ControlError.remote(.projectsNeedNewerHost)
+    /// The folders each `listProjectWorktrees` asked, in order.
+    private(set) var worktreesAsked: [[String]] = []
+    func listProjectWorktrees(_ folders: [String]) async throws -> [ProjectWorktreesOf] {
+        lock.withLock { worktreesAsked.append(folders) }
+        if let failure { throw failure }
+        return folders.map { folder in
+            guard let reply = lock.withLock({ worktrees[folder] }) else { return ProjectWorktreesOf(folder: folder, outcome: .refused(Refusal(code: "folder.missing", text: "That folder does not exist"))) }
+            return ProjectWorktreesOf(folder: folder, outcome: .listed(reply))
+        }
     }
-    /// What `projectDisk` was asked, and what it answers from the folders and the refresh.
+    /// What `listProjectDisk` was asked, and what it answers from the folders and the refresh.
     private(set) var diskAsked: [(folders: [String], refresh: ProjectDiskRefresh)] = []
     var diskAnswer: @Sendable ([String], ProjectDiskRefresh) -> ProjectDiskReply = { _, _ in ProjectDiskReply(projects: []) }
-    func projectDisk(_ folders: [String], refresh: ProjectDiskRefresh) async throws -> ProjectDiskReply {
+    func listProjectDisk(_ folders: [String], refresh: ProjectDiskRefresh) async throws -> ProjectDiskReply {
         lock.withLock { diskAsked.append((folders, refresh)) }
         if let failure { throw failure }
         return diskAnswer(folders, refresh)
@@ -180,7 +235,7 @@ func testRows(_ entries: [ProjectEntry], remote: (String) -> String? = { _ in ni
 /// A model over `host` in the language of the English bundle, whose host is this Mac's; `repo` is what the host reads as the repository of a folder (the folder's `.git/config` when it is not given).
 @MainActor func projectsModel(_ host: CloneHost, repo: ((String) -> String?)? = nil, local: Bool = true) -> ProjectsModel {
     if let repo { host.repoOf = repo }
-    return ProjectsModel(host: host, bundle: english.bundle, locale: english.locale, isLocal: { local })
+    return ProjectsModel(host: host, bundle: english.bundle, locale: english.locale, isLocal: { local }, name: { "Mac" })
 }
 
 private func temporaryFolder() throws -> String {

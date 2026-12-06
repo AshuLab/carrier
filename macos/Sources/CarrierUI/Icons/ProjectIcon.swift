@@ -15,6 +15,8 @@ public struct ProjectIcon: View {
     var background = false
     /// The ring goes once round in green, fast, after `working`: the agent just ended its turn. The owner takes it away a moment later.
     var finished = false
+    /// The side of the tile: the list's 32 by default, a project's own page draws it larger. The corner, the mark and the letters grow with it.
+    var side: CGFloat = ProjectIcon.size
 
     public init(
         initials: String,
@@ -23,7 +25,8 @@ public struct ProjectIcon: View {
         image: NSImage? = nil,
         working: Bool = false,
         background: Bool = false,
-        finished: Bool = false
+        finished: Bool = false,
+        side: CGFloat = ProjectIcon.size
     ) {
         self.initials = initials
         self.color = color
@@ -32,9 +35,12 @@ public struct ProjectIcon: View {
         self.working = working
         self.background = background
         self.finished = finished
+        self.side = side
     }
     @Environment(\.rowActive) private var active
     public static let size: CGFloat = 32
+    /// The side of the icon at the head of a project's page.
+    public static let heroSize: CGFloat = 72
     public static let radius: CGFloat = Tokens.Radius.tile
     /// 24 muted colours: 12 hues, each in a fuller and a greyer tone, the brightness of each chosen so the white letters keep at least 4.5:1.
     public static let palette: [Color] = [
@@ -44,30 +50,34 @@ public struct ProjectIcon: View {
         Tokens.ProjectIcon.p19, Tokens.ProjectIcon.p20, Tokens.ProjectIcon.p21, Tokens.ProjectIcon.p22, Tokens.ProjectIcon.p23, Tokens.ProjectIcon.p24,
     ].map { Color($0) }
 
+    /// How much larger than the list's tile this one is.
+    private var scale: CGFloat { side / Self.size }
+    private var radius: CGFloat { Self.radius * scale }
+
     public var body: some View {
         Group {
             if let image {
                 Color.clear
-                    .frame(width: Self.size, height: Self.size)
-                    .glassEffect(.regular, in: .rect(cornerRadius: Self.radius))
+                    .frame(width: side, height: side)
+                    .glassEffect(.regular, in: .rect(cornerRadius: radius))
                     .overlay {
                         Image(nsImage: image)
                             .resizable()
                             .scaledToFill()
-                            .frame(width: Self.size, height: Self.size)
-                            .clipShape(RoundedRectangle(cornerRadius: Self.radius, style: .continuous))
+                            .frame(width: side, height: side)
+                            .clipShape(RoundedRectangle(cornerRadius: radius, style: .continuous))
                             .saturation(active ? 1 : 0)
                             .opacity(active ? 1 : 0.72)
                     }
             } else {
                 Color.clear
-                    .frame(width: Self.size, height: Self.size)
-                    .glassEffect(active ? .regular.tint(color) : .regular, in: .rect(cornerRadius: Self.radius))
+                    .frame(width: side, height: side)
+                    .glassEffect(active ? .regular.tint(color) : .regular, in: .rect(cornerRadius: radius))
                     .overlay {
                         if let mark {
-                            Glyph(mark, size: 15, bold: true).foregroundStyle(active ? AnyShapeStyle(.white) : AnyShapeStyle(.secondary))
+                            Glyph(mark, size: 15 * scale, bold: true).foregroundStyle(active ? AnyShapeStyle(.white) : AnyShapeStyle(.secondary))
                         } else {
-                            Text(initials).scaledFont(initials.count > 2 ? 10.5 : 12, weight: .semibold).tracking(initials.count > 2 ? 0 : 0.3)
+                            Text(initials).scaledFont((initials.count > 2 ? 10.5 : 12) * scale, weight: .semibold).tracking(initials.count > 2 ? 0 : 0.3)
                                 .foregroundStyle(active ? AnyShapeStyle(.white) : AnyShapeStyle(.secondary))
                         }
                     }

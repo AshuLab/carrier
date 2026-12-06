@@ -30,5 +30,6 @@ test('every place of the sessions service is under <folder>/sessions/, the socke
     worktrees: '/h/sessions/worktrees',
     pending: '/h/sessions/pending',
     data: '/h/sessions/data',
+    icons: '/h/sessions/project-icons',
   });
 });

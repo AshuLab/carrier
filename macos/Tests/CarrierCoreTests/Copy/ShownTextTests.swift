@@ -157,5 +157,5 @@ private let es = (bundle: Copy.bundle("es"), locale: Locale(identifier: "es_AR")
     #expect(ProjectClone(repo: "a/b", folder: "/x", state: .cloning).shownError(bundle: es.bundle, locale: es.locale) == nil)
     let skipped = ProjectCleanup.Skipped(path: "/x/w", reason: "words", code: "account.taken", params: ["name": "work"])
     #expect(skipped.shownReason(bundle: es.bundle, locale: es.locale) == "Ya hay una cuenta llamada work.")
-    #expect(ProjectCleanup.Skipped(path: "/x/w", reason: "words").shownReason(bundle: es.bundle, locale: es.locale) == "words")
+    #expect(ProjectCleanup.Skipped(path: "/x/w", reason: "words", code: "x.noSuchCode", params: [:]).shownReason(bundle: es.bundle, locale: es.locale) == "words")
 }

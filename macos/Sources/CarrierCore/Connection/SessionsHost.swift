@@ -50,19 +50,36 @@ public protocol SessionsHost {
     /// whose hello lists `projects`; an older one is told to restart.
     func cloneProject(_ repo: String, into parent: String?) async throws -> ProjectClone
     /// The clones started from Settings that are running or failed. Only for a host whose hello lists `projects`.
-    func projectClones() async throws -> [ProjectClone]
-    /// The worktrees of the project at `folder`: its main clone and each worktree git lists for it under Carrier's worktrees folder that is still on disk, with
-    /// branch, session, age and state. Refused in words for a folder that is gone or not a repository. Only for a host whose hello lists `projects`.
-    func projectWorktrees(_ folder: String) async throws -> ProjectWorktrees
+    func listProjectClones() async throws -> [ProjectClone]
+    /// The worktrees of each project folder asked (1 to 100), in one request: its main clone and each worktree git lists for it under Carrier's worktrees folder that is still on disk, with
+    /// branch, session, age and state. A folder that is gone or not a repository is refused in words in its own entry (`ProjectWorktreesOf.outcome`) and does not fail the others.
+    /// Only for a host whose hello lists `projects`.
+    func listProjectWorktrees(_ folders: [String]) async throws -> [ProjectWorktreesOf]
     /// What each project folder takes on disk as the host last measured it (nil bytes: never), and which of them it has queued or is measuring; `refresh` says what it
     /// measures meanwhile. A folder that is gone or not allowed is left out of the answer. Only for a host whose hello lists `projects`.
-    func projectDisk(_ folders: [String], refresh: ProjectDiskRefresh) async throws -> ProjectDiskReply
+    func listProjectDisk(_ folders: [String], refresh: ProjectDiskRefresh) async throws -> ProjectDiskReply
     /// Removes only the folder of one worktree of the project at `folder`, keeping its branch and its session; refused in words while its session is open or it has
     /// uncommitted changes. Only for a host whose hello lists `projects`.
     func removeProjectWorktree(_ folder: String, path: String) async throws
     /// What Clean up would remove from the project at `folder` (its finished worktrees, Merged or In main, that nothing blocks, with the bytes each folder holds) and skip (with the reason);
-    /// with `run` it removes them and answers what it removed and skipped. Only for a host whose hello lists `projects`.
-    func cleanProjectWorktrees(_ folder: String, run: Bool) async throws -> ProjectCleanup
+    /// nothing is touched. Only for a host whose hello lists `projects`.
+    func previewProjectCleanup(_ folder: String) async throws -> ProjectCleanup
+    /// Removes what `previewProjectCleanup` lists (each checked again just before) and answers what it removed and skipped. Only for a host whose hello lists `projects`.
+    func cleanProjectWorktrees(_ folder: String) async throws -> ProjectCleanup
+    /// Puts `data` (a PNG or a JPEG of at most 32 KiB) as the icon image of the project at `path`: the host keeps the file under a name of its own, clears the colour and the mark and deletes the previous
+    /// image. Refused in words for an image it does not take. Only for a host whose hello lists `projectIcons`.
+    func setProjectIconImage(path: String, image: ProjectIconImage) async throws
+    /// The icon image of the project at `path`, nil when it has none or the file is gone. Only for a host whose hello lists `projectIcons`.
+    func getProjectIconImage(path: String) async throws -> ProjectIconImage?
+    /// Deletes the folder of the project at `path` from the host's disk for good (no Trash, no force) and takes the project out of the list, when the project is one Carrier made and nothing
+    /// holds work that is not saved: otherwise nothing is touched and the answer says what blocks it. Refused in words for any other project. Only for a host whose hello lists `deleteProjectFolder`.
+    func deleteProjectFolder(path: String) async throws -> ProjectFolderDeletion
+    /// The repositories the host's engine watches and whether it runs. Only for a host whose hello lists `engineConfig`.
+    func listWatchedRepos() async throws -> WatchedRepos
+    /// Makes the engine of the host watch `repo` (`owner/name`) and answers the list as saved and what the running engine did with it. Only for a host whose hello lists `engineConfig`.
+    func watchProject(_ repo: String) async throws -> WatchedReposSaved
+    /// Stops the engine of the host watching `repo`; as `watchProject` answers.
+    func unwatchProject(_ repo: String) async throws -> WatchedReposSaved
     /// Forgets a failed clone (one that is running stays) and answers the clones that are left. Only for a host whose hello lists `projects`.
     func dismissClone(_ repo: String) async throws -> [ProjectClone]
     /// Makes `<parent>/local/<name>` (the projects folder when `parent` is nil) with `git init` and registers it in `projects.json` with origin `created`; answers its
@@ -183,11 +200,18 @@ extension SessionsHost {
 
     /// A host that has no projects requests says it is older and to restart it.
     public func cloneProject(_ repo: String, into parent: String?) async throws -> ProjectClone { throw ControlError.remote(.projectsNeedNewerHost) }
-    public func projectClones() async throws -> [ProjectClone] { throw ControlError.remote(.projectsNeedNewerHost) }
-    public func projectWorktrees(_ folder: String) async throws -> ProjectWorktrees { throw ControlError.remote(.projectsNeedNewerHost) }
-    public func projectDisk(_ folders: [String], refresh: ProjectDiskRefresh) async throws -> ProjectDiskReply { throw ControlError.remote(.projectsNeedNewerHost) }
+    public func listProjectClones() async throws -> [ProjectClone] { throw ControlError.remote(.projectsNeedNewerHost) }
+    public func listProjectWorktrees(_ folders: [String]) async throws -> [ProjectWorktreesOf] { throw ControlError.remote(.projectsNeedNewerHost) }
+    public func listProjectDisk(_ folders: [String], refresh: ProjectDiskRefresh) async throws -> ProjectDiskReply { throw ControlError.remote(.projectsNeedNewerHost) }
     public func removeProjectWorktree(_ folder: String, path: String) async throws { throw ControlError.remote(.projectsNeedNewerHost) }
-    public func cleanProjectWorktrees(_ folder: String, run: Bool) async throws -> ProjectCleanup { throw ControlError.remote(.projectsNeedNewerHost) }
+    public func previewProjectCleanup(_ folder: String) async throws -> ProjectCleanup { throw ControlError.remote(.projectsNeedNewerHost) }
+    public func cleanProjectWorktrees(_ folder: String) async throws -> ProjectCleanup { throw ControlError.remote(.projectsNeedNewerHost) }
+    public func setProjectIconImage(path: String, image: ProjectIconImage) async throws { throw ControlError.remote(.projectsNeedNewerHost) }
+    public func getProjectIconImage(path: String) async throws -> ProjectIconImage? { throw ControlError.remote(.projectsNeedNewerHost) }
+    public func deleteProjectFolder(path: String) async throws -> ProjectFolderDeletion { throw ControlError.remote(.projectsNeedNewerHost) }
+    public func listWatchedRepos() async throws -> WatchedRepos { throw ControlError.remote(.hostLacks("listWatchedRepos")) }
+    public func watchProject(_ repo: String) async throws -> WatchedReposSaved { throw ControlError.remote(.hostLacks("watchProject")) }
+    public func unwatchProject(_ repo: String) async throws -> WatchedReposSaved { throw ControlError.remote(.hostLacks("unwatchProject")) }
     public func dismissClone(_ repo: String) async throws -> [ProjectClone] { throw ControlError.remote(.projectsNeedNewerHost) }
     public func newProject(_ name: String, into parent: String?) async throws -> String { throw ControlError.remote(.projectsNeedNewerHost) }
 

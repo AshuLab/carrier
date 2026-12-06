@@ -169,8 +169,8 @@ extension AppDelegate {
                 }
             }
             let projects: [(String, () -> String)] = [
-                ("settings projects screen", firstProject { SettingsPlace(.projects, path: [$0]) }),
-                ("settings projects actions", firstProject { SettingsPlace(.projects, path: [$0, ProjectsTabView.actionsPath]) }),
+                ("settings projects screen", firstProject { SettingsPlace.project($0) }),
+                ("settings projects actions", firstProject { SettingsPlace.project($0, actions: true) }),
             ]
             steps.insert(contentsOf: pages + screens + terminal + roles + projects, at: opened + 1)
         }

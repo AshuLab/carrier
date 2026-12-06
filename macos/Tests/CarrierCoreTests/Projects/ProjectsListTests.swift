@@ -167,8 +167,8 @@ private struct SshAliasFixture: Decodable {
     #expect(await model.add(folder: work + "/notes") == .added(work + "/notes"))
     var row = try #require(model.rows.first)
     #expect(row.isGit == false && row.repo == nil)
-    let plain = ProjectPage(for: row, bundle: english.bundle, locale: english.locale)
-    #expect(plain.worktrees == false && plain.carrier == false && plain.notice != nil)
+    let plain = ProjectPage(for: row)
+    #expect(plain.git == false)
     // another clone of a repository the folder is not yet one of is a project of its own...
     #expect(model.projectOfClone(at: work + "/clone", repo: "acme/notes") == nil)
     // ...and once the folder becomes a repository with that origin, the next time the list is read its page is the repository's, and it is matched like any other
@@ -177,8 +177,7 @@ private struct SshAliasFixture: Decodable {
     await model.refresh()
     row = try #require(model.rows.first)
     #expect(row.isGit && row.repo == "Acme/Notes")
-    let page = ProjectPage(for: row, bundle: english.bundle, locale: english.locale)
-    #expect(page.worktrees && page.baseBranch && page.carrier && page.remote && page.notice == nil)
+    #expect(ProjectPage(for: row).git)
     #expect(model.projectOfClone(at: work + "/clone", repo: "acme/notes")?.path == work + "/notes")
     #expect(await model.add(folder: work + "/clone") == .existing(work + "/notes"))
 }
@@ -380,7 +379,7 @@ private struct SshAliasFixture: Decodable {
     #expect(model.rows[0].tile == ProjectTile(name: "From Disk", color: .named(.purple), content: .mark(.star)))
 }
 
-@MainActor @Test func choosingAnImageCopiesItAndChoosingColorOrMarkAfterwardsClearsAndDeletesIt() async throws {
+@MainActor @Test func choosingAnImageSendsItSmallToTheHostAndChoosingColorOrMarkAfterwardsAsksTheHostToClearIt() async throws {
     let folder = try temporaryFolder()
     let sourceDir = try temporaryFolder()
     defer {
@@ -388,9 +387,9 @@ private struct SshAliasFixture: Decodable {
         try? FileManager.default.removeItem(atPath: sourceDir)
     }
     let file = ProjectsFile(folder: folder)
-    let store = ProjectIconStore(folder: folder)
     try Data(#"{"projects":[{"path":"/a/carrier","origin":"cloned","icon":{"color":"teal","mark":"bolt"}}]}"#.utf8).write(to: file.url)
-    let model = projectsModel(CloneHost(writing: file.folder), repo: { _ in nil })
+    let host = CloneHost(writing: file.folder)
+    let model = projectsModel(host, repo: { _ in nil })
     await model.refresh()
 
     func writePNG(_ name: String) throws -> URL {
@@ -401,50 +400,40 @@ private struct SshAliasFixture: Decodable {
             space: space, bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
         ))
         let cg = try #require(context.makeImage())
-        let data = try ProjectIconStore.pngData(from: cg, maxPixelSize: 400)
-        try data.write(to: url)
+        try ProjectIconStore.pngData(from: cg, maxPixelSize: 400).write(to: url)
         return url
     }
 
-    let firstSource = try writePNG("one.png")
-    #expect(await model.setIconImage(from: firstSource, path: "/a/carrier"))
+    // the host gets a picture it can take, and the row names the one it keeps
+    #expect(await model.setIconImage(from: try writePNG("one.png"), path: "/a/carrier"))
+    let sent = try #require(host.images.first)
+    #expect(host.images.count == 1 && sent.path == "/a/carrier" && sent.image.mime == .png && sent.image.data.count <= ProjectIconImage.maxBytes)
     let firstImage = try #require(model.rows[0].iconImage)
-    #expect(store.existingURL(for: firstImage) != nil)
-    // color and mark remain on the entry so a missing file falls back to them
-    #expect(model.rows[0].tile == ProjectTile(name: "carrier", color: .named(.teal), content: .mark(.bolt), image: firstImage))
+    #expect(model.rows[0].tile.image == ProjectIconImageRef(path: "/a/carrier", name: firstImage))
 
-    // deleting the original keeps the copy
-    try FileManager.default.removeItem(at: firstSource)
-    #expect(store.existingURL(for: firstImage) != nil)
-
-    // choosing a colour afterwards clears the image and deletes its copy
+    // choosing a colour or a mark afterwards asks the host to clear the image, and a reset clears all three
     #expect(await model.setIconColor(.orange, path: "/a/carrier"))
-    #expect(model.rows[0].iconImage == nil)
-    #expect(model.rows[0].iconColor == .orange)
-    #expect(store.existingURL(for: firstImage) == nil)
-
-    // choosing an image then a mark afterwards clears the image and deletes its copy
-    let secondSource = try writePNG("two.png")
-    #expect(await model.setIconImage(from: secondSource, path: "/a/carrier"))
-    let secondImage = try #require(model.rows[0].iconImage)
-    #expect(store.existingURL(for: secondImage) != nil)
+    #expect(model.rows[0].iconImage == nil && model.rows[0].iconColor == .orange)
+    #expect(host.changes.last == .updateIcon(path: "/a/carrier", color: .set("orange"), clearImage: true))
+    #expect(await model.setIconImage(from: try writePNG("two.png"), path: "/a/carrier"))
     #expect(await model.setIconMark(.star, path: "/a/carrier"))
     #expect(model.rows[0].iconImage == nil && model.rows[0].iconMark == .star)
-    #expect(store.existingURL(for: secondImage) == nil)
-
-    // choosing an image then resetting clears color, mark and image and deletes the copy
-    #expect(await model.setIconImage(from: secondSource, path: "/a/carrier"))
-    let thirdImage = try #require(model.rows[0].iconImage)
+    #expect(await model.setIconImage(from: try writePNG("three.png"), path: "/a/carrier"))
     #expect(await model.resetIcon(path: "/a/carrier"))
     #expect(model.rows[0].iconColor == nil && model.rows[0].iconMark == nil && model.rows[0].iconImage == nil)
-    #expect(store.existingURL(for: thirdImage) == nil)
+    #expect(host.changes.last == .updateIcon(path: "/a/carrier", color: .clear, mark: .clear, clearImage: true))
 
-    // an invalid image file records a failure and does not write
+    // a file that is not an image records a failure and sends nothing
+    let sentBefore = host.images.count
     let badFile = URL(fileURLWithPath: sourceDir + "/bad.png")
     try Data("not an image".utf8).write(to: badFile)
     #expect(await model.setIconImage(from: badFile, path: "/a/carrier") == false)
-    #expect(model.failure != nil)
-    #expect(model.rows[0].iconImage == nil)
+    #expect(model.failure != nil && host.images.count == sentBefore && model.rows[0].iconImage == nil)
+
+    // a host that refuses the picture says why in its own words, and the row stays as it was
+    host.failure = ControlError.remote(Refusal(code: "project.imageNotAllowed", params: ["mime": "image/png"], text: "The image is not the image/png it says it is; only PNG and JPEG icons are kept"))
+    #expect(await model.setIconImage(from: try writePNG("four.png"), path: "/a/carrier") == false)
+    #expect(model.failure == "The image is not the image/png it says it is; only PNG and JPEG icons are kept")
 }
 
 @Test func theListIsSearchedByNameRemotePathAndTagAndOrdersPinnedFirstThenByName() {
@@ -550,7 +539,7 @@ private func session(_ base: String, _ ago: TimeInterval, now: Date) -> SessionR
     #expect(ProjectSortKey.disk.order == ProjectOrder(key: .disk, ascending: false))
 }
 
-@MainActor @Test func removingAProjectTakesOnlyItsEntryAndItsImageAndLeavesTheEngineConfigFolderAndWorktreesAlone() async throws {
+@MainActor @Test func removingAProjectTakesOnlyItsEntryAndLeavesTheEngineConfigFolderAndWorktreesAlone() async throws {
     let carrier = try temporaryFolder()
     defer { try? FileManager.default.removeItem(atPath: carrier) }
     let project = carrier + "/work/app", worktree = carrier + "/sessions/worktrees/acme/app/one"
@@ -561,9 +550,6 @@ private func session(_ base: String, _ ago: TimeInterval, now: Date) -> SessionR
     let places = CarrierPlaces(folder: carrier)
     try engine.write(to: URL(fileURLWithPath: places.engineConfig))
     let file = ProjectsFile(folder: carrier)
-    let store = ProjectIconStore(folder: carrier)
-    try FileManager.default.createDirectory(at: store.directory, withIntermediateDirectories: true)
-    for name in ["gone.png", "shared.png"] { try Data("x".utf8).write(to: store.directory.appendingPathComponent(name)) }
     let initial = #"""
     {"projects":[
       {"path":"\#(project)","origin":"cloned","icon":{"image":"gone.png"},"actions":[{"name":"i","command":"pnpm i","when":"newWorktree"}]},
@@ -577,7 +563,6 @@ private func session(_ base: String, _ ago: TimeInterval, now: Date) -> SessionR
     #expect(await model.remove(path: project))
     #expect(model.rows.map(\.path) == ["/b/other"])
     #expect(try file.read()[0].tags == ["x"])
-    #expect(store.existingURL(for: "gone.png") == nil && store.existingURL(for: "shared.png") != nil)
     #expect(try Data(contentsOf: URL(fileURLWithPath: places.engineConfig)) == engine)
     #expect(FileManager.default.fileExists(atPath: project) && FileManager.default.fileExists(atPath: worktree + "/file.txt"))
     // gone already: nothing to remove, nothing written
@@ -585,13 +570,10 @@ private func session(_ base: String, _ ago: TimeInterval, now: Date) -> SessionR
     #expect(try file.read().count == 1)
 }
 
-@MainActor @Test func aRemovalTheHostRefusesLeavesTheEntryAndTheIconCopyAndSaysWhy() async throws {
+@MainActor @Test func aRemovalTheHostRefusesLeavesTheEntryAndSaysWhy() async throws {
     let carrier = try temporaryFolder()
     defer { try? FileManager.default.removeItem(atPath: carrier) }
     let file = ProjectsFile(folder: carrier)
-    let store = ProjectIconStore(folder: carrier)
-    try FileManager.default.createDirectory(at: store.directory, withIntermediateDirectories: true)
-    try Data("x".utf8).write(to: store.directory.appendingPathComponent("kept.png"))
     try Data(#"{"projects":[{"path":"/a/app","origin":"added","icon":{"image":"kept.png"}}]}"#.utf8).write(to: file.url)
     let host = CloneHost(writing: carrier)
     let model = projectsModel(host, repo: { _ in nil })
@@ -601,10 +583,9 @@ private func session(_ base: String, _ ago: TimeInterval, now: Date) -> SessionR
     #expect(await model.remove(path: "/a/app") == false)
     #expect(host.changes == [.remove(path: "/a/app")])
     #expect(model.failure == "No project has the path /a/app" && model.rows.map(\.path) == ["/a/app"])
-    #expect(store.existingURL(for: "kept.png") != nil)
-    // the same removal once the host takes it: the entry and the copy go
+    // the same removal once the host takes it: the entry goes, and the host deletes the picture it keeps
     host.failure = nil
-    #expect(await model.remove(path: "/a/app") && model.rows.isEmpty && store.existingURL(for: "kept.png") == nil)
+    #expect(await model.remove(path: "/a/app") && model.rows.isEmpty)
 }
 
 @MainActor @Test func eachChangeOfTheModelIsTheRequestThatAsksForIt() async throws {
@@ -629,15 +610,15 @@ private func session(_ base: String, _ ago: TimeInterval, now: Date) -> SessionR
     _ = await model.saveActions(path: "/a/app", actions: [ProjectAction(name: "Setup", command: "make", when: .afterClone)])
     #expect(await model.saveActions(path: "/a/app", actions: [ProjectAction(name: " ", command: "make", when: .afterClone)]) == false)
     #expect(host.changes == [
-        .edit(path: "/a/app", key: "name", value: .text("Mine")), .edit(path: "/a/app", key: "name", value: .remove),
-        .edit(path: "/a/app", key: "pinned", value: .flag(true)), .edit(path: "/a/app", key: "pinned", value: .remove),
-        .edit(path: "/a/app", key: "hidden", value: .flag(true)),
-        .editTags(path: "/a/app", add: [" Swift "], remove: []), .editTags(path: "/a/app", add: [], remove: ["x"]),
-        .editDefaults(path: "/a/app", changes: ["agent": .text("claude")]),
-        .editDefaults(path: "/a/app", changes: ["agent": .text("claude"), "model": .remove, "effort": .text("high"), "access": .map(["mode": "plan"])]),
-        .editIcon(path: "/a/app", changes: ["color": .text("teal"), "image": .remove]),
-        .editIcon(path: "/a/app", changes: ["color": .remove, "mark": .remove, "image": .remove]),
-        .setActions(path: "/a/app", actions: [ProjectAction(name: "Setup", command: "make", when: .afterClone)]),
+        .update(path: "/a/app", name: .set("Mine")), .update(path: "/a/app", name: .clear),
+        .update(path: "/a/app", pinned: true), .update(path: "/a/app", pinned: false),
+        .update(path: "/a/app", hidden: true),
+        .updateTags(path: "/a/app", add: [" Swift "], remove: []), .updateTags(path: "/a/app", add: [], remove: ["x"]),
+        .updateDefaults(path: "/a/app", changes: ["agent": .text("claude")]),
+        .updateDefaults(path: "/a/app", changes: ["agent": .text("claude"), "model": .remove, "effort": .text("high"), "access": .map(["mode": "plan"])]),
+        .updateIcon(path: "/a/app", color: .set("teal"), clearImage: true),
+        .updateIcon(path: "/a/app", color: .clear, mark: .clear, clearImage: true),
+        .updateActions(path: "/a/app", actions: [ProjectAction(name: "Setup", command: "make", when: .afterClone)]),
     ])
 }
 
@@ -681,22 +662,43 @@ private func session(_ base: String, _ ago: TimeInterval, now: Date) -> SessionR
     #expect(model.rows[0].name == "App" && model.rows[0].tags == ["x"] && model.rows[0].status == .ready)
 }
 
-@Test func theGroupsOfAProjectThatIsNotAGitRepositorySayWhyAndOfferOnlyTheBaseFolder() {
+@Test func onlyAGitFolderThatIsThereHasTheWorktreesBaseBranchAndWorkInChoices() {
     let repo = ProjectPage(for: ProjectRow(path: "/p/repo", name: "Repo", repo: "acme/repo"))
     #expect(repo == ProjectPage(for: ProjectRow(path: "/p/repo", name: "Repo", repo: nil, isGit: true)))
-    #expect(repo.worktrees && repo.baseBranch && repo.carrier)
+    #expect(repo.git)
     #expect(repo.workIn == [.baseFolder, .newWorktree])
-    #expect(repo.notice == nil)
 
-    let plain = ProjectPage(for: ProjectRow(path: "/p/notes", name: "Notes", repo: nil, isGit: false), bundle: english.bundle, locale: english.locale)
-    #expect(plain.worktrees == false && plain.baseBranch == false && plain.carrier == false && plain.remote == false)
-    #expect(repo.remote)
+    let plain = ProjectPage(for: ProjectRow(path: "/p/notes", name: "Notes", repo: nil, isGit: false))
+    #expect(plain.git == false)
     #expect(plain.workIn == [.baseFolder])
-    #expect(plain.notice == "Not a git repository, so it has no worktrees, base branch or Carrier switch.")
 
-    // a folder that is gone is not said to be plain: its own notice is the page's, and the disk is hidden as before
-    let gone = ProjectPage(for: ProjectRow(path: "/p/gone", name: "Gone", repo: nil, status: .notFound, isGit: false))
-    #expect(gone.notice == nil && gone.worktrees == false && gone.carrier && gone.remote)
+    // a folder that is gone has none of it either: its page is the notice and the header
+    let gone = ProjectPage(for: ProjectRow(path: "/p/gone", name: "Gone", repo: "acme/gone", status: .notFound, isGit: true))
+    #expect(gone.git == false && gone.workIn == [.baseFolder])
+}
+
+@Test func newSessionHereWaitsForTheServerInUseAndSaysWhyOnlyWhenTheHostIsTheReason() {
+    let row = ProjectRow(path: "/p/web", name: "Web", repo: nil)
+    func ask(_ row: ProjectRow, down: Bool = false, inUse: Bool = true) -> ProjectNewSession {
+        ProjectNewSession(row: row, hostName: "Build box", hostDown: down, hostInUse: inUse, inUseName: "This Mac")
+    }
+    #expect(ask(row) == .ready && ask(row).isEnabled)
+    #expect(ask(row, inUse: false) == .otherHost(host: "Build box", inUse: "This Mac"))
+    #expect(ask(row, inUse: false).help(bundle: english.bundle, locale: english.locale) == "A session starts on the server in use, This Mac. Switch to Build box first.")
+    #expect(ask(row, down: true, inUse: false) == .hostDown && ask(row, down: true).isEnabled == false)
+    #expect(ask(ProjectRow(path: "/p/web", name: "Web", repo: nil, status: .notFound)) == .folderGone)
+    #expect(ask(row, down: true).help() == nil && ask(ProjectRow(path: "/p/web", name: "Web", repo: nil, status: .notFound)).help() == nil)
+}
+
+@Test func aProjectsPlaceNamesItsHostWhenItIsNotTheOneInUseAndItsActionsScreen() {
+    let inUse = SettingsPlace.project("/p/web")
+    #expect(inUse == SettingsPlace(.projects, path: ["/p/web"]))
+    #expect(inUse.projectFolder == "/p/web" && inUse.projectHost == nil && inUse.showsProjectActions == false)
+    let there = SettingsPlace.project("/srv/web", host: "host-1", actions: true)
+    #expect(there.projectFolder == "/srv/web" && there.projectHost == "host-1" && there.showsProjectActions)
+    let actions = SettingsPlace.project("/p/web", actions: true)
+    #expect(actions.projectHost == nil && actions.showsProjectActions)
+    #expect(SettingsPlace(.projects).projectFolder == nil && SettingsPlace(.sessions, path: ["x"]).projectFolder == nil)
 }
 
 @Test func aProjectThatIsNotAGitRepositoryListsSearchesAndSortsLikeAnyOther() {

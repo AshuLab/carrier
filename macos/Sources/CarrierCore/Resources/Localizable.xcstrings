@@ -40936,13 +40936,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Add a tag"
+            "value": "Add tag"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Añadir una etiqueta"
+            "value": "Añadir etiqueta"
           }
         }
       }
@@ -40960,23 +40960,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Todos los hosts"
-          }
-        }
-      }
-    },
-    "projectsAllHostsDetail": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Projects of every host"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Proyectos de todos los hosts"
           }
         }
       }
@@ -41038,13 +41021,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "The branch a new session here starts from; Default branch is the one checked out"
+            "value": "What a new session starts from"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "La rama desde la que empieza una sesión nueva aquí; «Rama predeterminada» es la que está activa"
+            "value": "Desde qué empieza una sesión nueva"
           }
         }
       }
@@ -41446,23 +41429,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "%1$@ aún no se puede eliminar"
-          }
-        }
-      }
-    },
-    "projectsCarrierGroup": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Carrier"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Carrier"
           }
         }
       }
@@ -41902,23 +41868,6 @@
         }
       }
     },
-    "projectsColTags": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Tags"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Etiquetas"
-          }
-        }
-      }
-    },
     "projectsColor": {
       "extractionState": "manual",
       "localizations": {
@@ -41932,6 +41881,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Color"
+          }
+        }
+      }
+    },
+    "projectsCopyPath": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Copy path"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Copiar ruta"
           }
         }
       }
@@ -42000,6 +41966,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "un worktree"
+          }
+        }
+      }
+    },
+    "projectsDeleteBlockedMessage %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@\n\nCarrier does not delete a folder that holds work that is not saved or a session that is open. Save or push it and close the sessions, then try again. Nothing was deleted."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@\n\nCarrier no borra una carpeta que tiene trabajo sin guardar o una sesión abierta. Guárdalo o súbelo y cierra las sesiones, y vuelve a intentarlo. No se borró nada."
           }
         }
       }
@@ -42150,19 +42133,36 @@
         }
       }
     },
-    "projectsDeleteHostOlder": {
+    "projectsDeleteFromServer %@": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "The sessions service is older and cannot say whether the folder has unsaved work; restart it"
+            "value": "Deletes its folder permanently on %1$@, with the worktrees its sessions made. This cannot be undone: nothing goes to the Trash."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "El servicio de sesiones es más antiguo y no puede decir si la carpeta tiene trabajo sin guardar; reinícialo"
+            "value": "Borra su carpeta para siempre en %1$@, con los worktrees que hicieron sus sesiones. No se puede deshacer: nada va a la Papelera."
+          }
+        }
+      }
+    },
+    "projectsDeleteFromServerSized %@ %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deletes its folder (%1$@) permanently on %2$@, with the worktrees its sessions made. This cannot be undone: nothing goes to the Trash."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Borra su carpeta (%1$@) para siempre en %2$@, con los worktrees que hicieron sus sesiones. No se puede deshacer: nada va a la Papelera."
           }
         }
       }
@@ -42299,6 +42299,57 @@
           "stringUnit": {
             "state": "translated",
             "value": "Hay una sesión de %1$@ abierta"
+          }
+        }
+      }
+    },
+    "projectsDetailFolderGone %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The folder is not on %1$@ any more."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La carpeta ya no está en %1$@."
+          }
+        }
+      }
+    },
+    "projectsDetailHostDown %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ does not answer. This is what it last said; changes wait until it does."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ no responde. Esto es lo último que dijo; los cambios esperan hasta que responda."
+          }
+        }
+      }
+    },
+    "projectsDetailViewHost": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "View host"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ver host"
           }
         }
       }
@@ -42558,23 +42609,6 @@
         }
       }
     },
-    "projectsFolderGone %@": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%1$@ is not there any more. Locate it to open the project again."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%1$@ ya no está ahí. Localízala para volver a abrir el proyecto."
-          }
-        }
-      }
-    },
     "projectsFolderNotFound": {
       "extractionState": "manual",
       "localizations": {
@@ -42656,6 +42690,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "El inicio de sesión es de %1$@, no de esta Mac: ejecútalo allí."
+          }
+        }
+      }
+    },
+    "projectsGitHub": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "GitHub"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "GitHub"
           }
         }
       }
@@ -42908,23 +42959,6 @@
         }
       }
     },
-    "projectsIcon": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Icon"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Icono"
-          }
-        }
-      }
-    },
     "projectsIconAutoColor": {
       "extractionState": "manual",
       "localizations": {
@@ -42955,23 +42989,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Imagen propia"
-          }
-        }
-      }
-    },
-    "projectsIconDetail": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Color and mark, or an image; initials when none is chosen"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Color y marca, o una imagen; iniciales si no eliges ninguna"
           }
         }
       }
@@ -43010,23 +43027,6 @@
         }
       }
     },
-    "projectsIdentity": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Identity"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Identidad"
-          }
-        }
-      }
-    },
     "projectsImageNotPng": {
       "extractionState": "manual",
       "localizations": {
@@ -43061,19 +43061,19 @@
         }
       }
     },
-    "projectsImageOnlyHere": {
+    "projectsImageTooDetailed": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "A project's picture can only be set when the server is this Mac; its colour and mark work on any server"
+            "value": "The picture is too detailed to keep as an icon, even made small. Choose a simpler one."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "La imagen de un proyecto solo se puede poner cuando el servidor es este Mac; su color y su marca funcionan en cualquier servidor"
+            "value": "La imagen tiene demasiado detalle para guardarse como icono, aun reducida. Elige una más simple."
           }
         }
       }
@@ -43180,6 +43180,23 @@
         }
       }
     },
+    "projectsLocation": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Location"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ubicación"
+          }
+        }
+      }
+    },
     "projectsMark": {
       "extractionState": "manual",
       "localizations": {
@@ -43261,23 +43278,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Nombre"
-          }
-        }
-      }
-    },
-    "projectsNameDetail": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Empty uses the folder's name"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Si lo dejas vacío, se usa el nombre de la carpeta"
           }
         }
       }
@@ -43537,19 +43537,53 @@
         }
       }
     },
+    "projectsNewSessionHere": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "New session here"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nueva sesión aquí"
+          }
+        }
+      }
+    },
+    "projectsNewSessionOtherHost %@ %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A session starts on the server in use, %1$@. Switch to %2$@ first."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Una sesión empieza en el servidor en uso, %1$@. Cambia antes a %2$@."
+          }
+        }
+      }
+    },
     "projectsNewSessionsHere": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "New sessions here"
+            "value": "New sessions"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Sesiones nuevas aquí"
+            "value": "Sesiones nuevas"
           }
         }
       }
@@ -43584,23 +43618,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Se creará en"
-          }
-        }
-      }
-    },
-    "projectsNoRemote": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "No GitHub remote"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Sin remoto de GitHub"
           }
         }
       }
@@ -43656,23 +43673,6 @@
         }
       }
     },
-    "projectsNotGit": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Not a git repository, so it has no worktrees, base branch or Carrier switch."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "No es un repositorio git, así que no tiene worktrees, rama base ni interruptor de Carrier."
-          }
-        }
-      }
-    },
     "projectsNothingMatches": {
       "extractionState": "manual",
       "localizations": {
@@ -43703,6 +43703,40 @@
           "stringUnit": {
             "state": "translated",
             "value": "Nada de aquí lo tiene en su nombre, repositorio, ruta o etiquetas."
+          }
+        }
+      }
+    },
+    "projectsOffer": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Offer this project"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ofrecer este proyecto"
+          }
+        }
+      }
+    },
+    "projectsOfferDetail %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "When you choose where to work, %1$@ is in the list"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cuando eliges dónde trabajar, %1$@ está en la lista"
           }
         }
       }
@@ -44285,23 +44319,6 @@
         }
       }
     },
-    "projectsRemote": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Remote"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Remoto"
-          }
-        }
-      }
-    },
     "projectsRemovalWords": {
       "extractionState": "manual",
       "localizations": {
@@ -44336,19 +44353,19 @@
         }
       }
     },
-    "projectsRemoveDetail %@": {
+    "projectsRemoveDetail": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Takes %1$@ out of Carrier; its folder and worktrees stay"
+            "value": "Its folder, worktrees and sessions stay."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Saca %1$@ de Carrier; su carpeta y sus worktrees se quedan"
+            "value": "Su carpeta, sus worktrees y sus sesiones se quedan."
           }
         }
       }
@@ -44366,6 +44383,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Saca %1$@ de Carrier, y también sus archivos si lo eliges"
+          }
+        }
+      }
+    },
+    "projectsRemoveDetailOnHost %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Its folder, worktrees and sessions stay on %1$@."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Su carpeta, sus worktrees y sus sesiones se quedan en %1$@."
           }
         }
       }
@@ -44434,6 +44468,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Quitar de Carrier"
+          }
+        }
+      }
+    },
+    "projectsRemoveGroup": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Remove"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quitar"
           }
         }
       }
@@ -45314,57 +45365,6 @@
         }
       }
     },
-    "projectsShowDetailHidden %@": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%1$@ does not appear in the new session picker. Nothing is deleted: it stays in this list and its sessions stay in the sidebar."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%1$@ no aparece en el selector de sesión nueva. No se elimina nada: sigue en esta lista y sus sesiones siguen en la barra lateral."
-          }
-        }
-      }
-    },
-    "projectsShowDetailShown %@": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%1$@ is listed when you choose where to work in a new session"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%1$@ aparece cuando eliges dónde trabajar en una sesión nueva"
-          }
-        }
-      }
-    },
-    "projectsShowWhenStarting": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Show when starting a session"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Mostrar al iniciar una sesión"
-          }
-        }
-      }
-    },
     "projectsStartLocalBranch": {
       "extractionState": "manual",
       "localizations": {
@@ -45456,13 +45456,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Starts with"
+            "value": "Start with"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Empieza con"
+            "value": "Empezar con"
           }
         }
       }
@@ -45473,13 +45473,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Provider, model and reasoning; Same as everywhere is Settings > Sessions"
+            "value": "Provider, model and reasoning"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Proveedor, modelo y razonamiento; «Igual que en todas partes» es Ajustes > Sesiones"
+            "value": "Proveedor, modelo y razonamiento"
           }
         }
       }
@@ -45514,23 +45514,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "¿Dejar de vigilar %1$@?"
-          }
-        }
-      }
-    },
-    "projectsTagsDetail": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Press Return to add"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Pulsa Intro para añadir"
           }
         }
       }
@@ -45756,19 +45739,19 @@
         }
       }
     },
-    "projectsWatchConfigInvalid": {
+    "projectsWatchNoConfig": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "The config file could not be read or the list is not valid."
+            "value": "Carrier is not set up on this server yet: it has no engine config. Run carrier init on it."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "El archivo de configuración no se pudo leer o la lista no es válida."
+            "value": "Carrier todavía no está configurado en este servidor: no tiene config del engine. Ejecutá carrier init en él."
           }
         }
       }
@@ -45779,13 +45762,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "The engine is not configured: engine.json in the Carrier folder is missing or is not a JSON object."
+            "value": "This server could not say what Carrier watches: its sessions service is older than the app or did not answer."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "El motor no está configurado: falta engine.json en la carpeta de Carrier o no es un objeto JSON."
+            "value": "Este servidor no pudo decir qué vigila Carrier: su servicio de sesiones es más antiguo que la app o no respondió."
           }
         }
       }
@@ -45796,13 +45779,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "No GitHub origin: Carrier watches GitHub repositories, and this folder has none."
+            "value": "Needs a GitHub remote."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Sin origin de GitHub: Carrier vigila repositorios de GitHub, y esta carpeta no tiene ninguno."
+            "value": "Necesita un remoto de GitHub."
           }
         }
       }
@@ -45837,6 +45820,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Carrier no busca epics en %1$@. Carrier lee la lista cuando arranca."
+          }
+        }
+      }
+    },
+    "projectsWatchingGroup": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Watching"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vigilancia"
           }
         }
       }
@@ -45881,13 +45881,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "The base folder or a new worktree; Default is Settings > Sessions"
+            "value": "The base folder or a new worktree"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "La carpeta base o un worktree nuevo; «Predeterminado» es Ajustes > Sesiones"
+            "value": "La carpeta base o un worktree nuevo"
           }
         }
       }
@@ -46198,6 +46198,108 @@
         }
       }
     },
+    "projectsWorktreeVerdictInReview": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "In review"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "En revisión"
+          }
+        }
+      }
+    },
+    "projectsWorktreeVerdictInUse": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "In use"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "En uso"
+          }
+        }
+      }
+    },
+    "projectsWorktreeVerdictPrClosed": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "PR closed"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "PR cerrado"
+          }
+        }
+      }
+    },
+    "projectsWorktreeVerdictPushed": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pushed"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Subido"
+          }
+        }
+      }
+    },
+    "projectsWorktreeVerdictSafeToRemove": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Safe to remove"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Se puede quitar"
+          }
+        }
+      }
+    },
+    "projectsWorktreeVerdictUnsavedWork": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unsaved work"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Trabajo sin guardar"
+          }
+        }
+      }
+    },
     "projectsWorktrees": {
       "extractionState": "manual",
       "localizations": {
@@ -46211,23 +46313,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Worktrees"
-          }
-        }
-      }
-    },
-    "projectsWorktreesFooter": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Every worktree of this project's repository (the sessions', the epics' and the ones you made) and what each folder takes on disk."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Todos los worktrees del repositorio de este proyecto (los de las sesiones, los de los epics y los que hiciste tú) y lo que ocupa cada carpeta en el disco."
           }
         }
       }
@@ -81090,6 +81175,40 @@
         }
       }
     },
+    "text.project.containsProject %@ %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The project %1$@ lies inside the folder of %2$@, so nothing was deleted"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El proyecto %1$@ está dentro de la carpeta de %2$@, así que no se eliminó nada"
+          }
+        }
+      }
+    },
+    "text.project.deleteFailed %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The folder of %1$@ could not be deleted completely; the project was kept"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La carpeta de %1$@ no se pudo eliminar por completo; el proyecto se conservó"
+          }
+        }
+      }
+    },
     "text.project.fileInvalid %@ %@": {
       "extractionState": "manual",
       "localizations": {
@@ -81120,6 +81239,57 @@
           "stringUnit": {
             "state": "translated",
             "value": "No se pudo escribir projects.json"
+          }
+        }
+      }
+    },
+    "text.project.folderIsLink %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ is a link, not a folder Carrier made, so it was left as it is"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ es un enlace, no una carpeta que Carrier creó, así que se dejó como estaba"
+          }
+        }
+      }
+    },
+    "text.project.folderMissing %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The folder of %1$@ is already gone; remove the project instead"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La carpeta de %1$@ ya no existe; quita el proyecto en su lugar"
+          }
+        }
+      }
+    },
+    "text.project.folderProtected %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ is the root, the home folder or a folder that holds it, so Carrier does not delete it"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ es la raíz, la carpeta personal o una carpeta que la contiene, así que Carrier no la elimina"
           }
         }
       }
@@ -81192,6 +81362,74 @@
         }
       }
     },
+    "text.project.imageEmpty": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The image is empty"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La imagen está vacía"
+          }
+        }
+      }
+    },
+    "text.project.imageNotAllowed %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The image is not the %1$@ it says it is; only PNG and JPEG icons are kept"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La imagen no es el %1$@ que dice ser; solo se guardan iconos PNG y JPEG"
+          }
+        }
+      }
+    },
+    "text.project.imageNotEncoded": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The image is not valid base64"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La imagen no es base64 válido"
+          }
+        }
+      }
+    },
+    "text.project.imageTooLarge %@ %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The image is %1$@ bytes; an icon may hold at most %2$@"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La imagen pesa %1$@ bytes; un icono puede pesar como máximo %2$@"
+          }
+        }
+      }
+    },
     "text.project.initFailed %@": {
       "extractionState": "manual",
       "localizations": {
@@ -81205,6 +81443,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "git no pudo iniciar el proyecto %1$@"
+          }
+        }
+      }
+    },
+    "text.project.isProjectsFolder %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ is the projects folder itself, never deleted"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ es la propia carpeta de proyectos, nunca se elimina"
           }
         }
       }
@@ -81256,6 +81511,74 @@
           "stringUnit": {
             "state": "translated",
             "value": "%1$@ ya es un proyecto; elige otro nombre"
+          }
+        }
+      }
+    },
+    "text.project.needsService": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The sessions service is not running, and this change needs it: it knows which worktrees belong to which sessions and which are open"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El servicio de sesiones no está en marcha y este cambio lo necesita: sabe qué worktrees son de qué sesiones y cuáles están abiertos"
+          }
+        }
+      }
+    },
+    "text.project.notMadeByCarrier %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ was not cloned or created by Carrier, so Carrier does not delete its folder"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ no lo clonó ni lo creó Carrier, así que Carrier no elimina su carpeta"
+          }
+        }
+      }
+    },
+    "text.project.outsideProjectsFolder %@ %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ is not inside the projects folder (%2$@), so Carrier does not delete it"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ no está dentro de la carpeta de proyectos (%2$@), así que Carrier no la elimina"
+          }
+        }
+      }
+    },
+    "text.project.projectsFolderIsRoot": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The projects folder is the root of the disk, so nothing in it is deleted"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La carpeta de proyectos es la raíz del disco, así que no se elimina nada en ella"
           }
         }
       }

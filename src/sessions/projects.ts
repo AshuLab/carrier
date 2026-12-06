@@ -148,7 +148,7 @@ export type GithubRepos = { repos: (page: number) => Promise<{ repos: AvailableR
 
 type CloneReply = { folder: string; repo: string; fetched: boolean };
 
-/** A clone the person started from Settings, as `projectClones` lists it: running with git's latest progress line, or failed with its reason until dismissed. One that finished is a project and is not listed. `alreadyProject` is only ever the answer of `cloneProject` for a repository that is a project: `folder` is that project's and nothing was started. */
+/** A clone the person started from Settings, as `listProjectClones` lists it: running with git's latest progress line, or failed with its reason until dismissed. One that finished is a project and is not listed. `alreadyProject` is only ever the answer of `cloneProject` for a repository that is a project: `folder` is that project's and nothing was started. */
 export type ProjectClone = { repo: string; folder: string; state: 'cloning' | 'failed' | 'alreadyProject'; progress?: string; error?: string; /** The code and parameters of `error`. */ code?: string; params?: TextParams };
 type Job = { done: Promise<CloneReply>; mode: 'clone' | 'fetch'; waiters: number; abort: AbortController; listeners: Set<(line: string) => void>; latest?: string };
 
@@ -312,9 +312,6 @@ export function createProjects({ git, token, github, clock, onCloneChange }: { g
       return who === undefined ? first : { ...first, login: who };
     },
 
-    /** Makes `<projects folder>/local/<name>` and runs `git init -b main` in it (the `createProject` request, for apps older than the plan). */
-    createProject: ({ name }: { name: string }) => createProject(git, name),
-
     /**
      * Makes `<parent or the projects folder>/local/<name>` with `git init` and registers it in `projects.json` with origin `created`; answers its folder.
      * A name whose folder is there, or a project already at that path, is refused and nothing is written; a `projects.json` that does not match its schema
@@ -364,7 +361,7 @@ export function createProjects({ git, token, github, clock, onCloneChange }: { g
     },
 
     /** The clones started from Settings that are running or failed. */
-    projectClones: snapshot,
+    listProjectClones: snapshot,
 
     /** Forgets a failed clone (one that is running stays); answers what is left. */
     dismissClone({ repo }: { repo: string }) {

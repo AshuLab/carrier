@@ -13,7 +13,7 @@ public enum FixtureError: Error, Equatable {
 /// asked and not answered as pending, `answer`, which records the answer as an event, `archive` and `delete` on the listed sessions
 /// (kept in memory, refused for a working or waiting one as the host does), `deletePreview`, which says what `chat-delete-preview.json`
 /// holds for the sessions it names and `worktree: null` for the other listed ones, and the worktree requests from `chat-workspace.json`
-/// (`workspace`, by folder; one not listed is a plain folder), `chat-fetch.json` (`fetch`, by folder; `ifStale` is accepted and the answer is the same: a window that has passed; a git folder not listed there is refused as a remote that cannot be reached), `chat-github-repos.json` (`githubRepos`, by page, the login on page 1 only; a page not listed is refused), `chat-branches.json` (`repoBranches`, by `owner/repo`; one not listed is refused like a repository the login cannot see, and `cloneProject` refuses it the same way while one it or `chat-github-repos.json` lists starts cloning and stays at git's progress line), `chat-project-worktrees.json` (`projectWorktrees`, by the folder's name; a project not listed has its main clone and no worktrees; `removeProjectWorktree` refuses one whose activity is `sessionOpen` or `uncommitted` as the host does and otherwise drops it from that list, and `cleanProjectWorktrees` answers `chat-project-cleanup.json`'s removed and skipped by the same name, `run` dropping the removed ones), `chat-project-disk.json` (`projectDisk`, by the folder's name, its `main` part standing for the folder itself; a project not listed has never been measured and nothing is ever measuring), `chat-project-clones.json` (`projectClones`: the clones running or failed at the start, which `cloneProject` and `dismissClone` change in memory; the file is optional), `newProject` (makes `<parent or the projects folder>/local/<name>` and registers it in the home's `projects.json` with origin `created`, refusing a name the host would refuse and a folder that is already there; no git runs), `chat-providers.json` (`providers`), `chat-usage.json` (`usage`, the same sample for any filter; `usageOverride` is accepted and changes nothing), `chat-names.json` (`suggestName`,
+/// (`workspace`, by folder; one not listed is a plain folder), `chat-fetch.json` (`fetch`, by folder; `ifStale` is accepted and the answer is the same: a window that has passed; a git folder not listed there is refused as a remote that cannot be reached), `chat-github-repos.json` (`githubRepos`, by page, the login on page 1 only; a page not listed is refused), `chat-branches.json` (`repoBranches`, by `owner/repo`; one not listed is refused like a repository the login cannot see, and `cloneProject` refuses it the same way while one it or `chat-github-repos.json` lists starts cloning and stays at git's progress line), `chat-project-worktrees.json` (`listProjectWorktrees`, by the folder's name; a project not listed has its main clone and no worktrees; `removeProjectWorktree` refuses one whose activity is `sessionOpen` or `uncommitted` as the host does and otherwise drops it from that list, and `cleanProjectWorktrees` answers `chat-project-cleanup.json`'s removed and skipped by the same name, `run` dropping the removed ones), `chat-project-disk.json` (`listProjectDisk`, by the folder's name, its `main` part standing for the folder itself; a project not listed has never been measured and nothing is ever measuring), `chat-project-clones.json` (`listProjectClones`: the clones running or failed at the start, which `cloneProject` and `dismissClone` change in memory; the file is optional), `newProject` (makes `<parent or the projects folder>/local/<name>` and registers it in the home's `projects.json` with origin `created`, refusing a name the host would refuse and a folder that is already there; no git runs), `chat-providers.json` (`providers`), `chat-usage.json` (`usage`, the same sample for any filter; `usageOverride` is accepted and changes nothing), `chat-names.json` (`suggestName`,
 /// which cycles through its suggestions, and `checkName`, free unless the file says otherwise); `open` makes a session in memory (in a
 /// worktree when asked, refused as the host does for a folder that is not a git repository, a branch it did not list and a bad name)
 /// and `send` adds the message to its events; `switchAgent` gives an idle session another listed agent and a notice that says so; anything else is an error.
@@ -86,13 +86,13 @@ public final class FixtureServer {
     let chatFetches: [String: [String: Any]]
     let chatGithubRepos: [String: [String: Any]]
     let chatBranches: [String: [String: Any]]
-    /// `chat-project-worktrees.json`: the `projectWorktrees` reply by the project folder's name; any other project has its main clone and no worktrees.
+    /// `chat-project-worktrees.json`: the `listProjectWorktrees` entry by the project folder's name; any other project has its main clone and no worktrees.
     let chatProjectWorktrees: [String: [String: Any]]
-    /// `chat-project-disk.json`: the `projectDisk` figure by the project folder's name.
+    /// `chat-project-disk.json`: the `listProjectDisk` figure by the project folder's name.
     let chatProjectDisk: [String: [String: Any]]
     /// `chat-project-cleanup.json`: what `cleanProjectWorktrees` removes and skips, by the project folder's name; any other project has nothing to clean up.
     let chatProjectCleanup: [String: [String: Any]]
-    /// The worktrees `removeProjectWorktree` and Clean up took, which `projectWorktrees` no longer lists (read with `lock`).
+    /// The worktrees `removeProjectWorktree` and Clean up took, which `listProjectWorktrees` no longer lists (read with `lock`).
     var removedWorktrees: Set<String> = []
     /// The clones from Settings the host runs or has failed: `chat-project-clones.json` at the start, then what `cloneProject` and `dismissClone` change (read with `lock`).
     var chatClones: [[String: Any]]
@@ -123,7 +123,7 @@ public final class FixtureServer {
     /// Sessions already titled by `regenerateTitle` or `regenerateTitles`, so a second bulk ask sees 0 left.
     var regeneratedSessionIds: Set<String> = []
     /// What the sessions service's hello lists; `skills`, `skillList` and `skillCreate` follow `announcesSkills` and `announcesSkillList`, and `engineConfig` and `extraReviewers` follow `announcesConfig`.
-    static let chatCapabilities = "agents list open resume send events answer setOption archive delete deletePreview workspace fetch suggestName checkName cloneRepo createProject githubRepos repoBranches providers plan usage usageOverride accountIdentity accountPalette switchAgent interrupt stopTask worktreeStart fetchIfStale projects worktreeIntegration textGenerators regenerateTitle regenerateTitles config engineConfig extraReviewers hostInfo listProjects listDirectory".split(separator: " ").map(String.init)
+    static let chatCapabilities = "agents list open resume send events answer setOption archive delete deletePreview workspace fetch suggestName checkName githubRepos repoBranches providers plan usage usageOverride accountIdentity accountPalette switchAgent interrupt stopTask worktreeStart fetchIfStale projects worktreeIntegration textGenerators regenerateTitle regenerateTitles config engineConfig extraReviewers hostInfo listProjects listDirectory projectIcons deleteProjectFolder projectsV2".split(separator: " ").map(String.init)
     let sessionsHello: Data
     let data: [String: Data]
     let hello: Data
@@ -312,11 +312,15 @@ public final class FixtureServer {
         entries[1]["tags"] = ["api", "automation", "backend", "cli", "docker", "graphql", "postgres", "typescript"]
         entries[2]["icon"] = ["color": "orange"]
         entries[2]["tags"] = ["design", "docs", "planning", "research"]
-        if let iconImage = Self.fixtureProjectIconImage(), let saved = try? ProjectIconStore(folder: home).save(cgImage: iconImage) {
+        // the image the host keeps for a project (`<sessions>/project-icons/<uuid>.png`), which `getProjectIconImage` answers
+        if let iconImage = Self.fixtureProjectIconImage(), let png = try? ProjectIconStore.pngData(from: iconImage) {
+            let saved = "6d1b9a3e-5f0c-4b7e-8a21-3c9d4e7f1a05.png"
+            try FileManager.default.createDirectory(atPath: CarrierPlaces(folder: home).sessionsIcons, withIntermediateDirectories: true)
+            try png.write(to: URL(fileURLWithPath: CarrierPlaces(folder: home).sessionsIcons + "/" + saved))
             entries[3]["icon"] = ["image": saved]
         }
         let studio = entries.remove(at: 3)
-        entries.append(["path": "/Users/demo/gone", "name": "Moved away", "origin": "cloned", "icon": ["color": "purple", "mark": "star", "image": "missing.png"]])
+        entries.append(["path": "/Users/demo/gone", "name": "Moved away", "origin": "cloned", "icon": ["color": "purple", "mark": "star", "image": "00000000-0000-4000-8000-000000000000.png"]])
         entries.append(studio)
         // the folders of the fixture's sessions: one with a name, a colour and a mark, one with an image and one with nothing set
         entries.append(["path": "/Users/dev/carrier", "name": "Carrier app", "origin": "added", "icon": ["color": "red", "mark": "star"]])

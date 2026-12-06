@@ -41,7 +41,7 @@ private final class FakeChat: SessionsHost, @unchecked Sendable {
     var optionAsks: [String] = []
     /// What `agentOptions` lists to invoke.
     var commandsOffered: [String: [ChatCommand]] = [:]
-    var capabilities: Set<Capability> = [.repoBranches, .createProject, .githubRepos, .plan]
+    var capabilities: Set<Capability> = [.repoBranches, .projects, .githubRepos, .plan]
     /// What `health` answers, and the `refresh` flags it was asked with.
     var healthReply = HostHealth(git: .ready, gh: .ready, agents: [])
     var healthAsks: [Bool] = []
@@ -279,7 +279,7 @@ private func cleanRepo(_ folder: String) -> WorkspaceInfo {
 
 @MainActor @Test func aHostThatDoesNotListPlanIsSaidToBeOlderAndSendsNothing() async {
     let host = FakeChat()
-    host.capabilities = [.cloneRepo]
+    host.capabilities = [.githubRepos]
     let model = await draft(host)
     await model.choose(folder: "/w/api")
     model.text = "hello"
@@ -1980,7 +1980,7 @@ private let paletteDefaults = #"{"agent":"claude","model":"haiku","workIn":"work
 @MainActor @Test func theCommandPaletteRefusesWithTheReasonTheDraftShowsAndSendsNothing() async throws {
     // a host older than the plan
     let older = paletteHost()
-    older.capabilities = [.cloneRepo]
+    older.capabilities = [.githubRepos]
     let model = try await draft(defaults: paletteDefaults, host: older, loaded: false)
     let reason = await model.startSession(in: "/work/web", text: "hello")
     #expect(reason == .refused(model.olderHostNotice) && model.olderHostNotice.contains("Restart"))

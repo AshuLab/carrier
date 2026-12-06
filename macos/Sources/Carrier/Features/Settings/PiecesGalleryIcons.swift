@@ -45,6 +45,7 @@ struct PiecesGalleryIcons: View {
                 GalleryState(.initials) { ProjectIcon(initials: PiecesGalleryData.initials, color: ProjectIcon.palette[0]) }
                 GalleryState(.symbol) { ProjectIcon(initials: "", color: ProjectIcon.palette[7], mark: .code) }
                 GalleryState(.image) { ProjectIcon(initials: "", color: ProjectIcon.palette[3], image: NSImage(systemSymbolName: "folder.fill", accessibilityDescription: nil)) }
+                GalleryState(.large) { ProjectIcon(initials: PiecesGalleryData.initials, color: ProjectIcon.palette[0], side: ProjectIcon.heroSize) }
                 GalleryState(.working) { ProjectIcon(initials: PiecesGalleryData.initials, color: ProjectIcon.palette[12], working: true) }
                 GalleryState(.waiting) { ProjectIcon(initials: PiecesGalleryData.initials, color: ProjectIcon.palette[12], working: true, background: true) }
                 GalleryState(.finished) { ProjectIcon(initials: PiecesGalleryData.initials, color: ProjectIcon.palette[12], finished: true) }

@@ -1,4 +1,4 @@
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { Readable } from 'node:stream';
@@ -89,6 +89,29 @@ test('with no engine, setWatchedRepos writes engine.json with the same code, pri
   expect(await run(engineRequest('setWatchedRepos', { repos: ['acme/web', 'new/one'] }))).toBe(0);
   expect(printed()).toEqual({ ok: true, data: { saved: { repos: [validEngineFile.repos[1], { name: 'new/one' }] }, engine: 'notRunning' } });
   expect(JSON.parse(readFileSync(engineFile(), 'utf8'))).toEqual({ ...validEngineFile, repos: [validEngineFile.repos[1], { name: 'new/one' }] });
+});
+
+test('with no engine, watchProject and unwatchProject write engine.json with the same code and print one line with engine notRunning', async () => {
+  writeFileSync(engineFile(), JSON.stringify(validEngineFile));
+  expect(await run(engineRequest('watchProject', { repo: 'new/one' }))).toBe(0);
+  expect(printed()).toEqual({ ok: true, data: { saved: { repos: [...validEngineFile.repos, { name: 'new/one' }] }, engine: 'notRunning' } });
+  written.length = 0;
+  expect(await run(engineRequest('unwatchProject', { repo: 'AshuLab/carrier' }))).toBe(0);
+  expect(printed()).toEqual({ ok: true, data: { saved: { repos: [validEngineFile.repos[1], { name: 'new/one' }] }, engine: 'notRunning' } });
+  expect(JSON.parse(readFileSync(engineFile(), 'utf8')).repos).toEqual([validEngineFile.repos[1], { name: 'new/one' }]);
+});
+
+test('watchProject of a repo that cannot join the list is refused with its code, exit 1, and nothing is written', async () => {
+  writeFileSync(engineFile(), JSON.stringify(validEngineFile));
+  const text = readFileSync(engineFile(), 'utf8');
+  expect(await run(engineRequest('watchProject', { repo: 'other/Web' }))).toBe(1);
+  expect(printed()).toMatchObject({ ok: false, code: 'config.problem', params: { path: 'repos[2]', problem: 'sameFolderName' } });
+  expect(readFileSync(engineFile(), 'utf8')).toBe(text);
+});
+
+test('listWatchedRepos is not a request of this command: it exits 2', async () => {
+  expect(await run(engineRequest('listWatchedRepos', {}))).toBe(2);
+  expect(printed()).toMatchObject({ ok: false, code: 'request.invalid' });
 });
 
 test('listSkills is forwarded to the sessions service that answers and its list is printed as it is', async () => {
@@ -380,12 +403,12 @@ type Entries = Record<string, unknown>[];
 test.each([
   ['addProject', { folder: '/w/gamma' }, { added: true, saved: { path: '/w/gamma', name: 'gamma', origin: 'added' } }, (p: Entries) => p[2]],
   ['removeProject', { path: '/w/beta' }, { removed: '/w/beta' }, (p: Entries) => p.map((entry) => entry.path)],
-  ['editProject', { path: '/w/alpha', key: 'name', value: 'Alpha' }, { saved: { ...alpha, name: 'Alpha' } }, (p: Entries) => p[0]],
+  ['updateProject', { path: '/w/alpha', name: 'Alpha', pinned: true }, { saved: { ...alpha, name: 'Alpha', pinned: true } }, (p: Entries) => p[0]],
   ['moveProject', { path: '/w/alpha', folder: '/w/moved' }, { saved: { ...alpha, path: '/w/moved' } }, (p: Entries) => p[0]],
-  ['editProjectIcon', { path: '/w/alpha', changes: { color: null } }, { saved: { ...alpha, icon: { image: 'a.png' } } }, (p: Entries) => p[0]],
-  ['editProjectDefaults', { path: '/w/alpha', changes: { model: null, workIn: 'worktree' } }, { saved: { ...alpha, defaults: { agent: 'claude', workIn: 'worktree' } } }, (p: Entries) => p[0]],
-  ['editProjectTags', { path: '/w/alpha', add: ['B'], remove: ['a'] }, { saved: { ...alpha, tags: ['b'] } }, (p: Entries) => p[0]],
-  ['setProjectActions', { path: '/w/alpha', actions: [{ name: 'Test', command: 'pnpm test', when: 'newWorktree', onFail: 'stop' }] }, { saved: { ...alpha, actions: [{ name: 'Test', command: 'pnpm test', when: 'newWorktree', onFail: 'stop' }] } }, (p: Entries) => p[0]],
+  ['updateProjectIcon', { path: '/w/alpha', changes: { color: null } }, { saved: { ...alpha, icon: { image: 'a.png' } } }, (p: Entries) => p[0]],
+  ['updateProjectDefaults', { path: '/w/alpha', changes: { model: null, workIn: 'worktree' } }, { saved: { ...alpha, defaults: { agent: 'claude', workIn: 'worktree' } } }, (p: Entries) => p[0]],
+  ['updateProjectTags', { path: '/w/alpha', add: ['B'], remove: ['a'] }, { saved: { ...alpha, tags: ['b'] } }, (p: Entries) => p[0]],
+  ['updateProjectActions', { path: '/w/alpha', actions: [{ name: 'Test', command: 'pnpm test', when: 'newWorktree', onFail: 'stop' }] }, { saved: { ...alpha, actions: [{ name: 'Test', command: 'pnpm test', when: 'newWorktree', onFail: 'stop' }] } }, (p: Entries) => p[0]],
 ])('with no host, %s writes projects.json and prints the reply the socket would give, exit 0', async (cmd, fields, data, seen) => {
   seedProjects();
   expect(await run(JSON.stringify({ cmd, ...fields }))).toBe(0);
@@ -409,20 +432,72 @@ test('with no host, setProjectsFolder writes sessions.json and a refused folder 
 test('a refused change of a project prints its code and the key path and kind, exit 1, and leaves projects.json as it was', async () => {
   seedProjects();
   const text = readFileSync(projectsFile(), 'utf8');
-  expect(await run(JSON.stringify({ cmd: 'editProject', path: '/w/alpha', key: 'name', value: true }))).toBe(1);
-  expect(printed()).toMatchObject({ ok: false, code: 'config.problem', params: { path: 'projects.0.name', problem: 'invalid_type' } });
+  expect(await run(JSON.stringify({ cmd: 'updateProject', path: '/w/alpha', name: ' ' }))).toBe(1);
+  expect(printed()).toMatchObject({ ok: false, code: 'config.problem', params: { path: 'projects.0.name', problem: 'invalid_format' } });
   written.length = 0;
   expect(await run(JSON.stringify({ cmd: 'removeProject', path: '/w/none' }))).toBe(1);
   expect(printed()).toMatchObject({ ok: false, code: 'project.missing', params: { path: '/w/none' } });
   expect(readFileSync(projectsFile(), 'utf8')).toBe(text);
 });
 
-test('a project request the schema refuses exits 2 and writes nothing', async () => {
+test.each([
+  [{ cmd: 'updateProject', path: '/w/alpha' }],
+  [{ cmd: 'updateProject', path: '/w/alpha', origin: 'created' }],
+  [{ cmd: 'editProject', path: '/w/alpha', key: 'name', value: 'x' }],
+  [{ cmd: 'updateProjectIcon', path: '/w/alpha', changes: { image: 'x.png' } }],
+])('a project request the schema refuses, %o, exits 2 and writes nothing', async (asked) => {
   seedProjects();
   const text = readFileSync(projectsFile(), 'utf8');
-  expect(await run(JSON.stringify({ cmd: 'editProject', path: '/w/alpha', key: 'origin', value: 'created' }))).toBe(2);
+  expect(await run(JSON.stringify(asked))).toBe(2);
   expect(printed()).toMatchObject({ ok: false, code: 'request.invalid' });
   expect(readFileSync(projectsFile(), 'utf8')).toBe(text);
+});
+
+test('with no host, setProjectIconImage keeps the image in the sessions folder and points the entry at it, and a refused image keeps nothing', async () => {
+  seedProjects();
+  const png = Buffer.concat([Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]), Buffer.from('x')]).toString('base64');
+  expect(await run(JSON.stringify({ cmd: 'setProjectIconImage', path: '/w/beta', mime: 'image/png', data: png }))).toBe(0);
+  const name = after((p) => (p[1]!.icon as { image: string }).image) as string;
+  expect(name).toMatch(/^[0-9a-f-]{36}\.png$/);
+  expect(readFileSync(join(sessionsPlacesOf(folder).icons, name))).toEqual(Buffer.from(png, 'base64'));
+  written.length = 0;
+  expect(await run(JSON.stringify({ cmd: 'setProjectIconImage', path: '/w/beta', mime: 'image/jpeg', data: png }))).toBe(1);
+  expect(printed()).toMatchObject({ ok: false, code: 'project.imageNotAllowed' });
+  expect(readdirSync(sessionsPlacesOf(folder).icons)).toEqual([name]);
+});
+
+test('with no host, cleanProjectWorktrees and deleteProjectFolder are refused in words, exit 1, and touch nothing: only the sessions service knows which worktrees are open', async () => {
+  seedProjects();
+  const text = readFileSync(projectsFile(), 'utf8');
+  expect(await run(JSON.stringify({ cmd: 'deleteProjectFolder', path: '/w/alpha' }))).toBe(1);
+  expect(printed()).toMatchObject({ ok: false, code: 'project.needsService' });
+  written.length = 0;
+  expect(await run(JSON.stringify({ cmd: 'cleanProjectWorktrees', folder: '/w/alpha' }))).toBe(1);
+  expect(printed()).toMatchObject({ ok: false, code: 'project.needsService' });
+  expect(readFileSync(projectsFile(), 'utf8')).toBe(text);
+});
+
+test.each([
+  [{ cmd: 'deleteProjectFolder', path: '/w/alpha', force: true }],
+  [{ cmd: 'deleteProjectFolder' }],
+  [{ cmd: 'cleanProjectWorktrees', folder: '/w/alpha', run: true }],
+  [{ cmd: 'previewProjectCleanup', folder: '/w/alpha' }], // a read: no command of this one
+])('%o exits 2: it is not a request of this command', async (asked) => {
+  expect(await run(JSON.stringify(asked))).toBe(2);
+  expect(printed()).toMatchObject({ ok: false, code: 'request.invalid' });
+});
+
+test('with an owner answering, deleteProjectFolder and cleanProjectWorktrees are forwarded as they are and the owner\'s reply is printed', async () => {
+  const seen: unknown[] = [];
+  await owner({
+    deleteProjectFolder: async (args) => (seen.push(args), { deleted: false, blockers: [{ path: '/w/alpha', kind: 'main', reason: 'uncommitted' }] }),
+    cleanProjectWorktrees: async (args) => (seen.push(args), { removed: [], skipped: [] }),
+  });
+  expect(await run(JSON.stringify({ cmd: 'deleteProjectFolder', path: '/w/alpha' }))).toBe(0);
+  expect(printed()).toEqual({ ok: true, data: { deleted: false, blockers: [{ path: '/w/alpha', kind: 'main', reason: 'uncommitted' }] } });
+  written.length = 0;
+  expect(await run(JSON.stringify({ cmd: 'cleanProjectWorktrees', folder: '/w/alpha' }))).toBe(0);
+  expect(seen).toEqual([{ path: '/w/alpha' }, { folder: '/w/alpha' }]);
 });
 
 test('with an owner answering, a project request is forwarded as it is and nothing is written here', async () => {

@@ -13,15 +13,19 @@ let projectsGoldenChanges: [(name: String, change: ProjectsChange)] = [
     ("addProject", .add(folder: gamma)),
     ("addProjectExisting", .add(folder: gamma + "/")),
     ("removeProject", .remove(path: "/Users/example/work/beta")),
-    ("editProject", .edit(path: alpha, key: "name", value: .text("Alpha"))),
+    ("updateProject", .update(path: alpha, name: .set("Alpha"))),
+    ("updateProjectPinHide", .update(path: gamma, name: .set(" Gamma "), pinned: true, hidden: true)),
+    ("updateProjectUnpin", .update(path: gamma, pinned: false)),
+    ("updateProjectClearName", .update(path: gamma, name: .clear, hidden: false)),
     ("moveProject", .move(path: alpha, folder: alpha2)),
-    ("editProjectIcon", .editIcon(path: alpha2, changes: ["color": .remove, "mark": .text("bolt")])),
-    ("editProjectDefaults", .editDefaults(path: alpha2, changes: ["model": .remove, "workIn": .text("worktree")])),
-    ("editProjectTags", .editTags(path: alpha2, add: ["C", " d "], remove: ["a"])),
-    ("setProjectActions", .setActions(path: alpha2, actions: [ProjectAction(name: "Install", command: "pnpm i", when: .newWorktree, onFail: .stop)])),
+    ("updateProjectIcon", .updateIcon(path: alpha2, color: .clear, mark: .set("bolt"))),
+    ("updateProjectIconClearImage", .updateIcon(path: alpha2, clearImage: true)),
+    ("updateProjectDefaults", .updateDefaults(path: alpha2, changes: ["model": .remove, "workIn": .text("worktree")])),
+    ("updateProjectTags", .updateTags(path: alpha2, add: ["C", " d "], remove: ["a"])),
+    ("updateProjectActions", .updateActions(path: alpha2, actions: [ProjectAction(name: "Install", command: "pnpm i", when: .newWorktree, onFail: .stop)])),
     ("setProjectsFolder", .setFolder("/Users/example/projects")),
     ("missing", .remove(path: "/Users/example/work/none")),
-    ("refused", .edit(path: gamma, key: "name", value: .flag(true))),
+    ("refused", .update(path: gamma, name: .set("  "))),
 ]
 
 private func golden(_ name: String) throws -> (request: [String: Any], reply: [String: Any]) {
@@ -78,12 +82,12 @@ private func refusal(of reply: [String: Any]) -> Refusal? { reply["ok"] as? Bool
     #expect(try object(Data("{\"id\":1,\"cmd\":\"\(change.cmd)\"\(change.fields)}".utf8)) == (request.merging(["id": 1]) { $1 }) as NSDictionary)
 }
 
-@Test(arguments: projectsGoldenChanges.map(\.name)) func theSocketGetsTheRequestWhenTheHelloListsConfigAndItsReplyOrRefusalIsRead(name: String) async throws {
+@Test(arguments: projectsGoldenChanges.map(\.name)) func theSocketGetsTheRequestWhenTheHelloListsProjectsV2AndItsReplyOrRefusalIsRead(name: String) async throws {
     let change = try #require(projectsGoldenChanges.first { $0.name == name }?.change)
     let (request, reply) = try golden(name)
     let asked = Asked()
     let server = TestServer { connection in
-        connection.send(hello("\"config\""))
+        connection.send(hello("\"projectsV2\""))
         guard let line = connection.readLine(), let id = (try? JSONSerialization.jsonObject(with: Data(line.utf8)) as? [String: Any])?["id"] as? Int else { return }
         asked.add(line)
         var answer = reply

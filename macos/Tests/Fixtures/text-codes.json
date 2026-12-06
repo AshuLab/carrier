@@ -526,12 +526,6 @@
       "step": "clone"
     }
   },
-  "project.sessionsConfigInvalid": {
-    "params": {
-      "path": "example",
-      "problem": "example"
-    }
-  },
   "project.clone.fileInvalid": {
     "params": {
       "folder": "example",
@@ -551,6 +545,17 @@
       "repo": "example"
     }
   },
+  "project.containsProject": {
+    "params": {
+      "other": "example",
+      "path": "example"
+    }
+  },
+  "project.deleteFailed": {
+    "params": {
+      "path": "example"
+    }
+  },
   "project.fileInvalid": {
     "params": {
       "path": "example",
@@ -559,6 +564,21 @@
   },
   "project.fileNotWritten": {
     "params": {}
+  },
+  "project.folderIsLink": {
+    "params": {
+      "path": "example"
+    }
+  },
+  "project.folderMissing": {
+    "params": {
+      "path": "example"
+    }
+  },
+  "project.folderProtected": {
+    "params": {
+      "folder": "example"
+    }
   },
   "project.gitFailed": {
     "params": {
@@ -571,9 +591,31 @@
       "repo": "example"
     }
   },
+  "project.imageEmpty": {
+    "params": {}
+  },
+  "project.imageNotAllowed": {
+    "params": {
+      "mime": "example"
+    }
+  },
+  "project.imageNotEncoded": {
+    "params": {}
+  },
+  "project.imageTooLarge": {
+    "params": {
+      "bytes": "example",
+      "max": "example"
+    }
+  },
   "project.initFailed": {
     "params": {
       "name": "example"
+    }
+  },
+  "project.isProjectsFolder": {
+    "params": {
+      "folder": "example"
     }
   },
   "project.missing": {
@@ -591,6 +633,23 @@
       "name": "example"
     }
   },
+  "project.needsService": {
+    "params": {}
+  },
+  "project.notMadeByCarrier": {
+    "params": {
+      "path": "example"
+    }
+  },
+  "project.outsideProjectsFolder": {
+    "params": {
+      "folder": "example",
+      "projectsFolder": "example"
+    }
+  },
+  "project.projectsFolderIsRoot": {
+    "params": {}
+  },
   "project.repoInvalid": {
     "params": {
       "repo": "example"
@@ -599,6 +658,12 @@
   "project.repoTaken": {
     "params": {
       "repo": "example"
+    }
+  },
+  "project.sessionsConfigInvalid": {
+    "params": {
+      "path": "example",
+      "problem": "example"
     }
   },
   "project.timedOut": {

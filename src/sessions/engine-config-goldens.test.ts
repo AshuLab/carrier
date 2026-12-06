@@ -46,6 +46,27 @@ test('the setWatchedRepos request and reply equal engine-set-watched-repos.json'
   await golden('engine-set-watched-repos', { cmd: 'setWatchedRepos', repos: ['acme/web', 'AshuLab/carrier', 'new/one'] });
 });
 
+test('the watchProject and unwatchProject requests and their replies equal engine-watch-project.json and engine-unwatch-project.json', async () => {
+  await golden('engine-watch-project', { cmd: 'watchProject', repo: 'new/one' });
+  await golden('engine-unwatch-project', { cmd: 'unwatchProject', repo: 'ACME/web' });
+});
+
+test('the listWatchedRepos request and reply equal engine-list-watched-repos.json, with an engine that answers', async () => {
+  await golden('engine-list-watched-repos', { cmd: 'listWatchedRepos' });
+});
+
+test('listWatchedRepos says null for a folder with no engine.json and refuses one that cannot be read', async () => {
+  const folder = mkdtempSync(join(tmpdir(), 'cg-'));
+  try {
+    const { listWatchedRepos } = engineRequests(folder);
+    expect(await listWatchedRepos()).toEqual({ repos: null, engineRunning: false });
+    writeFileSync(engineConfigPathOf(folder), 'not json');
+    await expect(listWatchedRepos()).rejects.toThrow();
+  } finally {
+    rmSync(folder, { recursive: true, force: true });
+  }
+});
+
 test('the editBehavior request and reply equal engine-edit-behavior.json', async () => {
   await golden('engine-edit-behavior', {
     cmd: 'editBehavior',

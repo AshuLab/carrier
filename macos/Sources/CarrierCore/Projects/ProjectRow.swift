@@ -115,28 +115,67 @@ public struct ProjectRow: Equatable, Identifiable, Sendable {
     /// What its tile's colour is made from, so it matches the project's sessions.
     public var colorKey: String { projectColorKey(path) }
     /// What the project's tile draws: its chosen colour and mark, else initials on a colour made from the name.
-    public var tile: ProjectTile { projectTile(name: name, colorKey: colorKey, color: iconColor, mark: iconMark, image: iconImage) }
+    public var tile: ProjectTile { projectTile(name: name, colorKey: colorKey, color: iconColor, mark: iconMark, image: iconImage.map { ProjectIconImageRef(path: path, name: $0) }) }
 }
 
-/// What a project's page has, which depends on its folder (docs/specs/projects.md, Scope 21): a folder that is there but is not a git repository has no Worktrees
-/// and disk group, no base branch row, no Remote row and no Carrier switch, offers only the base folder to work in, and says why in one line. A folder that is gone is another notice.
+/// What a project's page has, which depends on its folder (docs/specs/projects.md, Scope 21): only a folder that is there and is a git repository has the Worktrees and disk group, Work in
+/// and Base branch; any other offers only the base folder to work in. A folder that is gone is another notice.
 public struct ProjectPage: Equatable, Sendable {
-    public let worktrees: Bool
-    public let baseBranch: Bool
-    public let carrier: Bool
-    /// Whether the Folder group has the Remote row: a folder that is not a git repository has no remote to show.
-    public let remote: Bool
+    /// The folder is there and is a git repository.
+    public let git: Bool
     /// What the Work in choice offers.
     public let workIn: [WorkIn]
-    public let notice: String?
 
-    public init(for row: ProjectRow, bundle: Bundle? = nil, locale: Locale = .current) {
-        let plain = row.status == .ready && row.isGit == false
-        worktrees = row.status == .ready && plain == false
-        baseBranch = plain == false
-        carrier = plain == false
-        remote = plain == false
-        workIn = plain ? [.baseFolder] : WorkIn.allCases
-        notice = plain ? Copy.projectsNotGit(bundle: bundle, locale: locale) : nil
+    public init(for row: ProjectRow) {
+        git = row.status == .ready && row.isGit
+        workIn = git ? WorkIn.allCases : [.baseFolder]
     }
+}
+
+/// What the page's New session here can do. The draft is made on the server in use (the app has one draft, `NewSessionModel`, whose host is the active server), so a project of another
+/// host cannot start one until that host is the one in use.
+public enum ProjectNewSession: Equatable, Sendable {
+    case ready
+    /// The project's host does not answer.
+    case hostDown
+    /// The project's folder is not there.
+    case folderGone
+    /// The project is on `host` and the server in use is `inUse`.
+    case otherHost(host: String, inUse: String)
+
+    public init(row: ProjectRow, hostName: String, hostDown: Bool, hostInUse: Bool, inUseName: String) {
+        if hostDown {
+            self = .hostDown
+        } else if row.status != .ready {
+            self = .folderGone
+        } else if hostInUse == false {
+            self = .otherHost(host: hostName, inUse: inUseName)
+        } else {
+            self = .ready
+        }
+    }
+
+    public var isEnabled: Bool { self == .ready }
+
+    /// Why the button is off, when the person can do something about it: the project is on a server that is not in use.
+    public func help(bundle: Bundle? = nil, locale: Locale = .current) -> String? {
+        guard case .otherHost(let host, let inUse) = self else { return nil }
+        return Copy.projectsNewSessionOtherHost(inUse: inUse, host: host, bundle: bundle, locale: locale)
+    }
+}
+
+extension SettingsPlace {
+    /// What follows a project's folder in the path of its place: the id of the host it is on (none: the server in use), and `actions` for its Actions screen.
+    private static let actionsStep = "actions"
+
+    /// A project's screen, or its Actions screen: its folder, then the host it is on when it is not the one in use.
+    public static func project(_ folder: String, host: String? = nil, actions: Bool = false) -> SettingsPlace {
+        SettingsPlace(.projects, path: [folder] + (host.map { [$0] } ?? []) + (actions ? [actionsStep] : []))
+    }
+
+    /// The folder of the project this place shows, nil on the list.
+    public var projectFolder: String? { page == .projects ? path.first : nil }
+    /// The id of the host the project is on; nil for the server in use.
+    public var projectHost: String? { path.dropFirst().first { $0 != Self.actionsStep } }
+    public var showsProjectActions: Bool { path.dropFirst().contains(Self.actionsStep) }
 }

@@ -106,6 +106,25 @@ export function setWatchedRepos(repos: string[], file: string, folder: string): 
   return { saved: { repos: next.repos } };
 }
 
+const sameRepo = (a: string, b: string) => a.toLowerCase() === b.toLowerCase();
+
+/** The watched repos of `engine.json`, in its order; a file that is not there, is not JSON or is not an object is refused as every write of it is. */
+export function watchedRepos(file: string): string[] {
+  const { repos } = readObject(file);
+  return Array.isArray(repos) ? repos.flatMap((entry) => (isObject(entry) && typeof entry.name === 'string' ? [entry.name] : [])) : [];
+}
+
+/** Adds `repo` to the watched ones, after the others and under the rules of the whole list (the folder name must not be one already watched); one already watched, however its case, is written as it was. Read and write run with no wait between, so no other request of this process comes between them. */
+export function watchRepo(repo: string, file: string, folder: string): { saved: { repos: unknown[] } } {
+  const names = watchedRepos(file);
+  return setWatchedRepos(names.some((name) => sameRepo(name, repo)) ? names : [...names, repo], file, folder);
+}
+
+/** Takes `repo` (whatever its case) out of the watched ones, keeping every other repo as it is; one that is not watched leaves the file as it was. */
+export function unwatchRepo(repo: string, file: string, folder: string): { saved: { repos: unknown[] } } {
+  return setWatchedRepos(watchedRepos(file).filter((name) => sameRepo(name, repo) === false), file, folder);
+}
+
 /** The values Behavior edits, named as in the file; a value left out is not changed. */
 export type BehaviorChanges = {
   pollIntervalMinutes?: number;

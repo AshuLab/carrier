@@ -1,7 +1,7 @@
 import { readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { expect, test } from 'vitest';
-import { editBehaviorRequest, engineFileRequests, setWatchedReposRequest } from './engine-config-schemas.ts';
+import { editBehaviorRequest, engineFileRequests, setWatchedReposRequest, unwatchProjectRequest, watchProjectRequest } from './engine-config-schemas.ts';
 import { addAccountRequest, sessionsRequest, editAccountRequest, editSessionsSettingsRequest, projectRequests, removeAccountRequest, setAccountsRequest, setTextGeneratorRequest } from './server.ts';
 
 // The contract with the macOS app for every request that changes a config file (ADR 0053, ADR 0067): each request of the sessions socket has a golden in macos/Tests/Fixtures (`chat-*.json`,
@@ -11,7 +11,7 @@ import { addAccountRequest, sessionsRequest, editAccountRequest, editSessionsSet
 
 const fixtures = fileURLToPath(new URL('../../macos/Tests/Fixtures/', import.meta.url));
 
-const sessions = [editSessionsSettingsRequest, setAccountsRequest, addAccountRequest, editAccountRequest, removeAccountRequest, setTextGeneratorRequest, ...projectRequests, setWatchedReposRequest, editBehaviorRequest, ...engineFileRequests].map((schema) => schema.shape.cmd.value).sort();
+const sessions = [editSessionsSettingsRequest, setAccountsRequest, addAccountRequest, editAccountRequest, removeAccountRequest, setTextGeneratorRequest, ...projectRequests, setWatchedReposRequest, watchProjectRequest, unwatchProjectRequest, editBehaviorRequest, ...engineFileRequests].map((schema) => schema.shape.cmd.value).sort();
 
 /** The requests a golden file holds: one `{ request, reply }`, or a map of them by name. */
 function requestsOf(file: string): Record<string, unknown>[] {

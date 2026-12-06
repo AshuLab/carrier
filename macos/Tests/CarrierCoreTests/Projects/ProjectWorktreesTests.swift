@@ -20,11 +20,11 @@ private func ms(daysAgo days: Double) -> Double { (now.timeIntervalSince1970 - d
     ])
     let rows = worktreeRows(reply, now: now, format: format, bundle: english.bundle, locale: english.locale)
     #expect(rows.map(\.id) == ["/p/app", "/w/a", "/w/b", "/w/c", "/w/d", "/w/e", "/w/f"])
-    #expect(rows[0] == WorktreeRow(id: "/p/app", branch: "main", kind: nil, session: nil, age: nil, activity: nil, activityKind: nil, integration: nil, integrationKind: nil, pullRequest: nil))
-    // the activity says only when there is one, and the integration is always there
-    #expect(rows.dropFirst().map(\.activity) == ["Session open", nil, "Uncommitted changes", nil, nil, nil])
+    #expect(rows[0] == WorktreeRow(id: "/p/app", branch: "main", kind: nil, session: nil, age: nil, activityKind: nil, integrationKind: nil, verdict: nil, facts: nil, pullRequest: nil))
+    // the activity says only when there is one, and the integration is always there; the chip says one word of the two and the facts line says both
     #expect(rows.dropFirst().compactMap(\.activityKind) == [.sessionOpen, .uncommitted])
-    #expect(rows.dropFirst().map(\.integration) == ["PR open", "Merged", "PR closed", "Not pushed", "In main", "Pushed"])
+    #expect(rows.dropFirst().map(\.facts) == ["Session open · PR open", "Merged", "Uncommitted changes · PR closed", "Not pushed", "In main", "Pushed"])
+    #expect(rows.dropFirst().map(\.verdict) == [.inUse, .safeToRemove, .unsavedWork, .unsavedWork, .safeToRemove, .pushed])
     #expect(rows.dropFirst().compactMap(\.integrationKind) == [.prOpen, .merged, .prClosed, .notPushed, .inMain, .pushed])
     // the pull request travels with its number and link, whatever the integration says
     #expect(rows.dropFirst().map(\.pullRequest) == [pr(10), pr(11), pr(12), nil, nil, nil])
@@ -41,7 +41,7 @@ private func ms(daysAgo days: Double) -> Double { (now.timeIntervalSince1970 - d
     let rows = worktreeRows(reply, now: now, format: format, bundle: english.bundle, locale: english.locale)
     #expect(rows[0].branch == "Detached HEAD")
     #expect(rows[1].detail(bundle: english.bundle, locale: english.locale) == "No session · 40d")
-    #expect(rows[1] == WorktreeRow(id: "/w/orphan", branch: "Detached HEAD", kind: .session, session: "No session", age: "40d", activity: nil, activityKind: nil, integration: "In main", integrationKind: .inMain, pullRequest: nil))
+    #expect(rows[1] == WorktreeRow(id: "/w/orphan", branch: "Detached HEAD", kind: .session, session: "No session", age: "40d", activityKind: nil, integrationKind: .inMain, verdict: .safeToRemove, facts: "In main", pullRequest: nil))
 }
 
 @Test func aProjectWithNoWorktreesHasOnlyItsMainClone() {
@@ -84,12 +84,13 @@ private func ms(daysAgo days: Double) -> Double { (now.timeIntervalSince1970 - d
     #expect(rows[2].integrationKind == .inMain && reply.worktrees.hasFinished == false)
 }
 
-@Test func aReplyFromAHostThatDoesNotSayTheKindIsASessionsWorktree() throws {
+@Test func aWorktreeOfTheHostAlwaysSaysItsKindAndOneThatDoesNotIsNotRead() throws {
     let json = #"{"path":"/w/a","branch":"carrier/a","session":{"id":"1"},"lastActiveAt":1000,"activity":null,"integration":"pushed","pullRequest":null}"#
-    let worktree = try JSONDecoder().decode(ProjectWorktree.self, from: Data(json.utf8))
+    let withKind = { (kind: String) in json.replacingOccurrences(of: "{\"path\"", with: "{\"kind\":\"\(kind)\",\"path\"") }
+    let worktree = try JSONDecoder().decode(ProjectWorktree.self, from: Data(withKind("session").utf8))
     #expect(worktree.kind == .session && worktree.session == .init(id: "1") && worktree.integration == .pushed)
-    let epic = try JSONDecoder().decode(ProjectWorktree.self, from: Data(json.replacingOccurrences(of: "{\"path\"", with: "{\"kind\":\"epic\",\"path\"").utf8))
-    #expect(epic.kind == .epic)
+    #expect(try JSONDecoder().decode(ProjectWorktree.self, from: Data(withKind("epic").utf8)).kind == .epic)
+    #expect(throws: DecodingError.self) { try JSONDecoder().decode(ProjectWorktree.self, from: Data(json.utf8)) }
 }
 
 @Test func cleanUpSaysHowManyWorktreesAndHowMuchBeforeAndWhatWentAndWasSkippedAfter() {
@@ -97,7 +98,7 @@ private func ms(daysAgo days: Double) -> Double { (now.timeIntervalSince1970 - d
     let size = { (bytes: Int64) in ByteCountFormatter.string(fromByteCount: bytes, countStyle: .file) }
     let one = ProjectCleanup(removed: [.init(path: "/w/a", bytes: 1_000_000_000)], skipped: [])
     #expect(cleanUpWords(one, bundle: english.bundle, locale: english.locale) == "1 worktree, \(size(1_000_000_000))")
-    let two = ProjectCleanup(removed: [.init(path: "/w/a", bytes: 1_000_000_000), .init(path: "/w/b", bytes: 500_000_000)], skipped: [.init(path: "/h/worktrees/o/r/busy", reason: "Its session is open")])
+    let two = ProjectCleanup(removed: [.init(path: "/w/a", bytes: 1_000_000_000), .init(path: "/w/b", bytes: 500_000_000)], skipped: [.init(path: "/h/worktrees/o/r/busy", reason: "Its session is open", code: "worktree.sessionOpen", params: [:])])
     #expect(cleanUpWords(two, bundle: english.bundle, locale: english.locale) == "2 worktrees, \(size(1_500_000_000))")
     // the row says what it takes in words of its own, with the count and size as the preview gives them
     let words = cleanUpWords(two, bundle: english.bundle, locale: english.locale)!
@@ -107,7 +108,7 @@ private func ms(daysAgo days: Double) -> Double { (now.timeIntervalSince1970 - d
     // nothing to take hides the button; a report of nothing says so
     let none = ProjectCleanup(removed: [], skipped: [])
     #expect(cleanUpWords(none, bundle: english.bundle, locale: english.locale) == nil && cleanUpReport(none, bundle: english.bundle, locale: english.locale) == "Nothing to clean up.")
-    #expect(cleanUpReport(.init(removed: [], skipped: [.init(path: "/w/x", reason: "It has uncommitted changes")]), bundle: english.bundle, locale: english.locale) == "Skipped x: It has uncommitted changes.")
+    #expect(cleanUpReport(.init(removed: [], skipped: [.init(path: "/w/x", reason: "It has uncommitted changes", code: "worktree.uncommitted", params: [:])]), bundle: english.bundle, locale: english.locale) == "Skipped x: It has uncommitted changes.")
 }
 
 @Test func thePageAsksWhatCleanUpTakesOnlyWhenAWorktreeWithASessionIsMergedOrInMain() {
@@ -137,4 +138,26 @@ private func ms(daysAgo days: Double) -> Double { (now.timeIntervalSince1970 - d
     // one among several is enough, and none at all asks for nothing
     #expect((worktrees(.session, .pushed) + worktrees(.session, .notPushed)).hasUnpushedWork)
     #expect([ProjectWorktree]().hasUnpushedWork == false)
+}
+
+@Test func theVerdictIsTheOneWordOfTheActivityAndTheIntegrationInTheOrderThatPutsWhatWouldBeLostFirst() {
+    // a session open is what is going on, whatever else is true of the worktree
+    #expect(WorktreeVerdict(activity: .sessionOpen, integration: .notPushed) == .inUse)
+    #expect(WorktreeVerdict(activity: .sessionOpen, integration: .merged) == .inUse)
+    // then what would be lost: changes that are not committed, commits no remote holds, even when a pull request is open
+    #expect(WorktreeVerdict(activity: .uncommitted, integration: .inMain) == .unsavedWork)
+    #expect(WorktreeVerdict(activity: .uncommitted, integration: .prOpen) == .unsavedWork)
+    #expect(WorktreeVerdict(activity: nil, integration: .notPushed) == .unsavedWork)
+    // then where the work went
+    #expect(WorktreeVerdict(activity: nil, integration: .prOpen) == .inReview)
+    #expect(WorktreeVerdict(activity: nil, integration: .merged) == .safeToRemove)
+    #expect(WorktreeVerdict(activity: nil, integration: .inMain) == .safeToRemove)
+    #expect(WorktreeVerdict(activity: nil, integration: .prClosed) == .prClosed)
+    #expect(WorktreeVerdict(activity: nil, integration: .pushed) == .pushed)
+}
+
+@Test func eachVerdictHasItsToneAndItsWordsInBothLanguages() {
+    #expect(WorktreeVerdict.allCases.map(\.tone) == [.accent, .warning, .accent, .success, .neutral, .neutral])
+    #expect(WorktreeVerdict.allCases.map { $0.words(bundle: english.bundle, locale: english.locale) } == ["In use", "Unsaved work", "In review", "Safe to remove", "Pushed", "PR closed"])
+    #expect(WorktreeVerdict.allCases.map { $0.words(bundle: spanish.bundle, locale: spanish.locale) } == ["En uso", "Trabajo sin guardar", "En revisión", "Se puede quitar", "Subido", "PR cerrado"])
 }

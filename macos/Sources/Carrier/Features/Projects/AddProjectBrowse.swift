@@ -13,8 +13,7 @@ extension AddProjectSheet {
     /// Swaps the sheet for the folder browser, opened at `start` (the folder being replaced) or, with none, at the server's home. Back returns to what was there.
     func browse(_ purpose: FolderBrowserPurpose, from start: String? = nil) {
         problem = nil
-        let opening = start.flatMap { $0.isEmpty ? nil : $0 } ?? (model.home.isEmpty ? "~" : model.home)
-        browsing = FolderBrowsing(purpose: purpose, model: FolderBrowserModel(host: SessionsClient(), start: opening, home: model.home, projectsPath: model.projectsPath))
+        browsing = FolderBrowsing(purpose: purpose, model: model.folderBrowser(starting: start))
     }
 
     func browser(_ current: FolderBrowsing) -> some View {
@@ -34,6 +33,9 @@ extension AddProjectSheet {
             github.choose(parent: path, for: repo)
         case .newProjectParent:
             form.chosenParent = path
+        case .locateProject:
+            // Locate… is the project page's own: it never opens in this sheet
+            break
         }
     }
 }

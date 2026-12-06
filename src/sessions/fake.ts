@@ -256,6 +256,11 @@ export class FakeGit implements Git {
       repo.worktrees = (repo.worktrees ?? []).filter((worktree) => worktree.path !== rest.at(-1));
       return out();
     }
+    if (verb === 'worktree' && rest[0] === 'list') {
+      // the main working tree first, then each linked one, as `git worktree list --porcelain` prints them
+      const listed = [{ path: folder, branch: repo.head }, ...(repo.worktrees ?? [])];
+      return { ok: true as const, out: listed.map(({ path, branch }) => `worktree ${path}\nHEAD 0000000000000000000000000000000000000000\n${branch === null ? 'detached' : `branch refs/heads/${branch}`}\n`).join('\n') };
+    }
     if (verb === 'worktree' && rest[0] === 'prune') return out();
     if (verb === 'branch' && rest[0] === '-D') {
       if (repo.branches.includes(rest[1]!) === false) return { ok: false, code: 1, stderr: 'error: branch not found' };

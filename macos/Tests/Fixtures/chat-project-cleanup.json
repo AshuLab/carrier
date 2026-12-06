@@ -4,7 +4,7 @@
       { "path": "/Users/dev/.carrier/sessions/worktrees/AshuLab/carrier/raynor", "bytes": 1288490189 }
     ],
     "skipped": [
-      { "path": "/Users/dev/.carrier/sessions/worktrees/AshuLab/carrier/zeratul", "reason": "It has uncommitted changes" }
+      { "path": "/Users/dev/.carrier/sessions/worktrees/AshuLab/carrier/zeratul", "reason": "It has uncommitted changes", "code": "worktree.uncommitted", "params": {} }
     ]
   }
 }

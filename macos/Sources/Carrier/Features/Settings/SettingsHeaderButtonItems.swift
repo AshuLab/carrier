@@ -8,6 +8,7 @@ import SwiftUI
 struct SettingsHeaderButtonItems: ToolbarContent {
     static let slots = 2
     let buttons: SettingsHeaderButtons
+    @Environment(\.pieceTheme) private var theme
 
     var body: some ToolbarContent {
         slot(0)
@@ -23,10 +24,20 @@ struct SettingsHeaderButtonItems: ToolbarContent {
 
     /// The toolbar draws no gap between items that hide their own glass: a pill with another after it gives the room itself.
     private func pill(_ button: SettingsHeaderButton, beforeAnother: Bool) -> some View {
-        ToolbarPillButton(title: button.title, icon: button.icon, spinning: button.spinning) { buttons.run(button.title) }
+        pillFace(button)
             .disabled(button.enabled == false)
             .help(button.help.isEmpty ? button.title : button.help)
-            .glassEffect(.regular, in: .capsule)
             .padding(.trailing, beforeAnother ? Tokens.Space.s8 : Tokens.Space.none)
+    }
+
+    /// The accent glass pill for the main action, the plain glass one for the rest.
+    @ViewBuilder private func pillFace(_ button: SettingsHeaderButton) -> some View {
+        if button.primary {
+            AccentGlassPillButton(title: button.title, icon: button.icon) { buttons.run(button.title) }
+        } else {
+            ToolbarPillButton(title: button.title, icon: button.icon, spinning: button.spinning, iconTint: button.active ? theme.accent : nil) { buttons.run(button.title) }
+                .glassEffect(.regular, in: .capsule)
+                .accessibilityAddTraits(button.active ? .isSelected : [])
+        }
     }
 }

@@ -4,17 +4,22 @@ import { sessionsPlacesOf } from '../../../config/places.ts';
 import { editSessionsSettings } from '../../../sessions/config.ts';
 import { ChatRefused } from '../../../sessions/runner.ts';
 import { projectEdits } from '../../../sessions/project-edits.ts';
-import { addExtraReviewerRequest, createSkillRequest, editBehaviorRequest, editFailoverRequest, editPersonaRequest, editRepoRoleRequest, editRoleRequest, editSkillsRequest, listSkillsRequest, removeExtraReviewerRequest, setLeadReviewerRequest, setOrchestratorProfileRequest, setRepoExtraReviewersRequest, setWatchedReposRequest } from '../../../sessions/engine-config-schemas.ts';
+import { addExtraReviewerRequest, createSkillRequest, editBehaviorRequest, editFailoverRequest, editPersonaRequest, editRepoRoleRequest, editRoleRequest, editSkillsRequest, listSkillsRequest, removeExtraReviewerRequest, setLeadReviewerRequest, setOrchestratorProfileRequest, setRepoExtraReviewersRequest, setWatchedReposRequest, unwatchProjectRequest, watchProjectRequest } from '../../../sessions/engine-config-schemas.ts';
 import { engineRequests } from '../../../sessions/engine-requests.ts';
 import { providersRequests } from '../../../sessions/providers-requests.ts';
 import { skillRequests } from '../../../sessions/skill-requests.ts';
-import { addAccountRequest, editAccountRequest, editSessionsSettingsRequest, projectRequests, removeAccountRequest, setAccountsRequest, setTextGeneratorRequest } from '../../../sessions/server.ts';
+import { addAccountRequest, cleanProjectWorktreesRequest, deleteProjectFolderRequest, editAccountRequest, editSessionsSettingsRequest, projectRequests, removeAccountRequest, setAccountsRequest, setTextGeneratorRequest } from '../../../sessions/server.ts';
 import { ConfigRefused } from '../../../config/engine-edit.ts';
 import { refused } from '../../../protocol/messages.ts';
 import { connectControl, ControlRefused, ControlUnreachable } from '../control-client.ts';
 
 /** The reply the socket would give, minus its `id`. */
 type Printed = { ok: true; data: unknown } | { ok: false; error: string; code?: string; params?: Record<string, string | number> };
+
+/** The refusal of a request only a running sessions service can answer. */
+const serviceOnly = (): never => {
+  throw new ChatRefused('project.needsService', 'The sessions service is not running, and this change needs it: it knows which worktrees belong to which sessions and which are open');
+};
 
 /** The requests of the `config` capability this command runs: the socket's schema (with its `id`) and the code the sessions service runs for it, which this process runs when no host answers. */
 const requests: Record<string, { schema: z.ZodType; run: (request: any, folder: string) => unknown; needs?: string }> = {
@@ -25,6 +30,11 @@ const requests: Record<string, { schema: z.ZodType; run: (request: any, folder: 
   removeAccount: { schema: removeAccountRequest, run: (request, folder) => providersRequests(folder).removeAccount(request) },
   setTextGenerator: { schema: setTextGeneratorRequest, run: (request, folder) => providersRequests(folder).setTextGenerator(request) },
   setWatchedRepos: { schema: setWatchedReposRequest, needs: 'engineConfig', run: (request, folder) => engineRequests(folder).setWatchedRepos(request) },
+  watchProject: { schema: watchProjectRequest, needs: 'engineConfig', run: (request, folder) => engineRequests(folder).watchProject(request) },
+  unwatchProject: { schema: unwatchProjectRequest, needs: 'engineConfig', run: (request, folder) => engineRequests(folder).unwatchProject(request) },
+  // what deletes folders on the host's disk reads the sessions database (which worktree is whose, which session is open): only the sessions service can, so with none running these are refused
+  cleanProjectWorktrees: { schema: cleanProjectWorktreesRequest, needs: 'projects', run: serviceOnly },
+  deleteProjectFolder: { schema: deleteProjectFolderRequest, needs: 'deleteProjectFolder', run: serviceOnly },
   editBehavior: { schema: editBehaviorRequest, needs: 'engineConfig', run: (request, folder) => engineRequests(folder).editBehavior(request) },
   editRole: { schema: editRoleRequest, needs: 'engineConfig', run: (request, folder) => engineRequests(folder).editRole(request) },
   editRepoRole: { schema: editRepoRoleRequest, needs: 'engineConfig', run: (request, folder) => engineRequests(folder).editRepoRole(request) },
@@ -40,10 +50,10 @@ const requests: Record<string, { schema: z.ZodType; run: (request: any, folder: 
   listSkills: { schema: listSkillsRequest, needs: 'skillList', run: (request, folder) => skillRequests(folder).listSkills(request) },
   createSkill: { schema: createSkillRequest, needs: 'skillCreate', run: (request, folder) => skillRequests(folder).createSkill(request) },
 };
-// the nine requests that write projects.json and projectsFolder: the owner's code takes the fields, not the socket's `id` and `cmd`
+// the requests that write projects.json and projectsFolder (and the icon images the service keeps): the owner's code takes the fields, not the socket's `id` and `cmd`
 for (const schema of projectRequests) {
   const cmd = schema.shape.cmd.value;
-  requests[cmd] = { schema, run: ({ id, cmd: _, ...fields }, folder) => (projectEdits as Record<string, (fields: never, folder: string) => unknown>)[cmd]!(fields as never, folder) };
+  requests[cmd] = { schema, ...(cmd === 'setProjectIconImage' && { needs: 'projectIcons' }), run: ({ id, cmd: _, ...fields }, folder) => (projectEdits as Record<string, (fields: never, folder: string) => unknown>)[cmd]!(fields as never, folder) };
 }
 
 /** The reply of the sessions service, which owns every config file (ADR 0067), when it answers and lists the capability `needs`; null when it does not, so the caller writes the file itself. */

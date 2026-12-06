@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, test } from 'vitest';
 import { loadConfigFile } from '../terminal/cli/config-file.ts';
-import { ConfigRefused, editBehavior, saveEngineConfig, setWatchedRepos } from './engine-edit.ts';
+import { ConfigRefused, editBehavior, saveEngineConfig, setWatchedRepos, unwatchRepo, watchedRepos, watchRepo } from './engine-edit.ts';
 import { engineConfigPathOf, projectsPathOf } from './places.ts';
 import { addProjects, validEngineFile, validEngineRepos } from './testing.ts';
 
@@ -90,6 +90,58 @@ describe('setWatchedRepos', () => {
     const before = readFileSync(file, 'utf8');
     expect(refusal(() => setWatchedRepos(['a/b'], file, folder)).params).toEqual({ path: 'orchestratorProfile', problem: 'invalid' });
     expect(readFileSync(file, 'utf8')).toBe(before);
+  });
+});
+
+describe('watchedRepos, watchRepo and unwatchRepo', () => {
+  test('watchedRepos lists the names in the file in its order, and none for a file with no repos', () => {
+    expect(watchedRepos(file)).toEqual(['AshuLab/carrier', 'acme/web']);
+    writeFileSync(file, JSON.stringify({ ...validEngineFile, repos: undefined }));
+    expect(watchedRepos(file)).toEqual([]);
+  });
+
+  test.each([
+    ['is not there', () => rmSync(file), 'notFound'],
+    ['is not JSON', () => writeFileSync(file, '{ nope'), 'notJson'],
+    ['is not an object', () => writeFileSync(file, '[]'), 'notAnObject'],
+  ])('an engine.json that %s is refused when read', (_what, spoil, kind) => {
+    spoil();
+    expect(refusal(() => watchedRepos(file)).params).toEqual({ path: '(file)', problem: kind });
+  });
+
+  test('watchRepo adds the repo after the others, keeping every watched repo with its own fields and every other key, and answers what setWatchedRepos does', () => {
+    const result = watchRepo('new/one', file, folder);
+    expect(written()).toEqual({ ...validEngineFile, repos: [...validEngineFile.repos, { name: 'new/one' }] });
+    expect(result).toEqual({ saved: { repos: [...validEngineFile.repos, { name: 'new/one' }] } });
+    expect(Object.keys(written())).toEqual(Object.keys(validEngineFile));
+  });
+
+  test('watchRepo of a repo that is watched, whatever its case, leaves the file as it was', () => {
+    watchRepo('ACME/web', file, folder);
+    expect(written()).toEqual(validEngineFile);
+  });
+
+  test('unwatchRepo takes the repo out whatever its case and keeps the others as they are; one not watched changes nothing', () => {
+    expect(unwatchRepo('ashulab/CARRIER', file, folder)).toEqual({ saved: { repos: [validEngineFile.repos[1]] } });
+    expect(written()).toEqual({ ...validEngineFile, repos: [validEngineFile.repos[1]] });
+    unwatchRepo('new/one', file, folder);
+    expect(written()).toEqual({ ...validEngineFile, repos: [validEngineFile.repos[1]] });
+  });
+
+  test.each([
+    ['a name that is not owner/name', 'nope', 'nope must be owner/name', 'repos[2]', 'notARepo'],
+    ['a name with a dot segment', 'a/..', 'a/.. must be owner/name', 'repos[2]', 'notARepo'],
+    ["a folder name a watched repo has (Solve's worktrees have no owner)", 'other/Web', "other/Web has the same folder name as acme/web; Solve's worktree paths have no owner", 'repos[2]', 'sameFolderName'],
+  ])('watchRepo of %s is refused with the rules of the whole list and the file stays as it was', (_what, repo, words, path, kind) => {
+    const before = readFileSync(file, 'utf8');
+    const refused = refusal(() => watchRepo(repo, file, folder));
+    expect([refused.message, refused.code, refused.params]).toEqual([words, 'config.problem', { path, problem: kind }]);
+    expect(readFileSync(file, 'utf8')).toBe(before);
+  });
+
+  test('watchRepo of a repo with no project is refused saying to add it as a project', () => {
+    const refused = refusal(() => watchRepo('no/project', file, folder));
+    expect(refused.params).toEqual({ path: 'repos[2]', problem: 'notAProject' });
   });
 });
 

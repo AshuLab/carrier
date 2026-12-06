@@ -165,12 +165,18 @@ private func sameJSON(_ a: Data, _ b: Data) throws -> Bool {
     #expect(rows[1].tags.count >= 8)
     // a folder that is not a repository shows its path, and so does one that is not there (with a missing icon copy)
     #expect(rows[2].line(bundle: english.bundle, locale: english.locale) == rows[2].path && rows[2].iconColor == .orange && rows[2].tags.count >= 4 && rows[3].line(bundle: english.bundle, locale: english.locale) == "/Users/demo/gone")
-    #expect(rows[3].iconImage == "missing.png" && ProjectIconStore(folder: server.home).existingURL(for: rows[3].iconImage) == nil)
-    #expect(rows[4].name == "studio" && ProjectIconStore(folder: server.home).existingURL(for: rows[4].iconImage) != nil)
+    // the image a project names is the host's to give: the one that is not there is nothing, the studio's is a PNG
+    let host = SessionsClient(socketPath: { server.sessionsSocketPath })
+    let missing = try await host.getProjectIconImage(path: rows[3].path), studioImage = try await host.getProjectIconImage(path: rows[4].path)
+    #expect(rows[3].iconImage == "00000000-0000-4000-8000-000000000000.png" && missing == nil)
+    #expect(rows[4].name == "studio" && studioImage?.mime == .png)
     // the sessions' folders and the epic repository `acme/web` show their projects' identities
     #expect(projectIdentity(path: "/Users/dev/carrier", in: rows).tile == ProjectTile(name: "Carrier app", color: .named(.red), content: .mark(.star)))
-    #expect(projectIdentity(path: "/Users/dev/agent-forge", in: rows).tile.image == rows[4].iconImage)
-    #expect(projectIdentity(path: "/Users/dev/web", in: rows).tile.image == nil && projectIdentity(repo: "acme/web", in: rows)?.tile.image == rows[4].iconImage)
+    // each project's picture is asked of the host by its own path
+    let forge = rows[4].iconImage.map { ProjectIconImageRef(path: "/Users/dev/agent-forge", name: $0) }
+    let studio = rows[4].iconImage.map { ProjectIconImageRef(path: rows[4].path, name: $0) }
+    #expect(projectIdentity(path: "/Users/dev/agent-forge", in: rows).tile.image == forge)
+    #expect(projectIdentity(path: "/Users/dev/web", in: rows).tile.image == nil && projectIdentity(repo: "acme/web", in: rows)?.tile.image == studio)
 }
 
 @Test func theFixtureHostSaysWhereItIsAndListsTheFoldersOfAMadeUpMacAndOfItsOwnHome() async throws {
@@ -203,12 +209,21 @@ private func sameJSON(_ a: Data, _ b: Data) throws -> Bool {
     #expect(try await host.hostInfo().projectsFolder == server.home + "/elsewhere")
 }
 
-@Test func theFixtureSessionsHostAnswersTheWorktreesOfAProjectByItsFolderName() async throws {
+private func listed(_ host: SessionsClient, _ folder: String) async throws -> ProjectWorktrees {
+    let answers = try await host.listProjectWorktrees([folder])
+    guard case .listed(let worktrees)? = answers.first?.outcome else { throw ControlError.remote(.folderUnusable) }
+    return worktrees
+}
+
+@Test func theFixtureSessionsHostAnswersTheWorktreesOfSeveralProjectsByTheirFolderNamesAndRefusesAFolderInItsOwnEntry() async throws {
     let server = try FixtureServer(fixtures: fixtures)
     defer { server.stop() }
     let host = SessionsClient(socketPath: { server.sessionsSocketPath })
-    let listed = try await host.projectWorktrees(server.home + "/projects/carrier")
-    #expect(listed.main == .init(path: server.home + "/projects/carrier", branch: "main", state: .notPushed))
+    let carrier = server.home + "/projects/carrier", notes = server.home + "/projects/notes", gone = server.home + "/projects/none"
+    let answers = try await host.listProjectWorktrees([carrier, notes, gone])
+    #expect(answers.map(\.folder) == [carrier, notes, gone])
+    guard case .listed(let listed) = answers[0].outcome else { Issue.record("carrier was listed"); return }
+    #expect(listed.main == .init(path: carrier, branch: "main", state: .notPushed))
     #expect(listed.worktrees.count == 9 && listed.worktrees.contains { $0.session == nil })
     // every kind: the sessions', an epic's and a reviewer's under the engine's folders, and one the person made
     #expect(listed.worktrees.map(\.kind) == Array(repeating: .session, count: 6) + [.epic, .reviewer, .own])
@@ -216,8 +231,9 @@ private func sameJSON(_ a: Data, _ b: Data) throws -> Bool {
     #expect(listed.worktrees.compactMap(\.activity) == [.sessionOpen, .uncommitted, .uncommitted])
     #expect(Set(listed.worktrees.map(\.integration)) == [.merged, .inMain, .notPushed, .prOpen, .prClosed, .pushed])
     #expect(listed.worktrees.compactMap(\.pullRequest?.number) == [1496, 1495, 1480])
-    // a project the golden file does not list has its main clone and nothing else
-    #expect(try await host.projectWorktrees(server.home + "/projects/notes") == .init(main: .init(path: server.home + "/projects/notes", branch: "main", state: .clean), worktrees: []))
+    // a project the golden file does not list has its main clone and nothing else, and the folder that is not there is refused in its own entry
+    #expect(answers[1].outcome == .listed(.init(main: .init(path: notes, branch: "main", state: .clean), worktrees: [])))
+    #expect(answers[2].outcome == .refused(Refusal(code: "folder.missing", text: "That folder does not exist")))
 }
 
 @Test func theFixtureSessionsHostAnswersTheDiskOfAProjectByItsFolderNameAndNeverMeasuredForTheRest() async throws {
@@ -225,7 +241,7 @@ private func sameJSON(_ a: Data, _ b: Data) throws -> Bool {
     defer { server.stop() }
     let host = SessionsClient(socketPath: { server.sessionsSocketPath })
     let carrier = server.home + "/projects/carrier"
-    let reply = try await host.projectDisk([carrier, server.home + "/projects/studio"], refresh: .stale)
+    let reply = try await host.listProjectDisk([carrier, server.home + "/projects/studio"], refresh: .stale)
     #expect(reply.measuring.isEmpty)
     // the golden's "main" is the folder asked for, and the parts add up to the total
     #expect(reply.projects[0].bytes == 8_130_000_000 && reply.projects[0].parts[carrier] == 1_830_000_000 && reply.projects[0].parts.count == 9)
@@ -247,17 +263,17 @@ private func sameJSON(_ a: Data, _ b: Data) throws -> Bool {
     for path in ["/Users/dev/.carrier/engine/worktrees/epic-1655/carrier", "/Users/dev/.carrier/engine/reviews/carrier/1700", "/Users/dev/work/carrier-spike"] {
         await #expect(throws: ControlError.remote(Refusal(code: "worktree.unknown", text: "That is not a worktree of this project"))) { try await host.removeProjectWorktree(project, path: path) }
     }
-    #expect(try await host.projectWorktrees(project).worktrees.count == 9)
+    #expect(try await listed(host, project).worktrees.count == 9)
 
     try await host.removeProjectWorktree(project, path: worktree("tassadar"))
-    #expect(try await host.projectWorktrees(project).worktrees.map(\.path).contains(worktree("tassadar")) == false)
+    #expect(try await listed(host, project).worktrees.map(\.path).contains(worktree("tassadar")) == false)
 
-    let preview = try await host.cleanProjectWorktrees(project, run: false)
+    let preview = try await host.previewProjectCleanup(project)
     #expect(preview.removed.map(\.path) == [worktree("raynor")] && preview.skipped.map(\.path) == [worktree("zeratul")])
-    #expect(try await host.projectWorktrees(project).worktrees.count == 8) // a preview lists nothing away
-    #expect(try await host.cleanProjectWorktrees(project, run: true) == preview)
-    #expect(try await host.projectWorktrees(project).worktrees.count == 7)
-    #expect(try await host.cleanProjectWorktrees(project, run: false).removed.isEmpty)
+    #expect(try await listed(host, project).worktrees.count == 8) // a preview lists nothing away
+    #expect(try await host.cleanProjectWorktrees(project) == preview)
+    #expect(try await listed(host, project).worktrees.count == 7)
+    #expect(try await host.previewProjectCleanup(project).removed.isEmpty)
 }
 
 @Test func theFixtureSessionsHostWritesANewTitleAndRefusesInWordsWhereTheListSaysSo() async throws {
@@ -765,19 +781,19 @@ private struct ScratchEngine {
     #expect(again.added == false)
 
     // the keys of the entry the person wrote stay, a null takes one out
-    _ = try await host.changeProjects(.edit(path: folder, key: "name", value: .text("Else")))
-    _ = try await host.changeProjects(.edit(path: folder, key: "pinned", value: .flag(true)))
-    _ = try await host.changeProjects(.editTags(path: folder, add: ["B", " a "], remove: []))
-    _ = try await host.changeProjects(.editIcon(path: folder, changes: ["color": .text("teal"), "mark": .text("bolt")]))
-    _ = try await host.changeProjects(.editDefaults(path: folder, changes: ["agent": .text("claude"), "access": .map(["mode": "plan"])]))
-    _ = try await host.changeProjects(.setActions(path: folder, actions: [ProjectAction(name: "Setup", command: "make", when: .afterClone)]))
+    _ = try await host.changeProjects(.update(path: folder, name: .set("Else")))
+    _ = try await host.changeProjects(.update(path: folder, pinned: true))
+    _ = try await host.changeProjects(.updateTags(path: folder, add: ["B", " a "], remove: []))
+    _ = try await host.changeProjects(.updateIcon(path: folder, color: .set("teal"), mark: .set("bolt")))
+    _ = try await host.changeProjects(.updateDefaults(path: folder, changes: ["agent": .text("claude"), "access": .map(["mode": "plan"])]))
+    _ = try await host.changeProjects(.updateActions(path: folder, actions: [ProjectAction(name: "Setup", command: "make", when: .afterClone)]))
     var written = try entry(folder)
     #expect(written.name == "Else" && written.pinned && written.tags == ["b", "a"] && written.iconColor == "teal" && written.iconMark == "bolt")
     #expect(written.defaults.agent == "claude" && written.defaults.access == ["mode": "plan"] && written.actions.map(\.name) == ["Setup"])
-    _ = try await host.changeProjects(.edit(path: folder, key: "pinned", value: .remove))
-    _ = try await host.changeProjects(.editTags(path: folder, add: [], remove: ["a", "B"]))
-    _ = try await host.changeProjects(.editIcon(path: folder, changes: ["color": .remove, "mark": .remove]))
-    _ = try await host.changeProjects(.setActions(path: folder, actions: []))
+    _ = try await host.changeProjects(.update(path: folder, pinned: false))
+    _ = try await host.changeProjects(.updateTags(path: folder, add: [], remove: ["a", "B"]))
+    _ = try await host.changeProjects(.updateIcon(path: folder, color: .clear, mark: .clear))
+    _ = try await host.changeProjects(.updateActions(path: folder, actions: []))
     written = try entry(folder)
     #expect(written.pinned == false && written.tags.isEmpty && written.json["icon"] == nil && written.json["actions"] == nil && written.defaults.agent == "claude")
 
@@ -792,7 +808,7 @@ private struct ScratchEngine {
 
     // refused with a code and the file left as it was
     let before = try Data(contentsOf: file.url)
-    for (change, code) in [(ProjectsChange.remove(path: "/nowhere"), "project.missing"), (.edit(path: "/nowhere", key: "name", value: .text("x")), "project.missing"), (.move(path: first.path, folder: "relative"), "config.problem")] {
+    for (change, code) in [(ProjectsChange.remove(path: "/nowhere"), "project.missing"), (.update(path: "/nowhere", name: .set("x")), "project.missing"), (.move(path: first.path, folder: "relative"), "config.problem")] {
         do {
             _ = try await host.changeProjects(change)
             Issue.record("\(change.cmd) was saved")

@@ -15,7 +15,7 @@ private func session(_ id: String, folder: String, base: String? = nil, state: S
     return try JSONDecoder().decode(SessionRecord.self, from: Data(json.utf8))
 }
 
-private func reply(main: ProjectWorktrees.Main.State? = .clean, _ worktrees: [ProjectWorktree] = []) -> ProjectWorktrees {
+private func reply(main: ProjectWorktrees.Main.State = .clean, _ worktrees: [ProjectWorktree] = []) -> ProjectWorktrees {
     ProjectWorktrees(main: .init(path: "/p/app", branch: "main", state: main), worktrees: worktrees)
 }
 
@@ -79,11 +79,6 @@ private func worktree(_ name: String, _ integration: ProjectWorktree.Integration
     #expect(check.unsaved == ["carrier/a has uncommitted changes", "carrier/a has commits that are not pushed", "carrier/b has commits that are not pushed"])
     #expect(check.refusals == ["A session of carrier/b is open"])
     #expect(check.canGoOn == false)
-}
-
-@Test func aHostThatDoesNotSayWhatTheMainCloneHoldsRefusesInsteadOfGuessing() {
-    let check = projectDeletionCheck(path: "/p/app", reply: reply(main: nil), sessions: [], bundle: english.bundle, locale: english.locale)
-    #expect(check.canGoOn == false && check.refusals.first?.contains("restart") == true)
 }
 
 // The Trash move, on real folders in a temporary directory.

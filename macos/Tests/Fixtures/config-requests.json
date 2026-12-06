@@ -7,10 +7,6 @@
     "editBehavior",
     "editFailover",
     "editPersona",
-    "editProject",
-    "editProjectDefaults",
-    "editProjectIcon",
-    "editProjectTags",
     "editRepoRole",
     "editRole",
     "editSessionsSettings",
@@ -22,10 +18,17 @@
     "setAccounts",
     "setLeadReviewer",
     "setOrchestratorProfile",
-    "setProjectActions",
+    "setProjectIconImage",
     "setProjectsFolder",
     "setRepoExtraReviewers",
     "setTextGenerator",
-    "setWatchedRepos"
+    "setWatchedRepos",
+    "unwatchProject",
+    "updateProject",
+    "updateProjectActions",
+    "updateProjectDefaults",
+    "updateProjectIcon",
+    "updateProjectTags",
+    "watchProject"
   ]
 }

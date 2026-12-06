@@ -4,13 +4,13 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, test, vi } from 'vitest';
 import { realGit } from './git.ts';
-import { createProjects } from './projects.ts';
+import { createProject, createProjects } from './projects.ts';
 import { ChatRefused } from './runner.ts';
 import { clearWorktree, createWorktree, isAncestor, previewWorktree, removeWorktree, restoreWorktree } from './worktree.ts';
 import { openSessionsDatabase } from './db.ts';
 import { loadSessionsConfig } from './config.ts';
 import { FakeChatRunner, fakeProjects } from './fake.ts';
-import { createSessions, type LiveSessionsDeps } from './sessions.ts';
+import { createSessions, type LiveSessionsDeps, type ProjectWorktreesOf } from './sessions.ts';
 import { pullRequestKey, type PullRequestInfo, type PullRequests } from './pull-requests.ts';
 import { sessions } from './schema.ts';
 import { eq } from 'drizzle-orm';
@@ -47,6 +47,14 @@ class FakePulls implements PullRequests {
     if (this.failure !== null) throw this.failure;
     return new Map(refs.flatMap((ref) => { const key = pullRequestKey(ref.repo, ref.number); return key in this.answers ? [[key, this.answers[key]!] as const] : []; }));
   }
+}
+
+/** The single-folder answer of `listProjectWorktrees`: a folder that was refused is thrown as the refusal the folder got. */
+async function worktreesOf(s: { listProjectWorktrees: (args: { folders: string[] }) => Promise<{ projects: ProjectWorktreesOf[] }> }, folder: string) {
+  const [found] = (await s.listProjectWorktrees({ folders: [folder] })).projects;
+  if ('error' in found!) throw new ChatRefused(found.error.code, found.error.text, found.error.params);
+  const { folder: _asked, ...answer } = found!;
+  return answer;
 }
 
 let dir: string;
@@ -664,7 +672,7 @@ describe.skipIf(!enabled)('the worktrees of a project, with the real git', () =>
     git(base, 'update-ref', 'refs/remotes/origin/main', git(base, 'rev-parse', 'main').trim());
     git(base, 'symbolic-ref', 'refs/remotes/origin/HEAD', 'refs/remotes/origin/main');
 
-    const { main, worktrees } = await s.projectWorktrees({ folder: base });
+    const { main, worktrees } = await worktreesOf(s, base);
     const found = Object.fromEntries(worktrees.map((entry) => [entry.path, entry]));
     const of = (entry: { path: string }) => found[entry.path];
     // the project's only commit is held by remote branches
@@ -699,16 +707,16 @@ describe.skipIf(!enabled)('the worktrees of a project, with the real git', () =>
     expect(Object.keys(of(made['clean']!)!).sort()).toEqual(['activity', 'branch', 'integration', 'kind', 'lastActiveAt', 'path', 'pullRequest', 'session']);
     // the main clone: a commit no remote holds is not pushed, a changed file is uncommitted (and wins over it)
     git(base, 'commit', '-q', '--allow-empty', '-m', 'local only');
-    expect((await s.projectWorktrees({ folder: base })).main.state).toBe('notPushed');
+    expect((await worktreesOf(s, base)).main.state).toBe('notPushed');
     writeFileSync(join(base, 'a.txt'), 'changed\n');
-    expect((await s.projectWorktrees({ folder: base })).main.state).toBe('uncommitted');
+    expect((await worktreesOf(s, base)).main.state).toBe('uncommitted');
   });
 
   test('no worktree is in main without origin/HEAD, or when it points at a branch that is not there', async () => {
     const { sessionsDb, s, base, made } = await projectWith(['fresh', 'work']);
     git(made['work']!.path, 'commit', '-q', '--allow-empty', '-m', 'work');
     git(made['work']!.path, 'update-ref', `refs/remotes/origin/${made['work']!.branch}`, git(made['work']!.path, 'rev-parse', 'HEAD').trim());
-    const integrations = async () => Object.fromEntries((await s.projectWorktrees({ folder: base })).worktrees.map((entry) => [entry.session?.id, entry.integration]));
+    const integrations = async () => Object.fromEntries((await worktreesOf(s, base)).worktrees.map((entry) => [entry.session?.id, entry.integration]));
     // no origin/HEAD: the host does not guess main
     expect(await integrations()).toEqual({ [made['fresh']!.id]: 'pushed', [made['work']!.id]: 'pushed' });
     // origin/HEAD that points nowhere says nothing either
@@ -768,7 +776,7 @@ describe.skipIf(!enabled)('the worktrees of a project, with the real git', () =>
     expect(existsSync(path)).toBe(false);
     expect(git(base, 'rev-parse', branch).trim()).toBe(tip);
     expect(sessionsDb.select().from(sessions).where(eq(sessions.id, id)).get()).toMatchObject({ worktreePath: path, worktreeBranch: branch });
-    expect((await s.projectWorktrees({ folder: base })).worktrees).toEqual([]);
+    expect((await worktreesOf(s, base)).worktrees).toEqual([]);
 
     await s.resume({ sessionId: id });
     expect(git(path, 'branch', '--show-current').trim()).toBe(branch);
@@ -798,11 +806,11 @@ describe.skipIf(!enabled)('the worktrees of a project, with the real git', () =>
     for (const path of [epic, reviewer]) git(base, 'worktree', 'add', '-q', '--detach', path, 'main'); // freshly made: no commit of its own, so In main
     git(base, 'update-ref', 'refs/remotes/origin/main', git(base, 'rev-parse', 'main').trim());
     git(base, 'symbolic-ref', 'refs/remotes/origin/HEAD', 'refs/remotes/origin/main');
-    const listed = (await s.projectWorktrees({ folder: base })).worktrees;
+    const listed = (await worktreesOf(s, base)).worktrees;
     expect(listed.filter(({ path }) => path !== made['done']!.path).map(({ kind, integration }) => [kind, integration]).sort()).toEqual([['epic', 'inMain'], ['own', 'inMain'], ['reviewer', 'inMain']]);
-    const preview = await s.cleanProjectWorktrees({ folder: base, run: false });
+    const preview = await s.previewProjectCleanup({ folder: base });
     expect(preview.removed.map((entry) => entry.path)).toEqual([made['done']!.path]);
-    expect(await s.cleanProjectWorktrees({ folder: base, run: true })).toEqual(preview);
+    expect(await s.cleanProjectWorktrees({ folder: base })).toEqual(preview);
     expect([own, epic, reviewer].map((path) => existsSync(path))).toEqual([true, true, true]);
     for (const path of [own, epic, reviewer]) await expect(s.removeProjectWorktree({ folder: base, path: realpathSync(path) })).rejects.toThrow('That is not a worktree of this project');
     expect([own, epic, reviewer].map((path) => existsSync(path))).toEqual([true, true, true]);
@@ -813,7 +821,7 @@ describe.skipIf(!enabled)('the worktrees of a project, with the real git', () =>
     sessionsDb.delete(sessions).where(eq(sessions.id, made['orphan']!.id)).run();
     git(base, 'update-ref', 'refs/remotes/origin/main', git(base, 'rev-parse', 'main').trim()); // its HEAD is in main, and still it is not taken
     git(base, 'symbolic-ref', 'refs/remotes/origin/HEAD', 'refs/remotes/origin/main');
-    expect(await s.cleanProjectWorktrees({ folder: base, run: true })).toEqual({ removed: [], skipped: [] });
+    expect(await s.cleanProjectWorktrees({ folder: base })).toEqual({ removed: [], skipped: [] });
     expect(existsSync(made['orphan']!.path)).toBe(true);
     await s.removeProjectWorktree({ folder: base, path: made['orphan']!.path });
     expect(existsSync(made['orphan']!.path)).toBe(false);
@@ -835,7 +843,7 @@ describe.skipIf(!enabled)('the worktrees of a project, with the real git', () =>
     git(base, 'update-ref', 'refs/remotes/origin/main', git(base, 'rev-parse', 'main').trim());
     git(base, 'symbolic-ref', 'refs/remotes/origin/HEAD', 'refs/remotes/origin/main');
 
-    const preview = await s.cleanProjectWorktrees({ folder: base, run: false });
+    const preview = await s.previewProjectCleanup({ folder: base });
     expect(preview.removed.map((entry) => entry.path).sort()).toEqual([made['done']!.path, made['done-too']!.path, made['in-main']!.path].sort());
     expect(preview.removed.find((entry) => entry.path === made['done']!.path)!.bytes).toBeGreaterThanOrEqual(100_000);
     const byPath = (a: { path: string }, b: { path: string }) => a.path.localeCompare(b.path);
@@ -848,7 +856,7 @@ describe.skipIf(!enabled)('the worktrees of a project, with the real git', () =>
     );
     expect(Object.values(made).every((entry) => existsSync(entry.path))).toBe(true); // a preview removes nothing
 
-    expect(await s.cleanProjectWorktrees({ folder: base, run: true })).toEqual(preview);
+    expect(await s.cleanProjectWorktrees({ folder: base })).toEqual(preview);
     expect(Object.fromEntries(Object.entries(made).map(([name, entry]) => [name, existsSync(entry.path)]))).toEqual({ done: false, 'done-too': false, 'in-main': false, busy: true, wip: true, 'wip-main': true, unmerged: true, orphan: true });
     // the branches and the sessions stay
     expect(git(base, 'branch', '--list', 'carrier/done*', 'carrier/in-main').trim().split('\n').map((line) => line.trim()).sort()).toEqual(['carrier/done', 'carrier/done-too', 'carrier/in-main']);
@@ -878,7 +886,7 @@ describe.skipIf(!enabled)('the worktrees of a project, with the real git', () =>
     test('an archived session saved as open whose pull request is merged is listed as merged, saved so, and the open and draft ones are asked in one request whatever the age of their state', async () => {
       const { pulls, s, base, made, stateOf } = await savedProject({ gone: 'open', drafty: 'draft', still: 'open', done: 'merged', shut: 'closed', bare: null }, ['gone']);
       pulls.answers['acme/app#41'] = merged(41);
-      const integrations = async () => Object.fromEntries((await s.projectWorktrees({ folder: base })).worktrees.map((entry) => [entry.session?.id, [entry.integration, entry.pullRequest?.number ?? null]]));
+      const integrations = async () => Object.fromEntries((await worktreesOf(s, base)).worktrees.map((entry) => [entry.session?.id, [entry.integration, entry.pullRequest?.number ?? null]]));
       expect(await integrations()).toEqual({
         [made['gone']!.id]: ['merged', 41],
         [made['drafty']!.id]: ['prOpen', 42],
@@ -890,16 +898,16 @@ describe.skipIf(!enabled)('the worktrees of a project, with the real git', () =>
       expect(pulls.asked).toEqual([['acme/app#41', 'acme/app#42', 'acme/app#43']]);
       expect(stateOf('gone')).toBe('merged');
       // asked again, so a state that changed later is seen when the page opens again, and the merged one is final and not asked
-      expect(await s.cleanProjectWorktrees({ folder: base, run: false })).toMatchObject({ removed: expect.arrayContaining([expect.objectContaining({ path: made['gone']!.path })]) });
+      expect(await s.previewProjectCleanup({ folder: base })).toMatchObject({ removed: expect.arrayContaining([expect.objectContaining({ path: made['gone']!.path })]) });
       expect(pulls.asked).toEqual([['acme/app#41', 'acme/app#42', 'acme/app#43'], ['acme/app#42', 'acme/app#43']]);
     });
 
     test('clean-up with and without run asks the open ones too, and takes the worktree whose pull request merged since it was saved', async () => {
       const { pulls, s, base, made, stateOf } = await savedProject({ gone: 'open', kept: 'open' }, ['gone']);
       pulls.answers['acme/app#41'] = merged(41);
-      expect((await s.cleanProjectWorktrees({ folder: base, run: false })).removed.map((entry) => entry.path)).toEqual([made['gone']!.path]);
+      expect((await s.previewProjectCleanup({ folder: base })).removed.map((entry) => entry.path)).toEqual([made['gone']!.path]);
       expect(existsSync(made['gone']!.path)).toBe(true);
-      expect((await s.cleanProjectWorktrees({ folder: base, run: true })).removed.map((entry) => entry.path)).toEqual([made['gone']!.path]);
+      expect((await s.cleanProjectWorktrees({ folder: base })).removed.map((entry) => entry.path)).toEqual([made['gone']!.path]);
       expect(existsSync(made['gone']!.path)).toBe(false);
       expect(pulls.asked).toEqual([['acme/app#41', 'acme/app#42'], ['acme/app#42']]); // the merged one is final: the run asks only for what is still open
       expect(stateOf('gone')).toBe('merged');
@@ -908,17 +916,17 @@ describe.skipIf(!enabled)('the worktrees of a project, with the real git', () =>
     test('when GitHub cannot answer the saved state is shown, the listing succeeds and the failure is logged', async () => {
       const { pulls, s, base, made, stateOf } = await savedProject({ gone: 'open' }, ['gone']);
       pulls.failure = new Error('gh is not logged in');
-      const { worktrees } = await s.projectWorktrees({ folder: base });
+      const { worktrees } = await worktreesOf(s, base);
       expect(worktrees.map((entry) => [entry.session?.id, entry.integration])).toEqual([[made['gone']!.id, 'prOpen']]);
       expect(stateOf('gone')).toBe('open');
       expect(logged.filter(({ level }) => level === 'warn').map(({ args }) => JSON.stringify(args))).toEqual([expect.stringContaining('gh is not logged in')]);
-      expect(await s.cleanProjectWorktrees({ folder: base, run: false })).toEqual({ removed: [], skipped: [] });
+      expect(await s.previewProjectCleanup({ folder: base })).toEqual({ removed: [], skipped: [] });
     });
 
     test('a project with no session holding an open pull request makes no request', async () => {
       const { pulls, s, base } = await savedProject({ done: 'merged', shut: 'closed', bare: null }, ['done']);
-      await s.projectWorktrees({ folder: base });
-      await s.cleanProjectWorktrees({ folder: base, run: false });
+      await worktreesOf(s, base);
+      await s.previewProjectCleanup({ folder: base });
       expect(pulls.asked).toEqual([]);
       expect(logged.filter(({ level }) => level === 'warn')).toEqual([]);
     });
@@ -927,19 +935,82 @@ describe.skipIf(!enabled)('the worktrees of a project, with the real git', () =>
   test('a folder that is not a repository is refused in words', async () => {
     const plain = join(dir, 'plain-pw');
     mkdirSync(plain);
-    await expect(sessionsOf().projectWorktrees({ folder: plain })).rejects.toThrow('Git could not list the worktrees of this folder');
+    await expect(worktreesOf(sessionsOf(), plain)).rejects.toThrow('Git could not list the worktrees of this folder');
   });
 
   test('a folder that was not a repository and becomes one answers the repository\'s page from then on', async () => {
     const folder = join(dir, 'becomes-pw');
     mkdirSync(folder);
     const s = sessionsOf();
-    await expect(s.projectWorktrees({ folder })).rejects.toThrow('Git could not list the worktrees of this folder');
+    await expect(worktreesOf(s, folder)).rejects.toThrow('Git could not list the worktrees of this folder');
     git(folder, 'init', '-q', '-b', 'main');
     writeFileSync(join(folder, 'a.txt'), 'a\n');
     git(folder, 'add', '.');
     git(folder, 'commit', '-q', '-m', 'one');
-    expect(await s.projectWorktrees({ folder })).toEqual({ main: { path: realpathSync(folder), branch: 'main', state: 'notPushed' }, worktrees: [] });
+    expect(await worktreesOf(s, folder)).toEqual({ main: { path: realpathSync(folder), branch: 'main', state: 'notPushed' }, worktrees: [] });
+  });
+
+  describe('deleteProjectFolder', () => {
+    /** A project of origin `cloned` in the projects folder (`dir`, by sessions.json) with two session worktrees, one of them with a commit nothing else holds. */
+    async function project() {
+      writeFileSync(join(home, 'sessions.json'), JSON.stringify({ projectsFolder: dir }));
+      const sessionsDb = db();
+      const s = sessionsOf(sessionsDb);
+      const base = repoAt(`deletable-${Math.random().toString(36).slice(2)}`);
+      writeFileSync(join(home, 'projects.json'), JSON.stringify({ projects: [{ path: base, origin: 'cloned', icon: { image: 'x.png' } }] }));
+      const made = async (name: string) => {
+        const { session } = await s.open({ agent: 'claude', folder: base, worktree: { from: 'main', name } });
+        await s.close({ sessionId: session.id });
+        return { id: session.id, ...(session.workspace as { path: string; branch: string }) };
+      };
+      return { s, base, one: await made('one'), two: await made('two') };
+    }
+    const entries = () => JSON.parse(readFileSync(join(home, 'projects.json'), 'utf8')).projects as unknown[];
+
+    test('a project whose only commit no remote holds is not deleted, and the reasons are told', async () => {
+      const { s, base, one } = await project();
+      expect(await s.deleteProjectFolder({ path: base })).toEqual({ deleted: false, blockers: [{ path: base, kind: 'main', reason: 'notPushed' }] });
+      expect(existsSync(base) && existsSync(one.path)).toBe(true);
+      expect(entries()).toHaveLength(1);
+    });
+
+    test('a worktree with uncommitted changes or a commit nothing else holds, and a main clone with an untracked file, stop it; nothing is removed', async () => {
+      const { s, base, one, two } = await project();
+      git(base, 'update-ref', 'refs/remotes/origin/main', git(base, 'rev-parse', 'main').trim());
+      writeFileSync(join(one.path, 'a.txt'), 'changed\n');
+      git(two.path, 'commit', '-q', '--allow-empty', '-m', 'mine');
+      writeFileSync(join(base, 'untracked.txt'), 'x');
+      const reply = (await s.deleteProjectFolder({ path: base })) as { deleted: false; blockers: unknown[] };
+      expect(reply.blockers).toEqual([
+        { path: base, kind: 'main', reason: 'uncommitted' },
+        { path: one.path, kind: 'worktree', reason: 'uncommitted' },
+        { path: two.path, kind: 'worktree', reason: 'notPushed' },
+      ]);
+      expect(existsSync(one.path) && existsSync(two.path) && existsSync(base)).toBe(true);
+    });
+
+    test('a clean project with the commit on a remote branch is deleted, its session worktrees outside it are removed through git and its entry goes', async () => {
+      const { s, base, one, two } = await project();
+      git(base, 'update-ref', 'refs/remotes/origin/main', git(base, 'rev-parse', 'main').trim());
+      expect(await s.deleteProjectFolder({ path: base })).toEqual({ deleted: true, path: base, removedWorktrees: [one.path, two.path].sort(), leftWorktrees: [] });
+      expect(existsSync(base) || existsSync(one.path) || existsSync(two.path)).toBe(false);
+      expect(entries()).toEqual([]);
+    });
+
+    test('a link to the project in the projects folder is not followed, nor is a project folder reached through a link out of it', async () => {
+      const { s, base } = await project();
+      const outside = realpathSync(mkdtempSync(join(tmpdir(), 'carrier-out-')));
+      try {
+        const link = join(dir, `link-${Math.random().toString(36).slice(2)}`);
+        symlinkSync(outside, link);
+        writeFileSync(join(outside, 'precious.txt'), 'keep');
+        writeFileSync(join(home, 'projects.json'), JSON.stringify({ projects: [{ path: base, origin: 'cloned' }, { path: link, origin: 'created' }] }));
+        await expect(s.deleteProjectFolder({ path: link })).rejects.toMatchObject({ code: 'project.folderIsLink' });
+        expect(readFileSync(join(outside, 'precious.txt'), 'utf8')).toBe('keep');
+      } finally {
+        rmSync(outside, { recursive: true, force: true });
+      }
+    });
   });
 });
 
@@ -997,10 +1068,10 @@ describe.skipIf(!enabled)('cloneRepo, with the real git', () => {
 
   test('a real createProject makes a repository on main with no commit, and a second one of the same name is refused', async () => {
     const dest = join(work, 'projects', 'local', 'fresh');
-    expect(await projects().createProject({ name: 'fresh' })).toEqual({ folder: dest });
+    expect(await createProject(realGit, 'fresh')).toEqual({ folder: dest });
     expect(git(dest, 'symbolic-ref', '--short', 'HEAD').trim()).toBe('main');
     expect(git(dest, 'rev-list', '--all').trim()).toBe('');
-    await expect(projects().createProject({ name: 'fresh' })).rejects.toThrow(ChatRefused);
+    await expect(createProject(realGit, 'fresh')).rejects.toThrow(ChatRefused);
     expect(existsSync(join(dest, '.git'))).toBe(true);
   });
 });

@@ -8,8 +8,9 @@ import { openLocalListener } from '../connection/local/listener.ts';
 import { socketPathFits } from '../connection/local/socket-path.ts';
 import { refused, type Hello, type Reply } from '../protocol/messages.ts';
 import { version } from '../protocol/version.ts';
-import { addExtraReviewerRequest, createSkillRequest, editBehaviorRequest, editFailoverRequest, editPersonaRequest, editRepoRoleRequest, editRoleRequest, editSkillsRequest, listSkillsRequest, removeExtraReviewerRequest, setLeadReviewerRequest, setOrchestratorProfileRequest, setRepoExtraReviewersRequest, setWatchedReposRequest } from './engine-config-schemas.ts';
+import { addExtraReviewerRequest, createSkillRequest, editBehaviorRequest, editFailoverRequest, editPersonaRequest, editRepoRoleRequest, editRoleRequest, editSkillsRequest, listSkillsRequest, listWatchedReposRequest, removeExtraReviewerRequest, setLeadReviewerRequest, setOrchestratorProfileRequest, setRepoExtraReviewersRequest, setWatchedReposRequest, unwatchProjectRequest, watchProjectRequest } from './engine-config-schemas.ts';
 import { plan } from './plan.ts';
+import { MAX_ICON_BASE64 } from './project-icons.ts';
 import { projectNamePattern } from './projects.ts';
 import { ChatRefused } from './runner.ts';
 
@@ -19,8 +20,8 @@ const log = createScopedLogger('sessions');
 const MAX_LINE_BYTES = 1024 * 1024;
 
 /** The requests a sessions service answers; each slice that adds one adds its name here. */
-export type ChatCapability = 'agents' | 'list' | 'open' | 'resume' | 'send' | 'answer' | 'interrupt' | 'setOption' | 'agentOptions' | 'events' | 'close' | 'archive' | 'delete' | 'workspace' | 'fetch' | 'suggestName' | 'checkName' | 'deletePreview' | 'cloneRepo' | 'createProject' | 'githubRepos' | 'repoBranches' | 'health' | 'providers' | 'plan' | 'stop' | 'reasoning' | 'rename' | 'usage' | 'usageOverride' | 'accountIdentity' | 'accountPalette' | 'switchAgent' | 'stopTask' | 'worktreeStart' | 'fetchIfStale' | 'listsRev' | 'projects' | 'worktreeIntegration' | 'textGenerators' | 'regenerateTitle' | 'regenerateTitles' | 'config' | 'engineConfig' | 'extraReviewers' | 'skills' | 'skillList' | 'skillCreate' | 'hostInfo' | 'listProjects' | 'listDirectory';
-export const capabilities: ChatCapability[] = ['agents', 'list', 'open', 'resume', 'send', 'answer', 'interrupt', 'setOption', 'agentOptions', 'events', 'close', 'archive', 'delete', 'workspace', 'fetch', 'suggestName', 'checkName', 'deletePreview', 'cloneRepo', 'createProject', 'githubRepos', 'repoBranches', 'health', 'providers', 'plan', 'stop', 'reasoning', 'rename', 'usage', 'usageOverride', 'accountIdentity', 'accountPalette', 'switchAgent', 'stopTask', 'worktreeStart', 'fetchIfStale', 'listsRev', 'projects', 'worktreeIntegration', 'textGenerators', 'regenerateTitle', 'regenerateTitles', 'config', 'engineConfig', 'extraReviewers', 'skills', 'skillList', 'skillCreate', 'hostInfo', 'listProjects', 'listDirectory'];
+export type ChatCapability = 'agents' | 'list' | 'open' | 'resume' | 'send' | 'answer' | 'interrupt' | 'setOption' | 'agentOptions' | 'events' | 'close' | 'archive' | 'delete' | 'workspace' | 'fetch' | 'suggestName' | 'checkName' | 'deletePreview' | 'githubRepos' | 'repoBranches' | 'health' | 'providers' | 'plan' | 'stop' | 'reasoning' | 'rename' | 'usage' | 'usageOverride' | 'accountIdentity' | 'accountPalette' | 'switchAgent' | 'stopTask' | 'worktreeStart' | 'fetchIfStale' | 'listsRev' | 'projects' | 'worktreeIntegration' | 'textGenerators' | 'regenerateTitle' | 'regenerateTitles' | 'config' | 'engineConfig' | 'extraReviewers' | 'skills' | 'skillList' | 'skillCreate' | 'hostInfo' | 'listProjects' | 'listDirectory' | 'projectIcons' | 'deleteProjectFolder' | 'projectsV2';
+export const capabilities: ChatCapability[] = ['agents', 'list', 'open', 'resume', 'send', 'answer', 'interrupt', 'setOption', 'agentOptions', 'events', 'close', 'archive', 'delete', 'workspace', 'fetch', 'suggestName', 'checkName', 'deletePreview', 'githubRepos', 'repoBranches', 'health', 'providers', 'plan', 'stop', 'reasoning', 'rename', 'usage', 'usageOverride', 'accountIdentity', 'accountPalette', 'switchAgent', 'stopTask', 'worktreeStart', 'fetchIfStale', 'listsRev', 'projects', 'worktreeIntegration', 'textGenerators', 'regenerateTitle', 'regenerateTitles', 'config', 'engineConfig', 'extraReviewers', 'skills', 'skillList', 'skillCreate', 'hostInfo', 'listProjects', 'listDirectory', 'projectIcons', 'deleteProjectFolder', 'projectsV2'];
 
 const id = z.number().int().positive();
 const sessionId = z.uuid();
@@ -64,22 +65,30 @@ const folderPath = z.string().min(1).max(4096);
 const projectText = z.string().max(4096).nullable();
 const projectAction = z.strictObject({ name: z.string().max(4096), command: z.string().max(65_536), when: z.string().max(100), on: z.boolean().optional(), onFail: z.string().max(100).optional() });
 const tagList = z.array(z.string().max(200)).max(200);
+// The icon image travels as base64 in the request itself: `MAX_ICON_BASE64` is the longest text of an image the service keeps (`project-icons.ts`).
 export const projectRequests = [
   z.strictObject({ id, cmd: z.literal('addProject'), folder: folderPath }),
   z.strictObject({ id, cmd: z.literal('removeProject'), path: folderPath }),
-  z.strictObject({ id, cmd: z.literal('editProject'), path: folderPath, key: z.enum(['name', 'pinned', 'hidden']), value: z.union([z.string().max(4096), z.boolean(), z.null()]) }),
+  z
+    .strictObject({ id, cmd: z.literal('updateProject'), path: folderPath, name: z.string().max(4096).nullable().optional(), pinned: z.boolean().optional(), hidden: z.boolean().optional() })
+    .refine((r) => r.name !== undefined || r.pinned !== undefined || r.hidden !== undefined),
   z.strictObject({ id, cmd: z.literal('moveProject'), path: folderPath, folder: folderPath }),
-  z.strictObject({ id, cmd: z.literal('editProjectIcon'), path: folderPath, changes: z.strictObject({ color: projectText.optional(), mark: projectText.optional(), image: projectText.optional() }) }),
+  // `image` can only be taken out here (null): the image is put by `setProjectIconImage`, under a name the service makes
+  z.strictObject({ id, cmd: z.literal('updateProjectIcon'), path: folderPath, changes: z.strictObject({ color: projectText.optional(), mark: projectText.optional(), image: z.null().optional() }) }),
+  z.strictObject({ id, cmd: z.literal('setProjectIconImage'), path: folderPath, mime: z.enum(['image/png', 'image/jpeg']), data: z.string().min(1).max(MAX_ICON_BASE64) }),
   z.strictObject({
     id,
-    cmd: z.literal('editProjectDefaults'),
+    cmd: z.literal('updateProjectDefaults'),
     path: folderPath,
     changes: z.strictObject({ agent: projectText.optional(), model: projectText.optional(), effort: projectText.optional(), access: z.record(z.string().max(200), z.string().max(200)).nullable().optional(), workIn: projectText.optional(), baseBranch: projectText.optional() }),
   }),
-  z.strictObject({ id, cmd: z.literal('editProjectTags'), path: folderPath, add: tagList, remove: tagList }),
-  z.strictObject({ id, cmd: z.literal('setProjectActions'), path: folderPath, actions: z.array(projectAction).max(100) }),
+  z.strictObject({ id, cmd: z.literal('updateProjectTags'), path: folderPath, add: tagList, remove: tagList }),
+  z.strictObject({ id, cmd: z.literal('updateProjectActions'), path: folderPath, actions: z.array(projectAction).max(100) }),
   z.strictObject({ id, cmd: z.literal('setProjectsFolder'), folder: folderPath }),
 ] as const;
+// What deletes things on the host's disk: the worktrees of a project that are merged, and a project's folder. Neither has a `force`.
+export const cleanProjectWorktreesRequest = z.strictObject({ id, cmd: z.literal('cleanProjectWorktrees'), folder: folderPath });
+export const deleteProjectFolderRequest = z.strictObject({ id, cmd: z.literal('deleteProjectFolder'), path: folderPath });
 export const usageRequest = z.strictObject({
   id,
   cmd: z.literal('usage'),
@@ -119,17 +128,17 @@ export const sessionsRequest = z.union([
   z.strictObject({ id, cmd: z.literal('suggestName'), folder: z.string().min(1) }),
   z.strictObject({ id, cmd: z.literal('checkName'), folder: z.string().min(1), name: z.string().max(1000) }),
   z.strictObject({ id, cmd: z.literal('deletePreview'), sessionIds: z.array(sessionId).min(1).max(500) }),
-  z.strictObject({ id, cmd: z.literal('cloneRepo'), repo: z.string().regex(repoNamePattern) }),
   // the `projects` capability: what the Projects page asks of the host
   z.strictObject({ id, cmd: z.literal('cloneProject'), repo: z.string().regex(repoNamePattern), parent: z.string().min(1).max(4096).optional() }),
-  z.strictObject({ id, cmd: z.literal('projectClones') }),
-  z.strictObject({ id, cmd: z.literal('projectWorktrees'), folder: z.string().min(1).max(4096) }),
-  z.strictObject({ id, cmd: z.literal('projectDisk'), folders: z.array(z.string().min(1).max(4096)).min(1).max(500), refresh: z.enum(['stale', 'now']).optional() }),
+  z.strictObject({ id, cmd: z.literal('listProjectClones') }),
+  z.strictObject({ id, cmd: z.literal('listProjectWorktrees'), folders: z.array(z.string().min(1).max(4096)).min(1).max(100) }),
+  z.strictObject({ id, cmd: z.literal('listProjectDisk'), folders: z.array(z.string().min(1).max(4096)).min(1).max(500), refresh: z.enum(['stale', 'now']).optional() }),
   z.strictObject({ id, cmd: z.literal('removeProjectWorktree'), folder: z.string().min(1).max(4096), path: z.string().min(1).max(4096) }),
-  z.strictObject({ id, cmd: z.literal('cleanProjectWorktrees'), folder: z.string().min(1).max(4096), run: z.boolean().optional() }),
+  z.strictObject({ id, cmd: z.literal('previewProjectCleanup'), folder: folderPath }),
+  cleanProjectWorktreesRequest,
+  deleteProjectFolderRequest,
   z.strictObject({ id, cmd: z.literal('dismissClone'), repo: z.string().regex(repoNamePattern) }),
   z.strictObject({ id, cmd: z.literal('newProject'), name: z.string().regex(projectNamePattern), parent: z.string().min(1).max(4096).optional() }),
-  z.strictObject({ id, cmd: z.literal('createProject'), name: z.string().regex(projectNamePattern) }),
   z.strictObject({ id, cmd: z.literal('githubRepos'), page: z.int().min(1).max(100) }),
   z.strictObject({ id, cmd: z.literal('repoBranches'), repo: z.string().regex(repoNamePattern) }),
   z.strictObject({ id, cmd: z.literal('health'), refresh: z.boolean().optional() }),
@@ -138,6 +147,8 @@ export const sessionsRequest = z.union([
   z.strictObject({ id, cmd: z.literal('hostInfo') }),
   z.strictObject({ id, cmd: z.literal('listProjects') }),
   z.strictObject({ id, cmd: z.literal('listDirectory'), path: folderPath }),
+  // the `projectIcons` capability: the image of a project's icon, which the service keeps (written by `setProjectIconImage` above)
+  z.strictObject({ id, cmd: z.literal('getProjectIconImage'), path: folderPath }),
   usageRequest,
   usageOverrideRequest,
   editSessionsSettingsRequest,
@@ -149,6 +160,9 @@ export const sessionsRequest = z.union([
   ...projectRequests,
   // the `engineConfig` capability: the requests that write `engine.json`, with the engine's schemas
   setWatchedReposRequest,
+  watchProjectRequest,
+  unwatchProjectRequest,
+  listWatchedReposRequest,
   editBehaviorRequest,
   editRoleRequest,
   editRepoRoleRequest,
@@ -206,25 +220,26 @@ export type ChatControls = {
   suggestName(args: Args<'suggestName'>): Promise<unknown>;
   checkName(args: Args<'checkName'>): Promise<unknown>;
   deletePreview(args: Args<'deletePreview'>): Promise<unknown>;
-  /** `gone` aborts when the client closes its connection. */
-  cloneRepo(args: Args<'cloneRepo'>, gone: AbortSignal): Promise<unknown>;
   /** Starts the clone of a repository into `parent/<owner>/<name>` and answers at once with it, cloning; the host registers the project when it ends. Shared with one that runs. */
   cloneProject(args: Args<'cloneProject'>): unknown;
   /** The clones started from Settings that are running or failed, with git's latest progress line or the reason. */
-  projectClones(): unknown;
-  /** A project's main clone and the worktrees git lists for its folder that lie under the worktrees folder, each with its branch, session, age and state. */
-  projectWorktrees(args: Args<'projectWorktrees'>): Promise<unknown>;
+  listProjectClones(): unknown;
+  /** For each folder asked, in the order asked, a project's main clone and the worktrees git lists for its folder, each with its branch, session, age and state; a folder that is refused (not a folder, unreadable, not a repository...) answers `{ folder, error: { code, text, params } }` and does not fail the others. */
+  listProjectWorktrees(args: Args<'listProjectWorktrees'>): Promise<unknown>;
   /** What each project takes on disk as last measured (none yet: nulls), and which are queued or running; `stale` queues those never measured or a day old, `now` all of them. */
-  projectDisk(args: Args<'projectDisk'>): unknown;
+  listProjectDisk(args: Args<'listProjectDisk'>): unknown;
   /** Removes the folder of one worktree of a project, keeping its branch and session; refused while its session is open or it has uncommitted changes. */
   removeProjectWorktree(args: Args<'removeProjectWorktree'>): Promise<unknown>;
-  /** The merged worktrees of a project that Clean up would remove (with their bytes) and the ones it skips (with the reason); `run` removes them. */
-  cleanProjectWorktrees(args: { folder: string; run: boolean }): Promise<unknown>;
+  /** The merged worktrees of a project that Clean up would remove (with their bytes) and the ones it skips (with the reason); removes nothing. */
+  previewProjectCleanup(args: Args<'previewProjectCleanup'>): Promise<unknown>;
+  /** Removes the worktrees `previewProjectCleanup` lists (each one checked again just before) and answers what it removed and what it skipped. */
+  cleanProjectWorktrees(args: Args<'cleanProjectWorktrees'>): Promise<unknown>;
+  /** Deletes a project's folder from the host's disk and its entry from `projects.json`: only one Carrier cloned or created, really inside the projects folder, whose clone and worktrees hold no unsaved work and no open session. Refused with a code for what the path is; `{ deleted: false, blockers }` for work that would be lost. */
+  deleteProjectFolder(args: Args<'deleteProjectFolder'>): Promise<unknown>;
   /** Forgets a failed clone; answers the clones that are left. */
   dismissClone(args: Args<'dismissClone'>): unknown;
   /** Makes `<parent>/local/<name>` with `git init` and registers it as a project with origin `created`; answers its folder. */
   newProject(args: Args<'newProject'>): Promise<unknown>;
-  createProject(args: Args<'createProject'>): Promise<unknown>;
   githubRepos(args: Args<'githubRepos'>): Promise<unknown>;
   /** The default branch and the branches of a repository that need not be on disk; read-only. */
   repoBranches(args: Args<'repoBranches'>): Promise<unknown>;
@@ -237,6 +252,8 @@ export type ChatControls = {
   listProjects(): Promise<unknown>;
   /** `{ path, parent, entries, truncated }`: the folders in an absolute path (`~` is the host's home), sorted by name, at most 2000; refused with `folder.notAbsolute`, `folder.missing`, `folder.notDirectory` or `folder.unreadable`. */
   listDirectory(args: Args<'listDirectory'>): Promise<unknown>;
+  /** `{ image: { mime, data } | null }`: the image of a project's icon (`data` is base64) from the service's own icons folder; null for a project with none or whose file is gone. Refused with `project.missing` for a path that is not a project. */
+  getProjectIconImage(args: Args<'getProjectIconImage'>): unknown;
   /** Live quotas per account and the history of what was used; a `providers.json` that does not match is refused in words. */
   usage(args: Args<'usage'>): Promise<unknown>;
   /** Sets or clears the price of a model; refused in words for a price that cannot be saved. */
@@ -252,15 +269,22 @@ export type ChatControls = {
   /** The changes to `projects.json` and `projectsFolder` (`projectEdits`, `project-edits.ts`): each answers the saved part of the file and is refused with `config.problem` or `project.missing`, the file left as it was. */
   addProject(args: Args<'addProject'>): unknown;
   removeProject(args: Args<'removeProject'>): unknown;
-  editProject(args: Args<'editProject'>): unknown;
+  updateProject(args: Args<'updateProject'>): unknown;
   moveProject(args: Args<'moveProject'>): unknown;
-  editProjectIcon(args: Args<'editProjectIcon'>): unknown;
-  editProjectDefaults(args: Args<'editProjectDefaults'>): unknown;
-  editProjectTags(args: Args<'editProjectTags'>): unknown;
-  setProjectActions(args: Args<'setProjectActions'>): unknown;
+  updateProjectIcon(args: Args<'updateProjectIcon'>): unknown;
+  /** Keeps a PNG or JPEG of at most 32 KiB in the service's own folder and sets `icon.image` to the name it made; answers `{ saved }` like the others, refused with `project.imageNotEncoded`, `project.imageEmpty`, `project.imageTooLarge` or `project.imageNotAllowed` (checked by the first bytes, not by `mime`). */
+  setProjectIconImage(args: Args<'setProjectIconImage'>): unknown;
+  updateProjectDefaults(args: Args<'updateProjectDefaults'>): unknown;
+  updateProjectTags(args: Args<'updateProjectTags'>): unknown;
+  updateProjectActions(args: Args<'updateProjectActions'>): unknown;
   setProjectsFolder(args: Args<'setProjectsFolder'>): unknown;
+  /** `{ repos, engineRunning }`: the repos `engine.json` watches, in its order, and whether an engine answers on its socket; refused with `config.problem` for a file that is not there or cannot be read. */
+  listWatchedRepos(): Promise<unknown>;
   /** Each writes `engine.json` and answers `{ saved, engine, reason? }`: the part it changed, and whether the running engine applied it, kept its settings (`reason`) or is not running; refused with `config.problem` for a file or a result the engine's schema refuses. */
   setWatchedRepos(args: Args<'setWatchedRepos'>): Promise<unknown>;
+  /** Adds or takes out one watched repo, read and written in the service with the rules of `setWatchedRepos`; answers the same. */
+  watchProject(args: Args<'watchProject'>): Promise<unknown>;
+  unwatchProject(args: Args<'unwatchProject'>): Promise<unknown>;
   editBehavior(args: Args<'editBehavior'>): Promise<unknown>;
   editRole(args: Args<'editRole'>): Promise<unknown>;
   editRepoRole(args: Args<'editRepoRole'>): Promise<unknown>;
@@ -277,7 +301,7 @@ export type ChatControls = {
   createSkill(args: Args<'createSkill'>): Promise<unknown>;
 };
 
-async function run(request: Exclude<Request, { cmd: 'stop' }>, controls: ChatControls, gone: AbortSignal): Promise<unknown> {
+async function run(request: Exclude<Request, { cmd: 'stop' }>, controls: ChatControls): Promise<unknown> {
   switch (request.cmd) {
     case 'agents':
       return controls.agents();
@@ -329,26 +353,26 @@ async function run(request: Exclude<Request, { cmd: 'stop' }>, controls: ChatCon
       return controls.checkName({ folder: request.folder, name: request.name });
     case 'deletePreview':
       return controls.deletePreview({ sessionIds: request.sessionIds });
-    case 'cloneRepo':
-      return controls.cloneRepo({ repo: request.repo }, gone);
     case 'cloneProject':
       return controls.cloneProject({ repo: request.repo, parent: request.parent });
-    case 'projectClones':
-      return controls.projectClones();
-    case 'projectWorktrees':
-      return controls.projectWorktrees({ folder: request.folder });
-    case 'projectDisk':
-      return controls.projectDisk({ folders: request.folders, refresh: request.refresh });
+    case 'listProjectClones':
+      return controls.listProjectClones();
+    case 'listProjectWorktrees':
+      return controls.listProjectWorktrees({ folders: request.folders });
+    case 'listProjectDisk':
+      return controls.listProjectDisk({ folders: request.folders, refresh: request.refresh });
     case 'removeProjectWorktree':
       return controls.removeProjectWorktree({ folder: request.folder, path: request.path });
+    case 'previewProjectCleanup':
+      return controls.previewProjectCleanup({ folder: request.folder });
     case 'cleanProjectWorktrees':
-      return controls.cleanProjectWorktrees({ folder: request.folder, run: request.run === true });
+      return controls.cleanProjectWorktrees({ folder: request.folder });
+    case 'deleteProjectFolder':
+      return controls.deleteProjectFolder({ path: request.path });
     case 'dismissClone':
       return controls.dismissClone({ repo: request.repo });
     case 'newProject':
       return controls.newProject({ name: request.name, parent: request.parent });
-    case 'createProject':
-      return controls.createProject({ name: request.name });
     case 'githubRepos':
       return controls.githubRepos({ page: request.page });
     case 'repoBranches':
@@ -363,6 +387,8 @@ async function run(request: Exclude<Request, { cmd: 'stop' }>, controls: ChatCon
       return controls.listProjects();
     case 'listDirectory':
       return controls.listDirectory({ path: request.path });
+    case 'getProjectIconImage':
+      return controls.getProjectIconImage({ path: request.path });
     case 'usage':
       return controls.usage({ refresh: request.refresh, days: request.days, provider: request.provider, source: request.source, search: request.search, account: request.account });
     case 'usageOverride':
@@ -383,22 +409,30 @@ async function run(request: Exclude<Request, { cmd: 'stop' }>, controls: ChatCon
       return controls.addProject({ folder: request.folder });
     case 'removeProject':
       return controls.removeProject({ path: request.path });
-    case 'editProject':
-      return controls.editProject({ path: request.path, key: request.key, value: request.value });
+    case 'updateProject':
+      return controls.updateProject({ path: request.path, name: request.name, pinned: request.pinned, hidden: request.hidden });
     case 'moveProject':
       return controls.moveProject({ path: request.path, folder: request.folder });
-    case 'editProjectIcon':
-      return controls.editProjectIcon({ path: request.path, changes: request.changes });
-    case 'editProjectDefaults':
-      return controls.editProjectDefaults({ path: request.path, changes: request.changes });
-    case 'editProjectTags':
-      return controls.editProjectTags({ path: request.path, add: request.add, remove: request.remove });
-    case 'setProjectActions':
-      return controls.setProjectActions({ path: request.path, actions: request.actions });
+    case 'updateProjectIcon':
+      return controls.updateProjectIcon({ path: request.path, changes: request.changes });
+    case 'setProjectIconImage':
+      return controls.setProjectIconImage({ path: request.path, mime: request.mime, data: request.data });
+    case 'updateProjectDefaults':
+      return controls.updateProjectDefaults({ path: request.path, changes: request.changes });
+    case 'updateProjectTags':
+      return controls.updateProjectTags({ path: request.path, add: request.add, remove: request.remove });
+    case 'updateProjectActions':
+      return controls.updateProjectActions({ path: request.path, actions: request.actions });
     case 'setProjectsFolder':
       return controls.setProjectsFolder({ folder: request.folder });
+    case 'listWatchedRepos':
+      return controls.listWatchedRepos();
     case 'setWatchedRepos':
       return controls.setWatchedRepos({ repos: request.repos });
+    case 'watchProject':
+      return controls.watchProject({ repo: request.repo });
+    case 'unwatchProject':
+      return controls.unwatchProject({ repo: request.repo });
     case 'editBehavior':
       return controls.editBehavior({ changes: request.changes });
     case 'editRole':
@@ -428,7 +462,7 @@ async function run(request: Exclude<Request, { cmd: 'stop' }>, controls: ChatCon
   }
 }
 
-async function answer(line: string, controls: ChatControls, gone: AbortSignal, stopAfterReply: () => void): Promise<Reply> {
+async function answer(line: string, controls: ChatControls, stopAfterReply: () => void): Promise<Reply> {
   let value: unknown;
   try {
     value = JSON.parse(line);
@@ -446,7 +480,7 @@ async function answer(line: string, controls: ChatControls, gone: AbortSignal, s
     return { id: parsed.data.id, ok: true };
   }
   try {
-    return { id: parsed.data.id, ok: true, data: await run(parsed.data, controls, gone) };
+    return { id: parsed.data.id, ok: true, data: await run(parsed.data, controls) };
   } catch (error) {
     if (error instanceof ChatRefused || error instanceof ConfigRefused) return refused(parsed.data.id, error.code, error.message, error.params);
     log.error(`${parsed.data.cmd} failed`, error);
@@ -478,7 +512,7 @@ export async function startSessionsServer({ stateDir, startedAt, controls, stop,
           // `stop`: the reply is flushed first, then the shutdown runs
           replies = replies.then(async () => {
             let afterReply: (() => void) | undefined;
-            const reply = await answer(line, controls, connection.gone, () => void (afterReply = () => void stop().catch((error) => log.error('stop failed', error))));
+            const reply = await answer(line, controls, () => void (afterReply = () => void stop().catch((error) => log.error('stop failed', error))));
             connection.send(reply, afterReply);
           });
         },

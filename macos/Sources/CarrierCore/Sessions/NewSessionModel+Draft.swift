@@ -124,7 +124,7 @@ extension NewSessionModel {
         listed = try await host.agents()
         let capabilities = try await host.capabilities()
         hostOlder = capabilities.contains(.plan) == false
-        hostCreates = capabilities.contains(.createProject)
+        hostCreates = capabilities.contains(.projects)
         hostStarts = capabilities.contains(.worktreeStart)
         hostFetchesIfStale = capabilities.contains(.fetchIfStale)
     }

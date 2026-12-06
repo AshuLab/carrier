@@ -26,7 +26,7 @@ The remote default branch is what `refs/remotes/origin/HEAD` points at; with no 
 A stale local `origin/main` can only under-report In main, never over-report it, and the page does not fetch.
 A detached HEAD has no branch to hold its commits, so its commits that no branch holds count as Not pushed, which keeps Pushed from reassuring about work that is held nowhere.
 
-**The pull request is refreshed when the page asks** (`projectWorktrees` and `cleanProjectWorktrees`, with or without `run`): for the sessions of the project's worktrees that have a pull request saved as open or draft, archived ones included, in one request as the sweep's `refreshStates` already does, before the state is computed; if GitHub cannot answer, the failure is logged and the saved state is used.
+**The pull request is refreshed when the page asks** (`listProjectWorktrees`, `previewProjectCleanup` and `cleanProjectWorktrees`): for the sessions of the project's worktrees that have a pull request saved as open or draft, archived ones included, in one request as the sweep's `refreshStates` already does, before the state is computed; if GitHub cannot answer, the failure is logged and the saved state is used.
 `removeProjectWorktree` does not refresh, it only needs the block.
 
 **Clean up** takes every worktree that has a session, whose integration is Merged or In main, and that has no activity; one with uncommitted changes or an open session is skipped with its reason, as today.
@@ -45,7 +45,7 @@ Making Pushed mean "a remote holds it": it needs a second count of commits per w
 
 ## Scope
 
-1. Each worktree of `projectWorktrees` says its activity, its integration and its pull request (number and link), and the single `state` is gone.
+1. Each worktree of `listProjectWorktrees` says its activity, its integration and its pull request (number and link), and the single `state` is gone.
 2. A worktree whose HEAD is already in the remote default branch says In main, with or without a pull request or commits of its own; with no `origin/HEAD` it never says it.
 3. A worktree whose session's pull request GitHub says is merged says Merged · #N when the page opens, even when the session is archived and its saved state was open; when GitHub cannot be reached the saved state shows and a line is logged.
 4. A detached HEAD with commits no branch holds says Not pushed, and one whose HEAD is held by a branch does not.
@@ -58,7 +58,7 @@ Making Pushed mean "a remote holds it": it needs a second count of commits per w
 
 ## Decisions
 
-**The reply.** `projectWorktrees` answers each worktree with these fields in place of `state`, and `main` keeps its own `state`, because the Trash check reads it.
+**The reply.** `listProjectWorktrees` answers each worktree with these fields in place of `state`, and `main` keeps its own `state`, because the Trash check reads it.
 A new capability `worktreeIntegration` is listed and gated as `projects` is, so a host without it makes the group say what a host that predates `projects` says (`projectsNeedNewerHost`) and the app never draws a wrong chip.
 
 ```ts
@@ -75,7 +75,7 @@ const integration = pr === 'merged' ? 'merged' : inMain ? 'inMain' : unpushed > 
 Run against the worktrees the page meets: with no session `pr` is undefined and the chain falls to In main, Not pushed or Pushed; with no `origin/HEAD` `inMain` is false; a detached HEAD gets `unpushed` from `rev-list HEAD --not --branches --remotes` in `readProjectWorktrees` and not from `previewWorktree`, which the deletion flows share and which stays as it is.
 The reply for one worktree carries `pullRequest` whatever the integration, so Merged, PR open and PR closed can link, while In main, Not pushed and Pushed link too when the session has one.
 
-**Refresh.** `createSessionData` exposes one call that runs `refreshStates` for the given rows regardless of `STATE_TTL_MS`, and `readProjectWorktrees` takes a flag, set by `projectWorktrees` and `cleanProjectWorktrees`, to call it for the sessions of the listed worktrees and then read their rows again before computing the states.
+**Refresh.** `createSessionData` exposes one call that runs `refreshStates` for the given rows regardless of `STATE_TTL_MS`, and `readProjectWorktrees` takes a flag, set by `listProjectWorktrees` and `cleanProjectWorktrees`, to call it for the sessions of the listed worktrees and then read their rows again before computing the states.
 The page asks both requests when it opens, so a project with a worktree to clean makes two small refreshes; the preview and the run can also disagree if a pull request merges between them, and the report says what went, as today.
 
 **The app.** `ProjectWorktree` decodes the new fields; `WorktreeRow` carries `activity`, `integration` and the pull request, and `worktreeRows` says them in words (`projectsWorktreeState*` copy keys in `design/copy/en.json` and `es.json`, with In main, PR open, PR closed, Pushed new, and Clean removed); `ProjectDeletion` reads `activity == uncommitted` and `integration == notPushed` where it read the old states, and `activity == sessionOpen` where it read the old session-open state.
@@ -84,7 +84,7 @@ The pull request number opens its page as the pull request chip of a session doe
 The layout is decided when the view is built against fixtures (`macos-ui-change`): every chip and the link must show at the narrowest width with nothing cut, and the activity chip may move to the row's second line.
 
 **Testing seams.**
-Stories 1 to 5 go through `createSessions` in `src/sessions/git.integration.test.ts` with real git, the seam that already pins `projectWorktrees` and `cleanProjectWorktrees`: the existing listing test changes its `state` expectations to activity and integration and gains a worktree in main (with `origin/HEAD` set by `symbolic-ref` and `update-ref`), a squash-merged one by pull request, a detached one with a commit no branch holds, and one archived session whose saved `open` becomes Merged when a `FakePulls` answers it merged; the clean-up test gains an In main worktree and keeps the orphan out; a repo with no `origin/HEAD` never says In main.
+Stories 1 to 5 go through `createSessions` in `src/sessions/git.integration.test.ts` with real git, the seam that already pins `listProjectWorktrees` and `cleanProjectWorktrees`: the existing listing test changes its `state` expectations to activity and integration and gains a worktree in main (with `origin/HEAD` set by `symbolic-ref` and `update-ref`), a squash-merged one by pull request, a detached one with a commit no branch holds, and one archived session whose saved `open` becomes Merged when a `FakePulls` answers it merged; the clean-up test gains an In main worktree and keeps the orphan out; a repo with no `origin/HEAD` never says In main.
 The unreachable-GitHub case of story 3 goes through the same seam with a `FakePulls` that throws, asserting the saved state and the logged line.
 Stories 6 and 8 go through the pure `worktreeRows`, `cleanUpWords` and their Spanish renderings in `ProjectWorktreesTests.swift` and `ProjectsSpanishTests`, and the reply's shape through `SessionsHostTests` against `macos/Tests/Fixtures/chat-project-worktrees.json` and `capabilities.json`, the fixtures both sides already read.
 Story 9 goes through the deletion check's tests in `ProjectDeletion`'s test file.

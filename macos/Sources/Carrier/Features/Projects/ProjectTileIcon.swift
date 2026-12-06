@@ -47,11 +47,11 @@ extension ProjectColor {
     }
 }
 
-/// Loads and caches copied project icon PNGs from `project-icons`, returning nil when the file is missing or unreadable so the tile falls back to color and mark.
+/// Loads and caches the PNGs of the terminal list's icons from `terminal-icons`, and draws the pictures a host keeps for project icons, returning nil when there is none or it is unreadable so the tile falls back to color and mark.
 @MainActor enum ProjectIconImageCache {
     private static let cache = NSCache<NSString, NSImage>()
 
-    static func image(named fileName: String?, in store: ProjectIconStore = .current()) -> NSImage? {
+    static func image(named fileName: String?, in store: ProjectIconStore) -> NSImage? {
         guard let url = store.existingURL(for: fileName) else {
             if let stale = store.fileURL(for: fileName) { cache.removeObject(forKey: stale.path as NSString) }
             return nil
@@ -62,26 +62,36 @@ extension ProjectColor {
         cache.setObject(loaded, forKey: key)
         return loaded
     }
+
+    /// The picture a project's host keeps for `ref`, drawn from the bytes `images` asked it for: nil until they are here, and when they are not an image. Kept by host (its `images`), project and image name.
+    static func image(for ref: ProjectIconImageRef, in images: ProjectIconImages) -> NSImage? {
+        guard let data = images.data(for: ref) else { return nil }
+        let key = "\(ObjectIdentifier(images).hashValue)|\(ref.path)|\(ref.name)" as NSString
+        if let cached = cache.object(forKey: key) { return cached }
+        guard let loaded = NSImage(data: data), loaded.isValid, loaded.size.width > 0, loaded.size.height > 0 else { return nil }
+        cache.setObject(loaded, forKey: key)
+        return loaded
+    }
 }
 
 extension ProjectIcon {
-    /// The icon of a project's tile: its color (a chosen one, else the palette's at the tile's index), its mark or initials, and its copied image from
-    /// `imageFolder` (the Carrier folder's own when not given).
-    @MainActor init(tile: ProjectTile, imageFolder: String? = nil, working: Bool = false, background: Bool = false, finished: Bool = false) {
+    /// The icon of a project's tile: its color (a chosen one, else the palette's at the tile's index), its mark or initials, and its picture from `images` (the pictures of the host the tile's project is on;
+    /// the server in use's when not given).
+    @MainActor init(tile: ProjectTile, images: ProjectIconImages? = nil, working: Bool = false, background: Bool = false, finished: Bool = false, side: CGFloat? = nil) {
         let color: Color
         switch tile.color {
         case .named(let named): color = named.color
         case .hashed(let index): color = Self.palette[index % Self.palette.count]
         }
-        let store = imageFolder.map(ProjectIconStore.init(folder:)) ?? .current()
+        let images = images ?? ProjectsModel.shared.iconImages
         let content: (initials: String, mark: AppIcon?) =
             switch tile.content {
             case .initials(let letters): (letters, nil)
             case .mark(let icon): ("", icon)
             }
         self.init(
-            initials: content.initials, color: color, mark: content.mark, image: tile.image.flatMap { ProjectIconImageCache.image(named: $0, in: store) },
-            working: working, background: background, finished: finished
+            initials: content.initials, color: color, mark: content.mark, image: tile.image.flatMap { ProjectIconImageCache.image(for: $0, in: images) },
+            working: working, background: background, finished: finished, side: side ?? ProjectIcon.size
         )
     }
 

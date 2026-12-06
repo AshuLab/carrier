@@ -91,6 +91,8 @@ private func golden(_ name: String) throws -> [String: Any] {
         #expect(encoded == request as NSDictionary, Comment(rawValue: "\(row.file) \(row.key ?? "")"))
         built.insert(try #require(request["cmd"] as? String))
     }
+    // the requests the client builds from fields of its own (`ProjectsHostWireTests`, which compares each to its golden)
+    built.formUnion(["setProjectIconImage", "watchProject", "unwatchProject"])
     let listed = try golden("config-requests.json")
     let all = Set(listed["sessions"] as? [String] ?? [])
     #expect(all.isEmpty == false && built == all, "built \(built.subtracting(all).sorted()), not built \(all.subtracting(built).sorted())")

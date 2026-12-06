@@ -6,7 +6,7 @@ import UniformTypeIdentifiers
 
 extension ProjectsModel {
     /// The app's one reading of the host's projects: the Projects page edits them and the sidebar, the lists and the cards draw from it.
-    static let shared = ProjectsModel(host: SessionsClient(configLauncher: .app))
+    static let shared = ProjectsModel(host: SessionsClient(configLauncher: .app), isLocal: { ServerRegistry.shared.activeIsLocal }, name: { ServerRegistry.shared.active.displayName() })
 }
 
 /// The Projects page of Settings (docs/specs/projects.md): the person's projects, one row each, and Add project, which takes a folder of the Mac. A row opens
@@ -20,34 +20,25 @@ struct ProjectsTabView: View {
     let place: SettingsPlace
     let go: (SettingsPlace) -> Void
     var sessions: [SessionRow] = []
-    /// What the Carrier switch of a project needs to say when a change applies (the Repos page's inputs).
+    /// The local engine's state: the epics a Stop watching would stop, which only a server that is this Mac's has (the others' are not known).
     var state: ConnectionState?
-    var canReload = false
     private let model = ProjectsModel.shared
-    /// The engine config's repos as the file is when the page opens (and after a change of the switch); nil when it cannot be read.
-    @State private var watchedRepos: [String]?
     @State private var query = ""
     @State private var adding = false
-    /// Counts the times the host in use changed from this page, so the sections are drawn again.
-    @State private var hostEpoch = 0
     private let others = ProjectsHostsModel.shared
 
-    static let actionsPath = "actions"
-
-    private var showingActions: Bool { place.path.count > 1 && place.path[1] == Self.actionsPath }
-
     var body: some View {
-        let chosen = place.path.first.flatMap { path in model.rows.first { $0.path == path } }
+        let chosen = place.projectFolder.flatMap { projectOnScreen($0) }
         SettingsPageBody {
             if model.problems.isEmpty {
                 if let chosen {
-                    if showingActions {
-                        if let failure = model.failure { ProblemLine(text: failure) }
+                    if place.showsProjectActions {
+                        if let failure = chosen.model.failure { ProblemLine(text: failure) }
                         ProjectActionsView(
-                            savedActions: chosen.actions,
-                            save: { await model.saveActions(path: chosen.path, actions: $0) }
+                            savedActions: chosen.row.actions,
+                            save: { await chosen.model.saveActions(path: chosen.row.path, actions: $0) }
                         )
-                        .id(chosen.path)
+                        .id(chosen.row.path)
                     } else {
                         projectScreen(chosen)
                     }
@@ -60,7 +51,7 @@ struct ProjectsTabView: View {
             }
         }
         .preference(key: SettingsTitleKey.self, value: chosen.map {
-            showingActions ? SettingsTitle(text: Copy.projectsActionsTitle(), subtitle: $0.name) : SettingsTitle(text: $0.name, subtitle: $0.line())
+            place.showsProjectActions ? SettingsTitle(text: Copy.projectsActionsTitle(), subtitle: $0.row.name) : SettingsTitle(text: $0.row.name, subtitle: $0.row.line())
         })
         .sheet(isPresented: $adding, onDismiss: { model.clearFailure() }) {
             AddProjectSheet(
@@ -74,14 +65,8 @@ struct ProjectsTabView: View {
         .task { await model.follow() }
         // and so are the other hosts, from the second one on, less often than the one in use
         .task { await followHosts() }
-        // the engine config is read when the page opens and when a project's page does, so the switch shows the file as it is then
-        .onAppear(perform: loadWatched)
         // a refusal or a failed write belongs to the screen it happened on, not to the one the person goes to next
-        .onChange(of: place) { loadWatched(); model.clearFailure() }
-    }
-
-    private func loadWatched() {
-        watchedRepos = watchedRepoNames()
+        .onChange(of: place) { model.clearFailure() }
     }
 
     // MARK: the list
@@ -89,10 +74,7 @@ struct ProjectsTabView: View {
     /// What each host said, This Mac first and then each server added: the host in use through `ProjectsModel.shared` (with the sessions' last activity and the clones it runs), the others
     /// through a model of their own, whose last activity is not known (the sessions are the app's, from the host in use).
     private func reads() -> [ProjectsHostRead] {
-        let local = ServerStatusModel.shared
-        let hosts = serverRows(
-            choices: ServerRegistry.shared.choices, active: ServerRegistry.shared.active, thisMac: (local.status, local.version), reach: RemoteHostsModel.shared.reach)
-        return hosts.map { host in
+        serverRowsNow().map { host in
             if host.isChosen {
                 let rows = projectsWithDisk(projectsWithLastActive(model.rows + model.cloneRows, sessions: sessions, home: model.home), figures: model.disk, home: model.home)
                 return ProjectsHostRead(host: host, rows: rows, problem: model.hostProblem, reading: model.loaded == false, loaded: model.loaded)
@@ -104,11 +86,17 @@ struct ProjectsTabView: View {
         }
     }
 
+    /// The hosts as the host menu has them: This Mac first, then each server added, with the one in use marked and what each last said.
+    private func serverRowsNow() -> [ServerRow] {
+        let local = ServerStatusModel.shared
+        return serverRows(
+            choices: ServerRegistry.shared.choices, active: ServerRegistry.shared.active, thisMac: (local.status, local.version), reach: RemoteHostsModel.shared.reach)
+    }
+
     /// The model of the host a section is of: the one in use is the page's.
     private func model(of section: ProjectHostSection) -> ProjectsModel? { section.isInUse ? model : others.models[section.id] }
 
     @ViewBuilder private var list: some View {
-        let _ = hostEpoch
         let reads = reads()
         let everything = projectHostSections(reads)
         let nothingAtAll = everything.allSatisfy { $0.state == .empty }
@@ -273,7 +261,7 @@ struct ProjectsTabView: View {
         let place = [row.repo, abbreviatedSheetPath(row.path, home: home)].compactMap { $0 }.joined(separator: " · ")
         return Button { open(row, in: section) } label: {
             HStack(spacing: Tokens.Space.s12) {
-                ProjectIcon(tile: row.tile, imageFolder: host?.carrierFolder ?? "")
+                ProjectIcon(tile: row.tile, images: host?.iconImages)
                 VStack(alignment: .leading, spacing: Tokens.Space.s2) {
                     FlowLayout(spacing: Tokens.Space.s6) {
                         Text(row.name).fontWeight(.medium).lineLimit(1).truncationMode(.tail)
@@ -341,34 +329,34 @@ struct ProjectsTabView: View {
         }
     }
 
-    /// A project of the host in use opens at once. A project of another host makes that host the one in use first (its sessions are shown, as in the project sheet's `openOnOtherHost`)
-    /// and opens once the page has read it.
+    /// A project opens on the model of its own host: the one in use is the page's, and another's is the model the list read it through. The server in use does not change.
     private func open(_ row: ProjectRow, in section: ProjectHostSection) {
-        guard section.isInUse == false else { open(row.path); return }
-        guard let choice = ServerRegistry.shared.choices.first(where: { $0.id == section.id }) else { return }
-        ServerRegistry.shared.select(choice)
-        SessionsClient().refreshSessions(archived: false)
-        SessionsHostStarter.shared.checkAtOpen()
-        hostEpoch += 1
-        let path = row.path
-        Task {
-            await model.refresh()
-            open(path)
-        }
+        go(.project(row.path, host: section.isInUse ? nil : section.id))
     }
 
-    private func open(_ path: String) { go(SettingsPlace(.projects, path: [path])) }
-
-    private func openActions(_ path: String) { go(SettingsPlace(.projects, path: [path, Self.actionsPath])) }
+    /// A project of the server in use (a project just added, or one that Locate… moved).
+    private func open(_ path: String) { go(.project(path, host: place.projectHost)) }
 
     // MARK: a project
 
-    @ViewBuilder private func projectScreen(_ row: ProjectRow) -> some View {
-        if let failure = model.failure { ProblemLine(text: failure) }
+    /// What the page of the project at `folder` shows: its row, the model of the host it is on and that host's row. The row is the host's last answer; a host that does not answer and
+    /// never said gives a row made from the folder, so its page is the notice and the header; nil when the project is not there (the list shows instead).
+    private func projectOnScreen(_ folder: String) -> (row: ProjectRow, model: ProjectsModel, host: ProjectDetailHost, answered: Bool)? {
+        let hosts = serverRowsNow()
+        guard let server = hosts.first(where: { $0.id == (place.projectHost ?? ServerRegistry.shared.active.id) }) else { return nil }
+        let hostModel = server.isChosen ? model : others.model(for: server.choice)
+        let host = ProjectDetailHost(server: server, inUseName: hosts.first { $0.isChosen }?.title ?? server.title, view: { go(SettingsPlace(.servers)) })
+        if let row = hostModel.rows.first(where: { $0.path == folder }) { return (row, hostModel, host, true) }
+        guard host.isDown else { return nil }
+        return (ProjectRow(path: folder, name: projectFolderName(folder), repo: nil), hostModel, host, false)
+    }
+
+    @ViewBuilder private func projectScreen(_ chosen: (row: ProjectRow, model: ProjectsModel, host: ProjectDetailHost, answered: Bool)) -> some View {
+        if let failure = chosen.model.failure { ProblemLine(text: failure) }
         ProjectDetailView(
-            row: row, model: model, watchedRepos: watchedRepos, state: state, canReload: canReload, reloadWatched: loadWatched,
-            openActions: { openActions(row.path) }, close: { go(SettingsPlace(.projects)) }, moved: open
-        ).id(row.path)
+            row: chosen.row, model: chosen.model, host: chosen.host, answered: chosen.answered, state: state,
+            openActions: { go(.project(chosen.row.path, host: place.projectHost, actions: true)) }, close: { go(SettingsPlace(.projects)) }, moved: open
+        ).id(chosen.row.path)
     }
 
     // MARK: a file that does not match

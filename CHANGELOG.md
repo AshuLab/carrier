@@ -19,6 +19,13 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - `carrier server start`, `stop` and `status [--json]` run the server's remote connection detached, end it and say whether it runs, where, the token file and what Tailscale says of this machine (its addresses and `.ts.net` name). The server also starts the sessions service when a client asks for it and it is not running, so a remote client no longer gets a 503 for a service that left after its last client.
 - Settings has a Servers page: add the `carrier server` of another Mac (its Tailscale address and token; the token is kept in the Keychain), choose which server the app uses, or remove one.
   With another server in use, the sessions and their chat come from it and the app starts and replaces nothing on this Mac; the engine, projects, files and terminals still use this Mac.
+- The sessions service answers `watchProject { repo }`, `unwatchProject { repo }` and `listWatchedRepos` (the engine's `repos` list, one repository at a time), `getProjectIconImage { path }` and `setProjectIconImage { path, mime, data }` (a PNG or JPEG of at most 32 KiB, kept in `<folder>/sessions/project-icons/` and named by the project's `icon.image`), `previewProjectCleanup { folder }` and `deleteProjectFolder { path }`, which deletes the folder of a project Carrier cloned or created with its session worktrees and its entry, and answers `{ deleted: false, blockers }` instead when there is unsaved work or an open session.
+  `listProjectWorktrees` takes `folders` (up to 100) and `listProjectDisk` takes at most 500; `carrier config` runs the new writes too, and `cleanProjectWorktrees` and `deleteProjectFolder` only through a running service (`project.needsService`).
+
+- A project's icon image, Also delete from disk and the Carrier switch work on any host, not only on this Mac: the image is made small enough (at most 32 KiB) and kept by the project's host, the delete of a project's folder on a server asks it (it says what holds unsaved work and touches nothing, or deletes the folder), and the switch of Carrier asks the host's engine what it watches. Locate… on a project of a server browses that server's disk.
+- A worktree's row says one verdict (In use, Unsaved work, In review, Safe to remove, PR closed or Pushed) with the facts under its name, in place of the activity and the integration chips.
+- A project's page in Settings › Projects is redesigned: a header with the project's icon (a click changes it, an image on any host), its name as a field, the host it is on with its repository and its tags; then Location (the folder, with Reveal in Finder on this Mac and Copy path on another host, and GitHub), New sessions (Offer this project, Start with, Work in, Base branch and Actions as the last row), Worktrees and disk, Watching and Remove. Pin and a New session here button are in the toolbar; New session here is off, and says why, for a project of a server that is not the one in use.
+- A project of another host opens on that host's own connection without making it the server in use, and a host that does not answer shows what it last said, dimmed, under a notice with View host; a project whose folder is gone shows a notice with Locate… on its host.
 
 ### Changed
 
@@ -37,6 +44,13 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - The close button of a terminal tab is the system's `xmark.circle.fill`, larger, instead of a small cross.
 - Settings > Dictation: the radio of the speech models has more weight and contrast, and the Download button no longer repeats the size, which has its own column.
 - The two buttons of Settings > Watching (Check now and Watch a project…) have room between them instead of touching.
+- The project requests of the sessions service are renamed: `projectWorktrees` is `listProjectWorktrees`, `projectDisk` is `listProjectDisk`, `projectClones` is `listProjectClones`, and `editProject { path, key, value }` is `updateProject { path, name?, pinned?, hidden? }`; `editProjectIcon`, `editProjectDefaults` and `editProjectTags` become `updateProjectIcon`, `updateProjectDefaults` and `updateProjectTags`, and `setProjectActions` is `updateProjectActions`.
+  `updateProjectIcon` no longer takes an image name: `changes.image` is only `null`, and an image is set with `setProjectIconImage`.
+  `cleanProjectWorktrees { folder, run }` is two requests, `previewProjectCleanup { folder }` and `cleanProjectWorktrees { folder }`. Nothing keeps the old names.
+
+### Removed
+
+- The `cloneRepo` and `createProject` requests of the sessions service and their capabilities: a clone is `cloneProject` and a new project is `newProject`.
 
 ### Fixed
 

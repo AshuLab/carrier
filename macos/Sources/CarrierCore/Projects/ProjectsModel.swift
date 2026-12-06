@@ -20,16 +20,29 @@ import Observation
     /// Why the last Change… of the default folder was refused, in words; the old folder stands.
     public private(set) var projectsFolderProblem: String?
     /// The clones the host runs or that failed, as it last said (`refreshClones`).
-    public private(set) var clones: [ProjectClone] = []
+    public internal(set) var clones: [ProjectClone] = []
     /// What the host last said each project folder takes on disk, by the folder with `~` expanded; a project never measured is not here.
     public internal(set) var disk: [String: ProjectDiskFigure] = [:]
     /// The project folders (with `~` expanded) whose worktrees the host last said hold work that is not pushed (`refreshUnpushed`).
     public private(set) var unpushed: Set<String> = []
     /// The project folders the host has queued or is measuring, as it last said.
     public private(set) var measuring: Set<String> = []
+    /// The repositories the host's engine watches, as it last said (`refreshWatched`); nil until it has, and when it cannot say (a host older than the app).
+    public internal(set) var watchedRepos: [String]?
+    /// Whether the host said it has no engine config (Carrier is not set up on it), which is not the same as not being able to say.
+    public internal(set) var watchConfigMissing = false
+    /// Whether the host's engine runs, as it last said: what a switch of Carrier says about when a change applies.
+    public internal(set) var engineRunning = false
+    /// What the host's engine answered to the last change of the switch of Carrier; nil before one.
+    public internal(set) var watchOutcome: ReloadOutcome?
+    /// Why the last change of the switch of Carrier was refused, in words.
+    public internal(set) var watchFailure: String?
     @ObservationIgnored let host: SessionsHost
-    /// Whether the host is this Mac's (the active server is the local one): only then are an icon image, a folder dropped from Finder and the Trash move possible.
+    /// The pictures of the projects' icons, asked of the host and kept (`ProjectIconImages`).
+    public let iconImages: ProjectIconImages
+    /// Whether the host is this Mac's: only then are a folder dropped from Finder, a folder panel and the Trash possible. Each model says its own host's, so a page opened on a server that is not the one in use is right too.
     @ObservationIgnored private let isLocal: () -> Bool
+    @ObservationIgnored private let name: () -> String
     /// The language of the words the model says (the failures and the problems): the app's, unless a test says another.
     @ObservationIgnored let bundle: Bundle?
     @ObservationIgnored let locale: Locale
@@ -40,18 +53,21 @@ import Observation
     public var home: String { info?.home ?? "" }
     /// The host's Carrier folder; empty until it has said.
     public var carrierFolder: String { info?.carrierFolder ?? "" }
-    /// Whether the host is this Mac's: the app's own files (an icon image, a folder from Finder, the Trash) are the host's only then.
+    /// Whether the host of this model is this Mac's (its local socket, not a remote address): a folder from Finder, a folder panel and the Trash are the host's only then.
     public var hostIsHere: Bool { isLocal() }
 
-    public init(host: SessionsHost = SessionsClient(), bundle: Bundle? = nil, locale: Locale = .current, isLocal: @escaping () -> Bool = { ServerRegistry.shared.activeIsLocal }) {
+    /// The server's name as the person knows it (This Mac, or what they called a remote one): what a question about its disk says.
+    public var hostName: String { name() }
+
+    /// `isLocal` says whether `host` is this Mac's and `name` what it is called, which only the one that made the host knows: the model of the server in use passes the registry's answers for the server in use, the model of another server its own.
+    public init(host: SessionsHost = SessionsClient(), bundle: Bundle? = nil, locale: Locale = .current, isLocal: @escaping () -> Bool, name: @escaping () -> String) {
         self.bundle = bundle
         self.locale = locale
         self.host = host
         self.isLocal = isLocal
+        self.name = name
+        iconImages = ProjectIconImages(host: host)
     }
-
-    /// The icon images live in the Carrier folder of this Mac, which is the host's only when the host is this Mac.
-    var imageStore: ProjectIconStore? { isLocal() ? info.map { ProjectIconStore(folder: $0.carrierFolder) } : nil }
 
     /// Asks the host where it is and for its projects; the rows, problems and the host's state change only when they differ, so the page is not drawn again for nothing.
     /// A host that cannot answer leaves the rows as they were and says why in `hostProblem`; a `projects.json` that does not match leaves no rows and its problem.
@@ -61,7 +77,7 @@ import Observation
         var newHostProblem: String?
         do {
             let listed = try await host.listProjects()
-            let next = projectRows(listed, imagesAreHere: isLocal())
+            let next = projectRows(listed)
             if rows != next { rows = next }
         } catch ControlError.remote(let refusal) where refusal.has("config.problem") {
             newProblems = [problem(of: refusal)]
@@ -118,25 +134,33 @@ import Observation
     /// which of those folders it has queued. A host that does not answer leaves what was known: the figures are the host's, and a dash is all the page has to say.
     public func refreshDisk(_ refresh: ProjectDiskRefresh, of paths: [String]? = nil) async {
         let folders = (paths ?? rows.filter { $0.status == .ready }.map(\.path)).map { hostFolder($0, home: home) }
-        guard folders.isEmpty == false, let reply = try? await host.projectDisk(folders, refresh: refresh) else { return }
+        guard folders.isEmpty == false, let reply = try? await host.listProjectDisk(folders, refresh: refresh) else { return }
         for figure in reply.projects where figure.bytes != nil && disk[figure.folder] != figure { disk[figure.folder] = figure }
         let queued = measuring.subtracting(folders).union(reply.measuring)
         if queued != measuring { measuring = queued }
     }
 
-    /// Asks the host, one project after another, for the worktrees of those whose folder is there and is a repository, and keeps which hold work that is not pushed. A project the
-    /// host cannot answer for (an older host, a folder it refuses) keeps what was known: the row says nothing it does not know.
+    /// Asks the host, in one request for all the projects whose folder is there and is a repository (a hundred at a time), for their worktrees, and keeps which hold work that is not pushed. A project the
+    /// host cannot answer for (a folder it refuses, a host that does not answer or is older) keeps what was known: the row says nothing it does not know.
     public func refreshUnpushed() async {
-        for row in rows where row.status == .ready && row.isGit {
-            guard let reply = try? await worktrees(of: row.path) else { continue }
-            let folder = hostFolder(row.path, home: home)
-            if reply.worktrees.hasUnpushedWork { unpushed.insert(folder) } else { unpushed.remove(folder) }
+        let folders = rows.filter { $0.status == .ready && $0.isGit }.map { hostFolder($0.path, home: home) }
+        for start in stride(from: 0, to: folders.count, by: 100) {
+            guard let listed = try? await host.listProjectWorktrees(Array(folders[start..<min(start + 100, folders.count)])) else { continue }
+            for entry in listed {
+                guard case .listed(let reply) = entry.outcome else { continue }
+                if reply.worktrees.hasUnpushedWork { unpushed.insert(entry.folder) } else { unpushed.remove(entry.folder) }
+            }
         }
     }
 
-    /// The worktrees of a project, as the host lists them (`projectWorktrees`); the host is asked about the folder as written, `~` expanded.
+    /// The worktrees of a project, as the host lists them (`listProjectWorktrees`, asked for this folder alone); the host is asked about the folder as written, `~` expanded. Throws the host's words for a folder it refuses.
     public func worktrees(of path: String) async throws -> ProjectWorktrees {
-        try await host.projectWorktrees(hostFolder(path, home: home))
+        let folder = hostFolder(path, home: home)
+        guard let entry = try await host.listProjectWorktrees([folder]).first(where: { $0.folder == folder }) else { throw ControlError.remote(.folderUnusable) }
+        switch entry.outcome {
+        case .listed(let worktrees): return worktrees
+        case .refused(let refusal): throw ControlError.remote(refusal)
+        }
     }
 
     /// Removes the folder of one worktree of a project (the host keeps its branch and its session); throws the host's words when it refuses.
@@ -144,9 +168,14 @@ import Observation
         try await host.removeProjectWorktree(hostFolder(path, home: home), path: worktree)
     }
 
-    /// What Clean up would remove from a project and skip, or with `run` what it removed and skipped.
-    public func cleanUpWorktrees(of path: String, run: Bool) async throws -> ProjectCleanup {
-        try await host.cleanProjectWorktrees(hostFolder(path, home: home), run: run)
+    /// What Clean up would remove from a project and skip; nothing is touched.
+    public func previewCleanUp(of path: String) async throws -> ProjectCleanup {
+        try await host.previewProjectCleanup(hostFolder(path, home: home))
+    }
+
+    /// Runs Clean up on a project: what it removed and skipped.
+    public func cleanUp(of path: String) async throws -> ProjectCleanup {
+        try await host.cleanProjectWorktrees(hostFolder(path, home: home))
     }
 
     /// Asks the host again, just now, what a project holds and which sessions it has, and what that says of deleting it from disk (`projectDeletionCheck`);
@@ -170,58 +199,6 @@ import Observation
         guard isLocal(), let info else { throw ProjectTrashError(words: Copy.projectsDeleteOnlyHere(bundle: bundle, locale: locale)) }
         try moveProjectToTrash(path: path, worktrees: worktrees, carrierFolder: info.carrierFolder, home: info.home, trash: trash, bundle: bundle, locale: locale)
         await remove(path: path)
-    }
-
-    /// The rows of the clones that are running or failed, to show among the projects: they are not projects yet.
-    public var cloneRows: [ProjectRow] { clones.map(ProjectRow.init(clone:)) }
-
-    /// Asks the host which clones run or failed. A host that is not running, or is older, leaves what was known: the clones are the host's, and what
-    /// it cannot say is not a reason to forget them. The projects are read after, so a clone that just finished is a project when it stops being a clone.
-    public func refreshClones() async {
-        guard let latest = try? await host.projectClones() else { return }
-        if clones != latest { clones = latest }
-        await refresh()
-    }
-
-    /// Starts cloning `repo` into `parent` (nil: the projects folder) and puts the clone in the list at once; throws the host's words when it refuses.
-    /// A repository that is a project already (`alreadyProject`) is not a clone: nothing is listed, and `folder` of the answer is that project's.
-    @discardableResult public func startClone(_ repo: String, into parent: String?) async throws -> ProjectClone {
-        let started = try await host.cloneProject(repo, into: parent)
-        if started.state == .alreadyProject {
-            await refresh()
-            return started
-        }
-        clones = clones.filter { $0.id != started.id } + [started]
-        return started
-    }
-
-    /// Asks the host to make `<parent>/local/<name>` with `git init` and register it (origin `created`), then reads the projects so the project is in `rows`; answers its
-    /// folder, or throws the host's words when it refuses (a folder that is already there, a name it does not take, a host that is older).
-    public func createProject(_ name: String, into parent: String?) async throws -> String {
-        let folder = try await host.newProject(name, into: parent)
-        await refresh()
-        return folder
-    }
-
-    /// Whether `<parent>/local/<name>` is a project of the list or a folder that is already there, from the host's listing of `<parent>/local` (names compared without regard to case):
-    /// a new project cannot be made at it. A folder the host does not have yet is free; a listing it cannot give (an older host, not answering, a path it refuses) is `unknown`, and
-    /// the host refuses a name that is taken when the project is made.
-    public func checkNewProjectName(_ name: String, into parent: String) async -> NewProjectNameCheck {
-        if rows.contains(where: { isSameSheetFolder($0.path, parent + "/local/" + name, home: home) }) { return .taken }
-        do {
-            let listing = try await host.listDirectory(parent + "/local")
-            if nameIsTaken(name, in: listing) { return .taken }
-            return listing.truncated ? .unknown : .free
-        } catch ControlError.remote(let refusal) where refusal.has("folder.missing") {
-            return .free
-        } catch {
-            return .unknown
-        }
-    }
-
-    /// Forgets a failed clone: the host drops it and the row goes.
-    public func dismissClone(_ repo: String) async {
-        if let left = try? await host.dismissClone(repo) { clones = left }
     }
 
     /// Adds `folder` as a project, or says it already is one and writes nothing: a folder that is a clone of a repository that is a project already is that project
@@ -286,6 +263,11 @@ import Observation
         return await send(.move(path: path, folder: folder)) != nil
     }
 
+    /// The folder browser of THIS model's host (not the one in use), opened at `start` or the host's home: how a folder of a host that is not this Mac is chosen, for Locate… of a project and for the sheet.
+    public func folderBrowser(starting start: String? = nil) -> FolderBrowserModel {
+        FolderBrowserModel(host: host, start: start.flatMap { $0.isEmpty ? nil : $0 } ?? (home.isEmpty ? "~" : home), home: home, projectsPath: projectsPath, bundle: bundle, locale: locale)
+    }
+
     /// Clears the last add failure (for example when a sheet is dismissed).
     public func clearFailure() { failure = nil }
 
@@ -300,29 +282,25 @@ import Observation
         }
     }
 
-    /// Takes the project out of the list and, once the reply says it was removed, deletes its icon image copy (unless another project names it). The folder, the worktrees,
-    /// the sessions and `engine.json` are not touched: watching is the engine's file and removing a project never changes it.
+    /// Takes the project out of the list; the host deletes its icon image. The folder, the worktrees, the sessions and `engine.json` are not touched: watching is the engine's file and
+    /// removing a project never changes it.
     @discardableResult public func remove(path: String) async -> Bool {
-        let image = rows.first { $0.path == path }?.iconImage
-        let others = rows.filter { $0.path != path }
-        guard await send(.remove(path: path))?.removed != nil else { return false }
-        if let image, others.contains(where: { $0.iconImage == image }) == false { imageStore?.delete(image) }
-        return true
+        await send(.remove(path: path))?.removed != nil
     }
 
     /// Sets the project's name, or removes `name` when `raw` is empty or blank so it goes back to the folder's name.
     @discardableResult public func setName(_ raw: String, path: String) async -> Bool {
-        await send(.edit(path: path, key: "name", value: ConfigValue(normalizedProjectName(raw)))) != nil
+        await send(.update(path: path, name: FieldChange(normalizedProjectName(raw)))) != nil
     }
 
     /// Hides the project from the sheet New session opens, or shows it again; shown leaves `hidden` out of the entry. Nothing else changes.
     @discardableResult public func setHidden(_ hidden: Bool, path: String) async -> Bool {
-        await send(.edit(path: path, key: "hidden", value: hidden ? .flag(true) : .remove)) != nil
+        await send(.update(path: path, hidden: hidden)) != nil
     }
 
     /// Sets what a new session here starts with: a nil value is the same as everywhere and takes its key out, and `defaults` goes when none is left.
     @discardableResult public func setDefault(_ key: ProjectDefaultKey, _ value: String?, path: String) async -> Bool {
-        await send(.editDefaults(path: path, changes: [key.rawValue: ConfigValue(value)])) != nil
+        await send(.updateDefaults(path: path, changes: [key.rawValue: ConfigValue(value)])) != nil
     }
 
     /// Sets what a new session here starts with, as the picker of Settings > Sessions has it: the agent, its model and reasoning and its access, which
@@ -331,7 +309,7 @@ import Observation
         let named = start.agent.isEmpty == false
         func own(_ value: String) -> ConfigValue { ConfigValue(named && value.isEmpty == false ? value : nil) }
         let access = named ? start.access.filter { $0.value.isEmpty == false } : [:]
-        return await send(.editDefaults(path: path, changes: [
+        return await send(.updateDefaults(path: path, changes: [
             "agent": own(start.agent), "model": own(start.model), "effort": own(start.effort), "access": access.isEmpty ? .remove : .map(access),
         ])) != nil
     }
@@ -343,29 +321,34 @@ import Observation
 
     /// Pins or unpins the project; unpinned leaves `pinned` out of the entry.
     @discardableResult public func setPinned(_ pinned: Bool, path: String) async -> Bool {
-        await send(.edit(path: path, key: "pinned", value: pinned ? .flag(true) : .remove)) != nil
+        await send(.update(path: path, pinned: pinned)) != nil
     }
 
     /// Adds a tag (trimmed, lower case, no repeats, blank ignored) to the project's entry.
     @discardableResult public func addTag(_ raw: String, path: String) async -> Bool {
-        await send(.editTags(path: path, add: [raw], remove: [])) != nil
+        await send(.updateTags(path: path, add: [raw], remove: [])) != nil
     }
 
     /// Removes `tag` from the project's entry.
     @discardableResult public func removeTag(_ tag: String, path: String) async -> Bool {
-        await send(.editTags(path: path, add: [], remove: [tag])) != nil
+        await send(.updateTags(path: path, add: [], remove: [tag])) != nil
     }
 
     /// Asks for `actions` on the project at `path` and reloads the list; false without asking when any action is invalid, and when the host refuses.
     @discardableResult public func saveActions(path: String, actions: [ProjectAction]) async -> Bool {
         guard actions.allSatisfy({ projectActionProblems($0).isEmpty }) else { return false }
-        return await send(.setActions(path: path, actions: actions)) != nil
+        return await send(.updateActions(path: path, actions: actions)) != nil
     }
 
     /// Sends the change and waits for the reply; reads the projects again after it. nil when it was refused or could not be sent: `failure` says why, and the file stands as it was.
     func send(_ change: ProjectsChange) async -> ProjectsChanged? {
+        await perform { try await host.changeProjects(change) }
+    }
+
+    /// Runs a request of the host that changes a project and reads the projects again after it, whatever came of it; nil when it failed: `failure` says why.
+    func perform<Reply>(_ request: () async throws -> Reply) async -> Reply? {
         do {
-            let reply = try await host.changeProjects(change)
+            let reply = try await request()
             failure = nil
             await refresh()
             return reply

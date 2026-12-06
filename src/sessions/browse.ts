@@ -6,11 +6,12 @@ import { carrierHome, expandHome } from '../config/places.ts';
 import { readProjectsFile, type ProjectEntry } from '../config/projects.ts';
 import type { Git } from './git.ts';
 import { refusal } from './project-edits.ts';
+import { readIcon, type IconMime } from './project-icons.ts';
 import { projectsFolder } from './projects.ts';
 import { ChatRefused } from './runner.ts';
 import { resolveOrigin } from './workspace.ts';
 
-// What the app's folder chooser and project list ask of the host instead of reading its disk (`hostInfo`, `listProjects`, `listDirectory`): all read-only.
+// What the app's folder chooser and project list ask of the host instead of reading its disk (`hostInfo`, `listProjects`, `listDirectory`, `getProjectIconImage`): all read-only.
 
 const MAX_ENTRIES = 2000;
 const GIT_PARALLEL = 8;
@@ -43,6 +44,15 @@ export async function listProjects(git: Git, home = carrierHome()): Promise<{ pr
     );
   }
   return { projects };
+}
+
+/** `{ image }`: the icon image of the project at `path` (an entry of `projects.json`, exact) as the service keeps it, or null when it has none or its file is gone. */
+export function getProjectIconImage({ path }: { path: string }, home = carrierHome()): { image: { mime: IconMime; data: string } | null } {
+  const loaded = readProjectsFile(home);
+  if (loaded.ok === false) throw refusal(loaded.errors[0]!);
+  const entry = loaded.projects.find((candidate) => candidate.path === path);
+  if (entry === undefined) throw new ChatRefused('project.missing', `No project has the path ${path}`, { path });
+  return { image: entry.icon?.image === undefined ? null : readIcon(entry.icon.image, home) };
 }
 
 const unreadable = () => new ChatRefused('folder.unreadable', 'That folder cannot be read');

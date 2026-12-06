@@ -33,8 +33,6 @@
     "suggestName",
     "checkName",
     "deletePreview",
-    "cloneRepo",
-    "createProject",
     "githubRepos",
     "repoBranches",
     "health",
@@ -65,6 +63,9 @@
     "skillCreate",
     "hostInfo",
     "listProjects",
-    "listDirectory"
+    "listDirectory",
+    "projectIcons",
+    "deleteProjectFolder",
+    "projectsV2"
   ]
 }

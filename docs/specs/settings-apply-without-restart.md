@@ -75,4 +75,4 @@ Testing seams, story by story, with the ones that exist:
 
 ## Out of scope
 
-Watching the files. Changing the roles of a running epic. A Restart Carrier button. Reloading the location of the Carrier folder, the `--config` path (the same path is read again) or the instance lock. The chat host, which reads `providers.json` at each request and has no engine configuration, and its own `chat.json`. A reload that applies the update of the CLIs or of Carrier. Showing in the app which values differ from the ones the engine runs with.
+Watching the files. Changing the roles of a running epic. A Restart Carrier button. Reloading the location of the Carrier folder, the `--config` path (the same path is read again) or the instance lock. The sessions service, which reads `providers.json` at each request and has no engine configuration, and its own `sessions.json`. A reload that applies the update of the CLIs or of Carrier. Showing in the app which values differ from the ones the engine runs with.

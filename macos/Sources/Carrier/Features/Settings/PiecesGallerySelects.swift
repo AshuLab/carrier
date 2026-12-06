@@ -9,6 +9,7 @@ struct PiecesGallerySelects: View {
             GalleryEntry("SelectMenu", "ChoicePopUp") {
                 GalleryState(.normal) { MenuSample(disabled: false) }
                 GalleryState(.disabled) { MenuSample(disabled: true) }
+                GalleryState(.withIcon) { MenuSample(disabled: false, icons: true) }
             }
             GalleryEntry("SegmentedChoice") {
                 GalleryState(.normal) { SegmentSample(icons: false) }
@@ -74,15 +75,22 @@ private func choices() -> [(value: Int, title: String)] { [(0, sample(.choiceOne
 
 private struct MenuSample: View {
     let disabled: Bool
+    var icons = false
+    @Environment(\.pieceTheme) private var theme
     @State private var index = 0
     @State private var value = 0
 
     var body: some View {
         HStack(spacing: Tokens.Space.s16) {
-            SelectMenu(items: choices().map(\.title), selection: $index)
-            ChoicePopUp(label: sample(.label), options: choices(), selection: $value)
+            SelectMenu(items: choices().map(\.title), icons: marks, action: icons ? SelectMenu.Action(title: sample(.action)) {} : nil, selection: $index)
+            ChoicePopUp(label: sample(.label), options: choices(), icons: marks, selection: $value)
         }
         .disabled(disabled)
+    }
+
+    /// One image per choice, made by the caller, as the Remote Hosts sheet makes its icons.
+    private var marks: [Image?] {
+        icons ? [AppIcon.code, .clock, .archive].map { Image(nsImage: IconImages.inline($0, side: 14, set: theme.iconSet, weight: theme.iconWeight)).renderingMode(.template) } : []
     }
 }
 

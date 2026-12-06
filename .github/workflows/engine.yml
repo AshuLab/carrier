@@ -1,6 +1,6 @@
 name: Engine
 
-# The TypeScript side (engine, chat host, terminal CLI) on Linux: types, unit tests (the database's migrations are applied by them), migrations drift, design drift, package smoke.
+# The TypeScript side (engine, sessions service, terminal CLI) on Linux: types, unit tests (the database's migrations are applied by them), migrations drift, design drift, package smoke.
 # A pull request into main that is not a draft runs it unless it only touches macos/; a generated file there (`*.generated.swift`, `Localizable.xcstrings`) counts, since `pnpm design:check` compares it.
 # A push to main runs it always: two PRs that were green apart can still break main together.
 # The jobs are in _engine.yml, which release.yml calls too: what a release checks is what a pull request checked.

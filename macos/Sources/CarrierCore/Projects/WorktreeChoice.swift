@@ -1,6 +1,6 @@
 import Foundation
 
-// The worktree half of the new-session sentence (docs/specs/sessions-in-the-app.md, "New session"; the replies are the chat host's,
+// The worktree half of the new-session sentence (docs/specs/sessions-in-the-app.md, "New session"; the replies are the sessions service's,
 // docs/specs/session-worktrees.md, "Decisions"): what the host says a folder is, the sentence and its warning, the branch to start
 // from, the branch picker's lists and the states of the worktree's name. All pure values; `NewSessionModel` drives them.
 

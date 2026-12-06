@@ -31,6 +31,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         if let fixtures = Self.fixturesPath() { startFixtureMode(fixtures) } else {
             // before the models and the terminal shim are written in it
             prepareAppCache(CarrierPlaces())
+            // before any client asks where the sessions service is: the servers the person added, and the one in use
+            if Self.selfTestPath() == nil {
+                ServerRegistry.shared.use(file: StateFile(fileURL: URL(fileURLWithPath: CarrierPlaces().servers), label: "servers"), tokens: KeychainTokenStore())
+            }
             // Apple's recognizer, which the box's microphone needs: it appears once the system has said which languages it supports; FluidAudio's and Whisper's follow
             Task {
                 Signposts.launch.emitEvent("recognizers task")
@@ -104,10 +108,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         SetupController.shared.detectIfFirstLaunch {
             guard underSelfTest == false else { return }
             // once the host answers (or was just started), ask how the machine is
-            ChatHostStarter.shared.checkAtOpen { answers in
-                WindowController.shared.chatHostChecked()
+            SessionsHostStarter.shared.checkAtOpen { answers in
+                WindowController.shared.sessionsHostChecked()
                 // what each provider offers is read and kept now, so the first draft lists it at once
-                if answers { Task { @MainActor in await AgentOfferStore.shared.warm(host: SocketChatHost()) } }
+                if answers { Task { @MainActor in await AgentOfferStore.shared.warm(host: SessionsClient()) } }
                 Task { @MainActor in
                     await AppHealth.store.check(.open)
                     await AppHealth.providers.createFileIfMissing()
@@ -183,7 +187,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 self.startOnOpen(firstState: state)
             }
         }
-        watchChatSessions()
+        watchSessions()
         // a project's name and icon show in the sidebar and its cards, so the file is followed for the life of the app (ponytail: a slow poll of a small file)
         Task { @MainActor in
             WindowController.shared.followProjects()
@@ -217,8 +221,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     /// The chat sessions notify with the window closed, so they are read for the life of the app, beside the engine's monitor. A host
     /// that does not answer (not started yet, or stopped) is not an event: the link tells it once, and the last list is kept and the next answer is compared to it.
-    private func watchChatSessions() {
-        let host = SocketChatHost()
+    private func watchSessions() {
+        let host = SessionsClient()
         Task.detached {
             for await update in await host.sessionUpdates() {
                 guard update.stale == false else {
@@ -250,10 +254,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     /// Coming back from Terminal, where the person may have just logged in or installed `carrier`, asks again. `carrier` is looked for on
     /// the disk each time, so a host that could not start for lack of it starts now, without a restart.
     func applicationDidBecomeActive(_ notification: Notification) {
-        if ChatHostStarter.shared.missing.isEmpty {
+        if SessionsHostStarter.shared.missing.isEmpty {
             Task { @MainActor in await AppHealth.store.check(.active) }
         } else {
-            ChatHostStarter.shared.checkAtOpen { _ in Task { @MainActor in await AppHealth.store.check(.active) } }
+            SessionsHostStarter.shared.checkAtOpen { _ in Task { @MainActor in await AppHealth.store.check(.active) } }
         }
     }
 

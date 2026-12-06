@@ -8,6 +8,13 @@ public struct ProjectSheetState: Equatable, Sendable {
     /// The host's words when the person's repositories could not be listed, for an orange line above the results.
     public var notice: String?
 
+    /// The same state with the projects of other servers after its own sections.
+    public func appending(_ more: [ProjectSheetSection]) -> ProjectSheetState {
+        var state = ProjectSheetState(mode: mode, query: query, sections: sections + more)
+        state.notice = notice
+        return state
+    }
+
     /// All results in display order (for keyboard navigation).
     public var items: [ProjectSheetResult] { sections.flatMap(\.items) }
     /// The first result, which Return activates when no later result was moved to.
@@ -21,7 +28,7 @@ public func projectSheetState(
     query: String,
     projects: [ProjectRow],
     github: ProjectSheetGithub? = nil,
-    home: String = NSHomeDirectory(),
+    home: String,
     now: Date = Date(),
     time: TimeFormat = .stored(),
     bundle: Bundle? = nil,
@@ -45,7 +52,6 @@ public func projectSheetState(
         } else if project.unpushed {
             result.attention = Copy.projectsSheetNotPushed(bundle: bundle, locale: locale)
         }
-        result.watching = project.watched
         return result
     }
 
@@ -103,7 +109,6 @@ public func projectSheetState(
                     : Copy.projectsSheetClonedInto(path: abbreviatedSheetPath(parent + "/" + repo, home: home), bundle: bundle, locale: locale),
                 parent: parent, isChosen: chosen != nil, canChoose: mode.actsAtOnce
             ),
-            watch: mode.actsAtOnce ? nil : ProjectSheetWatch(problem: github.watched.flatMap { repoProblem(repo, joining: $0) }),
             checking: listed == nil && github.visibility[key] == .checking
         )
     }

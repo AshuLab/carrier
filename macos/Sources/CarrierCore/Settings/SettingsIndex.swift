@@ -277,6 +277,16 @@ struct IndexBuilder {
                 + page(.watching, "stop-watching", "watchingStopTitle", [("stop-watching", "watchingStopTitle", "settingsIndexWatchingStopWatchingDetail")])
         case .behavior:
             return behaviorGroups(bundle: bundle, locale: locale).flatMap { group in given(.behavior, group.id, group.title, group.rows.map { ($0.key, $0.title, $0.detail) }) }
+        case .server:
+            return page(.server, "status", "serverGroupStatus", [("server", "serverName", "settingsPageServerDetail"), ("sessions", "serverSessionsTitle", "serverSessionsDetail")])
+                + page(.server, "startup", "serverGroupStartup", [("startup-switch", "serverStartupTitle", "serverStartupInfo")])
+                + page(.server, "share", "serverGroupShare", [("share-switch", "serverShareTitle", "serverShareFooter")])
+                + page(.server, "tailscale", "serverGroupTailscale", [("tailscale-state", "serverShareTailscaleTitle", "serverShareTailscaleFooter")])
+                + page(.server, "ssh", "serverGroupSSH", [("ssh-remote-login", "serverShareRemoteLoginTitle", "serverShareRemoteLoginInfo"), ("ssh-line", "serverShareSSHTitle", ""), ("ssh-address", "serverShareSSHAddressTitle", "serverShareSSHAddressDetail"), ("ssh-test", "serverShareTestTitle", "serverShareTestInfo")])
+                + page(.server, "token", "serverShareTokenTitle", [("token-value", "serverShareTokenTitle", "serverShareTokenDetail")])
+                + page(.server, "version", "serverGroupVersion", [("installed", "serverInstalledTitle", "serverInstalledDetail"), ("compatibility", "serverCompatibilityTitle", "serverCompatibilityDetail")])
+        case .servers:
+            return page(.servers, "hosts", "serversGroupHosts", [("hosts", "serversGroupHosts", "settingsIndexServersInUseDetail")])
         case .engine:
             return page(.engine, "starting", "engineGroupStarting", [
                 ("startOnOpen", "engineStartOnOpenTitle", "engineStartOnOpenDetail"),
@@ -291,7 +301,7 @@ struct IndexBuilder {
                 ])
         case .health:
             return page(.health, "this-mac", "healthThisMac", [("this-mac", "healthThisMac", "settingsIndexHealthThisMacDetail")])
-                + page(.health, "carrier", "appName", [("chat-host", "healthChatHost", "settingsIndexHealthChatHostDetail"), ("engine", "healthEngine", "settingsIndexHealthEngineDetail")])
+                + page(.health, "carrier", "appName", [("sessions-host", "healthSessionsService", "settingsIndexHealthSessionsServiceDetail"), ("engine", "healthEngine", "settingsIndexHealthEngineDetail")])
                 + page(.health, "engine-setup", "healthEngineSetup", [("engine-setup", "healthEngineSetup", "settingsIndexHealthEngineSetupDetail")])
         case .permissions:
             return page(.permissions, "macos-permissions", "permissionsGroup", [
@@ -303,7 +313,7 @@ struct IndexBuilder {
                 + page(.about, "updates", "aboutGroupUpdates", [
                     ("check-by-itself", "aboutRowCheck", "aboutRowCheckDetail"),
                     ("install-by-itself", "aboutRowInstall", "aboutRowInstallDetail"), ("update-delay", "aboutRowDelay", "settingsIndexAboutUpdateDelayDetail"),
-                ]) + page(.about, "engine", "aboutGroupEngine", [("engine-and-chat-host", "aboutRowEngine", "settingsIndexAboutEngineAndChatHostDetail")])
+                ]) + page(.about, "engine", "aboutGroupEngine", [("engine-and-sessions-host", "aboutRowEngine", "settingsIndexAboutEngineAndSessionsServiceDetail")])
         }
     }
 }

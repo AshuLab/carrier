@@ -4,7 +4,7 @@ First step for almost everything: `carrier doctor` (it reads `~/.carrier/engine.
 
 ## Start with the Health tab
 
-In the macOS app, open Settings and the Health tab first when **a session fails**, **your repositories do not load** or **the engine does not start**. It checks `git`, `gh` and the `claude` and `codex` CLIs and their logins, the `carrier` command, the chat host and the engine, and shows the checks of `carrier doctor` once the engine has a config. See [the Health tab](macos/settings-health.md#health-tab) for what each state means.
+In the macOS app, open Settings and the Health tab first when **a session fails**, **your repositories do not load** or **the engine does not start**. It checks `git`, `gh` and the `claude` and `codex` CLIs and their logins, the `carrier` command, the sessions service and the engine, and shows the checks of `carrier doctor` once the engine has a config. See [the Health tab](macos/settings-health.md#health-tab) for what each state means.
 
 | Symptom | Look at | Usual cause and what to do |
 |---------|---------|----------------------------|
@@ -40,7 +40,7 @@ brew trust --formula ashulab/tap/carrier
 
 ### The app asks to update `carrier` or itself
 
-The app and `carrier` are two things `brew upgrade` can move at different moments. When their sockets speak different protocols the app says which one is behind and does not connect to that chat host or engine:
+The app and `carrier` are two things `brew upgrade` can move at different moments. When their sockets speak different protocols the app says which one is behind and does not connect to that sessions service or engine:
 
 - "carrier is older than this app": run `brew upgrade carrier` in Terminal, then restart Carrier.
 - "This app is older than carrier": the app updates itself; if it has not, run `brew upgrade --cask carrier` in Terminal, then open the app again.
@@ -59,7 +59,7 @@ The app checks by itself (Sparkle, once a day, and in the background each time i
 
 ### Carrier could not be updated after the app updated
 
-After Sparkle replaces the app, the app finds the installed `carrier` older than itself and upgrades it with Homebrew (`brew update`, then `brew upgrade --formula ashulab/tap/carrier`). When that fails, the Sessions home and the Sessions section of the sidebar show **"Carrier could not be updated"** with the reason: "Homebrew was not found at /opt/homebrew/bin/brew", or "`brew update` failed" / "`brew upgrade` failed, so the app kept the Carrier it has" followed by the last lines of Homebrew's output. Nothing was changed: the old `carrier`, chat host and engine keep working with the new app, and the app tries again the next time it opens.
+After Sparkle replaces the app, the app finds the installed `carrier` older than itself and upgrades it with Homebrew (`brew update`, then `brew upgrade --formula ashulab/tap/carrier`). When that fails, the Sessions home and the Sessions section of the sidebar show **"Carrier could not be updated"** with the reason: "Homebrew was not found at /opt/homebrew/bin/brew", or "`brew update` failed" / "`brew upgrade` failed, so the app kept the Carrier it has" followed by the last lines of Homebrew's output. Nothing was changed: the old `carrier`, sessions service and engine keep working with the new app, and the app tries again the next time it opens.
 
 The whole output is in `<folder>/engine/logs/app-upgrade.log` (`<folder>` is the Carrier folder, `~/.carrier` or `CARRIER_HOME`); each job replaces the previous log. The usual causes:
 
@@ -68,17 +68,17 @@ The whole output is in `<folder>/engine/logs/app-upgrade.log` (`<folder>` is the
 - **The formula is pinned.** Homebrew skips a pinned formula, so there may be no notice at all and `carrier --version` stays old. `brew list --pinned` lists `carrier`; `brew unpin carrier` and upgrade.
 - **Homebrew is not in its default folder.** The app only runs the `brew` of its own architecture's default folder (`/opt/homebrew/bin/brew` on Apple Silicon, `/usr/local/bin/brew` on Intel); upgrade in Terminal with your own.
 
-### The engine or the chat host is still on the old version after an update
+### The engine or the sessions service is still on the old version after an update
 
 The app replaces them only when doing so loses nothing:
 
-- **The chat host** is replaced when no session is working or waiting for an approval. Otherwise the Sessions home says "The chat host is older than Carrier"; restart it when the session finishes: `carrier chat --stop`, and the next new session starts the installed one.
+- **The sessions service** is replaced when no session is working or waiting for an approval. Otherwise the Sessions home says "The sessions service is older than Carrier"; restart it when the session finishes: `carrier chat --stop`, and the next new session starts the installed one.
 - **The engine** is replaced only if it was running, and once it has no execution in flight. While it waits the app pauses intake, so the panel and the app show it paused; when the last execution ends the app stops it, starts the installed `carrier` and pauses it again if you had paused it. An engine you had stopped stays stopped: start it with `carrier start`. If the app was quit during the wait, intake stays paused: `carrier resume`, then `carrier stop` and `carrier start` to move to the new version.
 - If the upgrade itself failed (the section above), neither is touched.
 
 `carrier --version` prints the installed version; a process started before the upgrade runs the old one until it is restarted.
 
-- **A chat host that will not start after going back to an older `carrier`** names `idleCloseMinutes` (or `worktreeStart`) as an unrecognized key of `chat.json`: the file is strict and the older version does not know what a newer one wrote. Remove that key from `<folder>/chat.json`, or upgrade `carrier` again.
+- **A sessions service that will not start after going back to an older `carrier`** names `idleCloseMinutes` (or `worktreeStart`) as an unrecognized key of `sessions.json`: the file is strict and the older version does not know what a newer one wrote. Remove that key from `<folder>/sessions.json`, or upgrade `carrier` again.
 
 ### The update key was lost
 
@@ -181,37 +181,36 @@ Choosing a folder, a repository or a project in New session changes nothing on y
 
 - **The checkout step fails with `The folder has N uncommitted files, so its branch was not changed to <branch>`.** You picked a branch for a folder that already existed and has uncommitted changes, and Carrier never takes the branch from under unsaved work. Commit, stash or discard the changes in that folder (or use a worktree instead, which never touches it), then press Try again.
 - **The clone or fetch step fails.** The reason says whether the repository was not found or not visible to your `gh` login, `gh` is missing or signed out, there is no network, or it took longer than ten minutes. Fix that (the Health tab's `gh` row, above) and press Try again.
-- **The app says the host is older and to restart it.** The chat host that is running does not know how to prepare a plan, and the app sends nothing to it. The app replaces an old host on its own when no session is working; otherwise wait for the session to finish, or stop the host with `carrier chat --stop` (the app starts a new one when you open New session).
-- **The session says a step failed as interrupted (`Carrier stopped while this step was running`).** The chat host stopped in the middle of the step. Press Try again.
-- **A repository you let Carrier watch is not in the engine's `repos`.** It is added only once the agent has answered, and the engine listens from its next reload, which the app asks for after the save (a Carrier that is stopped, or too old to reload, listens from its next start). A session whose preparation failed or was cancelled adds nothing.
+- **The app says the host is older and to restart it.** The sessions service that is running does not know how to prepare a plan, and the app sends nothing to it. The app replaces an old host on its own when no session is working; otherwise wait for the session to finish, or stop the host with `carrier chat --stop` (the app starts a new one when you open New session).
+- **The session says a step failed as interrupted (`Carrier stopped while this step was running`).** The sessions service stopped in the middle of the step. Press Try again.
 
 ## An archived session is kept and not deleted
 
-In the macOS app the Archive page says "Kept because its worktree has unsaved work" under the session. The clock never deletes a session whose worktree has uncommitted changes or commits that exist nowhere else, so it stays archived, however old, until its worktree is clean or you act (see [The session clock](configuration.md#the-session-clock)). A worktree that git could not read is left alone too, with the failure in `<folder>/chat/logs/chat-host.log`, and tried again an hour later. The clones in the projects folder are never deleted.
+In the macOS app the Archive page says "Kept because its worktree has unsaved work" under the session. The clock never deletes a session whose worktree has uncommitted changes or commits that exist nowhere else, so it stays archived, however old, until its worktree is clean or you act (see [The session clock](configuration.md#the-session-clock)). A worktree that git could not read is left alone too, with the failure in `<folder>/sessions/logs/sessions-host.log`, and tried again an hour later. The clones in the projects folder are never deleted.
 
 To get rid of it, open the Archive page, hover the row and press Delete: the app first lists what would be lost ("3 uncommitted files and 2 commits that exist nowhere else will be removed with its worktree"), and nothing is deleted until you confirm. To keep the work, press Resume and commit and push it from the session's worktree; once nothing in it is unsaved, the session is archived and deleted by the clock again in time. Without the app, `carrier chat --delete <id>` deletes it at once with no question (`carrier chat --list --archived` shows the ids).
 
 ## A session's worktree folder is gone
 
-The chat host removes the folder of a session's worktree once its pull request is merged, or once the session is archived and untouched for 14 days (`worktreeCleanup` in `chat.json`).
+The sessions service removes the folder of a session's worktree once its pull request is merged, or once the session is archived and untouched for 14 days (`worktreeCleanup` in `sessions.json`).
 The branch and the session stay, and resuming the session brings the folder back without its dependencies.
 The whole folder is removed, including every file git ignores: build output and dependencies, but also a local `.env` or config kept inside the worktree, which is not in the branch and does not come back.
 Copy such a file out of the worktree, or turn the cleanup off with `"afterPrMerged": false` and `"afterInactiveDays": "never"` (see [The session clock](configuration.md#the-session-clock)).
 To get one back on its own, give the project a `newWorktree` action: those run again every time the folder comes back, so an action like `cp "$CARRIER_PROJECT/.env" .` puts the file in again.
 An action with no `onFail` only warns when it fails and the session goes on without the file; with `"onFail": "stop"` the open is refused, the folder stays, and the next open goes on from the action that failed.
-A folder is kept when it has uncommitted or untracked files, files git is told not to show (`--assume-unchanged`, `--skip-worktree`), an initialised submodule (even with no edits), a detached HEAD, or a commit that only the worktree's own reflog holds; `<folder>/chat/logs/chat-host.log` says which and why.
+A folder is kept when it has uncommitted or untracked files, files git is told not to show (`--assume-unchanged`, `--skip-worktree`), an initialised submodule (even with no edits), a detached HEAD, or a commit that only the worktree's own reflog holds; `<folder>/sessions/logs/sessions-host.log` says which and why.
 A HEAD on another branch does not keep it: that branch lives in the clone and stays.
 Removing a big folder can take up to three minutes, during which resuming that session waits and stopping the host can wait too.
 
 A removal killed halfway (power loss, `SIGKILL`) can leave a half-removed folder, with no `.git` or with a `.git` that points nowhere.
 Carrier does not delete such a folder by itself, as it cannot tell leftovers from work: the log says `kept a worktree folder git cannot read` on every pass.
-To clear it, check nothing in it matters, then run `git -C <the project's clone> worktree prune` and remove the folder (`rm -rf <folder>/chat/worktrees/<owner>/<repo>/<name>`).
+To clear it, check nothing in it matters, then run `git -C <the project's clone> worktree prune` and remove the folder (`rm -rf <folder>/sessions/worktrees/<owner>/<repo>/<name>`).
 The session and its branch stay, and the next message brings a fresh folder back.
 
 ## Start-up errors
 
 - **`Invalid config <file>:` + fields.** Fix each listed field. `carrier schema` shows what is allowed.
-- **`Another carrier instance is already running on <folder>/engine/state`.** One instance per Carrier folder. Stop the other one (`carrier stop`, or Ctrl+C where it runs). If none is running the lock is released by the OS when a process dies, so this message is real: look for the process (`pgrep -fl carrier`: the engine is `carrier-engine` and the chat host `carrier-chat-host`).
+- **`Another carrier instance is already running on <folder>/engine/state`.** One instance per Carrier folder. Stop the other one (`carrier stop`, or Ctrl+C where it runs). If none is running the lock is released by the OS when a process dies, so this message is real: look for the process (`pgrep -fl carrier`: the engine is `carrier-engine` and the sessions service `carrier-sessions-host`).
 - **`carrier start` says `Carrier exited before it was ready` or `did not answer within 15 seconds`.** It prints the end of `start.log`: that is the start-up error, so read it against this list. `carrier status` says whether something runs after all.
 - **`carrier status`, `watch`, `stop`... say Carrier is not running (exit 1) but it is.** They look for the control socket in `<folder>/engine/state/` of the Carrier folder they run with: run them with the same `CARRIER_HOME` the Carrier was started with (`--config` only chooses the config file, never the folder). Exit 2 means the socket speaks another protocol (a Carrier of another version).
 - **`carrier failed to start: GitHub answered HTTP 404`.** The orchestrator's identity cannot see a repo in `repos`: wrong name, or the bot is not installed on that owner. `carrier doctor` names the repo.
@@ -263,6 +262,10 @@ The session and its branch stay, and the next message brings a fresh folder back
 - **A restart stops the agents the previous run left, and only those.** It recognises them as executions of its own database, so a live agent of another Carrier (another Carrier folder) on the same machine is never touched.
 - **The app hangs or uses too much CPU.** macOS reports it to the app after the fact, and the app keeps the newest 30 reports as JSON in `<Carrier folder>/app/logs/metrics/`: attach that folder to the bug report. Nothing leaves the Mac, and a Mac that has sent no report yet has no folder.
 - **A Codex reviewer ends in `needs-human` after 3 attempts writing its result.** Known residual risk: it can mangle the result path. Look at the execution log, finish the review by hand.
+
+## The server of a Mac does not answer
+
+Another device cannot connect, the Server page says the server is not running, or it does not come back after a login: [the server](server.md#when-it-does-not-work) has the table, starting with `carrier server status` and `carrier server logs`.
 
 ## Cleaning up
 

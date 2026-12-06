@@ -312,12 +312,12 @@ private func group(_ events: [ChatEvent]) -> ToolGroup {
     #expect(codeLanguageName(nil, resolved: nil, bundle: es.bundle, locale: es.locale) == "Código" && codeLanguageName("js", resolved: "javascript", bundle: es.bundle, locale: es.locale) == "JavaScript")
 }
 
-// MARK: the sessions of the chat host, the peek and the closing line
+// MARK: the sessions of the sessions service, the peek and the closing line
 
 @Test func theSessionsOfTheHostAndTheirTitleBarAreSpanish() throws {
-    func decoded(_ extra: String) throws -> ChatSession {
+    func decoded(_ extra: String) throws -> SessionRecord {
         try JSONDecoder().decode(
-            ChatSession.self,
+            SessionRecord.self,
             from: Data(#"{"id":"x","agent":"claude","harness":"claude","folder":"/Users/dev/web","title":null,"state":"idle","createdAt":1,"lastActiveAt":2,"archived":false,"live":true\#(extra)}"#.utf8))
     }
     let untitled = sessionRows([try decoded("")], bundle: es.bundle, locale: es.locale)[0]

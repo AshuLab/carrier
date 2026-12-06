@@ -14,7 +14,7 @@
     "dismissEpic",
     "reload"
   ],
-  "chat": [
+  "sessions": [
     "agents",
     "list",
     "open",
@@ -62,6 +62,9 @@
     "extraReviewers",
     "skills",
     "skillList",
-    "skillCreate"
+    "skillCreate",
+    "hostInfo",
+    "listProjects",
+    "listDirectory"
   ]
 }

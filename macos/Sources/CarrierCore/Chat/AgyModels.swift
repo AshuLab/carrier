@@ -1,6 +1,6 @@
 import Foundation
 
-/// Antigravity's models, read from its own CLI: the chat host has no adapter for it, so `agy models` is asked.
+/// Antigravity's models, read from its own CLI: the sessions service has no adapter for it, so `agy models` is asked.
 public struct AgyModels {
     let runner: any ProcessRunner
 

@@ -1,7 +1,7 @@
 import Foundation
 
 // The Archive page (docs/specs/sessions-in-the-app.md, "Archive"): what it lists and says as plain values, the menu of a session row,
-// the questions it asks, and what archiving, restoring, deleting and clearing do through the chat host.
+// the questions it asks, and what archiving, restoring, deleting and clearing do through the sessions service.
 
 /// How the Archive is ordered. The host does not say when a session was archived (it only archives an idle one), so "date archived"
 /// is the session's last activity.

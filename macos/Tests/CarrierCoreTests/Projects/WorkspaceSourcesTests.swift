@@ -21,7 +21,7 @@ import Testing
 
 @Test func theProjectsFolderIsChatJsonsOrUnderTheCarrierFolder() {
     let home = "/Users/x"
-    func folder(_ json: String?) -> String { projectsFolder(chatJSON: json.map { Data($0.utf8) }, carrierFolder: "/Users/x/.carrier", home: home) }
+    func folder(_ json: String?) -> String { projectsFolder(sessionsJSON: json.map { Data($0.utf8) }, carrierFolder: "/Users/x/.carrier", home: home) }
     #expect(folder(nil) == "/Users/x/.carrier/projects")
     #expect(folder("nope") == "/Users/x/.carrier/projects")
     #expect(folder("{\"agents\":{}}") == "/Users/x/.carrier/projects")
@@ -37,18 +37,13 @@ import Testing
 
 @Test func theProjectsFolderMayNotBeTheEngineOrTheChatsStateLogsOrWorktreesOrInsideThem() throws {
     func problem(_ folder: String) -> String? { projectsFolderRefusal(folder, carrierFolder: "/data/carrier")?.text }
-    for name in ["engine", "chat/state", "chat/logs", "chat/worktrees"] {
+    for name in ["engine", "sessions/state", "sessions/logs", "sessions/worktrees"] {
         #expect(problem("/data/carrier/\(name)")?.contains("Carrier's own \(name) folder") == true)
         #expect(problem("/data/carrier/\(name)/a/b") != nil)
     }
     for ok in ["/data/carrier", "/data/carrier/chat", "/data/carrier/projects", "/data/carrier/engines", "/data/other/engine", "/Users/x/Projects"] { #expect(problem(ok) == nil, "\(ok)") }
     #expect(problem("projects") == "The projects folder must be an absolute path")
-    // a symlink into the engine's folder is refused too
-    let base = NSTemporaryDirectory() + "link-\(UUID().uuidString)"
-    defer { try? FileManager.default.removeItem(atPath: base) }
-    try FileManager.default.createDirectory(atPath: base + "/carrier/engine/worktrees", withIntermediateDirectories: true)
-    try FileManager.default.createSymbolicLink(atPath: base + "/alias", withDestinationPath: base + "/carrier/engine/worktrees")
-    #expect(projectsFolderRefusal(base + "/alias", carrierFolder: base + "/carrier") != nil)
+    // a symlink into the engine's folder is the host's to refuse: the app reads no disk and resolves no link (`checkProjectsFolder` in src/sessions/folder.ts does)
 }
 
 private struct ProjectFolderFixture: Decodable {
@@ -126,7 +121,7 @@ private struct WorktreeClashFixture: Decodable {
     let fixture = try JSONDecoder().decode(WorktreeClashFixture.self, from: Data(contentsOf: url))
     for entry in fixture.cases {
         let others = entry.others.map { ProjectRow(path: $0.path, name: $0.name ?? projectFolderName($0.path), repo: $0.repo) }
-        #expect(worktreeClashRefusal(folder: entry.folder, repo: entry.repo, among: others)?.text == entry.refusal, Comment(rawValue: entry.name))
+        #expect(worktreeClashRefusal(folder: entry.folder, repo: entry.repo, among: others, home: "/Users/ana")?.text == entry.refusal, Comment(rawValue: entry.name))
     }
 }
 
@@ -136,7 +131,7 @@ private struct SameRepositoryFixture: Decodable {
     let notAddresses: [String]
 }
 
-// The twin of the host's `sameRepository` test in src/chat/folder.test.ts: both run the one table, so a change to one fails until the other agrees.
+// The twin of the host's `sameRepository` test in src/sessions/folder.test.ts: both run the one table, so a change to one fails until the other agrees.
 @Test func sameRepositoryMatchesTheSharedTableTheHostChecksToo() throws {
     let url = testPaths().fixtures.appendingPathComponent("same-repository.json")
     let table = try JSONDecoder().decode(SameRepositoryFixture.self, from: Data(contentsOf: url))

@@ -62,9 +62,9 @@ private func health(git: ToolState = .ready, gh: ToolState = .ready, claude: Too
     #expect(row.mark == .problem && row.detail.hasPrefix("Not found") && row.tool == .carrier && row.state == .missing)
 }
 
-@Test func theChatHostRunsStaleOrNot() {
+@Test func theSessionsHostRunsStaleOrNot() {
     func host(_ facts: CarrierFacts) -> HealthRow { sections(host: nil, facts: facts)[1].rows[1] }
-    #expect(host(allWell) == HealthRow(id: "chat-host", title: "Chat host", mark: .ok, detail: "Running · version 1.4.0"))
+    #expect(host(allWell) == HealthRow(id: "sessions-host", title: "Sessions service", mark: .ok, detail: "Running · version 1.4.0"))
     var older = allWell
     older.hostVersion = "1.3.0"
     #expect(host(older).mark == .problem && host(older).detail.contains("Restart it"))
@@ -73,7 +73,7 @@ private func health(git: ToolState = .ready, gh: ToolState = .ready, claude: Too
     #expect(host(unreadable).mark == .ok)
     var stopped = allWell
     stopped.hostRunning = false
-    #expect(host(stopped) == HealthRow(id: "chat-host", title: "Chat host", mark: .problem, detail: "Not running"))
+    #expect(host(stopped) == HealthRow(id: "sessions-host", title: "Sessions service", mark: .problem, detail: "Not running"))
 }
 
 @Test func theEngineIsNotConfiguredStoppedOrRunning() {
@@ -165,15 +165,15 @@ private func health(git: ToolState = .ready, gh: ToolState = .ready, claude: Too
 
     var stopped = allWell
     stopped.hostRunning = false
-    #expect(spanishSections(host: nil, facts: stopped)[0].note == "El host de chat no se está ejecutando, así que no se comprobó este Mac.")
+    #expect(spanishSections(host: nil, facts: stopped)[0].note == "El servicio de sesiones no se está ejecutando, así que no se comprobó este Mac.")
     var tooOld = allWell
     tooOld.hostReportsHealth = false
-    #expect(spanishSections(host: nil, facts: tooOld)[0].note == "El host de chat es demasiado antiguo para comprobar este Mac. Reinícialo para usar el Carrier instalado.")
+    #expect(spanishSections(host: nil, facts: tooOld)[0].note == "El servicio de sesiones es demasiado antiguo para comprobar este Mac. Reinícialo para usar el Carrier instalado.")
     #expect(spanishSections(host: nil, facts: allWell)[0].note == "Este Mac aún no se ha comprobado, o la comprobación falló. Pulsa Comprobar de nuevo.")
 
     let carrier = spanishSections(host: nil, facts: allWell)[1]
     #expect(carrier.title == "Carrier" && carrier.rows[0].detail == "Encontrado · versión 1.4.0")
-    #expect(carrier.rows[1] == HealthRow(id: "chat-host", title: "Host de chat", mark: .ok, detail: "En marcha · versión 1.4.0"))
+    #expect(carrier.rows[1] == HealthRow(id: "sessions-host", title: "Servicio de sesiones", mark: .ok, detail: "En marcha · versión 1.4.0"))
     #expect(carrier.rows[2] == HealthRow(id: "engine", title: "Motor", mark: .ok, detail: "En marcha"))
     var older = allWell
     older.hostVersion = "1.3.0"

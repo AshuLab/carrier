@@ -2,7 +2,7 @@ import CarrierCore
 import Foundation
 
 extension EngineConfigSender {
-    /// The app's: the chat host's socket, and `carrier config` through the setup the app starts Carrier with when the engine does not answer.
+    /// The app's: the sessions service's socket, and `carrier config` through the setup the app starts Carrier with when the engine does not answer.
     static var app: EngineConfigSender { EngineConfigSender(launcher: .app) }
 
     /// A change that is still waiting when the app quits, sent in place (the app is gone before a task would end): to the host that answers, and through `carrier config` only when no host answers.

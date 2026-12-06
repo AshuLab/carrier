@@ -4,8 +4,8 @@ import Testing
 
 // What the Projects page does with the clones the host runs (docs/specs/projects.md, Scope 4): the row of a clone, and the model that keeps them.
 
-/// A chat host that answers only the clone requests, from a list it keeps as the real one does.
-final class CloneHost: ChatHost, @unchecked Sendable {
+/// A sessions service that answers only the clone requests, from a list it keeps as the real one does.
+final class CloneHost: SessionsHost, @unchecked Sendable {
     private let lock = NSLock()
     private var clones: [ProjectClone]
     var failure: Error?
@@ -76,14 +76,79 @@ final class CloneHost: ChatHost, @unchecked Sendable {
         return current
     }
 
-    func capabilities() async throws -> Set<ControlClient.Capability> { [.projects] }
+    /// What the host says of itself (`hostInfo`); `carrierFolder` is the folder it writes when it has one. nil refuses as an older host does.
+    var info: HostInfo?
+    /// The GitHub `owner/name` the host reads from a folder's origin: by default the `.git/config` of the folder, as the fixture host does.
+    var repoOf: (String) -> String? = { fixtureOriginRepo(ofFolder: $0) }
+    /// The listings `listDirectory` answers by path; a path not listed is a folder that does not exist.
+    var directories: [String: DirectoryListing] = [:]
+    private(set) var listed = 0
+    private(set) var listedDirectories: [String] = []
+    /// Why `listProjects` or `listDirectory` fails, when they do (`failure` fails every request).
+    var listFailure: Error?
+
+    func hostInfo() async throws -> HostInfo {
+        if let failure { throw failure }
+        if let info { return info }
+        guard let writes else { throw ControlError.remote(.hostLacks("hostInfo")) }
+        let sessions = try? Data(contentsOf: URL(fileURLWithPath: CarrierPlaces(folder: writes).sessionsConfig))
+        return HostInfo(home: "/Users/x", projectsFolder: projectsFolder(sessionsJSON: sessions, carrierFolder: writes, home: "/Users/x"), carrierFolder: writes, hostname: "mac")
+    }
+
+    /// The entries of the `projects.json` of the folder it writes, with what the real host reads from each folder (there or not, `.git`, the origin's repository); a file that does not match is refused as `config.problem`.
+    func listProjects() async throws -> [HostProject] {
+        lock.withLock { listed += 1 }
+        if let failure { throw failure }
+        if let listFailure { throw listFailure }
+        guard let writes else { throw ControlError.remote(.hostLacks("listProjects")) }
+        let entries: [ProjectEntry]
+        do { entries = try ProjectsFile(folder: writes).read(bundle: english.bundle, locale: english.locale) } catch ProjectsFileError.invalid(let found) {
+            let first = found[0]
+            let ofFile = first.path == "(file)" || first.path == "(root)"
+            throw ControlError.remote(Refusal(
+                code: "config.problem", params: ["path": .string(first.path), "problem": ofFile && first.message.contains("JSON") ? "notJson" : "custom"],
+                text: ofFile ? "projects.json \(first.message)" : "projects.json: \(first.path) \(first.message)"))
+        }
+        return entries.map { entry in
+            let folder = (entry.path as NSString).expandingTildeInPath
+            var isFolder: ObjCBool = false
+            let there = FileManager.default.fileExists(atPath: folder, isDirectory: &isFolder) && isFolder.boolValue
+            return HostProject(entry: entry, found: there, isGit: FileManager.default.fileExists(atPath: folder + "/.git"), repo: repoOf(folder))
+        }
+    }
+
+    func listDirectory(_ path: String) async throws -> DirectoryListing {
+        lock.withLock { listedDirectories.append(path) }
+        if let failure { throw failure }
+        if let listFailure { throw listFailure }
+        guard let listing = directories[path] else { throw ControlError.remote(Refusal(code: "folder.missing", text: "That folder does not exist")) }
+        return listing
+    }
+
+    func capabilities() async throws -> Set<Capability> { [.projects] }
     func agents() async throws -> [ChatAgent] { [] }
     func open(plan: SessionPlan) async throws -> String { "" }
-    func workspace(_ folder: String) async throws -> WorkspaceInfo { WorkspaceInfo(folder: folder, git: false) }
+    /// A folder that is there, as the host reads it: its origin's repository, whether it is a git repository and whether it is a worktree linked to another project (its `.git` is a file). The refusals are
+    /// the real host's: `folder.notAbsolute`, `folder.missing`, `folder.notDirectory` and `folder.unreadable`.
+    func workspace(_ folder: String) async throws -> WorkspaceInfo {
+        func refuse(_ code: String, _ words: String) -> ControlError { .remote(Refusal(code: code, text: words)) }
+        guard folder.hasPrefix("/") else { throw refuse("folder.notAbsolute", "The folder must be an absolute path") }
+        var isDirectory: ObjCBool = false
+        guard FileManager.default.fileExists(atPath: folder, isDirectory: &isDirectory) else { throw refuse("folder.missing", "That folder does not exist") }
+        guard isDirectory.boolValue else { throw refuse("folder.notDirectory", "That path is not a folder") }
+        guard FileManager.default.isReadableFile(atPath: folder), FileManager.default.isExecutableFile(atPath: folder) else { throw refuse("folder.unreadable", "That folder cannot be read") }
+        var gitIsDirectory: ObjCBool = false
+        let hasGit = FileManager.default.fileExists(atPath: folder + "/.git", isDirectory: &gitIsDirectory)
+        let repo = repoOf(folder).flatMap { found -> WorkspaceInfo.Repo? in
+            let parts = found.split(separator: "/").map(String.init)
+            return parts.count == 2 ? WorkspaceInfo.Repo(owner: parts[0], name: parts[1]) : nil
+        }
+        return WorkspaceInfo(folder: folder, git: hasGit, linkedWorktree: hasGit && gitIsDirectory.boolValue == false, repo: repo)
+    }
     func fetch(_ folder: String, ifStale: Bool) async throws -> WorkspaceInfo { WorkspaceInfo(folder: folder, git: false) }
     func suggestName(_ folder: String) async throws -> String { "" }
     func checkName(_ folder: String, _ name: String) async throws -> NameCheck { NameCheck(valid: true, free: true) }
-    func list(archived: Bool) async throws -> [ChatSession] { [] }
+    func list(archived: Bool) async throws -> [SessionRecord] { [] }
     func resume(_ id: String) async throws {}
     func send(_ id: String, _ text: String) async throws {}
     func send(_ id: String, _ text: String, command: String?) async throws {}
@@ -102,6 +167,20 @@ extension ProjectsFile {
     func add(folder: String) throws {
         if let refusal = applyProjectsChange(.add(folder: folder), home: self.folder).refusal { throw ControlError.remote(refusal) }
     }
+}
+
+/// The rows of `entries` as a host on this Mac would list them: the folder there or not, a git repository or not (read from the disk of the test), and the repository `remote` says.
+func testRows(_ entries: [ProjectEntry], remote: (String) -> String? = { _ in nil }) -> [ProjectRow] {
+    projectRows(entries.map { entry in
+        let folder = (entry.path as NSString).expandingTildeInPath
+        return HostProject(entry: entry, found: projectFolderExists(folder), isGit: FileManager.default.fileExists(atPath: folder + "/.git"), repo: remote(entry.path))
+    })
+}
+
+/// A model over `host` in the language of the English bundle, whose host is this Mac's; `repo` is what the host reads as the repository of a folder (the folder's `.git/config` when it is not given).
+@MainActor func projectsModel(_ host: CloneHost, repo: ((String) -> String?)? = nil, local: Bool = true) -> ProjectsModel {
+    if let repo { host.repoOf = repo }
+    return ProjectsModel(host: host, bundle: english.bundle, locale: english.locale, isLocal: { local })
 }
 
 private func temporaryFolder() throws -> String {
@@ -125,8 +204,8 @@ private func temporaryFolder() throws -> String {
     let folder = try temporaryFolder()
     defer { try? FileManager.default.removeItem(atPath: folder) }
     let host = CloneHost()
-    let model = ProjectsModel(host: host, file: ProjectsFile(folder: folder), bundle: english.bundle, locale: english.locale) { _ in nil }
-    model.reload()
+    let model = projectsModel(host, repo: { _ in nil })
+    await model.refresh()
     let started = try await model.startClone("acme/web", into: "/work")
     #expect(started.folder == "/work/acme/web")
     #expect(host.started.map(\.repo) == ["acme/web"] && host.started.map(\.parent) == ["/work"])
@@ -143,7 +222,7 @@ private func temporaryFolder() throws -> String {
     defer { try? FileManager.default.removeItem(atPath: folder) }
     let host = CloneHost()
     host.failure = ControlError.remote(.words("acme/web is already a project"))
-    let model = ProjectsModel(host: host, file: ProjectsFile(folder: folder), bundle: english.bundle, locale: english.locale) { _ in nil }
+    let model = projectsModel(host, repo: { _ in nil })
     await #expect(throws: ControlError.remote(.words("acme/web is already a project"))) { try await model.startClone("acme/web", into: nil) }
     #expect(model.cloneRows.isEmpty)
 }
@@ -152,8 +231,9 @@ private func temporaryFolder() throws -> String {
     let folder = try temporaryFolder()
     defer { try? FileManager.default.removeItem(atPath: folder) }
     let file = ProjectsFile(folder: folder)
-    let host = CloneHost([ProjectClone(repo: "acme/web", folder: "/p/acme/web", state: .cloning, progress: "Receiving objects: 10%")])
-    let model = ProjectsModel(host: host, file: file, bundle: english.bundle, locale: english.locale) { _ in nil }
+    let host = CloneHost(writing: folder)
+    host.current = [ProjectClone(repo: "acme/web", folder: "/p/acme/web", state: .cloning, progress: "Receiving objects: 10%")]
+    let model = projectsModel(host, repo: { _ in nil })
     let following = Task { await model.follow(every: .milliseconds(10)) }
     defer { following.cancel() }
     func wait(_ done: () -> Bool) async { for _ in 0..<300 where done() == false { try? await Task.sleep(for: .milliseconds(10)) } }
@@ -172,7 +252,7 @@ private func temporaryFolder() throws -> String {
     let folder = try temporaryFolder()
     defer { try? FileManager.default.removeItem(atPath: folder) }
     let host = CloneHost([ProjectClone(repo: "acme/web", folder: "/p/acme/web", state: .failed, error: "git could not clone acme/web")])
-    let model = ProjectsModel(host: host, file: ProjectsFile(folder: folder), bundle: english.bundle, locale: english.locale) { _ in nil }
+    let model = projectsModel(host, repo: { _ in nil })
     let following = Task { await model.follow(every: .milliseconds(10)) }
     func wait(_ done: () -> Bool) async { for _ in 0..<300 where done() == false { try? await Task.sleep(for: .milliseconds(10)) } }
     await wait { model.cloneRows.count == 1 }
@@ -189,7 +269,7 @@ private func temporaryFolder() throws -> String {
     let folder = try temporaryFolder()
     defer { try? FileManager.default.removeItem(atPath: folder) }
     let host = CloneHost()
-    let model = ProjectsModel(host: host, file: ProjectsFile(folder: folder), bundle: english.bundle, locale: english.locale) { _ in nil }
+    let model = projectsModel(host, repo: { _ in nil })
     try await model.startClone("acme/web", into: nil)
     host.failure = ControlError.closed
     await model.refreshClones()
@@ -202,9 +282,9 @@ private func temporaryFolder() throws -> String {
     let folder = try temporaryFolder()
     defer { try? FileManager.default.removeItem(atPath: folder) }
     let file = ProjectsFile(folder: folder)
-    let host = CloneHost()
+    let host = CloneHost(writing: folder)
     host.registerIn = file
-    let model = ProjectsModel(host: host, file: file, bundle: english.bundle, locale: english.locale) { _ in nil }
+    let model = projectsModel(host, repo: { _ in nil })
     #expect(model.rows.isEmpty)
     let made = try await model.createProject("my-app", into: "/Volumes/work")
     #expect(made == "/Volumes/work/local/my-app")
@@ -218,21 +298,29 @@ private func temporaryFolder() throws -> String {
     defer { try? FileManager.default.removeItem(atPath: folder) }
     let host = CloneHost()
     host.failure = ControlError.remote(.words("mine is already a project; choose another name"))
-    let model = ProjectsModel(host: host, file: ProjectsFile(folder: folder), bundle: english.bundle, locale: english.locale) { _ in nil }
+    let model = projectsModel(host, repo: { _ in nil })
     await #expect(throws: ControlError.remote(.words("mine is already a project; choose another name"))) { _ = try await model.createProject("mine", into: nil) }
     #expect(model.rows.isEmpty)
 }
 
-@MainActor @Test func aFolderThatIsThereOrAProjectOfTheListTakesTheNameOfANewOne() async throws {
+@MainActor @Test func aFolderInTheHostsListingOrAProjectOfTheListTakesTheNameOfANewOne() async throws {
     let folder = try temporaryFolder()
     defer { try? FileManager.default.removeItem(atPath: folder) }
     let file = ProjectsFile(folder: folder)
-    try file.add(folder: folder + "/gone")
-    let model = ProjectsModel(host: CloneHost(), file: file, bundle: english.bundle, locale: english.locale) { _ in nil }
-    model.reload()
-    #expect(model.isTaken(folder + "/gone"), "a project whose folder is gone still holds its path")
-    #expect(model.isTaken(folder), "a folder that is there")
-    #expect(model.isTaken(folder + "/free") == false)
+    try file.add(folder: "/Users/x/proj/local/gone")
+    let host = CloneHost(writing: file.folder)
+    host.directories["/Users/x/proj/local"] = DirectoryListing(path: "/Users/x/proj/local", parent: "/Users/x/proj", entries: [DirectoryEntry(name: "Mine", path: "/Users/x/proj/local/Mine", git: false, hidden: false)])
+    let model = projectsModel(host, repo: { _ in nil })
+    await model.refresh()
+    // a project whose folder is gone still holds its path
+    #expect(await model.checkNewProjectName("gone", into: "/Users/x/proj") == .taken)
+    // a folder the host lists, whatever its case
+    #expect(await model.checkNewProjectName("mine", into: "/Users/x/proj") == .taken)
+    #expect(await model.checkNewProjectName("free", into: "/Users/x/proj") == .free)
+    // a parent the host does not have yet is free, and a listing it cannot give is unknown (the host refuses a taken name itself)
+    #expect(await model.checkNewProjectName("free", into: "/Users/x/none") == .free)
+    host.listFailure = ControlError.timeout
+    #expect(await model.checkNewProjectName("free", into: "/Users/x/proj") == .unknown)
 }
 
 @MainActor @Test func aRepositoryThatIsAlreadyAProjectIsNotAClone() async throws {
@@ -240,8 +328,8 @@ private func temporaryFolder() throws -> String {
     defer { try? FileManager.default.removeItem(atPath: folder) }
     let host = CloneHost()
     host.projectFolders["acme/web"] = "/work/web"
-    let model = ProjectsModel(host: host, file: ProjectsFile(folder: folder), bundle: english.bundle, locale: english.locale) { _ in nil }
-    model.reload()
+    let model = projectsModel(host, repo: { _ in nil })
+    await model.refresh()
     let answer = try await model.startClone("acme/web", into: nil)
     // the answer is that project's folder, and nothing is listed as cloning, started or written
     #expect(answer.state == .alreadyProject && answer.folder == "/work/web")

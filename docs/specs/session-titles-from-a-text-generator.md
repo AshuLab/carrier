@@ -8,11 +8,11 @@ A session's title is the first line of its first message, and the person finds a
 It reads badly ("ok, mira esto:", a pasted block, a long opening sentence), so sessions end up lost in the sidebar and in the search.
 Diego feels it every day with his own sessions, and a session he cannot find is work he redoes or forgets.
 
-The app already has Regenerate title in a session's menu, and it fails with "the chat host does not support regenerateTitle": the app asks a host that lists that request and none does.
+The app already has Regenerate title in a session's menu, and it fails with "the sessions service does not support regenerateTitle": the app asks a host that lists that request and none does.
 The button is the symptom; the sessions never found are the problem, and a button that fixes one session at a time, only when remembered, does not fix them.
 
 Carrier has no call that takes text and gives text.
-The dictation cleanup ([0030](../adr/dictation/0030-dictation-cleanup-runs-on-local-model-servers-through-their-api.md)) has a client for LM Studio and Ollama in the app, with its server and model in the app's preferences, where the chat host cannot read them.
+The dictation cleanup ([0030](../adr/dictation/0030-dictation-cleanup-runs-on-local-model-servers-through-their-api.md)) has a client for LM Studio and Ollama in the app, with its server and model in the app's preferences, where the sessions service cannot read them.
 More texts will want generating later, from local models first and from external APIs after, but no second text was named.
 
 We know it is solved when a new session gets a title that says what it is about without the person doing anything, and when the sessions already in the list with a first-line title can be given one too.
@@ -26,7 +26,7 @@ The decision and the alternatives that lost are in [0038](../adr/agents/0038-a-t
 **The file.**
 `providers.json` gets two keys next to `providers`: `textGenerators`, a map by name of `{ kind, model }`, and `textGenerator`, the name of the one in use.
 `kind` is `lmstudio` or `ollama` and the server is called on its default port on this Mac, as the host's `localUrl` already does; there is no base URL until someone runs a server elsewhere.
-The engine and the chat host read the same file with the same schema, so the engine accepts the keys and ignores them; a name in `textGenerator` that `textGenerators` does not declare is a bad file and stops with the key named.
+The engine and the sessions service read the same file with the same schema, so the engine accepts the keys and ignores them; a name in `textGenerator` that `textGenerators` does not declare is a bad file and stops with the key named.
 Both keys are optional, and without them there is no generator.
 
 **The host.**
@@ -63,7 +63,7 @@ The session menu's Regenerate title is offered while the hello lists `regenerate
 `providers` of the host also answers the generator in use, so the page shows it without reading the file twice.
 
 **The documentation.**
-The configuration guide documents the two keys, the glossary has the term, [sessions-in-the-app](sessions-in-the-app.md) stops saying that no host lists `regenerateTitle`, `src/chat/AGENTS.md` and `src/config/AGENTS.md` list the new files and keys, the macOS docs and [ui](../ui.md) say what the group is and which piece it uses, and the Changelog has its line.
+The configuration guide documents the two keys, the glossary has the term, [sessions-in-the-app](sessions-in-the-app.md) stops saying that no host lists `regenerateTitle`, `src/sessions/AGENTS.md` and `src/config/AGENTS.md` list the new files and keys, the macOS docs and [ui](../ui.md) say what the group is and which piece it uses, and the Changelog has its line.
 
 ## Scope
 
@@ -95,8 +95,8 @@ The choice of a file, `providers.json`, and of the host as the writer of the tit
 
   A name follows the account's rule (`optionNamePattern`).
 - The strict schema is the reason for the capability: a host without `textGenerators` in its hello refuses the keys, so the app writes them only while it is there, as it does `accountIdentity`.
-  The engine and the chat host are one package, `carrier`, and the app checks the host it talks to; an engine that is older than the host in the same install is the update flow's case ([0022](../adr/release/0022-the-app-updates-itself-with-sparkle-and-the-engine-through-homebrew.md)) and not new.
-- The three capabilities, `textGenerators`, `regenerateTitles` and the existing case `regenerateTitle` of the app, are added to `ChatCapability` and `capabilities` of `src/chat/server.ts`, and the golden `macos/Tests/Fixtures/capabilities.json` is rewritten with `UPDATE_FIXTURES=1`; the `unannounced` entry of `ContractTests.swift` goes, since a host now announces it.
+  The engine and the sessions service are one package, `carrier`, and the app checks the host it talks to; an engine that is older than the host in the same install is the update flow's case ([0022](../adr/release/0022-the-app-updates-itself-with-sparkle-and-the-engine-through-homebrew.md)) and not new.
+- The three capabilities, `textGenerators`, `regenerateTitles` and the existing case `regenerateTitle` of the app, are added to `ChatCapability` and `capabilities` of `src/sessions/server.ts`, and the golden `macos/Tests/Fixtures/capabilities.json` is rewritten with `UPDATE_FIXTURES=1`; the `unannounced` entry of `ContractTests.swift` goes, since a host now announces it.
 - `titleSource` is a column of `sessions` with a migration (`pnpm db:generate`), null for a row that existed.
   The first message of a session sets `first_line`, the generator `generated` and `rename` `renamed`.
 - The retry is "at the end of the session's next turn, while the title is still the first line", not a watch on the server: the host holds no watch on a server today and the person's server is normally up.
@@ -106,13 +106,13 @@ The choice of a file, `providers.json`, and of the host as the writer of the tit
 
 Testing seams, story by story:
 
-- Stories 1 to 5 and 6 (host): `src/chat/sessions.test.ts`, which drives `createSessions` with the fake runner and a temp SQLite, plus a fake text generator that answers, fails, hangs or answers an empty text; the assertions are the stored `title` and `titleSource` and the log.
+- Stories 1 to 5 and 6 (host): `src/sessions/sessions.test.ts`, which drives `createSessions` with the fake runner and a temp SQLite, plus a fake text generator that answers, fails, hangs or answers an empty text; the assertions are the stored `title` and `titleSource` and the log.
   A first-line row without `titleSource` is built directly in the table to pin the legacy rule.
-- Story 6 and 7 as requests: `src/chat/server.test.ts`, the strict request union and its replies, with the refusal when no generator is chosen.
+- Story 6 and 7 as requests: `src/sessions/server.test.ts`, the strict request union and its replies, with the refusal when no generator is chosen.
 - The HTTP implementation of the port: a unit test with an injected `fetch`, as `listLocalModels` is tested with an injected `fetchJson`: the request it sends (system and user messages, no tools, the model), a reply with no text, a 404 for a missing model, a time-out.
 - Stories 9 and 11 and the engine side: `src/config/providers.test.ts`, the schema on good and bad files (an unknown kind, an empty model, a `textGenerator` that is not declared, both keys absent), and `src/config/load.test.ts` for the engine accepting them.
-- Story 8: `src/chat/providers.test.ts` for the generator in use in the reply, and `ProvidersPageTests.swift` for what the group shows from a `HostProviders` (running, not running, no model, the chosen one).
-- Stories 9 and 10 in the app: `ProvidersFileTests.swift`, a pure function from the file's bytes to the file's bytes that keeps the keys it does not know and refuses a file it cannot read, and `ChatHostTests.swift` for the requests and for what the app does while the hello lacks a capability.
+- Story 8: `src/sessions/providers.test.ts` for the generator in use in the reply, and `ProvidersPageTests.swift` for what the group shows from a `HostProviders` (running, not running, no model, the chosen one).
+- Stories 9 and 10 in the app: `ProvidersFileTests.swift`, a pure function from the file's bytes to the file's bytes that keeps the keys it does not know and refuses a file it cannot read, and `SessionsHostTests.swift` for the requests and for what the app does while the hello lacks a capability.
 - Story 10 and the contract: `src/control/capabilities-contract.test.ts` with `ContractTests.swift`.
 - Story 8 and 6's menu entry as drawn: no unit tests, a view; it is checked in the real app against the fixture server as `macos-ui-change` says, and its piece and its states go in [ui](../ui.md) and `docs/macos/`.
 - Story 12: no tests, prose; the AGENTS rule that changing a schema updates `docs/configuration.md` and the Changelog check are the gate.

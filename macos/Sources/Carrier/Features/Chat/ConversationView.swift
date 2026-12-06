@@ -2,7 +2,7 @@ import CarrierCore
 import CarrierUI
 import SwiftUI
 
-/// An open session's conversation: the feed of the person's messages and the agent's, newest at the bottom. It polls the chat host
+/// An open session's conversation: the feed of the person's messages and the agent's, newest at the bottom. It polls the sessions service
 /// while it is on screen: the task ends, and with it the polling, when the person selects something else.
 struct ConversationView: View {
     /// The smoke check reports how the feed is laid out from these.
@@ -61,7 +61,7 @@ struct ConversationView: View {
         self.cancelled = cancelled
         // a model made at every pass over the parent's body is wasted work: the events count them
         Signposts.render.emitEvent("ConversationModel init")
-        let model = ConversationModel(host: SocketChatHost(), sessionId: sessionId, memory: .userDefaults, offers: .shared)
+        let model = ConversationModel(host: SessionsClient(), sessionId: sessionId, memory: .userDefaults, offers: .shared)
         model.onQuotaError = { AppUsage.refresher.limitHit() }
         _model = State(initialValue: model)
     }
@@ -118,13 +118,6 @@ struct ConversationView: View {
                             }
                         })
                         .transition(.opacity.combined(with: .scale(scale: 0.98, anchor: .top)))
-                    }
-                    if let note = draft?.watchNotes[model.sessionId] {
-                        if note.failed {
-                            ProblemLine(text: note.text, size: 11).textSelection(.enabled)
-                        } else {
-                            Label(note.text, icon: .eye).scaledFont(11).foregroundStyle(.secondary).textSelection(.enabled)
-                        }
                     }
                     let open = openOutcome(model.rows)
                     let (feed, closing) = shown

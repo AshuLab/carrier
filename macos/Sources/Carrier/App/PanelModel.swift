@@ -17,7 +17,7 @@ import SwiftUI
     let epics = EpicStore()
     /// Archive, restore and delete; `startMonitor` makes the lists read again after each.
     let actions: SessionActions = {
-        let actions = SessionActions(host: SocketChatHost())
+        let actions = SessionActions(host: SessionsClient())
         actions.confirmSessionRemoval = { kind, sessionIds in
             guard let store = CarrierTerminalStore.sharedIfInitialized,
                   let question = await store.pendingConfirmation(
@@ -53,7 +53,7 @@ import SwiftUI
     /// The sessions put off for later, and the wait for the first to come back.
     let snoozes = MainActor.assumeIsolated { SnoozeStore() }
     @ObservationIgnored private var wakeTask: Task<Void, Never>?
-    /// The chat host's sessions (`ChatSessionsPoller`), with which of them are unread.
+    /// The sessions service's sessions (`SessionsPoller`), with which of them are unread.
     var sessions = Sessions()
     /// When the person last saw each session (`SessionSeen`), and the list as the host gave it, before `unread`; nil until the host
     /// answered a list once.
@@ -76,7 +76,7 @@ import SwiftUI
         }
     }
 
-    /// Prunes persisted/live session terminals only after two consecutive healthy chat-host polls omit them.
+    /// Prunes persisted/live session terminals only after two consecutive healthy sessions-host polls omit them.
     @MainActor
     func reconcileKnownSessions(_ knownIds: Set<String>) {
         CarrierTerminalStore.lastKnownSessionIds = knownIds
@@ -158,15 +158,15 @@ import SwiftUI
         seen.markSeen(id, in: hostRows ?? [])
         refreshUnread()
     }
-    /// The draft of a new session; it starts the chat host when it is not running (#503) before it opens the session.
+    /// The draft of a new session; it starts the sessions service when it is not running (#503) before it opens the session.
     // built on the main thread, where the app creates its window
     let newSession = MainActor.assumeIsolated { PanelModel.makeNewSession() }
 
     /// A draft built the way the app's one is. The palette sends through one of its own: sending blanks a draft, which would wipe a message being written.
     @MainActor static func makeNewSession() -> NewSessionModel {
-        NewSessionModel(host: SocketChatHost(), health: AppHealth.store, offers: .shared, ensureHost: {
-            await withCheckedContinuation { continuation in ChatHostStarter.shared.ensureRunning { continuation.resume(returning: $0) } }
-        }, send: EngineConfigSender.app.send, projects: .shared)
+        NewSessionModel(host: SessionsClient(), health: AppHealth.store, offers: .shared, ensureHost: {
+            await withCheckedContinuation { continuation in SessionsHostStarter.shared.ensureRunning { continuation.resume(returning: $0) } }
+        }, projects: .shared)
     }
 
     /// Return with text in the palette: starts a session in the project with the plan the draft would send; the conversation of the app shows the message.

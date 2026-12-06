@@ -1,0 +1,81 @@
+import { expect, test } from 'vitest';
+import { isTailnetAddress, ownDeviceCheck, parseTailscaleStatus, tailscaleInfo, tailscaleSelfUser, tailscaleWhois } from './tailscale.ts';
+
+const running = JSON.stringify({ BackendState: 'Running', Self: { TailscaleIPs: ['100.101.102.103', 'fd7a:115c:a1e0::1'], DNSName: 'mac-casa.tail1234.ts.net.' } });
+
+test('Tailscale running gives its IPv4 addresses and its name without the final dot', () => {
+  expect(parseTailscaleStatus(running)).toEqual({ installed: true, state: 'Running', ips: ['100.101.102.103'], dnsName: 'mac-casa.tail1234.ts.net' });
+});
+
+test('a signed-out Tailscale has a state and no addresses; text that is not JSON is an unknown state', () => {
+  expect(parseTailscaleStatus(JSON.stringify({ BackendState: 'NeedsLogin' }))).toEqual({ installed: true, state: 'NeedsLogin', ips: [], dnsName: null });
+  expect(parseTailscaleStatus('nope')).toEqual({ installed: true, state: 'Unknown', ips: [], dnsName: null });
+});
+
+test('no Tailscale command line is not installed; the app inside Applications is tried after the PATH', async () => {
+  const tried: string[] = [];
+  const missing = Object.assign(new Error('no'), { code: 'ENOENT' });
+  expect(await tailscaleInfo(async (command) => { tried.push(command); throw missing; })).toEqual({ installed: false });
+  expect(tried).toEqual(['tailscale', '/Applications/Tailscale.app/Contents/MacOS/Tailscale']);
+  expect((await tailscaleInfo(async (command) => { if (command === 'tailscale') throw missing; return running; })).installed).toBe(true);
+});
+
+test('a Tailscale that fails is installed and stopped', async () => {
+  expect(await tailscaleInfo(async () => { throw new Error('exit 1'); })).toEqual({ installed: true, state: 'Stopped', ips: [], dnsName: null });
+});
+
+const whoisReply = (extra: object = {}) => JSON.stringify({ Node: { ID: 1, User: 7, Name: 'a.tail.ts.net.', Tags: null, ...extra }, UserProfile: { ID: 7, LoginName: 'me@example.com' } });
+
+test('whois says the user of a device and whether it has tags', async () => {
+  expect(await tailscaleWhois('100.102.50.69', async () => whoisReply())).toEqual({ user: 7, tagged: false });
+  expect(await tailscaleWhois('100.102.50.69', async () => whoisReply({ Tags: ['tag:server'] }))).toEqual({ user: 7, tagged: true });
+  expect(await tailscaleWhois('100.102.50.69', async () => { throw new Error('no such peer'); })).toBeUndefined();
+  expect(await tailscaleWhois('100.102.50.69', async () => 'not json')).toBeUndefined();
+});
+
+test('the user this machine is signed in as is read from status, and only while Tailscale runs', async () => {
+  expect(await tailscaleSelfUser(async () => JSON.stringify({ BackendState: 'Running', Self: { UserID: 7 } }))).toBe(7);
+  expect(await tailscaleSelfUser(async () => JSON.stringify({ BackendState: 'Stopped', Self: { UserID: 7 } }))).toBeUndefined();
+  expect(await tailscaleSelfUser(async () => { throw Object.assign(new Error('x'), { code: 'ENOENT' }); })).toBeUndefined();
+});
+
+test('tailnet addresses are 100.64.0.0/10 and nothing else', () => {
+  for (const ip of ['100.64.0.1', '100.108.58.59', '100.127.255.254']) expect(isTailnetAddress(ip), ip).toBe(true);
+  for (const ip of ['127.0.0.1', '100.63.0.1', '100.128.0.1', '10.0.0.1', '192.168.1.5', '::1', 'fd7a:115c:a1e0::1', '100.64.0', '100.64.0.256', '']) expect(isTailnetAddress(ip), ip).toBe(false);
+});
+
+test('a device of the same user with no tags is the owner\'s own; any other is not, and a loopback or outside address is never asked', async () => {
+  const asked: string[] = [];
+  const check = (who: { user: number | undefined; tagged: boolean } | undefined, signedIn = true) => ownDeviceCheck({ whois: async (ip) => { asked.push(ip); return who; }, selfUser: async () => (signedIn ? 7 : undefined) });
+  expect(await check({ user: 7, tagged: false })('100.102.50.69')).toBe(true);
+  expect(await check({ user: 7, tagged: false })('::ffff:100.102.50.69')).toBe(true);
+  expect(await check({ user: 8, tagged: false })('100.102.50.69')).toBe(false); // a device shared in from someone else
+  expect(await check({ user: 7, tagged: true })('100.102.50.69')).toBe(false); // a tagged server is not a person's device
+  expect(await check(undefined)('100.102.50.69')).toBe(false);
+  expect(await check({ user: 7, tagged: false }, false)('100.102.50.69')).toBe(false); // Tailscale not running here
+  expect(await check({ user: undefined, tagged: false }, false)('100.102.50.69')).toBe(false);
+  asked.length = 0;
+  for (const ip of ['127.0.0.1', '::1', '192.168.1.5', undefined]) expect(await check({ user: 7, tagged: false })(ip)).toBe(false);
+  expect(asked).toEqual([]);
+});
+
+test('what Tailscale said is kept for 30 seconds, a refusal for 5', async () => {
+  let clock = 1_000;
+  let calls = 0;
+  let user = 7;
+  const check = ownDeviceCheck({ whois: async () => { calls += 1; return { user, tagged: false }; }, selfUser: async () => 7, now: () => clock });
+  expect(await check('100.64.0.9')).toBe(true);
+  clock += 29_000;
+  expect(await check('100.64.0.9')).toBe(true);
+  expect(calls).toBe(1);
+  user = 8; // the device changed hands
+  clock += 2_000;
+  expect(await check('100.64.0.9')).toBe(false);
+  expect(calls).toBe(2);
+  user = 7;
+  clock += 4_000;
+  expect(await check('100.64.0.9')).toBe(false); // still the kept refusal
+  clock += 2_000;
+  expect(await check('100.64.0.9')).toBe(true);
+  expect(calls).toBe(3);
+});

@@ -100,7 +100,7 @@ private func programRows(_ programs: EnginePrograms) -> [EngineRow] { page(confi
     let rows = groups[1].rows
     #expect(rows[0].note == "/opt/homebrew/bin/carrier" && rows[0].detail == "Version 1.4.2" && rows[0].offersHomebrew == false)
     #expect(rows[1].note == "/opt/homebrew/bin/node" && rows[1].detail == "Version 22.1.0")
-    #expect(rows[2].note == "/opt/homebrew/bin:/usr/bin" && rows[2].detail == "What the engine and the chat host run with")
+    #expect(rows[2].note == "/opt/homebrew/bin:/usr/bin" && rows[2].detail == "What the engine and the sessions service run with")
     #expect(rows[3].title == "Look for the tools again")
     #expect(rows[3].detail == "Asks your shell where node and the PATH are. Use it after installing a tool while the app was open")
 }
@@ -124,7 +124,7 @@ private func programRows(_ programs: EnginePrograms) -> [EngineRow] { page(confi
 
 @Test func withNoPathYetTheRowSaysSoAndShowsTheSystemOneTheEngineStartsFrom() {
     let row = programRows(programs(node: "", path: "", nodeVersion: nil))[2]
-    #expect(row.detail == "Not found yet, so the engine and the chat host start from the system's")
+    #expect(row.detail == "Not found yet, so the engine and the sessions service start from the system's")
     #expect(row.note == "/usr/bin:/bin:/usr/sbin:/sbin:" + homebrewBin)
 }
 

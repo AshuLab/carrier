@@ -25,9 +25,9 @@ private let now = Date(timeIntervalSince1970: 1_800_000_000)
     let figures = [
         "/p/app": ProjectDiskFigure(folder: "/p/app", bytes: 5_000),
         "/p/gone": ProjectDiskFigure(folder: "/p/gone", bytes: 9_000),
-        (("~/tilde") as NSString).expandingTildeInPath: ProjectDiskFigure(folder: "tilde", bytes: 7_000),
+        "/Users/ana/tilde": ProjectDiskFigure(folder: "tilde", bytes: 7_000),
     ]
-    #expect(projectsWithDisk(rows, figures: figures).map(\.diskBytes) == [5_000, nil, nil, 7_000])
+    #expect(projectsWithDisk(rows, figures: figures, home: "/Users/ana").map(\.diskBytes) == [5_000, nil, nil, 7_000])
 }
 
 @Test func theListSortsByDiskBiggestFirstPinnedFirstAndNeverMeasuredLastEitherWay() {
@@ -37,16 +37,12 @@ private let now = Date(timeIntervalSince1970: 1_800_000_000)
         return row
     }
     let table = [row("beta", 50), row("alpha", nil), row("gamma", 900), row("delta", 10, pinned: true), row("eps", nil, pinned: true), row("zeta", 50)]
-    func names(_ order: ProjectOrder) -> [String] { projectList(table, order: order).flatMap(\.rows).map(\.name) }
+    func names(_ order: ProjectOrder) -> [String] { projectList(table, order: order).map(\.name) }
     // a tie on size falls back to the name
     #expect(names(ProjectOrder(key: .disk, ascending: false)) == ["delta", "eps", "gamma", "beta", "zeta", "alpha"])
     #expect(names(ProjectOrder(key: .disk, ascending: true)) == ["delta", "eps", "beta", "zeta", "gamma", "alpha"])
-    // the first click on the title is the biggest first, the second reverses, and a click on another title leaves it
-    var order = ProjectOrder().clicked(.disk)
-    #expect(order == ProjectOrder(key: .disk, ascending: false))
-    order = order.clicked(.disk)
-    #expect(order == ProjectOrder(key: .disk, ascending: true))
-    #expect(order.clicked(.name) == ProjectOrder(key: .name, ascending: true))
+    // the Sort choice starts Size with the biggest first
+    #expect(names(ProjectSortKey.disk.order) == ["delta", "eps", "gamma", "beta", "zeta", "alpha"])
 }
 
 @Test func theWorktreeRowsCarryTheSizeOfEachFolderAndADashForOneNotMeasured() {
@@ -95,13 +91,13 @@ private func temporaryProjects(_ paths: [String]) throws -> (folder: String, fil
     defer { try? FileManager.default.removeItem(atPath: base) }
     let (folder, file) = try temporaryProjects([base + "/app", base + "/notes"])
     defer { try? FileManager.default.removeItem(atPath: folder) }
-    let host = CloneHost()
+    let host = CloneHost(writing: folder)
     // a first answer says app is being measured and notes has a figure; later reads find app's
     host.diskAnswer = { folders, refresh in
         if refresh == .stale { return ProjectDiskReply(projects: [.init(folder: folders[0], bytes: nil), .init(folder: folders[1], bytes: 2_000, measuredAt: 5)], measuring: [folders[0]]) }
         return ProjectDiskReply(projects: folders.map { .init(folder: $0, bytes: 9_000_000, measuredAt: 6) })
     }
-    let model = ProjectsModel(host: host, file: file) { _ in nil }
+    let model = projectsModel(host, repo: { _ in nil })
     let following = Task { await model.follow(every: .milliseconds(10)) }
     defer { following.cancel() }
     for _ in 0..<300 where model.disk[model.rows.first?.path ?? ""]?.bytes != 9_000_000 { try? await Task.sleep(for: .milliseconds(10)) }
@@ -119,10 +115,10 @@ private func temporaryProjects(_ paths: [String]) throws -> (folder: String, fil
     defer { try? FileManager.default.removeItem(atPath: base) }
     let (folder, file) = try temporaryProjects([base + "/app"])
     defer { try? FileManager.default.removeItem(atPath: folder) }
-    let host = CloneHost()
+    let host = CloneHost(writing: folder)
     host.diskAnswer = { folders, _ in ProjectDiskReply(projects: folders.map { .init(folder: $0, bytes: 4_000, measuredAt: 1, parts: [$0: 4_000]) }, measuring: folders) }
-    let model = ProjectsModel(host: host, file: file) { _ in nil }
-    model.reload()
+    let model = projectsModel(host, repo: { _ in nil })
+    await model.refresh()
     let path = model.rows[0].path
     await model.refreshDisk(.now, of: [path])
     #expect(host.diskAsked.map(\.refresh) == [.now] && host.diskAsked[0].folders == [path])
@@ -131,8 +127,8 @@ private func temporaryProjects(_ paths: [String]) throws -> (folder: String, fil
     // an older host refuses (the real one says to restart it): nothing is known and nothing is shown but a dash
     let older = CloneHost()
     older.failure = ControlError.remote(.projectsNeedNewerHost)
-    let dashes = ProjectsModel(host: older, file: file) { _ in nil }
-    dashes.reload()
+    let dashes = projectsModel(older, repo: { _ in nil })
+    await dashes.refresh()
     await dashes.refreshDisk(.stale)
-    #expect(dashes.disk.isEmpty && dashes.measuring.isEmpty && projectsWithDisk(dashes.rows, figures: dashes.disk).allSatisfy { $0.diskBytes == nil })
+    #expect(dashes.disk.isEmpty && dashes.measuring.isEmpty && projectsWithDisk(dashes.rows, figures: dashes.disk, home: "").allSatisfy { $0.diskBytes == nil })
 }

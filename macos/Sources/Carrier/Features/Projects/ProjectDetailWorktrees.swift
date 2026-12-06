@@ -9,8 +9,8 @@ extension ProjectDetailView {
     /// The Worktrees and disk group: the total and a bar, then the main clone and each worktree Carrier made with its size. The worktrees are asked of the host when
     /// the page opens, and so is a fresh measure; the last known figure stays on show meanwhile.
     @ViewBuilder var worktreesGroup: some View {
-        let figure = model.disk[(row.path as NSString).expandingTildeInPath]
-        let measuring = model.measuring.contains((row.path as NSString).expandingTildeInPath)
+        let figure = model.disk[hostFolder(row.path, home: model.home)]
+        let measuring = model.measuring.contains(hostFolder(row.path, home: model.home))
         SettingsGroup(title: Copy.projectsWorktreesTitle(), footer: Copy.projectsWorktreesFooter()) {
             if let worktrees {
                 let items = worktreeRows(worktrees, sizes: figure?.parts ?? [:], now: Date())

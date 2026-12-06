@@ -5,10 +5,10 @@ import { EventEmitter } from 'node:events';
 import { createServer } from 'node:net';
 import { PassThrough, Readable } from 'node:stream';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
-import { chatPlacesOf } from '../../../config/places.ts';
-import { FakeChatRunner, type FakeConversation } from '../../../chat/fake.ts';
-import { startChatHost } from '../../../chat/host.ts';
-import { IDLE_CLOSE_MS } from '../../../chat/sessions.ts';
+import { sessionsPlacesOf } from '../../../config/places.ts';
+import { FakeChatRunner, type FakeConversation } from '../../../sessions/fake.ts';
+import { startSessionsHost } from '../../../sessions/host.ts';
+import { IDLE_CLOSE_MS } from '../../../sessions/sessions.ts';
 import { FakeClock } from '../../../orchestration/fake.ts';
 import { CliError } from '../cli-error.ts';
 import { connectControl } from '../control-client.ts';
@@ -34,7 +34,7 @@ afterEach(async () => {
 const claude = new FakeChatRunner();
 const host = async (clock = new FakeClock()) => {
   const exit = vi.fn();
-  const { stop } = await startChatHost({ installLogging: () => {}, clock, exit, signals: false, runners: { claude } });
+  const { stop } = await startSessionsHost({ installLogging: () => {}, clock, exit, signals: false, runners: { claude } });
   stops.push(stop);
   return exit;
 };
@@ -45,7 +45,7 @@ test('--list with no host starts one, waits for the socket, and says there are n
     return 1;
   });
   expect(await chatCommand({ list: true }, { start })).toBe(0);
-  expect(start).toHaveBeenCalledWith(expect.objectContaining({ args: ['chat-host'], socketPath: join(root, 'chat', 'state', 'chat.sock'), logPath: join(root, 'chat', 'logs', 'start.log') }));
+  expect(start).toHaveBeenCalledWith(expect.objectContaining({ args: ['sessions-host'], socketPath: join(root, 'sessions', 'state', 'sessions.sock'), logPath: join(root, 'sessions', 'logs', 'start.log') }));
   expect(written.join('')).toBe('No chat sessions.\n');
 });
 
@@ -59,19 +59,19 @@ test('--list with a host answering over a real socket starts no other', async ()
 
 test('--list passes on why the host did not come up', async () => {
   const start = vi.fn(async () => {
-    throw new CliError(1, 'The chat host exited before it was ready:', 'boom');
+    throw new CliError(1, 'The sessions service exited before it was ready:', 'boom');
   });
-  await expect(chatCommand({ list: true }, { start })).rejects.toMatchObject({ lines: ['The chat host exited before it was ready:', 'boom'] });
+  await expect(chatCommand({ list: true }, { start })).rejects.toMatchObject({ lines: ['The sessions service exited before it was ready:', 'boom'] });
 });
 
 test('--stop ends the host and says so; with none it says none runs', async () => {
   const exit = await host();
   expect(await chatCommand({ stop: true })).toBe(0);
   expect(exit).toHaveBeenCalledWith(0);
-  expect(written.join('')).toBe('Chat host stopped\n');
+  expect(written.join('')).toBe('Sessions service stopped\n');
   written.length = 0;
   expect(await chatCommand({ stop: true })).toBe(0);
-  expect(written.join('')).toBe('No chat host is running\n');
+  expect(written.join('')).toBe('No sessions service is running\n');
 });
 
 test('without --list or --stop it says how to use it', async () => {
@@ -121,14 +121,14 @@ test('--workspace starts the host when none answers', async () => {
   expect(start).toHaveBeenCalledTimes(1);
 });
 
-test('--workspace without --agent picks the first agent chat.json lists, and says so when it lists none', async () => {
-  mkdirSync(join(root, 'chat'), { recursive: true });
-  writeFileSync(join(root, 'chat.json'), JSON.stringify({ agents: { mine: { account: 'claude' }, claude: { account: 'claude' } } }));
-  const { stop } = await startChatHost({ installLogging: () => {}, clock: new FakeClock(), exit: vi.fn(), signals: false, runners: { claude }, binaryFound: () => true });
+test('--workspace without --agent picks the first agent sessions.json lists, and says so when it lists none', async () => {
+  mkdirSync(join(root, 'sessions'), { recursive: true });
+  writeFileSync(join(root, 'sessions.json'), JSON.stringify({ agents: { mine: { account: 'claude' }, claude: { account: 'claude' } } }));
+  const { stop } = await startSessionsHost({ installLogging: () => {}, clock: new FakeClock(), exit: vi.fn(), signals: false, runners: { claude }, binaryFound: () => true });
   expect(await chatCommand({ workspace: root }, { input: typed('/quit') })).toBe(0);
   expect(written.join('')).toContain(" with mine in ");
   await stop();
-  writeFileSync(join(root, 'chat.json'), JSON.stringify({ agents: {} }));
+  writeFileSync(join(root, 'sessions.json'), JSON.stringify({ agents: {} }));
   await host();
   await expect(chatCommand({ workspace: root }, { input: typed('/quit') })).rejects.toMatchObject({ code: 1, lines: [expect.stringContaining('lists no agents')] });
 });
@@ -142,13 +142,13 @@ test('--list prints each session as id, agent, state, age and folder, the most r
   const clock = new FakeClock();
   const exit = vi.fn();
   const runner = new FakeChatRunner();
-  const { stop } = await startChatHost({ installLogging: () => {}, clock, exit, signals: false, runners: { claude: runner } });
+  const { stop } = await startSessionsHost({ installLogging: () => {}, clock, exit, signals: false, runners: { claude: runner } });
   stops.push(stop);
   const older = join(root, 'older');
   const newer = join(root, 'newer');
   mkdirSync(older);
   mkdirSync(newer);
-  const client = await connectControl(join(root, 'chat', 'state', 'chat.sock'));
+  const client = await connectControl(join(root, 'sessions', 'state', 'sessions.sock'));
   const a = ((await client.request('open', { agent: 'claude', folder: older })) as any).session.id;
   clock.time = 3 * 3600_000;
   const b = ((await client.request('open', { agent: 'claude', folder: newer })) as any).session.id;
@@ -162,7 +162,7 @@ test('--list prints each session as id, agent, state, age and folder, the most r
 
 test('--archive, --unarchive and --delete do what they say, --list --archived lists the archived ones, and a refusal is shown in words', async () => {
   await host();
-  const client = await connectControl(join(root, 'chat', 'state', 'chat.sock'));
+  const client = await connectControl(join(root, 'sessions', 'state', 'sessions.sock'));
   const { session } = (await client.request('open', { agent: 'claude', folder: root })) as any;
   const run = (flags: Parameters<typeof chatCommand>[0]) => chatCommand(flags);
   const out = () => written.splice(0).join('');
@@ -196,8 +196,8 @@ test('--resume prints the last 20 events of the transcript, then continues the c
   mkdirSync(work);
   const first = new FakeChatRunner();
   first.setup = nativeReply;
-  const one = await startChatHost({ installLogging: () => {}, clock: new FakeClock(), exit: vi.fn(), signals: false, runners: { claude: first } });
-  const client = await connectControl(join(root, 'chat', 'state', 'chat.sock'));
+  const one = await startSessionsHost({ installLogging: () => {}, clock: new FakeClock(), exit: vi.fn(), signals: false, runners: { claude: first } });
+  const client = await connectControl(join(root, 'sessions', 'state', 'sessions.sock'));
   const { session } = (await client.request('open', { agent: 'claude', folder: work })) as any;
   for (let i = 1; i <= 15; i++) {
     await client.request('send', { sessionId: session.id, text: `message ${i}` });
@@ -207,7 +207,7 @@ test('--resume prints the last 20 events of the transcript, then continues the c
 
   const second = new FakeChatRunner();
   second.setup = nativeReply;
-  const next = await startChatHost({ installLogging: () => {}, clock: new FakeClock(), exit: vi.fn(), signals: false, runners: { claude: second } });
+  const next = await startSessionsHost({ installLogging: () => {}, clock: new FakeClock(), exit: vi.fn(), signals: false, runners: { claude: second } });
   stops.push(next.stop);
   expect(await chatCommand({ resume: session.id }, { input: typed('and now', '/quit'), pollMs: 5 })).toBe(0);
   const out = written.join('');
@@ -226,8 +226,8 @@ test('--resume of a session whose conversation the provider lost says so in the 
   mkdirSync(work);
   const first = new FakeChatRunner();
   first.setup = nativeReply;
-  const one = await startChatHost({ installLogging: () => {}, clock: new FakeClock(), exit: vi.fn(), signals: false, runners: { claude: first } });
-  const client = await connectControl(join(root, 'chat', 'state', 'chat.sock'));
+  const one = await startSessionsHost({ installLogging: () => {}, clock: new FakeClock(), exit: vi.fn(), signals: false, runners: { claude: first } });
+  const client = await connectControl(join(root, 'sessions', 'state', 'sessions.sock'));
   const { session } = (await client.request('open', { agent: 'claude', folder: work })) as any;
   await client.request('send', { sessionId: session.id, text: 'hello' });
   client.close();
@@ -238,7 +238,7 @@ test('--resume of a session whose conversation the provider lost says so in the 
     nativeReply(conversation);
     conversation.startedOver = true;
   };
-  const next = await startChatHost({ installLogging: () => {}, clock: new FakeClock(), exit: vi.fn(), signals: false, runners: { claude: second } });
+  const next = await startSessionsHost({ installLogging: () => {}, clock: new FakeClock(), exit: vi.fn(), signals: false, runners: { claude: second } });
   stops.push(next.stop);
   expect(await chatCommand({ resume: session.id }, { input: typed('/quit'), pollMs: 5 })).toBe(0);
   expect(written.join('')).toMatch(/> hello\nre: hello\n\[The agent could not find this conversation/);
@@ -320,9 +320,9 @@ test('/options prints each option with its current value and what it offers, /op
 });
 
 test('/agent switches the session to the agent named, says so, and the next line goes to the new agent; a refusal of the host is shown in words and the agent stays', async () => {
-  mkdirSync(join(root, 'chat'), { recursive: true });
-  writeFileSync(join(root, 'chat.json'), JSON.stringify({ agents: { mine: { account: 'claude' }, other: { account: 'claude' } } }));
-  const { stop } = await startChatHost({ installLogging: () => {}, clock: new FakeClock(), exit: vi.fn(), signals: false, runners: { claude }, binaryFound: () => true });
+  mkdirSync(join(root, 'sessions'), { recursive: true });
+  writeFileSync(join(root, 'sessions.json'), JSON.stringify({ agents: { mine: { account: 'claude' }, other: { account: 'claude' } } }));
+  const { stop } = await startSessionsHost({ installLogging: () => {}, clock: new FakeClock(), exit: vi.fn(), signals: false, runners: { claude }, binaryFound: () => true });
   stops.push(stop);
   claude.conversations.length = 0;
   claude.setup = (conversation) => {
@@ -352,8 +352,8 @@ test('/agent against a host that does not announce switchAgent says it is too ol
       }
     });
   });
-  mkdirSync(dirname(chatPlacesOf().socket), { recursive: true });
-  await new Promise<void>((resolve) => server.listen(chatPlacesOf().socket, resolve));
+  mkdirSync(dirname(sessionsPlacesOf().socket), { recursive: true });
+  await new Promise<void>((resolve) => server.listen(sessionsPlacesOf().socket, resolve));
   stops.push(() => new Promise((resolve) => server.close(() => resolve())));
   expect(await chatCommand({ workspace: root, agent: 'claude' }, { input: typed('/agent other', '/quit'), pollMs: 5 })).toBe(0);
   expect(written.join('')).toContain('older than this command');

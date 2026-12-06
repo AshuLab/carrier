@@ -115,7 +115,7 @@ private func temporaryFolder() throws -> String {
     }
 
     let file = ProjectsFile(folder: home)
-    let model = ProjectsModel(host: CloneHost(writing: file.folder), file: file) { _ in nil }
+    let model = projectsModel(CloneHost(writing: file.folder), repo: { _ in nil })
     #expect(await model.add(folder: repo) == .added(repo))
     #expect(model.rows.first?.actions == [])
 

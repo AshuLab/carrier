@@ -69,7 +69,7 @@ struct NoticesGalleryView: View {
                     item(Copy.noticesGalleryCaptionNameUnusable()) { ProblemNotice(title: Copy.newSessionNameCannotBeUsed(), detail: Copy.noticesGallerySampleNameUnusableDetail()) }
                     item(Copy.noticesGalleryCaptionFolderUnusable()) { ProblemNotice(title: Copy.newSessionFolderFailed(), detail: Copy.noticesGallerySampleFolderUnusableDetail(), failed: true) }
                     item(Copy.noticesGalleryCaptionRestartHost()) {
-                        ProblemNotice(title: chatHostRestartNotice().title, detail: chatHostRestartNotice().line, symbol: .refresh)
+                        ProblemNotice(title: sessionsHostRestartNotice().title, detail: sessionsHostRestartNotice().line, symbol: .refresh)
                     }
                 }
                 group(Copy.noticesGalleryGroupConversation()) {

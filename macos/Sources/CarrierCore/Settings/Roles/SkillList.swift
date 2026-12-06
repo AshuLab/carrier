@@ -1,7 +1,7 @@
 import Foundation
 import Observation
 
-// The skills the harness of a role's account lists, which the chat host answers to `listSkills` (src/chat/skill-list.ts, announced as `skillList`), and the line the Skills group
+// The skills the harness of a role's account lists, which the sessions service answers to `listSkills` (src/sessions/skill-list.ts, announced as `skillList`), and the line the Skills group
 // shows from it: whose list it is, how many skills it holds and when it was read (docs/macos/settings-carrier.md, "Skills"). What picks from the list is the next section's.
 
 /// One skill the harness lists.
@@ -50,7 +50,7 @@ public struct SkillListReply: Decodable, Equatable, Sendable {
 }
 
 extension ControlClient {
-    /// The skills of the account `role` runs on; `fresh` skips the 60 seconds the chat host keeps an answer. nil, with nothing sent, when the host does not announce `skillList` (a host older than the app).
+    /// The skills of the account `role` runs on; `fresh` skips the 60 seconds the sessions service keeps an answer. nil, with nothing sent, when the host does not announce `skillList` (a host older than the app).
     /// A refusal (a role the file does not hold, a provider that is not an account) throws `.remote` and says nothing about the engine.
     public func listSkills(role: RoleSlot, fresh: Bool = false) throws -> SkillListReply? {
         // the reviewer being added is not in the file yet: there is no list to ask for
@@ -158,8 +158,8 @@ func harnessTitle(_ harness: String) -> String { harnesses.first { $0.id == harn
         }
     }
 
-    /// The app's fetch: the chat host's socket, one connection for each request, off the cooperative pool. The host waits for the harness up to 20 seconds, so this waits for 30.
-    public static func socketFetch(socketPath: @escaping @Sendable () -> String = { chatSocketPath() }) -> Fetch {
+    /// The app's fetch: the sessions service's socket, one connection for each request, off the cooperative pool. The host waits for the harness up to 20 seconds, so this waits for 30.
+    public static func socketFetch(socketPath: @escaping @Sendable () -> String = { sessionsSocketPath() }) -> Fetch {
         { slot, fresh in
             try await withCheckedThrowingContinuation { answer in
                 skillListQueue.async {

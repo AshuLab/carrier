@@ -16,6 +16,10 @@ public struct EmptyStateView: View {
     /// The icon before the button's words.
     let actionIcon: AppIcon?
     let actionStyle: EmptyStateActionStyle
+    /// For a state inside a card (a host with no projects): a smaller tile and less room, sized by its content and not by its container.
+    let compact: Bool
+    /// The colour of the tile's symbol: the quiet grey, or red for a state that is a problem.
+    let tint: Color
 
     public init(
         icon: AppIcon,
@@ -23,7 +27,9 @@ public struct EmptyStateView: View {
         line: String,
         action: (title: String, run: () -> Void)? = nil,
         actionIcon: AppIcon? = nil,
-        actionStyle: EmptyStateActionStyle = .secondary
+        actionStyle: EmptyStateActionStyle = .secondary,
+        compact: Bool = false,
+        tint: Color = .secondary
     ) {
         self.icon = icon
         self.title = title
@@ -31,16 +37,18 @@ public struct EmptyStateView: View {
         self.action = action
         self.actionIcon = actionIcon
         self.actionStyle = actionStyle
+        self.compact = compact
+        self.tint = tint
     }
 
     public var body: some View {
         VStack(spacing: Tokens.Space.s5) {
-            Glyph(icon, size: 26)
-                .foregroundStyle(.secondary)
-                .frame(width: 54, height: 54)
-                .background(RoundedRectangle(cornerRadius: Tokens.Radius.panel).fill(Color.secondary.opacity(0.12)))
-                .padding(.bottom, Tokens.Space.s10)
-            Text(title).font(.headline)
+            Glyph(icon, size: compact ? 20 : 26)
+                .foregroundStyle(tint)
+                .frame(width: compact ? 40 : 54, height: compact ? 40 : 54)
+                .background(RoundedRectangle(cornerRadius: compact ? Tokens.Radius.tile : Tokens.Radius.panel).fill(tint.opacity(0.12)))
+                .padding(.bottom, compact ? Tokens.Space.s4 : Tokens.Space.s10)
+            Text(title).font(compact ? .subheadline.weight(.semibold) : .headline)
             // wraps to as many lines as it needs, whatever height it is given; never narrower than 200, or the window's smallest size
             // (asked with no width) would be one word a line
             Text(line).font(.callout).foregroundStyle(.secondary).multilineTextAlignment(.center)
@@ -59,8 +67,8 @@ public struct EmptyStateView: View {
                 }
             }
         }
-        .padding(Tokens.Space.s22)
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .padding(compact ? Tokens.Space.s16 : Tokens.Space.s22)
+        .frame(maxWidth: .infinity, maxHeight: compact ? nil : .infinity)
     }
 }
 

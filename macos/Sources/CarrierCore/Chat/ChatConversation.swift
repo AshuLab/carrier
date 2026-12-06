@@ -148,7 +148,7 @@ import Observation
     /// Counts the sends, so a poll that began before one does not tell the model the agent is idle when it is not.
     @ObservationIgnored var sends = 0
 
-    @ObservationIgnored let host: ChatHost
+    @ObservationIgnored let host: SessionsHost
     /// What each agent offers, kept by the app: the panel lists the picked agent's from it.
     @ObservationIgnored let offers: AgentOfferStore
     /// Replaces the wait between two rounds (the tests'); without it the model waits in `nap`, which a change of who looks and a send cut short.
@@ -162,7 +162,7 @@ import Observation
     @ObservationIgnored var events: [ChatEvent] = []
     @ObservationIgnored var streaming = ""
     /// How the session's preparation stands: `failed` offers Try again, `running` offers Cancel; nil once the agent answered.
-    public internal(set) var preparation: ChatSession.Preparation?
+    public internal(set) var preparation: SessionRecord.Preparation?
     /// What the host refused when the person asked to try the preparation again or to cancel it, in words.
     public internal(set) var preparationRefusal: String?
     @ObservationIgnored var progress: String?
@@ -172,7 +172,7 @@ import Observation
     @ObservationIgnored var lastUserText: String?
 
     public init(
-        host: ChatHost, sessionId: String, sleep: ((Duration) async throws -> Void)? = nil,
+        host: SessionsHost, sessionId: String, sleep: ((Duration) async throws -> Void)? = nil,
         log: @escaping (String) -> Void = { FileHandle.standardError.write(Data("carrier: \($0)\n".utf8)) },
         memory: OptionsMemory = .none, viewing: Viewing? = nil, folderExists: @escaping (String) -> Bool = projectFolderExists,
         offers: AgentOfferStore? = nil

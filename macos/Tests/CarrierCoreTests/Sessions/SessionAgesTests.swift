@@ -3,7 +3,7 @@ import Testing
 @testable import CarrierCore
 
 @Test func theAgesAreTheFilesAndTheDefaultsWhenItHasNoneOrHasAWrongOne() {
-    func ages(_ json: String?) -> SessionAges { sessionAges(chatJSON: json.map { Data($0.utf8) }) }
+    func ages(_ json: String?) -> SessionAges { sessionAges(sessionsJSON: json.map { Data($0.utf8) }) }
     #expect(ages(nil) == SessionAges(archive: .days(15), delete: .days(30)))
     #expect(ages("{}") == SessionAges())
     #expect(ages(#"{"archiveAfterDays":7,"deleteAfterDays":"never"}"#) == SessionAges(archive: .days(7), delete: .never))
@@ -75,7 +75,7 @@ private func line(_ ages: SessionAges, on year: Int, _ month: Int, _ day: Int, u
 }
 
 @Test func theStartIsTheFilesAndRemoteWhenItHasNoneOrAWrongOne() {
-    func start(_ json: String?) -> WorktreeStart { worktreeStart(chatJSON: json.map { Data($0.utf8) }) }
+    func start(_ json: String?) -> WorktreeStart { worktreeStart(sessionsJSON: json.map { Data($0.utf8) }) }
     #expect(start(nil) == .remote && start("{}") == .remote)
     #expect(start(#"{"worktreeStart":"local"}"#) == .local && start(#"{"worktreeStart":"remote"}"#) == .remote)
     for wrong in [#""Local""#, #""origin""#, "1", "null", "true", "[]"] { #expect(start(#"{"worktreeStart":\#(wrong)}"#) == .remote, Comment(rawValue: wrong)) }

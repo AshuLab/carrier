@@ -72,13 +72,13 @@ private final class FakeBrew {
 }
 
 @Test func onlyAFailedEngineUpdateCanBeTriedAgainAndItCarriesItsNotice() {
-    let notice = ChatHostNotice(title: "Carrier could not be updated", line: "`brew update` failed")
+    let notice = SessionsHostNotice(title: "Carrier could not be updated", line: "`brew update` failed")
     #expect(EngineUpdateState.failed(notice).canRetry && EngineUpdateState.failed(notice).notice == notice)
     for state in [EngineUpdateState.unknown, .running, .upToDate, .updated] { #expect(state.canRetry == false && state.notice == nil) }
 }
 
 @Test func eachStateOfTheEngineUpdateHasItsOwnLine() {
-    let lines = [EngineUpdateState.unknown, .running, .upToDate, .updated, .failed(ChatHostNotice(title: "t", line: "l"))].map { $0.line(bundle: english.bundle, locale: english.locale) }
+    let lines = [EngineUpdateState.unknown, .running, .upToDate, .updated, .failed(SessionsHostNotice(title: "t", line: "l"))].map { $0.line(bundle: english.bundle, locale: english.locale) }
     #expect(Set(lines).count == 5)
     #expect(EngineUpdateState.running.line(bundle: english.bundle, locale: english.locale) == "Updating Carrier…")
 }

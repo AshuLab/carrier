@@ -2,11 +2,6 @@ import Foundation
 import Observation
 
 extension NewSessionModel {
-    func refreshWatched() {
-        projectsPath = projectsFolder()
-        watched = readConfig().flatMap { configRepoNames(json: $0) }
-    }
-
     /// Chooses what the sheet's `result` stands for: only the plan is filled, nothing is cloned, made or written until the first message is sent.
     /// A project or a folder is a folder of the plan, a repository to clone is a repository, and a project listed by its repository is its folder.
     public func choose(_ result: ProjectSheetResult) async {
@@ -17,22 +12,16 @@ extension NewSessionModel {
         }
     }
 
-    /// Why the box cannot be on for `repo` (already watched, or a folder name another watched repo has); nil when it can.
-    public func watchProblem(for repo: String) -> String? { watched.flatMap { repoProblem(repo, joining: $0) } }
-
-    /// Whether the repository chosen will be watched: the person's box, unless it cannot be on for it.
-    public var watching: Bool { repo.map { watch && watchProblem(for: $0) == nil } ?? false }
-
-    /// Chooses `owner/name` as the workspace. One already in the projects folder is read locally, as a folder; one that is not on this Mac has its branches
+    /// Chooses `owner/name` as the workspace. One already in the host's projects folder (the host says so: it can read the folder) is read as a folder; one that is not there has its branches
     /// read from GitHub with the person's login, no uncommitted changes and a worktree whose name is generated at once, the host checking it when the message is sent.
     public func choose(repo name: String) async {
         guard isRepoName(name) else { return }
-        refreshWatched()
+        await loadHostInfo()
         let path = "\(projectsPath)/\(name)"
-        let there = FileManager.default.fileExists(atPath: path)
+        let found = try? await host.workspace(path)
         reset(folder: path)
         repo = name
-        if there { return await read(path) }
+        if let found { return await read(path, known: .success(found)) }
         toClone = true
         loadingBranches = true
         defer { if folder == path { loadingBranches = false } }
@@ -71,7 +60,7 @@ extension NewSessionModel {
         var steps: [SendStep] = []
         if let repo, let folder {
             if toClone {
-                let projects = (projectsPath as NSString).abbreviatingWithTildeInPath
+                let projects = abbreviatedSheetPath(projectsPath, home: home)
                 let parts = sendParts([repo, projects]) { Copy.newSessionStepDownloadText(repo: $0[0], folder: $0[1], bundle: bundle, locale: locale) }
                 steps.append(SendStep(icon: .download, title: Copy.newSessionStepDownload(bundle: bundle, locale: locale), parts: parts, help: folder))
             } else {
@@ -99,66 +88,5 @@ extension NewSessionModel {
             steps.append(SendStep(icon: .gitBranch, title: Copy.newSessionStepCreate(bundle: bundle, locale: locale), parts: parts, help: nil))
         }
         return steps
-    }
-
-    /// Asks the engine to add `repo` to the config's `repos` (the list read just now, so a change of another page is not lost); the engine runs on it at once, so nothing is restarted. What it
-    /// came to is the session's `watchNotes`.
-    private func addToWatched(_ repo: String, session id: String) async {
-        func failed(_ reason: String) { watchNotes[id] = WatchNote(text: Copy.newSessionWatchFailed(repo: repo, reason: reason, bundle: bundle, locale: locale), failed: true) }
-        guard let json = readConfig(), let names = configRepoNames(json: json) else {
-            return failed(Copy.newSessionWatchConfigUnreadable(bundle: bundle, locale: locale))
-        }
-        if names.contains(where: { $0.lowercased() == repo.lowercased() }) { return }  // another session of it got there first
-        if let problem = reposProblem(names + [repo]) { return failed(problem) }
-        do {
-            // the engine may take seconds: the page does not wait for it
-            let reply = try await send(.watchedRepos(names + [repo]))
-            watched = names + [repo]
-            status.record(reply.outcome)
-            let note = addedRepoNote(repo, outcome: reply.outcome, bundle: bundle, locale: locale)
-            watchNotes[id] = WatchNote(text: note.text, failed: note.failed)
-        } catch ControlError.remote(let refusal) {
-            failed(refusal.shown(bundle: bundle, locale: locale))
-        } catch {
-            log("new session: could not change the config: \(error)")
-            failed(Copy.newSessionWatchConfigNotSaved(bundle: bundle, locale: locale))
-        }
-    }
-
-    /// One look at the sessions whose repository waits to be watched: one whose preparation is over (the `message` step is done) adds its
-    /// repository, once; one the host no longer lists (cancelled, deleted) or that is still preparing or failed does not, a failed one
-    /// waiting for Try again.
-    public func settleWatches() async {
-        guard pendingWatches.isEmpty == false, let listed = try? await host.list(archived: false) else { return }
-        await settle(listed)
-    }
-
-    private func settle(_ listed: [ChatSession]) async {
-        for (id, repo) in pendingWatches {
-            guard let found = listed.first(where: { $0.id == id }) else {
-                pendingWatches[id] = nil
-                continue
-            }
-            if found.state != .preparing, found.preparation == nil {
-                pendingWatches[id] = nil
-                await addToWatched(repo, session: id)
-            }
-        }
-    }
-
-    /// Looks at each list the host's updates bring for as long as a session of a repository to watch is preparing or failed; the host could push the step.
-    /// A list read before the session was opened (the one in flight, or the last one given at once) cannot say it is gone, so it is not looked at.
-    func keepWatching() {
-        guard watchTask == nil else { return }
-        let host = host
-        watchTask = Task { [weak self] in
-            for await update in await host.sessionUpdates() {
-                guard let self, self.pendingWatches.isEmpty == false else { break }
-                guard update.stale == false, update.readAt >= self.watchSince else { continue }
-                await self.settle(update.active)
-                if self.pendingWatches.isEmpty { break }
-            }
-            self?.watchTask = nil
-        }
     }
 }

@@ -26,7 +26,7 @@ import Observation
     /// What the last `regenerateTitles` answered, or nil before it ran or after leaving or changing the generator.
     public private(set) var retitleOutcome: RetitleOutcome?
 
-    @ObservationIgnored private let host: ChatHost
+    @ObservationIgnored private let host: SessionsHost
     @ObservationIgnored private let file: () -> ProvidersFile
     @ObservationIgnored private let log: (String) -> Void
     @ObservationIgnored private let status: ReloadStatus
@@ -38,7 +38,7 @@ import Observation
 
     /// `file` is looked up at each use, so the Carrier folder is the one the app has then; the app only reads it (a change is a request to `host`, ADR 0053).
     public init(
-        host: ChatHost, file: @escaping () -> ProvidersFile = ProvidersFile.current,
+        host: SessionsHost, file: @escaping () -> ProvidersFile = ProvidersFile.current,
         log: @escaping (String) -> Void = { FileHandle.standardError.write(Data("carrier: \($0)\n".utf8)) },
         status: ReloadStatus? = nil, bundle: Bundle? = nil, locale: Locale = .current
     ) {
@@ -175,7 +175,7 @@ import Observation
     public func settled() async { await follow?.value }
 
     public func load() async {
-        let capabilities: Set<ControlClient.Capability>
+        let capabilities: Set<Capability>
         do { capabilities = try await host.capabilities() } catch {
             identityEditable = false
             paletteEditable = false

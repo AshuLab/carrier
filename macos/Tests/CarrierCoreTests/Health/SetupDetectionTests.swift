@@ -108,9 +108,9 @@ private let answer = """
 }
 
 @Test func aScriptRunsUnderNodeAndAnythingElseRunsItself() {
-    #expect(carrierProgram(carrier: "/work/main.ts", node: "/n/node", arguments: ["chat-host"]) == ("/n/node", ["/work/main.ts", "chat-host"]))
+    #expect(carrierProgram(carrier: "/work/main.ts", node: "/n/node", arguments: ["sessions-host"]) == ("/n/node", ["/work/main.ts", "sessions-host"]))
     #expect(carrierProgram(carrier: "/work/main.js", node: "/n/node", arguments: []) == ("/n/node", ["/work/main.js"]))
-    #expect(carrierProgram(carrier: "/opt/homebrew/bin/carrier", node: "/n/node", arguments: ["chat-host"]) == ("/opt/homebrew/bin/carrier", ["chat-host"]))
+    #expect(carrierProgram(carrier: "/opt/homebrew/bin/carrier", node: "/n/node", arguments: ["sessions-host"]) == ("/opt/homebrew/bin/carrier", ["sessions-host"]))
 }
 
 @Test func emptyShellValuesAreListedAsMissing() {

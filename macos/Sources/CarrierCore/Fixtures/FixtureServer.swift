@@ -8,7 +8,7 @@ public enum FixtureError: Error, Equatable {
 
 /// A fake Carrier for the app's `--fixture` mode: a control server on a temporary socket that answers the snapshot and the
 /// requests from the golden files (macos/Tests/Fixtures), and `availableRepos` with a made-up list, so the app is exercised through its real client path with no engine.
-/// A second socket, `<home>/chat/state/chat.sock`, is a fake chat host: `agents` and `list` from `chat-agents.json` and `chat-list.json`,
+/// A second socket, `<home>/sessions/state/sessions.sock`, is a fake sessions service: `agents` and `list` from `chat-agents.json` and `chat-list.json`,
 /// `events` from the `chat-events-*.json` files (each names its session; a listed session with none has no events) with the approvals
 /// asked and not answered as pending, `answer`, which records the answer as an event, `archive` and `delete` on the listed sessions
 /// (kept in memory, refused for a working or waiting one as the host does), `deletePreview`, which says what `chat-delete-preview.json`
@@ -17,7 +17,7 @@ public enum FixtureError: Error, Equatable {
 /// which cycles through its suggestions, and `checkName`, free unless the file says otherwise); `open` makes a session in memory (in a
 /// worktree when asked, refused as the host does for a folder that is not a git repository, a branch it did not list and a bad name)
 /// and `send` adds the message to its events; `switchAgent` gives an idle session another listed agent and a notice that says so; anything else is an error.
-/// It owns a temporary home (`home`) holding an `engine.json` (`fixtureConfig`: the watched repos, profiles and roles, which also give the Providers page accounts in use), a `chat.json` with two chat agents, a `projects.json` with four projects (`writeProjects`) and a `providers.json` with the golden reply's accounts (`providers` follows it: Antigravity stays "found, not added" until an Add writes it), and the engine's socket in `engine/state/`, so pointing `CARRIER_HOME` at it
+/// It owns a temporary home (`home`) holding an `engine.json` (`fixtureConfig`: the watched repos, profiles and roles, which also give the Providers page accounts in use), a `sessions.json` with two chat agents, a `projects.json` with four projects (`writeProjects`) and a `providers.json` with the golden reply's accounts (`providers` follows it: Antigravity stays "found, not added" until an Add writes it), and the engine's socket in `engine/state/`, so pointing `CARRIER_HOME` at it
 /// makes `controlSocketPath()` find the socket. `stop()` removes the home and everything in it.
 /// The `engine.json` of the fixture home: the repos of the fixture snapshot, the profiles, the three global roles and two extra reviewers (one with failover steps of its own, one with skills of its own), the file's `skills` (a fix and a lead that publishes nothing) and the reviewer's own review skill, so the Skills group shows the three origins, and the repos' own settings: one overrides the
 /// reviewer's model, one has an own map of one extra reviewer and one has `{}`, so the Watching page shows an inherited role, a mixed one and the three states of the list (`acme/api` follows Roles).
@@ -70,13 +70,13 @@ public final class FixtureServer {
     public let unreadSessionIds: [String]
     public let pinnedSessionIds: [String]
     public var socketPath: String { CarrierPlaces(folder: home).controlSocket }
-    public var chatSocketPath: String { CarrierPlaces(folder: home).chatSocket }
+    public var sessionsSocketPath: String { CarrierPlaces(folder: home).sessionsSocket }
 
     /// nil when the engine is off (`engineRunning: false`): nothing listens on its socket.
     let listener: Int32?
-    /// The chat host answers the writes of `engine.json` that moved to it with `notRunning` for the engine when it is off, and `applied` when it runs.
+    /// The sessions service answers the writes of `engine.json` that moved to it with `notRunning` for the engine when it is off, and `applied` when it runs.
     let engineRunning: Bool
-    private let chatListener: Int32
+    private let sessionsListener: Int32
     let announcesSkills: Bool
     let announcesSkillList: Bool
     let announcesConfig: Bool
@@ -97,6 +97,8 @@ public final class FixtureServer {
     /// The clones from Settings the host runs or has failed: `chat-project-clones.json` at the start, then what `cloneProject` and `dismissClone` change (read with `lock`).
     var chatClones: [[String: Any]]
     let chatProviders: [String: Any]
+    /// `chat-directories.json`: the made-up folders `listDirectory` lists, by absolute path.
+    let chatDirectories: [String: [String: Any]]
     let chatNames: [String: Any]
     /// The golden `usage` reply, for any filter.
     let chatUsage: [String: Any]
@@ -104,15 +106,15 @@ public final class FixtureServer {
     /// `archive` and `delete` change it; the sockets' threads share it, so it is read and written with `lock`.
     var chatSessions: [[String: Any]]
     /// What `deletePreview` says of the sessions in a worktree, by session id: the entries of `chat-delete-preview.json`.
-    var chatWorktrees: [String: Any] = [:]
+    var sessionsWorktrees: [String: Any] = [:]
     /// Each session's golden conversation: its events and the message being written.
     var chatConversations: [String: (events: [[String: Any]], streaming: String)] = [:]
     /// What the provider offers in each golden conversation that lists options; `setOption` changes the current value here.
     var chatOptions: [String: [[String: Any]]] = [:]
-    /// How many times the chat socket was asked each request, for the tests that count what the app asks (read with `lock`).
-    var chatAsked: [String: Int] = [:]
-    /// How many connections the chat socket accepted (each one gets a hello), for the tests that count what the app opens.
-    var chatConnected = 0
+    /// How many times the sessions socket was asked each request, for the tests that count what the app asks (read with `lock`).
+    var sessionsAsked: [String: Int] = [:]
+    /// How many connections the sessions socket accepted (each one gets a hello), for the tests that count what the app opens.
+    var sessionsConnected = 0
     /// The same two counts for the engine's socket.
     var engineAsked: [String: Int] = [:]
     var engineConnected = 0
@@ -120,9 +122,9 @@ public final class FixtureServer {
     var longChat: [[String: Any]]?
     /// Sessions already titled by `regenerateTitle` or `regenerateTitles`, so a second bulk ask sees 0 left.
     var regeneratedSessionIds: Set<String> = []
-    /// What the chat host's hello lists; `skills`, `skillList` and `skillCreate` follow `announcesSkills` and `announcesSkillList`, and `engineConfig` and `extraReviewers` follow `announcesConfig`.
-    static let chatCapabilities = "agents list open resume send events answer setOption archive delete deletePreview workspace fetch suggestName checkName cloneRepo createProject githubRepos repoBranches providers plan usage usageOverride accountIdentity accountPalette switchAgent interrupt stopTask worktreeStart fetchIfStale projects worktreeIntegration textGenerators regenerateTitle regenerateTitles config engineConfig extraReviewers".split(separator: " ").map(String.init)
-    let chatHello: Data
+    /// What the sessions service's hello lists; `skills`, `skillList` and `skillCreate` follow `announcesSkills` and `announcesSkillList`, and `engineConfig` and `extraReviewers` follow `announcesConfig`.
+    static let chatCapabilities = "agents list open resume send events answer setOption archive delete deletePreview workspace fetch suggestName checkName cloneRepo createProject githubRepos repoBranches providers plan usage usageOverride accountIdentity accountPalette switchAgent interrupt stopTask worktreeStart fetchIfStale projects worktreeIntegration textGenerators regenerateTitle regenerateTitles config engineConfig extraReviewers hostInfo listProjects listDirectory".split(separator: " ").map(String.init)
+    let sessionsHello: Data
     let data: [String: Data]
     let hello: Data
     var stopped = false
@@ -213,11 +215,12 @@ public final class FixtureServer {
         chatProjectCleanup = try golden("chat-project-cleanup.json", as: [String: [String: Any]].self)
         chatClones = (try? golden("chat-project-clones.json", as: [String: Any].self))?["clones"] as? [[String: Any]] ?? []
         chatProviders = try golden("chat-providers.json", as: [String: Any].self)
+        chatDirectories = try golden("chat-directories.json", as: [String: [String: Any]].self)
         chatNames = try golden("chat-names.json", as: [String: Any].self)
         chatUsage = try golden("chat-usage.json", as: [String: Any].self)
         guard let previews = (try? JSONSerialization.jsonObject(with: Data(contentsOf: URL(fileURLWithPath: fixtures + "/chat-delete-preview.json"))) as? [String: Any])?["sessions"] as? [[String: Any]]
         else { throw FixtureError.unreadable("\(fixtures)/chat-delete-preview.json") }
-        for entry in previews { if let id = entry["sessionId"] as? String { chatWorktrees[id] = entry["worktree"] } }
+        for entry in previews { if let id = entry["sessionId"] as? String { sessionsWorktrees[id] = entry["worktree"] } }
         let goldens = ((try? FileManager.default.contentsOfDirectory(atPath: fixtures)) ?? []).filter { $0.hasPrefix("chat-events-") && $0.hasSuffix(".json") }
         for file in goldens.sorted() {
             guard let golden = (try? JSONSerialization.jsonObject(with: Data(contentsOf: URL(fileURLWithPath: fixtures + "/" + file)))) as? [String: Any],
@@ -244,7 +247,7 @@ public final class FixtureServer {
         if announcesSkills { chatCapabilities.append("skills") }
         if announcesSkillList { chatCapabilities += ["skillList", "skillCreate"] }
         let chatNames = chatCapabilities.map { "\"\($0)\"" }.joined(separator: ",")
-        chatHello = Data("{\"event\":\"hello\",\"protocol\":1,\"pid\":0,\"startedAt\":0,\"version\":\"fixture\",\"capabilities\":[\(chatNames)]}\n".utf8)
+        sessionsHello = Data("{\"event\":\"hello\",\"protocol\":1,\"pid\":0,\"startedAt\":0,\"version\":\"fixture\",\"capabilities\":[\(chatNames)]}\n".utf8)
 
         // /tmp, not the default temp folder: a socket path holds 103 bytes and that folder takes about 70
         var template = Array("/tmp/carrier-fixture-XXXXXX".utf8CString)
@@ -258,15 +261,15 @@ public final class FixtureServer {
             try Data(fixtureForgeRegistry.utf8).write(to: URL(fileURLWithPath: home + "/agent-forge.json"))
             // what the app's doctor run answers in `--fixture` mode (`doctorFixtureOutput`)
             try Data(contentsOf: URL(fileURLWithPath: fixtures + "/doctor.json")).write(to: URL(fileURLWithPath: home + "/doctor.json"))
-            try FileManager.default.createDirectory(atPath: places.chatState, withIntermediateDirectories: true)
-            let chatConfig = #"{"agents":{"claude":{"account":"claude"},"codex":{"account":"codex"},"work":{"account":"claude-work"}}}"#
-            try Data(chatConfig.utf8).write(to: URL(fileURLWithPath: places.chatConfig))
+            try FileManager.default.createDirectory(atPath: places.sessionsState, withIntermediateDirectories: true)
+            let sessionsConfig = #"{"agents":{"claude":{"account":"claude"},"codex":{"account":"codex"},"work":{"account":"claude-work"}}}"#
+            try Data(sessionsConfig.utf8).write(to: URL(fileURLWithPath: places.sessionsConfig))
             // the accounts of the golden reply, without Antigravity: it is found and has no account, so the page shows its Add row
             let accounts = #"{"providers":{"claude":{"harness":"claude"},"claude-work":{"harness":"claude","displayName":"Work","configDir":"/Users/demo/.claude-work"},"codex":{"harness":"codex","command":"/opt/homebrew/bin/codex"}}}"#
             try Data(accounts.utf8).write(to: URL(fileURLWithPath: places.providers))
             try Self.writeProjects(home: home)
             listener = engineRunning ? try Self.listen(path: places.controlSocket) : nil
-            do { chatListener = try Self.listen(path: places.chatSocket) } catch {
+            do { sessionsListener = try Self.listen(path: places.sessionsSocket) } catch {
                 if let listener { Darwin.close(listener) }
                 throw error
             }
@@ -274,8 +277,8 @@ public final class FixtureServer {
             try? FileManager.default.removeItem(atPath: home)
             throw error
         }
-        if let listener { Thread.detachNewThread { [self] in accept(listener, chat: false) } }
-        Thread.detachNewThread { [self] in accept(chatListener, chat: true) }
+        if let listener { Thread.detachNewThread { [self] in accept(listener, sessions: false) } }
+        Thread.detachNewThread { [self] in accept(sessionsListener, sessions: true) }
     }
 
     /// The Projects page's list: a project with a GitHub origin (`acme/web`, the fixture's epic repository, which gives that epic's rows the project's image), one whose name and remote are very long, a folder that is not a repository, one

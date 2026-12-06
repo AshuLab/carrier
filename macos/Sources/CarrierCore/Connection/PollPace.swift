@@ -1,7 +1,7 @@
 import Foundation
 import Synchronization
 
-/// How often the app asks the chat host and the engine how things are. While the person is looking (the app is active and its window is
+/// How often the app asks the sessions service and the engine how things are. While the person is looking (the app is active and its window is
 /// on screen) every 2 seconds, so a change shows within a moment; otherwise every 5 seconds, which is still prompt for a notification
 /// (a session that waits for the person) and a fifth of what it was, and every 10 in Low Power Mode. This pace keeps no session awake: the chat
 /// host closes an idle session that no request about it names for ten minutes, and listing the sessions names none (a conversation's own `events` do).
@@ -41,7 +41,7 @@ public final class PollPace: Sendable {
     }
 }
 
-/// The wait between two reads of the chat host, which can be cut short: after the person archives a session, the list is read at once and
+/// The wait between two reads of the sessions service, which can be cut short: after the person archives a session, the list is read at once and
 /// not at the next tick. A `wake` that comes before the wait starts (while a read is in flight) makes the next wait return at once.
 public final class PollNap: Sendable {
     private struct State {

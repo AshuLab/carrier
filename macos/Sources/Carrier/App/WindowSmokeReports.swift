@@ -13,7 +13,7 @@ extension WindowController {
         if let (repo, issue) = first { model.shell.selection = .epic(repo: repo, issue: issue) }
     }
 
-    /// For `--smoke-window`: selects the first session the chat host lists, so its conversation is on screen.
+    /// For `--smoke-window`: selects the first session the sessions service lists, so its conversation is on screen.
     func selectFirstSession() {
         if let first = model.sessions.rows.first(where: { $0.archived == false }) { model.shell.selection = .session(id: first.id) }
     }
@@ -29,11 +29,11 @@ extension WindowController {
     }
 
     /// For `--smoke-window`, after `selectFirstSession`: how the conversation is laid out (read from the constants the view uses) and
-    /// what the model makes of the first session's events, which it asks the chat host for as the view does.
+    /// what the model makes of the first session's events, which it asks the sessions service for as the view does.
     @MainActor func chatStructure() async -> String {
         var lines = ["chat transcript: \(ConversationView.layout)"]
         if case .session(let id) = model.shell.selection {
-            let conversation = ConversationModel(host: SocketChatHost(), sessionId: id)
+            let conversation = ConversationModel(host: SessionsClient(), sessionId: id)
             let start = Date()
             await conversation.poll()
             let took = Int(Date().timeIntervalSince(start) * 1000)
@@ -45,7 +45,7 @@ extension WindowController {
         return lines.joined(separator: "\n")
     }
 
-    /// For `--smoke-window`: shows the draft of a new session and says what it offers, as the view reads it from the chat host.
+    /// For `--smoke-window`: shows the draft of a new session and says what it offers, as the view reads it from the sessions service.
     @MainActor func newSessionStructure() async -> String {
         model.shell.selection = .newSession
         await model.newSession.load()
@@ -63,17 +63,16 @@ extension WindowController {
             }
         }
         // the sheet New session opens: what it lists (the projects that are not hidden, then the person's repositories that are not projects) and what choosing fills
-        draft.openPicker()
-        var github = ProjectSheetGithub(defaultParent: draft.projectsPath)
-        github.watched = draft.watched
+        await draft.openPicker()
+        let github = ProjectSheetGithub(defaultParent: draft.projectsPath)
         let known = ProjectsModel.shared.rows
-        func sheet(_ query: String) -> ProjectSheetState { projectSheetState(mode: .newSession, query: query, projects: known, github: github) }
+        func sheet(_ query: String) -> ProjectSheetState { projectSheetState(mode: .newSession, query: query, projects: known, github: github, home: draft.home) }
         lines.append("new session sheet: \(sheet("").sections.map { "\($0.title ?? "result") \($0.items.count)" }), projects \(known.filter { $0.hidden == false }.map(\.name)), folder \(draft.projectsPath)")
-        // a repository (one the host lists, then one it does not) only fills the plan; nothing is cloned and the repository is watched unless the person said no
+        // a repository (one the host lists, then one it does not) only fills the plan; nothing is cloned
         for text in ["https://github.com/AshuLab/web", "AshuLab/api", "AshuLab/nope"] {
             guard let result = sheet(text).firstResult else { continue }
             await draft.choose(result)
-            lines.append("new session repo \(text): \(result.destination?.line ?? "none"), \"\(draft.sentence)\", branches \(draft.picker(query: "")?.local.map(\.name) ?? []), problem \(draft.workspaceProblem ?? "none"), worktree \(draft.offersWorktree ? "offered" : "not offered"), \(draft.sendSteps.count) send steps, watching \(draft.watching)")
+            lines.append("new session repo \(text): \(result.destination?.line ?? "none"), \"\(draft.sentence)\", branches \(draft.picker(query: "")?.local.map(\.name) ?? []), problem \(draft.workspaceProblem ?? "none"), worktree \(draft.offersWorktree ? "offered" : "not offered"), \(draft.sendSteps.count) send steps")
         }
         // New project: only the plan is filled (the draft then offers no worktree)
         draft.choose(newProject: "my-idea")

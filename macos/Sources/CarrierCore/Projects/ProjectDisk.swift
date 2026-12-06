@@ -41,12 +41,12 @@ public func formatDiskSize(_ bytes: Int) -> String {
     bytes >= 1_000_000 ? formatModelSize(Int64(bytes)) : "\(bytes / 1000) KB"
 }
 
-/// `rows` with `diskBytes` set from the host's figures, found by the project's folder (written with `~` or not); nil for a project never measured and always for
+/// `rows` with `diskBytes` set from the host's figures, found by the project's folder (written with `~` or not, against the host's `home`); nil for a project never measured and always for
 /// one whose folder is gone, which the host is not asked about.
-public func projectsWithDisk(_ rows: [ProjectRow], figures: [String: ProjectDiskFigure]) -> [ProjectRow] {
+public func projectsWithDisk(_ rows: [ProjectRow], figures: [String: ProjectDiskFigure], home: String) -> [ProjectRow] {
     rows.map { row in
         var row = row
-        row.diskBytes = row.status == .ready ? figures[(row.path as NSString).expandingTildeInPath]?.bytes : nil
+        row.diskBytes = row.status == .ready ? figures[hostFolder(row.path, home: home)]?.bytes : nil
         return row
     }
 }

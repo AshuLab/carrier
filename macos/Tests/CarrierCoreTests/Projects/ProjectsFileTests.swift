@@ -2,7 +2,7 @@ import Foundation
 import Testing
 @testable import CarrierCore
 
-// The app's reading of projects.json (docs/adr/0041): a file that does not match is reported with the field. The writing is the host's (src/chat/project-edits.ts); the model's
+// The app's reading of projects.json (docs/adr/0041): a file that does not match is reported with the field. The writing is the host's (src/sessions/project-edits.ts); the model's
 // requests are checked here against the fixture host's code.
 
 private func temporaryFolder() throws -> String {
@@ -32,8 +32,8 @@ private let twoProjects = #"""
     let folder = try temporaryFolder()
     defer { try? FileManager.default.removeItem(atPath: folder) }
     try Data(twoProjects.utf8).write(to: URL(fileURLWithPath: folder + "/projects.json"))
-    let model = ProjectsModel(host: CloneHost(writing: folder), file: ProjectsFile(folder: folder)) { _ in nil }
-    model.reload()
+    let model = projectsModel(CloneHost(writing: folder), repo: { _ in nil })
+    await model.refresh()
     #expect(await model.setDefault(.agent, "claude", path: "/a") && model.rows[0].defaults.agent == "claude" && model.rows[0].defaults.workIn == .newWorktree)
     #expect(await model.setDefault(.agent, nil, path: "/a") && model.rows[0].defaults.agent == nil)
 }
@@ -42,8 +42,8 @@ private let twoProjects = #"""
     let folder = try temporaryFolder()
     defer { try? FileManager.default.removeItem(atPath: folder) }
     try Data(twoProjects.utf8).write(to: URL(fileURLWithPath: folder + "/projects.json"))
-    let model = ProjectsModel(host: CloneHost(writing: folder), file: ProjectsFile(folder: folder)) { _ in nil }
-    model.reload()
+    let model = projectsModel(CloneHost(writing: folder), repo: { _ in nil })
+    await model.refresh()
     let start = NewSessionStart(agent: "claude", model: "haiku", effort: "high", access: ["permissionMode": "acceptEdits"])
     #expect(await model.setStart(start, path: "/a"))
     #expect(model.rows[0].defaults == ProjectDefaults(agent: "claude", model: "haiku", effort: "high", access: ["permissionMode": "acceptEdits"], workIn: .newWorktree))

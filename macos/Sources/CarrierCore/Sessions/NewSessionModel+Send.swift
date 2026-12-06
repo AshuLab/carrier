@@ -48,8 +48,6 @@ extension NewSessionModel {
             return nil
         }
         firstMessages[id] = message
-        // added when the `message` step is done, never before
-        if let repo, watch, watchProblem(for: repo) == nil { pendingWatches[id] = repo; watchSince = Date(); keepWatching() }
         blank()
         return id
     }

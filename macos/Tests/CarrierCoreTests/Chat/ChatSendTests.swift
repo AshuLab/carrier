@@ -2,20 +2,20 @@ import Foundation
 import Testing
 @testable import CarrierCore
 
-// The box of a conversation, driven by a fake chat host: send, resume before send, the queue, Stop and the refusals shown.
+// The box of a conversation, driven by a fake sessions service: send, resume before send, the queue, Stop and the refusals shown.
 
 private let session = "5d1f7c3a-0b6e-4a52-9a1d-3c7e8b2f4a01"
 
-private func listed(live: Bool) -> ChatSession {
+private func listed(live: Bool) -> SessionRecord {
     let json = """
     {"id":"\(session)","agent":"claude","harness":"claude","folder":"/w","state":"idle","createdAt":0,"lastActiveAt":0,"archived":false,"live":\(live)}
     """
-    return try! JSONDecoder().decode(ChatSession.self, from: Data(json.utf8))
+    return try! JSONDecoder().decode(SessionRecord.self, from: Data(json.utf8))
 }
 
-private final class FakeChat: ChatHost, @unchecked Sendable {
+private final class FakeChat: SessionsHost, @unchecked Sendable {
     var live = true
-    var state: ChatSession.State = .idle
+    var state: SessionRecord.State = .idle
     var calls: [String] = []
     var refuse: [String: Error] = [:]
     var events: [ChatEvent] = []
@@ -33,7 +33,7 @@ private final class FakeChat: ChatHost, @unchecked Sendable {
     func fetch(_ folder: String, ifStale: Bool) async throws -> WorkspaceInfo { WorkspaceInfo(folder: folder, git: false) }
     func suggestName(_ folder: String) async throws -> String { "" }
     func checkName(_ folder: String, _ name: String) async throws -> NameCheck { NameCheck(valid: true, free: true) }
-    func list(archived: Bool) async throws -> [ChatSession] { [listed(live: live)] }
+    func list(archived: Bool) async throws -> [SessionRecord] { [listed(live: live)] }
     func events(_ id: String, after: Int, limit: Int) async throws -> ChatEvents {
         let page = events.filter { $0.id > after }
         let reply = ChatEvents(events: page, cursor: page.last?.id ?? after, state: state, pending: pending)
@@ -71,7 +71,7 @@ private final class FakeChat: ChatHost, @unchecked Sendable {
     func setOption(_ id: String, option: String, value: String) async throws {}
     func archive(_ id: String, _ archived: Bool) async throws {}
     func delete(_ id: String) async throws {}
-    func capabilities() async throws -> Set<ControlClient.Capability> { [] }
+    func capabilities() async throws -> Set<Capability> { [] }
     func githubRepos(page: Int) async throws -> GithubReposPage { throw ControlError.closed }
     func deletePreview(_ ids: [String]) async throws -> [SessionDeletePreview] { [] }
 }
@@ -137,7 +137,7 @@ private final class FakeChat: ChatHost, @unchecked Sendable {
     let chat = model(host, log: { logged.append($0) })
     chat.draft = "hi"
     await chat.submit()
-    #expect(chat.refusal?.text == "The chat host is not answering" && chat.draft == "hi" && logged.count == 1)
+    #expect(chat.refusal?.text == "The sessions service is not answering" && chat.draft == "hi" && logged.count == 1)
 }
 
 @MainActor @Test func whatIsTypedWhileTheAgentAnswersIsHeldAsOneMessageAndReplacedByTheNext() async {
@@ -426,7 +426,7 @@ private let asked = ChatEvent(
         connection.send("{\"id\":\(id),\"ok\":true,\"data\":{}}\n")
     }
     defer { server.stop() }
-    let host = SocketChatHost(socketPath: { server.path })
+    let host = SessionsClient(socketPath: { server.path })
     try await host.send(session, "say \"hi\"\n\"},\"cmd\":\"stop")
     let sent = try #require(lines.first.flatMap { try? JSONSerialization.jsonObject(with: Data($0.utf8)) as? [String: Any] })
     #expect(sent["cmd"] as? String == "send" && sent["sessionId"] as? String == session && sent["text"] as? String == "say \"hi\"\n\"},\"cmd\":\"stop")

@@ -16,6 +16,10 @@ struct PiecesGalleryFields: View {
                 GalleryState(.withIcon) { FieldSample(text: sample(.query), icon: .search) }
                 GalleryState(.error) { FieldSample(text: sample(.field), icon: nil).environment(\.settingsInvalid, true) }
             }
+            GalleryEntry("GlassSearchField") {
+                GalleryState(.empty) { GlassSearchSample(text: "") }
+                GalleryState(.normal) { GlassSearchSample(text: sample(.query)) }
+            }
             GalleryEntry("SidebarSearchField") {
                 GalleryState(.empty) { SidebarSearchSample(text: "") }
                 GalleryState(.normal) { SidebarSearchSample(text: sample(.query)) }
@@ -62,4 +66,11 @@ private struct SidebarSearchSample: View {
     var body: some View {
         SidebarSearchField(placeholder: sample(.placeholder), text: $text, focus: $focused, close: {}).frame(width: 240)
     }
+}
+
+/// The search of a Settings list (Providers, Projects), alone on a card's width.
+private struct GlassSearchSample: View {
+    @State var text: String
+
+    var body: some View { GlassSearchField(text: $text, prompt: sample(.query)).frame(width: 420) }
 }

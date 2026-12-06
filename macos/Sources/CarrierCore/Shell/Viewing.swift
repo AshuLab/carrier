@@ -58,7 +58,7 @@ public let conversationTurnWait: TimeInterval = 0.25
 public let conversationRetryCeiling: TimeInterval = 5
 
 /// The longest a conversation goes without asking while nobody looks: a wake-up that gets lost costs one ask every 30 seconds. That ask is also what
-/// keeps the open session awake in the chat host, which closes an idle one that no request names for ten minutes: this has to stay well under half of that.
+/// keeps the open session awake in the sessions service, which closes an idle one that no request names for ten minutes: this has to stay well under half of that.
 public let conversationPause: TimeInterval = 30
 
 /// Whether the menu bar icon's bar may bounce: the person left it on, the screens and the Mac are awake (nobody sees it otherwise) and it is not

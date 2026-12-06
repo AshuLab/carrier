@@ -28,7 +28,7 @@ private func skill(status: CallStatus = .ok, ms: Int? = 80) -> ToolCall {
 // The live line keeps its 30 pt height for every chip and for a 60-character MCP server name at widths 480, 560 and 900.
 @MainActor @Test(arguments: [CGFloat(480), 560, 900])
 func aLiveLineKeepsItsHeightForEveryChipAndLongMcpServer(width: CGFloat) throws {
-    func running(_ tool: String, arg: String = "src/chat/claude.ts") -> ToolGroup {
+    func running(_ tool: String, arg: String = "src/sessions/claude.ts") -> ToolGroup {
         let rows = chatFeed([ChatEvent(id: 1, at: 1000, kind: "tool_start", callId: "c", tool: tool, arg: arg)])
         if case .tools(_, let group)? = rows.first { return group }
         return ToolGroup(calls: [])

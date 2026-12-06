@@ -6,6 +6,8 @@ extension NewSessionModel {
     /// on, so this is where it comes up) and asked once more; one that still does not answer leaves what was there.
     public func load() async {
         reopen()
+        // where the host puts a clone or a new project is what the plan says of it, so it is known before anything is chosen
+        await loadHostInfo()
         do {
             do { try await read() } catch {
                 guard await ensureHost() else { throw error }
@@ -204,8 +206,15 @@ extension NewSessionModel {
         }
     }
 
-    /// The sheet opens: the projects folder and the repositories the engine watches are read again, so what it says about each is current.
-    public func openPicker() {
-        refreshWatched()
+    /// The sheet opens: where the host is (its projects folder and its home) is read again, so what the sheet says about each project is current. A host that does not answer leaves what was known.
+    public func openPicker() async {
+        await loadHostInfo()
+    }
+
+    /// Asks the host for its projects folder and its home. A host that does not answer (or is older) leaves what was known.
+    func loadHostInfo() async {
+        guard let info = try? await host.hostInfo() else { return }
+        projectsPath = info.projectsFolder
+        home = info.home
     }
 }

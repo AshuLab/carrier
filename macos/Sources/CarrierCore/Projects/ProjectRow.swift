@@ -38,8 +38,6 @@ public struct ProjectRow: Equatable, Identifiable, Sendable {
     public let clone: ProjectClone?
     /// When a session last worked in it, from `projectsWithLastActive`; derived from the sessions, never stored in the file. nil when none did.
     public var lastActive: Date?
-    /// Whether Carrier watches its repository: its `owner/name` is in the engine config's `repos`, from `projectsWithWatched`; never stored in `projects.json`.
-    public var watched: Bool
     /// Whether one of its worktrees holds work that is not pushed (`hasUnpushedWork`), from `projectsWithUnpushed`; never stored.
     public var unpushed = false
     /// What the project takes on disk as the host last measured it, from `projectsWithDisk`; never stored. nil when it has not been measured.
@@ -62,8 +60,7 @@ public struct ProjectRow: Equatable, Identifiable, Sendable {
         isGit: Bool = true,
         defaults: ProjectDefaults = ProjectDefaults(),
         clone: ProjectClone? = nil,
-        lastActive: Date? = nil,
-        watched: Bool = false
+        lastActive: Date? = nil
     ) {
         self.path = path
         self.name = name
@@ -82,7 +79,6 @@ public struct ProjectRow: Equatable, Identifiable, Sendable {
         self.defaults = defaults
         self.clone = clone
         self.lastActive = lastActive
-        self.watched = watched
     }
 
     /// The list's row for a clone started from Settings: named as the repository, at the folder it is made in.
@@ -104,9 +100,17 @@ public struct ProjectRow: Equatable, Identifiable, Sendable {
         case .alreadyProject, nil: repo ?? path
         }
     }
-    /// What the list's Carrier column says.
-    public func carrierText(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        watched ? Copy.projectsWatching(bundle: bundle, locale: locale) : Copy.projectsNotWatched(bundle: bundle, locale: locale)
+
+    /// What the list's last line says of the row: when a session last worked in it ("Last active 2h", or "Never") unless `knowsActivity` is false (the sessions are the app's, so
+    /// they say nothing of a host that is not the one in use), then what it takes on disk ("Size 118 MB", a dash when the host has not measured it).
+    public func meta(now: Date, knowsActivity: Bool = true, format: TimeFormat = .stored(), bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        var parts: [String] = []
+        if knowsActivity {
+            let when = lastActive.map { timeText($0, now: now, format: format, bundle: bundle) } ?? Copy.projectsNever(bundle: bundle, locale: locale)
+            parts.append(Copy.projectsMetaLastActive(when: when, bundle: bundle, locale: locale))
+        }
+        parts.append(Copy.projectsMetaSize(size: diskBytes.map(formatDiskSize) ?? "—", bundle: bundle, locale: locale))
+        return parts.joined(separator: " · ")
     }
     /// What its tile's colour is made from, so it matches the project's sessions.
     public var colorKey: String { projectColorKey(path) }

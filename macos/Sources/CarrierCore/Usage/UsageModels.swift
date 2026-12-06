@@ -1,6 +1,6 @@
 import Foundation
 
-// What the chat host's `usage` request answers (docs/specs/usage-and-limits.md, `src/usage/service.ts`): live quotas per account and what was
+// What the sessions service's `usage` request answers (docs/specs/usage-and-limits.md, `src/usage/service.ts`): live quotas per account and what was
 // used over the last days. Every decoder here is tolerant: a field the host leaves out is its default, and a value this app does not know is
 // the closest quiet one, so a newer or older host never breaks the page.
 
@@ -343,6 +343,6 @@ public struct UsageOverride: Equatable {
     }
 }
 
-/// What a person is told when the chat host that is running is older than the app and has no usage (or no price overrides): the app
+/// What a person is told when the sessions service that is running is older than the app and has no usage (or no price overrides): the app
 /// replaces an older host when no session is working, so the way out is to finish the work and restart the host.
-public let usageNeedsNewerHost = "The chat host that is running is older than this app and does not have Usage. Restart the chat host (when no session is working) to use it."
+public let usageNeedsNewerHost = "The sessions service that is running is older than this app and does not have Usage. Restart the sessions service (when no session is working) to use it."

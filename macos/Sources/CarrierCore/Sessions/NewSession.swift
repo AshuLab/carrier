@@ -32,12 +32,6 @@ public func agentChoices(_ agents: [ChatAgent], health: HostHealth? = nil) -> [A
     }
 }
 
-/// What the draft says about Carrier's list once a session's message step is done and the repository it was to watch was added (or could not be).
-public struct WatchNote: Equatable {
-    public let text: String
-    public let failed: Bool
-}
-
 /// The draft: loads what it offers, and `send()` opens the session with one request that carries the plan and the first message.
 @MainActor @Observable public final class NewSessionModel {
     /// The host's agents, with the health the app last had for them.
@@ -85,7 +79,7 @@ public struct WatchNote: Equatable {
     /// The side of the branch the person left the picker's tab on: the session's own choice, which is sent as `startFrom` and never written
     /// to the setting. Nil until a tab or a row of it is chosen; then the setting decides.
     public internal(set) var chosenStart: WorktreeStart?
-    /// `worktreeStart` of `chat.json`, read when the workspace is chosen.
+    /// `worktreeStart` of `sessions.json`, read when the workspace is chosen.
     @ObservationIgnored var settingStart = defaultWorktreeStart
     /// Whether the host's hello lists `worktreeStart`: only then is `startFrom` sent; an older host is told `origin/<name>` for a remote start.
     public internal(set) var hostStarts = false
@@ -116,34 +110,20 @@ public struct WatchNote: Equatable {
     /// The name of the new project the draft is planned for, nil when the workspace is a folder that exists. Nothing is made until the
     /// message is sent: `folder` is the path the host will make.
     public internal(set) var newProject: String?
-    /// "Let Carrier watch this repo": the person's choice, on by default; `watching` is what it comes to for the repository chosen. It is acted on
-    /// when the `message` step of the session is done, never before.
-    public var watch = true
-    /// The `repos` of the config file as of the last time the sheet opened or a repository was chosen; nil when the file cannot be read.
-    public internal(set) var watched: [String]?
-    /// What was said of Carrier's list for each session whose repository was to be added, in words, for its conversation to show.
-    public internal(set) var watchNotes: [String: WatchNote] = [:]
-    /// The projects folder, where the host clones a repository and makes a new project when the first message is sent.
-    public internal(set) var projectsPath: String
+    /// The projects folder, where the host clones a repository and makes a new project when the first message is sent: the host's, read when the sheet opens (`openPicker`); empty until then.
+    public internal(set) var projectsPath = ""
+    /// What `~` means on the host, read with `projectsPath`; empty until then, and a path is shown as it is.
+    public internal(set) var home = ""
 
-    @ObservationIgnored let host: ChatHost
+    @ObservationIgnored let host: SessionsHost
     /// The projects the app keeps, which a chosen folder is matched against; nil in a draft with none.
     @ObservationIgnored let projects: ProjectsModel?
     @ObservationIgnored let health: HealthStore?
-    @ObservationIgnored let projectsFolder: () -> String
-    @ObservationIgnored let readConfig: () -> Data?
-    @ObservationIgnored let send: SendEngineConfig
-    @ObservationIgnored let status: ReloadStatus
-    @ObservationIgnored let readChatConfig: () throws -> Data?
+    @ObservationIgnored let readSessionsConfig: () throws -> Data?
     /// Counts the fetches (and the times the workspace was chosen), so the answer of one that was left behind is dropped.
     @ObservationIgnored var fetchRuns = 0
     /// The fetch that choosing a project runs behind the branches, for `refreshed()`.
     @ObservationIgnored var refresh: Task<Void, Never>?
-    /// The repositories to add to the engine's `repos`, by the session that was opened for them, until its `message` step is done.
-    @ObservationIgnored var pendingWatches: [String: String] = [:]
-    @ObservationIgnored var watchTask: Task<Void, Never>?
-    /// When the last session whose repository is to be watched was opened.
-    @ObservationIgnored var watchSince = Date.distantPast
     @ObservationIgnored let ensureHost: @MainActor () async -> Bool
     @ObservationIgnored let log: (String) -> Void
     @ObservationIgnored let sleep: (Duration) async throws -> Void
@@ -163,17 +143,13 @@ public struct WatchNote: Equatable {
     /// Counts the asks for a folder, so the open draft loads again for the new one.
     public internal(set) var starts = 0
 
-    /// `ensureHost` starts the chat host when it is not running (#503) and says whether it answers now.
-    /// `bundle` and `locale` say the language of the draft's sentences. `sleep` is the wait before a typed name is checked. `projectsFolder` is where `chat.json` says the projects folder is, and
-    /// `readChatConfig` is that file; `readConfig` is the engine's config file, which holds the watched repositories, and `send` asks the engine, or `carrier config`, to change it.
+    /// `ensureHost` starts the sessions service when it is not running (#503) and says whether it answers now.
+    /// `bundle` and `locale` say the language of the draft's sentences. `sleep` is the wait before a typed name is checked. `readSessionsConfig` is the `sessions.json` the worktree's start tab is read from.
     public init(
-        host: ChatHost, health: HealthStore? = nil, offers: AgentOfferStore? = nil, ensureHost: @escaping @MainActor () async -> Bool = { true },
+        host: SessionsHost, health: HealthStore? = nil, offers: AgentOfferStore? = nil, ensureHost: @escaping @MainActor () async -> Bool = { true },
         log: @escaping (String) -> Void = { FileHandle.standardError.write(Data("carrier: \($0)\n".utf8)) },
         sleep: @escaping (Duration) async throws -> Void = { try await Task.sleep(for: $0) },
-        projectsFolder: @escaping () -> String = currentProjectsFolder,
-        readConfig: @escaping () -> Data? = currentConfig, send: @escaping SendEngineConfig = { try await EngineConfigSender().send($0) },
-        status: ReloadStatus? = nil,
-        readChatConfig: @escaping () throws -> Data? = currentChatConfig,
+        readSessionsConfig: @escaping () throws -> Data? = currentSessionsConfig,
         start: @escaping () -> NewSessionStart = { AppPreferences().newSessionStart },
         workIn: @escaping () -> WorkIn = { AppPreferences().workIn },
         projects: ProjectsModel? = nil,
@@ -188,12 +164,7 @@ public struct WatchNote: Equatable {
         self.projects = projects
         self.health = health
         self.offers = offers ?? AgentOfferStore()
-        self.projectsFolder = projectsFolder
-        projectsPath = projectsFolder()
-        self.readConfig = readConfig
-        self.send = send
-        self.status = status ?? .shared
-        self.readChatConfig = readChatConfig
+        self.readSessionsConfig = readSessionsConfig
         self.ensureHost = ensureHost
         self.log = log
         self.sleep = sleep

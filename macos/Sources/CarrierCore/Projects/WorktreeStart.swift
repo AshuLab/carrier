@@ -1,9 +1,9 @@
 import Foundation
 
-// Where a new worktree is cut from (ADR 0037): the chat's `worktreeStart` in `chat.json`, written the way the session ages are (SessionAges.swift).
+// Where a new worktree is cut from (ADR 0037): the sessions service's `worktreeStart` in `sessions.json`, written the way the session ages are (SessionAges.swift).
 // The host reads the file at each plan, so a save is used with no restart.
 
-/// `worktreeStart` of `chat.json`: `remote` is `origin/<branch>` as of the last fetch, `local` is the local branch.
+/// `worktreeStart` of `sessions.json`: `remote` is `origin/<branch>` as of the last fetch, `local` is the local branch.
 public enum WorktreeStart: String, CaseIterable, Equatable {
     case remote, local
 
@@ -17,14 +17,14 @@ public enum WorktreeStart: String, CaseIterable, Equatable {
     }
 }
 
-/// The host's default (src/chat/config.ts); a value equal to it is left out of the file.
+/// The host's default (src/sessions/config.ts); a value equal to it is left out of the file.
 public let defaultWorktreeStart = WorktreeStart.remote
 
 private let worktreeStartKey = "worktreeStart"
 
-/// The start `chat.json` says; `remote` when the key is missing or is not one of the two values (the host refuses any other). nil `chatJSON` is no file yet.
-public func worktreeStart(chatJSON: Data?) -> WorktreeStart {
-    let object = chatJSON.flatMap { try? JSONSerialization.jsonObject(with: $0) } as? [String: Any]
+/// The start `sessions.json` says; `remote` when the key is missing or is not one of the two values (the host refuses any other). nil `sessionsJSON` is no file yet.
+public func worktreeStart(sessionsJSON: Data?) -> WorktreeStart {
+    let object = sessionsJSON.flatMap { try? JSONSerialization.jsonObject(with: $0) } as? [String: Any]
     return (object?[worktreeStartKey] as? String).flatMap(WorktreeStart.init(rawValue:)) ?? defaultWorktreeStart
 }
 

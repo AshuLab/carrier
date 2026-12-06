@@ -29,7 +29,7 @@ extension AppDelegate {
             // the Roles page lists the bots of this registry: names and GitHub App ids, never a key (no picture is fetched under --fixture)
             setenv("AGENT_FORGE_CONFIG", server.home + "/agent-forge.json", 1)
             fixtureServer = server
-            if CommandLine.arguments.contains("--fixture-older-host") { ChatHostStarter.shared.adviseRestartForFixture() }
+            if CommandLine.arguments.contains("--fixture-older-host") { SessionsHostStarter.shared.adviseRestartForFixture() }
             // what the person has seen and pinned is the app's own: the sessions the list marks start unread (never seen) and pinned
             var seen = SessionSeen.stored()
             seen.markUnread(server.unreadSessionIds)
@@ -161,17 +161,17 @@ extension AppDelegate {
                     WindowController.shared.showSettings(place: SettingsPlace(.roles, path: [name])); return WindowController.shared.settingsStatus
                 })
             }
-            // and the screen of the first project and its actions, when the Carrier folder has one (a fixture does)
-            let projects: [(String, () -> String)] = ((try? ProjectsFile.current().read()) ?? []).prefix(1).flatMap { project in
-                [
-                    ("settings projects screen", {
-                        WindowController.shared.showSettings(place: SettingsPlace(.projects, path: [project.path])); return WindowController.shared.settingsStatus
-                    }),
-                    ("settings projects actions", {
-                        WindowController.shared.showSettings(place: SettingsPlace(.projects, path: [project.path, ProjectsTabView.actionsPath])); return WindowController.shared.settingsStatus
-                    }),
-                ]
+            // and the screen of the first project and its actions, when the host lists one (a fixture does): the step reads the list when it runs, a few seconds in, after the host has answered
+            func firstProject(_ place: @escaping (String) -> SettingsPlace) -> () -> String {
+                {
+                    guard let project = MainActor.assumeIsolated({ ProjectsModel.shared.rows.first }) else { return "no project listed" }
+                    WindowController.shared.showSettings(place: place(project.path)); return WindowController.shared.settingsStatus
+                }
             }
+            let projects: [(String, () -> String)] = [
+                ("settings projects screen", firstProject { SettingsPlace(.projects, path: [$0]) }),
+                ("settings projects actions", firstProject { SettingsPlace(.projects, path: [$0, ProjectsTabView.actionsPath]) }),
+            ]
             steps.insert(contentsOf: pages + screens + terminal + roles + projects, at: opened + 1)
         }
         write("start")

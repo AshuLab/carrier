@@ -21,7 +21,7 @@ We know it is solved when every role that runs on an epic is on screen, globally
 ## Solution
 
 Agents becomes **Roles**, and **Identities** is a page of its own; the Carrier group of Settings is Roles, Identities, Watching and Behavior.
-Providers stays where it is, in the App group, because the chat host reads its accounts too; a role's model is still picked from its accounts.
+Providers stays where it is, in the App group, because the sessions service reads its accounts too; a role's model is still picked from its accounts.
 A role holds everything it runs with, and `engine.json` keeps its shape: each role inline, as today, plus the list of extra reviewers ([0058](../adr/app/0058-settings-splits-roles-from-identities-and-a-role-holds-everything-it-runs-with.md)).
 The navigable prototype is [roles-and-identities-prototype.html](../research/macos-app-design/explorations/roles-and-identities-prototype.html); the three ways of placing the model that were compared are in [roles-and-identities-options.html](../research/macos-app-design/explorations/roles-and-identities-options.html).
 

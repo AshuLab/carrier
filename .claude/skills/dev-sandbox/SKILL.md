@@ -1,6 +1,6 @@
 ---
 name: dev-sandbox
-description: Run a development build of Carrier (chat host, engine CLI, macOS app) against a throwaway Carrier folder, never the real ~/.carrier. Use to try a change in the real app, to look at a view, or when asked to run, start or screenshot Carrier from this clone.
+description: Run a development build of Carrier (sessions service, engine CLI, macOS app) against a throwaway Carrier folder, never the real ~/.carrier. Use to try a change in the real app, to look at a view, or when asked to run, start or screenshot Carrier from this clone.
 ---
 
 # dev-sandbox - run Carrier from this clone, safely
@@ -14,17 +14,17 @@ Each Bash call is a new shell, so an `export` does not reach the next one: write
 
 ## Pick the mode
 
-- **Look at the app, no backend**: `--fixture` (a fake engine and chat host inside the app). Fastest; use it for UI work, with the macos-ui-change skill.
-- **App + real chat host from this clone**: steps 1-5.
+- **Look at the app, no backend**: `--fixture` (a fake engine and sessions service inside the app). Fastest; use it for UI work, with the macos-ui-change skill.
+- **App + real sessions service from this clone**: steps 1-5.
 - **Engine**: only with a config whose repos are throwaway ones. A real engine picks up `solve:epic:ready` epics and runs agents with the person's permissions. Ask first. Not covered here.
 
 ## Steps
 
 1. **Scratch folder**: `mktemp -d /tmp/carrier.XXXXXX`, and use the path it prints. Keep it under `/tmp`: a socket path holds about 100 bytes and the host refuses a longer one.
-2. **Chat host**: `CARRIER_HOME=<folder> node src/terminal/cli/main.ts chat-host` in the background. Check it: `CARRIER_HOME=<folder> node src/terminal/cli/main.ts chat --list` prints `No chat sessions.`
+2. **Sessions service**: `CARRIER_HOME=<folder> node src/terminal/cli/main.ts sessions-host` in the background. Check it: `CARRIER_HOME=<folder> node src/terminal/cli/main.ts chat --list` prints `No chat sessions.`
 3. **App**: `(cd macos && ./build-app.sh)` (needs Xcode selected, not only the Command Line Tools; about 2.5 minutes from clean), then `CARRIER_HOME=<folder> macos/Carrier.app/Contents/MacOS/Carrier`.
 4. **This clone's `carrier`**: Settings > Engine > Programs > "Use another…" with `src/terminal/cli/main.ts` (or `dist/terminal/cli/main.js` after `pnpm build`). Ask the person first: see the first trap.
-5. **After each code change**: `CARRIER_HOME=<folder> node src/terminal/cli/main.ts chat --stop`, then reopen. The app replaces a host only when `carrier` has a newer version, and a dev build keeps the same one.
+5. **After each code change**: `CARRIER_HOME=<folder> node src/terminal/cli/main.ts chat --stop`, then reopen. The app replaces the service only when `carrier` has a newer version, and a dev build keeps the same one.
 6. **Fixture mode**: `(trap '' PIPE; exec macos/Carrier.app/Contents/MacOS/Carrier --fixture)` (the golden files bundled from `macos/Tests/Fixtures`; SIGPIPE ignored, see the traps), `--fixture <folder>` for other ones, `--selftest <log>` and `--smoke-window` for the scripted checks (what each prints is in macos/README.md).
 
 ## Clean up

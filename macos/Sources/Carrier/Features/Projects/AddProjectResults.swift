@@ -12,20 +12,26 @@ extension AddProjectSheet {
             EmptyStateView(
                 icon: emptyQuery ? .folder : .search,
                 title: emptyQuery ? Copy.projectsSheetNoProjects() : Copy.projectsNothingMatches(),
+                // dropping a folder from Finder is only for the server that is this Mac
                 line: emptyQuery
-                    ? Copy.projectsSheetEmptyLine()
+                    ? (model.hostIsHere ? Copy.projectsSheetEmptyLine() : Copy.projectsSheetEmptyLineRemote())
                     : Copy.projectsSheetNoMatchLine()
             )
             .frame(maxWidth: .infinity, maxHeight: .infinity)
         } else {
             ScrollView {
                 LazyVStack(alignment: .leading, spacing: Tokens.Space.s14) {
-                    ForEach(current.sections) { section in
+                    ForEach(Array(current.sections.enumerated()), id: \.element.id) { position, section in
                         VStack(alignment: .leading, spacing: Tokens.Space.s6) {
+                            // each host's projects go under its own heading, the one the sheet acts on first
+                            if position == 0 || current.sections[position - 1].host != section.host { hostHeading(section.host) }
                             if let title = section.title {
-                                Text(title)
-                                    .sectionLabel()
-                                    .padding(.horizontal, Tokens.Space.s10)
+                                VStack(alignment: .leading, spacing: Tokens.Space.s2) {
+                                    Text(title).sectionLabel()
+                                    // where a clone goes is said once for the group, not by each row, so a row does not grow under the pointer
+                                    if section.id == "repos" { Text(reposNote).scaledFont(11).foregroundStyle(.secondary).lineLimit(2) }
+                                }
+                                .padding(.horizontal, Tokens.Space.s10)
                             }
                             if section.id == "path" {
                                 // what a pasted address or path answers: one card with the accent button
@@ -37,7 +43,7 @@ extension AddProjectSheet {
                                         VStack(alignment: .leading, spacing: Tokens.Space.s2) {
                                             if index > 0 { SettingsDivider() }
                                             resultRow(item, highlighted: highlightedId == item.id)
-                                            if item.destination != nil, highlightedId == item.id || hoveredId == item.id { destinationLine(item) }
+                                            if item.problem != nil, highlightedId == item.id || hoveredId == item.id { destinationLine(item) }
                                         }
                                         .id(item.id)
                                         // the row and its line are one hover region, so the pointer can go down to Change… and the switch; Return stays with the chosen row
@@ -51,11 +57,24 @@ extension AddProjectSheet {
                             }
                         }
                     }
+                    unreachableHosts
                 }
                 .padding(.horizontal, Tokens.Space.s16)
                 .padding(.vertical, Tokens.Space.s14)
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
+        }
+    }
+
+    /// A host whose projects could not be read says so under its own heading, so a missing host is not a host with no projects.
+    @ViewBuilder var unreachableHosts: some View {
+        if showAll {
+            ForEach(hostRows.filter { $0.isChosen == false && others[$0.id]?.problem != nil }) { row in
+                VStack(alignment: .leading, spacing: Tokens.Space.s6) {
+                    hostHeading(row.id)
+                    ProblemLine(text: others[row.id]?.problem ?? "", announces: false).padding(.horizontal, Tokens.Space.s10)
+                }
+            }
         }
     }
 
@@ -106,7 +125,6 @@ extension AddProjectSheet {
                             .scaledFont(13, weight: .medium)
                             .lineLimit(1)
                             .truncationMode(.tail)
-                        if item.watching { Glyph(.eye, size: 11, label: Copy.projectsSheetWatching()).foregroundStyle(.teal) }
                         if let chip = item.chip { StatusChip(text: chip, tint: .secondary) }
                         // what asks for the person is orange, never red
                         if let attention = item.attention { StatusChip(text: attention, tint: .orange) }
@@ -138,36 +156,21 @@ extension AddProjectSheet {
         if let problem = item.problem {
             ProblemLine(text: problem).padding(.horizontal, inset).padding(.bottom, Tokens.Space.s4)
         } else if let destination = item.destination, case .cloneRepo(let repo, _) = item.kind {
-            VStack(alignment: .leading, spacing: Tokens.Space.s6) {
-                HStack(spacing: Tokens.Space.s8) {
-                    Text(destination.line)
-                        .scaledFont(11, design: .monospaced)
-                        .foregroundStyle(.secondary)
-                        .lineLimit(1)
-                        .truncationMode(.middle)
-                        .help(destination.parent + "/" + repo)
-                    if destination.canChoose {
-                        Button(Copy.projectsChange()) { chooseParent(for: repo, current: destination.parent) }
-                            .buttonStyle(SecondaryCapsuleButtonStyle())
-                            .accessibilityLabel(Copy.projectsCloneChooseWhere(repo: repo))
-                    }
-                    Spacer(minLength: 0)
+            HStack(spacing: Tokens.Space.s8) {
+                Text(destination.line)
+                    .scaledFont(11, design: .monospaced)
+                    .foregroundStyle(.secondary)
+                    .lineLimit(1)
+                    .truncationMode(.middle)
+                    .help(destination.parent + "/" + repo)
+                if destination.canChoose {
+                    Button(Copy.projectsChange()) { browse(.cloneParent(repo: repo), from: destination.parent) }
+                        .buttonStyle(SecondaryCapsuleButtonStyle())
+                        .accessibilityLabel(Copy.projectsCloneChooseWhere(repo: repo))
                 }
-                if let watch = item.watch, let newSession { watchChoice(watch, newSession) }
+                Spacer(minLength: 0)
             }
             .padding(.horizontal, inset).padding(.bottom, Tokens.Space.s4)
-        }
-    }
-
-    /// "Let Carrier watch this repo": on by default, a choice of the plan acted on once the first message was prepared; off, with the reason, when it cannot be on.
-    private func watchChoice(_ watch: ProjectSheetWatch, _ newSession: NewSessionModel) -> some View {
-        let on = watch.problem == nil && newSession.watch
-        return HStack(spacing: Tokens.Space.s8) {
-            Toggle(Copy.projectsLetWatchRepo(), isOn: Binding(get: { on }, set: { newSession.watch = $0 }))
-                .toggleStyle(.switch).controlSize(.small).scaledFont(11)
-                .disabled(watch.problem != nil)
-            if let reason = watch.problem { ProblemLine(text: reason, size: 11, announces: false) }
-            Spacer(minLength: 0)
         }
     }
 

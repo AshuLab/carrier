@@ -30,7 +30,7 @@ import Testing
 }
 
 private func projectRowList(_ json: String) throws -> [ProjectRow] {
-    projectRows(try readProjects(Data(json.utf8)), remote: { $0 == "/a/app" ? "acme/app" : nil })
+    testRows(try readProjects(Data(json.utf8)), remote: { $0 == "/a/app" ? "acme/app" : nil })
 }
 
 @Test func theIdentityUsesTheProjectsNameColourMarkAndImageOrFallsBackToTheFolders() throws {

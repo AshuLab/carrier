@@ -2,7 +2,7 @@ import Foundation
 import Testing
 @testable import CarrierCore
 
-// What the app asks for `providers.json` (docs/adr/0020, ADR 0053): Carrier's own code writes the file (its rules are tested in src/chat/server.test.ts), so the fake chat host stands in
+// What the app asks for `providers.json` (docs/adr/0020, ADR 0053): Carrier's own code writes the file (its rules are tested in src/sessions/server.test.ts), so the fake sessions service stands in
 // for it with the fixture host's code (`fixtureProvidersChange`), and the store is checked for what it asks, shows and reads: the first-open creation, the "found, not added" rule,
 // the engine's answer and the refusals, over a temporary folder.
 
@@ -21,8 +21,8 @@ private func providers(_ file: ProvidersFile) throws -> [String: [String: Any]] 
 
 // MARK: first open and Add, through a fake host
 
-private final class ProvidersHost: ChatHost, @unchecked Sendable {
-    var capabilitiesAnswer: Set<ControlClient.Capability> = [.providers]
+private final class ProvidersHost: SessionsHost, @unchecked Sendable {
+    var capabilitiesAnswer: Set<Capability> = [.providers]
     var reply: HostProviders
     var asked = 0
     var regenerateTitlesCalls = 0
@@ -47,7 +47,7 @@ private final class ProvidersHost: ChatHost, @unchecked Sendable {
         return try JSONDecoder().decode(ProvidersSaved.self, from: Data(engineReply(engine).utf8))
     }
 
-    func capabilities() async throws -> Set<ControlClient.Capability> { capabilitiesAnswer }
+    func capabilities() async throws -> Set<Capability> { capabilitiesAnswer }
     func providers() async throws -> HostProviders { asked += 1; return reply }
     func regenerateTitles() async throws -> Int {
         regenerateTitlesCalls += 1
@@ -60,7 +60,7 @@ private final class ProvidersHost: ChatHost, @unchecked Sendable {
     func fetch(_ folder: String, ifStale: Bool) async throws -> WorkspaceInfo { WorkspaceInfo(folder: folder, git: false) }
     func suggestName(_ folder: String) async throws -> String { "" }
     func checkName(_ folder: String, _ name: String) async throws -> NameCheck { NameCheck(valid: true, free: true) }
-    func list(archived: Bool) async throws -> [ChatSession] { [] }
+    func list(archived: Bool) async throws -> [SessionRecord] { [] }
     func resume(_ id: String) async throws {}
     func send(_ id: String, _ text: String) async throws {}
     func send(_ id: String, _ text: String, command: String?) async throws {}
@@ -241,8 +241,8 @@ private let base = Data(#"{"future":1,"providers":{"claude":{"harness":"claude",
 @Test func aFailoverStepStopsTheRemovalOfItsAccount() {
     let config = Data(#"{"failover":{"roles":{"author":[{"provider":"codex"}]}},"agents":{"author":{"provider":"claude"}}}"#.utf8)
     let chat = Data(#"{"agents":{"x":{"account":"claude"}}}"#.utf8)
-    #expect(accountUses(config: config, chat: chat)["codex"] == [.failover(.author)])
-    #expect(accountUses(config: config, chat: chat)["claude"] == [.role(.author), .chatAgent("x")])
+    #expect(accountUses(config: config, sessions: chat)["codex"] == [.failover(.author)])
+    #expect(accountUses(config: config, sessions: chat)["claude"] == [.role(.author), .chatAgent("x")])
 }
 
 @Test func aNewAccountNameIsALowercaseWordOfAtMostFortyCharacters() {
@@ -271,8 +271,8 @@ private let base = Data(#"{"future":1,"providers":{"claude":{"harness":"claude",
     let file = ProvidersFile(folder: folder)
     try base.write(to: file.url)
     let host = try ProvidersHost(replyJSON(accounts: [account("claude", found: true)]))
-    // who names an account is read from the engine's and the chat's files, as the host does
-    let engineFile = URL(fileURLWithPath: CarrierPlaces(folder: folder).engineConfig), chatFile = URL(fileURLWithPath: CarrierPlaces(folder: folder).chatConfig)
+    // who names an account is read from the engine's and the sessions service's files, as the host does
+    let engineFile = URL(fileURLWithPath: CarrierPlaces(folder: folder).engineConfig), chatFile = URL(fileURLWithPath: CarrierPlaces(folder: folder).sessionsConfig)
     try Data(#"{"agents":{"author":{"provider":"claude"}}}"#.utf8).write(to: engineFile)
     try Data(#"{"agents":{"claude":{"account":"claude"}}}"#.utf8).write(to: chatFile)
     let store = makeStore(host, file)
@@ -454,7 +454,7 @@ private var work: AccountDraft {
     #expect(await store.save(name: "claude", draft: work) == false)
     #expect(store.editProblem == "providers.json could not be written; the file stays as it was." && logged.count == 1 && logged[0].contains("save claude"))
     // no host running and no carrier to run: nothing can write the file
-    let none = ProvidersStore(host: SocketChatHost(socketPath: { "/tmp/cc-none-\(UUID().uuidString.prefix(8)).sock" }), file: { file }, log: { logged.append($0) }, status: ReloadStatus(), bundle: english.bundle, locale: english.locale)
+    let none = ProvidersStore(host: SessionsClient(socketPath: { "/tmp/cc-none-\(UUID().uuidString.prefix(8)).sock" }), file: { file }, log: { logged.append($0) }, status: ReloadStatus(), bundle: english.bundle, locale: english.locale)
     #expect(await none.remove(name: "claude") == false)
     #expect(none.editProblem?.contains("does not support") == true)
 }

@@ -86,7 +86,7 @@ public var processes: [BackgroundTask] { background.filter { $0.agentWork == fal
 ```
 
 **The host.** `settle` (archive and delete) refuses only for agent work, with the codes it has (`session.tasksRunning`, `session.childTasksRunning`) counting agent work alone; before it closes, it stops each process through `stopTask` and logs a refusal without stopping.
-`armIdle`, `interrupt` and `stopTask` keep treating every background task as they do, and `chat-host.md` says the new field and the new archive rule.
+`armIdle`, `interrupt` and `stopTask` keep treating every background task as they do, and `sessions-service.md` says the new field and the new archive rule.
 
 **The app.** `archiveBlock` reads agent work; a new function says which processes an archive or a delete would stop, for the confirmation, in `CarrierCore` with the other session-menu rules.
 The processes button and its list are their own views in the window header, fed by `ConversationModel` with the processes and with whether the host can `stopTask`; the cyan card is given agent work only.
@@ -95,8 +95,8 @@ The UI guide (`docs/ui.md`), `docs/macos/sessions.md` and `docs/macos/chat.md` s
 
 **Testing seams**, the broadest one that still isolates each story:
 
-- Stories 4 and 5, the classification: `src/chat/claude.test.ts`, through the `background` event the adapter emits for a `background_tasks_changed` message, with each known type, an unknown one, a missing one and an `ambient` one.
-- Stories 9 and 11, the host: `src/chat/sessions.test.ts`, through `sessions.list`, `archive`, `delete` and the idle close on a session with a fake conversation (the tests for background work there), checking that processes alone do not refuse, that each one is stopped before the close, and that agent work refuses as it does.
+- Stories 4 and 5, the classification: `src/sessions/claude.test.ts`, through the `background` event the adapter emits for a `background_tasks_changed` message, with each known type, an unknown one, a missing one and an `ambient` one.
+- Stories 9 and 11, the host: `src/sessions/sessions.test.ts`, through `sessions.list`, `archive`, `delete` and the idle close on a session with a fake conversation (the tests for background work there), checking that processes alone do not refuse, that each one is stopped before the close, and that agent work refuses as it does.
 - Stories 1, 2, 3 and 5, the state: `macos/Tests/CarrierCoreTests` through `SessionRow` (`isWorking`, `status`, `workingSince`), the grouping of `SessionSections` and the decoding of a task with and without `agentWork`.
 - Stories 9 and 10, the words: `SessionMenuTests` (`archiveBlock` and the processes an archive stops), `SessionPeekTests` (the hover card's line) and the Spanish tests for the new copy.
 - Stories 6, 7 and 8, the button and its list: what it shows (the names, whether Stop is offered, when it goes) is a function in `CarrierCore` tested through `ConversationModel`'s processes; how it looks has no unit test, and is checked against the fixture in the states of the UI guide (one process, several, a long command, the list open, model working too, no `stopTask`) as `macos-ui-change` asks.

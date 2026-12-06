@@ -209,7 +209,7 @@ private let catalog = ["claude-opus-4-5", "gpt-5-codex"]
     let host = try host()
     host.capabilitiesAnswer = [.usage]
     let refusal = await UsageStore(host: host).override(UsageOverride(model: "m", action: .local), bundle: b, locale: l)
-    #expect(refusal == "El host de chat que se está ejecutando es más antiguo que esta app y no tiene Uso. Reinicia el host de chat (cuando ninguna sesión esté trabajando) para usarlo.")
+    #expect(refusal == "El servicio de sesiones que se está ejecutando es más antiguo que esta app y no tiene Uso. Reinicia el servicio de sesiones (cuando ninguna sesión esté trabajando) para usarlo.")
 }
 
 // MARK: the ring beside the microphone

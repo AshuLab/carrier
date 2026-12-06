@@ -1,8 +1,8 @@
 import Foundation
 import Observation
 
-// The Providers page of Settings (docs/specs/providers-in-settings.md): what the chat host says of the AI tools on this Mac (`providers`),
-// joined with who uses each account, read from `engine.json` (roles, repo overrides, failover) and `chat.json` (chat agents). The page reads; it asks Carrier's own code to change `providers.json` for the Add of a harness found with no account and for an account's Add, edit and Remove (`ProvidersStore`, `ProvidersRequest`).
+// The Providers page of Settings (docs/specs/providers-in-settings.md): what the sessions service says of the AI tools on this Mac (`providers`),
+// joined with who uses each account, read from `engine.json` (roles, repo overrides, failover) and `sessions.json` (the chat agents). The page reads; it asks Carrier's own code to change `providers.json` for the Add of a harness found with no account and for an account's Add, edit and Remove (`ProvidersStore`, `ProvidersRequest`).
 
 /// The reply of `providers`: the accounts of `providers.json` with their state, the harnesses found that no account has, and the local servers.
 public struct HostProviders: Decodable, Equatable {
@@ -100,9 +100,9 @@ public enum AccountUse: Equatable {
     }
 }
 
-/// Who uses each account, by account name. A missing `chat.json` (or one with no `agents`) is the chat's defaults: `claude` and `codex`, each
+/// Who uses each account, by account name. A missing `sessions.json` (or one with no `agents`) is the sessions service's defaults: `claude` and `codex`, each
 /// on the account of the same name. A role's failover steps count too. A file that does not read names nobody.
-public func accountUses(config: Data?, chat: Data?) -> [String: [AccountUse]] {
+public func accountUses(config: Data?, sessions: Data?) -> [String: [AccountUse]] {
     func object(_ data: Data?) -> [String: Any] {
         data.flatMap { try? JSONSerialization.jsonObject(with: $0) as? [String: Any] } ?? [:]
     }
@@ -127,7 +127,7 @@ public func accountUses(config: Data?, chat: Data?) -> [String: [AccountUse]] {
         }
     }
 
-    let agents = object(chat)["agents"] as? [String: Any] ?? ["claude": ["account": "claude"], "codex": ["account": "codex"]]
+    let agents = object(sessions)["agents"] as? [String: Any] ?? ["claude": ["account": "claude"], "codex": ["account": "codex"]]
     for agent in agents.keys.sorted() {
         if let name = provider(agents[agent], "account") { uses[name, default: []].append(.chatAgent(agent)) }
     }
@@ -224,8 +224,8 @@ let harnesses: [(id: String, title: String, icon: String)] = [("claude", "Claude
 private let localServers: [(id: String, title: String)] = [("lmstudio", "LM Studio"), ("ollama", "Ollama")]
 
 /// The rows of the page: every tool with its state, version and path and its accounts with who uses them, and the local servers with their models.
-public func providersPage(_ reply: HostProviders, config: Data?, chat: Data?) -> ProvidersPage {
-    let uses = accountUses(config: config, chat: chat)
+public func providersPage(_ reply: HostProviders, config: Data?, sessions: Data?) -> ProvidersPage {
+    let uses = accountUses(config: config, sessions: sessions)
     let tools = harnesses.map { harness -> ProviderTool in
         let own = reply.accounts.filter { $0.harness == harness.id }
         let seen = own.first { $0.found }
@@ -260,7 +260,7 @@ public func providersPage(_ reply: HostProviders, config: Data?, chat: Data?) ->
 /// What the app got when it asked the host: the reply, or why there is none.
 public enum ProvidersOutcome: Equatable {
     case unasked
-    /// No chat host is running.
+    /// No sessions service is running.
     case noHost
     /// The host's hello does not list `providers`.
     case tooOld

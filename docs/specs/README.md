@@ -27,15 +27,15 @@ Specs of one area that build on each other are listed oldest first.
 - [carrier-updates-itself](carrier-updates-itself.md): the app updates itself and brings the engine up to date. Implemented (v0.2.0).
 - [init-one-block-per-role](init-one-block-per-role.md): `carrier init` asks the accounts first, one closed block per role and the repos last, with a way back and a flag for every question. Spec.
 
-## Chat host
+## Sessions service
 
-- [chat-host](chat-host.md): a process that holds chat sessions with any provider's agent. Implemented (v0.1.0).
+- [sessions-service](sessions-service.md): a process that holds chat sessions with any provider's agent. Implemented (v0.1.0).
 - [session-worktrees](session-worktrees.md): a session can work in its own worktree. Implemented (v0.1.0).
 - [workspace-sources](workspace-sources.md): a new session's folder, repository or new project. Implemented (v0.1.0), superseded in part by session-prepared-on-first-message.
-- [chat-in-the-carrier-folder](chat-in-the-carrier-folder.md): the chat host lives in the Carrier folder and the app starts it. Implemented (v0.1.0).
+- [sessions-in-the-carrier-folder](sessions-in-the-carrier-folder.md): the sessions service lives in the Carrier folder and the app starts it. Implemented (v0.1.0).
 - [session-lifecycle](session-lifecycle.md): sessions are archived and deleted by the clock. Implemented (v0.1.0).
 - [session-prepared-on-first-message](session-prepared-on-first-message.md): a new session is a plan prepared when the first message is sent. Implemented (v0.1.0).
-- [chat-mcp-engine](chat-mcp-engine.md): the chat host serves an MCP to the agents of its sessions. Implemented (unreleased); its exclusion of a tool that sees another session is lifted in part by switch-and-delegate-between-agents, for a parent and its children's `history`.
+- [sessions-mcp-engine](sessions-mcp-engine.md): the sessions service serves an MCP to the agents of its sessions. Implemented (unreleased); its exclusion of a tool that sees another session is lifted in part by switch-and-delegate-between-agents, for a parent and its children's `history`.
 - [switch-and-delegate-between-agents](switch-and-delegate-between-agents.md): a session changes agent and hands work to other agents. Spec, epic #1024.
 - [delegate-from-any-mode](delegate-from-any-mode.md): a session delegates in any mode, with no approval, and a child runs at its parent's permission level. Spec, epic #1129.
 - [session-titles-from-a-text-generator](session-titles-from-a-text-generator.md): a local model writes the session titles, chosen in Providers. Spec, epic #1196.
@@ -75,7 +75,7 @@ Specs of one area that build on each other are listed oldest first.
 - [providers-in-settings](providers-in-settings.md): the Providers page and `providers.json`. Implemented (v0.2.0).
 - [repos-in-settings](repos-in-settings.md): the Repos page. Implemented (v0.2.0).
 - [projects](projects.md): the Projects page, a project as an entry of `projects.json`, its worktrees and disk, its actions. Spec.
-- [one-clone-per-project](one-clone-per-project.md): one clone per repository shared by the chat and the engine, every folder a project, one sheet to choose where to work. Spec.
+- [one-clone-per-project](one-clone-per-project.md): one clone per repository shared by the sessions service and the engine, every folder a project, one sheet to choose where to work. Spec.
 - [agents-in-settings](agents-in-settings.md): the Agents page for the three roles. Implemented (v0.2.0).
 - [updates-in-settings](updates-in-settings.md): the Updates page and Check for Updates. Implemented (v0.3.0).
 - [behavior-in-settings](behavior-in-settings.md): the Behavior page in the Carrier group. Implemented (v0.4.0).

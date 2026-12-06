@@ -1,6 +1,6 @@
 import Foundation
 
-// A repository of the person's GitHub as the chat host lists it (the Add project sheet's search), and how long ago it was pushed. The app has no GitHub
+// A repository of the person's GitHub as the sessions service lists it (the Add project sheet's search), and how long ago it was pushed. The app has no GitHub
 // token (ADR 0005); the host does the read.
 
 public struct AvailableRepo: Decodable, Equatable, Sendable {
@@ -8,7 +8,7 @@ public struct AvailableRepo: Decodable, Equatable, Sendable {
     public var isPrivate: Bool
     /// ISO 8601; nil when GitHub gave none.
     public var pushedAt: String?
-    /// What GitHub says the repository is, in one line; only the chat host's listing carries it.
+    /// What GitHub says the repository is, in one line; only the sessions service's listing carries it.
     public var about: String?
 
     public init(name: String, isPrivate: Bool = false, pushedAt: String? = nil, about: String? = nil) {

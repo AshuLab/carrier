@@ -64,10 +64,18 @@ struct PiecesGalleryCards: View {
                     }
                     .frame(width: 420)
                 }
+                GalleryState(.withIcon) {
+                    SettingsGroup(title: sample(.group)) {
+                        SettingsTabRow(title: sample(.row), detail: sample(.rowDetail), first: true) { EmptyView() }
+                    }
+                    .icon(Image(nsImage: IconImages.inline(.server, side: 13, set: IconSet.defaultSet, weight: IconWeight.defaultWeight)).renderingMode(.template))
+                    .frame(width: 420)
+                }
                 GalleryState(.withActions) {
                     SettingsGroup(title: sample(.group), accessory: { Button(sample(.cancel)) {}.buttonStyle(SecondaryCapsuleButtonStyle()) }) {
                         SettingsTabRow(title: sample(.row), detail: sample(.rowDetail), first: true) { EmptyView() }
                     }
+                    .below { Button(sample(.action)) {}.buttonStyle(SecondaryCapsuleButtonStyle()) }
                     .frame(width: 420)
                 }
             }

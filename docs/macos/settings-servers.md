@@ -1,0 +1,49 @@
+# Settings: the Remote Hosts page
+
+The System group of [Settings](settings.md) has a Remote Hosts page (it was called Servers), before Engine, where a person adds the server of another Mac, sees whether it answers, and views, edits or removes it ([ADR 0069](../adr/server/0069-the-app-reaches-a-server-through-an-async-transport-and-a-connection-that-does-not-know-which-one.md)).
+A server is a `carrier server` running on another Mac. The page is only the connection flow: This Mac is not in it (it is the [Server page](settings-server.md)'s), and nothing on it changes which server the app uses; a connected host is used wherever the app lists servers, like the project sheet ([projects](projects.md)).
+
+## What the page does
+
+- **Hosts**: one row per server added, in the order it was added.
+  A row has the server's icon at the left (the Carrier mark unless the person chose another, `HostIcon`) with the state's dot at its corner, the name, one line of its state (`remoteHostRows`, `HostReach`, `HostState`) and a secondary **View** button; a spinner sits beside it while the server is being looked at.
+  The line is the state in a word, the address as the app uses it (so the scheme can be read) and the version when it said one:
+  - **Connected** (green): "Connected · ws://100.101.102.103:47770 · 0.27.0".
+  - **Checking…**: until the server has answered or timed out.
+  - **Cannot reach it** (red): it did not answer (asleep, not running, Tailscale down on one side).
+  - **Did not accept this Mac** (orange): the gateway answered 401: this Mac is not an own device of the server's Tailscale account and has no token, or a wrong one.
+  - **Connected, older than the app** (orange): its version is lower than the app's (`serverCompatibility`).
+  - **Connected, sessions service not running** (orange): the gateway answered 503 for the sessions service.
+  A state that needs doing is drawn as the row's orange line and has an ⓘ beside the name that says what to do (`serversHelp*`).
+  The page looks at each server when it opens and every eight seconds after, all at once, by opening its sessions service, reading its hello and closing it, and asks `GET /info` for the server id (`RemoteHostsModel`); a server that does not answer is a state of its row, not an error.
+  With no server added the group is an empty state: a globe on a tile, "No remote hosts yet", what the page is for (a host of your own Tailscale account needs only its address, no token; without Tailscale, an SSH tunnel and the token), the Add Remote Host… button and an ⓘ with the three steps on the other Mac.
+- **Add Remote Host…** (Primary, below the list; in the empty state, inside it) and a footer line, "A connected host is used wherever the app lists servers, like the project sheet."
+- **View** opens a sheet like the Add one (580 pt, `HostSheet`):
+  a header (the tile with its dot, the name, the state and address), one line of what to do when the server is not connected, a **Connection** card (Status, Version and Server id, read only), a **Host details** card (Address, Name, Token (optional) and Icon, as in Add) and a footer with **Remove…** (a red secondary button, at the left), Check again, Cancel and Save (Primary).
+  The Token row says "Saved in the Keychain" when there is one and is never filled in: a token typed replaces the one kept, and left empty keeps it (`ServerRegistry.update`). When the server did not accept this Mac the row is orange ("Needed by this server") and asks to paste the token.
+  Remove… asks in the footer itself: "Remove {name}? Its token is deleted from the Keychain." with Keep and a red Remove; removing the server in use goes back to This Mac.
+  Save writes the changes (the same checks as Add, `serverAddProblem`) and looks at the server again; Check again looks at the saved one.
+- **Add Remote Host…**: opens a compact sheet, 580 pt wide and as tall as its content (its fields 300 pt wide, so a long address fits) (`AddRemoteHostSheet`).
+  A header has the Carrier mark on a tile, the title and one line; under it a "Host details" card with four rows: Address, Name, Token and Icon; under the card one line (how to fill it, or "Checking {host}…", or the problem); Cancel and one Primary, Add, at the bottom.
+  Add is off until the address is filled and while the server is being checked. The token is optional: left empty, the app sends none, and a server of the same Tailscale account lets this Mac in anyway.
+  The address is what is typed (`mac-casa.tail1234.ts.net`, `100.101.102.103:47770`, `wss://host`): without a scheme it is `ws://`, and without a port it is 47770.
+  A plain `ws://` address has to be on Tailscale (100.64.0.0/10, `fd7a:115c:a1e0::/48` or a `.ts.net` name) or loopback; anything else needs `wss://`, since the token would otherwise travel in the clear (`serverURL`).
+  The name may be left empty (its field says "Same as the address"): the server is then called by its host (at most 100 characters).
+  The token (optional) is a `SecureField`, goes to the Keychain through `ServerRegistry.add` and is never shown again, written to `servers.json` or logged.
+  The icon is chosen in a pop-up with the Carrier mark first (the default) and Desktop, Server, Home, Cloud, Chip, Drive and Terminal after it (`HostIcon`).
+  Add first checks the server: it opens its sessions service with the token and reads its hello (`RemoteHostsModel.verify`), and only a server that answered is kept.
+  What is wrong is one orange line (`ProblemLine`) under the card, in words: a name that is too long, an address that does not read, a plain `ws://` address that is not Tailscale or loopback (`serverAddProblem`), the server's own refusal (a wrong token), a server that cannot be reached (`serverCheckProblem`), or the Keychain refusing the token (the server is then not added).
+  The line goes away when a field changes.
+  A server that was added is not made the one in use: the person chooses it in the host select of the project sheet, which has the same Add Remote Host… ([projects](projects.md), `AddProjectHost.swift`).
+- The Settings search finds the page and its group (`SettingsIndex`: `servers.hosts`).
+
+The registry is `ServerRegistry.shared`, which the app points at `servers.json` and the Keychain at launch; under `--fixture` and `--selftest` it stays in memory, so the page works there and keeps nothing.
+
+## Where it lives in the code
+
+- `CarrierCore/Settings/ServersPage.swift`: `remoteHostRows(records:reach:appVersion:)` (the page's rows: words, dot, what to do), `hostReach(failedWith:)` (a failed look into a state), `serverRows(...)` (the project sheet's host menu) and `serverAddProblem(_:)` (a `ServerProblem`, or any other error as the Keychain's, into words), tested in `ServersPageTests` in both languages.
+- `CarrierCore/Server/ServerRegistry.swift` and `ServerAddress.swift`: what is kept and the rules for what is typed; `Carrier/Platform/KeychainTokenStore.swift`: the Keychain.
+- `Carrier/Features/Settings/ServersTab.swift`: the page, thin; `AddRemoteHostSheet.swift` and `HostSheet.swift`: the Add and View sheets; `RemoteHostsModel.swift`: whether each server answers and its id; `ServerTile.swift`: the mark and dot of a row; `SettingsPage.servers` (`CarrierCore/Settings/SettingsPage.swift`, the sidebar tile in `SettingsSidebar.swift`, the dispatch in `SettingsPages.swift`).
+- Its words are the `servers*` copy keys and `settingsPageServers*`.
+
+Seeing the sessions of every host together, each tagged with its host, is the next step (the page no longer chooses one), with a client per host, a host picker in New session and the project sheet grouped by host ([the hand-off](../specs/server-front-door.md)).

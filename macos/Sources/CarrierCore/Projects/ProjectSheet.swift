@@ -71,7 +71,9 @@ public struct ProjectSheetResult: Equatable, Identifiable, Sendable {
         }
     }
 
-    public let id: String
+    public private(set) var id: String
+    /// The server whose project this is, when the sheet lists the projects of several; nil for the server the sheet acts on.
+    public private(set) var host: String?
     public let kind: Kind
     public let title: String
     public var detail: String
@@ -82,8 +84,6 @@ public struct ProjectSheetResult: Equatable, Identifiable, Sendable {
     /// What asks for the person, in the words of the orange chip: "Not found" on a project whose folder is gone, "Work not pushed" on one with a worktree whose work is not
     /// pushed; nil when nothing does, which is most rows.
     public var attention: String?
-    /// Whether Carrier watches the project, which its row says with a small teal eye.
-    public var watching = false
     /// The quiet text at the trailing side: for a repository when it was last pushed ("pushed 3 d ago"), for a project what it takes on disk and when a session last
     /// worked in it ("1.2 GB · 3d"); empty when nothing is known.
     public var trailing: String = ""
@@ -91,18 +91,24 @@ public struct ProjectSheetResult: Equatable, Identifiable, Sendable {
     public var problem: String?
     /// Where a clone goes, for a repository to clone.
     public var destination: ProjectSheetDestination?
-    /// "Let Carrier watch this repo", on a repository to clone in New session only (a choice of the plan, acted on once the first message was prepared).
-    public var watch: ProjectSheetWatch?
     /// Whether GitHub is still being asked whether the login can see this pasted repository; the card then shows a small spinner.
     public var checking = false
 
     public var isEnabled: Bool { problem == nil }
 
-    /// What a row says aloud: the title, its chip, what is wrong or else the detail, what asks for the person, whether Carrier watches it and the quiet text at the end
+    /// What a row says aloud: the title, its chip, what is wrong or else the detail, what asks for the person and the quiet text at the end
     /// (the row's action word is its hint, `actionTitle`).
     public func accessibilityLabel(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        let said: [String?] = problem.map { [title, chip, $0] } ?? [title, chip, detail, attention, watching ? Copy.projectsSheetWatching(bundle: bundle, locale: locale) : nil, trailing]
+        let said: [String?] = problem.map { [title, chip, $0] } ?? [title, chip, detail, attention, trailing]
         return said.compactMap { $0 }.filter { $0.isEmpty == false }.joined(separator: ", ")
+    }
+
+    /// The same result as a row of another server: its id says which, so two servers with a folder of the same path are two rows.
+    public func onHost(_ host: String) -> ProjectSheetResult {
+        var copy = self
+        copy.id = host + "|" + id
+        copy.host = host
+        return copy
     }
 
     /// Whether the result is a project whose folder is gone: its tile is grey and its action is Locate…, which points it at another folder.
@@ -118,12 +124,6 @@ public struct ProjectSheetResult: Equatable, Identifiable, Sendable {
         case .cloneRepo(let repo, _): repo
         }
     }
-}
-
-/// The watch choice of a repository to clone in New session: nil `problem` means it can be on.
-public struct ProjectSheetWatch: Equatable, Sendable {
-    /// Why Carrier cannot watch it (already watched, or a folder name another watched repo has), in words.
-    public let problem: String?
 }
 
 /// Where a repository to clone will be made: the line under it, and whether the person chose a folder for this clone.
@@ -167,8 +167,6 @@ public struct ProjectSheetGithub: Equatable, Sendable {
     public var visibility: [String: RepoCheck] = [:]
     /// What GitHub says of a pasted repository that is not in `repos` (private or public, its description), by lower-case `owner/name`, once it was looked up.
     public var found: [String: AvailableRepo] = [:]
-    /// The `repos` of the engine's config, for the watch choice; nil when the file cannot be read.
-    public var watched: [String]?
     /// Whether the host can clone (its hello lists `projects`); when it cannot, a repository says the host is older and to restart it.
     public var canClone = true
     public var now: Date = Date()
@@ -184,49 +182,50 @@ public struct ProjectSheetSection: Equatable, Identifiable, Sendable {
     public let id: String
     public let title: String?
     public let items: [ProjectSheetResult]
+    /// The server these rows are of, when the sheet lists several; nil for the one it acts on.
+    public var host: String?
+
+    /// The projects of another server, from what `projectSheetState` gave for it: only its projects (a typed path and the repositories are of the server the sheet acts on), each as that server's row.
+    public static func projects(of host: String, in state: ProjectSheetState) -> [ProjectSheetSection] {
+        state.sections.filter { $0.id == "projects" }.map { ProjectSheetSection(id: host + "|" + $0.id, title: $0.title, items: $0.items.map { $0.onHost(host) }, host: host) }
+    }
 }
 
-/// Expands a query starting with `~` or `/` into a standardized path; nil when the query is not a path.
-public func expandedSheetPath(_ raw: String, home: String = NSHomeDirectory()) -> String? {
-    let trimmed = raw.trimmingCharacters(in: .whitespacesAndNewlines)
-    guard trimmed.hasPrefix("/") || trimmed.hasPrefix("~") else { return nil }
+/// `path` against the host's `home` (what `~` means on the host, empty when it is not known yet): `~` and `~/…` expanded, `.` and `..` tidied, a trailing slash dropped. Nothing is read from a disk:
+/// the host resolves symlinks when it is asked, so two spellings of one folder that differ by a symlink are not told apart here. A `~user` path, a relative one and a `~` with no home stay as written.
+private func hostPath(_ raw: String, home: String) -> String {
     let expanded: String
-    if trimmed == "~" {
+    if raw == "~", home.isEmpty == false {
         expanded = home
-    } else if trimmed.hasPrefix("~/") {
-        expanded = home + String(trimmed.dropFirst())
-    } else if trimmed.hasPrefix("~") {
-        // e.g. `~otheruser/foo`: let Foundation resolve if valid, else stays relative so folder checks refuse it cleanly
-        expanded = (trimmed as NSString).expandingTildeInPath
+    } else if raw.hasPrefix("~/"), home.isEmpty == false {
+        expanded = home + String(raw.dropFirst())
     } else {
-        expanded = trimmed
+        expanded = raw
     }
     guard expanded.hasPrefix("/") else { return expanded }
     return URL(fileURLWithPath: expanded).standardized.path
 }
 
-/// Abbreviates `path` with `~` when inside `home`.
-public func abbreviatedSheetPath(_ path: String, home: String = NSHomeDirectory()) -> String {
+/// A project's folder as it is asked of the host and keyed in the figures it answers: `~` expanded against the host's `home`, tidied; a path that is neither absolute nor `~` stays as written.
+public func hostFolder(_ path: String, home: String) -> String { hostPath(path, home: home) }
+
+/// Expands a query starting with `~` or `/` against the host's `home` into a standardized path; nil when the query is not a path.
+public func expandedSheetPath(_ raw: String, home: String) -> String? {
+    let trimmed = raw.trimmingCharacters(in: .whitespacesAndNewlines)
+    guard trimmed.hasPrefix("/") || trimmed.hasPrefix("~") else { return nil }
+    return hostPath(trimmed, home: home)
+}
+
+/// Abbreviates `path` with `~` when inside the host's `home`; with no `home` known the path stays as it is.
+public func abbreviatedSheetPath(_ path: String, home: String) -> String {
+    guard home.isEmpty == false else { return path }
     if path == home { return "~" }
     if path.hasPrefix(home + "/") { return "~" + String(path.dropFirst(home.count)) }
     return path
 }
 
-/// Whether two paths refer to the same folder, expanding `~` against `home` and resolving symlinks.
-public func isSameSheetFolder(_ a: String, _ b: String, home: String = NSHomeDirectory()) -> Bool {
-    func normalize(_ raw: String) -> String {
-        let expanded: String
-        if raw == "~" {
-            expanded = home
-        } else if raw.hasPrefix("~/") {
-            expanded = home + String(raw.dropFirst())
-        } else {
-            expanded = (raw as NSString).expandingTildeInPath
-        }
-        return URL(fileURLWithPath: expanded).resolvingSymlinksInPath().path
-    }
-    return normalize(a) == normalize(b)
-}
+/// Whether two paths refer to the same folder on the host, expanding `~` against its `home` (see `hostPath`: no symlinks are resolved).
+public func isSameSheetFolder(_ a: String, _ b: String, home: String) -> Bool { hostPath(a, home: home) == hostPath(b, home: home) }
 
 /// The sheet's New project… form (docs/specs/projects.md, Scope 5): a name, and where it is made: `<parent>/local/<name>`, with the projects folder as the
 /// parent unless the person chose another for this one project.
@@ -242,19 +241,30 @@ public struct NewProjectForm: Equatable, Sendable {
     public var parent: String { chosenParent ?? defaultParent }
     /// Where the project is made; `<name>` stands for the name until one is typed.
     public var folder: String { parent + "/local/" + (name.isEmpty ? "<name>" : name) }
-    public func destinationLine(home: String = NSHomeDirectory(), bundle: Bundle? = nil, locale: Locale = .current) -> String {
+    public func destinationLine(home: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
         Copy.projectsNewCreates(path: abbreviatedSheetPath(folder, home: home), bundle: bundle, locale: locale)
     }
 
-    /// Why Create cannot go ahead, in the words to show in orange: the name is not a plain folder name (the host's pattern), or something is already at its
-    /// folder (`taken` says whether a folder or a project is). nil while nothing is typed and when the name can be used; the host checks both again.
-    public func problem(taken: (String) -> Bool, bundle: Bundle? = nil, locale: Locale = .current) -> String? {
+    /// Why Create cannot go ahead, in the words to show in orange: the name is not a plain folder name (the host's pattern), or something is already at its folder
+    /// (`check` says what the host's listing found). nil while nothing is typed and when the name can be used; the host checks both again.
+    public func problem(check: NewProjectNameCheck, bundle: Bundle? = nil, locale: Locale = .current) -> String? {
         guard name.isEmpty == false else { return nil }
         if let refusal = projectNameProblem(name) { return refusal.shown(bundle: bundle, locale: locale) }
-        return taken(folder) ? Copy.projectsNewNameTaken(name: name, bundle: bundle, locale: locale) : nil
+        return check == .taken ? Copy.projectsNewNameTaken(name: name, bundle: bundle, locale: locale) : nil
     }
 
-    public func canCreate(taken: (String) -> Bool) -> Bool { name.isEmpty == false && problem(taken: taken) == nil }
+    /// Whether Create can go: a usable name, and the host's listing is not still being asked. A listing the host could not give (`unknown`) does not hold it back: the host refuses a name that is taken.
+    public func canCreate(check: NewProjectNameCheck) -> Bool { name.isEmpty == false && check != .checking && problem(check: check) == nil }
+}
+
+/// What the host's listing of the folder a new project goes in said of the name typed: not asked yet, being asked, a folder or project already at it, free, or the host could not say.
+public enum NewProjectNameCheck: Equatable, Sendable {
+    case idle, checking, taken, free, unknown
+}
+
+/// Whether the listing of a folder has `name`, compared without regard to case (the disk may not tell them apart).
+public func nameIsTaken(_ name: String, in listing: DirectoryListing) -> Bool {
+    listing.entries.contains { $0.name.caseInsensitiveCompare(name) == .orderedSame }
 }
 
 /// What dropping one or more paths onto the sheet in Settings did.
@@ -270,11 +280,11 @@ public enum ProjectDropOutcome: Equatable, Sendable {
 /// Adds each unique dropped path through `addFolder`, returning whether to open, close, or show a refusal.
 @MainActor
 public func applyDroppedProjectPaths(
-    _ paths: [String], bundle: Bundle? = nil, locale: Locale = .current, addFolder: (String) async -> (outcome: ProjectAdd?, error: String?)
+    _ paths: [String], home: String, bundle: Bundle? = nil, locale: Locale = .current, addFolder: (String) async -> (outcome: ProjectAdd?, error: String?)
 ) async -> ProjectDropOutcome {
     var unique: [String] = []
     for path in paths {
-        guard unique.contains(where: { isSameSheetFolder($0, path) }) == false else { continue }
+        guard unique.contains(where: { isSameSheetFolder($0, path, home: home) }) == false else { continue }
         unique.append(path)
     }
     guard unique.isEmpty == false else { return .refused(Copy.projectsDropNothing(bundle: bundle, locale: locale)) }
@@ -305,5 +315,5 @@ public func applyDroppedProjectPaths(
     return .addedMultiple
 }
 
-/// What the sheet says when the chat host is not running: the words of the refusal the app makes itself, in the language of `bundle` and `locale`.
+/// What the sheet says when the sessions service is not running: the words of the refusal the app makes itself, in the language of `bundle` and `locale`.
 public func hostNotRunningWords(bundle: Bundle? = nil, locale: Locale = .current) -> String { Refusal.hostNotRunning.shown(bundle: bundle, locale: locale) }

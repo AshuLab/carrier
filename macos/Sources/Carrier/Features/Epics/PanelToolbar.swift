@@ -68,7 +68,7 @@ extension PanelView {
                 }
                 .sharedBackgroundVisibility(.hidden)
                 if shell.subagentsList.buttonState != .hidden {
-                    ToolbarItem(placement: .primaryAction) { subagentsToolbarButton(shell) }
+                    ToolbarItem(placement: .primaryAction) { SubagentsToolbarItem(shell: shell, windowHeight: windowSize.height) }
                         .sharedBackgroundVisibility(.hidden)
                 }
                 if let card = shell.processes {
@@ -87,7 +87,7 @@ extension PanelView {
                 }
             } else {
                 if shell.subagentsList.buttonState != .hidden {
-                    ToolbarItem(placement: .primaryAction) { subagentsToolbarButton(shell) }
+                    ToolbarItem(placement: .primaryAction) { SubagentsToolbarItem(shell: shell, windowHeight: windowSize.height) }
                         .sharedBackgroundVisibility(.hidden)
                 }
                 if let card = shell.processes {
@@ -140,27 +140,6 @@ extension PanelView {
                 .padding(.trailing, Tokens.Space.s10)
             }
             .sharedBackgroundVisibility(.hidden)
-        }
-    }
-
-    private func subagentsToolbarButton(_ shell: WindowShell) -> some View {
-        SubagentsButton(
-            state: shell.subagentsList.buttonState,
-            spoken: shell.subagentsList.buttonSpoken(),
-            open: subagentsOpen
-        ) {
-            subagentsOpen.toggle()
-        }
-        // the toolbar draws no gap between items that hide their own glass: Processes, when it follows, gets it from here
-        .padding(.trailing, shell.processes == nil ? Tokens.Space.none : Tokens.Space.s8)
-        .popover(isPresented: $subagentsOpen, arrowEdge: .bottom) {
-            SubagentsListPopover(
-                list: shell.subagentsList,
-                maxHeight: SubagentsListPopover.allowedHeight(windowHeight: windowSize.height)
-            ) { id in
-                subagentsOpen = false
-                shell.jumpToSubagent(id)
-            }
         }
     }
 

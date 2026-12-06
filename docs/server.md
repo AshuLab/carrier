@@ -34,16 +34,17 @@ The words are in [the glossary](glossary/server.md), the decisions in [0068](adr
 |---|---|---|
 | Tailscale, your own account | `<this Mac's name>.ts.net:47770` | Nothing to copy: Tailscale says whose device it is |
 | Tailscale, another account or a tagged device | the same | The token |
-| SSH, no Tailscale | `127.0.0.1:47770`, after `ssh -N -L 47770:<where it listens>:47770 you@this-mac` | The token |
+| SSH, no Tailscale | `127.0.0.1:47771`, after `ssh -N -L 47771:<where it listens>:47770 you@this-mac` | The token (see below) |
 
 - In the app: Settings › Remote Hosts › Add Remote Host…, with the address; the token is optional. Settings › Server shows the address, the token (behind an eye) and the SSH line, and invites a person with no Tailscale to get it and an account.
 - From a script: a WebSocket to `ws://<address>/sessions` or `/engine`, with `Authorization: Bearer <token>` unless the device is an own device; the protocol is [the sessions service's](specs/sessions-service.md). `GET /info` says which server it is and which services have a socket.
+- **SSH needs Remote Login on this Mac** (System Settings › General › Sharing; `sudo systemsetup -setremotelogin on` needs Full Disk Access for the terminal). The other device reaches the Mac by its Bonjour name (`Mac-Studio.local`) or its address on the local network. The tunnel takes port 47771 on that device so it does not clash with a Carrier server of its own; the first connection asks to trust the Mac and for its password, and then prints nothing. To check the tunnel before adding the host: `curl -i --oauth2-bearer <token> http://127.0.0.1:47771/info` answers 200 with the server's id, and without the token 401.
 - A browser is always refused (403), and a path that is not a service is a 404.
 
 ### Who is let in without a token
 
 A connection that arrives on a Tailscale address is an **own device** when `tailscale whois` says the device has no tags and belongs to the same user as this Mac's Tailscale. That is checked when it connects, and what Tailscale said is kept 30 seconds, so a device you remove is out within the half minute.
-Loopback and an SSH tunnel never count (a tunnel arrives from the Mac's own address): they need the token. So does a device shared with you from another account, and a tagged server.
+Loopback never counts, so a tunnel to a server that listens on loopback needs the token (checked: 401 without it, 200 with it). A tunnel to a server that listens on Tailscale's address arrives from this Mac's own tailnet address and so counts as an own device: it gets in with no token, which gives nobody more than the SSH login already did. So does a device shared with you from another account, and a tagged server.
 The token is full control of the machine and so is an own device: keep `server.token` private and turn sharing off when it is not needed. A wrong token from an own device is let in anyway; one from any other is a 401 with no body.
 
 ## Looking at it

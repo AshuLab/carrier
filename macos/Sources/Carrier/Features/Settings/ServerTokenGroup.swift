@@ -15,18 +15,10 @@ struct ServerTokenGroup: View {
                         IconButton(icon: model.token == nil ? .eye : .eyeOff, name: model.token == nil ? Copy.serverShareShow() : Copy.serverShareHide()) {
                             if model.token == nil { model.loadToken() } else { model.hideToken() }
                         }
-                        ShareCopyButton { copyToken() }
+                        ShareCopyButton { model.tokenForCopy() }
                     }
                 }
             }
         }
-    }
-
-    /// Read from its file only for the copy, and hidden again if it was.
-    private func copyToken() -> String? {
-        let wasHidden = model.token == nil
-        if wasHidden { model.loadToken() }
-        defer { if wasHidden { model.hideToken() } }
-        return model.token
     }
 }

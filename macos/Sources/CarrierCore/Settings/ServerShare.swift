@@ -78,11 +78,32 @@ public func serverShareAddress(_ status: ServerShareStatus) -> String? {
     return "\(listen.host):\(listen.port)"
 }
 
-/// The line that opens an SSH tunnel to the server: the port on the other Mac's side is this one, and the address behind it is where the server listens, so it holds whether it listens on loopback or on Tailscale.
-/// `host` is how the other Mac reaches this one with SSH (its tailnet name, or its name on the network).
+/// The port the tunnel takes on the device that opens it: not the server's own (47770), so it does not clash with a Carrier server that device runs itself.
+public let serverSSHLocalPort = 47771
+
+/// What that device types in Add Remote Host once the tunnel is open.
+public var serverShareSSHAddress: String { "127.0.0.1:\(serverSSHLocalPort)" }
+
+/// The line that opens an SSH tunnel to the server: the port on the other device's side is `serverSSHLocalPort`, and the address behind it is where the server listens, so it holds whether it listens on
+/// loopback or on Tailscale. `host` is how the other device reaches this Mac with SSH (its name on the network, its address, or its tailnet name).
 public func serverShareSSHCommand(user: String, host: String, listen: ServerShareStatus.Listen) -> String {
-    "ssh -N -L \(listen.port):\(listen.host):\(listen.port) \(user)@\(host)"
+    "ssh -N -L \(serverSSHLocalPort):\(listen.host):\(listen.port) \(user)@\(host)"
 }
+
+/// The names under which another device can reach this Mac with SSH, the first being the one to offer: its Bonjour name, its address on the local network and, when Tailscale runs, its tailnet name.
+public func serverShareSSHHosts(localName: String?, lanAddress: String?, tailnetName: String?) -> [String] {
+    var hosts: [String] = []
+    for candidate in [localName.map(bonjourName), lanAddress, tailnetName] {
+        if let candidate, candidate.isEmpty == false, hosts.contains(candidate) == false { hosts.append(candidate) }
+    }
+    return hosts
+}
+
+/// A host name as Bonjour says it: with `.local` at the end unless it is already a dotted name.
+public func bonjourName(_ name: String) -> String { name.isEmpty || name.contains(".") ? name : name + ".local" }
+
+/// The command that checks the tunnel and the token from the other device: it answers 200 and the server's id.
+public func serverShareTestCommand(token: String) -> String { "curl -i --oauth2-bearer \(token) http://\(serverShareSSHAddress)/info" }
 
 /// What the Tailscale row says: its state in a word key for the page to say.
 public enum ServerShareTailscale: Equatable, Sendable {

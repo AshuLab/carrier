@@ -30,8 +30,8 @@ private func status(running isRunning: Bool, host: String = "100.101.102.103", t
 }
 
 @Test func theSSHLineForwardsTheOtherDevicesPortToWhereTheServerListens() {
-    #expect(serverShareSSHCommand(user: "ana", host: "mac-casa.tail1234.ts.net", listen: .init(host: "127.0.0.1", port: 47770)) == "ssh -N -L 47770:127.0.0.1:47770 ana@mac-casa.tail1234.ts.net")
-    #expect(serverShareSSHCommand(user: "ana", host: "Mac.local", listen: .init(host: "100.101.102.103", port: 47770)) == "ssh -N -L 47770:100.101.102.103:47770 ana@Mac.local")
+    #expect(serverShareSSHCommand(user: "ana", host: "mac-casa.tail1234.ts.net", listen: .init(host: "127.0.0.1", port: 47770)) == "ssh -N -L 47771:127.0.0.1:47770 ana@mac-casa.tail1234.ts.net")
+    #expect(serverShareSSHCommand(user: "ana", host: "Mac.local", listen: .init(host: "100.101.102.103", port: 47770)) == "ssh -N -L 47771:100.101.102.103:47770 ana@Mac.local")
 }
 
 @Test func tailscaleIsSaidByItsState() {
@@ -85,4 +85,21 @@ private func installed(running isRunning: Bool, tailscale: ServerShareStatus.Tai
     let text = try #require(serverDetailsText(ServerShareStatus(running: true, listen: .init(host: "127.0.0.1", port: 47770), pid: 7, serverId: "abc", version: "0.27.0", tokenFile: "/c/server.token", tailscale: running)))
     #expect(text == "Process 7 · version 0.27.0\nListening on 127.0.0.1:47770\nServer id abc\nLog: /c/server/logs/server.log")
     #expect(serverDetailsText(status(running: false)) == nil)
+}
+
+@Test func theSSHHostsAreTheBonjourNameTheLocalAddressAndTheTailnetNameWithoutRepeats() {
+    #expect(serverShareSSHHosts(localName: "Mac-Studio", lanAddress: "192.168.86.112", tailnetName: "mac.tail1.ts.net") == ["Mac-Studio.local", "192.168.86.112", "mac.tail1.ts.net"])
+    #expect(serverShareSSHHosts(localName: "Mac-Studio.local", lanAddress: nil, tailnetName: nil) == ["Mac-Studio.local"])
+    #expect(serverShareSSHHosts(localName: nil, lanAddress: "192.168.86.112", tailnetName: "192.168.86.112") == ["192.168.86.112"])
+    #expect(serverShareSSHHosts(localName: "", lanAddress: nil, tailnetName: nil).isEmpty)
+}
+
+@Test func theTunnelTakesItsOwnPortAndTheTestCommandUsesIt() {
+    #expect(serverSSHLocalPort != 47770 && serverShareSSHAddress == "127.0.0.1:47771")
+    #expect(serverShareTestCommand(token: "abc") == "curl -i --oauth2-bearer abc http://127.0.0.1:47771/info")
+}
+
+@Test func onlyAnAddressOfTheLocalNetworkIsOneToGiveForSSH() {
+    for address in ["192.168.86.112", "10.0.0.5", "172.16.3.4"] { #expect(isLANAddress(address), Comment(rawValue: address)) }
+    for address in ["127.0.0.1", "169.254.1.2", "100.108.58.59", "100.64.0.1", "nope", "1.2.3"] { #expect(isLANAddress(address) == false, Comment(rawValue: address)) }
 }

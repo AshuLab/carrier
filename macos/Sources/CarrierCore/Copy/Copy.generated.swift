@@ -13867,16 +13867,52 @@ public enum Copy {
         String(localized: "serverGroupSSH", bundle: bundle ?? carrierResources, locale: locale)
     }
 
-    public static func serverShareSSHOff(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "serverShareSSHOff", bundle: bundle ?? carrierResources, locale: locale)
+    public static func serverShareRemoteLoginTitle(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "serverShareRemoteLoginTitle", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func serverShareRemoteLoginOn(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "serverShareRemoteLoginOn", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func serverShareRemoteLoginOff(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "serverShareRemoteLoginOff", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func serverShareRemoteLoginInfo(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "serverShareRemoteLoginInfo", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func serverShareOpenSharing(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "serverShareOpenSharing", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func serverShareSSHHostName(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "serverShareSSHHostName", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func serverShareSSHAddressTitle(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "serverShareSSHAddressTitle", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func serverShareSSHAddressDetail(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "serverShareSSHAddressDetail", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func serverShareTestTitle(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "serverShareTestTitle", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func serverShareTestInfo(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "serverShareTestInfo", bundle: bundle ?? carrierResources, locale: locale)
     }
 
     public static func serverShareSSHTitle(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "serverShareSSHTitle", bundle: bundle ?? carrierResources, locale: locale)
     }
 
-    public static func serverShareSSHDetail(port: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "serverShareSSHDetail \(port)", bundle: bundle ?? carrierResources, locale: locale)
+    public static func serverShareSSHDetail(address: String, port: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "serverShareSSHDetail \(address) \(port)", bundle: bundle ?? carrierResources, locale: locale)
     }
 
     public static func serverStopTitle(bundle: Bundle? = nil, locale: Locale = .current) -> String {

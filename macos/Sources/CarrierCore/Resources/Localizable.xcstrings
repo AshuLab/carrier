@@ -55318,6 +55318,23 @@
         }
       }
     },
+    "serverShareOpenSharing": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open Sharing settings"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Abrir Compartir"
+          }
+        }
+      }
+    },
     "serverShareRecommended": {
       "extractionState": "manual",
       "localizations": {
@@ -55335,36 +55352,138 @@
         }
       }
     },
-    "serverShareSSHDetail %@": {
+    "serverShareRemoteLoginInfo": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Without Tailscale: on the other device run this line and leave it open, then add 127.0.0.1:%1$@ as the address, with the token."
+            "value": "The macOS switch that lets another device open an SSH session on this Mac: System Settings › General › Sharing."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Sin Tailscale: en el otro dispositivo ejecuta esta línea y déjala abierta, luego agrega 127.0.0.1:%1$@ como dirección, con el token."
+            "value": "El interruptor de macOS que deja a otro dispositivo abrir una sesión SSH en esta Mac: Ajustes del Sistema › General › Compartir."
           }
         }
       }
     },
-    "serverShareSSHOff": {
+    "serverShareRemoteLoginOff": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Turn on sharing above to get the line that opens a tunnel from another device."
+            "value": "Off. Turn it on so another device can reach this Mac over SSH."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Enciende arriba el permiso para obtener la línea que abre un túnel desde otro dispositivo."
+            "value": "Apagada. Enciéndela para que otro dispositivo llegue a esta Mac por SSH."
+          }
+        }
+      }
+    },
+    "serverShareRemoteLoginOn": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "On. Another device can open a tunnel to this Mac."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Encendida. Otro dispositivo puede abrir un túnel hacia esta Mac."
+          }
+        }
+      }
+    },
+    "serverShareRemoteLoginTitle": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Remote Login"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sesión remota"
+          }
+        }
+      }
+    },
+    "serverShareSSHAddressDetail": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "On the other device, in Add Remote Host, with the token."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "En el otro dispositivo, en Agregar servidor remoto, con el token."
+          }
+        }
+      }
+    },
+    "serverShareSSHAddressTitle": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Address to add"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dirección para agregar"
+          }
+        }
+      }
+    },
+    "serverShareSSHDetail %@ %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "On the other device:\n1. Run the line and leave it open. The first time it asks to trust this Mac and for its password, and it prints nothing while it works.\n2. In Add Remote Host, type %1$@ and the token.\n3. To check the tunnel first, run the test command there: it answers 200.\nThe port is %2$@, not the server's, so it does not clash with a Carrier server of its own."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "En el otro dispositivo:\n1. Ejecuta la línea y déjala abierta. La primera vez pide confiar en esta Mac y su contraseña, y no imprime nada mientras trabaja.\n2. En Agregar servidor remoto, escribe %1$@ y el token.\n3. Para probar antes el túnel, ejecuta ahí el comando de prueba: responde 200.\nEl puerto es %2$@, no el del servidor, para no chocar con un servidor de Carrier propio."
+          }
+        }
+      }
+    },
+    "serverShareSSHHostName": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Host"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Equipo"
           }
         }
       }
@@ -55535,6 +55654,40 @@
           "stringUnit": {
             "state": "translated",
             "value": "Tailscale"
+          }
+        }
+      }
+    },
+    "serverShareTestInfo": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Run it on the other device with the tunnel open. It answers 200 and the server's id when the tunnel and the token are right. Copy puts the token in it without showing it."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ejecútalo en el otro dispositivo con el túnel abierto. Responde 200 y el id del servidor cuando el túnel y el token están bien. Copiar le pone el token sin mostrarlo."
+          }
+        }
+      }
+    },
+    "serverShareTestTitle": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Test command"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Comando de prueba"
           }
         }
       }

@@ -13,6 +13,8 @@ import Observation
     /// Why the last change did not work, in words; cleared by the next one.
     private(set) var failure: String?
     private(set) var token: String?
+    /// Whether macOS's Remote Login (`sshd`) is on, which an SSH tunnel to this Mac needs; nil until it was asked.
+    private(set) var remoteLogin: Bool?
 
     private let fixture = CommandLine.arguments.contains("--fixture")
     private static let sample = ServerShareStatus.Tailscale(installed: true, state: "Running", ips: ["100.101.102.103"], dnsName: "mac-casa.tail1234.ts.net")
@@ -21,6 +23,7 @@ import Observation
 
     func refresh() async {
         guard busy == false else { return }
+        remoteLogin = fixture ? true : await Self.remoteLoginIsOn()
         if fixture {
             status = status ?? ServerShareStatus(running: false, listen: nil, startup: .init(installed: false), tokenFile: "", tailscale: Self.sample)
             return
@@ -87,6 +90,28 @@ import Observation
     }
 
     func hideToken() { token = nil }
+
+    /// The token for a copy: read from its file only now, and hidden again if it was hidden.
+    func tokenForCopy() -> String? {
+        let wasHidden = token == nil
+        if wasHidden { loadToken() }
+        defer { if wasHidden { hideToken() } }
+        return token
+    }
+
+    /// `launchctl print system/com.openssh.sshd` finds the service only while Remote Login is on, and needs no administrator to ask.
+    private static func remoteLoginIsOn() async -> Bool {
+        await Task.detached {
+            let process = Process()
+            process.executableURL = URL(fileURLWithPath: "/bin/launchctl")
+            process.arguments = ["print", "system/com.openssh.sshd"]
+            process.standardOutput = FileHandle.nullDevice
+            process.standardError = FileHandle.nullDevice
+            do { try process.run() } catch { return false }
+            process.waitUntilExit()
+            return process.terminationStatus == 0
+        }.value
+    }
 
     private struct Ran { let status: Int32; let output: Data; let error: String }
 

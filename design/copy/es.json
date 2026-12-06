@@ -3622,6 +3622,7 @@
   "serverGroupSSH": "SSH",
   "serverShareRemoteLoginTitle": "Sesión remota",
   "serverShareRemoteLoginOn": "Encendida. Otro dispositivo puede abrir un túnel hacia esta Mac.",
+  "serverShareRemoteLoginOnTailscale": "Encendida. Con Tailscale no la necesitas: puedes apagarla en Compartir.",
   "serverShareRemoteLoginOff": "Apagada. Enciéndela para que otro dispositivo llegue a esta Mac por SSH.",
   "serverShareRemoteLoginInfo": "El interruptor de macOS que deja a otro dispositivo abrir una sesión SSH en esta Mac: Ajustes del Sistema › General › Compartir.",
   "serverShareOpenSharing": "Abrir Compartir",

@@ -55413,6 +55413,23 @@
         }
       }
     },
+    "serverShareRemoteLoginOnTailscale": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "On. With Tailscale you do not need it: you can turn it off in Sharing."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Encendida. Con Tailscale no la necesitas: puedes apagarla en Compartir."
+          }
+        }
+      }
+    },
     "serverShareRemoteLoginTitle": {
       "extractionState": "manual",
       "localizations": {

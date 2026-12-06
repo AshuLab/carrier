@@ -3622,6 +3622,7 @@
   "serverGroupSSH": "SSH",
   "serverShareRemoteLoginTitle": "Remote Login",
   "serverShareRemoteLoginOn": "On. Another device can open a tunnel to this Mac.",
+  "serverShareRemoteLoginOnTailscale": "On. With Tailscale you do not need it: you can turn it off in Sharing.",
   "serverShareRemoteLoginOff": "Off. Turn it on so another device can reach this Mac over SSH.",
   "serverShareRemoteLoginInfo": "The macOS switch that lets another device open an SSH session on this Mac: System Settings › General › Sharing.",
   "serverShareOpenSharing": "Open Sharing settings",

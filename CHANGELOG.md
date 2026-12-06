@@ -26,6 +26,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - A worktree's row says one verdict (In use, Unsaved work, In review, Safe to remove, PR closed or Pushed) with the facts under its name, in place of the activity and the integration chips.
 - A project's page in Settings › Projects is redesigned: a header with the project's icon (a click changes it, an image on any host), its name as a field, the host it is on with its repository and its tags; then Location (the folder, with Reveal in Finder on this Mac and Copy path on another host, and GitHub), New sessions (Offer this project, Start with, Work in, Base branch and Actions as the last row), Worktrees and disk, Watching and Remove. Pin and a New session here button are in the toolbar; New session here is off, and says why, for a project of a server that is not the one in use.
 - A project of another host opens on that host's own connection without making it the server in use, and a host that does not answer shows what it last said, dimmed, under a notice with View host; a project whose folder is gone shows a notice with Locate… on its host.
+- Settings › Server's Remote Login row keeps its Open Sharing settings button while Remote Login is on, and with Tailscale running says it is not needed and can be turned off there.
 
 ### Changed
 

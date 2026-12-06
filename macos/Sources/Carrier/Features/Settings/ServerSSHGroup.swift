@@ -45,16 +45,23 @@ struct ServerSSHGroup: View {
         }
     }
 
-    /// Remote Login: on or off, and while it is off the way to turn it on.
+    /// Remote Login: on or off, and the way to Sharing to change it (macOS asks an administrator and Full Disk Access to change it from outside it, so the switch itself stays there). With
+    /// Tailscale running the row says it is not needed, so a person who only uses Tailscale knows they can turn it off.
     private var remoteLogin: some View {
         let on = model.remoteLogin == true
+        let tailscale = model.status?.tailscale.state == "Running"
+        let detail = on ? (tailscale ? Copy.serverShareRemoteLoginOnTailscale() : Copy.serverShareRemoteLoginOn()) : Copy.serverShareRemoteLoginOff()
         return SettingsTabRow(
-            id: "ssh-remote-login", title: Copy.serverShareRemoteLoginTitle(), detail: on ? Copy.serverShareRemoteLoginOn() : Copy.serverShareRemoteLoginOff(), first: true, wrapsDetail: true,
+            id: "ssh-remote-login", title: Copy.serverShareRemoteLoginTitle(), detail: detail, first: true, wrapsDetail: true,
             leading: AnyView(ShareTile(tone: on ? .good : .pending) { Glyph(.terminal, size: 18).foregroundStyle(.secondary) }),
             titleAccessory: AnyView(InfoTip(text: Copy.serverShareRemoteLoginInfo()))
         ) {
-            if on == false, model.remoteLogin != nil, let url = Self.sharing {
-                Button { NSWorkspace.shared.open(url) } label: { Text(Copy.serverShareOpenSharing()) }.buttonStyle(PrimaryCapsuleButtonStyle())
+            if model.remoteLogin != nil, let url = Self.sharing {
+                if on {
+                    Button { NSWorkspace.shared.open(url) } label: { Text(Copy.serverShareOpenSharing()) }.buttonStyle(SecondaryCapsuleButtonStyle())
+                } else {
+                    Button { NSWorkspace.shared.open(url) } label: { Text(Copy.serverShareOpenSharing()) }.buttonStyle(PrimaryCapsuleButtonStyle())
+                }
             }
         }
     }

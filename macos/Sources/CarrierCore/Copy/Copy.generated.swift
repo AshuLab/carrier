@@ -13767,6 +13767,10 @@ public enum Copy {
         String(localized: "serverShareRemoteLoginOn", bundle: bundle ?? carrierResources, locale: locale)
     }
 
+    public static func serverShareRemoteLoginOnTailscale(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "serverShareRemoteLoginOnTailscale", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
     public static func serverShareRemoteLoginOff(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "serverShareRemoteLoginOff", bundle: bundle ?? carrierResources, locale: locale)
     }

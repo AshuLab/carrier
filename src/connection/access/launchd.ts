@@ -1,16 +1,17 @@
 import { execFile } from 'node:child_process';
-import { existsSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { dirname, join } from 'node:path';
 
 /** The job of `carrier server` in the user's launchd: it starts when the person logs in and again if it crashes. */
 export const agentLabel = 'dev.ashulab.carrier.server';
 
-export type Launchctl = (args: string[]) => Promise<void>;
+/** Runs `launchctl` with these arguments and gives what it printed; rejects when it fails. */
+export type Launchctl = (args: string[]) => Promise<string | void>;
 
 const launchctl: Launchctl = (args) =>
   new Promise((resolve, reject) => {
-    execFile('/bin/launchctl', args, { timeout: 10_000 }, (error) => (error === null ? resolve() : reject(error)));
+    execFile('/bin/launchctl', args, { timeout: 10_000, encoding: 'utf8' }, (error, stdout) => (error === null ? resolve(stdout) : reject(error)));
   });
 
 export const agentDirectory = (home = homedir()): string => join(home, 'Library', 'LaunchAgents');
@@ -77,6 +78,29 @@ export async function agentState({ directory = agentDirectory(), uid = process.g
     return { installed, loaded: true };
   } catch {
     return { installed, loaded: false };
+  }
+}
+
+/** Where the installed job says to listen (the value after `--listen` in its arguments); undefined when there is no job or it names none. */
+export function agentListen({ directory = agentDirectory() }: { directory?: string } = {}): string | undefined {
+  let text: string;
+  try {
+    text = readFileSync(plistPath(directory), 'utf8');
+  } catch {
+    return undefined;
+  }
+  const arguments_ = [...text.matchAll(/<string>([^<]*)<\/string>/g)].map((match) => match[1]!.replaceAll('&lt;', '<').replaceAll('&gt;', '>').replaceAll('&amp;', '&'));
+  const at = arguments_.indexOf('--listen');
+  return at < 0 ? undefined : arguments_[at + 1];
+}
+
+/** The process launchd is running for the job, from `launchctl print`; undefined when the job is not loaded or has none running. */
+export async function agentPid({ uid = process.getuid?.() ?? 0, run = launchctl }: AgentPlace = {}): Promise<number | undefined> {
+  try {
+    const match = /\bpid = (\d+)/.exec(String((await run(['print', `${domain(uid)}/${agentLabel}`])) ?? ''));
+    return match === null ? undefined : Number(match[1]);
+  } catch {
+    return undefined;
   }
 }
 

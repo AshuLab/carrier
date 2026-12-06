@@ -31,6 +31,7 @@ export const usage = () => `Usage: carrier --config <path>          run the orch
        carrier server stop                 end it
        carrier server install [--listen <host:port|tailscale>]   start it when you log in and again if it crashes (a launchd job); "tailscale" waits for Tailscale and listens on its address
        carrier server uninstall            remove that job and end the server it started
+       carrier server logs [-n <lines>] [-f]   the end of the server's log (50 lines), and with -f what it writes after
        carrier server status [--json]      whether it runs and where, the token file and what Tailscale says of this machine
        carrier usage [--json] [--refresh] [--days <7|14|30>] [--provider <all|claude|codex|agy|local>] [--source <all|epic|chat|external>]   live quotas and what was used (starts the sessions service if needed)
        carrier config                    change a Carrier folder setting: one request as one line of JSON on standard input, the reply as one line on standard output (exit 1: refused, 2: not a request)
@@ -80,6 +81,8 @@ const options = {
   ...extraOptions,
   config: { type: 'string' },
   listen: { type: 'string' },
+  follow: { type: 'boolean', short: 'f' },
+  lines: { type: 'string', short: 'n' },
   repo: { type: 'string', multiple: true },
   'orchestrator-profile': { type: 'string' },
   lead: { type: 'string' },
@@ -122,7 +125,7 @@ export function extraReviewerOptionsOf(values: string[] = []): { ok: true; optio
 
 /** What `restart` and `recover` act on, from `owner/name#N`. */
 export type EpicTarget = { repo: string; issue: number };
-export type ServerAction = 'start' | 'stop' | 'status' | 'install' | 'uninstall';
+export type ServerAction = 'start' | 'stop' | 'status' | 'install' | 'uninstall' | 'logs';
 export type Parsed = { ok: true; command: CommandName | undefined; flags: Flags; target?: EpicTarget; action?: ServerAction } | { ok: false; message: string };
 
 const resumeStages: string[] = ['ship', 'review', 'fix'];
@@ -148,7 +151,7 @@ export function parseCli(argv: string[]): Parsed {
     if (!extras.ok) return extras;
     return { ok: true, command, flags: parsed.values, target: { repo: repo!, issue: Number(match[2]) } };
   }
-  if (command === 'server' && extra.length === 1 && (['start', 'stop', 'status', 'install', 'uninstall'] as string[]).includes(extra[0]!)) return { ok: true, command, flags: parsed.values, action: extra[0] as ServerAction };
+  if (command === 'server' && extra.length === 1 && (['start', 'stop', 'status', 'install', 'uninstall', 'logs'] as string[]).includes(extra[0]!)) return { ok: true, command, flags: parsed.values, action: extra[0] as ServerAction };
   if (extra.length > 0 || (command !== undefined && !(commandNames as readonly string[]).includes(command))) return { ok: false, message: `Unknown command: ${parsed.positionals.join(' ')}` };
   return { ok: true, command: command as CommandName | undefined, flags: parsed.values };
 }

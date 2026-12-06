@@ -4,11 +4,12 @@ import { dirname, join } from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { serverIdPathOf, serverLogPathOf, serverStatePathOf, serverTokenPathOf } from '../../../config/places.ts';
 import { defaultListen, parseListen } from '../../../connection/access/address.ts';
-import { agentState, installAgent, loadAgent, uninstallAgent } from '../../../connection/access/launchd.ts';
+import { agentListen, agentPid, agentState, installAgent, loadAgent, uninstallAgent } from '../../../connection/access/launchd.ts';
 import { isTailscaleListen } from '../../../connection/access/listen.ts';
 import { isAlive, runningServer } from '../../../connection/access/state.ts';
 import { tailscaleInfo } from '../../../connection/access/tailscale.ts';
 import { CliError } from '../cli-error.ts';
+import { serverStatusLines, supervised } from './server-status.ts';
 import type { Flags } from '../args.ts';
 
 const POLL_MS = 200;
@@ -19,13 +20,18 @@ const said = (text: string) => process.stdout.write(text + '\n');
 /** `carrier server start [--listen host:port]`: the server's remote connection as a detached run, its output in `<folder>/server/logs/start.log`; exit 0 once it listens (or already did). */
 export async function serverStart(folder: string, flags: Flags): Promise<number> {
   const statePath = serverStatePathOf(folder);
+  const installed = (await agentState()).installed;
+  // the login job decides where it listens, so `--listen` here would be ignored: it is said, not ignored
+  if (installed && flags.listen !== undefined) {
+    throw new CliError(2, `The login job listens on ${agentListen() ?? defaultListen}, and --listen here would not change that.`, 'To listen somewhere else: carrier server install --listen <host:port|tailscale>');
+  }
   const running = runningServer(statePath);
   if (running !== undefined) {
     said(`Carrier server is already running on ${running.host}:${running.port} (pid ${running.pid}). Stop it first to listen somewhere else.`);
     return 0;
   }
   // with the login job installed, it is the job that starts the server, so launchd keeps it up after a crash
-  if ((await agentState()).installed) {
+  if (installed) {
     await loadAgent();
     return waitUntilListening(statePath, 'Carrier server started by launchd');
   }
@@ -65,7 +71,8 @@ const agentLogPathOf = (statePath: string) => join(dirname(statePath), 'logs', '
 
 /** `carrier server install [--listen host:port|tailscale]`: the server starts when the person logs in and again if it crashes (a launchd job); it starts now too. Run again to change where it listens. */
 export async function serverInstall(folder: string, flags: Flags): Promise<number> {
-  const listen = flags.listen ?? defaultListen;
+  // run again without `--listen`, it keeps where the job listens now
+  const listen = flags.listen ?? agentListen() ?? defaultListen;
   if (isTailscaleListen(listen) === false) {
     try {
       parseListen(listen);
@@ -105,7 +112,7 @@ export async function serverStop(folder: string): Promise<number> {
   process.kill(state.pid, 'SIGTERM');
   for (const deadline = Date.now() + 5000; Date.now() < deadline; await sleep(POLL_MS)) {
     if (isAlive(state.pid) === false) {
-      said('Carrier server stopped.');
+      said((await agentState()).installed ? 'Carrier server stopped. It stays stopped until you log in again or run `carrier server start`.' : 'Carrier server stopped.');
       return 0;
     }
   }
@@ -119,6 +126,8 @@ export async function serverStop(folder: string): Promise<number> {
 export async function serverStatus(folder: string, flags: Flags): Promise<number> {
   const state = runningServer(serverStatePathOf(folder));
   const tailscale = await tailscaleInfo();
+  const startup = await agentState();
+  const job = { ...startup, listen: agentListen(), pid: startup.loaded ? await agentPid() : undefined };
   if (flags.json === true) {
     said(JSON.stringify({
       running: state !== undefined,
@@ -127,19 +136,14 @@ export async function serverStatus(folder: string, flags: Flags): Promise<number
       startedAt: state?.startedAt ?? null,
       serverId: state?.serverId ?? null,
       version: state?.version ?? null,
-      startup: await agentState(),
+      startup,
+      supervised: supervised({ running: state, job }),
       tokenFile: serverTokenPathOf(folder),
       idFile: serverIdPathOf(folder),
       tailscale,
     }));
     return 0;
   }
-  if (state === undefined) {
-    said('Carrier server is not running. Start it with `carrier server start --listen <tailscale address>:47770`.');
-    return 1;
-  }
-  said(`Carrier server is running on ${state.host}:${state.port} (pid ${state.pid}, server ${state.serverId}).`);
-  said(`Token: ${serverTokenPathOf(folder)}`);
-  if (tailscale.installed && tailscale.ips.length > 0) said(`Tailscale: ${tailscale.dnsName ?? tailscale.ips[0]} (${tailscale.ips.join(', ')})`);
-  return 0;
+  for (const line of serverStatusLines({ running: state, job, tokenFile: serverTokenPathOf(folder), logFile: serverLogPathOf(folder), tailscale, now: Date.now() })) said(line);
+  return state === undefined ? 1 : 0;
 }

@@ -2,7 +2,7 @@ import { mkdtempSync, readFileSync, rmSync, existsSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, expect, test } from 'vitest';
-import { agentLabel, agentPlist, agentState, installAgent, loadAgent, uninstallAgent } from './launchd.ts';
+import { agentLabel, agentListen, agentPid, agentPlist, agentState, installAgent, loadAgent, uninstallAgent } from './launchd.ts';
 
 const dirs: string[] = [];
 afterEach(() => { for (const dir of dirs.splice(0)) rmSync(dir, { recursive: true, force: true }); });
@@ -36,4 +36,20 @@ test('install writes the file and loads it after unloading what was loaded; unin
   expect(await uninstallAgent({ directory: dir, uid: 501, run })).toBe(true);
   expect(existsSync(file)).toBe(false);
   expect(await uninstallAgent({ directory: dir, uid: 501, run })).toBe(false);
+});
+
+test('where the job listens is read from its file, and nothing is said when there is no job or no address', async () => {
+  const dir = scratch();
+  expect(agentListen({ directory: dir })).toBeUndefined();
+  await installAgent(spec(dir), { directory: dir, uid: 501, run: async () => {} });
+  expect(agentListen({ directory: dir })).toBe('tailscale');
+  await installAgent({ ...spec(dir), program: ['/usr/bin/node', 'main.ts', 'server'] }, { directory: dir, uid: 501, run: async () => {} });
+  expect(agentListen({ directory: dir })).toBeUndefined();
+});
+
+test('the process launchd runs for the job is read from launchctl print', async () => {
+  const printed = `gui/501/${agentLabel} = {\n\tstate = running\n\tpid = 4242\n\tlast exit code = (never exited)\n}`;
+  expect(await agentPid({ uid: 501, run: async () => printed })).toBe(4242);
+  expect(await agentPid({ uid: 501, run: async () => 'state = waiting\n' })).toBeUndefined();
+  expect(await agentPid({ uid: 501, run: async () => { throw new Error('not loaded'); } })).toBeUndefined();
 });

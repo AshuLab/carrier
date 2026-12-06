@@ -71,6 +71,7 @@ const agentLogPathOf = (statePath: string) => join(dirname(statePath), 'logs', '
 
 /** `carrier server install [--listen host:port|tailscale]`: the server starts when the person logs in and again if it crashes (a launchd job); it starts now too. Run again to change where it listens. */
 export async function serverInstall(folder: string, flags: Flags): Promise<number> {
+  if (process.platform !== 'darwin') throw new CliError(1, '`carrier server install` makes a launchd job, so it is for macOS.', 'Elsewhere, run `carrier server --listen <host:port|tailscale>` from your own service manager (systemd, rc, a Windows service).');
   // run again without `--listen`, it keeps where the job listens now
   const listen = flags.listen ?? agentListen() ?? defaultListen;
   if (isTailscaleListen(listen) === false) {
@@ -96,6 +97,7 @@ export async function serverInstall(folder: string, flags: Flags): Promise<numbe
 
 /** `carrier server uninstall`: removes the login job and ends the server it started; exit 0 also when there is none. */
 export async function serverUninstall(folder: string): Promise<number> {
+  if (process.platform !== 'darwin') throw new CliError(1, '`carrier server uninstall` removes a launchd job, so it is for macOS.');
   const was = await uninstallAgent();
   said(was ? 'Carrier server will no longer start at login.' : 'Carrier server was not set to start at login.');
   if (runningServer(serverStatePathOf(folder)) !== undefined) await serverStop(folder);

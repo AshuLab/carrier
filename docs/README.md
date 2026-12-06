@@ -8,6 +8,7 @@ Specs and research are history (each says whether it was built); the area docs s
 
 - [install](install.md): installing the command and the app, and upgrading or removing them.
 - [cli](cli.md): every command and what the engine does.
+- [server](server.md): the server of a Mac: how it runs, how another device connects (Tailscale, SSH, the token), leaving it up with nobody at the keyboard, and what to check when it does not answer.
 - [configuration](configuration.md): `engine.json`, `providers.json`, `projects.json`, `sessions.json`: who writes each file and every key.
 - [preparing-a-repo](preparing-a-repo.md): what a repository needs before Carrier works on it.
 - [writing-a-skill](writing-a-skill.md): what each stage does, what its skill has to leave for the engine, and how to install a skill of your own.

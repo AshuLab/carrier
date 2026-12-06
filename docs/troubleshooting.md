@@ -263,6 +263,10 @@ The session and its branch stay, and the next message brings a fresh folder back
 - **The app hangs or uses too much CPU.** macOS reports it to the app after the fact, and the app keeps the newest 30 reports as JSON in `<Carrier folder>/app/logs/metrics/`: attach that folder to the bug report. Nothing leaves the Mac, and a Mac that has sent no report yet has no folder.
 - **A Codex reviewer ends in `needs-human` after 3 attempts writing its result.** Known residual risk: it can mangle the result path. Look at the execution log, finish the review by hand.
 
+## The server of a Mac does not answer
+
+Another device cannot connect, the Server page says the server is not running, or it does not come back after a login: [the server](server.md#when-it-does-not-work) has the table, starting with `carrier server status` and `carrier server logs`.
+
 ## Cleaning up
 
 A merged or cancelled epic's worktrees, reviewer checkout and local branches are removed, except a worktree with unsaved work and a branch that is not on the remote.

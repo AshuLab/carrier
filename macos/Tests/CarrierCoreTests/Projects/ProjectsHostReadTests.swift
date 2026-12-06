@@ -37,7 +37,10 @@ private func decode<T: Decodable>(_ type: T.Type, _ json: String) throws -> T { 
     let host = CloneHost(writing: folder)
     let model = projectsModel(host, repo: { _ in nil })
     #expect(model.rows.isEmpty && model.home == "" && model.projectsPath == "" && model.carrierFolder == "")
+    // until the host has been asked once, a page shows its projects as being read
+    #expect(model.loaded == false)
     await model.refresh()
+    #expect(model.loaded)
     #expect(model.rows.map(\.path) == ["/Users/x/gone", "/Users/x/plain"])
     // a folder the host does not have is not found; a repository with no GitHub origin has none
     #expect(model.rows.map(\.status) == [.notFound, .notFound] && model.rows.map(\.repo) == [nil, nil])
@@ -63,6 +66,8 @@ private func decode<T: Decodable>(_ type: T.Type, _ json: String) throws -> T { 
     let older = CloneHost()
     let model = projectsModel(older, repo: { _ in nil })
     await model.refresh()
+    // a host that could not give its projects has still said something: it is loaded, with its problem
+    #expect(model.loaded)
     #expect(model.rows.isEmpty && model.hostProblem == Refusal.projectsNeedNewerHost.shown(bundle: english.bundle, locale: english.locale))
 
     // one that answered and then stops answering keeps what it said, and says why

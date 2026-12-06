@@ -256,8 +256,8 @@ Use for: the first step of the screen a stage's info button opens: three groups 
 
 ### SettingsGroup
 Kind: Cards · File: `macos/Sources/CarrierUI/Cards/SettingsGroup.swift` · Web: `<SettingsGroup>`
-Takes: `id`, `title`, `footer`, `card` (false leaves the content on the panel's background, for content that is cards itself), `accessory` (a control at the right of the title), its rows as content, and `.below { }` (an action under the card, outside the grid and before the footer: Add Remote Host under its list).
-States: normal; with a footer; with an accessory; without the card; with an action below.
+Takes: `id`, `title`, `footer`, `card` (false leaves the content on the panel's background, for content that is cards itself), `accessory` (a control at the right of the title), its rows as content, `.icon(image)` (a mark before the title: a host's icon over its projects), and `.below { }` (an action under the card, outside the grid and before the footer: Add Remote Host under its list).
+States: normal; with a footer; with an icon; with an accessory; without the card; with an action below.
 Use for: a group of rows of a Settings page: a small uppercase title over a card, or a section of a form. Not for: a card inside another card (pass `card: false`), and a list of things that open a screen of their own (that is a card of `NavigationRow`).
 
 ### SettingsTabCard
@@ -334,9 +334,15 @@ Use for: a failed turn or a refused send, as a `NoticeCard`. Not for: a notice t
 
 ### EmptyStateView
 Kind: Feedback · File: `macos/Sources/CarrierUI/Feedback/EmptyStateView.swift` · Web: `<EmptyState>`
-Takes: `icon`, `title`, `line`, `action` (title and closure), `actionIcon`, `actionStyle` (secondary or accent glass).
-States: empty; with an action; with an accent glass action and icon.
+Takes: `icon`, `title`, `line`, `action` (title and closure), `actionIcon`, `actionStyle` (secondary or accent glass), `compact` (a smaller tile and less room, sized by its content: for a card of a list), `tint` (the symbol's colour; red for a problem).
+States: empty; with an action; with an accent glass action and icon; compact; compact in red.
 Use for: nothing to show: icon, title and a line, centred. Not for: a list that is loading (that is `LoadingStateView`).
+
+### SkeletonRow
+Kind: Feedback · File: `macos/Sources/CarrierUI/Feedback/SkeletonRow.swift` · Web: none (`SkeletonBar` is its bar)
+Takes: `variant` (the lines' lengths, so rows in a column do not look stamped). `SkeletonBar` takes `width`, `height` and `radius`.
+States: loading (a light sweeps over the grey bars; still with Reduce Motion).
+Use for: the shape of a project's row (a tile and three lines) while the list it belongs to is first read, so the card keeps its height when the rows arrive; `SkeletonBar` alone for a line of text that is on its way. Not for: a screen with nothing yet to shape (that is `LoadingStateView`) or a list that is being read again (it keeps its rows).
 
 ### EmptyStateActionStyle
 Kind: Feedback · File: `macos/Sources/CarrierUI/Feedback/EmptyStateView.swift` · Web: `<EmptyState actionStyle>`
@@ -925,8 +931,7 @@ A row that opens an editor or a form shows **a chevron `.chevronRight` at its ri
   The summary's warning about the choice (behind with Local, not pushed with Remote) is a `ProblemLine` under the "from" line, inside the same quiet box.
   The footer's "Could not reach origin" is an orange line under when the branches were last fetched, with no button and no error card: the fetch that runs on choosing a project asks nothing of the person.
   The picker of a folder session and of a repository to clone has no tabs, only the two sections it always had.
-- **A column title that sorts is a plain `Button` over the title's own text** (the Projects list's Project, Last active and Disk, in `sectionLabel`'s type): the sorted one adds an 8 pt bold `chevronUp` or `chevronDown` after its word, a click on another title sorts by it and a second click on the same reverses it, and the order is a pure `ProjectOrder` with a test, not logic in the view. The titles that do not sort are plain text, hidden from VoiceOver.
-  The Project column keeps at least `ProjectColumns.project` points and the others give way by the width the card has, Tags first and then Carrier (`ProjectColumns(contentWidth:)`, with a test); Last active and Disk, the ones that sort, always stay. Fixed widths for every column left the name 40 points wide at the window's first size and none at its smallest.
+- **The Projects list is rows, one group for each host, not a table**: with the columns gone the name never competes with fixed widths, and each row says its data in words ("Last active 2h · Size 118 MB") under the name and the repository and path. The order is a Sort choice (`ChoicePopUp` over `ProjectSortKey`, a pure `ProjectOrder` with a test) and not a title that sorts; the groups are `SettingsGroup` with `.icon` (the host's icon) and `.below` (where its clones go), and a host's count or state is its accessory.
 - **A choice among a few words is `SelectMenu`** (`UI/Selects/`), the one select of the app: the system's own pop-up (a SwiftUI `Picker` in the menu style, `.labelsHidden()` and `.fixedSize()`), which in a form is drawn as the Mac draws it, the chosen word at the right of the row with the up and down chevrons in a small circle, and opens the system's menu with its own check. Outside a form (Usage's filters, a card page) the system would draw a boxed pop-up, so `SelectMenu` draws the same face by hand there (the word and `SelectChevron`, `SelectButtonStyle`) over the same system menu and check: a select looks alike wherever it is. It takes the room of its word: **give it no width**. The model picker's button (`ModelPickerButton`) is the same face (`SelectButtonStyle` and `SelectChevron`: no box, the words and the circle after them) over a popover, so every select looks alike. For a value (an enum, a stored string) use `ChoicePopUp(label:options:selection:)`, which wraps it: the choices are `(value, title)` pairs and the binding is the value itself. Do not use AppKit's `NSPopUpButton` or a hand-made menu button; the first draws badly in a form and the second has its own check and highlight. The first item is "Use default" (the empty value, nothing written) or "Same as everywhere (value)" when it inherits; where the choice is among several rows and at most one holds it (Providers' Text generators, one select a server), it is "Not used", and choosing it on the row that holds the choice clears it. A value already stored that is no longer on the list stays on it, so opening the editor never changes it.
 - A text of several lines (an instruction, a prompt) takes the width of the card: `SettingsStackedRow` puts the title and the detail on top and the control under them, and the box is a `TextEditor` in `settingsField()`. Turn the system's writing tools off on it (`.writingToolsBehavior(.disabled)`), or its "Write with Siri" button sits on the box.
 - A box of several lines in a row (`TextEditor`, "Launch arguments"): `scrollContentBackground(.hidden)`, 4 pt padding, the same fill, and **the size goes last, around the padding**, so the row grows with it.

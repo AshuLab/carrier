@@ -281,6 +281,9 @@ struct IndexBuilder {
             return page(.server, "status", "serverGroupStatus", [("server", "serverName", "settingsPageServerDetail"), ("sessions", "serverSessionsTitle", "serverSessionsDetail")])
                 + page(.server, "startup", "serverGroupStartup", [("startup-switch", "serverStartupTitle", "serverStartupInfo")])
                 + page(.server, "share", "serverGroupShare", [("share-switch", "serverShareTitle", "serverShareFooter")])
+                + page(.server, "tailscale", "serverGroupTailscale", [("tailscale-state", "serverShareTailscaleTitle", "serverShareTailscaleFooter")])
+                + page(.server, "ssh", "serverGroupSSH", [("ssh-remote-login", "serverShareRemoteLoginTitle", "serverShareRemoteLoginInfo"), ("ssh-line", "serverShareSSHTitle", ""), ("ssh-address", "serverShareSSHAddressTitle", "serverShareSSHAddressDetail"), ("ssh-test", "serverShareTestTitle", "serverShareTestInfo")])
+                + page(.server, "token", "serverShareTokenTitle", [("token-value", "serverShareTokenTitle", "serverShareTokenDetail")])
                 + page(.server, "version", "serverGroupVersion", [("installed", "serverInstalledTitle", "serverInstalledDetail"), ("compatibility", "serverCompatibilityTitle", "serverCompatibilityDetail")])
         case .servers:
             return page(.servers, "hosts", "serversGroupHosts", [("hosts", "serversGroupHosts", "settingsIndexServersInUseDetail")])

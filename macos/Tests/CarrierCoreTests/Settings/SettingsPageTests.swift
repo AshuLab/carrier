@@ -64,7 +64,7 @@ import Testing
 }
 
 @Test func theLongPagesAreAColumnAndTheListsAndTablesTakeTheWidth() {
-    #expect(SettingsPage.allCases.filter { !$0.isColumn } == [.projects, .health])
+    #expect(SettingsPage.allCases.filter { !$0.isColumn } == [.health])
 }
 
 @Test func theLastSettingsPageIsSavedByItsIdentifierAndAnEarlierBuildsTitleStillOpensIt() {

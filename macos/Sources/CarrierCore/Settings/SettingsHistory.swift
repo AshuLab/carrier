@@ -9,8 +9,8 @@ public struct SettingsPlace: Equatable, Sendable {
         self.path = path
     }
 
-    /// The screen is a centered column: every page that is one, and a project's own screen, which the full-width list of Projects opens.
-    public var isColumn: Bool { page.isColumn || (page == .projects && path.isEmpty == false) }
+    /// The screen is a centered column: every page that is one, and so is each screen a page opens.
+    public var isColumn: Bool { page.isColumn }
 }
 
 /// The places Settings has been at, so ‹ and › go back and forward as a browser's do: visiting a place from the middle drops what was ahead.

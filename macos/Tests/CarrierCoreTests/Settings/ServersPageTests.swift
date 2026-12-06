@@ -131,9 +131,9 @@ private struct RefusingTokens: TokenStore {
 
 @Test func theServerPageIsSearchableByItsRowsInBothLanguages() {
     let entries = buildSettingsIndex(bundle: english.bundle, locale: english.locale).filter { $0.page == .server }
-    #expect(entries.map(\.anchor) == ["server", "server.status.server", "server.status.sessions", "server.startup.startup-switch", "server.share.share-switch", "server.version.installed", "server.version.compatibility"])
+    #expect(entries.map(\.anchor) == ["server", "server.status.server", "server.status.sessions", "server.startup.startup-switch", "server.share.share-switch", "server.tailscale.tailscale-state", "server.ssh.ssh-remote-login", "server.ssh.ssh-line", "server.ssh.ssh-address", "server.ssh.ssh-test", "server.token.token-value", "server.version.installed", "server.version.compatibility"])
     let spanishEntries = buildSettingsIndex(bundle: spanish.bundle, locale: spanish.locale).filter { $0.page == .server }
-    #expect(spanishEntries.map(\.title) == ["Servidor", "Servidor de Carrier", "Sesiones", "Mantener el servidor encendido", "Permitir que otros dispositivos se conecten", "Instalada", "Compatibilidad"])
+    #expect(spanishEntries.map(\.title) == ["Servidor", "Servidor de Carrier", "Sesiones", "Mantener el servidor encendido", "Permitir que otros dispositivos se conecten", "Tailscale", "Sesión remota", "Túnel", "Dirección para agregar", "Comando de prueba", "Token", "Instalada", "Compatibilidad"])
 }
 
 private func hostRows(_ reach: [UUID: HostReach], appVersion: String = "0.27.0", _ locale: (bundle: Bundle, locale: Locale) = english) -> [RemoteHostRow] {

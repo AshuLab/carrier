@@ -41783,19 +41783,19 @@
         }
       }
     },
-    "projectsClearFilters": {
+    "projectsClearSearch": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Clear filters"
+            "value": "Clear search"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Quitar filtros"
+            "value": "Borrar la búsqueda"
           }
         }
       }
@@ -41898,74 +41898,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Clonando"
-          }
-        }
-      }
-    },
-    "projectsColCarrier": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Carrier"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Carrier"
-          }
-        }
-      }
-    },
-    "projectsColDisk": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Disk"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Disco"
-          }
-        }
-      }
-    },
-    "projectsColLastActive": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Last active"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Última actividad"
-          }
-        }
-      }
-    },
-    "projectsColProject": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Project"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Proyecto"
           }
         }
       }
@@ -42592,74 +42524,6 @@
         }
       }
     },
-    "projectsFilterAll": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "All"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Todos"
-          }
-        }
-      }
-    },
-    "projectsFilterHidden": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Hidden"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ocultos"
-          }
-        }
-      }
-    },
-    "projectsFilterLocalOnly": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Local only"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Solo locales"
-          }
-        }
-      }
-    },
-    "projectsFilterWatched": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Watched"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Vigilados"
-          }
-        }
-      }
-    },
     "projectsFolder": {
       "extractionState": "manual",
       "localizations": {
@@ -42796,74 +42660,6 @@
         }
       }
     },
-    "projectsGroup": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Group"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Agrupar"
-          }
-        }
-      }
-    },
-    "projectsGroupCarrier": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Carrier"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Carrier"
-          }
-        }
-      }
-    },
-    "projectsGroupNone": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "None"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ninguno"
-          }
-        }
-      }
-    },
-    "projectsGroupTag": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Tag"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Etiqueta"
-          }
-        }
-      }
-    },
     "projectsHidden": {
       "extractionState": "manual",
       "localizations": {
@@ -42877,6 +42673,118 @@
           "stringUnit": {
             "state": "translated",
             "value": "Oculto"
+          }
+        }
+      }
+    },
+    "projectsHostCount %lld": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%#@count@"
+          },
+          "substitutions": {
+            "count": {
+              "argNum": 1,
+              "formatSpecifier": "lld",
+              "variations": {
+                "plural": {
+                  "one": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%arg project"
+                    }
+                  },
+                  "other": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%arg projects"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%#@count@"
+          },
+          "substitutions": {
+            "count": {
+              "argNum": 1,
+              "formatSpecifier": "lld",
+              "variations": {
+                "plural": {
+                  "one": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%arg proyecto"
+                    }
+                  },
+                  "other": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%arg proyectos"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "projectsHostDown": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Its projects are not shown until it answers."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sus proyectos no se muestran hasta que responda."
+          }
+        }
+      }
+    },
+    "projectsHostEmpty": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No projects on this host yet"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aún no hay proyectos en este host"
+          }
+        }
+      }
+    },
+    "projectsHostEmptyLine": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Add a folder or a repository to work on it from here."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Añade una carpeta o un repositorio para trabajar en él desde aquí."
           }
         }
       }
@@ -42928,6 +42836,74 @@
           "stringUnit": {
             "state": "translated",
             "value": "El servicio de sesiones no respondió. No se eliminó nada."
+          }
+        }
+      }
+    },
+    "projectsHostProblemTitle": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Could not read its projects"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No se pudieron leer sus proyectos"
+          }
+        }
+      }
+    },
+    "projectsHostReading": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reading projects…"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Leyendo proyectos…"
+          }
+        }
+      }
+    },
+    "projectsHostUpdating": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Updating"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Actualizando"
+          }
+        }
+      }
+    },
+    "projectsHostView": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "View"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ver"
           }
         }
       }
@@ -43221,6 +43197,40 @@
         }
       }
     },
+    "projectsMetaLastActive %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Last active %1$@"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Última actividad %1$@"
+          }
+        }
+      }
+    },
+    "projectsMetaSize %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Size %1$@"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tamaño %1$@"
+          }
+        }
+      }
+    },
     "projectsMoveToTrashAnyway": {
       "extractionState": "manual",
       "localizations": {
@@ -43268,6 +43278,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Si lo dejas vacío, se usa el nombre de la carpeta"
+          }
+        }
+      }
+    },
+    "projectsNever": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Never"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nunca"
           }
         }
       }
@@ -43646,23 +43673,6 @@
         }
       }
     },
-    "projectsNotWatched": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Not watched"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Sin vigilar"
-          }
-        }
-      }
-    },
     "projectsNothingMatches": {
       "extractionState": "manual",
       "localizations": {
@@ -43686,13 +43696,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Try another word or filter."
+            "value": "Nothing here has that in its name, repository, path or tags."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Prueba otra palabra u otro filtro."
+            "value": "Nada de aquí lo tiene en su nombre, repositorio, ruta o etiquetas."
           }
         }
       }
@@ -45355,53 +45365,70 @@
         }
       }
     },
-    "projectsSortAscending": {
+    "projectsSortLabel": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "ascending"
+            "value": "Sort"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "ascendente"
+            "value": "Ordenar"
           }
         }
       }
     },
-    "projectsSortBy %@": {
+    "projectsSortLastActive": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Sort by %1$@"
+            "value": "Last active"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ordenar por %1$@"
+            "value": "Última actividad"
           }
         }
       }
     },
-    "projectsSortDescending": {
+    "projectsSortName": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "descending"
+            "value": "Name"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "descendente"
+            "value": "Nombre"
+          }
+        }
+      }
+    },
+    "projectsSortSize": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Size"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tamaño"
           }
         }
       }
@@ -45780,23 +45807,6 @@
         }
       }
     },
-    "projectsUntagged": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "untagged"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "sin etiqueta"
-          }
-        }
-      }
-    },
     "projectsUseThisProject": {
       "extractionState": "manual",
       "localizations": {
@@ -45895,23 +45905,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Carrier no busca epics en %1$@. Carrier lee la lista cuando arranca."
-          }
-        }
-      }
-    },
-    "projectsWatching": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Watching"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Vigilando"
           }
         }
       }

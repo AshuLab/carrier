@@ -68,7 +68,7 @@ public enum SettingsPage: String, CaseIterable, Sendable {
         }
     }
 
-    /// The page is a native `Form` of grouped sections. The others (the projects and the checks) are lists and tables of their own, which a form
+    /// The page is a native `Form` of grouped sections. The others (the projects and the checks) are lists of their own, which a form
     /// would not hold.
     public var usesForm: Bool {
         switch self {
@@ -77,11 +77,11 @@ public enum SettingsPage: String, CaseIterable, Sendable {
         }
     }
 
-    /// The page is a column of the same width as the others (a readable line, centered). The list of projects and the checks take the whole
-    /// width of the window instead (a project's own screen is a column: `SettingsPlace.isColumn`).
+    /// The page is a column of the same width as the others (a readable line, centered). The checks take the whole width of the window instead; the list of
+    /// projects is a column too, so its rows are as wide as every other page's.
     public var isColumn: Bool {
         switch self {
-        case .projects, .health: false
+        case .health: false
         default: true
         }
     }

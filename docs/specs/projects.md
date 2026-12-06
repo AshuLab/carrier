@@ -35,7 +35,7 @@ Neither it nor Add project in Settings watches what it clones or adds: the sheet
 Hiding a project takes it out of that sheet and nowhere else.
 
 The page is Projects, in the Workspace group of Settings, between Sessions and Sidebar.
-It is a full-width list with a search, a chip for each tag, All, Watched, Local only and Hidden, a way to group by tag or by Carrier, and the columns Project, Tags, Last active, Disk and Carrier, each row ending in a chevron; the pinned come first, and then the list is in name order unless the person sorts by last activity (derived from the sessions that worked in the project, never stored) or by disk, with a click on the column's title.
+It is a list of rows, in the column the other pages of Settings have, with a search (name, repository, path and tag) and a Sort choice (name, last activity or size), one listing for each host when there are several, each read on its own (skeleton rows the first time, Updating when read again); each row says the project's name, tags, repository and path, when a session last worked in it (derived from the sessions, never stored) and its size, and ends in a chevron; the pinned come first, and then the list is in the order the Sort says. Whether Carrier watches a project is not on the list: it is a switch of the project's own page.
 A project that is cloning shows its progress and is not open yet, and one whose folder is gone shows as not found.
 Choosing a row opens the project as a page of its own, in a centred column, with the toolbar's back returning to the list and the toolbar naming the project.
 
@@ -65,7 +65,7 @@ Deleting from disk is offered only for what Carrier made, moves the folder and i
 4. In Settings, a person adds a repository from the Add project sheet by pasting an address, by searching their repositories, and sees where it will be cloned and can change that for this clone; the project appears in the list as cloning with its progress, and a failed clone shows its reason in its row.
 5. In Settings, a person creates a new project with a name and a place, and it becomes a project.
 6. A repository cloned, or a new project created, by a new session's first message becomes a project when the preparation succeeds; a folder that was already there and was fetched becomes one as added, and so does a folder chosen with Open a folder, with the first message.
-7. The list shows the columns Project, Tags, Last active, Disk and Carrier, and is searched by name, filtered by tag, Watched, Local only and Hidden, grouped by tag or by Carrier, and sorted by name, last activity or disk with the pinned first.
+7. The list has one listing for each host and shows, for each project, its name, tags, repository, path, last activity and size, and is searched by name, repository, path and tag, and sorted by name, last activity or size with the pinned first.
 8. A project's page lets the person rename it, pin it, set its tags, and choose its icon's colour and mark or an image.
 9. A project's name and icon, when set, are what the sidebar's groups, the session rows, the new session's picker and the epic rows of its repository show; when not set they are drawn as they are today.
 10. A person turns off "Show when starting a session" and the project leaves the sheet New Session opens and stays in the sidebar and in the list as hidden.

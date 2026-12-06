@@ -447,75 +447,29 @@ private struct SshAliasFixture: Decodable {
     #expect(model.rows[0].iconImage == nil)
 }
 
-@Test func theListFiltersBySearchTagAndLocalOnlyGroupsByTagAndOrdersPinnedFirstThenByName() {
+@Test func theListIsSearchedByNameRemotePathAndTagAndOrdersPinnedFirstThenByName() {
     let table = [
         ProjectRow(path: "/p/zeta", name: "Zeta", repo: "acme/zeta", pinned: false, tags: ["swift", "cli"]),
         ProjectRow(path: "/p/alpha", name: "Alpha", repo: "acme/alpha", pinned: false, tags: ["web", "swift"]),
         ProjectRow(path: "/p/beta", name: "Beta", repo: nil, pinned: true, tags: ["swift"]),
         ProjectRow(path: "/p/notes", name: "Notes", repo: nil, pinned: false, tags: []),
-        ProjectRow(path: "/p/docs", name: "Docs", repo: "org/handbook", pinned: true, tags: []),
+        ProjectRow(path: "/srv/docs-site", name: "Docs", repo: "org/handbook", pinned: true, tags: []),
     ]
 
-    #expect(projectTagsInUse(table) == ["cli", "swift", "web"])
-    #expect(projectTagsInUse([]) == [])
+    // default: pinned first (Beta, Docs), then by name (Alpha, Notes, Zeta)
+    #expect(projectList(table) == [table[2], table[4], table[1], table[3], table[0]])
 
-    // default: one group, pinned first (Beta, Docs), then by name (Alpha, Notes, Zeta)
-    #expect(projectList(table) == [
-        ProjectGroup(id: "all", title: nil, rows: [table[2], table[4], table[1], table[3], table[0]]),
-    ])
-
-    // search matches name, remote and tag (case-insensitive, trimmed)
-    #expect(projectList(table, query: "  handbook  ").flatMap(\.rows).map(\.name) == ["Docs"])
-    #expect(projectList(table, query: "CLI").flatMap(\.rows).map(\.name) == ["Zeta"])
-    #expect(projectList(table, query: "alp").flatMap(\.rows).map(\.name) == ["Alpha"])
+    // search matches name, remote, path and tag (case-insensitive, trimmed)
+    #expect(projectList(table, query: "  handbook  ").map(\.name) == ["Docs"])
+    #expect(projectList(table, query: "CLI").map(\.name) == ["Zeta"])
+    #expect(projectList(table, query: "alp").map(\.name) == ["Alpha"])
+    #expect(projectList(table, query: "/srv/").map(\.name) == ["Docs"])
+    #expect(projectList(table, query: "swift").map(\.name) == ["Beta", "Alpha", "Zeta"])
     #expect(projectList(table, query: "does-not-exist").isEmpty)
 
-    // filter by tag and by local only (no GitHub remote)
-    #expect(projectList(table, filter: .tag("swift")).flatMap(\.rows).map(\.name) == ["Beta", "Alpha", "Zeta"])
-    #expect(projectList(table, filter: .tag("web")).flatMap(\.rows).map(\.name) == ["Alpha"])
-    #expect(projectList(table, filter: .localOnly).flatMap(\.rows).map(\.name) == ["Beta", "Notes"])
-    #expect(projectList(table, query: "beta", filter: .localOnly).flatMap(\.rows).map(\.name) == ["Beta"])
-    #expect(projectList(table, query: "handbook", filter: .localOnly).isEmpty)
-
-    // the Hidden chip shows only the hidden ones, and hiding leaves the project in every other view of the list
+    // hiding leaves the project in the list: there is no filter that takes it out
     let withHidden = table + [ProjectRow(path: "/p/old", name: "Old", repo: nil, hidden: true)]
-    #expect(projectList(withHidden, filter: .hidden).flatMap(\.rows).map(\.name) == ["Old"])
-    #expect(projectList(table, filter: .hidden).isEmpty)
-    #expect(projectList(withHidden).flatMap(\.rows).map(\.name).contains("Old"))
-    #expect(projectList(withHidden, filter: .localOnly).flatMap(\.rows).map(\.name) == ["Beta", "Notes", "Old"])
-
-    // grouped by tag: each appears under its first tag only, untagged last, pinned first inside each group
-    #expect(projectList(table, groupBy: .tag, bundle: english.bundle, locale: english.locale) == [
-        ProjectGroup(id: "tag:swift", title: "swift", rows: [table[2], table[0]]),
-        ProjectGroup(id: "tag:web", title: "web", rows: [table[1]]),
-        ProjectGroup(id: "untagged", title: "untagged", rows: [table[4], table[3]]),
-    ])
-
-    // grouped by tag + filter: empty groups are omitted
-    #expect(projectList(table, filter: .localOnly, groupBy: .tag, bundle: english.bundle, locale: english.locale) == [
-        ProjectGroup(id: "tag:swift", title: "swift", rows: [table[2]]),
-        ProjectGroup(id: "untagged", title: "untagged", rows: [table[3]]),
-    ])
-}
-
-@Test func theListGroupsByWhetherCarrierWatchesEachProjectWithEmptyGroupsOmitted() {
-    let table = projectsWithWatched([
-        ProjectRow(path: "/p/zeta", name: "Zeta", repo: "acme/zeta"),
-        ProjectRow(path: "/p/alpha", name: "Alpha", repo: "acme/alpha"),
-        ProjectRow(path: "/p/beta", name: "Beta", repo: "acme/beta", pinned: true),
-        ProjectRow(path: "/p/notes", name: "Notes", repo: nil),
-    ], repos: ["Acme/Zeta", "acme/beta"])
-
-    // Watching first, then Not watched, pinned first and then by name inside each
-    #expect(projectList(table, groupBy: .carrier, bundle: english.bundle, locale: english.locale) == [
-        ProjectGroup(id: "carrier:true", title: "Watching", rows: [table[2], table[0]]),
-        ProjectGroup(id: "carrier:false", title: "Not watched", rows: [table[1], table[3]]),
-    ])
-    // the filters apply first, and a group with no rows is not there
-    #expect(projectList(table, filter: .watched, groupBy: .carrier, bundle: english.bundle, locale: english.locale).map(\.title) == ["Watching"])
-    #expect(projectList(table, filter: .localOnly, groupBy: .carrier, bundle: english.bundle, locale: english.locale).map(\.title) == ["Not watched"])
-    #expect(projectList(table, query: "nothing", groupBy: .carrier).isEmpty)
-    #expect(ProjectGrouping.allCases.map { $0.title(bundle: english.bundle, locale: english.locale) } == ["None", "Tag", "Carrier"])
+    #expect(projectList(withHidden).map(\.name).contains("Old"))
 }
 
 @MainActor @Test func changingTheDefaultCloneFolderWritesChatJsonAndRefusesCarrierFolders() async throws {
@@ -583,23 +537,19 @@ private func session(_ base: String, _ ago: TimeInterval, now: Date) -> SessionR
         ProjectRow(path: "/p/\(name)", name: name, repo: nil, pinned: pinned, lastActive: ago.map { now.addingTimeInterval(-$0) })
     }
     let table = [row("beta", 50), row("alpha", nil), row("gamma", 10), row("delta", 900, pinned: true), row("eps", nil, pinned: true)]
-    func names(_ order: ProjectOrder) -> [String] { projectList(table, order: order).flatMap(\.rows).map(\.name) }
+    func names(_ order: ProjectOrder) -> [String] { projectList(table, order: order).map(\.name) }
     #expect(names(ProjectOrder()) == ["delta", "eps", "alpha", "beta", "gamma"])
     #expect(names(ProjectOrder(key: .name, ascending: false)) == ["eps", "delta", "gamma", "beta", "alpha"])
     #expect(names(ProjectOrder(key: .lastActive, ascending: false)) == ["delta", "eps", "gamma", "beta", "alpha"])
     #expect(names(ProjectOrder(key: .lastActive, ascending: true)) == ["delta", "eps", "beta", "gamma", "alpha"])
 }
 
-@Test func clickingATitleSortsByItAndASecondClickReverses() {
-    var order = ProjectOrder()
-    #expect(order == ProjectOrder(key: .name, ascending: true))
-    order = order.clicked(.lastActive)
-    #expect(order == ProjectOrder(key: .lastActive, ascending: false))
-    order = order.clicked(.lastActive)
-    #expect(order == ProjectOrder(key: .lastActive, ascending: true))
-    order = order.clicked(.name)
-    #expect(order == ProjectOrder(key: .name, ascending: true))
-    #expect(order.clicked(.name) == ProjectOrder(key: .name, ascending: false))
+@Test func theSortChoiceStartsEachKeyInItsNaturalDirectionAndSaysItsWordsInBothLanguages() {
+    #expect(ProjectOrder() == ProjectSortKey.name.order && ProjectSortKey.name.order == ProjectOrder(key: .name, ascending: true))
+    #expect(ProjectSortKey.lastActive.order == ProjectOrder(key: .lastActive, ascending: false))
+    #expect(ProjectSortKey.disk.order == ProjectOrder(key: .disk, ascending: false))
+    #expect(ProjectSortKey.allCases.map { $0.title(bundle: english.bundle, locale: english.locale) } == ["Name", "Last active", "Size"])
+    #expect(ProjectSortKey.allCases.map { $0.title(bundle: spanish.bundle, locale: spanish.locale) } == ["Nombre", "Última actividad", "Tamaño"])
 }
 
 @MainActor @Test func removingAProjectTakesOnlyItsEntryAndItsImageAndLeavesTheEngineConfigFolderAndWorktreesAlone() async throws {
@@ -733,21 +683,6 @@ private func session(_ base: String, _ ago: TimeInterval, now: Date) -> SessionR
     #expect(model.rows[0].name == "App" && model.rows[0].tags == ["x"] && model.rows[0].status == .ready)
 }
 
-@Test func theListSaysWhichProjectsCarrierWatchesAndAChipShowsOnlyThose() {
-    let rows = [
-        ProjectRow(path: "/p/web", name: "Web", repo: "Acme/Web"),
-        ProjectRow(path: "/p/api", name: "Api", repo: "acme/api"),
-        ProjectRow(path: "/p/notes", name: "Notes", repo: nil),
-    ]
-    let marked = projectsWithWatched(rows, repos: ["acme/web", "other/thing"])
-    #expect(marked.map { $0.carrierText(bundle: english.bundle, locale: english.locale) } == ["Watching", "Not watched", "Not watched"])
-    #expect(projectList(marked, filter: .watched).flatMap(\.rows).map(\.name) == ["Web"])
-    #expect(projectList(marked, query: "api", filter: .watched).isEmpty)
-    #expect(projectList(marked).flatMap(\.rows).count == 3)
-    // an unreadable engine config watches nothing
-    #expect(projectsWithWatched(rows, repos: nil).allSatisfy { $0.watched == false })
-}
-
 @Test func theGroupsOfAProjectThatIsNotAGitRepositorySayWhyAndOfferOnlyTheBaseFolder() {
     let repo = ProjectPage(for: ProjectRow(path: "/p/repo", name: "Repo", repo: "acme/repo"))
     #expect(repo == ProjectPage(for: ProjectRow(path: "/p/repo", name: "Repo", repo: nil, isGit: true)))
@@ -772,18 +707,7 @@ private func session(_ base: String, _ ago: TimeInterval, now: Date) -> SessionR
         ProjectRow(path: "/p/notes", name: "Notes", repo: nil, tags: ["docs"], isGit: false),
         ProjectRow(path: "/p/alpha", name: "Alpha", repo: nil, isGit: false),
     ]
-    #expect(projectList(table).flatMap(\.rows).map(\.name) == ["Alpha", "Notes", "Zeta"])
-    #expect(projectList(table, query: "docs").flatMap(\.rows).map(\.name) == ["Notes"])
-    #expect(projectList(table, filter: .localOnly).flatMap(\.rows).map(\.name) == ["Alpha", "Notes"])
-    #expect(projectList(table, order: ProjectOrder(key: .name, ascending: false)).flatMap(\.rows).map(\.name) == ["Zeta", "Notes", "Alpha"])
-}
-
-// Settings' detail is the window minus a sidebar of 200 to 300, the page's 2 x 24 and the card's 2 x 14; the window is 950 wide at least and 1000 at first.
-@Test func theProjectsColumnsGiveWayBeforeTheProjectColumnDoes() {
-    let card = { (window: CGFloat, sidebar: CGFloat) in window - sidebar - 48 - 28 }
-    #expect(ProjectColumns(contentWidth: card(950, 200)).showsCarrier && ProjectColumns(contentWidth: card(950, 200)).showsTags)
-    #expect(ProjectColumns(contentWidth: card(950, 300)).showsCarrier && ProjectColumns(contentWidth: card(950, 300)).showsTags == false)
-    #expect(ProjectColumns(contentWidth: card(1000, 240)).showsTags)
-    #expect(ProjectColumns(contentWidth: 300).showsCarrier == false && ProjectColumns(contentWidth: 300).showsTags == false)
-    #expect(ProjectColumns(contentWidth: 0).showsCarrier == false)
+    #expect(projectList(table).map(\.name) == ["Alpha", "Notes", "Zeta"])
+    #expect(projectList(table, query: "docs").map(\.name) == ["Notes"])
+    #expect(projectList(table, order: ProjectOrder(key: .name, ascending: false)).map(\.name) == ["Zeta", "Notes", "Alpha"])
 }

@@ -4937,30 +4937,6 @@ public enum Copy {
         String(localized: "epicsLeadTurnOff", bundle: bundle ?? carrierResources, locale: locale)
     }
 
-    public static func projectsGroupNone(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "projectsGroupNone", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
-    public static func projectsGroupTag(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "projectsGroupTag", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
-    public static func projectsGroupCarrier(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "projectsGroupCarrier", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
-    public static func projectsUntagged(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "projectsUntagged", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
-    public static func projectsWatching(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "projectsWatching", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
-    public static func projectsNotWatched(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "projectsNotWatched", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
     public static func projectsProblemOfFile(message: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "projectsProblemOfFile \(message)", bundle: bundle ?? carrierResources, locale: locale)
     }
@@ -5689,26 +5665,6 @@ public enum Copy {
         String(localized: "projectsSearch", bundle: bundle ?? carrierResources, locale: locale)
     }
 
-    public static func projectsGroup(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "projectsGroup", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
-    public static func projectsFilterAll(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "projectsFilterAll", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
-    public static func projectsFilterWatched(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "projectsFilterWatched", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
-    public static func projectsFilterLocalOnly(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "projectsFilterLocalOnly", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
-    public static func projectsFilterHidden(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "projectsFilterHidden", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
     public static func projectsNothingMatches(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "projectsNothingMatches", bundle: bundle ?? carrierResources, locale: locale)
     }
@@ -5717,40 +5673,8 @@ public enum Copy {
         String(localized: "projectsNothingMatchesLine", bundle: bundle ?? carrierResources, locale: locale)
     }
 
-    public static func projectsClearFilters(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "projectsClearFilters", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
-    public static func projectsColProject(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "projectsColProject", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
     public static func projectsColTags(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "projectsColTags", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
-    public static func projectsColLastActive(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "projectsColLastActive", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
-    public static func projectsColDisk(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "projectsColDisk", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
-    public static func projectsColCarrier(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "projectsColCarrier", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
-    public static func projectsSortBy(title: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "projectsSortBy \(title)", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
-    public static func projectsSortAscending(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "projectsSortAscending", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
-    public static func projectsSortDescending(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "projectsSortDescending", bundle: bundle ?? carrierResources, locale: locale)
     }
 
     public static func projectsCloningChip(bundle: Bundle? = nil, locale: Locale = .current) -> String {
@@ -16645,5 +16569,69 @@ public enum Copy {
 
     public static func serversEmptyHow3(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "serversEmptyHow3", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func projectsSortLabel(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "projectsSortLabel", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func projectsSortName(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "projectsSortName", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func projectsSortLastActive(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "projectsSortLastActive", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func projectsSortSize(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "projectsSortSize", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func projectsHostCount(count: Int, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "projectsHostCount \(count)", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func projectsHostEmpty(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "projectsHostEmpty", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func projectsHostDown(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "projectsHostDown", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func projectsHostView(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "projectsHostView", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func projectsMetaLastActive(when: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "projectsMetaLastActive \(when)", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func projectsMetaSize(size: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "projectsMetaSize \(size)", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func projectsNever(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "projectsNever", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func projectsHostReading(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "projectsHostReading", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func projectsHostUpdating(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "projectsHostUpdating", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func projectsHostEmptyLine(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "projectsHostEmptyLine", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func projectsHostProblemTitle(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "projectsHostProblemTitle", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func projectsClearSearch(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "projectsClearSearch", bundle: bundle ?? carrierResources, locale: locale)
     }
 }

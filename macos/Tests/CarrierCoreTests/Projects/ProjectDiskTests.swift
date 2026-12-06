@@ -37,16 +37,12 @@ private let now = Date(timeIntervalSince1970: 1_800_000_000)
         return row
     }
     let table = [row("beta", 50), row("alpha", nil), row("gamma", 900), row("delta", 10, pinned: true), row("eps", nil, pinned: true), row("zeta", 50)]
-    func names(_ order: ProjectOrder) -> [String] { projectList(table, order: order).flatMap(\.rows).map(\.name) }
+    func names(_ order: ProjectOrder) -> [String] { projectList(table, order: order).map(\.name) }
     // a tie on size falls back to the name
     #expect(names(ProjectOrder(key: .disk, ascending: false)) == ["delta", "eps", "gamma", "beta", "zeta", "alpha"])
     #expect(names(ProjectOrder(key: .disk, ascending: true)) == ["delta", "eps", "beta", "zeta", "gamma", "alpha"])
-    // the first click on the title is the biggest first, the second reverses, and a click on another title leaves it
-    var order = ProjectOrder().clicked(.disk)
-    #expect(order == ProjectOrder(key: .disk, ascending: false))
-    order = order.clicked(.disk)
-    #expect(order == ProjectOrder(key: .disk, ascending: true))
-    #expect(order.clicked(.name) == ProjectOrder(key: .name, ascending: true))
+    // the Sort choice starts Size with the biggest first
+    #expect(names(ProjectSortKey.disk.order) == ["delta", "eps", "gamma", "beta", "zeta", "alpha"])
 }
 
 @Test func theWorktreeRowsCarryTheSizeOfEachFolderAndADashForOneNotMeasured() {

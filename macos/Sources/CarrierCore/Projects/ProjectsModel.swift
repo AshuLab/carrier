@@ -11,6 +11,8 @@ import Observation
     public private(set) var problems: [ProjectsProblem] = []
     /// Why the host could not be read at the last turn, in words (not answering, or older than the app); nil when it answered. The rows stay as they were.
     public private(set) var hostProblem: String?
+    /// Whether the host has been asked at least once (it answered or said why not): until then a page shows its projects as being read.
+    public private(set) var loaded = false
     /// Why the last add could not be written, when it could not.
     public internal(set) var failure: String?
     /// Where the host is, as it last said (`hostInfo`); nil until it has.
@@ -70,6 +72,7 @@ import Observation
         if let said = await asked, said != info { info = said }
         if problems != newProblems { problems = newProblems }
         if hostProblem != newHostProblem { hostProblem = newHostProblem }
+        if loaded == false { loaded = true }
     }
 
     /// The problem a refusal of `config.problem` names: the field and what is wrong with it, in the host's words (`projects.json: <field> <what>`); a file that is not JSON is said in the app's language.

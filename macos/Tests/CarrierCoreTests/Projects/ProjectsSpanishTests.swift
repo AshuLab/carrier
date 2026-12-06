@@ -22,15 +22,7 @@ private func temporaryFolder() throws -> String {
 
 // MARK: the list
 
-@Test func theListGroupsAndFiltersAreSaidInSpanish() {
-    #expect(ProjectGrouping.allCases.map { $0.title(bundle: b, locale: l) } == ["Ninguno", "Etiqueta", "Carrier"])
-    let table = projectsWithWatched([
-        ProjectRow(path: "/p/web", name: "Web", repo: "acme/web", tags: ["swift"]),
-        ProjectRow(path: "/p/notes", name: "Notes", repo: nil),
-    ], repos: ["acme/web"])
-    #expect(projectList(table, groupBy: .carrier, bundle: b, locale: l).map(\.title) == ["Vigilando", "Sin vigilar"])
-    #expect(projectList(table, groupBy: .tag, bundle: b, locale: l).map(\.title) == ["swift", "sin etiqueta"])
-    #expect(table.map { $0.carrierText(bundle: b, locale: l) } == ["Vigilando", "Sin vigilar"])
+@Test func theListsWordsAreSaidInSpanish() {
     #expect(projectRemovalWords(bundle: b, locale: l) == "Su carpeta y sus worktrees se quedan donde están, y sus sesiones también. Si Carrier lo vigila, eso no cambia.")
     #expect(ProjectStatus.notFound.text(bundle: b, locale: l) == "Carpeta no encontrada" && ProjectStatus.ready.text(bundle: b, locale: l) == nil)
 }
@@ -349,7 +341,6 @@ private func temporaryFolder() throws -> String {
 }
 
 @Test func theWordsWithArgumentsTheViewsCallAreSpanishWithTheirPluralsAndSelects() {
-    #expect(Copy.projectsSortBy(title: "Disco", bundle: b, locale: l) == "Ordenar por Disco")
     #expect(Copy.projectsDismissClone(repo: "acme/web", bundle: b, locale: l) == "Descartar la clonación fallida de acme/web")
     #expect(Copy.projectsFolderGone(path: "/p/web", bundle: b, locale: l) == "/p/web ya no está ahí. Localízala para volver a abrir el proyecto.")
     #expect(Copy.projectsShowDetailHidden(name: "Web", bundle: b, locale: l).hasPrefix("Web no aparece en el selector de sesión nueva."))

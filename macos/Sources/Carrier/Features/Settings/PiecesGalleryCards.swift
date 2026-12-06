@@ -68,6 +68,7 @@ struct PiecesGalleryCards: View {
                     SettingsGroup(title: sample(.group), accessory: { Button(sample(.cancel)) {}.buttonStyle(SecondaryCapsuleButtonStyle()) }) {
                         SettingsTabRow(title: sample(.row), detail: sample(.rowDetail), first: true) { EmptyView() }
                     }
+                    .below { Button(sample(.action)) {}.buttonStyle(SecondaryCapsuleButtonStyle()) }
                     .frame(width: 420)
                 }
             }

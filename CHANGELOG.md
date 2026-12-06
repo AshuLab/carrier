@@ -8,6 +8,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Added
 
+- Settings › Remote Hosts is only the connection flow: a list of the hosts you added with one line of their state (connected, cannot reach it, did not accept this Mac, older than the app, sessions service not running) and a View button that opens the host to edit its address, name, token and icon, check it again or remove it; an empty state with a globe explains how to add one, and Add Remote Host… sits below the list.
 - `carrier server`: the server's remote connection, for a client on another machine. One WebSocket port (`--listen host:port`, loopback or Tailscale addresses only, default `127.0.0.1:47770`), a token in `<folder>/server.token` sent as `Authorization: Bearer`, and a stable server id in `<folder>/server.id`. `/chat` and `/engine` join the client to that service's own protocol, one message per frame, and `GET /info` says which server it is and which services are up. It starts neither service, and a client on the same machine keeps using the Unix sockets, which do not change.
 - Add Remote Host no longer asks for a token when the other Mac is on your Tailscale account, and the Server page, once sharing is on, shows Tailscale (one row, with a link to get the app and an account when there is none), SSH and the token, in that order.
 - Settings › Server has a Startup switch ("Keep the server running"), says for how long the server has been up, and an ⓘ opens its details; the Connection row is gone.
@@ -21,6 +22,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Changed
 
+- Settings › Remote Hosts no longer lists This Mac or has Show sessions: a connected host is used wherever the app lists servers, like the project sheet.
 - A repository cloned from New session is no longer made watched automatically: the "Let Carrier watch this repo" switch is gone from the sheet, and so is the small teal eye on a project's row.
 - Open a folder… and Choose… in the Add project / Choose where to work sheet browse the disk of the server you are connected to with the app's own folder browser, so they work the same for the server of this Mac and for a remote one; a folder dropped from Finder is only accepted when the server is this Mac.
 - The project sheet (Choose where to work, Add project) has a host chip with a menu: All hosts, each server and Add Remote Host…; with All hosts it lists the projects of every host, each group under its host's name, and choosing a project of another host makes that host the one the sessions come from. Remote Hosts says which host the sessions come from and has a Show sessions button on each other.

@@ -173,7 +173,7 @@ Use for: an action of a page header or beside a message: only its text until the
 ### PrimaryCapsuleButtonStyle
 Kind: Buttons · File: `macos/Sources/CarrierUI/Buttons/PrimaryCapsuleButtonStyle.swift` · Web: `<Button variant="primary">`
 Takes: `large` (the one button a screen is about). As tall as every button of Settings (`SecondaryCapsuleButtonStyle.height`, 24 pt, 12 pt semibold).
-States: normal; large; disabled (grey); pressed (live).
+States: normal; large; danger (`role: .destructive`, a red capsule: the Remove that confirms); disabled (grey); pressed (live).
 Use for: the one main action of a form, a footer or a row: Save, Add, Update. Not for: a second button of the same form (that is `SecondaryCapsuleButtonStyle`).
 
 ### SecondaryCapsuleButtonStyle
@@ -256,8 +256,8 @@ Use for: the first step of the screen a stage's info button opens: three groups 
 
 ### SettingsGroup
 Kind: Cards · File: `macos/Sources/CarrierUI/Cards/SettingsGroup.swift` · Web: `<SettingsGroup>`
-Takes: `id`, `title`, `footer`, `card` (false leaves the content on the panel's background, for content that is cards itself), `accessory` (a control at the right of the title), its rows as content.
-States: normal; with a footer; with an accessory; without the card.
+Takes: `id`, `title`, `footer`, `card` (false leaves the content on the panel's background, for content that is cards itself), `accessory` (a control at the right of the title), its rows as content, and `.below { }` (an action under the card, outside the grid and before the footer: Add Remote Host under its list).
+States: normal; with a footer; with an accessory; without the card; with an action below.
 Use for: a group of rows of a Settings page: a small uppercase title over a card, or a section of a form. Not for: a card inside another card (pass `card: false`), and a list of things that open a screen of their own (that is a card of `NavigationRow`).
 
 ### SettingsTabCard

@@ -76,7 +76,7 @@ extension ServerTone {
     var color: Color {
         switch self {
         case .good: .green
-        case .pending: .orange
+        case .pending, .attention: .orange
         case .bad: .red
         }
     }

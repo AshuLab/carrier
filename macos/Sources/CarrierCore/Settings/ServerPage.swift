@@ -11,6 +11,8 @@ public enum ServerStatus: Equatable, Sendable {
 /// The colour a state takes in its dot; the word beside the dot says it too, so the colour is never alone.
 public enum ServerTone: Equatable, Sendable {
     case good, pending, bad
+    /// Answered, and something needs doing: orange.
+    case attention
 }
 
 /// The state from what the socket said (`nil` before it said anything) and what the app is doing. A server that answers while the app is

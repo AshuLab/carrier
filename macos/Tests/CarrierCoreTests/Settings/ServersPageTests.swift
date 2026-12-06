@@ -12,7 +12,7 @@ private let choices: [ServerChoice] = [.thisMac, .remote(home), .remote(office)]
         reach: [home.id: .connected(version: "0.25.3"), office.id: .unreachable], bundle: english.bundle, locale: english.locale)
     #expect(rows.map(\.title) == ["This Mac", "Mac de casa", "Office"])
     #expect(rows.map(\.detail) == [
-        "Running · Local server · 0.26.0", "Connected · ws://100.101.102.103:47770 · 0.25.3", "Unreachable · wss://carrier.example.com",
+        "Running · Local server · 0.26.0", "Connected · ws://100.101.102.103:47770 · 0.25.3", "Cannot reach it · wss://carrier.example.com",
     ])
     #expect(rows.map(\.tone) == [.good, .good, .bad])
     #expect(rows.map(\.isChosen) == [false, true, false])
@@ -21,7 +21,7 @@ private let choices: [ServerChoice] = [.thisMac, .remote(home), .remote(office)]
 
 @Test func aServerNotLookedAtYetIsBeingReadAndThisMacShowsNoVersionWhileItIsStopped() {
     let rows = serverRows(choices: choices, active: .thisMac, thisMac: (.stopped, "0.26.0"), bundle: english.bundle, locale: english.locale)
-    #expect(rows.map(\.detail) == ["Stopped · Local server", "Looking… · ws://100.101.102.103:47770", "Looking… · wss://carrier.example.com"])
+    #expect(rows.map(\.detail) == ["Stopped · Local server", "Checking… · ws://100.101.102.103:47770", "Checking… · wss://carrier.example.com"])
     #expect(rows.map(\.tone) == [.bad, .pending, .pending])
     // a connected server whose hello had no version says none
     let noVersion = serverRows(choices: choices, active: .thisMac, reach: [home.id: .connected(version: nil)], bundle: english.bundle, locale: english.locale)
@@ -41,7 +41,7 @@ private let choices: [ServerChoice] = [.thisMac, .remote(home), .remote(office)]
         bundle: spanish.bundle, locale: spanish.locale)
     #expect(rows[0].title == "Esta Mac" && rows[0].detail == "En marcha · Servidor local · 0.26.0")
     #expect(rows[1].title == "Mac de casa" && rows[1].detail == "Conectado · ws://100.101.102.103:47770 · 0.26.0")
-    #expect(rows[2].detail == "Sin respuesta · wss://carrier.example.com")
+    #expect(rows[2].detail == "No se puede llegar a él · wss://carrier.example.com")
 }
 
 @Test func theRowsFollowTheRegistryWhenAServerIsAddedChosenAndRemoved() throws {
@@ -50,7 +50,7 @@ private let choices: [ServerChoice] = [.thisMac, .remote(home), .remote(office)]
     let record = try registry.add(name: "Mac at home", address: "mac-casa.tail1234.ts.net", token: "secret")
     // added, and not made the one in use
     #expect(rows().map(\.title) == ["This Mac", "Mac at home"] && rows().map(\.isChosen) == [true, false])
-    #expect(rows()[1].detail == "Looking… · ws://mac-casa.tail1234.ts.net:47770")
+    #expect(rows()[1].detail == "Checking… · ws://mac-casa.tail1234.ts.net:47770")
     registry.select(.remote(record))
     #expect(rows().map(\.isChosen) == [false, true])
     // removing the one in use goes back to this Mac
@@ -121,13 +121,12 @@ private struct RefusingTokens: TokenStore {
     #expect(refusing.choices == [.thisMac])
 }
 
-@Test func theRemoteHostsPageIsSearchableByItsGroupsInBothLanguages() {
+@Test func theRemoteHostsPageIsSearchableByItsGroupInBothLanguages() {
     let entries = buildSettingsIndex(bundle: english.bundle, locale: english.locale).filter { $0.page == .servers }
-    #expect(entries.map(\.anchor) == ["servers", "servers.hosts", "servers.use-another-mac"])
-    #expect(entries.map(\.title) == ["Remote Hosts", "Hosts", "Use a server on another Mac"])
+    #expect(entries.map(\.anchor) == ["servers", "servers.hosts"])
+    #expect(entries.map(\.title) == ["Remote Hosts", "Hosts"])
     let spanishEntries = buildSettingsIndex(bundle: spanish.bundle, locale: spanish.locale).filter { $0.page == .servers }
-    #expect(spanishEntries.map(\.title) == ["Servidores remotos", "Servidores", "Usar el servidor de otra Mac"])
-    #expect(settingsResults("otra mac", in: spanishEntries, bundle: spanish.bundle, locale: spanish.locale).first?.rowID == "use-another-mac")
+    #expect(spanishEntries.map(\.title) == ["Servidores remotos", "Servidores"])
 }
 
 @Test func theServerPageIsSearchableByItsRowsInBothLanguages() {
@@ -135,4 +134,73 @@ private struct RefusingTokens: TokenStore {
     #expect(entries.map(\.anchor) == ["server", "server.status.server", "server.status.sessions", "server.startup.startup-switch", "server.share.share-switch", "server.version.installed", "server.version.compatibility"])
     let spanishEntries = buildSettingsIndex(bundle: spanish.bundle, locale: spanish.locale).filter { $0.page == .server }
     #expect(spanishEntries.map(\.title) == ["Servidor", "Servidor de Carrier", "Sesiones", "Mantener el servidor encendido", "Permitir que otros dispositivos se conecten", "Instalada", "Compatibilidad"])
+}
+
+private func hostRows(_ reach: [UUID: HostReach], appVersion: String = "0.27.0", _ locale: (bundle: Bundle, locale: Locale) = english) -> [RemoteHostRow] {
+    remoteHostRows(records: [home, office], reach: reach, appVersion: appVersion, bundle: locale.bundle, locale: locale.locale)
+}
+
+@Test func theRemoteHostsPageListsOnlyTheServersAddedEachWithOneLineOfItsState() {
+    let rows = hostRows([home.id: .connected(version: "0.27.0"), office.id: .unreachable])
+    #expect(rows.map(\.title) == ["Mac de casa", "Office"])
+    #expect(rows.map(\.detail) == ["Connected · ws://100.101.102.103:47770 · 0.27.0", "Cannot reach it · wss://carrier.example.com"])
+    #expect(rows.map(\.state) == [.connected, .unreachable] && rows.map(\.tone) == [.good, .bad])
+    #expect(rows.map(\.problem) == [nil, "Is the server running there, and is Tailscale up on both Macs? Try carrier server status on that Mac."])
+    #expect(remoteHostRows(records: []).isEmpty)
+}
+
+@Test func eachStateOfAServerSaysItsWordsAndWhatToDoAboutIt() {
+    func row(_ reach: HostReach, appVersion: String = "0.27.0") -> RemoteHostRow { hostRows([home.id: reach], appVersion: appVersion)[0] }
+    let checking = row(.reading)
+    #expect(checking.state == .checking && checking.status == "Checking…" && checking.tone == .pending && checking.problem == nil)
+    let refused = row(.refused)
+    #expect(refused.state == .refused && refused.status == "Did not accept this Mac" && refused.tone == .attention)
+    #expect(refused.problem == "It is not an own device of that server (another Tailscale account, or tagged). Paste the token from its Server page.")
+    let older = row(.connected(version: "0.26.0"))
+    #expect(older.state == .older && older.status == "Connected, older than the app" && older.tone == .attention && older.version == "0.26.0")
+    #expect(older.detail == "Connected, older than the app · ws://100.101.102.103:47770 · 0.26.0")
+    #expect(older.problem == "Update Carrier on that Mac; an older server may lack some features.")
+    let stopped = row(.sessionsDown)
+    #expect(stopped.state == .sessionsDown && stopped.status == "Connected, sessions service not running" && stopped.tone == .attention)
+    #expect(stopped.problem?.hasPrefix("The server is up but nothing started its sessions service.") == true)
+    // a newer server, a version that cannot be read and an app whose version is not known are connected
+    #expect(row(.connected(version: "0.28.0")).state == .connected && row(.connected(version: nil)).state == .connected && row(.connected(version: "0.1.0"), appVersion: "").state == .connected)
+}
+
+@Test func theStatesAreSaidInSpanish() {
+    let rows = hostRows([home.id: .refused, office.id: .sessionsDown], appVersion: "0.27.0", spanish)
+    #expect(rows[0].detail == "No aceptó esta Mac · ws://100.101.102.103:47770")
+    #expect(rows[1].detail == "Conectado, el servicio de sesiones no está en marcha · wss://carrier.example.com")
+    #expect(rows[0].problem == "No es un dispositivo propio de ese servidor (otra cuenta de Tailscale, o con etiqueta). Pega el token de su página Servidor.")
+}
+
+@Test func whatAServerSaidWhenItFailedToOpenIsTheState() {
+    #expect(hostReach(failedWith: ControlError.remote(.serverUnauthorized)) == .refused)
+    #expect(hostReach(failedWith: ControlError.remote(.serverServiceDown)) == .sessionsDown)
+    #expect(hostReach(failedWith: ControlError.remote(.serverRefusedOrigin)) == .unreachable)
+    #expect(hostReach(failedWith: ControlError.timeout) == .unreachable && hostReach(failedWith: ControlError.closed) == .unreachable)
+}
+
+@Test func aServerAddedIsEditedByNameAddressIconAndTokenAndStaysWhereItWas() throws {
+    let tokens = MemoryTokenStore()
+    let registry = ServerRegistry(file: StateFile(fileURL: nil, label: "servers"), tokens: tokens)
+    let first = try registry.add(name: "Mac at home", address: "mac-casa.tail1234.ts.net", token: "secret")
+    let other = try registry.add(name: "Office", address: "office.tail1234.ts.net", token: "")
+    registry.select(.remote(first))
+    // an empty token keeps the one kept, an empty name is the host of the address
+    let edited = try #require(try registry.update(first, name: " ", address: "ws://100.101.102.103:47771", token: "", icon: .cloud))
+    #expect(edited.id == first.id && edited.name == "100.101.102.103" && edited.url.absoluteString == "ws://100.101.102.103:47771" && edited.icon == .cloud)
+    #expect(tokens.token(for: first.id) == "secret" && registry.hasToken(for: first) && registry.hasToken(for: other) == false)
+    #expect(registry.active == .remote(edited))
+    // a token typed replaces it; the order of the list stays
+    _ = try registry.update(edited, name: "Home", address: "mac-casa.tail1234.ts.net", token: " fresh ", icon: .carrier)
+    #expect(tokens.token(for: first.id) == "fresh" && registry.choices.map(\.id) == ["this-mac", first.id.uuidString, other.id.uuidString])
+    // what is wrong changes nothing, and a server that is gone is ignored
+    #expect(throws: ServerProblem.urlInvalid) { try registry.update(edited, name: "x", address: "not a url", token: "nope", icon: .chip) }
+    #expect(throws: ServerProblem.nameTooLong) { try registry.update(edited, name: String(repeating: "x", count: 101), address: "mac-casa.tail1234.ts.net", token: "nope", icon: .chip) }
+    #expect(tokens.token(for: first.id) == "fresh")
+    if case .remote(let kept) = registry.choices[1] { #expect(kept.name == "Home" && kept.icon == .carrier) } else { Issue.record("gone") }
+    registry.remove(other)
+    #expect(try registry.update(other, name: "Back", address: "office.tail1234.ts.net", token: "", icon: .carrier) == nil)
+    #expect(registry.choices.count == 2)
 }

@@ -284,7 +284,6 @@ struct IndexBuilder {
                 + page(.server, "version", "serverGroupVersion", [("installed", "serverInstalledTitle", "serverInstalledDetail"), ("compatibility", "serverCompatibilityTitle", "serverCompatibilityDetail")])
         case .servers:
             return page(.servers, "hosts", "serversGroupHosts", [("hosts", "serversGroupHosts", "settingsIndexServersInUseDetail")])
-                + page(.servers, "use-another-mac", "serversGroupHowTo", [("use-another-mac", "serversGroupHowTo", "serversHowToDetail")])
         case .engine:
             return page(.engine, "starting", "engineGroupStarting", [
                 ("startOnOpen", "engineStartOnOpenTitle", "engineStartOnOpenDetail"),

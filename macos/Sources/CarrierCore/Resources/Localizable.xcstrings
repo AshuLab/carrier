@@ -56270,6 +56270,23 @@
         }
       }
     },
+    "serversCheckAgain": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Check again"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Comprobar de nuevo"
+          }
+        }
+      }
+    },
     "serversCheckUnreachable %@": {
       "extractionState": "manual",
       "localizations": {
@@ -56304,6 +56321,125 @@
         }
       }
     },
+    "serversConnection": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Connection"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Conexión"
+          }
+        }
+      }
+    },
+    "serversEmptyDetail": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Use the sessions and projects of another Mac. If it is on your Tailscale account you only need its address: no token. With no Tailscale, open an SSH tunnel and add it with the token."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Usa las sesiones y proyectos de otra Mac. Si está en tu cuenta de Tailscale solo necesitas su dirección: sin token. Sin Tailscale, abre un túnel SSH y agrégala con el token."
+          }
+        }
+      }
+    },
+    "serversEmptyHow1": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1. Settings › Server › turn on Allow other devices to connect."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1. Ajustes › Servidor › activa Permitir que otros dispositivos se conecten."
+          }
+        }
+      }
+    },
+    "serversEmptyHow2": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "2. Copy its address from the Tailscale group (or the SSH line and token)."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "2. Copia su dirección del grupo Tailscale (o la línea de SSH y el token)."
+          }
+        }
+      }
+    },
+    "serversEmptyHow3": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "3. Add it here."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "3. Agrégala aquí."
+          }
+        }
+      }
+    },
+    "serversEmptyHowTitle": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "On the other Mac"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "En la otra Mac"
+          }
+        }
+      }
+    },
+    "serversEmptyTitle": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No remote hosts yet"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aún no hay servidores remotos"
+          }
+        }
+      }
+    },
     "serversGroupHosts": {
       "extractionState": "manual",
       "localizations": {
@@ -56321,19 +56457,70 @@
         }
       }
     },
-    "serversGroupHowTo": {
+    "serversHelpOlder": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Use a server on another Mac"
+            "value": "Update Carrier on that Mac; an older server may lack some features."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Usar el servidor de otra Mac"
+            "value": "Actualiza Carrier en esa Mac; un servidor más antiguo puede carecer de algunas funciones."
+          }
+        }
+      }
+    },
+    "serversHelpRefused": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "It is not an own device of that server (another Tailscale account, or tagged). Paste the token from its Server page."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No es un dispositivo propio de ese servidor (otra cuenta de Tailscale, o con etiqueta). Pega el token de su página Servidor."
+          }
+        }
+      }
+    },
+    "serversHelpSessionsDown": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The server is up but nothing started its sessions service. It starts when a client asks: check again."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El servidor está en marcha, pero nadie inició su servicio de sesiones. Arranca cuando un cliente lo pide: comprueba de nuevo."
+          }
+        }
+      }
+    },
+    "serversHelpUnreachable": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Is the server running there, and is Tailscale up on both Macs? Try carrier server status on that Mac."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "¿Está el servidor en marcha ahí, y Tailscale activo en las dos Macs? Prueba carrier server status en esa Mac."
           }
         }
       }
@@ -56351,23 +56538,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Datos del servidor"
-          }
-        }
-      }
-    },
-    "serversHowToDetail": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "How to add the Carrier server of another Mac"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Cómo agregar el servidor de Carrier de otra Mac"
           }
         }
       }
@@ -56531,13 +56701,47 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Sessions come from one host at a time for now, and the project sheet lists every host. The engine, files and terminals still use this Mac."
+            "value": "A connected host is used wherever the app lists servers, like the project sheet."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Por ahora las sesiones vienen de un host a la vez, y el sheet de proyectos lista todos los hosts. El motor, los archivos y las terminales siguen usando esta Mac."
+            "value": "Un servidor conectado se usa donde la app lista servidores, como en el sheet de proyectos."
+          }
+        }
+      }
+    },
+    "serversKeep": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keep"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Conservar"
+          }
+        }
+      }
+    },
+    "serversNameHelp": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Same as the address when empty"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Igual que la dirección si está vacío"
           }
         }
       }
@@ -56644,6 +56848,23 @@
         }
       }
     },
+    "serversReachChecking": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Checking…"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Comprobando…"
+          }
+        }
+      }
+    },
     "serversReachConnected": {
       "extractionState": "manual",
       "localizations": {
@@ -56661,19 +56882,70 @@
         }
       }
     },
+    "serversReachOlder": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Connected, older than the app"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Conectado, más antiguo que la app"
+          }
+        }
+      }
+    },
+    "serversReachRefused": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Did not accept this Mac"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No aceptó esta Mac"
+          }
+        }
+      }
+    },
+    "serversReachSessionsDown": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Connected, sessions service not running"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Conectado, el servicio de sesiones no está en marcha"
+          }
+        }
+      }
+    },
     "serversReachUnreachable": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Unreachable"
+            "value": "Cannot reach it"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Sin respuesta"
+            "value": "No se puede llegar a él"
           }
         }
       }
@@ -56695,155 +56967,87 @@
         }
       }
     },
-    "serversRemoveNamed %@": {
+    "serversRemoveButton": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Remove %1$@"
+            "value": "Remove…"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Quitar %1$@"
+            "value": "Quitar…"
           }
         }
       }
     },
-    "serversShowSessions": {
+    "serversRemoveConfirm %@": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Show sessions"
+            "value": "Remove %1$@? Its token is deleted from the Keychain."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Mostrar sesiones"
+            "value": "¿Quitar %1$@? Su token se borra del llavero."
           }
         }
       }
     },
-    "serversShowingSessions": {
+    "serversSave": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Showing sessions"
+            "value": "Save"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Mostrando sesiones"
+            "value": "Guardar"
           }
         }
       }
     },
-    "serversStep1Detail": {
+    "serversServerIdTitle": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Listening on its Tailscale address, for example carrier server --listen 100.101.102.3:47770."
+            "value": "Server id"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Escuchando en su dirección de Tailscale, por ejemplo carrier server --listen 100.101.102.3:47770."
+            "value": "Id del servidor"
           }
         }
       }
     },
-    "serversStep1Title": {
+    "serversStatusTitle": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "On the other Mac, run carrier server"
+            "value": "Status"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "En la otra Mac, ejecuta carrier server"
-          }
-        }
-      }
-    },
-    "serversStep2Detail": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "The token is the file server.token in the Carrier folder there."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "El token es el archivo server.token en la carpeta de Carrier de esa Mac."
-          }
-        }
-      }
-    },
-    "serversStep2Title": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Copy its address and token"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Copia su dirección y su token"
-          }
-        }
-      }
-    },
-    "serversStep3Detail": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Choose it in the list to see its sessions and projects. The engine, files and terminals stay on this Mac."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Elígelo en la lista para ver sus sesiones y proyectos. El motor, los archivos y las terminales siguen en esta Mac."
-          }
-        }
-      }
-    },
-    "serversStep3Title": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Add Remote Host here"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Añádelo aquí"
+            "value": "Estado"
           }
         }
       }
@@ -56882,6 +57086,57 @@
         }
       }
     },
+    "serversTokenNeeded": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Needed by this server"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lo necesita este servidor"
+          }
+        }
+      }
+    },
+    "serversTokenNotSet": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Not set"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sin definir"
+          }
+        }
+      }
+    },
+    "serversTokenPaste": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Paste the token"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pega el token"
+          }
+        }
+      }
+    },
     "serversTokenPlaceholder": {
       "extractionState": "manual",
       "localizations": {
@@ -56895,6 +57150,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Solo si el servidor lo pide"
+          }
+        }
+      }
+    },
+    "serversTokenSaved": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Saved in the Keychain"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Guardado en el llavero"
           }
         }
       }
@@ -56916,19 +57188,53 @@
         }
       }
     },
-    "serversUseHint": {
+    "serversVersionTitle": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Use this server"
+            "value": "Version"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Usar este servidor"
+            "value": "Versión"
+          }
+        }
+      }
+    },
+    "serversViewButton": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "View"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ver"
+          }
+        }
+      }
+    },
+    "serversViewNamed %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "View %1$@"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ver %1$@"
           }
         }
       }
@@ -62102,13 +62408,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Choose this Mac or a host you added, or remove one"
+            "value": "View, edit or remove a host you added"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Elegí esta Mac o un servidor que agregaste, o quitá uno"
+            "value": "Ver, editar o quitar un servidor que agregaste"
           }
         }
       }

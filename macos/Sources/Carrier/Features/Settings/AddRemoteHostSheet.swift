@@ -39,7 +39,7 @@ struct AddRemoteHostSheet: View {
                     SettingsTabRow(title: Copy.serversIconTitle(), detail: "") {
                         ChoicePopUp(
                             label: Copy.serversIconTitle(), options: HostIcon.allCases.map { (value: $0, title: $0.title()) },
-                            icons: HostIcon.allCases.map { hostIconImage($0, side: 14, theme: theme) }, selection: $icon)
+                            icons: HostIcon.allCases.map { hostMenuIconImage($0, side: 14, theme: theme) }, selection: $icon)
                     }
                 }
                 note

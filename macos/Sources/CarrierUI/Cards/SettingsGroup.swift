@@ -9,6 +9,8 @@ public struct SettingsGroup<Content: View, Accessory: View>: View {
     let title: String
     var footer: String?
     var card: Bool
+    /// An action under the card, outside it and before the footer (Add Remote Host under its list); set with `below`.
+    var action: AnyView?
     @ViewBuilder var accessory: Accessory
     @ViewBuilder var content: Content
 
@@ -48,7 +50,12 @@ public struct SettingsGroup<Content: View, Accessory: View>: View {
                 .padding(.bottom, Tokens.Space.s20) // the room to what comes under it, which the section's own gap does not give
                 .settingsAnchored(id, group: id)
             } footer: {
-                if let footer { Text(footer) }
+                if action != nil || footer != nil {
+                    VStack(alignment: .leading, spacing: Tokens.Space.s10) {
+                        if let action { action }
+                        if let footer { Text(footer) }
+                    }
+                }
             }
         } else if form {
             Section {
@@ -63,7 +70,12 @@ public struct SettingsGroup<Content: View, Accessory: View>: View {
                     .settingsAnchored(id, group: id)
                 }
             } footer: {
-                if let footer { Text(footer) }
+                if action != nil || footer != nil {
+                    VStack(alignment: .leading, spacing: Tokens.Space.s10) {
+                        if let action { action }
+                        if let footer { Text(footer) }
+                    }
+                }
             }
         } else {
             VStack(alignment: .leading, spacing: Tokens.Space.s6) {
@@ -79,11 +91,21 @@ public struct SettingsGroup<Content: View, Accessory: View>: View {
                     if card { SettingsTabCard { content } } else { content }
                 }
                 .environment(\.settingsGroup, id ?? "")
+                if let action { action.padding(.horizontal, Tokens.Space.s4) }
                 if let footer { Text(footer).scaledFont(11).foregroundStyle(.secondary).padding(.horizontal, Tokens.Space.s14) }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             .settingsAnchored(id, group: id)
         }
+    }
+}
+
+extension SettingsGroup {
+    /// The group with `action` under its card, outside the grid: a button that adds a row to the list above it, before the footer.
+    public func below<Action: View>(@ViewBuilder _ action: () -> Action) -> SettingsGroup {
+        var copy = self
+        copy.action = AnyView(action())
+        return copy
     }
 }
 

@@ -43,7 +43,7 @@ private let parakeet = entry("fluidaudio.parakeet", .fluidAudio, languages: ["de
 private let tiny = entry("whisper.tiny", .whisper, partial: .atTheEnd)
 
 @Test(arguments: [
-    Case(name: "not downloaded offers Download with its size", filter: nil, state: .notDownloaded, inUse: apple.id, ids: [apple.id, parakeet.id, tiny.id], action: .download(size: "75 MB"), radio: nil),
+    Case(name: "not downloaded offers Download", filter: nil, state: .notDownloaded, inUse: apple.id, ids: [apple.id, parakeet.id, tiny.id], action: .download, radio: nil),
     Case(name: "downloading shows its percentage", filter: nil, state: .downloading(0.42), inUse: apple.id, ids: [apple.id, parakeet.id, tiny.id], action: .downloading(percent: 42), radio: nil),
     Case(name: "failed says its cause", filter: nil, state: .failed("No connection"), inUse: apple.id, ids: [apple.id, parakeet.id, tiny.id], action: .failed(cause: "No connection"), radio: nil),
     Case(name: "downloaded has the trash and an empty radio", filter: nil, state: .downloaded, inUse: apple.id, ids: [apple.id, parakeet.id, tiny.id], action: .delete, radio: false),

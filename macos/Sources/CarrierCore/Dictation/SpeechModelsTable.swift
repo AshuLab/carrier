@@ -63,7 +63,7 @@ public func formatModelSize(_ bytes: Int64) -> String {
 public struct SpeechModelRow: Equatable, Identifiable, Sendable {
     public enum Action: Hashable, Sendable {
         /// "Download · 500 MB".
-        case download(size: String)
+        case download
         /// A bar with the percentage and Cancel.
         case downloading(percent: Int)
         /// The cause, in red, and Retry.
@@ -106,7 +106,7 @@ public func speechModelRows(
         let action: SpeechModelRow.Action
         let status: String
         switch state {
-        case .notDownloaded: (action, status) = (.download(size: size), Copy.dictationStatusNotDownloaded(bundle: bundle, locale: locale))
+        case .notDownloaded: (action, status) = (.download, Copy.dictationStatusNotDownloaded(bundle: bundle, locale: locale))
         case .downloading(let fraction):
             let percent = Int((fraction * 100).rounded())
             // VoiceOver hears it by tens, so it does not talk over the person

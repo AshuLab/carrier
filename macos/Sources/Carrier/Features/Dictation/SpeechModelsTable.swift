@@ -8,7 +8,7 @@ import SwiftUI
 struct SpeechModelsTable: View {
     /// The widths of the columns, the same in the header and in every row; Model takes what is left.
     fileprivate enum Column {
-        static let radio: CGFloat = 18, size: CGFloat = 58, languages: CGFloat = 138, text: CGFloat = 96, action: CGFloat = 164
+        static let radio: CGFloat = 18, size: CGFloat = 58, languages: CGFloat = 138, text: CGFloat = 96, action: CGFloat = 132
     }
 
     let rows: [SpeechModelRow]
@@ -127,7 +127,7 @@ private struct SpeechModelRowView: View {
     /// Always there so the column is the same on every row: lit on the model in use, plain on a model that is on disk, dim and dead on one that is not.
     private var radio: some View {
         Button { choose(row.id) } label: {
-            Glyph(row.radio == true ? .radioOn : .circle, size: 16).foregroundStyle(row.radio == true ? theme.accent : .secondary)
+            RadioMark(on: row.radio == true)
         }
         .buttonStyle(.plain).disabled(row.radio == nil).opacity(row.radio == nil ? 0.35 : 1)
         .accessibilityLabel(Copy.dictationUseModel(model: row.name))
@@ -139,8 +139,8 @@ private struct SpeechModelRowView: View {
 
     @ViewBuilder private var action: some View {
         switch row.action {
-        case .download(let size):
-            Button { download(row.id) } label: { Text(Copy.dictationDownload(size: size)).lineLimit(1).fixedSize() }.buttonStyle(SecondaryCapsuleButtonStyle())
+        case .download:
+            Button { download(row.id) } label: { Text(Copy.dictationDownload()).lineLimit(1).fixedSize() }.buttonStyle(SecondaryCapsuleButtonStyle())
         case .downloading(let percent):
             HStack(spacing: Tokens.Space.s6) {
                 ProgressView(value: Double(percent), total: 100)
@@ -159,5 +159,21 @@ private struct SpeechModelRowView: View {
             // a frame on an EmptyView collapses, and the whole row would slide a column to the right
             Color.clear.frame(height: 1)
         }
+    }
+}
+
+/// A radio drawn as the system draws its own, in the theme's accent (a native one takes the Mac's): a clear ring at rest, and a disc of the accent with a
+/// white dot on the model in use.
+private struct RadioMark: View {
+    @Environment(\.pieceTheme) private var theme
+    let on: Bool
+
+    var body: some View {
+        ZStack {
+            Circle().fill(on ? theme.accent : Color.primary.opacity(0.06))
+            Circle().strokeBorder(Color.primary.opacity(on ? 0 : 0.55), lineWidth: 1.5)
+            if on { Circle().fill(.white).frame(width: 6, height: 6) }
+        }
+        .frame(width: 16, height: 16)
     }
 }

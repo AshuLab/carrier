@@ -11,6 +11,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - The buttons of a session's header (Subagents, Processes and the terminal) have room between them instead of touching.
 - The filter of Settings > Providers is a glass capsule like the search of the sidebar, resting on the panel instead of inside a card.
 - The close button of a terminal tab is the system's `xmark.circle.fill`, larger, instead of a small cross.
+- Settings > Dictation: the radio of the speech models has more weight and contrast, and the Download button no longer repeats the size, which has its own column.
 
 ## [0.27.0] - 2026-12-05
 

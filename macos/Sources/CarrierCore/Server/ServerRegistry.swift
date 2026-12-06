@@ -70,6 +70,7 @@ public final class ServerRegistry: Sendable {
     }
 
     private let backing: Mutex<Backing>
+    private let observers = Mutex<[UUID: @Sendable () -> Void]>([:])
     private let places: @Sendable () -> CarrierPlaces
 
     public init(
@@ -84,6 +85,19 @@ public final class ServerRegistry: Sendable {
     public func use(file: StateFile<ServersState>, tokens: any TokenStore) {
         backing.withLock { $0.file = file; $0.tokens = tokens; $0.state = ServersState() }
         load()
+        changed()
+    }
+
+    /// Calls `handler` after each change to the servers, their details or the one in use, on the thread that made it, until the returned observation is let go.
+    /// What keeps something else in step with the list (`HostConnections`).
+    public func observe(_ handler: @escaping @Sendable () -> Void) -> RegistryObservation {
+        let id = UUID()
+        observers.withLock { $0[id] = handler }
+        return RegistryObservation { [weak self] in _ = self?.observers.withLock { $0.removeValue(forKey: id) } }
+    }
+
+    private func changed() {
+        for handler in observers.withLock({ Array($0.values) }) { handler() }
     }
 
     private func load() {
@@ -147,6 +161,7 @@ public final class ServerRegistry: Sendable {
             backing.state.servers.append(record)
             backing.file.save(backing.state)
         }
+        changed()
         return record
     }
 
@@ -161,8 +176,8 @@ public final class ServerRegistry: Sendable {
         let token = token.trimmingCharacters(in: .whitespacesAndNewlines)
         guard typed.count <= 100 else { throw ServerProblem.nameTooLong }
         let url = try serverURL(address).get()
-        return try backing.withLock { backing in
-            guard let index = backing.state.servers.firstIndex(where: { $0.id == record.id }) else { return nil }
+        let kept = try backing.withLock { backing in
+            guard let index = backing.state.servers.firstIndex(where: { $0.id == record.id }) else { return nil as ServerRecord? }
             if token.isEmpty == false { try backing.tokens.set(token, for: record.id) }
             backing.state.servers[index].name = typed.isEmpty ? (url.host ?? address) : typed
             backing.state.servers[index].url = url
@@ -170,6 +185,8 @@ public final class ServerRegistry: Sendable {
             backing.file.save(backing.state)
             return backing.state.servers[index]
         }
+        if kept != nil { changed() }
+        return kept
     }
 
     /// Uses `choice` from now on. A server that is not in the list is ignored.
@@ -183,6 +200,7 @@ public final class ServerRegistry: Sendable {
             }
             backing.file.save(backing.state)
         }
+        changed()
     }
 
     /// Gives a server another icon. A server that is not in the list is ignored.
@@ -192,6 +210,7 @@ public final class ServerRegistry: Sendable {
             backing.state.servers[index].icon = icon
             backing.file.save(backing.state)
         }
+        changed()
     }
 
     /// Forgets a server and its token; the app goes back to this Mac when it was the active one.
@@ -202,7 +221,15 @@ public final class ServerRegistry: Sendable {
             backing.tokens.remove(record.id)
             backing.file.save(backing.state)
         }
+        changed()
     }
+}
+
+/// What `ServerRegistry.observe` gives back: the handler is called until this is let go.
+public final class RegistryObservation: Sendable {
+    private let cancel: @Sendable () -> Void
+    init(cancel: @escaping @Sendable () -> Void) { self.cancel = cancel }
+    deinit { cancel() }
 }
 
 /// A `TokenStore` in memory: the shared registry before the app points it at the Keychain, and the tests'.

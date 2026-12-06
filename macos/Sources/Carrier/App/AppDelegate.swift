@@ -47,6 +47,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 }
             }
         }
+        // after the servers the person added are known: every host is read from now on, each through its own connection (docs/adr/server/0075); a self-test reads none
+        if Self.selfTestPath() == nil { HostConnections.shared.start() }
         let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
         IconController.install(on: item)
         // a self-test or a smoke run keeps nothing awake and takes no key of the Mac
@@ -283,7 +285,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     func applicationWillTerminate(_ notification: Notification) {
-        MainActor.assumeIsolated { CarrierTerminalStore.sharedIfInitialized?.teardownAll() }
+        MainActor.assumeIsolated {
+            HostConnections.shared.stop()
+            CarrierTerminalStore.sharedIfInitialized?.teardownAll()
+        }
         fixtureServer?.stop()
     }
 }

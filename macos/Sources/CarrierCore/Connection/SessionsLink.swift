@@ -16,10 +16,17 @@ public struct SessionsUpdate: Equatable, Sendable {
     public let replayed: Bool
     /// When the read began: a list read before something happened cannot say how it came out.
     public let readAt: Date
+    /// What the miss of a stale update was (the host did not answer, refused the token, has no sessions service running); nil for an update the host answered.
+    public let miss: HostReach?
 
-    public init(active: [SessionRecord], archived: [SessionRecord], stale: Bool = false, authoritative: Bool = false, replayed: Bool = false, readAt: Date = Date()) {
-        (self.active, self.archived, self.stale, self.authoritative, self.replayed, self.readAt) = (active, archived, stale, authoritative, replayed, readAt)
+    public init(
+        active: [SessionRecord], archived: [SessionRecord], stale: Bool = false, authoritative: Bool = false, replayed: Bool = false, readAt: Date = Date(), miss: HostReach? = nil
+    ) {
+        (self.active, self.archived, self.stale, self.authoritative, self.replayed, self.readAt, self.miss) = (active, archived, stale, authoritative, replayed, readAt, miss)
     }
+
+    /// This update given again to someone who just began to listen: not a read made for them, so it is not authoritative.
+    public var replayedCopy: SessionsUpdate { SessionsUpdate(active: active, archived: archived, stale: stale, replayed: true, readAt: readAt, miss: miss) }
 }
 
 /// The wait before the next read of the sessions: the pace while the host answers, and once for each read in a row that failed, double the last wait
@@ -158,7 +165,7 @@ public actor SessionsLink {
         listenerCount += 1
         listeners[id] = continuation
         continuation.onTermination = { [weak self] _ in Task { await self?.stopListening(id) } }
-        if let latest { continuation.yield(SessionsUpdate(active: latest.active, archived: latest.archived, stale: latest.stale, replayed: true, readAt: latest.readAt)) }
+        if let latest { continuation.yield(latest.replayedCopy) }
         if loop == nil { loop = Task { await self.run() } }
         return stream
     }
@@ -183,8 +190,11 @@ public actor SessionsLink {
     private func run() async {
         var failures = 0
         while Task.isCancelled == false {
-            let (update, failure) = await reader.read { try await self.list(archived: $0) }
+            var (update, failure) = await reader.read { try await self.list(archived: $0) }
             if Task.isCancelled { return }
+            if update.stale {
+                update = SessionsUpdate(active: update.active, archived: update.archived, stale: true, readAt: update.readAt, miss: failure.map(hostReach(failedWith:)) ?? .unreachable)
+            }
             if update.stale {
                 failures += 1
                 // a host that is not there yet, or goes away, is not an event: the first miss after an answer is said, the rest are not
@@ -200,9 +210,9 @@ public actor SessionsLink {
         }
     }
 
-    /// A miss is told once, with the last lists that were good: the ones after it add nothing, and what is told is never an empty list for a host that did not answer.
+    /// A miss is told once, with the last lists that were good: the ones after it add nothing (unless the host now says something else, as a refusal after silence), and what is told is never an empty list for a host that did not answer.
     private func publish(_ update: SessionsUpdate) {
-        if update.stale, latest?.stale == true { return }
+        if update.stale, latest?.stale == true, latest?.miss == update.miss { return }
         latest = update
         for listener in listeners.values { listener.yield(update) }
     }
@@ -231,5 +241,10 @@ public actor SessionsLink {
     /// What the hello of the kept connection said the host can do: read once, when the connection was opened.
     public func capabilities() async throws -> Set<Capability> {
         try await connection.perform(address) { await $0.capabilities }
+    }
+
+    /// The version the hello of the kept connection said, if it said one: read once, when the connection was opened.
+    public func hostVersion() async throws -> String? {
+        try await connection.perform(address) { await $0.hello.version }
     }
 }

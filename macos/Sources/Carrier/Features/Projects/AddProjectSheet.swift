@@ -75,7 +75,6 @@ struct AddProjectSheet: View {
         }
         // read once for the sheet and again when the host in use changes: New project… and the folder browser swap the chooser out, and what was read stays
         .task(id: hostEpoch) {
-            await RemoteHostsModel.shared.refresh(ServerRegistry.shared.choices.compactMap { if case .remote(let record) = $0 { record } else { nil } })
             let host = SessionsClient()
             async let ready: Void = model.refresh()
             async let othersRead: Void = loadOtherHosts()

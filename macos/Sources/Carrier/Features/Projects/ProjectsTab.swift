@@ -200,17 +200,12 @@ struct ProjectsTabView: View {
         }
     }
 
-    /// Reads the other hosts when the page opens and every 15 seconds, and looks at the servers added first, so a host that went to sleep says so.
+    /// Reads the other hosts when the page opens and every 15 seconds; whether a host answers is what its connection says (`HostConnections`), so a host that went to sleep says so.
     private func followHosts() async {
         while Task.isCancelled == false {
-            let records = ServerRegistry.shared.choices.compactMap { if case .remote(let record) = $0 { record } else { nil } }
-            if records.isEmpty == false {
-                // the servers are looked at while the hosts are read, so a host that answers shows its rows without waiting for the one that does not
-                let reach = RemoteHostsModel.shared.reach
+            if ServerRegistry.shared.choices.count > 1 {
                 async let thisMac: Void = ServerStatusModel.shared.refresh()
-                async let looked: Void = RemoteHostsModel.shared.refresh(records)
-                await others.refresh(ServerRegistry.shared.choices, inUse: ServerRegistry.shared.active, reach: reach)
-                await looked
+                await others.refresh(ServerRegistry.shared.choices, inUse: ServerRegistry.shared.active)
                 await thisMac
             }
             try? await Task.sleep(for: .seconds(15))

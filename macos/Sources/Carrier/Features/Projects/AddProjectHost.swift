@@ -85,12 +85,9 @@ extension AddProjectSheet {
         resetForHost()
     }
 
-    /// A host was added: the menu lists it once it has been looked at.
+    /// A host was added: the menu lists it as its connection hears from it.
     func addedHost() {
-        Task {
-            await RemoteHostsModel.shared.refresh(ServerRegistry.shared.choices.compactMap { if case .remote(let record) = $0 { record } else { nil } })
-            await loadOtherHosts()
-        }
+        Task { await loadOtherHosts() }
     }
 
     /// The sections of the other hosts' projects, for what is typed, each as that host's rows; a host that did not answer has none (its heading line says why).
@@ -102,7 +99,7 @@ extension AddProjectSheet {
         }
     }
 
-    /// Asks each host the sheet does not act on for its projects, each through a connection of its own, so the list can show them all.
+    /// Asks each host the sheet does not act on for its projects, each through the client of its own host connection, so the list can show them all.
     func loadOtherHosts() async {
         let rows = hostRows.filter { $0.isChosen == false }
         var read: [String: OtherHost] = [:]
@@ -116,7 +113,7 @@ extension AddProjectSheet {
     @MainActor private static func read(_ row: ServerRow) async -> OtherHost {
         guard row.tone != .bad || row.record == nil else { return OtherHost(rows: [], home: "", problem: row.detail) }
         let choice = row.choice
-        let model = ProjectsModel(host: SessionsClient(address: { ServerRegistry.shared.address(of: choice, for: .sessions) }), isLocal: { choice.isLocal }, name: { choice.displayName() })
+        let model = ProjectsModel(host: HostConnections.shared.client(for: choice), isLocal: { choice.isLocal }, name: { choice.displayName() })
         await model.refresh()
         return OtherHost(rows: model.rows, home: model.home, problem: model.hostProblem)
     }

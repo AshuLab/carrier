@@ -26,20 +26,9 @@ struct ServersTabView: View {
             }
             .below { if rows.isEmpty == false { Button { adding = true } label: { Text(Copy.serversAddHost()) }.buttonStyle(SecondaryCapsuleButtonStyle()) } }
         }
-        // the page looks again at each server while it is open; the task goes with the page
-        .task {
-            while Task.isCancelled == false {
-                await hosts.refresh(remoteRecords)
-                try? await Task.sleep(for: .seconds(8))
-            }
-        }
         .onAppear { choices = ServerRegistry.shared.choices }
         .sheet(isPresented: $adding) {
-            AddRemoteHostSheet {
-                choices = ServerRegistry.shared.choices
-                Task { await hosts.refresh(remoteRecords) }
-            }
-            .themed()
+            AddRemoteHostSheet { choices = ServerRegistry.shared.choices }.themed()
         }
         .sheet(item: $viewing) { record in
             HostSheet(record: record, saved: { saved($0) }, removed: { removed(wasInUse: $0) }).themed()
@@ -79,11 +68,10 @@ struct ServersTabView: View {
         .frame(maxWidth: .infinity).padding(.vertical, Tokens.Space.s24).padding(.horizontal, Tokens.Space.s20)
     }
 
-    /// A server was edited: the list is read again, and when it is the one in use the sessions come from its new address.
+    /// A server was edited: the list is read again (its connection takes the new address by itself), and when it is the one in use the sessions come from its new address.
     private func saved(_ record: ServerRecord) {
         choices = ServerRegistry.shared.choices
         if ServerRegistry.shared.active.id == record.id.uuidString { changedServer() }
-        Task { await hosts.refresh(remoteRecords) }
     }
 
     private func removed(wasInUse: Bool) {

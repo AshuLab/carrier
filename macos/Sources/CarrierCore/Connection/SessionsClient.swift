@@ -11,10 +11,17 @@ public struct SessionsClient: SessionsHost {
 
     /// How `carrier config` is run for a request the host cannot take; nil in a context that makes none.
     private let configLauncher: CarrierConfigLauncher?
+    /// The reader of an address: the one `SessionsLink` keeps for it, except where a test brings its own (`HostConnections`' tests).
+    private let links: @Sendable (ServiceAddress) -> SessionsLink
 
     public init(address: @escaping () -> ServiceAddress = { ServerRegistry.shared.address(for: .sessions) }, configLauncher: CarrierConfigLauncher? = nil) {
+        self.init(address: address, configLauncher: configLauncher, links: { SessionsLink.link(for: $0) })
+    }
+
+    init(address: @escaping () -> ServiceAddress, configLauncher: CarrierConfigLauncher? = nil, links: @escaping @Sendable (ServiceAddress) -> SessionsLink) {
         self.address = address
         self.configLauncher = configLauncher
+        self.links = links
     }
 
     /// The local connection to the sessions service whose socket is at `socketPath`.
@@ -36,7 +43,7 @@ public struct SessionsClient: SessionsHost {
     /// Reads the list now and not at the end of the wait; with `archived`, the archived list too (after an archive, a restore or a delete).
     public func refreshSessions(archived: Bool) { link.refresh(archived: archived) }
 
-    private var link: SessionsLink { SessionsLink.link(for: address()) }
+    private var link: SessionsLink { links(address()) }
 
     public func open(plan: SessionPlan) async throws -> String {
         let fields = ",\"plan\":" + plan.wire
@@ -137,6 +144,9 @@ public struct SessionsClient: SessionsHost {
 
     /// From the hello of the connection the link keeps, which was read once.
     public func capabilities() async throws -> Set<Capability> { try await link.capabilities() }
+
+    /// The version the host's hello said, if it said one.
+    public func hostVersion() async throws -> String? { try await link.hostVersion() }
 
     /// A page has the host's 30 seconds for `gh`, so the wait for the reply is longer than the 5 seconds of the other requests.
     public func githubRepos(page: Int) async throws -> GithubReposPage {

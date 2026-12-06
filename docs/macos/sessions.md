@@ -152,3 +152,12 @@ A caller whose task is cancelled still waits for its reply or the timeout (the c
 
 A host that is not a `SessionsClient` (a test's fake) gets a default `sessionUpdates()` that reads `list` at the same pace and by the same rules.
 `SessionsLinkTests` runs the link against `FixtureServer` and `TestServer` with a ticker in place of the wait; `SessionRowsTests` has the reader's rules.
+
+## The host connections
+
+The app holds one connection to every host at once ([ADR 0075](../adr/server/0075-the-app-keeps-a-connection-to-every-host-at-once.md)): `HostConnections` (`CarrierCore/Server/HostConnections.swift`, `HostConnections.shared`) has a `HostConnection` for This Mac and one for each server the registry lists, kept in step with it (`ServerRegistry.observe`: a host added, edited, renamed or removed is added, changed in place or dropped at once).
+Each one has a `SessionsClient` bound to its own host (This Mac's Unix socket; a remote host's WebSocket and token, fixed when the connection is made or edited), so it never follows the server in use, and it reads its host's sessions through the one `SessionsLink` its address has, at the pace above, so a host that does not answer backs off on its own and the one in front of the person (the sidebar's) shares its reader instead of making another.
+It says what the host answered (`reach`: reading, connected with the version, cannot reach it, token refused, sessions service down; `SessionsUpdate.miss` carries why a read failed), keeps the last `SessionsUpdate` and gives a stream of them (`updates()`).
+The app starts it when it opens and stops it when it quits (`AppDelegate`; a self-test reads nothing); it starts nothing on a remote host, and This Mac's service is still started by `SessionsHostStarter`, whose reads it only follows.
+The server in use is only the default host for what has no host of its own yet (`HostConnections.inUse`); the Remote Hosts page and the Projects page read their host state from these connections (`RemoteHostsModel`, `ProjectsHostsModel`), and `host(for:)` gives the client of a host id to the screens that will act per host.
+`HostConnectionsTests` runs it against `FixtureServer` and a WebSocket server on loopback.

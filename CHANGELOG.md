@@ -6,6 +6,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [0.27.1] - 2026-12-06
+
+A round of polish on the buttons of headers, Settings and terminal tabs, and a fix for the Subagents list closing as it opened.
+
 ### Changed
 
 - The buttons of a session's header (Subagents, Processes and the terminal) have room between them instead of touching.

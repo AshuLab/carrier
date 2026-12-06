@@ -57,7 +57,23 @@
       "diff": {
         "added": 104,
         "removed": 4
-      }
+      },
+      "background": [
+        {
+          "id": "c1",
+          "kind": "local_bash",
+          "description": "gh run watch",
+          "agentWork": false,
+          "startedAgo": 180000
+        },
+        {
+          "id": "c2",
+          "kind": "local_bash",
+          "description": "pnpm dev",
+          "agentWork": false,
+          "startedAgo": 95000
+        }
+      ]
     },
     {
       "id": "b4000000-0000-4000-8000-000000000003",

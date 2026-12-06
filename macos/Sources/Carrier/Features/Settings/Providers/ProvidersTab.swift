@@ -21,6 +21,7 @@ struct ProvidersTabView: View {
     @State private var looking = false
     @State private var failure: String?
     @State private var filter = ""
+    @FocusState private var filterFocused: Bool
     @State private var showsAllAttention = false
     /// A write closed the editor: what the engine says of it comes after, and must survive the move to the provider's screen.
     @State private var keepsMessage = false
@@ -40,6 +41,7 @@ struct ProvidersTabView: View {
             if let page { screen(page) }
         }
         .preference(key: SettingsTitleKey.self, value: page.flatMap(title))
+        .defaultFocus($filterFocused, false)
         .task { await look() }
         // what a screen said (a refusal of the editor, the engine's answer to a save) belongs to that screen: it does not follow the person to another or
         // out of the page. Only the close after a successful write keeps it, since the engine answers after the editor is gone
@@ -115,11 +117,46 @@ struct ProvidersTabView: View {
 
     // MARK: the list
 
+    /// Drawn to the size of the search of the window's sidebar (a 28 pt capsule, the loupe and the text at 13) on glass, with the system's focus colour as its ring.
+    private var filterField: some View {
+        HStack(spacing: Tokens.Space.s6) {
+            Glyph(.search, size: 13).foregroundStyle(.secondary).accessibilityHidden(true)
+            TextField("", text: $filter, prompt: Text(Copy.providersFilter()))
+                .textFieldStyle(.plain)
+                .labelsHidden()
+                .scaledFont(13)
+                .multilineTextAlignment(.leading)
+                .focused($filterFocused)
+                .focusEffectDisabled()
+                .accessibilityLabel(Copy.providersFilter())
+                .writingToolsBehavior(.disabled)
+                .onKeyPress(.escape) {
+                    filter = ""
+                    filterFocused = false
+                    return .handled
+                }
+            if filter.isEmpty == false {
+                Button {
+                    filter = ""
+                    filterFocused = true
+                } label: { Image(systemName: "xmark.circle.fill").scaledFont(13).foregroundStyle(.secondary) }
+                    .buttonStyle(.plain)
+                    .help(Copy.pieceClear())
+                    .accessibilityLabel(Copy.pieceClear())
+            }
+        }
+        .padding(.horizontal, Tokens.Space.s8)
+        .frame(height: 28)
+        .glassEffect(.regular, in: .capsule)
+        .overlay { if filterFocused { Capsule().strokeBorder(Color(nsColor: .keyboardFocusIndicatorColor), lineWidth: 2) } }
+        .contentShape(Capsule())
+        .onTapGesture { filterFocused = true }
+    }
+
     @ViewBuilder private func directory(_ page: ProvidersPage) -> some View {
         let list = providersDirectory(page, quotas: usage.quotas, filter: filter, now: Int(Date().timeIntervalSince1970 * 1000))
-        SettingsGroup(title: "") {
-            TextField("", text: $filter, prompt: Text(Copy.providersFilter())).accessibilityLabel(Copy.providersFilter()).settingsField(icon: .search).writingToolsBehavior(.disabled)
-        }
+        // card: false puts it in the section's header, outside the container a grouped form draws behind rows, at a card's width
+        SettingsGroup(title: "", card: false) { filterField }
         if list.isEmpty {
             SettingsGroup(title: "") { Text(Copy.providersNothingMatches(filter: filter)).foregroundStyle(.secondary) }
         }

@@ -2814,7 +2814,7 @@
   "dictationLanguagesDetects": "{languages} · Detecta el idioma",
   "dictationDetectsLanguage": "Detecta el idioma",
   "dictationUseModel": "Usar {model}",
-  "dictationDownload": "Descargar · {size}",
+  "dictationDownload": "Descargar",
   "dictationCancelDownload": "Cancelar la descarga de {model}",
   "dictationRetry": "Reintentar",
   "dictationDeleteModel": "Eliminar {model}",

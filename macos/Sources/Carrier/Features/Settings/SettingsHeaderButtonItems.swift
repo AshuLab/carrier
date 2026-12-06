@@ -1,3 +1,4 @@
+import CarrierCore
 import CarrierUI
 import SwiftUI
 
@@ -15,15 +16,17 @@ struct SettingsHeaderButtonItems: ToolbarContent {
 
     @ToolbarContentBuilder private func slot(_ index: Int) -> some ToolbarContent {
         if buttons.buttons.indices.contains(index) {
-            ToolbarItem(placement: .primaryAction) { pill(buttons.buttons[index]) }
+            ToolbarItem(placement: .primaryAction) { pill(buttons.buttons[index], beforeAnother: buttons.buttons.indices.contains(index + 1)) }
                 .sharedBackgroundVisibility(.hidden)
         }
     }
 
-    private func pill(_ button: SettingsHeaderButton) -> some View {
+    /// The toolbar draws no gap between items that hide their own glass: a pill with another after it gives the room itself.
+    private func pill(_ button: SettingsHeaderButton, beforeAnother: Bool) -> some View {
         ToolbarPillButton(title: button.title, icon: button.icon, spinning: button.spinning) { buttons.run(button.title) }
             .disabled(button.enabled == false)
             .help(button.help.isEmpty ? button.title : button.help)
             .glassEffect(.regular, in: .capsule)
+            .padding(.trailing, beforeAnother ? Tokens.Space.s8 : Tokens.Space.none)
     }
 }

@@ -6,6 +6,18 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Changed
+
+- The buttons of a session's header (Subagents, Processes and the terminal) have room between them instead of touching.
+- The filter of Settings > Providers is a glass capsule like the search of the sidebar, resting on the panel instead of inside a card.
+- The close button of a terminal tab is the system's `xmark.circle.fill`, larger, instead of a small cross.
+- Settings > Dictation: the radio of the speech models has more weight and contrast, and the Download button no longer repeats the size, which has its own column.
+- The two buttons of Settings > Watching (Check now and Watch a project…) have room between them instead of touching.
+
+### Fixed
+
+- The Subagents list of a session's header stays open when its button is clicked; it closed again a moment after opening.
+
 ## [0.27.0] - 2026-12-05
 
 A command palette (`⌘P`) to go anywhere and run actions from the keyboard, and Settings that works the same with the engine stopped; plus a round of polish on sliders, buttons, toolbars and themes.

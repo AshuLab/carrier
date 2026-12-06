@@ -34,7 +34,7 @@ A server is a `carrier server` running on another Mac. The page is only the conn
   Add first checks the server: it opens its sessions service with the token and reads its hello (`RemoteHostsModel.verify`), and only a server that answered is kept.
   What is wrong is one orange line (`ProblemLine`) under the card, in words: a name that is too long, an address that does not read, a plain `ws://` address that is not Tailscale or loopback (`serverAddProblem`), the server's own refusal (a wrong token), a server that cannot be reached (`serverCheckProblem`), or the Keychain refusing the token (the server is then not added).
   The line goes away when a field changes.
-  A server that was added is not made the one in use: the person chooses it in the host chip of the project sheet, whose menu has the same Add Remote Host… ([projects](projects.md), `HostChip`, `HostMenu`).
+  A server that was added is not made the one in use: the person chooses it in the host select of the project sheet, which has the same Add Remote Host… ([projects](projects.md), `AddProjectHost.swift`).
 - The Settings search finds the page and its group (`SettingsIndex`: `servers.hosts`).
 
 The registry is `ServerRegistry.shared`, which the app points at `servers.json` and the Keychain at launch; under `--fixture` and `--selftest` it stays in memory, so the page works there and keeps nothing.

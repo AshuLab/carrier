@@ -41,7 +41,6 @@ struct AddProjectSheet: View {
     @State var making = false
     /// Counts the times the host in use changed, so the sheet reads the new one again.
     @State var hostEpoch = 0
-    @State var hostMenuOpen = false
     /// Whether the list shows the projects of every host (the default) or only the one the sheet acts on.
     @State var showAll = true
     /// What the other hosts said of their projects, by host id.
@@ -116,10 +115,8 @@ struct AddProjectSheet: View {
                                 dismiss()
                                 return .handled
                             }
-                        hostChip
+                        hostSelect
                     }
-                    // the menu floats over the rows that follow
-                    .zIndex(1)
                     if loadingRepos {
                         HStack(spacing: Tokens.Space.s6) {
                             ProgressView().controlSize(.small)

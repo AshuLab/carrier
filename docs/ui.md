@@ -640,13 +640,13 @@ Use for: a sidebar section: an icon, a title and its actions. Not for: a session
 
 ### SelectMenu
 Kind: Selects · File: `macos/Sources/CarrierUI/Selects/SelectMenu.swift` · Web: `<Select>`
-Takes: `items` (the words), `icons` (an image for each item, optional), `selection` (an index).
-States: normal; with icons (in the menu and on the face); disabled; open (the system's menu, live).
+Takes: `items` (the words), `icons` (an image for each item, optional), `action` (`SelectMenu.Action`: an item under a line after the choices that does something, such as Add Remote Host…; outside a form only), `selection` (an index).
+States: normal; with icons (in the menu and on the face); with an action; disabled; open (the system's menu, live).
 Use for: a choice among a few words, the app's one select. Not for: a few choices at once (that is `SegmentedChoice`).
 
 ### ChoicePopUp
 Kind: Selects · File: `macos/Sources/CarrierUI/Selects/ChoicePopUp.swift` · Web: `<Select>` over values
-Takes: `label`, `options` (value and title), `icons` (as `SelectMenu`), `selection` (the value).
+Takes: `label`, `options` (value and title), `icons` and `action` (as `SelectMenu`), `selection` (the value).
 States: normal; with icons; disabled.
 Use for: `SelectMenu` over a value, so a page binds the value itself. Not for: an index.
 
@@ -661,24 +661,6 @@ Kind: Selects · File: `macos/Sources/CarrierUI/Selects/ValueSlider.swift` · We
 Takes: `value`, `range`, `step` (nil to move smoothly), `shown` (the value as it reads at the right), `name`, `spoken`.
 States: normal (7 values, a mark under the track at each); long (33 values, three marks); plain (smooth, three marks).
 Use for: every slider of a settings row. The value is always at the right; a mark under the track (the system's `Slider` with `ticks`) for each value when the step gives from 2 to 20 of them, and for more (or a smooth slider) three: the first, the middle and the last. Not for: a choice among a few words (that is `SegmentedChoice`).
-
-### HostChip
-Kind: Selects · File: `macos/Sources/CarrierUI/Selects/HostChip.swift` · Web: `<HostChip>`
-Takes: `icon` (an `Image` the caller makes, as the Remote Hosts sheet makes its host icons: `hostIconImage`), `name`, `isOpen` (the stronger fill while its menu is open), `action`.
-States: normal; open (`isOpen`); disabled (dimmed); hover and pressed (live).
-Use for: the chip that says where something acts and opens the list of hosts: the icon, the name in 12 pt and a small up and down pair of chevrons, on a capsule of the text colour at 10 % (14 % under the pointer, 18 % pressed or open); the "Choose where to work" sheet has it at the right of its search field. Not for: a choice among words (that is `SelectMenu`) or a button that acts (that is a capsule).
-
-### HostMenu
-Kind: Selects · File: `macos/Sources/CarrierUI/Selects/HostMenu.swift` · Web: `<HostMenu>`
-Takes: `label` (the small heading), `items` (`HostMenuItem`: `id`, `icon`, `title`, `detail`, `isEnabled`), `chosen` (an item's id), `addTitle` (the accent row at the end), `choose`, `add`, `dismiss` (Escape); `.hostMenu(isPresented:label:items:chosen:addTitle:choose:add:)` on the chip puts it under the chip.
-States: normal (three hosts, the chosen one with a tick); unreachable (`isEnabled` false: the row dimmed, its detail in orange, out of the keyboard's reach); one host only; open under the chip, live (the live chip in the gallery).
-Use for: what `HostChip` opens, in the app's own popover (`.popover`, as `SkillPicker` and the model picker open theirs, so it has the system's edge, arrow, shadow and click-outside), 250 pt wide, with no surface of its own: glass inside the popover's glass drew a second edge across it. The popover is a separate window and does not take the app's tint, so the menu sets `tint(theme.accent)`: the chosen host has `ChosenMark` (the white tick on the accent disc) and the action row is in the accent. Rows are 13 pt over a quiet 11 pt state line, with a faint fill under the pointer or the keyboard (Up and Down, Return chooses, Escape closes); a `SettingsDivider` and the accent action row close it. Choosing a host or the action closes the popover first. Not for: a choice among words (that is `SelectMenu`) or a menu of actions.
-
-### HostMenuItem
-Kind: Selects · File: `macos/Sources/CarrierUI/Selects/HostMenu.swift` · Web: `HostMenuItem` (a plain value)
-Takes: `id`, `icon` (an `Image`), `title`, `detail` (the state, in words), `isEnabled` (false for a host that cannot be reached).
-States: drawn with `HostMenu`.
-Use for: one host of a `HostMenu`, as plain values so the piece names no model type. Not for: anything but that menu.
 
 ### SelectButtonStyle
 Kind: Selects · File: `macos/Sources/CarrierUI/Selects/SelectButtonStyle.swift` · Web: `<SelectButton>`

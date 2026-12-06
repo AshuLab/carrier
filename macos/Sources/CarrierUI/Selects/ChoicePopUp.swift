@@ -6,23 +6,26 @@ public struct ChoicePopUp<Value: Hashable>: View {
     let label: String
     let options: [(value: Value, title: String)]
     let icons: [Image?]
+    let action: SelectMenu.Action?
     @Binding var selection: Value
 
     public init(
         label: String,
         options: [(value: Value, title: String)],
         icons: [Image?] = [],
+        action: SelectMenu.Action? = nil,
         selection: Binding<Value>
     ) {
         self.label = label
         self.options = options
         self.icons = icons
+        self.action = action
         self._selection = selection
     }
 
     public var body: some View {
         SelectMenu(
-            items: options.map(\.title), icons: icons,
+            items: options.map(\.title), icons: icons, action: action,
             selection: Binding(
                 get: { options.firstIndex { $0.value == selection } ?? 0 },
                 set: { selection = options[$0].value }

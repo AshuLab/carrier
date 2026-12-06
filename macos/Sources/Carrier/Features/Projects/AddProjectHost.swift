@@ -2,7 +2,7 @@ import CarrierCore
 import CarrierUI
 import SwiftUI
 
-// Where the shared sheet works: the host chip beside the search field, its glass menu and the line that heads the results. The sheet shows the server in use (ADR 0069), so
+// Where the shared sheet works: the host select beside the search field and the line that heads the results. The sheet shows the server in use (ADR 0069), so
 // choosing another host in the menu makes it the one in use, as in Remote Hosts, and the sheet reads it again.
 
 extension AddProjectSheet {
@@ -12,32 +12,37 @@ extension AddProjectSheet {
         return serverRows(choices: ServerRegistry.shared.choices, active: ServerRegistry.shared.active, thisMac: (local.status, local.version), reach: RemoteHostsModel.shared.reach)
     }
 
-    /// The chip: with several hosts, what the list shows (All hosts, or one host's icon and name); it opens the menu.
-    var hostChip: some View {
+    /// The select beside the search field, the app's own (`ChoicePopUp`): with several hosts, All hosts and each host by its icon and name (one that cannot be reached says so after its
+    /// name and cannot be chosen), then Add Remote Host… under a line (an action of the select, not a choice), which opens the sheet of Settings › Remote Hosts; with one host it names it.
+    var hostSelect: some View {
         let rows = hostRows
         let chosen = rows.first(where: \.isChosen)
         let all = showAll && rows.count > 1
-        var items = rows.map { HostMenuItem(id: $0.id, icon: hostIconImage($0.icon, side: 16, theme: theme), title: $0.title, detail: $0.detail, isEnabled: $0.tone != .bad || $0.record == nil) }
-        if rows.count > 1 { items.insert(HostMenuItem(id: Self.allHostsId, icon: hostIconImage(.server, side: 16, theme: theme), title: Copy.projectsAllHosts(), detail: Copy.projectsAllHostsDetail()), at: 0) }
-        return HostChip(
-            icon: hostIconImage(all ? .server : (chosen?.icon ?? .carrier), side: 14, theme: theme),
-            name: all ? Copy.projectsAllHosts() : (chosen?.title ?? ServerRegistry.shared.active.displayName()),
-            isOpen: hostMenuOpen
-        ) { hostMenuOpen.toggle() }
-        .help(Copy.projectsHostMenuLabel())
-        .hostMenu(
-            isPresented: $hostMenuOpen, label: Copy.projectsHostMenuLabel(), items: items, chosen: all ? Self.allHostsId : chosen?.id,
-            addTitle: Copy.serversAddHost(),
-            choose: { id in
-                if id == Self.allHostsId {
-                    showAll = true
-                } else if let row = rows.first(where: { $0.id == id }) {
-                    showAll = false
-                    useHost(row)
-                }
-            },
-            add: { addingHost = true }
+        var options = rows.map { row -> (value: String, title: String) in
+            let down = row.tone == .bad && row.record != nil
+            return (row.id, down ? "\(row.title) · \(row.detail.components(separatedBy: " · ").first ?? "")" : row.title)
+        }
+        var icons = rows.map { Optional(hostMenuIconImage($0.icon, side: 14, theme: theme)) }
+        if rows.count > 1 {
+            options.insert((Self.allHostsId, Copy.projectsAllHosts()), at: 0)
+            icons.insert(hostMenuIconImage(.server, side: 14, theme: theme), at: 0)
+        }
+        let plus = IconImages.inline(.plus, side: 14, set: theme.iconSet, weight: theme.iconWeight).tinted(.labelColor, size: NSSize(width: 14, height: 14))
+        return ChoicePopUp(
+            label: Copy.projectsHostMenuLabel(), options: options, icons: icons,
+            action: SelectMenu.Action(title: Copy.serversAddHost(), icon: Image(nsImage: plus)) { addingHost = true },
+            selection: Binding(
+                get: { all ? Self.allHostsId : (chosen?.id ?? ServerRegistry.shared.active.id) },
+                set: { id in
+                    if id == Self.allHostsId {
+                        showAll = true
+                    } else if let row = rows.first(where: { $0.id == id }), row.tone != .bad || row.record == nil {
+                        showAll = false
+                        useHost(row)
+                    }
+                })
         )
+        .fixedSize()
     }
 
     static let allHostsId = "all-hosts"

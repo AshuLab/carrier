@@ -33,6 +33,11 @@ struct PiecesGallerySelects: View {
                 GalleryState(.normal) { SwatchGridSample(changed: []) }
                 GalleryState(.changes) { SwatchGridSample(changed: [2, 9]) }
             }
+            GalleryEntry("BackgroundPresetGrid") {
+                GalleryState(.normal) { BackgroundPresetGridSample(chosen: nil, none: false) }
+                GalleryState(.selected) { BackgroundPresetGridSample(chosen: "lagoon", none: false) }
+                GalleryState(.empty) { BackgroundPresetGridSample(chosen: nil, none: true) }
+            }
             GalleryEntry("SkillPicker", "SkillPickerPanel", "SkillPickerFooter") {
                 GalleryState(.normal) { SkillPickerSample(list: PiecesGalleryData.pickerList()) }
                 GalleryState(.long) { SkillPickerSample(list: PiecesGalleryData.pickerList(long: true)) }
@@ -52,6 +57,15 @@ struct PiecesGallerySelects: View {
 
     private func select(disabled: Bool) -> some View {
         Button {} label: { HStack(spacing: Tokens.Space.s6) { Text(sample(.label)); SelectChevron() } }.buttonStyle(SelectButtonStyle()).disabled(disabled)
+    }
+}
+
+private struct BackgroundPresetGridSample: View {
+    @State var chosen: String?
+    @State var none: Bool
+
+    var body: some View {
+        BackgroundPresetGrid(tone: .dark, chosen: chosen, none: none, action: { (chosen, none) = ($0.id, false) }, clear: { (chosen, none) = (nil, true) }).frame(width: 560)
     }
 }
 

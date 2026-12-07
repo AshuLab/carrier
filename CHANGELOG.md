@@ -6,6 +6,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Added
+
+- Settings > Appearance > Background has twelve backgrounds of our own to try before picking a picture: Presets, a grid of thumbnails of the six for the appearance in use, dark (Dusk, Midnight, Lagoon, Moss, Ember, Graphite) or light (Mist, Lavender, Mint, Sand, Rose, Dawn), after a "No background" box, the chosen one with the accent's ring. A preset is copied like a picture you choose, so Blur, Veil and Saturation work on it; choosing a picture of your own unmarks it, and Remove is only for a picture of your own.
+
 ### Changed
 
 - A subagent view's header is one glass capsule: its state (Running with its timer, Finished, Failed, Stopped), the Subagents and Processes counts and, while it runs, Stop, with a hairline between each and the arc turning round all of it, in place of a grey state pill and a separate Stop button. Its Brief is the first card of the flow and scrolls with it instead of being pinned under the header.

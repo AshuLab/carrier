@@ -1,0 +1,41 @@
+<!doctype html>
+<!-- One factory background of Carrier, drawn from the id in the URL hash (index.html#dusk). render.sh screenshots it at 2560 x 1600.
+     Dev tool: it is not part of the build, and the JPEGs it makes are committed. The colors are the design's; change them here and run render.sh again. -->
+<meta charset="utf-8">
+<style>
+  html, body { margin: 0; width: 2560px; height: 1600px; overflow: hidden; }
+  #art, #grain { position: absolute; inset: 0; }
+  /* a faint grain breaks the 8-bit steps of a long smooth gradient into dither, which JPEG would otherwise keep as visible rings */
+  #grain { opacity: 0.012; }
+</style>
+<div id="art"></div>
+<canvas id="grain" width="2560" height="1600"></canvas>
+<script>
+  // a flat base and three big soft blobs of the same hue: no fine detail, so the app's veil and blur carry it to any mode
+  const mesh = (base, [c1, c2, c3]) =>
+    'radial-gradient(70% 90% at 15% 10%,' + c1 + ',transparent 62%),radial-gradient(60% 80% at 88% 30%,' + c2 + ',transparent 64%),radial-gradient(80% 70% at 45% 100%,' + c3 + ',transparent 66%),' + base;
+  const PRESETS = {
+    dusk:     mesh('#15152b', ['#3d4296', '#6b4c9e', '#a4567f']),
+    midnight: mesh('#0a1224', ['#1f3f8a', '#27598f', '#3a6fb0']),
+    lagoon:   mesh('#0b1d27', ['#1f7a8c', '#2c5f7c', '#4fa89b']),
+    moss:     mesh('#131f19', ['#3d6b51', '#7a9a6b', '#2c4a41']),
+    ember:    mesh('#1c1110', ['#8a3b2a', '#b5653a', '#5a2a3a']),
+    graphite: mesh('#16171a', ['#3b3f49', '#2a2d34', '#50566a']),
+    mist:     mesh('#e3e9f0', ['#a9bfd6', '#c4b9da', '#f1f4f8']),
+    lavender: mesh('#e8e4f2', ['#b9afe2', '#d7c6ea', '#f4f0fb']),
+    mint:     mesh('#e1ebe4', ['#a6cdb6', '#c6dcc0', '#eef5ee']),
+    sand:     mesh('#ebe0d0', ['#d9ad82', '#cc9477', '#f5ecde']),
+    rose:     mesh('#f1e1e2', ['#d99fac', '#bc8eaa', '#f8ebe6']),
+    dawn:     mesh('#f2e6da', ['#f0bb93', '#e69f93', '#cba7c6']),
+  };
+  // a fixed seed, so rendering twice gives the same file
+  const grain = document.getElementById('grain').getContext('2d'), noise = grain.createImageData(2560, 1600);
+  let seed = 12345;
+  for (let i = 0; i < noise.data.length; i += 4) {
+    seed = (seed * 1664525 + 1013904223) >>> 0;
+    noise.data[i] = noise.data[i + 1] = noise.data[i + 2] = seed >>> 24;
+    noise.data[i + 3] = 255;
+  }
+  grain.putImageData(noise, 0, 0);
+  document.getElementById('art').style.background = PRESETS[location.hash.slice(1)];
+</script>

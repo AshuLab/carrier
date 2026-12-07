@@ -825,6 +825,7 @@ private let todaysKeys: [KeyRow] = [
     row(Preference.appearanceCards, "appearance.cards", true, .appearance),
     row(Preference.appearanceCardBorder, "appearance.cardBorder", true, .appearance),
     optionalRow(Preference.appearanceBackgroundImage, "appearance.background.image", .appearance, sample: "sample"),
+    optionalRow(Preference.appearanceBackgroundPreset, "appearance.background.preset", .appearance, sample: "dusk"),
     row(Preference.appearanceBackgroundBlur, "appearance.background.blur", 12.0, .appearance),
     row(Preference.appearanceBackgroundVeil, "appearance.background.veil", 0.35, .appearance),
     row(Preference.appearanceBackgroundSaturation, "appearance.background.saturation", 1.0, .appearance),
@@ -1058,7 +1059,7 @@ private func scratchDefaults() -> UserDefaults { UserDefaults(suiteName: "prefer
 
 @Test func anOptionalPreferenceIsAbsentUntilSetAndRemovedByItsAccessor() {
     let optionals = todaysKeys.compactMap(\.behavesAsOptional)
-    #expect(optionals.count == 49)
+    #expect(optionals.count == 50)
     for behaves in optionals { #expect(behaves(scratchDefaults())) }
     let store = AppPreferences(defaults: scratchDefaults())
     #expect(store.value(Preference.terminalFontSize) == nil)

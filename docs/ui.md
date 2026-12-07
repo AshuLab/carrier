@@ -710,6 +710,12 @@ Takes: Nothing.
 States: normal.
 Use for: the up and down chevrons of a select in their small circle. Not for: a row that opens a screen.
 
+### BackgroundPresetGrid
+Kind: Selects · File: `macos/Sources/CarrierUI/Selects/BackgroundPresetGrid.swift` · Web: `<BackgroundPresetGrid>`
+Takes: `tone` (the dark six or the light six, by the appearance in use), `chosen` (the id of the preset marked, or nil), `none` (no background: marks the first box), `action` (the `BackgroundPreset` picked) and `clear` ("No background"); the presets themselves are `BackgroundPreset.all` of `CarrierCore/Background`.
+States: normal (none marked); empty ("No background" marked); selected (the accent's ring 2 pt wide and 2 pt off the thumbnail's edge, the name in medium weight); focus (live: the system's ring around the thumbnail's button).
+Use for: choosing one of the factory backgrounds: a "No background" box and the 16:10 thumbnails of the six presets of the appearance in use (the dark six or the light six, seven to a row), with the name under each. Every thumbnail is a button with the name as its label and `.isSelected` on the marked one. The thumbnails are ImageIO thumbnails (480 pt longest side) decoded together once off the main thread and kept, so a view body never decodes a 2560 by 1600 picture, and a box with a faint fill stands in until they are ready. It reads no preference: the Background group stores the choice. Not for: a few words to choose from (`SegmentedChoice`) or themes (`ThemeGallery`).
+
 ### SwatchGrid
 Kind: Selects · File: `macos/Sources/CarrierUI/Selects/SwatchGrid.swift` · Web: `<SwatchGrid>`
 Takes: `swatches` (`SwatchGrid.Swatch`: an id the search finds it by, the name VoiceOver says, its colour, whether it `changed`), `columns`, `popover` (the content of a swatch's popover, given its index).
@@ -776,7 +782,7 @@ A sidebar row's mark is the system's `.badge` count: Health's is the doctor's fa
 | `ShortcutRecorderRow` | A row to record a global shortcut (`GlobalDictationGroup.swift`, used by Dictation's and Keep awake's pages): the keys in a cap, Record (Esc cancels) and, with `emptyText`, Clear. Every parameter that belongs to a consumer is required (`current`, `save`, `taken`, its words), so a new consumer cannot write over Dictation's by leaving one out; `problem` is why a recorded shortcut is not registered and `taken` refuses keys another feature has. While it listens it lets go of both global shortcuts, or pressing the old keys would run them instead of recording. |
 | `SettingsPreview` | A sample of what the rows around it change, inside their group (the time format's, Dictation's widget style). |
 | `LayoutPreview` | The sketch of the window that Appearance's Layout group shows above its rows (cards, border, glass). |
-| `AppearanceBackgroundGroup` | Appearance's Background group: Choose image… and Remove, then Blur, Veil and Saturation, disabled with no picture; the Blur and Veil sliders start at the least that keeps the text readable and say so in their line. |
+| `AppearanceBackgroundGroup` | Appearance's Background group: Choose image… and Remove (only for a picture of the person's own; a preset is left with the grid's "No background"), then the Presets grid (`BackgroundPresetGrid`: "No background" and the six of the appearance in use), then Blur, Veil and Saturation, disabled with no picture; the Blur and Veil sliders start at the least that keeps the text readable and say so in their line. |
 
 Spacing: **14 between blocks, 4 inside a block** (a name and its version), 12 between a tile and its text. A row's line is one line: what does not fit goes to the group's `footer`.
 A page of full-width lists (Health, the Projects list) has `isColumn` false, and a screen of its own that such a page opens (a project's) is a column all the same: `SettingsPlace.isColumn` says which, so the list takes the window and the screen is read as a line.

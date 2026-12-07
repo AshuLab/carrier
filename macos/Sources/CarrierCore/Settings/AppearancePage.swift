@@ -35,6 +35,7 @@ public struct AppearancePage: Equatable, Sendable {
     public let glassReduced: String
     public let layoutPreview: String
     public let backgroundImage: PageRowText
+    public let backgroundPresets: PageRowText
     public let backgroundBlur: PageRowText
     public let backgroundVeil: PageRowText
     public let backgroundSaturation: PageRowText
@@ -75,6 +76,7 @@ public func appearancePage(textSize: Int, iconWeight: Double, codeSize: Int, bun
         row(Copy.appearanceSurfaces(bundle: bundle, locale: locale), Copy.appearanceSurfacesDetail(bundle: bundle, locale: locale)))
     let background = (
         row(Copy.appearanceBackgroundImage(bundle: bundle, locale: locale), Copy.appearanceBackgroundImageDetail(bundle: bundle, locale: locale)),
+        row(Copy.appearanceBackgroundPresets(bundle: bundle, locale: locale), Copy.appearanceBackgroundPresetsDetail(bundle: bundle, locale: locale)),
         row(Copy.appearanceBackgroundBlur(bundle: bundle, locale: locale), Copy.appearanceBackgroundBlurDetail(bundle: bundle, locale: locale)),
         row(Copy.appearanceBackgroundVeil(bundle: bundle, locale: locale), Copy.appearanceBackgroundVeilDetail(bundle: bundle, locale: locale)),
         row(Copy.appearanceBackgroundSaturation(bundle: bundle, locale: locale), Copy.appearanceBackgroundSaturationDetail(bundle: bundle, locale: locale)))
@@ -95,7 +97,7 @@ public func appearancePage(textSize: Int, iconWeight: Double, codeSize: Int, bun
         accent: color.0, tint: color.1, translucent: color.2,
         cards: layout.0, cardBorder: layout.1, cardBorderOff: Copy.appearanceCardBorderOffDetail(bundle: bundle, locale: locale),
         surfaces: layout.2, glassReduced: Copy.appearanceGlassReduced(bundle: bundle, locale: locale), layoutPreview: Copy.appearanceLayoutPreview(bundle: bundle, locale: locale),
-        backgroundImage: background.0, backgroundBlur: background.1, backgroundVeil: background.2, backgroundSaturation: background.3,
+        backgroundImage: background.0, backgroundPresets: background.1, backgroundBlur: background.2, backgroundVeil: background.3, backgroundSaturation: background.4,
         backgroundHidden: Copy.appearanceBackgroundHidden(bundle: bundle, locale: locale),
         font: code.0, size: code.1, codeSize: Copy.appearanceCodeSize(bundle: bundle, locale: locale),
         codeSizeValue: Copy.appearanceCodeSizeValue(size: codeSize, bundle: bundle, locale: locale),

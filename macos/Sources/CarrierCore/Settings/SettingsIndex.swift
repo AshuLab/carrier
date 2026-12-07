@@ -123,7 +123,8 @@ struct IndexBuilder {
             ]) + page(.appearance, "glass", "appearanceGlass", [
                 ("surfaces", "appearanceSurfaces", "appearanceSurfacesDetail"),
             ]) + page(.appearance, "background", "appearanceBackground", [
-                ("image", "appearanceBackgroundImage", "appearanceBackgroundImageDetail"), ("blur", "appearanceBackgroundBlur", "appearanceBackgroundBlurDetail"),
+                ("image", "appearanceBackgroundImage", "appearanceBackgroundImageDetail"),
+                ("presets", "appearanceBackgroundPresets", "appearanceBackgroundPresetsDetail"), ("blur", "appearanceBackgroundBlur", "appearanceBackgroundBlurDetail"),
                 ("veil", "appearanceBackgroundVeil", "appearanceBackgroundVeilDetail"), ("saturation", "appearanceBackgroundSaturation", "appearanceBackgroundSaturationDetail"),
             ]) + page(.appearance, "interface", "appearanceInterface", [
                 ("text-size", "appearanceTextSize", "settingsIndexAppearanceTextSizeDetail"), ("density", "appearanceDensity", "appearanceDensityDetail"),

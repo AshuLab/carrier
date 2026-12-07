@@ -4,12 +4,14 @@ import CarrierUI
 import SwiftUI
 
 /// Settings > Appearance > Background: the picture behind the whole window and how it is drawn. Choosing copies the image into the Carrier folder
-/// (`BackgroundImageStore`), so the original can move; the three sliders stay as they were while there is no picture and are disabled. The least blur and the
+/// (`BackgroundImageStore`), so the original can move; a preset is a bundled picture copied the same way, and which one it was is kept apart
+/// (`appearance.background.preset`) so the grid can mark it (`BackgroundChoice` changes both together); the three sliders stay as they were while there is no picture and are disabled. The least blur and the
 /// least veil that keep the text readable over this picture (`BackgroundLook`) raise the sliders' minimum and say so in the row's line, while what the person
 /// chose is kept apart: a lighter picture, or the other scheme, gives their value back.
 struct AppearanceBackgroundGroup: View {
     let page: AppearancePage
     @AppStorage(Preference.appearanceBackgroundImage) private var imageName
+    @AppStorage(Preference.appearanceBackgroundPreset) private var presetName
     @AppStorage(Preference.appearanceBackgroundBlur) private var blur
     @AppStorage(Preference.appearanceBackgroundVeil) private var veil
     @AppStorage(Preference.appearanceBackgroundSaturation) private var saturation
@@ -21,6 +23,7 @@ struct AppearanceBackgroundGroup: View {
     @State private var problem: String?
 
     private var store: BackgroundImageStore { BackgroundImageStore(folder: currentCarrierFolder()) }
+    private var choice: BackgroundChoice { BackgroundChoice(image: imageName, preset: presetName) }
 
     var body: some View {
         let look = BackgroundLook(blur: blur, veil: veil, saturation: saturation, picture: picture, scheme: scheme, surfaces: theme.surfaces)
@@ -29,8 +32,15 @@ struct AppearanceBackgroundGroup: View {
             SettingsTabRow(id: "image", title: page.backgroundImage.title, detail: page.backgroundImage.detail, first: true, problem: problem) {
                 HStack(spacing: Tokens.Space.s8) {
                     Button(Copy.appearanceBackgroundChoose(), action: choose).buttonStyle(SecondaryCapsuleButtonStyle())
-                    Button(Copy.appearanceBackgroundRemove(), action: remove).buttonStyle(SecondaryCapsuleButtonStyle()).disabled(none)
+                    // Remove is for the picture the person chose: a preset is left with "No background"
+                    Button(Copy.appearanceBackgroundRemove(), action: remove).buttonStyle(SecondaryCapsuleButtonStyle()).disabled(none || choice.preset != nil)
                 }
+            }
+            SettingsStackedRow(id: "presets", title: page.backgroundPresets.title, detail: page.backgroundPresets.detail) {
+                BackgroundPresetGrid(
+                    tone: scheme == .dark ? .dark : .light, chosen: choice.chosenPreset, none: none,
+                    action: { preset in apply { try $0.choosing(preset, in: $1) } }, clear: remove
+                )
             }
             SettingsTabRow(
                 id: "blur", title: page.backgroundBlur.title,
@@ -79,11 +89,16 @@ struct AppearanceBackgroundGroup: View {
         panel.prompt = Copy.projectsChoose()
         panel.message = Copy.appearanceBackgroundChooseMessage()
         guard panel.runModal() == .OK, let url = panel.url else { return }
-        let (store, previous) = (store, imageName)
+        apply { try $0.choosing(file: url, in: $1) }
+    }
+
+    /// Copies, then stores both preferences or neither; a picture is read and reduced off the main thread.
+    private func apply(_ change: @escaping @Sendable (BackgroundChoice, BackgroundImageStore) throws -> BackgroundChoice) {
+        let (current, store) = (choice, store)
         Task {
             do {
-                // reading and reducing a large picture takes a moment: not on the main thread
-                imageName = try await Task.detached { try store.save(from: url, replacing: previous) }.value
+                let chosen = try await Task.detached { try change(current, store) }.value
+                (imageName, presetName) = (chosen.image, chosen.preset)
                 problem = nil
             } catch let error as BackgroundImageError {
                 // `storageFailed` was logged where it happened; the others are the person's file
@@ -96,8 +111,8 @@ struct AppearanceBackgroundGroup: View {
     }
 
     private func remove() {
-        store.delete(imageName)
-        imageName = nil
+        let removed = choice.removing(from: store)
+        (imageName, presetName) = (removed.image, removed.preset)
         problem = nil
     }
 }

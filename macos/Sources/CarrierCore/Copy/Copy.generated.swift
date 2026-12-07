@@ -13990,6 +13990,36 @@ public enum Copy {
         String(localized: "appearanceBackgroundImageDetail", bundle: bundle ?? carrierResources, locale: locale)
     }
 
+    public static func appearanceBackgroundPresets(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "appearanceBackgroundPresets", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func appearanceBackgroundPresetsDetail(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "appearanceBackgroundPresetsDetail", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public enum AppearanceBackgroundPresetName: Sendable { case dusk; case midnight; case lagoon; case moss; case ember; case graphite; case mist; case lavender; case mint; case sand; case rose; case dawn }
+    public static func appearanceBackgroundPresetName(which: AppearanceBackgroundPresetName, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        switch which {
+        case .dusk: return String(localized: "appearanceBackgroundPresetName.dusk", bundle: bundle ?? carrierResources, locale: locale)
+        case .midnight: return String(localized: "appearanceBackgroundPresetName.midnight", bundle: bundle ?? carrierResources, locale: locale)
+        case .lagoon: return String(localized: "appearanceBackgroundPresetName.lagoon", bundle: bundle ?? carrierResources, locale: locale)
+        case .moss: return String(localized: "appearanceBackgroundPresetName.moss", bundle: bundle ?? carrierResources, locale: locale)
+        case .ember: return String(localized: "appearanceBackgroundPresetName.ember", bundle: bundle ?? carrierResources, locale: locale)
+        case .graphite: return String(localized: "appearanceBackgroundPresetName.graphite", bundle: bundle ?? carrierResources, locale: locale)
+        case .mist: return String(localized: "appearanceBackgroundPresetName.mist", bundle: bundle ?? carrierResources, locale: locale)
+        case .lavender: return String(localized: "appearanceBackgroundPresetName.lavender", bundle: bundle ?? carrierResources, locale: locale)
+        case .mint: return String(localized: "appearanceBackgroundPresetName.mint", bundle: bundle ?? carrierResources, locale: locale)
+        case .sand: return String(localized: "appearanceBackgroundPresetName.sand", bundle: bundle ?? carrierResources, locale: locale)
+        case .rose: return String(localized: "appearanceBackgroundPresetName.rose", bundle: bundle ?? carrierResources, locale: locale)
+        case .dawn: return String(localized: "appearanceBackgroundPresetName.dawn", bundle: bundle ?? carrierResources, locale: locale)
+        }
+    }
+
+    public static func appearanceBackgroundNone(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "appearanceBackgroundNone", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
     public static func appearanceBackgroundChoose(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "appearanceBackgroundChoose", bundle: bundle ?? carrierResources, locale: locale)
     }

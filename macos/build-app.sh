@@ -91,7 +91,7 @@ cp AppFixture/*.json "$APP/Contents/Resources/Fixtures/"
 # the app's icon of its channel, compiled from Resources/AppIcon.icon or AppIconDev.icon (the one with the pink mark) by scripts/make-icon.sh:
 # Assets.car is the layered icon of macOS 26 and the .icns is for what reads the file. It is not compiled here: see make-icon.sh
 cp "Resources/Compiled/$ICON/Assets.car" "Resources/Compiled/$ICON/$ICON.icns" "$APP/Contents/Resources/"
-# SwiftPM's resource bundle of CarrierCore: the file icons and the licence text that goes with them
+# SwiftPM's resource bundle of CarrierCore: the file icons and the licence text that goes with them, and the factory backgrounds
 cp -R "$BIN/Carrier_CarrierCore.bundle" "$APP/Contents/Resources/"
 # the licences of what is linked in: FluidAudio (Apache-2.0) with the notices of what it vendors (NemoTextProcessing, fastcluster, ...),
 # argmax-oss-swift (MIT) with its NOTICES (swift-transformers, Apache-2.0), libghostty-vt (Ghostty, MIT; the download carries no licence file, so the package keeps its copy), and the repository's own notices file
@@ -150,6 +150,12 @@ for svg in Sources/CarrierCore/Resources/LucideIcons/*.svg; do
   [ -f "$LUCIDE/$(basename "$svg")" ] || { echo "error: $APP lacks the icon $(basename "$svg")" >&2; exit 1; }
 done
 grep -q "Permission to use, copy, modify" "$LUCIDE/LICENSE" || { echo "error: $APP lacks the Lucide licence text" >&2; exit 1; }
+# the twelve factory backgrounds: every JPEG of the source folder
+PRESETS="$(find "$APP/Contents/Resources/Carrier_CarrierCore.bundle" -type d -name BackgroundPresets | head -n 1)"
+[ -n "$PRESETS" ] || { echo "error: $APP has no BackgroundPresets folder" >&2; exit 1; }
+for jpg in Sources/CarrierCore/Resources/BackgroundPresets/*.jpg; do
+  [ -f "$PRESETS/$(basename "$jpg")" ] || { echo "error: $APP lacks the background $(basename "$jpg")" >&2; exit 1; }
+done
 # the licence texts must be in the app: the ones the libraries ask to be kept with a binary distribution
 grep -q "Apache License" "$LICENSES/FluidAudio/LICENSE" || { echo "error: $APP lacks the FluidAudio licence text" >&2; exit 1; }
 grep -q "Redistributions in binary form must reproduce" "$LICENSES/FluidAudio/ThirdPartyLicenses/fastcluster-LICENSE.md" || { echo "error: $APP lacks the fastcluster licence text" >&2; exit 1; }

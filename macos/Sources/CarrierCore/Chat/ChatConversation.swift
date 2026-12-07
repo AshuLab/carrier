@@ -151,7 +151,8 @@ import Observation
     /// Counts the sends, so a poll that began before one does not tell the model the agent is idle when it is not.
     @ObservationIgnored var sends = 0
 
-    @ObservationIgnored let host: SessionsHost
+    /// Finds the host that owns the session, by its key, at each call: the conversation never talks to the server in use.
+    @ObservationIgnored private let hosts: SessionHosts
     /// What each agent offers, kept by the app: the panel lists the picked agent's from it.
     @ObservationIgnored let offers: AgentOfferStore
     /// Replaces the wait between two rounds (the tests'); without it the model waits in `nap`, which a change of who looks and a send cut short.
@@ -180,14 +181,14 @@ import Observation
     @ObservationIgnored var lastUserText: String?
 
     public init(
-        host: SessionsHost, key: SessionKey, sleep: ((Duration) async throws -> Void)? = nil, safety: @escaping (Bool) -> TimeInterval = { PollPace.safetySeconds(looking: $0) },
+        hosts: @escaping SessionHosts, key: SessionKey, sleep: ((Duration) async throws -> Void)? = nil, safety: @escaping (Bool) -> TimeInterval = { PollPace.safetySeconds(looking: $0) },
         log: @escaping (String) -> Void = { FileHandle.standardError.write(Data("carrier: \($0)\n".utf8)) },
         memory: OptionsMemory = .none, viewing: Viewing? = nil, folderExists: @escaping (String) -> Bool = projectFolderExists,
         offers: AgentOfferStore? = nil
     ) {
         self.offers = offers ?? AgentOfferStore()
         self.folderExists = folderExists
-        self.host = host
+        self.hosts = hosts
         self.key = key
         self.sleep = sleep
         self.safety = safety
@@ -203,6 +204,12 @@ import Observation
         pastes = kept.pastes.map { PastedEntry(text: $0) }
         files = kept.files
         queued = kept.queued
+    }
+
+    /// The host that owns this session. With that host gone (removed from the registry) the conversation sees a host that does not answer: nothing goes to another one.
+    func owner() throws -> SessionsHost {
+        guard let host = hosts(key) else { throw ControlError.closed }
+        return host
     }
 
     private func keepUnsent() { memory.saveUnsent(key, Unsent(pastes: pastes.map(\.text), files: files, queued: queued)) }
@@ -228,7 +235,7 @@ import Observation
     /// After a round that worked, asks a host that is not followed yet to push this session's events: only a host that answered, so that a host that is down costs no wait here, and again at each round
     /// while it does not (it may list the capability after a restart, or have lost the subscription).
     private func follow() async {
-        guard pushed == false, failures == 0, loaded, Task.isCancelled == false, let cursors = await host.liveEvents(of: sessionId) else { return }
+        guard pushed == false, failures == 0, loaded, Task.isCancelled == false, let host = try? owner(), let cursors = await host.liveEvents(of: sessionId) else { return }
         pushed = true
         following = Task { [weak self] in
             for await _ in cursors { self?.announced() }

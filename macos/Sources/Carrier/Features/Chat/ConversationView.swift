@@ -61,7 +61,7 @@ struct ConversationView: View {
         self.cancelled = cancelled
         // a model made at every pass over the parent's body is wasted work: the events count them
         Signposts.render.emitEvent("ConversationModel init")
-        let model = ConversationModel(host: SessionsClient(), key: key, memory: .userDefaults, offers: .shared)
+        let model = ConversationModel(hosts: { HostConnections.shared.client(for: $0) }, key: key, memory: .userDefaults, offers: .shared)
         model.onQuotaError = { AppUsage.refresher.limitHit() }
         _model = State(initialValue: model)
     }
@@ -113,7 +113,7 @@ struct ConversationView: View {
                         PreparationStepsView(steps: model.steps, preparation: model.preparation, refusal: model.preparationRefusal, retry: { Task { await model.retryPreparation() } }, cancel: {
                             Task {
                                 guard let plan = await model.cancelPreparation() else { return }
-                                actions.changed()
+                                actions.changed(model.key)
                                 cancelled(plan)
                             }
                         })

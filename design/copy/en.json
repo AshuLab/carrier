@@ -266,6 +266,7 @@
   "text.app.server.serviceDown": "The server is up but that service is not running on it.",
   "text.app.server.unauthorized": "The server did not accept the token. Check it in the server's settings.",
   "text.app.session.folderGone": "Its folder was deleted, so it cannot go on",
+  "text.app.session.hostGone": "This session's host was removed, so nothing can be done to it",
   "text.config.invalid": "The configuration is not valid",
   "text.config.problem": "{problem, select, notJson {{path} is not valid JSON, so it was not changed} notAnObject {{path} is not a JSON object, so it was not changed} notARepo {{path} must be owner/name} notAProject {{path} is not a project: add it as a project, then turn on its Carrier switch} providerNotDeclared {{path} names a provider that is not declared in providers} stepRepeated {{path}: the step repeats another step of the list} stepOwnRole {{path}: the step is the role's own provider and model, so it would move nowhere} invalidName {The skill name is not valid: use 1 to 64 letters, digits, “_”, “.” or “-”, starting with a letter or a digit.} exists {There is already something at {path}, so the skill was not created and nothing was written.} notWritten {The skill could not be written at {path}, so nothing was created.} invalid {{path} is not valid, so nothing was written} empty {{path} cannot be empty} other {There is a problem in {path}}}",
   "text.dismiss.notClosed": "The epic is not closed: only a merged or cancelled epic can be dismissed",

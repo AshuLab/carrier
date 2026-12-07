@@ -355,10 +355,9 @@ final class WindowController: NSObject, NSWindowDelegate {
         }
         // the sessions of every host, as the connections hold them: the window shows the host in use, and every host's terminals are pruned by its own list (`PanelModel.adopt`)
         let all = AllSessions.shared
-        // what changes the list is read at once: the wait is cut short, and the archived ones are read again
-        let host = SessionsClient()
+        // what changes the list is read at once: the wait is cut short, and the archived ones are read again, on the host the action went to
         DispatchQueue.main.async {
-            model.actions.changed = { host.refreshSessions(archived: true) }
+            model.actions.changed = { key in Task { @MainActor in HostConnections.shared.client(for: key)?.refreshSessions(archived: true) } }
             model.actions.archivingChanged = { DispatchQueue.main.async { model.refreshUnread() } }
         }
         sessionsTask = Task { @MainActor in

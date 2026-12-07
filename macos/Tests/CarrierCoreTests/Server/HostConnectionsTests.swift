@@ -340,7 +340,7 @@ private func until(_ done: @escaping @MainActor () -> Bool) async -> Bool {
     let session = UUID().uuidString.lowercased()
     let viewing = Viewing()
     viewing.update(appActive: true, windowShown: true, asleep: false, lowPower: false, pace: PollPace())
-    let conversation = ConversationModel(host: host.client, key: SessionKey(thisMac: session), safety: { _ in safety }, log: { _ in }, viewing: viewing)
+    let conversation = ConversationModel(hosts: { _ in host.client }, key: SessionKey(thisMac: session), safety: { _ in safety }, log: { _ in }, viewing: viewing)
     let running = Task { await conversation.run() }
     #expect(await until { conversation.loaded && one.subscribed.contains { $0.ids == [session] } })
     let before = one.asks("events")

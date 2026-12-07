@@ -846,9 +846,9 @@ private func key(_ id: String) -> SessionKey { SessionKey(thisMac: id) }
 
 @MainActor @Test func archivingRestoringAndDeletingAskTheHostAndSayThatTheListsChanged() async {
     let host = FakeHost()
-    let actions = SessionActions(host: host, log: { _ in })
+    let actions = SessionActions(hosts: { _ in host }, log: { _ in })
     var changed = 0
-    actions.changed = { changed += 1 }
+    actions.changed = { _ in changed += 1 }
     #expect(await actions.archive(key("a")) == nil)
     #expect(await actions.restore(key("a")) == nil)
     #expect(await actions.delete(key("b")) == nil)
@@ -857,27 +857,28 @@ private func key(_ id: String) -> SessionKey { SessionKey(thisMac: id) }
 
 @MainActor @Test func sendingToSleepClosesTheAgentAndSaysThatTheListsChanged() async {
     let host = FakeHost()
-    let actions = SessionActions(host: host, log: { _ in })
+    let actions = SessionActions(hosts: { _ in host }, log: { _ in })
     var changed = 0
-    actions.changed = { changed += 1 }
-    #expect(await actions.sleep("a") == nil)
+    actions.changed = { _ in changed += 1 }
+    #expect(await actions.sleep(key("a")) == nil)
     #expect(host.changes == ["sleep a"] && changed == 1)
 }
 
 @MainActor @Test func theMenuOffersRegenerateTitleOnlyAfterTheHostListsIt() async {
     let host = FakeHost()
-    let actions = SessionActions(host: host, log: { _ in })
-    #expect(actions.canRegenerateTitle == false)
-    await actions.learnHost()
-    #expect(actions.canRegenerateTitle == false)
+    let actions = SessionActions(hosts: { _ in host }, log: { _ in })
+    let thisMac = ServerChoice.thisMacID
+    #expect(actions.canRegenerateTitle(host: thisMac) == false)
+    await actions.learnHost(of: key("a"))
+    #expect(actions.canRegenerateTitle(host: thisMac) == false)
     host.listed = [.regenerateTitle]
-    await actions.learnHost()
-    #expect(actions.canRegenerateTitle)
+    await actions.learnHost(of: key("a"))
+    #expect(actions.canRegenerateTitle(host: thisMac))
 }
 
 @MainActor @Test func sessionActionsRespectTerminalRemovalConfirmationAndCleanUpOnSuccess() async {
     let host = FakeHost()
-    let actions = SessionActions(host: host, log: { _ in })
+    let actions = SessionActions(hosts: { _ in host }, log: { _ in })
     var removed: [SessionKey] = []
     var seenKinds: [SessionRemovalKind] = []
     actions.confirmSessionRemoval = { kind, ids in
@@ -903,7 +904,7 @@ private func key(_ id: String) -> SessionKey { SessionKey(thisMac: id) }
 
 @MainActor @Test func onlyADeleteTheHostAcceptedForgetsWhatIsKeptForTheSession() async {
     let host = FakeHost()
-    let actions = SessionActions(host: host, log: { _ in })
+    let actions = SessionActions(hosts: { _ in host }, log: { _ in })
     var forgotten: [SessionKey] = []
     actions.didDeleteSession = { forgotten.append($0) }
 
@@ -917,9 +918,9 @@ private func key(_ id: String) -> SessionKey { SessionKey(thisMac: id) }
 @MainActor @Test func aRefusalIsReturnedInWordsAndNothingChanges() async {
     let host = FakeHost()
     host.refuse["a"] = ControlError.remote(.words("This session is working; interrupt or close it first, then archive it"))
-    let actions = SessionActions(host: host, log: { _ in })
+    let actions = SessionActions(hosts: { _ in host }, log: { _ in })
     var changed = 0
-    actions.changed = { changed += 1 }
+    actions.changed = { _ in changed += 1 }
     #expect(await actions.archive(key("a")) == "This session is working; interrupt or close it first, then archive it")
     #expect(changed == 0)
 }
@@ -930,7 +931,7 @@ private func key(_ id: String) -> SessionKey { SessionKey(thisMac: id) }
     }
     let host = FakeHost()
     host.refuse["no"] = ControlError.remote(.words("This session is working"))
-    let actions = SessionActions(host: host, log: { _ in })
+    let actions = SessionActions(hosts: { _ in host }, log: { _ in })
     var said = 0
     actions.archivingChanged = { said += 1 }
     #expect(await actions.archive(key("a")) == nil)
@@ -981,7 +982,7 @@ private func key(_ id: String) -> SessionKey { SessionKey(thisMac: id) }
     host.refuse["a"] = ControlError.closed
     host.refuse["b"] = ControlError.remote(.words("unknown session"))
     var logged: [String] = []
-    let actions = SessionActions(host: host, log: { logged.append($0) })
+    let actions = SessionActions(hosts: { _ in host }, log: { logged.append($0) })
     #expect(await actions.delete(key("a")) == "The sessions service is not answering")
     #expect(await actions.delete(key("b")) == "unknown session")
     #expect(logged.count == 1 && logged[0].contains("could not delete"))
@@ -989,7 +990,7 @@ private func key(_ id: String) -> SessionKey { SessionKey(thisMac: id) }
 
 @MainActor @Test func clearDeletesEverySessionAndAnswersNothingWhenAllWentThrough() async {
     let host = FakeHost()
-    let actions = SessionActions(host: host, log: { _ in })
+    let actions = SessionActions(hosts: { _ in host }, log: { _ in })
     #expect(await actions.clear([key("a"), key("b"), key("c")]) == nil)
     #expect(host.changes == ["delete a", "delete b", "delete c"])
 }
@@ -997,7 +998,7 @@ private func key(_ id: String) -> SessionKey { SessionKey(thisMac: id) }
 @MainActor @Test func clearKeepsGoingPastARefusalAndSaysHowManyWentAndWhy() async {
     let host = FakeHost()
     host.refuse["b"] = ControlError.remote(.words("This session was resumed meanwhile; close it first"))
-    let actions = SessionActions(host: host, log: { _ in })
+    let actions = SessionActions(hosts: { _ in host }, log: { _ in })
     let said = await actions.clear([key("a"), key("b"), key("c")])
     #expect(host.changes == ["delete a", "delete b", "delete c"])
     #expect(said == "Deleted 2 of 3 archived sessions. This session was resumed meanwhile; close it first")
@@ -1006,7 +1007,7 @@ private func key(_ id: String) -> SessionKey { SessionKey(thisMac: id) }
 @MainActor @Test func clearSaysHowManyWentInSpanishInItsSingularAndPluralCases() async {
     let host = FakeHost()
     host.refuse["a"] = ControlError.closed
-    let actions = SessionActions(host: host, log: { _ in })
+    let actions = SessionActions(hosts: { _ in host }, log: { _ in })
     #expect(await actions.clear([key("a")], bundle: spanish.bundle, locale: spanish.locale) == "Se eliminaron 0 de 1 sesión archivada. The sessions service is not answering")
     #expect(await actions.clear([key("a"), key("b")], bundle: spanish.bundle, locale: spanish.locale) == "Se eliminaron 0 de 2 sesiones archivadas. The sessions service is not answering")
 }
@@ -1014,7 +1015,7 @@ private func key(_ id: String) -> SessionKey { SessionKey(thisMac: id) }
 @MainActor @Test func clearStopsWhenTheHostStopsAnswering() async {
     let host = FakeHost()
     host.refuse["a"] = ControlError.closed
-    let actions = SessionActions(host: host, log: { _ in })
+    let actions = SessionActions(hosts: { _ in host }, log: { _ in })
     #expect(await actions.clear([key("a"), key("b")]) == "Deleted 0 of 2 archived sessions. The sessions service is not answering")
     #expect(host.changes == ["delete a"])
 }
@@ -1058,7 +1059,7 @@ private func key(_ id: String) -> SessionKey { SessionKey(thisMac: id) }
 @MainActor @Test func aConversationOfAnArchivedSessionIsReadOnlyAndGetsItsBoxBackWhenRestored() async throws {
     let host = FakeHost()
     host.archived = [try session("a", live: false, archived: true)]
-    let model = ConversationModel(host: host, key: SessionKey(thisMac: "a"), log: { _ in })
+    let model = ConversationModel(hosts: { _ in host }, key: SessionKey(thisMac: "a"), log: { _ in })
     #expect(model.archived == false)
     await model.poll()
     #expect(model.archived && model.live == false && model.agent == "codex" && model.loaded)
@@ -1072,12 +1073,12 @@ private func key(_ id: String) -> SessionKey { SessionKey(thisMac: id) }
     let host = FakeHost()
     // read for the first time and closed: asleep at once
     host.active = [try session("a", live: false)]
-    let sleeping = ConversationModel(host: host, key: SessionKey(thisMac: "a"), log: { _ in })
+    let sleeping = ConversationModel(hosts: { _ in host }, key: SessionKey(thisMac: "a"), log: { _ in })
     await sleeping.poll()
     #expect(sleeping.asleep)
     // a live session that closes while it is open (archiving closes it before the list says archived) is not asleep yet
     host.active = [try session("b")]
-    let leaving = ConversationModel(host: host, key: SessionKey(thisMac: "b"), log: { _ in })
+    let leaving = ConversationModel(hosts: { _ in host }, key: SessionKey(thisMac: "b"), log: { _ in })
     await leaving.poll()
     host.active = [try session("b", live: false)]
     await leaving.poll()
@@ -1088,7 +1089,7 @@ private func key(_ id: String) -> SessionKey { SessionKey(thisMac: id) }
     #expect(leaving.archived && leaving.asleep == false)
     // a session being prepared is closed too, and is not asleep
     host.active = [try session("c", state: "preparing", live: false)]
-    let preparing = ConversationModel(host: host, key: SessionKey(thisMac: "c"), log: { _ in })
+    let preparing = ConversationModel(hosts: { _ in host }, key: SessionKey(thisMac: "c"), log: { _ in })
     await preparing.poll()
     #expect(preparing.asleep == false)
 }
@@ -1100,7 +1101,7 @@ private func freshPreferences() -> AppPreferences { AppPreferences(defaults: Use
 @MainActor @Test func confirmingADeleteAsksThePreviewOfThatSessionAndBuildsItsQuestion() async {
     let host = FakeHost()
     host.worktrees["a"] = worktree(dirty: 2, unpushed: 1)
-    let actions = SessionActions(host: host, preferences: freshPreferences(), log: { _ in })
+    let actions = SessionActions(hosts: { _ in host }, preferences: freshPreferences(), log: { _ in })
     #expect(await actions.confirmDelete(row("a", "Fix login")) == .ask(deleteSessionQuestion(row("a", "Fix login"), worktree: worktree(dirty: 2, unpushed: 1), bundle: english.bundle, locale: english.locale)))
     #expect(await actions.confirmDelete(row("b", "Spike")) == .ask(deleteSessionQuestion(row("b", "Spike"), bundle: english.bundle, locale: english.locale)))
     #expect(host.previewed == [["a"], ["b"]] && host.changes.isEmpty)
@@ -1110,7 +1111,7 @@ private func freshPreferences() -> AppPreferences { AppPreferences(defaults: Use
     let host = FakeHost()
     host.worktrees["a"] = worktree(dirty: 2, unpushed: 1)
     let preferences = freshPreferences()
-    let actions = SessionActions(host: host, preferences: preferences, log: { _ in })
+    let actions = SessionActions(hosts: { _ in host }, preferences: preferences, log: { _ in })
     preferences.confirmDelete = false
     #expect(await actions.confirmDelete(row("a", "Fix login")) == .proceed)
     #expect(host.previewed.isEmpty)
@@ -1122,7 +1123,7 @@ private func freshPreferences() -> AppPreferences { AppPreferences(defaults: Use
 @MainActor @Test func aDeleteThatStopsProcessesAsksEvenWithTheQuestionSwitchedOff() async {
     let host = FakeHost()
     let preferences = freshPreferences()
-    let actions = SessionActions(host: host, preferences: preferences, log: { _ in })
+    let actions = SessionActions(hosts: { _ in host }, preferences: preferences, log: { _ in })
     preferences.confirmDelete = false
     var running = row("a", "Dev")
     running.background = [BackgroundTask(id: "p", kind: "local_bash", description: "pnpm dev", agentWork: false)]
@@ -1132,7 +1133,7 @@ private func freshPreferences() -> AppPreferences { AppPreferences(defaults: Use
 
 @MainActor @Test func cancellingTheQuestionDeletesNothingBecauseOnlyTheCallerDeletes() async {
     let host = FakeHost()
-    let actions = SessionActions(host: host, preferences: freshPreferences(), log: { _ in })
+    let actions = SessionActions(hosts: { _ in host }, preferences: freshPreferences(), log: { _ in })
     _ = await actions.confirmDelete(row("a", "t"))
     #expect(host.changes.isEmpty)
 }
@@ -1140,7 +1141,7 @@ private func freshPreferences() -> AppPreferences { AppPreferences(defaults: Use
 @MainActor @Test func confirmingClearAsksOnePreviewForAllTheSessions() async {
     let host = FakeHost()
     host.worktrees["b"] = worktree(dirty: 0, unpushed: 5)
-    let actions = SessionActions(host: host, log: { _ in })
+    let actions = SessionActions(hosts: { _ in host }, log: { _ in })
     let asked = await actions.confirmClear([key("a"), key("b"), key("c")])
     #expect(asked == .ask(clearSessionsQuestion(count: 3, previews: [preview("a", nil), preview("b", worktree(dirty: 0, unpushed: 5)), preview("c", nil)], bundle: english.bundle, locale: english.locale)))
     #expect(host.previewed == [["a", "b", "c"]])
@@ -1149,7 +1150,7 @@ private func freshPreferences() -> AppPreferences { AppPreferences(defaults: Use
 @MainActor @Test func aPreviewThatFailsIsToldInWordsAndLoggedUnlessTheHostRefusedIt() async {
     let host = FakeHost()
     var logged: [String] = []
-    let actions = SessionActions(host: host, preferences: freshPreferences(), log: { logged.append($0) })
+    let actions = SessionActions(hosts: { _ in host }, preferences: freshPreferences(), log: { logged.append($0) })
     host.previewError = ControlError.remote(.words("There is no such session"))
     #expect(await actions.confirmDelete(row("a", "t")) == .refused("There is no such session"))
     #expect(logged.isEmpty)
@@ -1161,9 +1162,9 @@ private func freshPreferences() -> AppPreferences { AppPreferences(defaults: Use
 @MainActor @Test func aWorktreeThatCannotBeRemovedRefusesTheDeleteInWordsAndTheSessionStays() async {
     let host = FakeHost()
     host.refuse["a"] = ControlError.remote(.words("The worktree could not be removed: it is in use by another process"))
-    let actions = SessionActions(host: host, log: { _ in })
+    let actions = SessionActions(hosts: { _ in host }, log: { _ in })
     var changed = 0
-    actions.changed = { changed += 1 }
+    actions.changed = { _ in changed += 1 }
     #expect(await actions.delete(key("a")) == "The worktree could not be removed: it is in use by another process")
     #expect(changed == 0)
     // in Clear sessions it is the first refusal that is told, with how many went

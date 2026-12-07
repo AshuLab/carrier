@@ -17,7 +17,7 @@ import SwiftUI
     let epics = EpicStore()
     /// Archive, restore and delete; `startMonitor` makes the lists read again after each.
     let actions: SessionActions = {
-        let actions = SessionActions(host: SessionsClient())
+        let actions = SessionActions(hosts: { HostConnections.shared.client(for: $0) })
         actions.confirmSessionRemoval = { kind, keys in
             guard let store = CarrierTerminalStore.sharedIfInitialized,
                   let question = await store.pendingConfirmation(
@@ -66,9 +66,10 @@ import SwiftUI
     /// use is shown, so only its rows become the window's, and only a list read in full lets what was seen of its vanished sessions be forgotten.
     @MainActor func adopt(_ change: HostSessions) {
         reconcileKnownSessions(change)
+        // what a host's menus offer is read from that host, whichever one the window shows
+        if change.read, let first = change.rows.first { Task { await actions.learnHost(of: first.key) } }
         guard change.host == HostConnections.shared.inUseId, change.read else { return }
         hostRows = change.rows
-        Task { await actions.learnHost() }
         refreshUnread(pruning: change.canPrune ? [change.host] : [])
     }
 

@@ -13,7 +13,7 @@ extension ConversationModel {
             var reply: ChatEvents
             var fresh: [ChatEvent]
             repeat {
-                reply = try await host.events(sessionId, after: cursor, limit: Self.page)
+                reply = try await owner().events(sessionId, after: cursor, limit: Self.page)
                 // ids only grow (the host reads after the cursor, in order): one already here is never added twice
                 fresh = reply.events.filter { $0.id > (events.last?.id ?? 0) }
                 // kept as each page comes, so a later page that fails does not lose the cursor's progress
@@ -24,12 +24,12 @@ extension ConversationModel {
             // a full page that brought nothing new does not move the cursor: asking again would only get the same page
             } while reply.events.count >= Self.page && fresh.isEmpty == false
             let first = loaded == false
-            if hostStops == nil, let listed = try? await host.capabilities() {
+            if hostStops == nil, let listed = try? await owner().capabilities() {
                 hostStops = listed.contains(.stopTask)
                 canStopTask = hostStops == true
                 if listed.contains(.switchAgent) {
                     canSwitchAgent = true
-                    if let agents = try? await host.agents() { switchTargets = agentChoices(agents) }
+                    if let agents = try? await owner().agents() { switchTargets = agentChoices(agents) }
                 }
                 changed = true
             }

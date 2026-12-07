@@ -43,6 +43,7 @@ app.server.originRefused||=
 app.server.serviceDown||=
 app.server.unauthorized||=
 app.session.folderGone||=
+app.session.hostGone||=
 app.sessionsService.commandUnsupported||=command:s
 app.sessionsService.configNeedsNewer||=
 app.sessionsService.notAnswering||=

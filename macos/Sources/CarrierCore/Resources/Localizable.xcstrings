@@ -78856,6 +78856,23 @@
         }
       }
     },
+    "text.app.session.hostGone": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This session's host was removed, so nothing can be done to it"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El host de esta sesión se quitó, así que no se puede hacer nada con ella"
+          }
+        }
+      }
+    },
     "text.app.sessionsService.commandUnsupported %@": {
       "extractionState": "manual",
       "localizations": {

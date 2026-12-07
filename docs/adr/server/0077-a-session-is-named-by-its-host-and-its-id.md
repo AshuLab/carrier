@@ -43,5 +43,5 @@ Every place that held a session id holds a key, and what is stored in user defau
 The command palette's rows are `session.<host>/<id>`, so the "recent" entries written with a bare id stop matching and drop out of the list once.
 Nothing a person sees changes with this decision: the windows still show the server in use.
 
-The next steps, in order: every session action is routed to the host of its session (the client found by key); then the sidebar and New session work without switching host; then settings become per host; then attachments are uploaded to the host and notifications cover every host.
+The next steps, in order: the sidebar and New session work without switching host; then settings become per host; then attachments are uploaded to the host and notifications cover every host.
 It extends [0075](0075-the-app-keeps-a-connection-to-every-host-at-once.md), which is not edited.

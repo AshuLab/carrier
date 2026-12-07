@@ -77,7 +77,7 @@ private final class FakeChat: SessionsHost, @unchecked Sendable {
 }
 
 @MainActor private func model(_ host: FakeChat, log: @escaping (String) -> Void = { _ in }) -> ConversationModel {
-    ConversationModel(host: host, key: SessionKey(thisMac: session), log: log, folderExists: { _ in true })
+    ConversationModel(hosts: { _ in host }, key: SessionKey(thisMac: session), log: log, folderExists: { _ in true })
 }
 
 @MainActor @Test func enterSendsTheTrimmedDraftAndEmptiesTheBox() async {
@@ -158,7 +158,7 @@ private final class FakeChat: SessionsHost, @unchecked Sendable {
     var kept = Unsent(queued: "hold on")
     let memory = OptionsMemory(load: { _ in [] }, save: { _, _ in }, loadUnsent: { _ in kept }, saveUnsent: { _, new in kept = new })
     let host = FakeChat()
-    let chat = ConversationModel(host: host, key: SessionKey(thisMac: session), log: { _ in }, memory: memory, folderExists: { _ in true })
+    let chat = ConversationModel(hosts: { _ in host }, key: SessionKey(thisMac: session), log: { _ in }, memory: memory, folderExists: { _ in true })
     #expect(chat.queued == "hold on")
     // the round of a view that went away ends after the new view's model was made: it leaves the message to that model
     let gone = Task { @MainActor in await chat.poll() }

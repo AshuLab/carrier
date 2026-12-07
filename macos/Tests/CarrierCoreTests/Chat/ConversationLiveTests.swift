@@ -17,7 +17,9 @@ private func client(_ host: LiveHost) -> SessionsClient {
 }
 
 @MainActor private func model(_ host: LiveHost, _ session: String, safety: TimeInterval = 60, viewing: Viewing, sleep: ((Duration) async throws -> Void)? = nil) -> ConversationModel {
-    ConversationModel(host: client(host), key: SessionKey(thisMac: session), sleep: sleep, safety: { _ in safety }, log: { _ in }, viewing: viewing)
+    // one client: its link is the one reader of the host, as `HostConnections` keeps one
+    let owner = client(host)
+    return ConversationModel(hosts: { _ in owner }, key: SessionKey(thisMac: session), sleep: sleep, safety: { _ in safety }, log: { _ in }, viewing: viewing)
 }
 
 private func until(_ done: @escaping @MainActor () -> Bool) async -> Bool {

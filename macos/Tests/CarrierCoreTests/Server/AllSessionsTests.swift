@@ -118,10 +118,9 @@ private func hostsRegistry(folder: String = "/tmp/cc-all-sessions") -> ServerReg
 @MainActor @Test func aHostThatStopsAnsweringKeepsItsLastRowsMarkedStaleAndTheOtherHostIsNotTouched() async throws {
     let rig = try Rig()
     defer { rig.stop() }
-    let settled = { (id: String) in rig.all.host(id).map { $0.canPrune && $0.reach == .connected(version: "0.27.0") } ?? false }
+    // both hosts read in full, not stale and connected, seen at one same moment: a read that is slow under load can mark a host stale between two looks
+    let settled = { (id: String) in rig.all.host(id).map { $0.canPrune && $0.stale == false && $0.reach == .connected(version: "0.27.0") } ?? false }
     #expect(await until { settled(rig.oneId) && settled(rig.twoId) })
-    let before = try #require(rig.all.host(rig.twoId))
-    #expect(before.stale == false && before.canPrune && before.reach == .connected(version: "0.27.0"))
     rig.one.stop()
     #expect(await until { rig.all.host(rig.oneId)?.stale == true })
     let gone = try #require(rig.all.host(rig.oneId))

@@ -28,7 +28,7 @@ private struct SessionContextMenu: ViewModifier {
         let context = SessionMenuContext(
             marksUnread: inWindow, viewing: WindowController.shared.viewingSession == row.key, startsSessions: inWindow,
             projectKnown: ProjectsModel.shared.rows.contains { $0.path == row.base })
-        let sections = sessionMenu(row, pinned: pinnedKeys(pinnedStored).contains(row.key), canFilter: filterWorkspace != nil, canRegenerateTitle: actions.canRegenerateTitle, context: context)
+        let sections = sessionMenu(row, pinned: pinnedKeys(pinnedStored).contains(row.key), canFilter: filterWorkspace != nil, canRegenerateTitle: actions.canRegenerateTitle(host: row.host), context: context)
         return sections.map { $0.map(nativeItem) }
     }
 
@@ -40,13 +40,13 @@ private struct SessionContextMenu: ViewModifier {
 
     private func run(_ action: SessionMenuAction) {
         switch action {
-        case .stop: refuse { await actions.stop(row.id) }
-        case .sleep: refuse { await actions.sleep(row.id) }
+        case .stop: refuse { await actions.stop(row.key) }
+        case .sleep: refuse { await actions.sleep(row.key) }
         case .pin: pinnedStored = storedPins(pinnedKeys(pinnedStored).union([row.key]))
         case .unpin: pinnedStored = storedPins(pinnedKeys(pinnedStored).subtracting([row.key]))
         case .rename:
-            if let title = askTitle(row.title) { refuse { await actions.rename(row.id, title) } }
-        case .regenerateTitle: refuse { await TitleRegeneration.shared.regenerate(row.key, showing: row.title) { await actions.regeneratedTitle(row.id) } }
+            if let title = askTitle(row.title) { refuse { await actions.rename(row.key, title) } }
+        case .regenerateTitle: refuse { await TitleRegeneration.shared.regenerate(row.key, showing: row.title) { await actions.regeneratedTitle(row.key) } }
         case .openInTerminal(let path): openInTerminal(path)
         case .filterWorkspace(let name): filterWorkspace?(name)
         case .archive: refuse { await archiveAsking(row, actions) }

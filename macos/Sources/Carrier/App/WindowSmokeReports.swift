@@ -33,7 +33,7 @@ extension WindowController {
     @MainActor func chatStructure() async -> String {
         var lines = ["chat transcript: \(ConversationView.layout)"]
         if case .session(let key) = model.shell.selection {
-            let conversation = ConversationModel(host: SessionsClient(), key: key)
+            let conversation = ConversationModel(hosts: { HostConnections.shared.client(for: $0) }, key: key)
             let start = Date()
             await conversation.poll()
             let took = Int(Date().timeIntervalSince(start) * 1000)

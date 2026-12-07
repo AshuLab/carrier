@@ -5,6 +5,10 @@ import Foundation
 // Here is the protocol and what a host that lacks a request answers; `SessionsClient.swift` is the host over its socket, and the types of its replies are
 // `ChatAgent.swift`, `SessionRecord.swift`, `SessionsHostModels.swift`, `SessionPlan.swift` and `SessionsHostReplies.swift`.
 
+/// Finds the host that owns a session from its key (docs/adr/server/0077): the app gives `HostConnections.client(for:)`, tests give fake hosts. Nil when that host is gone, and
+/// whoever asks then refuses or behaves as a host that does not answer: it never falls back to the server in use.
+public typealias SessionHosts = @MainActor (SessionKey) -> SessionsHost?
+
 /// What the app needs from the sessions service's socket; the real one speaks to the socket, tests use a fake.
 public protocol SessionsHost {
     func agents() async throws -> [ChatAgent]

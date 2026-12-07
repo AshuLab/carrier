@@ -96,6 +96,8 @@ extension Refusal {
     static let projectsNeedNewerHost = Refusal(code: "app.sessionsService.projectsNeedNewer", text: CarrierCore.projectsNeedNewerHost)
     public static let usageNeedsNewerHost = Refusal(code: "app.sessionsService.usageNeedsNewer", text: CarrierCore.usageNeedsNewerHost)
     static let folderGone = Refusal(code: "app.session.folderGone", text: "Its folder was deleted, so it cannot go on")
+    /// An action on a session whose host is no longer in the registry (docs/adr/server/0077): it is not sent anywhere else.
+    static let sessionHostGone = Refusal(code: "app.session.hostGone", text: "This session's host was removed, so nothing can be done to it")
     static let hostNotRunning = Refusal(code: "app.sessionsService.notRunning", text: CarrierCore.hostNotRunning)
     static let hostNotAnswering = Refusal(code: "app.sessionsService.notAnswering", text: "The sessions service is not answering")
     static let hostTookTooLong = Refusal(code: "app.sessionsService.tookTooLong", text: "The sessions service took too long to answer")

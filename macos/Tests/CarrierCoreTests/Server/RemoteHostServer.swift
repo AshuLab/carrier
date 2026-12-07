@@ -21,14 +21,18 @@ final class RemoteHostServer: @unchecked Sendable {
     private var askers: Set<ObjectIdentifier> = []
     private var subscriptions: [ObjectIdentifier: (sessions: Bool, ids: [String])] = [:]
     private var revision = 1
+    private var received: [(cmd: String, ids: [String])] = []
     private let live: Bool
+    private let can: [String]
     var port: UInt16 { listener.port?.rawValue ?? 0 }
     var url: String { "ws://127.0.0.1:\(port)" }
 
     /// `live`: the hello lists `liveUpdates`, `subscribe` is answered (what each connection subscribed to is kept) and `notifySessions` pushes; `events` answers a session with nothing yet.
-    init(_ answer: RemoteHostAnswer, sessions: [String] = [], live: Bool = false) throws {
+    /// `can`: more requests the hello lists (`archive`, `send`...); each is answered with an empty reply, and `deletePreview` with no previews. `requests` says what was asked of the session ids.
+    init(_ answer: RemoteHostAnswer, sessions: [String] = [], live: Bool = false, can: [String] = []) throws {
         activeIds = sessions
         self.live = live
+        self.can = can
         let parameters: NWParameters
         switch answer {
         case .serving:
@@ -46,7 +50,7 @@ final class RemoteHostServer: @unchecked Sendable {
             connection.start(queue: queue)
             switch answer {
             case .serving(let version):
-                say(connection, #"{"event":"hello","protocol":1,"version":"\#(version)","capabilities":["agents","list","events"\#(live ? ",\"liveUpdates\"" : "")]}"#)
+                say(connection, #"{"event":"hello","protocol":1,"version":"\#(version)","capabilities":["agents","list","events"\#(live ? ",\"liveUpdates\"" : "")\#(can.map { ",\"\($0)\"" }.joined())]}"#)
                 receive(connection)
             case .status(let code):
                 connection.receive(minimumIncompleteLength: 1, maximumLength: 4096) { _, _, _, _ in
@@ -73,6 +77,10 @@ final class RemoteHostServer: @unchecked Sendable {
         }
         targets.forEach { say($0, #"{"event":"changed","topic":"sessions","rev":\#(rev)}"#) }
     }
+    /// The requests that named sessions, in order: the command and the session ids it carried.
+    var requests: [(cmd: String, ids: [String])] { lock.withLock { received } }
+    /// The session ids `command` was asked of.
+    func ids(of command: String) -> [String] { lock.withLock { received.filter { $0.cmd == command }.flatMap(\.ids) } }
     func asks(_ command: String) -> Int { lock.withLock { asked[command, default: 0] } }
     /// How many connections have asked something: the `GET /info` the app makes to read the server's id is not one.
     var connectionsAsking: Int { lock.withLock { askers.count } }
@@ -92,10 +100,20 @@ final class RemoteHostServer: @unchecked Sendable {
         connection.receiveMessage { [self] data, _, _, error in
             guard error == nil, let data else { return }
             if let request = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any], let id = request["id"] as? Int, let command = request["cmd"] as? String {
-                lock.withLock { asked[command, default: 0] += 1; askers.insert(ObjectIdentifier(connection)) }
+                let named = (request["sessionId"] as? String).map { [$0] } ?? request["sessionIds"] as? [String] ?? []
+                lock.withLock {
+                    asked[command, default: 0] += 1
+                    askers.insert(ObjectIdentifier(connection))
+                    if named.isEmpty == false, command != "subscribe" { received.append((command, named)) }
+                }
                 if command == "subscribe" {
                     lock.withLock { subscriptions[ObjectIdentifier(connection)] = (request["sessions"] as? Bool ?? false, request["sessionIds"] as? [String] ?? []) }
                     say(connection, ok(id, #"{"rev":1,"cursors":{}}"#))
+                    receive(connection)
+                    return
+                }
+                if command == "deletePreview" {
+                    say(connection, ok(id, #"{"sessions":[]}"#))
                     receive(connection)
                     return
                 }

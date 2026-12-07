@@ -71,7 +71,6 @@ The Terminal home opens a terminal on all its splits in one list, without tab ro
 On the Terminal home the arrow keys walk the groups' headers as well as the rows (a folded group's rows are skipped), and Return or Space on a header folds or unfolds its group.
 A tab row and a split row are renamed in place by double-click or the menu (Rename Tab, Rename Pane) with the same `InlineNameField` and rules as a terminal (trimmed, empty goes back to the name it had, capped at 80 characters), and the name is the one the tab strip and the pane header show, since it is the tab's or pane's own custom title.
 Each has a close in its menu (`terminalTabMenu`, `terminalPaneMenu`), on hover and on middle-click, which asks first when a program is running in what closes (`closeTab`, `closePane`).
-Under `--fixture` the list shows a dozen terminals made in the fixture's own folder (`fixtureTerminals`), with long names, a long path and terminals with splits; no shell starts until one is opened.
 The session of each pane gives the exit code and duration of its last command (`blocks.last`), and `TerminalStatusModel` keeps the last of each pane for the tooltip; a pane with no shell integration (a command pane, a shell the hooks do not cover, tmux, a remote shell) never gets one, so its card shows no last command.
 The same model keeps the last bell (`signals.bellAt`) and the last desktop notification (`signals.notification`: OSC 9 or 777, with its title, body and time) of each pane, whatever it runs, and forgets them with the pane; no row shows them yet.
 What runs in a terminal comes from one process sampler (`ProcessSampler`, `CarrierCore/Platform/ProcessSampler.swift`; `SystemProcessSampler` reads libproc, no child process) keyed by each pane's tty: its processes with their start time, and the foreground one's arguments.
@@ -81,7 +80,6 @@ Resting the pointer on a terminal's row or a split's row for 0.6 seconds (the si
 A line is there only when its fact is known (no program running, no ssh, no command ended, one pane: no such line) and none has an empty label; a split's card has its own facts and never lists panes.
 The card is made when it opens and does not tick; it leaves with the pointer and does not open while the row is being dragged or its name is open for typing (`enabled`), nor while a menu is open (the card closes when a menu starts tracking, and a click or a scroll closes it as for every card).
 The Terminal home draws the same blocks as the sidebar (`TerminalBlockBox`: a group is one box, and folding closes its rows over their own height) and its rows and split rows have the card too, and the system tooltip that used to show the name and folder is gone.
-Under `--fixture` three terminals have made-up processes (`fixtureTerminalProcess`): a Claude that runs, a dev server and an ssh to `staging.example.com`, each with a made-up pid, and three more have a made-up last command (seeded with `TerminalStatusModel.seed`), so every line of the card shows in some row.
 Terminals are organised in groups: a group is a header with a tile in its colour, its name and the count of its terminals (`TerminalGroupHeader`), and its rows are flush left like the loose ones. Under the pointer the header shows Pin, the ⋯ that opens its menu and a `+` that adds a terminal to the group, and the chevron takes the tile's place; Pin and ⋯ show on a terminal's row too. Settings › Terminal › Style and theme › Theme › Group color tints the header only or the whole group.
 The list shows the terminals in no group first and then each group in its order, and the sidebar, `TerminalsHomeView` and the menu-bar group all read that one order (`CarrierTerminalStore.sidebarSections`); the registry's own order is only the order of creation.
 `+` in the section header opens a menu with New Terminal, New Group, New Group from Template and Delete Template (see Templates below), and a terminal's menu has Move to Group (the other groups, then New Group…) and, in a group, Remove from Group; a new group opens with its name in an inline field (`InlineNameField`: Return or a click elsewhere keeps it, Escape drops it, the name is trimmed and capped at 80 characters, and an empty one leaves the name as it was).
@@ -95,7 +93,6 @@ SVG does not decode through ImageIO, so AppKit draws it; WebP is read by ImageIO
 An image no row names any more is deleted, except while the files that name it cannot be written.
 A custom icon replaces the process icon in the tile (Large) or the bare icon (Small), in the colour of the terminal or its group; on a terminal with several splits the icons of the splits stay and the custom icon is a small mark on the corner of the tile.
 A group's custom icon takes the place of its colour square.
-The fixture gives a group and a terminal each a built-in icon, a group and a terminal an uploaded image, and a split terminal a built-in mark on its cluster.
 Ungroup removes the group and keeps its terminals, off with its reason while the group is empty; Close Group asks once ("Close “Servers” and its 3 terminals?", worded for terminals and not for sessions) and then closes every terminal in the group and the group, or says Delete Group and removes an empty one with no question.
 A group left with no terminal stays, since it is the person's.
 The menus are built by the pure functions `terminalMenu`, `terminalGroupMenu` and `terminalAddMenu` (`TerminalSidebarMenus.swift`, `TerminalTemplates.swift`), which return the items with a disabled reason where one applies, in the way `sessionMenu` does.
@@ -106,14 +103,11 @@ Pin and Unpin are in the menu of a terminal (acting on the whole selection) and 
 While anything is pinned the list opens with a `Pinned` label over the pinned terminals and then the pinned groups, and a `Terminals` label over the rest; with nothing pinned neither label shows (`TerminalSidebarSection.label`).
 A pinned terminal that is in a group is two rows, one under `Pinned` and one in its group; their ids are `TerminalRowID` (the terminal and where it is drawn), and selecting either selects the same terminal.
 A pinned group is listed only under `Pinned`.
-The fixture has a pinned terminal in a group (`engine logs`) and a pinned group (`Servers`).
 Duplicate is in the menu of a terminal (not of a selection of several) and of a split.
 Duplicate on a terminal opens another with the same folders, commands and names of its tabs and splits, the same layout of splits and the same open tab and split, with a new id for the terminal, for each tab and for each split (`TerminalRegistry.duplicateTerminal`, `TerminalTab.duplicated`), so no surface is ever shared; the title a shell had set is not copied, since the new shell sets its own.
 The copy sits right under the original in the list and in its group, wears its name, colour and icon, is not pinned, and is selected (`TerminalSidebarLayout.duplicate`).
 Duplicate on a split opens another beside it in its tab, with its folder, command, environment and name, right under it in the list, and focuses it (`TerminalRegistry.duplicatePane`).
-Under `--fixture` `web` has two tabs, the first with three splits.
 Closing the selected terminal selects the next one in the order the list showed (`terminalAfterClosing`), else the one before it, else the Terminal home.
-Under `--fixture` they are in four groups: two open, one folded and one empty.
 Closing a standalone terminal from its hover `×`, middle-click (`onMiddleClick`) or context menu asks first when running foreground processes are detected and `confirmCloseRunningProcess` is on (`CarrierTerminalStore.closeAll`), then selects the next terminal in the list or falls back to the overview.
 
 ### Templates
@@ -129,7 +123,6 @@ On yes it makes the group with the template's name, colour and icon and one term
 A shell starts when its pane is first shown, as for any terminal, so the first terminal runs its command at once and the others when they are opened.
 On no nothing is made.
 Templates are kept in the sidebar file (below), so they survive a relaunch, and a corrupt or newer file loses no terminal.
-Under `--fixture` there are two, `Web stack` (two terminals, one with a split, with echo commands) and `Docs`, in the fixture's own folder.
 
 ## Appearance and theme alignment
 

@@ -60,7 +60,4 @@ public final class TerminalStatusModel {
         lastBells = lastBells.filter { panes.contains($0.key) }
         lastNotices = lastNotices.filter { panes.contains($0.key) }
     }
-
-    /// For `--fixture`: commands made up, since no shell starts for its terminals.
-    public func seed(lastCommands: [UUID: TerminalLastCommand]) { self.lastCommands = lastCommands }
 }

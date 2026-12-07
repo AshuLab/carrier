@@ -75,28 +75,3 @@ struct TerminalTooltipTests {
         #expect(all[2].detail == "código 1 · 42s")
     }
 }
-
-extension TerminalTooltipTests {
-    /// The fixture is what the running app is looked at with, so between its terminals every line shows, for a terminal and for a split.
-    @MainActor @Test func theFixtureShowsEachKindOfLineInSomeRow() {
-        let root = FileManager.default.temporaryDirectory.appendingPathComponent("carrier-tooltip-\(UUID().uuidString)").path
-        defer { try? FileManager.default.removeItem(atPath: root) }
-        let fixture = fixtureTerminals(home: root)
-        let status = TerminalStatusModel()
-        status.seed(lastCommands: fixture.lastCommands)
-        let process = fixtureTerminalProcess(fixture.processes)
-        let terminals = fixture.registry.standaloneTerminals()
-        process.refresh(terminals.flatMap { $0.panes.map(\.id) })
-        var terminalKinds: Set<TerminalTooltipLine.Kind> = []
-        var splitKinds: Set<TerminalTooltipLine.Kind> = []
-        for terminal in terminals {
-            terminalKinds.formUnion(terminalTooltipLines(TerminalTooltipFacts(summary: terminal, status: status, process: process), now: Date()).map(\.kind))
-            for pane in terminal.panes {
-                splitKinds.formUnion(terminalTooltipLines(TerminalTooltipFacts(pane: pane, status: status, process: process), now: Date()).map(\.kind))
-            }
-        }
-        #expect(terminalKinds == Set(TerminalTooltipLine.Kind.allCases))
-        // a split's own tooltip never lists the terminal's panes
-        #expect(splitKinds == Set(TerminalTooltipLine.Kind.allCases).subtracting([.panes]))
-    }
-}

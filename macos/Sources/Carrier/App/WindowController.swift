@@ -184,7 +184,9 @@ final class WindowController: NSObject, NSWindowDelegate {
     }
 
     private func run(_ action: ShortcutAction) {
-        model.shell.perform(action, sessions: model.sessions.rows, sort: SidebarStore().sessionSort, pinned: SidebarStore().pinned)
+        model.shell.perform(
+            action, sessions: model.sessions.rows, sort: SidebarStore().effectiveSessionSort(hostCount: model.sessions.hosts.count), pinned: SidebarStore().pinned, hosts: model.sessions.hosts
+        )
     }
 
     func toggleSidebar() { model.shell.toggleSidebar() }
@@ -275,6 +277,8 @@ final class WindowController: NSObject, NSWindowDelegate {
 
     @MainActor func followProjects() { model.followProjects() }
 
+    @MainActor func followHosts() { model.followHosts() }
+
     /// Tells `Viewing` whether anyone is looking: the app is active and the window is on screen, or one of them, or the Mac sleeps. Then the host and
     /// the engine are asked often or not, and the Usage page's minute timer runs (it pauses while nobody looks and asks again when someone does).
     /// A window that is closing is still visible when it says so: the caller says it is not shown.
@@ -353,7 +357,7 @@ final class WindowController: NSObject, NSWindowDelegate {
                 if stop.isSet == false, publishes(state, over: model.state) { model.state = state }
             }
         }
-        // the sessions of every host, as the connections hold them: the window shows the host in use, and every host's terminals are pruned by its own list (`PanelModel.adopt`)
+        // the sessions of every host, as the connections hold them: the window shows every host, and every host's terminals are pruned by its own list (`PanelModel.adopt`)
         let all = AllSessions.shared
         // what changes the list is read at once: the wait is cut short, and the archived ones are read again, on the host the action went to
         DispatchQueue.main.async {

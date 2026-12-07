@@ -23,7 +23,8 @@ func browseSessionRows(_ input: PaletteInput) -> [PaletteRow] {
     sessionGroups(input.sessions, by: .status, bundle: input.bundle, locale: input.locale).flatMap { group in
         group.rows.map { session in
             PaletteRow(
-                id: "session.\(session.key.stored)", icon: .messages, title: session.title, detail: session.workspace, keywords: [session.workspace], group: group.title,
+                id: "session.\(session.key.stored)", icon: .messages, title: session.title, detail: ([session.workspace] + [input.hostName(of: session)].compactMap { $0 }).joined(separator: " · "), keywords: input.keywords(of: session),
+                group: group.title,
                 run: { $0.shell.selection = .session(session.key) })
         }
     }

@@ -14,6 +14,9 @@ public struct IconButton: View {
     var pressed = false
     let action: () -> Void
 
+    /// The side of the button's square: what a row that reserves room for its hover actions (a host's header) is as tall as.
+    public static let side: CGFloat = 24
+
     public init(
         icon: AppIcon,
         name: String,
@@ -34,7 +37,7 @@ public struct IconButton: View {
 
     public var body: some View {
         Button(action: action) {
-            Glyph(icon, size: 14).frame(width: 24, height: 24).contentShape(Rectangle())
+            Glyph(icon, size: 14).frame(width: Self.side, height: Self.side).contentShape(Rectangle())
         }
         .buttonStyle(HoverFillButtonStyle(open: pressed))
         .disabled(enabled == false)

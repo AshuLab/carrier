@@ -69,6 +69,8 @@ public final class FixtureServer {
     /// The sessions the list marks `fixtureUnread` and `fixturePinned`: the app, which keeps what the person has seen and pinned, starts with them so.
     public let unreadSessionIds: [String]
     public let pinnedSessionIds: [String]
+    /// Sessions marked `fixtureSnoozed`: put off for a while at the start.
+    public let snoozedSessionIds: [String]
     public var socketPath: String { CarrierPlaces(folder: home).controlSocket }
     public var sessionsSocketPath: String { CarrierPlaces(folder: home).sessionsSocket }
 
@@ -161,7 +163,7 @@ public final class FixtureServer {
     /// `announcesConfig`: the hello lists `engineConfig` and `extraReviewers` and the host writes Watching, Behavior, Roles and the extra reviewers; false is an older host, which the app refuses in the words that say to restart it.
     /// `announcesLiveUpdates`: the hello lists `liveUpdates`, `subscribe` is answered and each change is announced (as the real service does); false is a host that does not push, which the app reads on a timer.
     /// `engineRunning`: false is Carrier stopped: nothing listens on the engine's socket, and the host answers alone, as it does (`setWatchedRepos` and `editBehavior` write the file and say `notRunning`).
-    public init(fixtures: String, longTranscript: Bool = false, announcesSkills: Bool = true, announcesSkillList: Bool = true, announcesConfig: Bool = true, announcesLiveUpdates: Bool = false, engineRunning: Bool = true) throws {
+    public init(fixtures: String, longTranscript: Bool = false, announcesSkills: Bool = true, announcesSkillList: Bool = true, announcesConfig: Bool = true, announcesLiveUpdates: Bool = false, engineRunning: Bool = true, thisMacSessions: [[String: Any]] = []) throws {
         self.engineRunning = engineRunning
         self.announcesLiveUpdates = announcesLiveUpdates
         self.announcesSkills = announcesSkills
@@ -201,9 +203,11 @@ public final class FixtureServer {
             let list = try JSONSerialization.jsonObject(with: Data(contentsOf: URL(fileURLWithPath: fixtures + "/chat-list.json"))) as? [String: Any]
             guard let sessions = list?["sessions"] as? [[String: Any]] else { throw FixtureError.unreadable("\(fixtures)/chat-list.json") }
             let nowMs = Int(Date().timeIntervalSince1970 * 1000)
-            chatSessions = sessions.map { Self.relativeTimes($0, nowMs: nowMs) }
-            unreadSessionIds = sessions.filter { $0["fixtureUnread"] as? Bool == true }.compactMap { $0["id"] as? String }
-            pinnedSessionIds = sessions.filter { $0["fixturePinned"] as? Bool == true }.compactMap { $0["id"] as? String }
+            // under `--fixture-hosts` this Mac holds sessions of its own besides the list's (`FixtureHosts.Plan.thisMac`)
+            chatSessions = sessions.map { Self.relativeTimes($0, nowMs: nowMs) } + thisMacSessions
+            unreadSessionIds = chatSessions.filter { $0["fixtureUnread"] as? Bool == true }.compactMap { $0["id"] as? String }
+            pinnedSessionIds = chatSessions.filter { $0["fixturePinned"] as? Bool == true }.compactMap { $0["id"] as? String }
+            snoozedSessionIds = chatSessions.filter { $0["fixtureSnoozed"] as? Bool == true }.compactMap { $0["id"] as? String }
         } catch { throw FixtureError.unreadable("\(fixtures)/chat-agents.json or chat-list.json") }
         func golden<Value>(_ file: String, as _: Value.Type) throws -> Value {
             guard let value = (try? JSONSerialization.jsonObject(with: Data(contentsOf: URL(fileURLWithPath: fixtures + "/" + file)))) as? Value else {

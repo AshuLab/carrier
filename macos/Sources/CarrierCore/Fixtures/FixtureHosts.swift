@@ -1,0 +1,126 @@
+import Foundation
+import Network
+
+/// The other hosts of `--fixture-hosts` (docs/adr/server/0078): Mac Studio and build-box, each a WebSocket on loopback that says hello and answers `list` and `events` from `hosts.json`, registered in the
+/// registry as remote hosts, so the window can be looked at with several hosts and no second Mac. `down` stops Mac Studio a few seconds after the launch, so its last rows stay on screen as a host that does not
+/// answer keeps them; `reading` makes build-box say hello only after a while, so the window shows it being read first. This Mac's own extra sessions are `thisMac`, for `FixtureServer`.
+public final class FixtureHosts: @unchecked Sendable {
+    /// Where the fixture hosts' words are: `hosts.json` in the fixtures folder.
+    public struct Plan {
+        public let thisMac: [[String: Any]]
+        let hosts: [(name: String, icon: HostIcon, color: ProjectColor?, sessions: [[String: Any]])]
+
+        public init(fixtures: String) throws {
+            let path = fixtures + "/hosts.json"
+            guard let file = (try? JSONSerialization.jsonObject(with: Data(contentsOf: URL(fileURLWithPath: path)))) as? [String: Any], let hosts = file["hosts"] as? [[String: Any]]
+            else { throw FixtureError.unreadable(path) }
+            let now = Int(Date().timeIntervalSince1970 * 1000)
+            thisMac = (file["thisMac"] as? [[String: Any]] ?? []).map { FixtureServer.relativeTimes($0, nowMs: now) }
+            self.hosts = hosts.compactMap { host in
+                guard let name = host["name"] as? String else { return nil }
+                let sessions = (host["sessions"] as? [[String: Any]] ?? []).map { FixtureServer.relativeTimes($0, nowMs: now) }
+                return (name, HostIcon(rawValue: host["icon"] as? String ?? "") ?? .carrier, (host["color"] as? String).flatMap(ProjectColor.init(rawValue:)), sessions)
+            }
+        }
+    }
+
+    /// What the app keeps of these sessions as the person's own: marked unread, pinned and put off, by key, once each host has its id in the registry.
+    public private(set) var unread: [SessionKey] = []
+    public private(set) var pinned: [SessionKey] = []
+    public private(set) var snoozed: [SessionKey] = []
+    /// The colors the plan gives its hosts, by host id: a host with a color shows without the person choosing one.
+    public private(set) var colors: [String: ProjectColor] = [:]
+
+    private let servers: [FixtureHostServer]
+
+    /// Starts each host's server and adds it to `registry`; throws when one cannot listen.
+    public init(plan: Plan, registry: ServerRegistry, down: Bool, reading: Bool) throws {
+        var servers: [FixtureHostServer] = []
+        for (index, host) in plan.hosts.enumerated() {
+            let server = try FixtureHostServer(sessions: host.sessions, helloDelay: reading && index == 1 ? 4 : 0)
+            servers.append(server)
+            let record = try registry.add(name: host.name, address: server.url, token: "", icon: host.icon)
+            if let color = host.color { colors[record.id.uuidString] = color }
+            for session in host.sessions {
+                guard let id = session["id"] as? String else { continue }
+                let key = SessionKey(host: record.id.uuidString, id: id)
+                if session["fixtureUnread"] as? Bool == true { unread.append(key) }
+                if session["fixturePinned"] as? Bool == true { pinned.append(key) }
+                if session["fixtureSnoozed"] as? Bool == true { snoozed.append(key) }
+            }
+        }
+        self.servers = servers
+        // Mac Studio answers at first and then goes quiet: its rows stay, dimmed
+        if down, let studio = servers.first { DispatchQueue.global().asyncAfter(deadline: .now() + 8) { studio.stop() } }
+    }
+
+    public func stop() { servers.forEach { $0.stop() } }
+
+    /// Mac Studio goes quiet at once (what `down` does after a while).
+    public func stopFirst() { servers.first?.stop() }
+}
+
+/// One fixture host on loopback.
+private final class FixtureHostServer: @unchecked Sendable {
+    private let listener: NWListener
+    private let queue = DispatchQueue(label: "fixture-host")
+    private let lock = NSLock()
+    private var connections: [NWConnection] = []
+    private let sessions: [[String: Any]]
+    private let helloDelay: TimeInterval
+    var url: String { "ws://127.0.0.1:\(listener.port?.rawValue ?? 0)" }
+
+    init(sessions: [[String: Any]], helloDelay: TimeInterval) throws {
+        self.sessions = sessions
+        self.helloDelay = helloDelay
+        let options = NWProtocolWebSocket.Options()
+        options.autoReplyPing = true
+        let parameters = NWParameters.tcp
+        parameters.defaultProtocolStack.applicationProtocols.insert(options, at: 0)
+        parameters.requiredInterfaceType = .loopback
+        listener = try NWListener(using: parameters, on: .any)
+        listener.newConnectionHandler = { [self] connection in
+            lock.withLock { connections.append(connection) }
+            connection.start(queue: queue)
+            queue.asyncAfter(deadline: .now() + helloDelay) { [self] in
+                say(connection, #"{"event":"hello","protocol":1,"version":"fixture","capabilities":["list","events"]}"#)
+                receive(connection)
+            }
+        }
+        let ready = DispatchSemaphore(value: 0)
+        listener.stateUpdateHandler = { if case .ready = $0 { ready.signal() } }
+        listener.start(queue: queue)
+        guard ready.wait(timeout: .now() + 5) == .success else { throw ControlError.timeout }
+    }
+
+    func stop() {
+        listener.cancel()
+        lock.withLock { connections.forEach { $0.cancel() } }
+    }
+
+    private func say(_ connection: NWConnection, _ text: String) {
+        let metadata = NWProtocolWebSocket.Metadata(opcode: .text)
+        let context = NWConnection.ContentContext(identifier: "text", metadata: [metadata])
+        connection.send(content: Data(text.utf8), contentContext: context, isComplete: true, completion: .contentProcessed { _ in })
+    }
+
+    private func receive(_ connection: NWConnection) {
+        connection.receiveMessage { [self] data, _, _, error in
+            guard error == nil, let data else { return }
+            if let request = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any], let id = request["id"] as? Int, let command = request["cmd"] as? String {
+                switch command {
+                case "list":
+                    let archived = request["archived"] as? Bool ?? false
+                    let rows = sessions.filter { ($0["archived"] as? Bool ?? false) == archived }
+                    let body = (try? JSONSerialization.data(withJSONObject: ["sessions": rows], options: .sortedKeys)).map { String(decoding: $0, as: UTF8.self) } ?? #"{"sessions":[]}"#
+                    say(connection, #"{"id":\#(id),"ok":true,"data":\#(body)}"#)
+                case "events":
+                    say(connection, #"{"id":\#(id),"ok":true,"data":{"events":[],"cursor":0,"streaming":"","session":{"state":"idle","live":true,"agent":"claude","archived":false}}}"#)
+                default:
+                    say(connection, #"{"id":\#(id),"ok":false,"error":"This fixture host only lists sessions","code":"fixture.unsupported","params":{}}"#)
+                }
+            }
+            receive(connection)
+        }
+    }
+}

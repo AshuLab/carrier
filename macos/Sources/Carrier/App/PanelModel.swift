@@ -53,24 +53,31 @@ import SwiftUI
     /// The sessions put off for later, and the wait for the first to come back.
     let snoozes = MainActor.assumeIsolated { SnoozeStore() }
     @ObservationIgnored private var wakeTask: Task<Void, Never>?
-    /// The sessions of the host in use (`AllSessions.inUse`), with which of them are unread.
+    /// The sessions of every host (`AllSessions`), with which of them are unread, and the hosts they come from.
     var sessions = Sessions()
-    /// When the person last saw each session (`SessionSeen`), and the list as the host gave it, before `unread`; nil until the host
-    /// answered a list once.
+    /// What the sidebar's Filter and the Sessions home's share (docs/adr/server/0078): the same while the app runs, not remembered between launches.
+    var filter = SessionFilter()
+    /// When the person last saw each session (`SessionSeen`), and each host's list as the host gave it, before `unread`; a host is here once it answered a list.
     @ObservationIgnored private var seen = SessionSeen.stored()
-    @ObservationIgnored private var hostRows: [SessionRow]?
+    @ObservationIgnored private var hostRows: [String: [SessionRow]] = [:]
     /// Holds the place of the sessions that work, so the lists do not move them with each event of their agents (`WorkingOrder`).
     @ObservationIgnored private var workOrder = WorkingOrder()
 
-    /// A change of one host's sessions (`AllSessions.updates`), on the main thread. Whatever the host, a list read in full says which of its sessions are gone, and the terminals of those go. Only the host in
-    /// use is shown, so only its rows become the window's, and only a list read in full lets what was seen of its vanished sessions be forgotten.
+    /// A change of one host's sessions (`AllSessions.updates`), on the main thread. A list read in full says which of that host's sessions are gone, and the terminals of those go. The rows of every host
+    /// that has answered become the window's; only a list read in full lets what was seen of its vanished sessions be forgotten, and only for that host.
     @MainActor func adopt(_ change: HostSessions) {
         reconcileKnownSessions(change)
-        // what a host's menus offer is read from that host, whichever one the window shows
         if change.read, let first = change.rows.first { Task { await actions.learnHost(of: first.key) } }
-        guard change.host == HostConnections.shared.inUseId, change.read else { return }
-        hostRows = change.rows
+        guard change.read else { return }
+        hostRows[change.host] = change.rows
         refreshUnread(pruning: change.canPrune ? [change.host] : [])
+    }
+
+    /// The window reads how each host stands (a rename, a new icon, a host that stops answering or comes back, one added or removed) and sets the rows again. Called once the app is up.
+    @MainActor func followHosts() {
+        withObservationTracking { _ = AllSessions.shared.labels } onChange: { [weak self] in
+            DispatchQueue.main.async { self?.refreshUnread(); MainActor.assumeIsolated { self?.followHosts() } }
+        }
     }
 
     /// The groups are titled with the projects' names, so a change of the projects sets the rows again. Called once the app is up.
@@ -93,8 +100,14 @@ import SwiftUI
     /// Sets `unread` again: when the list changes and when the open session does. The session on screen is seen as it moves. `pruning` are the hosts whose list was just read in full: what was
     /// seen of their vanished sessions is forgotten, and no other host's.
     func refreshUnread(pruning: Set<String> = []) {
-        // before the host answered a list there is nothing to compare with: what was seen is neither pruned nor stored
-        guard let listed = hostRows else { return }
+        let labels = MainActor.assumeIsolated { AllSessions.shared.labels }
+        // a host that left the registry takes its rows with it
+        let held = hostRows.filter { entry in labels.contains { $0.id == entry.key } }
+        if held.count != hostRows.count { hostRows = held }
+        // before a host answered a list there is nothing to compare with: what was seen is neither pruned nor stored
+        guard hostRows.isEmpty == false else { return }
+        // This Mac's rows first, then the registry's order
+        let listed = labels.flatMap { hostRows[$0.id] ?? [] }
         var rows = MainActor.assumeIsolated { retitled(listed, projects: ProjectsModel.shared.rows) }
         var viewing: SessionKey?
         if case .session(let key) = shell.selection { viewing = key }
@@ -135,6 +148,10 @@ import SwiftUI
         }
         scheduleWake(active.values.min())
         if sessions.rows != rows { sessions.rows = rows }
+        if sessions.hosts != labels { sessions.hosts = labels }
+        // a host ticked in the filter that is gone, or the only one left, means nothing now
+        let kept = filter.keeping(hosts: labels)
+        if filter != kept { filter = kept }
     }
 
     /// The lists are read again when the first snooze comes back (and once more a moment after, so a clock a little behind does not miss it).
@@ -150,7 +167,7 @@ import SwiftUI
 
     /// Mark as unread or as read, from a session's menu. The session open on screen is seen as it moves, so its menu does not offer it.
     func setUnread(_ key: SessionKey, _ unread: Bool) {
-        if unread { seen.markUnread([key]) } else { seen.markSeen(key, in: hostRows ?? []) }
+        if unread { seen.markUnread([key]) } else { seen.markSeen(key, in: hostRows[key.host] ?? []) }
         seen.store()
         refreshUnread()
     }
@@ -163,7 +180,7 @@ import SwiftUI
 
     /// The person leaves a session: what it did up to now is seen.
     func leave(_ key: SessionKey) {
-        seen.markSeen(key, in: hostRows ?? [])
+        seen.markSeen(key, in: hostRows[key.host] ?? [])
         refreshUnread()
     }
     /// The draft of a new session; it starts the sessions service when it is not running (#503) before it opens the session.

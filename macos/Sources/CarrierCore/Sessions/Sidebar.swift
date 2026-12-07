@@ -38,7 +38,7 @@ public struct SidebarStore {
     public static let widthRange: ClosedRange<Double> = 280...800
     public static let defaultWidth = Preference.sidebarWidth.defaultValue
 
-    private let preferences: AppPreferences
+    let preferences: AppPreferences
 
     public init(defaults: UserDefaults = .standard) { preferences = AppPreferences(defaults: defaults) }
 

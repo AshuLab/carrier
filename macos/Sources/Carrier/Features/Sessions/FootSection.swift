@@ -121,7 +121,7 @@ struct FootSection: View {
                             close: { query = nil }
                         )
                     }
-                    let groups = archive ? archivedGroups(sessions.rows, by: sort, query: query ?? "") : snoozedGroups(sessions.rows, query: query ?? "")
+                    let groups = archive ? archivedGroups(sessions.rows, by: sort, query: query ?? "", hosts: sessions.hosts) : snoozedGroups(sessions.rows, query: query ?? "", hosts: sessions.hosts)
                     switch SidebarListState(shown: groups.count, of: held, query: query ?? "") {
                     case .empty:
                         // the Snoozed is only drawn with a session in it, so it has no empty state
@@ -147,7 +147,7 @@ struct FootSection: View {
                     Text(group.title).sidebarFont(.group).foregroundStyle(.secondary).lineLimit(1)
                         .padding(.horizontal, SidebarMetrics.inset).padding(.top, Tokens.Space.s4)
                     ForEach(group.rows, id: \.key) { row in
-                        SessionRowView(row: row, showsWorkspace: true, restores: archive, wakes: !archive)
+                        SessionRowView(row: row, showsWorkspace: true, host: sessions.pill(for: row), restores: archive, wakes: !archive)
                             .padding(.vertical, Tokens.Space.s2)
                             .selectableSidebarRow(selected: selection == .session(row.key)) { choose(row.key) }
                     }

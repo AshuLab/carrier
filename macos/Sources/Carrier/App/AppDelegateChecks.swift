@@ -24,7 +24,10 @@ extension AppDelegate {
     /// Starts the fake engine and points the app at it; with no fixtures to serve the app exits rather than show a stopped Carrier.
     func startFixtureMode(_ fixtures: String) {
         do {
-            let server = try FixtureServer(fixtures: fixtures, longTranscript: CommandLine.arguments.contains("--fixture-long-transcript"), announcesSkills: CommandLine.arguments.contains("--fixture-older-host") == false, announcesSkillList: CommandLine.arguments.contains("--fixture-older-host") == false, announcesConfig: CommandLine.arguments.contains("--fixture-older-host") == false, announcesLiveUpdates: CommandLine.arguments.contains("--fixture-older-host") == false, engineRunning: CommandLine.arguments.contains("--fixture-engine-off") == false)
+            // `--fixture-hosts` (or `-host-down`, `-host-reading`, which imply it) adds Mac Studio and build-box and gives This Mac sessions of its own to put beside theirs
+            let several = ["--fixture-hosts", "--fixture-host-down", "--fixture-host-reading"].contains { CommandLine.arguments.contains($0) }
+            let plan = several ? try FixtureHosts.Plan(fixtures: fixtures) : nil
+            let server = try FixtureServer(fixtures: fixtures, longTranscript: CommandLine.arguments.contains("--fixture-long-transcript"), announcesSkills: CommandLine.arguments.contains("--fixture-older-host") == false, announcesSkillList: CommandLine.arguments.contains("--fixture-older-host") == false, announcesConfig: CommandLine.arguments.contains("--fixture-older-host") == false, announcesLiveUpdates: CommandLine.arguments.contains("--fixture-older-host") == false, engineRunning: CommandLine.arguments.contains("--fixture-engine-off") == false, thisMacSessions: plan?.thisMac ?? [])
             setenv("CARRIER_HOME", server.home, 1)
             // the Roles page lists the bots of this registry: names and GitHub App ids, never a key (no picture is fetched under --fixture)
             setenv("AGENT_FORGE_CONFIG", server.home + "/agent-forge.json", 1)
@@ -34,7 +37,19 @@ extension AppDelegate {
             var seen = SessionSeen.stored()
             seen.markUnread(server.unreadSessionIds.map { SessionKey(thisMac: $0) })
             seen.store()
-            SidebarStore().pinned = Set(server.pinnedSessionIds.map { SessionKey(thisMac: $0) })
+            var pinned = Set(server.pinnedSessionIds.map { SessionKey(thisMac: $0) })
+            var snoozed = Dictionary(uniqueKeysWithValues: server.snoozedSessionIds.map { (SessionKey(thisMac: $0), Date(timeIntervalSinceNow: 7200)) })
+            if let plan {
+                let hosts = try FixtureHosts(plan: plan, registry: .shared, down: CommandLine.arguments.contains("--fixture-host-down"), reading: CommandLine.arguments.contains("--fixture-host-reading"))
+                fixtureHosts = hosts
+                seen.markUnread(hosts.unread)
+                seen.store()
+                pinned.formUnion(hosts.pinned)
+                SidebarStore().hostColors = hosts.colors
+                for key in hosts.snoozed { snoozed[key] = Date(timeIntervalSinceNow: 7200) }
+            }
+            SidebarStore().pinned = pinned
+            if snoozed.isEmpty == false { SidebarStore().snoozed = snoozed }
             // the standalone terminals live in the fixture's own folder, so none is ever read from or written to the real Carrier folder
             MainActor.assumeIsolated {
                 let terminals = fixtureTerminals(home: server.home)

@@ -659,10 +659,10 @@ private let sample = [
 @Test func theFilterCountsItsTickedValuesAndHasAChipForEachThatRemovesIt() {
     var filter = SessionFilter(statuses: [.working, .needsYou], agents: ["codex"])
     #expect(filter.count == 3 && SessionFilter().count == 0)
-    #expect(filter.chips == [.status(.needsYou), .status(.working), .agent("codex")])
-    #expect(filter.chips.map { $0.title(bundle: english.bundle, locale: english.locale) } == ["Needs you", "Working", "codex"])
+    #expect(filter.chips() == [.status(.needsYou), .status(.working), .agent("codex")])
+    #expect(filter.chips().map { $0.title(bundle: english.bundle, locale: english.locale) } == ["Needs you", "Working", "codex"])
     filter.remove(.status(.working))
-    #expect(filter.chips == [.status(.needsYou), .agent("codex")])
+    #expect(filter.chips() == [.status(.needsYou), .agent("codex")])
     filter.remove(.agent("codex"))
     filter.remove(.status(.needsYou))
     #expect(filter == SessionFilter())

@@ -72,6 +72,17 @@ struct PanelView: View {
         }
     }
 
+    /// The sessions' order the window uses: the person's choice when there is one, else By host with more than one host (`effectiveSessionSort`).
+    private var effectiveSort: SessionSort {
+        effectiveSessionSort(chosen: AppPreferences().isStored(Preference.sidebarSessionSort) ? sessionSort : nil, hostCount: model.sessions.hosts.count)
+    }
+
+    /// Chooses the order, which is remembered from then on and shared by the sidebar and the Sessions home.
+    private var sortChoice: Binding<SessionSort> { Binding(get: { effectiveSort }, set: { sessionSort = $0 }) }
+
+    /// The filter of the sidebar and the Sessions home, one state held by the model.
+    private var sessionFilter: Binding<SessionFilter> { Binding(get: { model.filter }, set: { model.filter = $0 }) }
+
     /// The row of the session whose conversation is open.
     var openSession: SessionRow? {
         guard case .session(let key) = model.shell.selection else { return nil }
@@ -81,7 +92,7 @@ struct PanelView: View {
     private var subtitle: String {
         switch model.shell.selection {
         case .carrier: snapshot.map { overviewSubtitle($0, repos: $0.watched?.count ?? $0.repos) } ?? ""
-        case .sessions: sessionsPage(model.sessions.rows, by: sessionSort).subtitle
+        case .sessions: sessionsPage(model.sessions.rows, by: effectiveSort, filter: model.filter, hosts: model.sessions.hosts).subtitle
         case .session: openSession.map(conversationSubtitle) ?? ""
         case .terminals: terminalsSubtitle(count: terminalStore.standaloneTerminals().count)
         case .terminal(let id): terminalStore.standaloneTerminal(id: id)?.subtitle() ?? ""
@@ -113,7 +124,7 @@ struct PanelView: View {
             get: { shell.sidebarShown ? .all : .detailOnly }, set: { shell.sidebarShown = $0 != .detailOnly }
         )
         NavigationSplitView(columnVisibility: columns) {
-            SidebarView(snapshot: snapshot, state: model.state, sessions: model.sessions, terminalStore: terminalStore, selection: $shell.selection, open: $shell.open, groupBy: $groupBy, sessionSort: $sessionSort, collapse: collapse, searchRequest: shell.searchRequest, chooseArchived: shell.chooseArchived, chooseSnoozed: shell.chooseSnoozed, openSettings: { WindowController.shared.showSettings() }, newSessionIn: { path in
+            SidebarView(snapshot: snapshot, state: model.state, sessions: model.sessions, terminalStore: terminalStore, selection: $shell.selection, open: $shell.open, groupBy: $groupBy, sessionSort: sortChoice, sessionFilter: sessionFilter, collapse: collapse, searchRequest: shell.searchRequest, chooseArchived: shell.chooseArchived, chooseSnoozed: shell.chooseSnoozed, openSettings: { WindowController.shared.showSettings() }, newSessionIn: { path in
                 model.newSession.start(in: path)
                 shell.selection = .newSession
             }, newTerminal: createNewTerminal, closeTerminal: closeStandaloneTerminal, closeGroup: closeTerminalGroup)
@@ -157,7 +168,7 @@ struct PanelView: View {
                             )
                                 .id("\(epic.subject.repo)#\(epic.subject.issue)")
                         } else if shell.selection == .sessions {
-                            SessionsHomeView(sessions: model.sessions, sort: $sessionSort, newSession: { shell.selection = .newSession }) { shell.selection = .session($0) }
+                            SessionsHomeView(sessions: model.sessions, sort: sortChoice, filter: sessionFilter, newSession: { shell.selection = .newSession }) { shell.selection = .session($0) }
                         } else if shell.selection == .terminals {
                             TerminalsHomeView(
                                 store: terminalStore,

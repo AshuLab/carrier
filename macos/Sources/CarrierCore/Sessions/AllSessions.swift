@@ -16,9 +16,15 @@ public struct HostSessions: Equatable {
     public var authoritative: Bool
     public var active: [SessionRow]
     public var archived: [SessionRow]
+    /// When the rows were last read from the host; nil while none was.
+    public var answeredAt: Date?
 
-    public init(host: String, reach: HostReach = .reading, read: Bool = false, stale: Bool = false, authoritative: Bool = false, active: [SessionRow] = [], archived: [SessionRow] = []) {
+    public init(
+        host: String, reach: HostReach = .reading, read: Bool = false, stale: Bool = false, authoritative: Bool = false, active: [SessionRow] = [], archived: [SessionRow] = [],
+        answeredAt: Date? = nil
+    ) {
         (self.host, self.reach, self.read, self.stale, self.authoritative, self.active, self.archived) = (host, reach, read, stale, authoritative, active, archived)
+        self.answeredAt = answeredAt
     }
 
     /// Active, then archived.
@@ -40,6 +46,7 @@ public struct HostSessions: Equatable {
         var read: Bool
         var stale: Bool
         var authoritative: Bool
+        var answeredAt: Date?
     }
 
     @ObservationIgnored private let connections: HostConnections
@@ -68,8 +75,18 @@ public struct HostSessions: Equatable {
     /// The rows of one host, active then archived; none for a host that is not connected or has not answered.
     public func entries(forHost id: String) -> [SessionRow] { host(id)?.rows ?? [] }
 
-    /// The host in use (`HostConnections.inUse`): the view the windows read until they show every host.
+    /// The host in use (`HostConnections.inUse`): the default host for what has no host of its own. The windows show every host.
     public var inUse: HostSessions { state(of: connections.inUse) }
+
+    /// How each host stands, for the lists that draw it (docs/adr/server/0078): This Mac first, then the registry's order.
+    public var labels: [HostLabel] {
+        connections.connections.map { connection in
+            let held = state(of: connection)
+            return HostLabel(
+                id: connection.id, name: connection.name, icon: connection.icon, status: HostLabel.status(reach: connection.reach, stale: held.stale), answeredAt: held.answeredAt
+            )
+        }
+    }
 
     /// The active sessions of every host, newest first; a tie goes to the host listed first.
     public var active: [SessionRow] { merged(hosts.map(\.active)) }
@@ -92,7 +109,7 @@ public struct HostSessions: Equatable {
         let kept = connection.sessions == nil ? nil : held[connection.id]
         return HostSessions(
             host: connection.id, reach: connection.reach, read: kept?.read ?? false, stale: kept?.stale ?? false, authoritative: kept?.authoritative ?? false,
-            active: kept?.active ?? [], archived: kept?.archived ?? []
+            active: kept?.active ?? [], archived: kept?.archived ?? [], answeredAt: kept?.answeredAt
         )
     }
 
@@ -151,11 +168,13 @@ public struct HostSessions: Equatable {
     }
 
     private func apply(_ update: SessionsUpdate, host id: String) {
-        let rows = sessionRows(update.active + update.archived, host: id)
+        var rows = sessionRows(update.active + update.archived, host: id)
+        // the rows of a host that did not answer are the last good ones, and say so
+        for index in rows.indices { rows[index].stale = update.stale }
         let known = held[id]?.read ?? false
         held[id] = Held(
             active: Array(rows.prefix(update.active.count)), archived: Array(rows.dropFirst(update.active.count)), read: known || update.stale == false, stale: update.stale,
-            authoritative: update.authoritative && update.stale == false
+            authoritative: update.authoritative && update.stale == false, answeredAt: update.stale ? held[id]?.answeredAt : update.readAt
         )
         if let connection = connections.connection(for: id) { publish(state(of: connection)) }
     }

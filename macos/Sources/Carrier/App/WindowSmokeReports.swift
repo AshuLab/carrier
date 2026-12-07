@@ -107,7 +107,13 @@ extension WindowController {
             lines.append("toolbar item: \(item.label.isEmpty ? item.itemIdentifier.rawValue : item.label)\(frame.map { " at x \(Int($0.minX)) width \(Int($0.width))" } ?? "")")
         }
         lines.append("sessions: \(model.sessions.rows.count) rows, \(archivedCount(model.sessions.rows)) archived, groups \(sessionGroups(model.sessions.rows).map(\.title))")
-        let home = sessionsPage(model.sessions.rows, by: SidebarStore().sessionSort)
+        // the sidebar's list as it is built: the hosts, the order and each host's section
+        let store = SidebarStore(), hosts = model.sessions.hosts
+        let sort = store.effectiveSessionSort(hostCount: hosts.count)
+        let layout = sidebarSessions(model.sessions.rows, hosts: hosts, by: sort, pinned: store.pinned, folded: store.foldedHosts, hidden: store.hiddenHosts)
+        let sections = layout.hosts.map { "\($0.host.name) [\($0.host.status)] \($0.rows.count) sessions\($0.folded ? " folded" : ", \($0.groups.map(\.title))")\($0.attention ? ", needs you dot" : "")" }
+        lines.append("sidebar hosts: \(hosts.count), by \(sort.rawValue), pinned \(layout.pinned?.rows.count ?? 0), hidden \(layout.hidden.count), strips \(layout.notAnswering.map(\.name)), sections \(sections)")
+        let home = sessionsPage(model.sessions.rows, by: sort, hosts: hosts)
         lines.append("sessions home: \(home.subtitle.isEmpty ? "no count" : home.subtitle), \(home.emptyState?.title() ?? "listed")")
         lines.append("transcript: \(SessionSectionsView.layout)")
         let events = longTranscriptEvents(rounds: 556)

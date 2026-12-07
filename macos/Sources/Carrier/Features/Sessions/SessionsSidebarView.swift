@@ -8,8 +8,17 @@ import SwiftUI
 struct SessionsRows: View {
     let sessions: Sessions
     @AppStorage(Preference.sidebarPinned) private var pinnedStored
-    /// The order, shared with the Sessions home and remembered by the model.
+    /// The hosts folded to their header and the ones hidden from the sidebar, by host id (docs/adr/server/0078).
+    @AppStorage(Preference.sidebarFoldedHosts) private var foldedStored
+    @AppStorage(Preference.sidebarHiddenHosts) private var hiddenStored
+    /// The color each host was given, by host id.
+    @AppStorage(Preference.sidebarHostColors) private var colorsStored
+    /// Whether a host's color tints its header or the whole host (Settings › Sidebar).
+    @AppStorage(Preference.sidebarHostStyle) private var hostStyle
+    /// The order the window uses (`effectiveSessionSort`), shared with the Sessions home; a choice is remembered by the model.
     @Binding var sort: SessionSort
+    /// What the Filter shows, shared with the Sessions home.
+    @Binding var filter: SessionFilter
     @Binding var selection: Selection
     let selected: Bool
     /// Chooses Sessions, which unfolds it.
@@ -23,6 +32,7 @@ struct SessionsRows: View {
     /// The + of a workspace: a new session in that folder.
     let newSessionIn: (String) -> Void
     @State private var sortOpen = false
+    @State private var filterOpen = false
     /// The search field's text while it is open, nil while it is closed; not remembered between launches.
     @State private var query: String?
     @FocusState private var searching: Bool
@@ -58,7 +68,7 @@ struct SessionsRows: View {
     }
 
     @ViewBuilder private var header: some View {
-        SidebarSectionRow(title: Copy.sidebarSessions(), icon: .messages, selected: selected, keepActions: sortOpen || query != nil, action: select, actions: {
+        SidebarSectionRow(title: Copy.sidebarSessions(), icon: .messages, selected: selected, keepActions: sortOpen || filterOpen || query != nil, action: select, actions: {
             if sessions.open > 0 {
                 Text("\(sessions.open)").sidebarFont(.detail, weight: .semibold).monospacedDigit().foregroundStyle(.secondary)
                     .padding(.horizontal, Tokens.Space.s6).padding(.vertical, Tokens.Space.s1)
@@ -72,10 +82,15 @@ struct SessionsRows: View {
             ) {
                 if query == nil { openSearch() } else { query = nil }
             }
+            IconButton(icon: .filter, name: Copy.sessionsFilter(), enabled: sessions.open > 0, why: Copy.sessionsNoneToSearch(), pressed: filterOpen) { filterOpen.toggle() }
+                .overlay(alignment: .topTrailing) { if filter.count > 0 { filterBadge } }
+                .popover(isPresented: $filterOpen, arrowEdge: .bottom) {
+                    SessionFilterPopover(filter: $filter, agents: Set(sessions.rows.map(\.agent)).sorted(), hosts: sessions.hosts)
+                }
             IconButton(icon: .dots, name: Copy.sessionsSort()) { sortOpen.toggle() }
                 .popover(isPresented: $sortOpen, arrowEdge: .bottom) {
                     ChoiceMenu(
-                        title: Copy.sessionsSort(), options: SessionSort.allCases.map { ($0.menuTitle, $0) },
+                        title: Copy.sessionsSort(), options: offeredSessionSorts(hostCount: sessions.hosts.count).map { ($0.menuTitle, $0) },
                         selection: $sort, close: { sortOpen = false }
                     )
                 }
@@ -87,10 +102,80 @@ struct SessionsRows: View {
         .onChange(of: searchRequest) { if searchRequest?.section == .sessions { openSearch() } }
     }
 
+    /// How many filters are on, over the Filter button.
+    private var filterBadge: some View {
+        Text("\(filter.count)").scaledFont(9.5, weight: .bold).monospacedDigit().foregroundStyle(.white)
+            .padding(.horizontal, Tokens.Space.s3).frame(minWidth: 14, minHeight: 14).background(Capsule().fill(.tint))
+            .offset(x: Tokens.Space.s2, y: -Tokens.Space.s2).allowsHitTesting(false).accessibilityHidden(true)
+    }
+
+    /// Folds or unfolds a host's section, remembered by host id.
+    private func toggleFold(_ id: String) {
+        var folded = hostIds(foldedStored)
+        if folded.insert(id).inserted == false { folded.remove(id) }
+        foldedStored = storedHostIds(folded)
+    }
+
+    /// Gives a host a color, or takes it back (nil): a preference of this app, by host id.
+    private func setColor(_ color: ProjectColor?, for id: String) {
+        var colors = hostColors(colorsStored)
+        colors[id] = color
+        colorsStored = storedHostColors(colors)
+    }
+
+    private func hide(_ id: String) { hiddenStored = storedHostIds(hostIds(hiddenStored).union([id])) }
+
+    /// Looks at the host again now: what Reconnect asks.
+    private func reconnect(_ id: String) {
+        Task { await HostConnections.shared.connection(for: id)?.check() }
+    }
+
+    /// The lines of the list in the order they are drawn: the Pinned group, then each host's header and groups (By host) or the groups of the sort.
+    private func items(_ layout: SidebarSessions) -> [ListItem] {
+        var items: [ListItem] = []
+        func add(_ group: SessionGroup, host: String?) {
+            items.append(.header(group, host: host))
+            // a session of a host's own section is told by the section; anywhere else a remote host's pill says it
+            items += group.rows.map { .row($0, group: "\(host ?? ""):\(group.title)", pill: host == nil ? sessions.pill(for: $0) : nil, showsWorkspace: host == nil && sort != .workspace) }
+        }
+        if let pinned = layout.pinned { add(pinned, host: nil) }
+        for section in layout.hosts {
+            items.append(.host(section))
+            // a host just added shows the shape of its rows while its first read is on its way
+            if section.host.status == .reading && section.groups.isEmpty && section.folded == false { items += [.skeleton(section.id, 0), .skeleton(section.id, 1)] }
+            for group in section.groups { add(group, host: section.id) }
+        }
+        for group in layout.groups { add(group, host: nil) }
+        return items
+    }
+
+    /// The box each line of a host with a color is in, by line, when the style is Whole host: from the host's header to its last line, the hosts' lines being the end of the list in By host.
+    private func boxes(_ items: [ListItem]) -> [String: HostBox] {
+        guard hostStyle == .box else { return [:] }
+        let colors = hostColors(colorsStored)
+        var boxes: [String: HostBox] = [:]
+        var color: ProjectColor?
+        for (index, item) in items.enumerated() {
+            if case .host(let section) = item { color = colors[section.id] }
+            guard let color else { continue }
+            let next = index + 1 < items.count ? items[index + 1] : nil
+            var first = false, last = next == nil
+            if case .host = item { first = true }
+            if case .host? = next { last = true }
+            boxes[item.id] = HostBox(color: color, first: first, last: last)
+        }
+        return boxes
+    }
+
     @ViewBuilder private var list: some View {
         if open {
-            let groups = sessionGroups(sessions.rows, by: sort, query: query ?? "", pinned: pinnedKeys(pinnedStored), now: Date(), calendar: .current)
-            let items = groups.flatMap { group in [ListItem.header(group)] + group.rows.map { ListItem.row($0, group: group.title) } }
+            let layout = sidebarSessions(
+                sessions.rows, hosts: sessions.hosts, by: sort, query: query ?? "", filter: filter, pinned: pinnedKeys(pinnedStored), folded: hostIds(foldedStored),
+                hidden: hostIds(hiddenStored), now: Date(), calendar: .current
+            )
+            let items = items(layout)
+            let boxes = boxes(items)
+            let inUse = HostConnections.shared.inUseId
             // one block, so the list slides open and shut (the animation is the sidebar's, on `open`)
             LazyVStack(alignment: .leading, spacing: SidebarMetrics.rowGap) {
                 if query != nil {
@@ -100,47 +185,85 @@ struct SessionsRows: View {
                         close: { query = nil }
                     )
                 }
+                if filter.count > 0 {
+                    SessionFilterChips(filter: filter, hosts: sessions.hosts, remove: { filter.remove($0) }, clear: { filter = SessionFilter() })
+                        .padding(.horizontal, SidebarMetrics.inset).padding(.bottom, Tokens.Space.s4)
+                }
                 if let notice = sessionsHostNotice(missing: SessionsHostStarter.shared.missing) {
                     SidebarEmptyBlock(icon: .warning, title: notice.title, line: notice.line) { EmptyView() }
                 }
                 if SessionsHostStarter.shared.restartAdvised {
                     SidebarEmptyBlock(icon: .refresh, title: sessionsHostRestartNotice().title, line: sessionsHostRestartNotice().line) { EmptyView() }
                 }
-                switch SidebarListState(shown: groups.count, of: sessions.open, query: query ?? "") {
-                case .empty where SessionsHostStarter.shared.missing.isEmpty:
+                switch SidebarListState(shown: layout.shown, of: sessions.open, query: query ?? "") {
+                case .empty where SessionsHostStarter.shared.missing.isEmpty && sessions.open == 0:
                     let empty = EmptyState.noSessions
                     SidebarEmptyBlock(icon: empty.icon, title: empty.title(), line: empty.line()) {
                         // the pill of the title bar's New session
                         AccentGlassPillButton(title: Copy.sessionsNew(), icon: .plus, action: newSession).help(Copy.sessionsNew())
+                    }
+                case .empty where sessions.open > 0 && filter.count > 0:
+                    // sessions that the filter leaves none of
+                    let empty = EmptyState.noSessionsMatch
+                    SidebarEmptyBlock(icon: empty.icon, title: empty.title(), line: empty.line()) {
+                        Button(Copy.sessionsClearFilters()) { filter = SessionFilter() }
                     }
                 case .noMatch(let typed): SidebarNoResults(query: typed, clear: { query = "" })
                 case .rows, .empty: EmptyView()
                 }
                 // one flat list, so a session that changes group (working to needs you, an answer to unread) or moves up as it gets newer keeps its
                 // identity and slides to its place, where nested lists would take it out of one group and put it into the other
-                ForEach(items) { item in
-                    switch item {
-                    case .header(let group):
-                        GroupHeader(
-                            title: group.title, over: hovering[group.title]?.isEmpty == false, hover: track(group.title, "header"),
-                            add: sort == .workspace && group.title != Copy.sessionGroupPinned() ? group.rows.first.map { row in { newSessionIn(row.base) } } : nil
-                        )
-                        .transition(reduceMotion ? .opacity : .reveal)
-                    case .row(let row, let group):
-                        SessionRowView(row: row, showsWorkspace: sort != .workspace, hoverActions: true, roomy: true)
-                            .selectableSidebarRow(selected: selection == .session(row.key)) { selection = .session(row.key) }
-                            .onHover(perform: track(group, row.key.stored))
-                            .onGeometryChange(for: CGRect.self, of: { $0.frame(in: .named(SidebarSpace.name)) }) {
-                                flights?.frames[row.key] = SessionFlights.Placed(frame: $0, showsWorkspace: sort != .workspace)
-                            }
-                            .onDisappear { flights?.frames[row.key] = nil }
-                            // while its copy shrinks over it the row is not drawn
-                            .opacity(flights?.flying.contains { $0.id == row.key } == true ? 0 : 1)
-                            // a row that leaves (archived, put to sleep, filtered out) is gone at once and gives its height back, so the ones
-                            // under it close the gap without passing over it; an archived one is held in the list while its copy shrinks, and
-                            // then drawn flying to the Archive (`FlightsLayer`)
-                            .transition(reduceMotion ? .opacity : .asymmetric(insertion: .reveal, removal: .collapse.combined(with: .opacity.animation(.easeOut(duration: 0.08)))))
+                // the lines carry the gap under them themselves (`hostBox`), so a host's box has none between its lines
+                LazyVStack(alignment: .leading, spacing: Tokens.Space.none) {
+                    ForEach(items) { item in
+                        switch item {
+                        case .host(let section):
+                            HostHeader(
+                                host: section.host, folded: section.folded, attention: section.attention, color: hostColors(colorsStored)[section.id], box: boxes[item.id],
+                                setColor: { setColor($0, for: section.id) }, toggle: { toggleFold(section.id) }, reconnect: { reconnect(section.id) }, openSettings: { WindowController.shared.showSettings(.servers) },
+                                hide: section.host.isLocal ? nil : { hide(section.id) }
+                            )
+                            .transition(reduceMotion ? .opacity : .reveal)
+                            .hostBox(boxes[item.id])
+                            .padding(.top, SidebarMetrics.groupTop)
+                        case .skeleton(_, let variant):
+                            SkeletonRow(variant: variant).padding(.horizontal, SidebarMetrics.inset).transition(reduceMotion ? .opacity : .reveal).hostBox(boxes[item.id])
+                        case .header(let group, let host):
+                            let key = "\(host ?? ""):\(group.title)"
+                            GroupHeader(
+                                title: group.title, over: hovering[key]?.isEmpty == false, hover: track(key, "header"),
+                                // the + starts a session on the host in use: a group of another host has none until New session can choose its host
+                                add: (sort == .workspace || host != nil) && group.title != Copy.sessionGroupPinned() ? group.rows.first.flatMap { row in row.host == inUse ? { newSessionIn(row.base) } : nil } : nil
+                            )
+                            .transition(reduceMotion ? .opacity : .reveal)
+                            .hostBox(boxes[item.id])
+                        case .row(let row, let group, let pill, let showsWorkspace):
+                            SessionRowView(row: row, showsWorkspace: showsWorkspace, host: pill, hoverActions: true, roomy: true)
+                                .selectableSidebarRow(selected: selection == .session(row.key)) { selection = .session(row.key) }
+                                .onHover(perform: track(group, row.key.stored))
+                                .onGeometryChange(for: CGRect.self, of: { $0.frame(in: .named(SidebarSpace.name)) }) {
+                                    flights?.frames[row.key] = SessionFlights.Placed(frame: $0, showsWorkspace: showsWorkspace, host: pill)
+                                }
+                                .onDisappear { flights?.frames[row.key] = nil }
+                                // while its copy shrinks over it the row is not drawn
+                                .opacity(flights?.flying.contains { $0.id == row.key } == true ? 0 : 1)
+                                // a row that leaves (archived, put to sleep, filtered out) is gone at once and gives its height back, so the ones
+                                // under it close the gap without passing over it; an archived one is held in the list while its copy shrinks, and
+                                // then drawn flying to the Archive (`FlightsLayer`)
+                                .transition(reduceMotion ? .opacity : .asymmetric(insertion: .reveal, removal: .collapse.combined(with: .opacity.animation(.easeOut(duration: 0.08)))))
+                                .hostBox(boxes[item.id])
+                        }
                     }
+                }
+                if layout.hidden.isEmpty == false {
+                    SectionNotice(
+                        icon: .eyeOff, text: Copy.hostHiddenCount(count: layout.hidden.count), buttons: [.init(Copy.hostShowHidden()) { hiddenStored = "" }], compact: true
+                    )
+                    .padding(.horizontal, SidebarMetrics.inset).padding(.top, Tokens.Space.s8)
+                }
+                // while the sections by host are not there to say it, a host that does not answer is told at the end
+                ForEach(layout.notAnswering) { host in
+                    SectionNotice(icon: .warning, text: host.stripText(), buttons: [], compact: true).padding(.horizontal, SidebarMetrics.inset).padding(.top, Tokens.Space.s8)
                 }
             }
             .animation(reduceMotion ? nil : .smooth(duration: 0.35), value: items.map(\.id))
@@ -149,25 +272,20 @@ struct SessionsRows: View {
     }
 }
 
-/// A line of the sessions list: a group's title or one of its sessions, with an id of its own so each keeps its place in the animation.
+/// A line of the sessions list: a host's header, a group's title or one of its sessions, with an id of its own so each keeps its place in the animation.
 private enum ListItem: Identifiable {
-    case header(SessionGroup)
-    case row(SessionRow, group: String)
+    case host(HostSection)
+    case skeleton(String, Int)
+    case header(SessionGroup, host: String?)
+    /// `pill` is the host it says after its place, nil for This Mac's and inside a host's section.
+    case row(SessionRow, group: String, pill: HostLabel?, showsWorkspace: Bool)
 
     var id: String {
         switch self {
-        case .header(let group): "header:\(group.title)"
-        case .row(let row, _): "session:\(row.key.stored)"
-        }
-    }
-}
-
-extension SessionSort {
-    var menuTitle: String {
-        switch self {
-        case .workspace: Copy.sessionSortByWorkspace()
-        case .age: Copy.sessionSortByAge()
-        case .status: Copy.sessionSortByState()
+        case .host(let section): "host:\(section.id)"
+        case .skeleton(let host, let variant): "skeleton:\(host):\(variant)"
+        case .header(let group, let host): "header:\(host ?? ""):\(group.title)"
+        case .row(let row, _, _, _): "session:\(row.key.stored)"
         }
     }
 }

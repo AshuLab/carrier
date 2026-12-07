@@ -12,6 +12,8 @@ struct SessionRowView: View {
     let row: SessionRow
     /// Outside the workspace order the group is not the workspace, so the second line says it.
     let showsWorkspace: Bool
+    /// The host to say after the place, as a pill: a remote host's, in a list that mixes hosts; nil in This Mac's rows and where a host's own section says it.
+    var host: HostLabel?
     /// Pin and Archive take the age's place while the pointer is on the row. Only the sessions list asks for them: the Archive section draws
     /// this row inside a button, and Settings draws it as a preview.
     var hoverActions = false
@@ -44,6 +46,7 @@ struct SessionRowView: View {
     @State private var ringKept = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.textScale) private var textScale
+    @Environment(\.pieceTheme) private var theme
 
     private var content: SessionRowContent {
         SessionRowContent(
@@ -106,6 +109,7 @@ struct SessionRowView: View {
                     if content.place != nil { Text("·").layoutPriority(1) }
                 }
                 if let placed = content.place { place(placed) }
+                if let host { HostPill(icon: hostIconImage(host.icon, side: 10, theme: theme), name: host.name, answering: host.notAnswering == false) }
             }
             .foregroundStyle(.secondary)
         }
@@ -153,7 +157,7 @@ struct SessionRowView: View {
         HStack(alignment: .top, spacing: SidebarMetrics.inset) {
             if content.showsIcon {
                 ProjectIcon(
-                    base: row.base, name: row.workspace, colorKey: projectColorKey(row.base), working: row.isWorking, background: row.isWorking && row.state != .working,
+                    base: row.base, name: row.workspace, colorKey: projectColorKey(row.base), working: row.isWorking && row.stale == false, background: row.isWorking && row.state != .working && row.stale == false,
                     finished: ringKept && !row.isWorking
                 )
             }
@@ -194,6 +198,8 @@ struct SessionRowView: View {
         .onHover { hovered = $0 }
         .sessionContextMenu(row, inWindow: hoverActions)
         .hoverCard { SessionPeekView(card: sessionPeek(row, now: Date())) }
+        // a host that does not answer keeps its rows as they were, dimmed and with no motion
+        .opacity(row.stale ? 0.5 : 1)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(label(content))
         // the buttons are drawn on hover only: VoiceOver reaches the same two here
@@ -227,7 +233,8 @@ struct SessionRowView: View {
         }
         let age: String? = row.snoozedUntil.map { Copy.sessionSnoozedBack(when: snoozeWhen($0, now: Date())) } ?? (content.age == nil ? nil : spokenAge(row.updatedAt, now: Date()))
         let work: [String?] = roomy ? [content.pullRequest?.spoken(), content.diff.map { Copy.sessionDiffSpoken(added: $0.added, removed: String($0.removed)) }] : []
-        return ([row.title, state, row.workspace, place] + work + [content.processesSpoken()] + content.providers + [age]).compactMap { $0 }.joined(separator: ", ")
+        let hostName = host.map { Copy.sessionOnHost(name: $0.name) }
+        return ([row.title, state, row.workspace, place, hostName] + work + [content.processesSpoken()] + content.providers + [age]).compactMap { $0 }.joined(separator: ", ")
     }
 }
 

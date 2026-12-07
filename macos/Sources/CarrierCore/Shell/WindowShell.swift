@@ -218,8 +218,8 @@ public struct ArchiveRequest: Equatable {
     }
 
     /// Runs a shortcut: a selection as a click on it would, ⌘F as a request to the open section (nothing with both folded). The
-    /// session shortcuts read `sessions` in the order `sort` gives the sidebar; with none open, next picks the first and previous the last.
-    public func perform(_ action: ShortcutAction, sessions: [SessionRow] = [], sort: SessionSort = .workspace, pinned: Set<SessionKey> = []) {
+    /// session shortcuts read `sessions` in the order `sort` gives the sidebar (By host walks the hosts' sections, hidden and folded hosts included); with none open, next picks the first and previous the last.
+    public func perform(_ action: ShortcutAction, sessions: [SessionRow] = [], sort: SessionSort = .workspace, pinned: Set<SessionKey> = [], hosts: [HostLabel] = []) {
         switch action {
         case .select(let next): selection = next
         case .search:
@@ -228,7 +228,7 @@ public struct ArchiveRequest: Equatable {
         case .back: goBack()
         case .forward: goForward()
         case .nextSession, .previousSession:
-            let keys = sessionGroups(sessions, by: sort, pinned: pinned).flatMap(\.rows).map(\.key)
+            let keys = sidebarSessions(sessions, hosts: hosts, by: sort, pinned: pinned).rows.map(\.key)
             let step = action == .nextSession ? 1 : -1
             var current: Int?
             if case .session(let key) = selection { current = keys.firstIndex(of: key) }

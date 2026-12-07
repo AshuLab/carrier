@@ -1535,6 +1535,106 @@ public enum Copy {
         String(localized: "sessionSortStatus", bundle: bundle ?? carrierResources, locale: locale)
     }
 
+    public static func sessionSortByHost(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "sessionSortByHost", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func sessionSortHost(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "sessionSortHost", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func sessionsFilterHost(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "sessionsFilterHost", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func hostReading(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "hostReading", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func hostNotAnswering(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "hostNotAnswering", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func hostNotAnsweringSince(when: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "hostNotAnsweringSince \(when)", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func hostStrip(name: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "hostStrip \(name)", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func hostStripSince(name: String, when: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "hostStripSince \(name) \(when)", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func hostMore(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "hostMore", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func hostReconnect(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "hostReconnect", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func hostSettings(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "hostSettings", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func hostHide(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "hostHide", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func hostHiddenCount(count: Int, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "hostHiddenCount \(count)", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func hostShowHidden(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "hostShowHidden", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func hostAttention(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "hostAttention", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func hostColorAuto(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "hostColorAuto", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func hostIconThisMacNote(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "hostIconThisMacNote", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func hostIconPickerLabel(name: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "hostIconPickerLabel \(name)", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func sidebarSettingsHostStyle(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "sidebarSettingsHostStyle", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func sidebarSettingsHostStyleDetail(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "sidebarSettingsHostStyleDetail", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public enum HostStyle: Sendable { case header; case other }
+    public static func hostStyle(style: HostStyle, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        switch style {
+        case .header: return String(localized: "hostStyle.header", bundle: bundle ?? carrierResources, locale: locale)
+        case .other: return String(localized: "hostStyle.other", bundle: bundle ?? carrierResources, locale: locale)
+        }
+    }
+
+    public static func hostFold(name: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "hostFold \(name)", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func hostUnfold(name: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "hostUnfold \(name)", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func sessionOnHost(name: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "sessionOnHost \(name)", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
     public static func archiveTitle(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "archiveTitle", bundle: bundle ?? carrierResources, locale: locale)
     }

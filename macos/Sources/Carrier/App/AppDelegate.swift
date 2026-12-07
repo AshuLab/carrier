@@ -6,6 +6,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     var statusItem: NSStatusItem?
     private let header = StatusHeaderView()
     var fixtureServer: FixtureServer?
+    /// The other hosts of `--fixture-hosts`, stopped at quit.
+    var fixtureHosts: FixtureHosts?
     /// Start on open looks once, at the first state the engine link delivers (main thread).
     private var triedStartOnOpen = false
     /// The combinations the main menu was built with (MainMenu.swift).
@@ -195,6 +197,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         // a project's name and icon show in the sidebar and its cards, so the file is followed for the life of the app (ponytail: a slow poll of a small file)
         Task { @MainActor in
             WindowController.shared.followProjects()
+            WindowController.shared.followHosts()
             await ProjectsModel.shared.follow(every: .seconds(3))
         }
         // the app lives on with its window closed, so a timer here is enough for the reminders
@@ -223,18 +226,21 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
     }
 
-    /// The chat sessions notify with the window closed, so they are read for the life of the app, beside the engine's monitor. The notifications, the menu and the Mac's keep-awake still look at the host in
-    /// use only (docs/adr/server/0077); the list of a host that does not answer is not an event: its last list is kept and the next answer is compared to it.
+    /// The chat sessions notify with the window closed, so they are read for the life of the app, beside the engine's monitor. The menu lists the sessions of every host; the notifications, the Dock badge and
+    /// the Mac's keep-awake still look at the host in use only (docs/adr/server/0078: other hosts' sessions do not notify yet); the list of a host that does not answer is not an event: its last list is
+    /// kept and the next answer is compared to it.
     private func watchSessions() {
         Task { @MainActor in
-            for await change in AllSessions.shared.updates() where change.host == HostConnections.shared.inUseId && change.read {
+            for await change in AllSessions.shared.updates() where change.read {
+                // the status menu follows every host, a host that does not answer keeping its last rows (flagged, so they do not count as waiting)
+                StatusMenuGroups.shared.react(toSessions: AllSessions.shared.active, hosts: AllSessions.shared.labels)
+                guard change.host == HostConnections.shared.inUseId else { continue }
                 // a host that is not there works on nothing: its last list must not keep the Mac awake
                 guard change.stale == false else {
                     KeepAwakeController.shared.sessions(working: 0)
                     continue
                 }
                 NotificationWatcher.app.react(toSessions: change.active, host: change.host)
-                StatusMenuGroups.shared.react(toSessions: change.active)
                 KeepAwakeController.shared.sessions(working: change.active.filter(\.isWorking).count)
             }
         }
@@ -288,5 +294,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             CarrierTerminalStore.sharedIfInitialized?.teardownAll()
         }
         fixtureServer?.stop()
+        fixtureHosts?.stop()
     }
 }

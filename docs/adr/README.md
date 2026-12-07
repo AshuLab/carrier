@@ -113,6 +113,7 @@ A status that names a later record means that record changed part or all of this
 - [0075](server/0075-the-app-keeps-a-connection-to-every-host-at-once.md) - The app keeps a connection to every host at once (proposed; extends [0069](server/0069-the-app-reaches-a-server-through-an-async-transport-and-a-connection-that-does-not-know-which-one.md))
 - [0076](server/0076-the-sessions-service-pushes-change-notices-and-the-client-pulls-the-state.md) - The sessions service pushes change notices and the client pulls the state (proposed; extends [0069](server/0069-the-app-reaches-a-server-through-an-async-transport-and-a-connection-that-does-not-know-which-one.md) and [0075](server/0075-the-app-keeps-a-connection-to-every-host-at-once.md))
 - [0077](server/0077-a-session-is-named-by-its-host-and-its-id.md) - A session is named by its host and its id (proposed; extends [0075](server/0075-the-app-keeps-a-connection-to-every-host-at-once.md))
+- [0078](server/0078-the-sidebar-shows-the-sessions-of-every-host.md) - The sidebar shows the sessions of every host (proposed; extends [0075](server/0075-the-app-keeps-a-connection-to-every-host-at-once.md) and [0077](server/0077-a-session-is-named-by-its-host-and-its-id.md))
 
 ## design
 

@@ -16,6 +16,7 @@ struct SidebarView: View {
     @Binding var open: OpenSection?
     @Binding var groupBy: GroupBy
     @Binding var sessionSort: SessionSort
+    @Binding var sessionFilter: SessionFilter
     @Binding var collapse: SidebarCollapse
     /// The last ⌘F, for the open section to show its search.
     let searchRequest: SearchRequest?
@@ -77,7 +78,7 @@ struct SidebarView: View {
         switch slot {
         case .sessions:
             SessionsRows(
-                sessions: sessions, sort: $sessionSort, selection: $selection, selected: selection == .sessions,
+                sessions: sessions, sort: $sessionSort, filter: $sessionFilter, selection: $selection, selected: selection == .sessions,
                 select: { selection = .sessions },
                 // Archive and Snoozed are panels under the list, not a replacement for it: the sessions stay unfolded while one is open
                 open: Binding(get: { open == .sessions || open == .archive || open == .snoozed }, set: { open = $0 ? .sessions : nil }), pinHeader: pinned,

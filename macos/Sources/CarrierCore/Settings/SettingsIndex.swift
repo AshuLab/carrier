@@ -233,7 +233,7 @@ struct IndexBuilder {
         case .sidebar:
             return page(.sidebar, "order", "sidebarSettingsOrder", [
                 ("group-epics-by", "sidebarGroupEpicsBy", "sidebarSettingsGroupEpicsByDetail"), ("sort-sessions", "sessionsSort", "sidebarSettingsSortSessionsDetail"),
-                ("sort-the-archive", "sidebarSettingsSortArchive", "sidebarSettingsSortArchiveDetail"),
+                ("host-color", "sidebarSettingsHostStyle", "sidebarSettingsHostStyleDetail"), ("sort-the-archive", "sidebarSettingsSortArchive", "sidebarSettingsSortArchiveDetail"),
             ]) + page(.sidebar, "session-rows", "sidebarSettingsSessionRows", [
                 ("project-icon", "sidebarSettingsProjectIcon", "sidebarSettingsProjectIconDetail"), ("branch", "sidebarSettingsBranch", "sidebarSettingsBranchDetail"),
                 ("pull-request", "sidebarSettingsPullRequest", "settingsIndexSidebarPullRequestDetail"), ("lines-changed", "sidebarSettingsLinesChanged", "settingsIndexSidebarLinesChangedDetail"),

@@ -107,8 +107,21 @@ public struct PaletteInput {
     /// The sessions the sidebar lists and the sections of its Terminal list, as the window holds them now.
     public let sessions: [SessionRow]
     public let terminals: [TerminalSidebarSection]
+    /// The hosts the sessions come from, This Mac first: with more than one, a session of another host says its host and is found by its name.
+    public var hosts: [HostLabel] = []
     /// The terminal group a terminal was last opened in from the palette, listed first and tagged when it still exists.
     public var lastTerminalGroup: UUID?
+
+    /// The name of the host a session row says after its project: a remote host's, and only while there is more than one host.
+    func hostName(of session: SessionRow) -> String? {
+        guard hosts.count > 1, session.host != ServerChoice.thisMacID else { return nil }
+        return hosts.first { $0.id == session.host }?.name
+    }
+
+    /// What else a word may match of a session: its project and, with more than one host, its host's name.
+    func keywords(of session: SessionRow) -> [String] {
+        [session.workspace] + (hosts.count > 1 ? hosts.filter { $0.id == session.host }.map(\.name) : [])
+    }
 
     public init(
         table: ShortcutTable = ShortcutTable(), bundle: Bundle? = nil, locale: Locale = .current, selection: Selection = .home,

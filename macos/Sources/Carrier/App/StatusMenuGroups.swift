@@ -13,6 +13,7 @@ import CarrierCore
     private static let tag = 0x5347
 
     private var sessions: [SessionRow] = []
+    private var hosts: [HostLabel] = []
     /// The language of the rows' words: the app's, and a test's own.
     var bundle: Bundle?
     var locale = Locale.current
@@ -22,8 +23,11 @@ import CarrierCore
     var entries: () -> [DictationEntry] = { DictationController.shared.records.entries }
     var preferences: () -> AppPreferences = { AppPreferences() }
 
-    /// The latest list of the sessions service's sessions, from the app's own poll.
-    func react(toSessions rows: [SessionRow]) { sessions = rows }
+    /// The latest list of the sessions of every host, from the app's own polls, and how each host stands.
+    func react(toSessions rows: [SessionRow], hosts: [HostLabel] = []) {
+        sessions = rows
+        self.hosts = hosts
+    }
 
     func rebuild(_ menu: NSMenu) {
         for item in menu.items where item.tag == Self.tag { menu.removeItem(item) }
@@ -45,7 +49,8 @@ import CarrierCore
         // a snoozed session is not listed here either, as it is not in the sidebar
         let snoozed = activeSnoozes(SidebarStore().snoozed, rows: rows, now: Date())
         for index in rows.indices { rows[index].snoozedUntil = snoozed[rows[index].key] }
-        let waiting = rows.filter { $0.state == .waiting && $0.archived == false }.count
+        // what a host that does not answer last said is no news
+        let waiting = rows.filter { $0.state == .waiting && $0.archived == false && $0.stale == false }.count
         let (shown, more) = menuSessions(rows)
         var items = [NSMenuItem.sectionHeader(title: Copy.statusSessionsHeader(waiting: waiting, bundle: bundle, locale: locale))]
         items += shown.map(sessionItem)
@@ -70,7 +75,9 @@ import CarrierCore
         case .unread: ("circle.fill", .systemGreen)
         case .idle, .asleep: ("circle", nil)
         }
-        let item = rowItem(row.title, secondary: row.workspace, symbol: symbol, color: color, action: #selector(openSession(_:)))
+        // a session of another host says it, once there is more than one
+        let host = hosts.count > 1 && row.host != ServerChoice.thisMacID ? hosts.first { $0.id == row.host }?.name : nil
+        let item = rowItem(row.title, secondary: [row.workspace, host].compactMap { $0 }.joined(separator: " · "), symbol: symbol, color: color, action: #selector(openSession(_:)))
         item.representedObject = row.key.stored
         return item
     }

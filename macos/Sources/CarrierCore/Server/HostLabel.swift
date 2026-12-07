@@ -1,0 +1,70 @@
+import Foundation
+
+/// How a host stands for the lists that show it (docs/adr/server/0078): it answers, its first read is on its way, or it does not answer and its rows are the last good ones.
+public enum HostStatus: Equatable, Sendable {
+    case connected, reading, notAnswering
+}
+
+/// What the sidebar, the Sessions home and the palette need to draw a host beside its sessions: its name and icon, how it stands and when its rows were last read.
+/// Built from the host connections (`AllSessions.labels`); This Mac is always first, then the registry's order.
+public struct HostLabel: Equatable, Identifiable, Sendable {
+    /// `ServerChoice.id`.
+    public let id: String
+    public var name: String
+    public var icon: HostIcon
+    public var status: HostStatus
+    /// When the rows it holds were read; nil while none was.
+    public var answeredAt: Date?
+
+    public init(id: String, name: String, icon: HostIcon = .carrier, status: HostStatus = .connected, answeredAt: Date? = nil) {
+        (self.id, self.name, self.icon, self.status, self.answeredAt) = (id, name, icon, status, answeredAt)
+    }
+
+    /// This Mac, where the person is: its rows carry no pill.
+    public var isLocal: Bool { id == ServerChoice.thisMacID }
+
+    /// Whether its rows are the last good ones and not what it says now.
+    public var notAnswering: Bool { status == .notAnswering }
+
+    /// What a header says beside the name when the host is not connected: "reading…", "not answering · 2 minutes ago"; nil while it answers.
+    public func statusText(now: Date = Date(), bundle: Bundle? = nil, locale: Locale = .current) -> String? {
+        switch status {
+        case .connected: nil
+        case .reading: Copy.hostReading(bundle: bundle, locale: locale)
+        case .notAnswering:
+            if let answeredAt, now.timeIntervalSince(answeredAt) >= 60 {
+                Copy.hostNotAnsweringSince(when: spokenAge(answeredAt, now: now, locale: locale), bundle: bundle, locale: locale)
+            } else {
+                Copy.hostNotAnswering(bundle: bundle, locale: locale)
+            }
+        }
+    }
+
+    /// What the strip says while the sections by host are not there to say it: "Mac Studio is not answering · last rows 2 minutes ago".
+    public func stripText(now: Date = Date(), bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        if let answeredAt, now.timeIntervalSince(answeredAt) >= 60 {
+            Copy.hostStripSince(name: name, when: spokenAge(answeredAt, now: now, locale: locale), bundle: bundle, locale: locale)
+        } else {
+            Copy.hostStrip(name: name, bundle: bundle, locale: locale)
+        }
+    }
+
+    /// What the filter popover says at the right of the host: "not answering", "reading…"; nil while it answers.
+    public func filterNote(bundle: Bundle? = nil, locale: Locale = .current) -> String? {
+        switch status {
+        case .connected: nil
+        case .reading: Copy.hostReading(bundle: bundle, locale: locale)
+        case .notAnswering: Copy.hostNotAnswering(bundle: bundle, locale: locale)
+        }
+    }
+
+    /// The host's status from what its connection answered; `stale` is the last read that failed.
+    public static func status(reach: HostReach, stale: Bool) -> HostStatus {
+        if stale { return .notAnswering }
+        switch reach {
+        case .connected: return .connected
+        case .reading: return .reading
+        case .unreachable, .refused, .sessionsDown: return .notAnswering
+        }
+    }
+}

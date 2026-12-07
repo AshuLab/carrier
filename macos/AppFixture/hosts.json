@@ -1,0 +1,284 @@
+{
+ "thisMac": [
+  {
+   "id": "c1000000-0000-4000-8000-000000000001",
+   "agent": "claude",
+   "harness": "claude",
+   "folder": "/Users/dev/carrier",
+   "workspace": {
+    "kind": "worktree",
+    "branch": "feat/route-actions",
+    "from": "main",
+    "base": "/Users/dev/carrier",
+    "path": "/Users/dev/carrier-worktrees/route-actions"
+   },
+   "title": "Route every session action to the host that owns it",
+   "nativeId": "n-0001",
+   "state": "working",
+   "createdAgo": 86400000,
+   "lastActiveAgo": 120000,
+   "archived": false,
+   "live": true
+  },
+  {
+   "id": "c1000000-0000-4000-8000-000000000002",
+   "agent": "codex",
+   "harness": "claude",
+   "folder": "/Users/dev/portal",
+   "workspace": {
+    "kind": "worktree",
+    "branch": "fix/sso-login",
+    "from": "main",
+    "base": "/Users/dev/portal",
+    "path": "/Users/dev/portal-worktrees/sso-login"
+   },
+   "title": "Fix the login redirect after the SSO round trip when the session cookie is older than the identity provider allows",
+   "nativeId": "n-0002",
+   "state": "waiting_approval",
+   "createdAgo": 86400000,
+   "lastActiveAgo": 360000,
+   "archived": false,
+   "live": true
+  },
+  {
+   "id": "c1000000-0000-4000-8000-000000000003",
+   "agent": "claude",
+   "harness": "claude",
+   "folder": "/Users/dev/carrier",
+   "workspace": {
+    "kind": "folder"
+   },
+   "title": "Review PR 412",
+   "nativeId": "n-0003",
+   "state": "idle",
+   "createdAgo": 86400000,
+   "lastActiveAgo": 3600000,
+   "archived": false,
+   "live": true,
+   "fixtureUnread": true
+  },
+  {
+   "id": "c1000000-0000-4000-8000-000000000004",
+   "agent": "claude",
+   "harness": "claude",
+   "folder": "/Users/dev/api-core",
+   "workspace": {
+    "kind": "worktree",
+    "branch": "chore/tables-v3",
+    "from": "main",
+    "base": "/Users/dev/api-core",
+    "path": "/Users/dev/api-core-worktrees/tables-v3"
+   },
+   "title": "Migrate the tables to v3",
+   "nativeId": "n-0004",
+   "state": "idle",
+   "createdAgo": 86400000,
+   "lastActiveAgo": 10800000,
+   "archived": false,
+   "live": true,
+   "fixturePinned": true
+  },
+  {
+   "id": "c1000000-0000-4000-8000-000000000005",
+   "agent": "gemini",
+   "harness": "claude",
+   "folder": "/Users/dev/docs",
+   "workspace": {
+    "kind": "folder"
+   },
+   "title": "Release notes",
+   "nativeId": "n-0005",
+   "state": "idle",
+   "createdAgo": 86400000,
+   "lastActiveAgo": 93600000,
+   "archived": false,
+   "live": true
+  },
+  {
+   "id": "c1000000-0000-4000-8000-000000000006",
+   "agent": "claude",
+   "harness": "claude",
+   "folder": "/Users/dev/carrier",
+   "workspace": {
+    "kind": "worktree",
+    "branch": "spike/bundle",
+    "from": "main",
+    "base": "/Users/dev/carrier",
+    "path": "/Users/dev/carrier-worktrees/bundle"
+   },
+   "title": "Try the DMG with the engine",
+   "nativeId": "n-0006",
+   "state": "idle",
+   "createdAgo": 86400000,
+   "lastActiveAgo": 180000000,
+   "archived": false,
+   "live": true,
+   "fixtureSnoozed": true
+  }
+ ],
+ "hosts": [
+  {
+   "name": "Mac Studio",
+   "icon": "desktop",
+   "color": "purple",
+   "sessions": [
+    {
+     "id": "c2000000-0000-4000-8000-000000000001",
+     "agent": "claude",
+     "harness": "claude",
+     "folder": "/Users/dev/api-core",
+     "workspace": {
+      "kind": "worktree",
+      "branch": "perf/index",
+      "from": "main",
+      "base": "/Users/dev/api-core",
+      "path": "/Users/dev/api-core-worktrees/index"
+     },
+     "title": "Index the large repos",
+     "nativeId": "n-0001",
+     "state": "working",
+     "createdAgo": 86400000,
+     "lastActiveAgo": 240000,
+     "archived": false,
+     "live": true
+    },
+    {
+     "id": "c2000000-0000-4000-8000-000000000002",
+     "agent": "codex",
+     "harness": "claude",
+     "folder": "/Users/dev/carrier",
+     "workspace": {
+      "kind": "worktree",
+      "branch": "feat/route-actions",
+      "from": "main",
+      "base": "/Users/dev/carrier",
+      "path": "/Users/dev/carrier-worktrees/route-actions"
+     },
+     "title": "The same route change on Linux",
+     "nativeId": "n-0002",
+     "state": "waiting_approval",
+     "createdAgo": 86400000,
+     "lastActiveAgo": 540000,
+     "archived": false,
+     "live": true
+    },
+    {
+     "id": "c2000000-0000-4000-8000-000000000003",
+     "agent": "claude",
+     "harness": "claude",
+     "folder": "/Users/dev/carrier",
+     "workspace": {
+      "kind": "folder"
+     },
+     "title": "Build the engine",
+     "nativeId": "n-0003",
+     "state": "working",
+     "createdAgo": 86400000,
+     "lastActiveAgo": 60000,
+     "archived": false,
+     "live": true
+    },
+    {
+     "id": "c2000000-0000-4000-8000-000000000004",
+     "agent": "codex",
+     "harness": "claude",
+     "folder": "/Users/dev/scheduler",
+     "workspace": {
+      "kind": "worktree",
+      "branch": "refactor/queue",
+      "from": "main",
+      "base": "/Users/dev/scheduler",
+      "path": "/Users/dev/scheduler-worktrees/queue"
+     },
+     "title": "Scheduler refactor",
+     "nativeId": "n-0004",
+     "state": "idle",
+     "createdAgo": 86400000,
+     "lastActiveAgo": 1500000,
+     "archived": false,
+     "live": true,
+     "fixtureUnread": true
+    },
+    {
+     "id": "c2000000-0000-4000-8000-000000000005",
+     "agent": "claude",
+     "harness": "claude",
+     "folder": "/Users/dev/scheduler",
+     "workspace": {
+      "kind": "folder"
+     },
+     "title": "Memory benchmark",
+     "nativeId": "n-0005",
+     "state": "idle",
+     "createdAgo": 86400000,
+     "lastActiveAgo": 18000000,
+     "archived": false,
+     "live": true,
+     "fixturePinned": true
+    }
+   ]
+  },
+  {
+   "name": "build-box",
+   "icon": "server",
+   "sessions": [
+    {
+     "id": "c3000000-0000-4000-8000-000000000001",
+     "agent": "claude",
+     "harness": "claude",
+     "folder": "/Users/dev/api-core",
+     "workspace": {
+      "kind": "worktree",
+      "branch": "ci/nightly",
+      "from": "main",
+      "base": "/Users/dev/api-core",
+      "path": "/Users/dev/api-core-worktrees/nightly"
+     },
+     "title": "Nightly integration run",
+     "nativeId": "n-0001",
+     "state": "working",
+     "createdAgo": 86400000,
+     "lastActiveAgo": 480000,
+     "archived": false,
+     "live": true
+    },
+    {
+     "id": "c3000000-0000-4000-8000-000000000002",
+     "agent": "gemini",
+     "harness": "claude",
+     "folder": "/Users/dev/infra",
+     "workspace": {
+      "kind": "folder"
+     },
+     "title": "Clear the old caches",
+     "nativeId": "n-0002",
+     "state": "idle",
+     "createdAgo": 86400000,
+     "lastActiveAgo": 7200000,
+     "archived": false,
+     "live": true
+    },
+    {
+     "id": "c3000000-0000-4000-8000-000000000003",
+     "agent": "claude",
+     "harness": "claude",
+     "folder": "/Users/dev/infra",
+     "workspace": {
+      "kind": "worktree",
+      "branch": "ci/runner",
+      "from": "main",
+      "base": "/Users/dev/infra",
+      "path": "/Users/dev/infra-worktrees/runner"
+     },
+     "title": "Runner migration",
+     "nativeId": "n-0003",
+     "state": "idle",
+     "createdAgo": 86400000,
+     "lastActiveAgo": 345600000,
+     "archived": false,
+     "live": true
+    }
+   ]
+  }
+ ]
+}

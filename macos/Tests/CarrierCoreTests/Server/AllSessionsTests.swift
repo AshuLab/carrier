@@ -126,6 +126,10 @@ private func hostsRegistry(folder: String = "/tmp/cc-all-sessions") -> ServerReg
     let gone = try #require(rig.all.host(rig.oneId))
     #expect(gone.reach == .unreachable && ids(gone.rows) == ["dup", "a"], "its last good rows are still there")
     #expect(gone.read && gone.authoritative == false && gone.canPrune == false, "and say nothing of what is gone")
+    #expect(gone.rows.allSatisfy(\.stale) && gone.answeredAt != nil, "each is flagged stale, and the host knows when it last answered")
+    let label = try #require(rig.all.labels.first { $0.id == rig.oneId })
+    #expect(label.status == .notAnswering && label.answeredAt == gone.answeredAt)
+    #expect(rig.all.labels.first { $0.id == rig.twoId }?.status == .connected && rig.all.host(rig.twoId)?.rows.allSatisfy { $0.stale == false } == true)
     // the other host went on: its rows, its reach, and a change on it arrives
     let other = try #require(rig.all.host(rig.twoId))
     #expect(other.stale == false && other.reach == .connected(version: "0.27.0") && ids(other.rows) == ["dup", "b"])

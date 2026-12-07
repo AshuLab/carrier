@@ -92,6 +92,14 @@ struct ProjectIconPopover: View {
     var chooseImageTitle = Copy.projectsChooseImage()
     var note: String?
     var problem: String?
+    /// The marks it offers: a project's twenty-four, or fewer for a thing that has its own set (a host's).
+    var marks = projectIconMarks
+    /// What each mark is called, for its tooltip and VoiceOver.
+    var markName: (AppIcon) -> String = { projectMarkTitle($0) }
+    /// Whether an image can be uploaded: a host's icon is only from its built-in set.
+    var allowsImage = true
+    /// The words of a first color cell with no color (a dashed circle, on while `selectedColor` is nil), for what wears none until one is given (a host).
+    var colorAuto: String?
 
     private static let tile: CGFloat = 30, gap: CGFloat = 8, columns = 8
     private static let gridWidth = CGFloat(columns) * tile + CGFloat(columns - 1) * gap
@@ -100,31 +108,35 @@ struct ProjectIconPopover: View {
     var body: some View {
         VStack(alignment: .leading, spacing: Tokens.Space.s12) {
             if showsColor { colors }
-            VStack(alignment: .leading, spacing: Tokens.Space.s6) {
-                Text(Copy.projectsMark()).sectionLabel()
-                let tint = (hasImage ? nil : selectedColor)?.textColor ?? Color.primary
-                LazyVGrid(columns: grid, alignment: .leading, spacing: Self.gap) {
-                    if let auto {
-                        let on = hasImage == false && selectedMark == nil
-                        cell(on: on, name: auto.name, action: auto.choose) { auto.glyph }
-                    }
-                    if let image {
-                        cell(on: true, name: Copy.terminalIconImage(), action: {}) {
-                            Image(nsImage: image).resizable().scaledToFit().frame(width: 18, height: 18)
-                                .clipShape(RoundedRectangle(cornerRadius: Tokens.Radius.tiny))
+            if marks.isEmpty == false || auto != nil {
+                VStack(alignment: .leading, spacing: Tokens.Space.s6) {
+                    Text(Copy.projectsMark()).sectionLabel()
+                    let tint = (hasImage ? nil : selectedColor)?.textColor ?? Color.primary
+                    LazyVGrid(columns: grid, alignment: .leading, spacing: Self.gap) {
+                        if let auto {
+                            let on = hasImage == false && selectedMark == nil
+                            cell(on: on, name: auto.name, action: auto.choose) { auto.glyph }
                         }
-                    }
-                    ForEach(projectIconMarks, id: \.self) { choice in
-                        let on = hasImage == false && selectedMark == choice
-                        cell(on: on, name: projectMarkTitle(choice), action: { setMark(on ? nil : choice) }) { Glyph(choice, size: 15).foregroundStyle(tint) }
+                        if let image {
+                            cell(on: true, name: Copy.terminalIconImage(), action: {}) {
+                                Image(nsImage: image).resizable().scaledToFit().frame(width: 18, height: 18)
+                                    .clipShape(RoundedRectangle(cornerRadius: Tokens.Radius.tiny))
+                            }
+                        }
+                        ForEach(marks, id: \.self) { choice in
+                            let on = hasImage == false && selectedMark == choice
+                            cell(on: on, name: markName(choice), action: { setMark(on ? nil : choice) }) { Glyph(choice, size: 15).foregroundStyle(tint) }
+                        }
                     }
                 }
             }
-            SettingsDivider()
-            Button(action: chooseImage) {
-                Label(chooseImageTitle, icon: .photo).labelStyle(.titleAndIcon)
+            if allowsImage {
+                SettingsDivider()
+                Button(action: chooseImage) {
+                    Label(chooseImageTitle, icon: .photo).labelStyle(.titleAndIcon)
+                }
+                .buttonStyle(SecondaryCapsuleButtonStyle())
             }
-            .buttonStyle(SecondaryCapsuleButtonStyle())
             if let note { Text(note).scaledFont(11).foregroundStyle(.tertiary).fixedSize(horizontal: false, vertical: true) }
             if let problem { ProblemLine(text: problem, size: 11) }
         }
@@ -141,6 +153,16 @@ struct ProjectIconPopover: View {
                 }
             }
             LazyVGrid(columns: grid, alignment: .leading, spacing: Self.gap) {
+                if let colorAuto {
+                    Button { setColor(nil) } label: {
+                        Circle().strokeBorder(Color.secondary, style: StrokeStyle(lineWidth: 1.5, dash: [3, 2]))
+                            .frame(width: 20, height: 20).padding(Tokens.Space.s5)
+                            .overlay(Circle().strokeBorder(Color.primary, lineWidth: 2).opacity(selectedColor == nil ? 1 : 0))
+                            .frame(width: Self.tile, height: Self.tile)
+                            .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain).help(colorAuto).accessibilityLabel(colorAuto).accessibilityAddTraits(selectedColor == nil ? .isSelected : [])
+                }
                 ForEach(ProjectColor.allCases, id: \.self) { choice in
                     let on = (auto != nil || hasImage == false) && selectedColor == choice
                     let name = choice.title()

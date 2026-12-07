@@ -18,6 +18,8 @@ enum FootKind: Hashable { case archive, snoozed }
     struct Placed {
         let frame: CGRect
         let showsWorkspace: Bool
+        /// The host the row said after its place, so its copy is drawn as the row was.
+        var host: HostLabel?
     }
 
     struct Flight: Identifiable {
@@ -134,7 +136,7 @@ private struct FlyingRow: View {
         let tile = CGSize(width: Self.tileWidth, height: min(Self.tileHeight, frame.height))
         let width = frame.width + (tile.width - frame.width) * shrink
         let height = frame.height + (tile.height - frame.height) * shrink
-        SessionRowView(row: flight.row, showsWorkspace: flight.placed.showsWorkspace, roomy: true)
+        SessionRowView(row: flight.row, showsWorkspace: flight.placed.showsWorkspace, host: flight.placed.host, roomy: true)
             .selectableSidebarRow(selected: flight.selected) {}
             .frame(width: frame.width, height: frame.height, alignment: .topLeading)
             // the card narrows over the row, which keeps its size: what is past the edge is cut, icon last

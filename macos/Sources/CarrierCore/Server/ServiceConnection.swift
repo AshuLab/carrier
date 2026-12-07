@@ -25,6 +25,8 @@ public actor ServiceConnection {
     private var helloResult: Result<Data, Error>?
     private var helloWaiter: CheckedContinuation<Data, Error>?
     private var ended: Error?
+    private var onNotice: (@Sendable (HostNotice) -> Void)?
+    private var onEnd: (@Sendable () -> Void)?
     public private(set) var hello = Hello(protocolVersion: 0, version: nil, capabilities: [])
 
     /// Whether the service can still be asked.
@@ -50,7 +52,16 @@ public actor ServiceConnection {
     /// Ends the connection: every request that waits fails with `ControlError.closed`.
     public func close() {
         transport.close()
-        end(ControlError.closed)
+        end(ControlError.closed, byService: false)
+    }
+
+    /// Tells `notice` each change the service announces on its own (a line with an `event` and no `id`), in the order they come and before any reply that comes after them,
+    /// and `ended` once when the service closes the connection or it breaks (not when this side closes it, which `close()`'s caller knows). A second call replaces the first;
+    /// on a connection that already ended, `ended` is called at once.
+    func observe(notice: @escaping @Sendable (HostNotice) -> Void, ended: @escaping @Sendable () -> Void) {
+        onNotice = notice
+        onEnd = ended
+        if self.ended != nil { ended() }
     }
 
     /// Sends `command` with `params` and waits for its reply; returns the reply's `data`, decoded as `Reply`.
@@ -95,9 +106,9 @@ public actor ServiceConnection {
         reader = Task { [transport] in
             do {
                 for try await message in transport.messages { receive(message) }
-                end(ControlError.closed)
+                end(ControlError.closed, byService: true)
             } catch {
-                end(error)
+                end(error, byService: true)
             }
         }
     }
@@ -111,6 +122,11 @@ public actor ServiceConnection {
 
     private func reply(_ line: Data) {
         guard let envelope = try? JSONDecoder().decode(Envelope.self, from: line) else { return }
+        // a notice is the service speaking first: it has an `event` and no `id`, so it is never the reply of a request
+        if envelope.id == nil, envelope.event != nil {
+            if let notice = HostNotice(line: line) { onNotice?(notice) }
+            return
+        }
         // an error with no id (a line the service could not read) can only be about a request that waits: the oldest
         guard let id = envelope.id ?? (envelope.ok == false ? pending.keys.min() : nil), let waiting = pending.removeValue(forKey: id) else { return }
         waiting.timer.cancel()
@@ -126,12 +142,14 @@ public actor ServiceConnection {
     private struct Envelope: Decodable {
         let id: Int?
         let ok: Bool?
+        let event: String?
     }
 
-    /// The connection is over: what waits fails with `error`, and nothing is asked after.
-    private func end(_ error: Error) {
+    /// The connection is over: what waits fails with `error`, and nothing is asked after. `byService` is whether the other side ended it, which an observer is told.
+    private func end(_ error: Error, byService: Bool) {
         guard ended == nil else { return }
         ended = error
+        if byService { onEnd?() }
         reader?.cancel()
         let waiting = pending
         pending = [:]

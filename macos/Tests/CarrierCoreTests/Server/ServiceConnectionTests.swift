@@ -126,3 +126,67 @@ private func opened(_ transport: ScriptedTransport, hello: String = helloText) a
     await #expect(throws: ControlError.timeout) { try await ServiceConnection.open(transport, timeout: .milliseconds(50)) }
     #expect(transport.closes >= 1)
 }
+
+// Notices: what the service says on its own (an `event` and no `id`)
+
+private final class Heard: @unchecked Sendable {
+    private let lock = NSLock()
+    private var notices: [HostNotice] = []
+    private var endings = 0
+    var all: [HostNotice] { lock.withLock { notices } }
+    var ended: Int { lock.withLock { endings } }
+    func add(_ notice: HostNotice) { lock.withLock { notices.append(notice) } }
+    func end() { lock.withLock { endings += 1 } }
+}
+
+@Test func aNoticeBetweenARequestAndItsReplyIsHeardAndTheReplyIsStillItsRequests() async throws {
+    let transport = ScriptedTransport()
+    let connection = try await opened(transport)
+    let heard = Heard()
+    await connection.observe(notice: { heard.add($0) }, ended: { heard.end() })
+    let reply = Task { () async throws -> Counted in try await connection.request("count", Ask(name: "x")) }
+    let id = try #require(await transport.nextSent()["id"] as? Int)
+    transport.say(#"{"event":"changed","topic":"sessions","rev":5}"#)
+    transport.say(#"{"event":"changed","topic":"session","sessionId":"s1","cursor":9}"#)
+    transport.say(ok(id, #"{"n":3}"#))
+    let got = try await reply.value
+    #expect(got == Counted(n: 3))
+    #expect(heard.all == [.sessions(rev: 5), .session(id: "s1", cursor: 9)])
+}
+
+@Test func anEventThatIsUnknownOrBadlyFormedIsIgnoredAndDoesNotAnswerARequestThatWaits() async throws {
+    let transport = ScriptedTransport()
+    let connection = try await opened(transport)
+    let heard = Heard()
+    await connection.observe(notice: { heard.add($0) }, ended: { heard.end() })
+    let reply = Task { () async throws -> Counted in try await connection.request("count", Ask(name: "x")) }
+    let id = try #require(await transport.nextSent()["id"] as? Int)
+    for line in [
+        #"{"event":"somethingNew","x":1}"#, #"{"event":"changed","topic":"future","rev":1}"#, #"{"event":"changed","topic":"sessions"}"#,
+        #"{"event":"changed","topic":"session","sessionId":"s1"}"#, #"{"event":"hello","protocol":1}"#,
+    ] { transport.say(line) }
+    transport.say(ok(id, #"{"n":4}"#))
+    let got = try await reply.value
+    #expect(got == Counted(n: 4) && heard.all.isEmpty && heard.ended == 0)
+}
+
+@Test func theObserverIsToldOnceWhenTheServiceEndsTheConnectionAndNotWhenTheAppCloses() async throws {
+    let transport = ScriptedTransport()
+    let connection = try await opened(transport)
+    let heard = Heard()
+    await connection.observe(notice: { heard.add($0) }, ended: { heard.end() })
+    transport.end()
+    for _ in 0..<200 where heard.ended == 0 { try await Task.sleep(for: .milliseconds(5)) }
+    #expect(heard.ended == 1)
+    let own = ScriptedTransport()
+    let closing = try await opened(own)
+    let silent = Heard()
+    await closing.observe(notice: { silent.add($0) }, ended: { silent.end() })
+    await closing.close()
+    try await Task.sleep(for: .milliseconds(50))
+    #expect(silent.ended == 0)
+    // a connection that already ended tells a new observer at once
+    let late = Heard()
+    await connection.observe(notice: { late.add($0) }, ended: { late.end() })
+    #expect(late.ended == 1)
+}

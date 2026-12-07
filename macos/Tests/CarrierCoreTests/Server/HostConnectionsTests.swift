@@ -11,9 +11,10 @@ private final class Readers: @unchecked Sendable {
     private var waited: [ServiceAddress: [TimeInterval]] = [:]
     private let pace: TimeInterval
     private let counting: Bool
+    private let safety: TimeInterval
 
-    /// `counting` replaces the wait with a record of it and a short real pause; without it the wait is the link's own nap at `pace`.
-    init(pace: TimeInterval = 0.02, counting: Bool = false) { (self.pace, self.counting) = (pace, counting) }
+    /// `counting` replaces the wait with a record of it and a short real pause; without it the wait is the link's own nap at `pace`. `safety` is the wait between two reads of a host that pushes.
+    init(pace: TimeInterval = 0.02, counting: Bool = false, safety: TimeInterval = 20) { (self.pace, self.counting, self.safety) = (pace, counting, safety) }
 
     func link(for address: ServiceAddress) -> SessionsLink {
         lock.withLock {
@@ -25,7 +26,7 @@ private final class Readers: @unchecked Sendable {
                     try? await Task.sleep(for: .milliseconds(5))
                 }
             }
-            let made = SessionsLink(address: address, pace: { [pace] in pace }, looking: { true }, sleep: sleep, log: { _ in })
+            let made = SessionsLink(address: address, pace: { [pace] in pace }, looking: { true }, safety: { [safety] _ in safety }, sleep: sleep, log: { _ in })
             links[address] = made
             return made
         }
@@ -295,6 +296,83 @@ private func until(_ done: @escaping @MainActor () -> Bool) async -> Bool {
     let hosts = connections(own)
     let record = try own.add(name: "A", address: "ws://127.0.0.1:1", token: "")
     #expect(hosts.connections.count == 2 && HostConnections.shared.connection(for: record.id.uuidString) == nil)
+}
+
+// Hosts that push (capability `liveUpdates`): an idle one costs one safety read per interval and nothing else, and a notice of one host reads that host alone.
+
+@MainActor @Test func severalHostsThatPushCostOneSafetyReadEachPerIntervalWhileNothingChangesAndNoEventsAreAskedForAnyOfThem() async throws {
+    let local = try FixtureServer(fixtures: fixtures, announcesLiveUpdates: true)
+    let one = try RemoteHostServer(.serving(version: "0.27.0"), sessions: ["one-a"], live: true)
+    let two = try RemoteHostServer(.serving(version: "0.27.0"), sessions: ["two-a"], live: true)
+    defer { [one, two].forEach { $0.stop() }; local.stop() }
+    let registry = registry(folder: local.home)
+    let safety = 0.3
+    let hosts = connections(registry, Readers(safety: safety))
+    let first = try add(registry, one, name: "One"), second = try add(registry, two, name: "Two")
+    hosts.start()
+    defer { hosts.stop() }
+    let (a, b) = (try #require(hosts.connection(for: first.id.uuidString)), try #require(hosts.connection(for: second.id.uuidString)))
+    #expect(await until { ids(a) == ["one-a"] && ids(b) == ["two-a"] && hosts.thisMac.sessions != nil })
+    // each host is subscribed to its sessions, once, on its one connection
+    #expect(await until { one.subscribed.count == 1 && two.subscribed.count == 1 && local.sessionsRequests["subscribe"] == 1 })
+    let before = (one.asks("list"), two.asks("list"), local.sessionsRequests["list"] ?? 0)
+    let began = ContinuousClock.now
+    try await Task.sleep(for: .seconds(1.5))
+    let waited = began.duration(to: .now) / .seconds(1)
+    let limit = Int(waited / safety) + 1
+    // the safety reads and nothing else: no more than one for each interval, no events, no second connection
+    #expect(one.asks("list") - before.0 <= limit && two.asks("list") - before.1 <= limit && (local.sessionsRequests["list"] ?? 0) - before.2 <= limit)
+    #expect(one.asks("list") - before.0 >= 3 && two.asks("list") - before.1 >= 3)
+    #expect(one.asks("events") == 0 && two.asks("events") == 0 && local.sessionsRequests["events"] == nil)
+    #expect(one.connectionsAsking == 1 && two.connectionsAsking == 1 && local.sessionsConnections == 1)
+}
+
+@MainActor @Test func anOpenConversationOfAHostThatPushesAddsOneSafetyReadOfEventsPerIntervalAndNoMore() async throws {
+    let one = try RemoteHostServer(.serving(version: "0.27.0"), sessions: ["one-a"], live: true)
+    defer { one.stop() }
+    let registry = registry()
+    let safety = 0.3
+    let hosts = connections(registry, Readers(safety: safety))
+    let record = try add(registry, one)
+    hosts.start()
+    defer { hosts.stop() }
+    let host = try #require(hosts.connection(for: record.id.uuidString))
+    let session = UUID().uuidString.lowercased()
+    let viewing = Viewing()
+    viewing.update(appActive: true, windowShown: true, asleep: false, lowPower: false, pace: PollPace())
+    let conversation = ConversationModel(host: host.client, sessionId: session, safety: { _ in safety }, log: { _ in }, viewing: viewing)
+    let running = Task { await conversation.run() }
+    #expect(await until { conversation.loaded && one.subscribed.contains { $0.ids == [session] } })
+    let before = one.asks("events")
+    try await Task.sleep(for: .seconds(1.2))
+    // the conversation's slow safety pull remains (here 0.3 seconds), and it is the only read of `events`
+    let reads = one.asks("events") - before
+    #expect(reads >= 2 && reads <= Int(1.2 / safety) + 1)
+    running.cancel()
+    await running.value
+}
+
+@MainActor @Test func aNoticeOfOneHostReadsThatHostAloneAndAHostThatDiesIsToldAtOnce() async throws {
+    let one = try RemoteHostServer(.serving(version: "0.27.0"), sessions: ["one-a"], live: true)
+    let two = try RemoteHostServer(.serving(version: "0.27.0"), sessions: ["two-a"], live: true)
+    defer { two.stop() }
+    let registry = registry()
+    // the safety wait is long: only a notice, or the end of a connection, can make a read
+    let hosts = connections(registry, Readers(safety: 20))
+    let first = try add(registry, one, name: "One"), second = try add(registry, two, name: "Two")
+    hosts.start()
+    defer { hosts.stop() }
+    let (a, b) = (try #require(hosts.connection(for: first.id.uuidString)), try #require(hosts.connection(for: second.id.uuidString)))
+    #expect(await until { ids(a) == ["one-a"] && ids(b) == ["two-a"] && one.subscribed.count == 1 && two.subscribed.count == 1 })
+    let othersReads = two.asks("list")
+    one.set(sessions: ["one-a", "one-b"])
+    one.notifySessions()
+    #expect(await until { ids(a) == ["one-a", "one-b"] })
+    #expect(two.asks("list") == othersReads && ids(b) == ["two-a"])
+    // a host that goes away: its connection closes and the host is shown as not answering without waiting for the safety read
+    one.stop()
+    #expect(await until { a.reach == .unreachable })
+    #expect(b.reach == .connected(version: "0.27.0"))
 }
 
 private extension HostReach {

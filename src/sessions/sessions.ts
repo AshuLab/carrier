@@ -36,6 +36,7 @@ import { checkDeletableProject } from './project-delete.ts';
 import { projectEdits } from './project-edits.ts';
 import { createProject, projectFolder, type createProjects } from './projects.ts';
 import type { PullRequests } from './pull-requests.ts';
+import { createChangeHub } from './changes.ts';
 import { createSessionData } from './session-data.ts';
 import { githubWorkOf } from './shell-effects.ts';
 import { clearWorktree, createWorktree, deleteWorktree, detachedUnpushed, folderBytes, headDetached, hiddenWork, isAncestor, isWorktreeFolder, listWorktrees, previewMain, previewWorktree, REMOVE_TIMEOUT_MS, removeWorktree, restoreWorktree } from './worktree.ts';
@@ -208,7 +209,7 @@ export function binaryFound(command: string): boolean {
 
 /** The sessions of the sessions service: what the socket's requests do, over `sessions.db` and the runners. */
 export function createSessions({ db, agents, clock, runners, env, git, shell = realShell, projects, binaryFound, probes = realProbes, machine = realMachine, ages, idleCloseMs = () => IDLE_CLOSE_MS, onLiveChange, mcp, pulls = noPullRequests, textGenerator = noTextGenerator }: LiveSessionsDeps) {
-  const data = createSessionData({ db, git, pulls, clock });
+  const data = createSessionData({ db, git, pulls, clock, changed: (sessionId) => rowChanged(sessionId) });
   const listed = () => (typeof agents === 'function' ? agents() : agents);
   const health = createHealth({ agents, clock, binaryFound, probes });
   const providers = createProviders({ clock, machine, binaryFound });
@@ -286,9 +287,11 @@ export function createSessions({ db, agents, clock, runners, env, git, shell = r
     if (deleting.has(found.id)) throw new ChatRefused('session.deleting', 'This session is being deleted');
     const entry = { abort: new AbortController(), done: Promise.resolve() };
     restoring.set(found.id, entry);
+    rowChanged(found.id); // its summary says the preparation runs
     entry.done = bringBack(found, entry.abort.signal, unfinished).finally(() => {
       restoring.delete(found.id);
       progress.delete(found.id);
+      rowChanged(found.id);
     });
     return entry.done;
   };
@@ -549,7 +552,7 @@ export function createSessions({ db, agents, clock, runners, env, git, shell = r
       if (closed) return;
       const current = db.select().from(sessions).where(eq(sessions.id, sessionId)).get();
       if (current === undefined || current.parentSessionId !== null || titleSourceOf(current) !== 'first_line') return;
-      db.update(sessions).set({ title, titleSource: 'generated' }).where(eq(sessions.id, sessionId)).run();
+      updateRow(sessionId, { title, titleSource: 'generated' });
     } catch {
       // already logged in generateTitle; the title stays the first line and the next turn tries again
     } finally {
@@ -566,10 +569,10 @@ export function createSessions({ db, agents, clock, runners, env, git, shell = r
   };
 
   // An idle session that no request has named for IDLE_CLOSE_MS is closed (reading its events, sending to it or changing its options names it; listing the
-  // sessions does not); working or waiting ones are kept, and so is one that waits for something it started in the background.
+  // sessions does not); working or waiting ones are kept, and so is one that waits for something it started in the background, and one a connection is subscribed to (`subscribe`).
   const armIdle = (sessionId: string, live: Live) => {
     live.cancelIdle?.();
-    live.cancelIdle = live.state === 'idle' && live.background.length === 0 && !switching.has(sessionId)
+    live.cancelIdle = live.state === 'idle' && live.background.length === 0 && !switching.has(sessionId) && !changes.watched(sessionId)
       ? clock.after(idleCloseMs(), async () => {
           log.info('closing a session that no request had named', { sessionId });
           await close({ sessionId });
@@ -581,18 +584,38 @@ export function createSessions({ db, agents, clock, runners, env, git, shell = r
     const live = lives.get(sessionId);
     if (live !== undefined) armIdle(sessionId, live);
   };
+  // The one place that says the sessions changed (ADR 0076): every write that `list` or `events` shows goes through `rowChanged`, `store` or one of the notes below.
+  const changes = createChangeHub({
+    clock,
+    cursorOf: (sessionId) => (exists(sessionId) ? (db.select({ id: chatEvents.id }).from(chatEvents).where(eq(chatEvents.sessionId, sessionId)).orderBy(desc(chatEvents.id)).limit(1).get()?.id ?? 0) : undefined),
+    watchedChanged: (sessionIds) => sessionIds.forEach(renew),
+  });
+  /** A session's row, or what `list` and `events` say beside it (live, background, preparation), changed. The parent shows its children's states, so it hears too. */
+  function rowChanged(sessionId: string) {
+    changes.sessionsChanged();
+    changes.sessionChanged(sessionId);
+    const parent = db.select({ id: sessions.parentSessionId }).from(sessions).where(eq(sessions.id, sessionId)).get()?.id;
+    if (parent != null) changes.sessionChanged(parent);
+  }
+  /** Writes to a session's row and says it changed. */
+  const updateRow = (sessionId: string, set: Partial<typeof sessions.$inferInsert>) => {
+    db.update(sessions).set(set).where(eq(sessions.id, sessionId)).run();
+    rowChanged(sessionId);
+  };
   /** What `delegate_wait` is waiting on: called whenever a session changes state. */
   const waiters = new Set<() => void>();
   const notifyWaiters = () => [...waiters].forEach((wake) => wake());
   const touch = (sessionId: string, live: Live, state: State = live.state) => {
     live.state = state;
-    db.update(sessions).set({ state, lastActiveAt: clock.now(), ...(live.conversation.nativeId !== undefined && { nativeId: live.conversation.nativeId }) }).where(eq(sessions.id, sessionId)).run();
+    updateRow(sessionId, { state, lastActiveAt: clock.now(), ...(live.conversation.nativeId !== undefined && { nativeId: live.conversation.nativeId }) });
     armIdle(sessionId, live);
     notifyWaiters();
   };
   const store = (sessionId: string, event: ChatEvent | StepEvent) => {
     const data = boundEvent(event);
-    if (data !== undefined) db.insert(chatEvents).values({ sessionId, at: clock.now(), kind: event.kind, data }).run();
+    if (data === undefined) return;
+    db.insert(chatEvents).values({ sessionId, at: clock.now(), kind: event.kind, data }).run();
+    changes.sessionChanged(sessionId);
   };
 
   // Sessions whose steps run in the background and are not live yet: the host is not idle while one does. `abort` stops the running step, `done` ends when the steps stopped.
@@ -615,7 +638,7 @@ export function createSessions({ db, agents, clock, runners, env, git, shell = r
   /** Stops a preparation at a step: the session is idle, the plan stays and the event says why. */
   const failStep = (sessionId: string, step: Step, detail: Reason, action?: Pick<StepEvent, 'action' | 'when'>) => {
     stepEvent(sessionId, step, 'failed', detail, action);
-    db.update(sessions).set({ state: 'idle', lastActiveAt: clock.now() }).where(eq(sessions.id, sessionId)).run();
+    updateRow(sessionId, { state: 'idle', lastActiveAt: clock.now() });
   };
   // A host that stopped mid-preparation left sessions whose last step is still running: it comes back failed as interrupted.
   for (const { id: sessionId } of db.select({ id: sessions.id }).from(sessions).where(isNotNull(sessions.plan)).all()) {
@@ -633,6 +656,7 @@ export function createSessions({ db, agents, clock, runners, env, git, shell = r
       // a task that was there keeps the time it began; one that is new begins now
       live.background = event.tasks.map((task) => ({ id: task.id, kind: task.kind, description: clean(task.description, chatCaps.arg), agentWork: task.agentWork, startedAt: live.background.find((known) => known.id === task.id)?.startedAt ?? clock.now() }));
       armIdle(sessionId, live);
+      rowChanged(sessionId);
       onLiveChange();
       return;
     }
@@ -648,7 +672,7 @@ export function createSessions({ db, agents, clock, runners, env, git, shell = r
         return;
       }
       stepEvent(sessionId, 'message', 'done');
-      db.update(sessions).set({ plan: null }).where(eq(sessions.id, sessionId)).run();
+      updateRow(sessionId, { plan: null });
       touch(sessionId, live, 'working');
     }
     // The agent can begin a turn nobody asked for: the SDK wakes it when something it ran in the background ends. It is working from its first word,
@@ -658,7 +682,10 @@ export function createSessions({ db, agents, clock, runners, env, git, shell = r
       live.turn = openTurn();
       touch(sessionId, live, 'working');
     }
-    if (event.kind === 'delta') return void (live.streaming += event.text);
+    if (event.kind === 'delta') {
+      live.streaming += event.text;
+      return changes.sessionChanged(sessionId); // `events` answers the text so far
+    }
     if (event.kind === 'turn_start') {
       // the SDK answers a subagent that ended after the turn did: no message opened this turn, so open it here, or its `turn_end` is dropped and the session shows idle while it runs
       live.cancelFollowUp?.();
@@ -730,7 +757,7 @@ export function createSessions({ db, agents, clock, runners, env, git, shell = r
     lives.delete(sessionId);
     revoke(live.invocationId);
     live.cancelIdle?.();
-    db.update(sessions).set({ state: 'idle', pid: null, pgid: null, command: null }).where(eq(sessions.id, sessionId)).run();
+    updateRow(sessionId, { state: 'idle', pid: null, pgid: null, command: null });
     notifyWaiters();
     const failed = (error: unknown) => log.error('closing a conversation failed', error);
     let finish!: () => void;
@@ -843,6 +870,7 @@ export function createSessions({ db, agents, clock, runners, env, git, shell = r
         tx.delete(chatTurns).where(inArray(chatTurns.sessionId, family)).run();
         for (const id of family) tx.delete(sessions).where(eq(sessions.id, id)).run();
       });
+      changes.sessionsChanged();
       for (const id of family) {
         try {
           rmSync(sessionFolder(id), { recursive: true, force: true }); // its attached files
@@ -906,6 +934,7 @@ export function createSessions({ db, agents, clock, runners, env, git, shell = r
         : { kind: 'notice', text: `The agent could not use Carrier's own tools (${conversation.mcpProblem}), so it works without them.`, code: 'session.notice.mcpNotUsed', params: { problem: conversation.mcpProblem } });
     }
     armIdle(sessionId, live);
+    rowChanged(sessionId); // it is live now
     onLiveChange();
     return live;
   };
@@ -973,7 +1002,7 @@ export function createSessions({ db, agents, clock, runners, env, git, shell = r
         if (branch === undefined) throw new ChatRefused('worktree.branchMissing', 'A worktree needs the branch it starts from');
         // an empty name is the host's to generate
         const made = await exclusive(async () => createWorktree(git, folder, { from: await listedAs(folder, plan, branch), startFrom, ...(worktree.name !== undefined && worktree.name !== '' && { name: worktree.name }) }, signal));
-        db.update(sessions).set({ folder: made.path, workspaceKind: 'worktree', worktreeBranch: made.branch, worktreeFrom: made.from, worktreeBase: made.base, worktreePath: made.path }).where(eq(sessions.id, sessionId)).run();
+        updateRow(sessionId, { folder: made.path, workspaceKind: 'worktree', worktreeBranch: made.branch, worktreeFrom: made.from, worktreeBase: made.base, worktreePath: made.path });
         stepEvent(sessionId, step, 'done');
         return made.path;
       }
@@ -992,7 +1021,7 @@ export function createSessions({ db, agents, clock, runners, env, git, shell = r
     stepEvent(sessionId, 'project', 'running');
     try {
       const { folder } = await createProject(git, name);
-      db.update(sessions).set({ folder }).where(eq(sessions.id, sessionId)).run();
+      updateRow(sessionId, { folder });
       stepEvent(sessionId, 'project', 'done');
       return true;
     } catch (error) {
@@ -1015,7 +1044,7 @@ export function createSessions({ db, agents, clock, runners, env, git, shell = r
     const step = existing === undefined ? projects.stepOf(repo) : 'fetch';
     stepEvent(sessionId, step, 'running');
     try {
-      await projects.cloneRepo({ repo, folder }, signal, (line) => void progress.set(sessionId, line));
+      await projects.cloneRepo({ repo, folder }, signal, (line) => void (progress.set(sessionId, line), changes.sessionChanged(sessionId)));
       stepEvent(sessionId, step, 'done');
       return folder;
     } catch (error) {
@@ -1069,7 +1098,7 @@ export function createSessions({ db, agents, clock, runners, env, git, shell = r
       const finished = db.select().from(chatEvents).where(and(eq(chatEvents.sessionId, sessionId), eq(chatEvents.kind, 'step'))).orderBy(desc(chatEvents.id)).all().find((event) => event.id > after && event.data.step === 'action' && event.data.action === label.action && event.data.when === when);
       if (finished?.data.status === 'done') continue;
       stepEvent(sessionId, 'action', 'running', undefined, label);
-      const result = await shell.run(folder, action.command, { env: { ...env, CARRIER_PROJECT: base, CARRIER_FOLDER: folder }, signal, onProgress: (line) => void progress.set(sessionId, clean(line, chatCaps.preview)) });
+      const result = await shell.run(folder, action.command, { env: { ...env, CARRIER_PROJECT: base, CARRIER_FOLDER: folder }, signal, onProgress: (line) => void (progress.set(sessionId, clean(line, chatCaps.preview)), changes.sessionChanged(sessionId)) });
       progress.delete(sessionId);
       if (result.ok) {
         stepEvent(sessionId, 'action', 'done', undefined, label);
@@ -1099,7 +1128,7 @@ export function createSessions({ db, agents, clock, runners, env, git, shell = r
       if (plan.workspace.kind === 'repo') {
         const brought = await bring(sessionId, plan.workspace.repo, signal);
         if (brought === undefined) return;
-        if (brought !== base) db.update(sessions).set({ folder: (base = brought) }).where(eq(sessions.id, sessionId)).run(); // the repository was a project already, elsewhere
+        if (brought !== base) updateRow(sessionId, { folder: (base = brought) }); // the repository was a project already, elsewhere
       }
       const file = readProjectsFile(); // at each preparation, so a change is for the next one
       if (lastStatus(sessionId, 'clone') === 'done' && (await runActions(sessionId, file, base, 'afterClone', base, signal)) === false) return;
@@ -1226,12 +1255,16 @@ export function createSessions({ db, agents, clock, runners, env, git, shell = r
   };
 
   /** Takes a child that never ran out: its events, its turns and its row. */
-  const discard = (sessionId: string) =>
+  const discard = (sessionId: string) => {
+    const parent = db.select({ id: sessions.parentSessionId }).from(sessions).where(eq(sessions.id, sessionId)).get()?.id;
     db.transaction((tx) => {
       tx.delete(chatEvents).where(eq(chatEvents.sessionId, sessionId)).run();
       tx.delete(chatTurns).where(eq(chatTurns.sessionId, sessionId)).run();
       tx.delete(sessions).where(eq(sessions.id, sessionId)).run();
     });
+    changes.sessionsChanged();
+    if (parent != null) changes.sessionChanged(parent);
+  };
 
   /** The options and level a child of `chosen` would have under `parentId` now, undefined when the parent is off the scale. */
   const childPlan = (parentId: string, chosen: ChatAgent, harness: string) => {
@@ -1296,6 +1329,7 @@ export function createSessions({ db, agents, clock, runners, env, git, shell = r
     const now = clock.now();
     const childId = randomUUID();
     db.insert(sessions).values({ id: childId, agent: chosen.name, harness: launch.harness, folder: current.folder, options, title: titleOf(task), titleSource: 'first_line', state: 'working', createdAt: now, lastActiveAt: now, parentSessionId: parentId, delegationRequestId: requestId ?? null }).run();
+    rowChanged(childId);
 
     const issued = issueMcp(childId, true);
     const open = (async () => {
@@ -1438,7 +1472,7 @@ export function createSessions({ db, agents, clock, runners, env, git, shell = r
         old.detached = true;
         old.cancelIdle?.();
       }
-      db.update(sessions).set({ harness: launch.harness, agent: chosen.name, options, nativeId: conversation.nativeId ?? null, lastActiveAt: clock.now() }).where(eq(sessions.id, sessionId)).run();
+      updateRow(sessionId, { harness: launch.harness, agent: chosen.name, options, nativeId: conversation.nativeId ?? null, lastActiveAt: clock.now() });
       attach(sessionId, conversation, issued.invocationId, 'idle', { record: old === undefined });
       const toModel = conversation.options.find((option) => option.id === 'model')?.current;
       store(sessionId, { kind: 'notice', text: `The agent changed from ${current.agent} to ${chosen.name}. ${chosen.name} goes on from a selection of the messages above and can read the rest; reasoning and tool results did not carry over.`, code: 'session.notice.agentSwitched', params: { from: current.agent, to: chosen.name }, switched: { from: current.agent, to: chosen.name, ...(fromModel != null && { fromModel }), ...(toModel !== undefined && { toModel }) } });
@@ -1457,6 +1491,9 @@ export function createSessions({ db, agents, clock, runners, env, git, shell = r
 
   return {
     liveCount: () => new Set([...lives.keys(), ...preparing.keys(), ...restoring.keys()]).size,
+
+    /** What tells the connections that subscribed that the sessions changed (`subscribe`). */
+    changes,
 
     agents: listAgents,
 
@@ -1578,6 +1615,7 @@ export function createSessions({ db, agents, clock, runners, env, git, shell = r
         .values({ id, agent: target.launch.chosen.name, harness: target.launch.harness, folder: target.folder, plan, title: titleOf(plan.text), titleSource: 'first_line', state: 'preparing', createdAt: now, lastActiveAt: now })
         .returning()
         .get();
+      rowChanged(created.id);
       begin(created.id, target, plan); // before the answer, so the host is never idle between the reply and the first step
       return { session: summary(created) };
     },
@@ -1590,6 +1628,7 @@ export function createSessions({ db, agents, clock, runners, env, git, shell = r
       if (deleting.has(sessionId)) throw new ChatRefused('session.deleting', 'This session is being deleted');
       const target = targetOf(current.plan);
       const updated = db.update(sessions).set({ state: 'preparing', lastActiveAt: clock.now() }).where(eq(sessions.id, sessionId)).returning().get();
+      rowChanged(sessionId);
       begin(sessionId, target, current.plan);
       return { session: summary(updated) };
     },
@@ -1611,7 +1650,7 @@ export function createSessions({ db, agents, clock, runners, env, git, shell = r
         running?.abort.abort();
         await running?.done;
         await close({ sessionId }); // the agent that waits to answer the first message
-        db.update(sessions).set({ state: 'idle' }).where(eq(sessions.id, sessionId)).run();
+        updateRow(sessionId, { state: 'idle' });
         if (plan !== null) released = { ...plan, text: releaseAttachments(plan.text, sessionId) }; // the draft keeps its files
         await deleteSession({ sessionId });
       } finally {
@@ -1670,7 +1709,7 @@ export function createSessions({ db, agents, clock, runners, env, git, shell = r
       if (conversation.startedOver) {
         // The dead id goes: with it kept, every wake that closes before a first message would try it again and say this again. The notice keeps it.
         store(sessionId, { kind: 'notice', text: 'The agent could not find this conversation, so this is a new one in the same folder: it does not remember what is above.', code: 'session.notice.conversationLost', params: {}, ...(current.nativeId !== null && { lostNativeId: current.nativeId }) });
-        db.update(sessions).set({ nativeId: null }).where(eq(sessions.id, sessionId)).run();
+        updateRow(sessionId, { nativeId: null });
         return { session: summary(row(sessionId)), options: conversation.options };
       }
       return { session: summary(current), options: conversation.options };
@@ -1691,7 +1730,7 @@ export function createSessions({ db, agents, clock, runners, env, git, shell = r
       text = claimAttachments(text, sessionId);
       const shown = invoked === undefined ? text : `/${invoked.name}${text === '' ? '' : ` ${text}`}`;
       if (shown.length > chatCaps.message) throw new ChatRefused('session.message.tooLong', `That message has ${shown.length} characters; the most a message can have is ${chatCaps.message}`, { length: shown.length, max: chatCaps.message });
-      if (current.title === null) db.update(sessions).set({ title: titleOf(shown), titleSource: 'first_line' }).where(eq(sessions.id, sessionId)).run();
+      if (current.title === null) updateRow(sessionId, { title: titleOf(shown), titleSource: 'first_line' });
       deliver(sessionId, live, shown, text, invoked);
       return {};
     },
@@ -1819,7 +1858,7 @@ export function createSessions({ db, agents, clock, runners, env, git, shell = r
       refuseChild(sessionId, archived ? 'archive' : 'restore');
       if (archived) await settle(sessionId, 'archive');
       else row(sessionId);
-      db.update(sessions).set({ archived, ...(archived === false && { lastActiveAt: clock.now(), keptAt: null }) }).where(eq(sessions.id, sessionId)).run();
+      updateRow(sessionId, { archived, ...(archived === false && { lastActiveAt: clock.now(), keptAt: null }) });
       return {};
     },
 
@@ -1828,7 +1867,7 @@ export function createSessions({ db, agents, clock, runners, env, git, shell = r
       refuseChild(sessionId, 'rename');
       const named = titleOf(title);
       if (named === '') throw new ChatRefused('title.empty', 'A title cannot be empty');
-      db.update(sessions).set({ title: named, titleSource: 'renamed' }).where(eq(sessions.id, sessionId)).run();
+      updateRow(sessionId, { title: named, titleSource: 'renamed' });
       return {};
     },
 
@@ -1843,7 +1882,7 @@ export function createSessions({ db, agents, clock, runners, env, git, shell = r
       } catch (error) {
         throw new ChatRefused('title.writeFailed', `Could not write a title: ${error instanceof TextGeneratorFailed ? error.message : 'the text generator failed'}`);
       }
-      db.update(sessions).set({ title, titleSource: 'generated' }).where(eq(sessions.id, sessionId)).run();
+      updateRow(sessionId, { title, titleSource: 'generated' });
       return { title };
     },
 
@@ -1871,7 +1910,7 @@ export function createSessions({ db, agents, clock, runners, env, git, shell = r
               if (closed) return;
               const latest = db.select().from(sessions).where(eq(sessions.id, id)).get();
               if (latest === undefined || deleting.has(id) || titleSourceOf(latest) !== 'first_line') continue;
-              db.update(sessions).set({ title, titleSource: 'generated' }).where(eq(sessions.id, id)).run();
+              updateRow(id, { title, titleSource: 'generated' });
             } catch {
               if (closed) return;
               // already logged in generateTitle; skip and go on with the rest
@@ -1894,7 +1933,7 @@ export function createSessions({ db, agents, clock, runners, env, git, shell = r
       for (const found of db.select().from(sessions).where(and(eq(sessions.archived, false), isNull(sessions.parentSessionId))).all()) {
         if (switching.has(found.id)) continue; // a switch is opening its new conversation; the next pass looks again
         const { lastActiveAt, live } = familyClock(found);
-        if (idleFor({ state: found.state, lastActiveAt }, live, now, archiveAfterDays)) db.update(sessions).set({ archived: true }).where(eq(sessions.id, found.id)).run();
+        if (idleFor({ state: found.state, lastActiveAt }, live, now, archiveAfterDays)) updateRow(found.id, { archived: true });
       }
       if (worktreeCleanup !== undefined) await cleanWorktrees(worktreeCleanup, now);
       if (archiveAfterDays === 'never') return;
@@ -1916,7 +1955,7 @@ export function createSessions({ db, agents, clock, runners, env, git, shell = r
             const { dirty, unpushed } = await previewWorktree(git, { path: found.worktreePath!, branch: found.worktreeBranch!, from: found.worktreeFrom!, base: found.worktreeBase! }, [found.worktreeBranch!]);
             if (due() === undefined) continue;
             if (dirty > 0 || unpushed > 0) {
-              if (found.keptAt === null) db.update(sessions).set({ keptAt: now }).where(eq(sessions.id, id)).run();
+              if (found.keptAt === null) updateRow(id, { keptAt: now });
               continue;
             }
           }

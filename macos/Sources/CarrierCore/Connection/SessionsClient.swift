@@ -225,6 +225,11 @@ public struct SessionsClient: SessionsHost {
         return lists.filled(reply, for: id, kept: kept)
     }
 
+    public func liveEvents(of id: String) async -> AsyncStream<Int>? {
+        guard let wired = try? wireId(id) else { return nil }
+        return await link.follow(wired)
+    }
+
     public func resume(_ id: String) async throws {
         let fields = ",\"sessionId\":\"\(try wireId(id))\""
         let target = address()

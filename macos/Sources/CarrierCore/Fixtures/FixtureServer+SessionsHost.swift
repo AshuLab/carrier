@@ -34,11 +34,13 @@ extension FixtureServer {
 
     private var currentProjectsFolderOfFixture: String { CarrierPlaces(folder: home).projectsFolder }
 
-    func sessionsReply(to line: Data) -> Data {
+    func sessionsReply(to line: Data, on fd: Int32) -> Data {
         let request = (try? JSONSerialization.jsonObject(with: line)) as? [String: Any]
         if let cmd = request?["cmd"] as? String { locked { sessionsAsked[cmd, default: 0] += 1 } }
         guard let id = request?["id"] as? Int else { return Self.refused(nil, "request.invalid", "invalid request") }
         switch request?["cmd"] as? String {
+        case "subscribe" where announcesLiveUpdates:
+            return subscribeReply(id, request ?? [:], on: fd)
         case "setWatchedRepos", "editBehavior":
             if let answer = engineConfigReply(id, request ?? [:]) { return answer }
         // the roles, the skills and the extra reviewers (`engineConfig`, `skills`, `extraReviewers`), and the requests that follow the new reviewer's Add: the ones that point at one by its key

@@ -110,8 +110,10 @@ final class SessionsReader: Sendable {
 /// The app's one reader of a sessions service, over the connection its address says (local or remote).
 /// One connection is kept for what the app asks again and again (the sessions, a conversation's `events`, the hello's capabilities), so a poll
 /// opens no connection and a hello is read once; only requests that return at once go here (the host answers a connection one request at a time): anything that can take long (`send`, `resume`, `usage`, a clone) is an action and keeps its own connection (`SessionsClient`).
-/// The sessions are read by one loop for everyone who listens (`sessions()`), at the pace of `PollPace`, and a miss is told once, here.
-/// The loop does not renew the keep-alive of any session (the host closes an idle one that no request names for ten minutes): a conversation's own `events` do.
+/// The sessions are read by one loop for everyone who listens (`sessions()`) and a miss is told once, here. A host that lists `liveUpdates` is subscribed on this connection (to the sessions list while
+/// someone listens, and to each session a conversation `follow`s) and pushes a notice when something changed: the loop waits for one and reads when it comes, and otherwise reads every
+/// `PollPace.safetySeconds` (a notice is at most once). A host that does not is read at the pace of `PollPace`, as before.
+/// The loop does not renew the keep-alive of any session (the host closes an idle one that no request names for ten minutes): a conversation's own `events` do, or its subscription, which names the session for as long as it holds.
 public actor SessionsLink {
     private static let links = Mutex<[ServiceAddress: SessionsLink]>([:])
 
@@ -129,8 +131,11 @@ public actor SessionsLink {
     private let connection = KeptConnection()
     private let reader: SessionsReader
     private let nap = PollNap()
+    private let board: NoticeBoard
+    private let subscribing = Serial()
     private let pace: @Sendable () -> TimeInterval
     private let looking: @Sendable () -> Bool
+    private let safety: @Sendable (Bool) -> TimeInterval
     private let sleep: (@Sendable (TimeInterval) async -> Void)?
     private let log: @Sendable (String) -> Void
     private var reads: [Bool: (generation: Int, task: Task<[SessionRecord], Error>)] = [:]
@@ -141,20 +146,26 @@ public actor SessionsLink {
     private var latest: SessionsUpdate?
     private var loop: Task<Void, Never>?
     private var answering = true
+    /// The connection the host has been told what to push on, and what it was told; nil when there is none or the host does not push.
+    private var live: (connection: ServiceConnection, sent: Subscription)?
+    /// A connection whose host refused `subscribe`: its reads go on as polls and it is not asked again.
+    private var refused: ServiceConnection?
 
-    /// `sleep` replaces the wait between two reads of the sessions (the tests'); without it the wait is a nap that `refresh` cuts short.
+    /// `sleep` replaces the wait between two reads of the sessions (the tests'); without it the wait is a nap that `refresh` and a notice cut short. `safety` is the wait between two reads of a host that pushes.
     init(
         address: ServiceAddress, archivedEvery: TimeInterval = 60, now: @escaping @Sendable () -> Date = { Date() },
         pace: @escaping @Sendable () -> TimeInterval = { PollPace.shared.seconds }, looking: @escaping @Sendable () -> Bool = { PollPace.shared.looking },
-        sleep: (@Sendable (TimeInterval) async -> Void)? = nil,
+        safety: @escaping @Sendable (Bool) -> TimeInterval = { PollPace.safetySeconds(looking: $0) }, sleep: (@Sendable (TimeInterval) async -> Void)? = nil,
         log: @escaping @Sendable (String) -> Void = { NSLog("Carrier: %@", $0) }
     ) {
         self.address = address
         reader = SessionsReader(archivedEvery: archivedEvery, now: now)
         self.pace = pace
         self.looking = looking
+        self.safety = safety
         self.sleep = sleep
         self.log = log
+        board = NoticeBoard(nap: nap)
     }
 
     /// What the sessions were at the last read, then each read after it, until the task that iterates ends. The first one listening starts the reads
@@ -176,6 +187,7 @@ public actor SessionsLink {
             loop?.cancel()
             loop = nil
             nap.wake()
+            Task { await resubscribe() }
         }
     }
 
@@ -205,8 +217,13 @@ public actor SessionsLink {
                 answering = true
             }
             publish(update)
-            let wait = sessionsPollWait(pace: pace(), failures: failures, looking: looking())
+            // a host that pushes is waited for, and a read that failed backs off as before: its connection is gone, and the next read opens one and subscribes again
+            var waitsForNotices = false
+            if failures == 0 { waitsForNotices = await isLive(sessions: true) }
+            let wait = waitsForNotices ? safety(looking()) : sessionsPollWait(pace: pace(), failures: failures, looking: looking())
+            board.setIdleLive(waitsForNotices)
             if let sleep { await sleep(wait) } else { await nap.sleep(seconds: wait) }
+            board.setIdleLive(false)
         }
     }
 
@@ -235,7 +252,10 @@ public actor SessionsLink {
     public func read<Reply: Decodable & Sendable>(
         _ command: String, requires capability: Capability, fields: String = "", also: [(capability: Capability, fields: String)] = [], timeout: TimeInterval = 5
     ) async throws -> Reply {
-        try await connection.perform(address) { try await sessionsExchange($0, command, requires: capability, fields: fields, also: also, timeout: timeout) }
+        try await connection.perform(address) { connection in
+            try await self.prepare(connection)
+            return try await sessionsExchange(connection, command, requires: capability, fields: fields, also: also, timeout: timeout)
+        }
     }
 
     /// What the hello of the kept connection said the host can do: read once, when the connection was opened.
@@ -246,5 +266,87 @@ public actor SessionsLink {
     /// The version the hello of the kept connection said, if it said one: read once, when the connection was opened.
     public func hostVersion() async throws -> String? {
         try await connection.perform(address) { await $0.hello.version }
+    }
+
+    // MARK: live updates (capability `liveUpdates`)
+
+    /// What a connection is told to push: the sessions list's changes while someone listens, and the new events of each session a conversation follows.
+    struct Subscription: Equatable {
+        var sessions: Bool
+        var ids: [String]
+
+        var fields: String { ",\"sessions\":\(sessions),\"sessionIds\":[" + ids.map(jsonString).joined(separator: ",") + "]" }
+    }
+
+    private var wanted: Subscription { Subscription(sessions: loop != nil, ids: board.ids) }
+
+    /// Whether the host pushes on the connection in use (the one it was told what to push on, still open), and, with `sessions`, pushes the sessions list's changes.
+    private func isLive(sessions: Bool) async -> Bool {
+        guard let live, sessions == false || live.sent.sessions else { return false }
+        return await live.connection.isOpen
+    }
+
+    /// Before each read: a host that lists `liveUpdates` is told what to push on this connection, when it is a new one (the host forgets the set with the connection) or when the set changed.
+    /// A host that does not list it ends the streams of the conversations that follow, so they read on a timer again.
+    private func prepare(_ connection: ServiceConnection) async throws {
+        guard await connection.capabilities.contains(.liveUpdates) else {
+            live = nil
+            board.finishAll()
+            return
+        }
+        try await subscribing.run { try await self.subscribe(on: connection) }
+    }
+
+    private func subscribe(on connection: ServiceConnection) async throws {
+        let wanted = wanted
+        let sent = live?.connection === connection ? live?.sent : nil
+        guard sent != wanted, connection !== refused else { return }
+        // a connection nobody asked anything of has nothing to push
+        if sent == nil, wanted.sessions == false, wanted.ids.isEmpty { return }
+        if sent == nil {
+            await connection.observe(notice: { [board] in board.route($0) }, ended: { [board] in board.connectionEnded() })
+        }
+        do {
+            let reply: SubscribeReply = try await sessionsExchange(connection, "subscribe", requires: .liveUpdates, fields: wanted.fields)
+            live = (connection, wanted)
+            // for a session that was not subscribed on this connection before, the answer closes the gap between its conversation's last read and now (the rev of the list is not used: it restarts with the service)
+            board.deliver(reply.cursors.filter { sent?.ids.contains($0.key) != true })
+        } catch ControlError.remote(let reason) {
+            log("the sessions service refused to push changes, reading on a timer: \(reason)")
+            refused = connection
+            live = nil
+        }
+    }
+
+    /// After the set changed (a conversation closed, the last listener left): tells the host, when it is pushing.
+    private func resubscribe() async {
+        guard live != nil else { return }
+        do { try await connection.perform(address) { try await self.prepare($0) } } catch {
+            log("could not change what the sessions service pushes: \(error)")
+        }
+    }
+
+    /// One element (the session's latest event cursor, which may repeat) each time its host says the session changed, for as long as the stream is iterated; the subscription names the session in the host, so a
+    /// conversation that follows reads no `events` to keep it awake. nil for a host that does not push, one that refuses, a session beyond the 50 a connection takes, or one that cannot be asked now:
+    /// the conversation then reads on a timer. The stream ends when the host stops pushing.
+    public func follow(_ id: String) async -> AsyncStream<Int>? {
+        guard (try? await capabilities())?.contains(.liveUpdates) == true else { return nil }
+        let (stream, continuation) = AsyncStream.makeStream(of: Int.self, bufferingPolicy: .bufferingNewest(1))
+        guard let token = board.add(id, continuation) else { return nil }
+        continuation.onTermination = { [weak self] _ in Task { await self?.unfollow(id, token) } }
+        do { try await connection.perform(address) { try await self.prepare($0) } } catch {
+            continuation.finish()
+            return nil
+        }
+        guard await isLive(sessions: false), live?.sent.ids.contains(id) == true else {
+            continuation.finish()
+            return nil
+        }
+        return stream
+    }
+
+    private func unfollow(_ id: String, _ token: Int) async {
+        board.remove(id, token)
+        await resubscribe()
     }
 }

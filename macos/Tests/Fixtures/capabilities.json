@@ -66,6 +66,7 @@
     "listDirectory",
     "projectIcons",
     "deleteProjectFolder",
-    "projectsV2"
+    "projectsV2",
+    "liveUpdates"
   ]
 }

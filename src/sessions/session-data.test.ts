@@ -59,11 +59,12 @@ function setup(answers: Record<string, string>, extra: Partial<typeof sessions.$
   const clock = new FakeClock();
   const { git, calls } = scriptedGit(answers);
   const pulls = new FakePulls();
-  const data = createSessionData({ db, git, pulls, clock });
+  const changed: string[] = [];
+  const data = createSessionData({ db, git, pulls, clock, changed: (sessionId) => changed.push(sessionId) });
   const id = 's1';
   db.insert(sessions).values({ id, agent: 'claude', harness: 'claude', folder: '/work/app', createdAt: 0, lastActiveAt: 0, ...extra }).run();
   const row = () => db.select().from(sessions).where(eq(sessions.id, id)).get()!;
-  return { db, clock, git, calls, pulls, data, id, row };
+  return { db, clock, git, calls, pulls, data, id, row, changed };
 }
 
 test('a numstat is counted, a binary file counts nothing and no change says nothing', () => {
@@ -205,6 +206,20 @@ test('the pull request of the branch is looked for when a turn ends and kept: th
   expect(s.pulls.finds).toHaveLength(1);
   expect(s.pulls.asked).toEqual([['ashulab/carrier#983']]);
   expect(s.data.view(s.row()).pr).toMatchObject({ state: 'open', checks: 'passing' });
+});
+
+test('a row is said to have changed when its lines or its pull request are different, and not when they were read again and are the same', async () => {
+  const s = setup({ [ORIGIN]: 'git@github.com:AshuLab/carrier.git', 'rev-parse --abbrev-ref HEAD': 'feat/x\n', [DEFAULT]: 'origin/main', 'merge-base main HEAD': 'abc123\n', [NUMSTAT('abc123')]: '2\t1\ta.ts\n' });
+  s.pulls.found['AshuLab/carrier:feat/x'] = pr(983, 'draft');
+  await s.data.afterTurn(s.id);
+  expect(s.changed).toEqual([s.id, s.id]); // the lines and the link, each once
+  s.changed.length = 0;
+  s.pulls.open['ashulab/carrier#983'] = pr(983, 'draft');
+  await s.data.afterTurn(s.id, ran('git push'));
+  expect(s.changed).toEqual([]); // the same lines and the same state
+  s.pulls.open['ashulab/carrier#983'] = pr(983, 'open', 'passing');
+  await s.data.afterTurn(s.id, { acted: false, github: githubWorkOf(['git push']) });
+  expect(s.changed).toEqual([s.id]);
 });
 
 /** What a turn that ran these shell commands tells `afterTurn`. */

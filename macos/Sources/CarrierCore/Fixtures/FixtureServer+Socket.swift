@@ -46,6 +46,7 @@ extension FixtureServer {
     private func serve(_ fd: Int32, sessions: Bool) {
         locked { if sessions { sessionsConnected += 1 } else { engineConnected += 1 } }
         guard send(sessions ? sessionsHello : hello, to: fd) else { return }
+        defer { live.drop(fd) }
         var pending = Data()
         while isStopped == false {
             var ready = pollfd(fd: fd, events: Int16(POLLIN), revents: 0)
@@ -59,8 +60,9 @@ extension FixtureServer {
                 let line = pending[pending.startIndex..<end]
                 pending.removeSubrange(pending.startIndex...end)
                 // this thread lives as long as the connection, so each request frees what it autoreleases (the JSON of the request)
-                let sent = autoreleasepool { send(sessions ? sessionsReply(to: Data(line)) : reply(to: Data(line)), to: fd) }
+                let sent = autoreleasepool { send(sessions ? sessionsReply(to: Data(line), on: fd) : reply(to: Data(line)), to: fd) }
                 guard sent else { return }
+                if sessions, announcesLiveUpdates { announceAfter(Data(line)) }
             }
         }
     }
@@ -94,6 +96,8 @@ extension FixtureServer {
     static func line(_ text: String) -> Data { Data((text + "\n").utf8) }
 
     func send(_ data: Data, to fd: Int32) -> Bool {
+        live.writing.lock()
+        defer { live.writing.unlock() }
         var sent = 0
         while sent < data.count {
             let n = data.withUnsafeBytes { write(fd, $0.baseAddress! + sent, data.count - sent) }

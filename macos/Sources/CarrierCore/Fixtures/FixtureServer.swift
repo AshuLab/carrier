@@ -80,6 +80,9 @@ public final class FixtureServer {
     let announcesSkills: Bool
     let announcesSkillList: Bool
     let announcesConfig: Bool
+    /// The hello lists `liveUpdates`: the sessions socket answers `subscribe` and announces what changes (`FixtureServer+LiveUpdates.swift`).
+    let announcesLiveUpdates: Bool
+    let live = FixtureLive()
     let chatAgents: Data
     /// The golden replies of the worktree requests, and which of the suggested names `suggestName` answers next.
     let chatWorkspaces: [String: [String: Any]]
@@ -156,9 +159,11 @@ public final class FixtureServer {
     /// `announcesSkillList`: the hello lists `skillList` and the host answers `listSkills` from `reply-skill-lists.json`; false is an older host, refused the same way.
     /// It also decides `skillCreate`: `createSkill` is answered from `reply-skill-created.json`; false has neither entry.
     /// `announcesConfig`: the hello lists `engineConfig` and `extraReviewers` and the host writes Watching, Behavior, Roles and the extra reviewers; false is an older host, which the app refuses in the words that say to restart it.
+    /// `announcesLiveUpdates`: the hello lists `liveUpdates`, `subscribe` is answered and each change is announced (as the real service does); false is a host that does not push, which the app reads on a timer.
     /// `engineRunning`: false is Carrier stopped: nothing listens on the engine's socket, and the host answers alone, as it does (`setWatchedRepos` and `editBehavior` write the file and say `notRunning`).
-    public init(fixtures: String, longTranscript: Bool = false, announcesSkills: Bool = true, announcesSkillList: Bool = true, announcesConfig: Bool = true, engineRunning: Bool = true) throws {
+    public init(fixtures: String, longTranscript: Bool = false, announcesSkills: Bool = true, announcesSkillList: Bool = true, announcesConfig: Bool = true, announcesLiveUpdates: Bool = false, engineRunning: Bool = true) throws {
         self.engineRunning = engineRunning
+        self.announcesLiveUpdates = announcesLiveUpdates
         self.announcesSkills = announcesSkills
         self.announcesSkillList = announcesSkillList
         self.announcesConfig = announcesConfig
@@ -246,6 +251,7 @@ public final class FixtureServer {
         if announcesConfig == false { chatCapabilities.removeAll { $0 == "engineConfig" || $0 == "extraReviewers" } }
         if announcesSkills { chatCapabilities.append("skills") }
         if announcesSkillList { chatCapabilities += ["skillList", "skillCreate"] }
+        if announcesLiveUpdates { chatCapabilities.append("liveUpdates") }
         let chatNames = chatCapabilities.map { "\"\($0)\"" }.joined(separator: ",")
         sessionsHello = Data("{\"event\":\"hello\",\"protocol\":1,\"pid\":0,\"startedAt\":0,\"version\":\"fixture\",\"capabilities\":[\(chatNames)]}\n".utf8)
 

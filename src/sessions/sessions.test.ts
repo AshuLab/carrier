@@ -15,6 +15,7 @@ import type { HealthProbes } from './health.ts';
 import { capabilities } from './mcp/capabilities.ts';
 import { McpSessionRegistry } from './mcp.ts';
 import { titleSystemMessage } from './title-prompt.ts';
+import type { ChangeNotice } from './changes.ts';
 import { createSessions, FOLLOW_UP_MS, IDLE_CLOSE_MS, type LiveSettings } from './sessions.ts';
 
 let dir: string;
@@ -5151,5 +5152,178 @@ describe('a project, its worktrees and its folder', () => {
     } finally {
       chmodSync(guarded, 0o700);
     }
+  });
+});
+
+describe('live updates: what the service tells a connection that subscribed (ADR 0076)', () => {
+  /** A connection that subscribed to the list and to these sessions. */
+  const listen = (s: { sessions: ReturnType<typeof createSessions> }, sessionIds: string[] = [], list = true) => {
+    const notices: ChangeNotice[] = [];
+    const subscription = s.sessions.changes.connect((notice) => notices.push(notice));
+    const reply = subscription.replace({ sessions: list, sessionIds });
+    return { notices, subscription, reply };
+  };
+  /** Lets every window end and takes the notices that came. */
+  const flushed = async (s: { clock: FakeClock }, heard: { notices: ChangeNotice[] }) => {
+    await s.clock.advance(1_000);
+    return heard.notices.splice(0);
+  };
+  const topics = (notices: ChangeNotice[]) => [...new Set(notices.map((notice) => notice.topic))].sort();
+
+  test('each change of what a list shows is a notice of the list with a higher revision: a session made, working, renamed, archived, restored, closed and deleted', async () => {
+    const s = setup();
+    const heard = listen(s);
+    let rev = heard.reply.rev;
+    const changes: [string, () => unknown][] = [];
+    let id = '';
+    let conversation!: FakeConversation;
+    changes.push(['a session made', async () => void ({ id, conversation } = await openOne(s))]);
+    changes.push(['a message sent: working', () => s.sessions.send({ sessionId: id, text: 'hello' })]);
+    changes.push(['a word of the agent: its last message', () => conversation.emit({ kind: 'assistant', text: 'hi' })]);
+    changes.push(['the turn ended: idle', () => conversation.emit({ kind: 'turn_end', outcome: 'ok' })]);
+    changes.push(['renamed', () => s.sessions.rename({ sessionId: id, title: 'Another' })]);
+    changes.push(['archived (and closed)', () => s.sessions.archive({ sessionId: id, archived: true })]);
+    changes.push(['restored', () => s.sessions.archive({ sessionId: id, archived: false })]);
+    changes.push(['deleted', () => s.sessions.delete({ sessionId: id })]);
+    for (const [what, act] of changes) {
+      await act();
+      const notices = await flushed(s, heard);
+      expect(notices.length, what).toBeGreaterThan(0);
+      const last = notices.at(-1)!;
+      expect(last, what).toMatchObject({ event: 'changed', topic: 'sessions' });
+      expect((last as { rev: number }).rev, what).toBeGreaterThan(rev);
+      rev = (last as { rev: number }).rev;
+      expect(rev).toBe(s.sessions.changes.rev());
+    }
+  });
+
+  test('a change of the list says no more than a list would: the notice has no title and no content', async () => {
+    const s = setup();
+    const heard = listen(s);
+    const { id } = await openOne(s);
+    s.sessions.rename({ sessionId: id, title: 'secret plan' });
+    expect(JSON.stringify(await flushed(s, heard))).not.toContain('secret');
+  });
+
+  test('a session that stays as it is makes no notice: an idle service is silent', async () => {
+    const s = setup();
+    const { id } = await openOne(s);
+    const heard = listen(s, [id]);
+    s.sessions.list({});
+    s.sessions.events({ sessionId: id, limit: 10 });
+    await s.clock.advance(IDLE_CLOSE_MS - 1_000);
+    expect(heard.notices).toEqual([]);
+  });
+
+  test('a subscribed session has a notice with its cursor for each new event, a streaming word and a state change; one that was not asked for has none', async () => {
+    const s = setup();
+    const one = await openOne(s);
+    const other = { ...(await openOne(s)), conversation: s.claude.conversations[1]! }; // `openOne` says the first conversation
+    const heard = listen(s, [one.id], false);
+    expect(heard.reply.cursors).toEqual({ [one.id]: 0 });
+    s.sessions.send({ sessionId: one.id, text: 'hello' });
+    const sent = await flushed(s, heard);
+    const cursor = s.sessions.events({ sessionId: one.id, limit: 10 }).cursor;
+    expect(sent.at(-1)).toEqual({ event: 'changed', topic: 'session', sessionId: one.id, cursor });
+    expect(cursor).toBeGreaterThan(0);
+    one.conversation.emit({ kind: 'delta', text: 'par' });
+    expect(await flushed(s, heard)).toEqual([{ event: 'changed', topic: 'session', sessionId: one.id, cursor }]); // the same cursor: `events` answers the text so far
+    expect(s.sessions.events({ sessionId: one.id, limit: 10 }).streaming).toBe('par');
+    s.sessions.send({ sessionId: other.id, text: 'hello' });
+    other.conversation.emit({ kind: 'assistant', text: 'there' });
+    expect(await flushed(s, heard)).toEqual([]);
+    one.conversation.emit({ kind: 'approval', approvalId: 'a1', tool: 'Bash', choices: approval.choices });
+    const asked = await flushed(s, heard);
+    expect(asked.at(-1)).toMatchObject({ topic: 'session', cursor: s.sessions.events({ sessionId: one.id, limit: 10 }).cursor });
+    expect(s.sessions.events({ sessionId: one.id, limit: 10 }).approvals).toHaveLength(1);
+  });
+
+  test('a hundred events in a moment are a few notices, the last of them after the last event with its cursor', async () => {
+    const s = setup();
+    const one = await openOne(s);
+    const heard = listen(s, [one.id]);
+    s.sessions.send({ sessionId: one.id, text: 'go' });
+    for (let at = 0; at < 100; at++) one.conversation.emit({ kind: 'assistant', text: `word ${at}` });
+    expect(heard.notices.length).toBeLessThanOrEqual(4); // the first of each topic, at once
+    await s.clock.advance(100);
+    const all = heard.notices.splice(0);
+    expect(all.length).toBeLessThanOrEqual(4);
+    const cursor = s.sessions.events({ sessionId: one.id, limit: 200 }).cursor;
+    expect(all.filter((notice) => notice.topic === 'session').at(-1)).toMatchObject({ cursor });
+    expect(all.filter((notice) => notice.topic === 'sessions').at(-1)).toMatchObject({ rev: s.sessions.changes.rev() });
+  });
+
+  test('a child that needs the person is a change of the list and of its parent, and a child made or discarded is too', async () => {
+    const s = delegation();
+    const parent = await s.parent();
+    const heard = listen(s, [parent.id]);
+    const { childId } = await s.start(parent.id, 'edit');
+    expect(topics(await flushed(s, heard))).toEqual(['session', 'sessions']);
+    s.claude.conversations.at(-1)!.emit(approval);
+    const asked = await flushed(s, heard);
+    expect(topics(asked)).toEqual(['session', 'sessions']);
+    expect(asked.some((notice) => notice.topic === 'session' && notice.sessionId === parent.id)).toBe(true);
+    expect((s.sessions.list({}).sessions.find((row) => row.id === parent.id)!.children)).toMatchObject([{ id: childId, needsPerson: true }]);
+  });
+
+  test('a session deleted is a notice of the list, and none of its own: it has no cursor any more', async () => {
+    const s = setup();
+    const one = await openOne(s);
+    const heard = listen(s, [one.id]);
+    await s.sessions.close({ sessionId: one.id });
+    await flushed(s, heard);
+    await s.sessions.delete({ sessionId: one.id });
+    const notices = await flushed(s, heard);
+    expect(topics(notices)).toEqual(['sessions']);
+  });
+
+  test('a session a connection is subscribed to is not closed for being idle for as long as it is, and one that is not is', async () => {
+    const s = setup();
+    const watched = await openOne(s);
+    const alone = { ...(await openOne(s)), conversation: s.claude.conversations[1]! };
+    const heard = listen(s, [watched.id], false);
+    await s.clock.advance(3 * IDLE_CLOSE_MS);
+    expect(watched.conversation.closed).toBe(false);
+    expect(alone.conversation.closed).toBe(true);
+    // unsubscribing starts the ten minutes, as a request that names the session does
+    heard.subscription.replace({ sessions: false, sessionIds: [] });
+    await s.clock.advance(IDLE_CLOSE_MS - 1);
+    expect(watched.conversation.closed).toBe(false);
+    await s.clock.advance(1);
+    expect(watched.conversation.closed).toBe(true);
+  });
+
+  test('a subscription made after the idle time began stops it, and a connection that closes starts it again', async () => {
+    const s = setup();
+    const one = await openOne(s);
+    await s.clock.advance(IDLE_CLOSE_MS - 1);
+    const heard = listen(s, [one.id], false);
+    await s.clock.advance(5 * IDLE_CLOSE_MS);
+    expect(one.conversation.closed).toBe(false);
+    heard.subscription.close();
+    await s.clock.advance(IDLE_CLOSE_MS);
+    expect(one.conversation.closed).toBe(true);
+  });
+
+  test('a connection that closed hears nothing and holds no session open', async () => {
+    const s = setup();
+    const one = await openOne(s);
+    const heard = listen(s, [one.id]);
+    heard.subscription.close();
+    expect(s.sessions.changes.watched(one.id)).toBe(false);
+    s.sessions.send({ sessionId: one.id, text: 'hello' });
+    one.conversation.emit({ kind: 'turn_end', outcome: 'ok' });
+    await s.clock.advance(2 * IDLE_CLOSE_MS);
+    expect(heard.notices).toEqual([]);
+    expect(one.conversation.closed).toBe(true);
+  });
+
+  test('the cursor of a session in the reply of subscribe is the one events answers', async () => {
+    const s = setup();
+    const one = await openOne(s);
+    s.sessions.send({ sessionId: one.id, text: 'hello' });
+    one.conversation.emit({ kind: 'assistant', text: 'hi' });
+    const heard = listen(s, [one.id]);
+    expect(heard.reply).toEqual({ rev: s.sessions.changes.rev(), cursors: { [one.id]: s.sessions.events({ sessionId: one.id, limit: 200 }).cursor } });
   });
 });

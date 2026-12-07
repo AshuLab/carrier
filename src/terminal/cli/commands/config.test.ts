@@ -6,6 +6,8 @@ import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { sessionsConfigPathOf, sessionsPlacesOf, engineConfigPathOf, projectsPathOf, providersPathOf } from '../../../config/places.ts';
 import { addProjects, validEngineFile, validEngineRepos } from '../../../config/testing.ts';
 import { fakeEngine } from '../../../sessions/fake-engine.ts';
+import { realClock } from '../../../orchestration/clock.ts';
+import { createChangeHub } from '../../../sessions/changes.ts';
 import { startSessionsServer, type ChatControls } from '../../../sessions/server.ts';
 import { ChatRefused } from '../../../sessions/runner.ts';
 import { ConfigRefused } from '../../../config/engine-edit.ts';
@@ -61,7 +63,7 @@ test.each([['not json'], [''], ['{"cmd":"editSessionsSettings"}'], ['{"cmd":"nop
 async function owner(controls: Partial<ChatControls>) {
   const stateDir = sessionsPlacesOf(folder).state;
   mkdirSync(stateDir, { recursive: true });
-  const server = await startSessionsServer({ stateDir, startedAt: 1, controls: controls as ChatControls, stop: async () => {}, clients: { joined() {}, left() {} } });
+  const server = await startSessionsServer({ stateDir, startedAt: 1, controls: controls as ChatControls, changes: createChangeHub({ clock: realClock, cursorOf: () => undefined, watchedChanged: () => {} }), stop: async () => {}, clients: { joined() {}, left() {} } });
   closers.push(server.close);
 }
 

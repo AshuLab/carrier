@@ -19,11 +19,16 @@ final class RemoteHostServer: @unchecked Sendable {
     private var activeIds: [String] = []
     private var asked: [String: Int] = [:]
     private var askers: Set<ObjectIdentifier> = []
+    private var subscriptions: [ObjectIdentifier: (sessions: Bool, ids: [String])] = [:]
+    private var revision = 1
+    private let live: Bool
     var port: UInt16 { listener.port?.rawValue ?? 0 }
     var url: String { "ws://127.0.0.1:\(port)" }
 
-    init(_ answer: RemoteHostAnswer, sessions: [String] = []) throws {
+    /// `live`: the hello lists `liveUpdates`, `subscribe` is answered (what each connection subscribed to is kept) and `notifySessions` pushes; `events` answers a session with nothing yet.
+    init(_ answer: RemoteHostAnswer, sessions: [String] = [], live: Bool = false) throws {
         activeIds = sessions
+        self.live = live
         let parameters: NWParameters
         switch answer {
         case .serving:
@@ -41,7 +46,7 @@ final class RemoteHostServer: @unchecked Sendable {
             connection.start(queue: queue)
             switch answer {
             case .serving(let version):
-                say(connection, #"{"event":"hello","protocol":1,"version":"\#(version)","capabilities":["agents","list","events"]}"#)
+                say(connection, #"{"event":"hello","protocol":1,"version":"\#(version)","capabilities":["agents","list","events"\#(live ? ",\"liveUpdates\"" : "")]}"#)
                 receive(connection)
             case .status(let code):
                 connection.receive(minimumIncompleteLength: 1, maximumLength: 4096) { _, _, _, _ in
@@ -57,6 +62,17 @@ final class RemoteHostServer: @unchecked Sendable {
     }
 
     func set(sessions: [String]) { lock.withLock { activeIds = sessions } }
+    /// What each connection last subscribed to, as `(sessions, ids)`.
+    var subscribed: [(sessions: Bool, ids: [String])] { lock.withLock { Array(subscriptions.values) } }
+
+    /// The list changed: a notice to each connection that subscribed to it.
+    func notifySessions() {
+        let (rev, targets) = lock.withLock { () -> (Int, [NWConnection]) in
+            revision += 1
+            return (revision, connections.filter { subscriptions[ObjectIdentifier($0)]?.sessions == true })
+        }
+        targets.forEach { say($0, #"{"event":"changed","topic":"sessions","rev":\#(rev)}"#) }
+    }
     func asks(_ command: String) -> Int { lock.withLock { asked[command, default: 0] } }
     /// How many connections have asked something: the `GET /info` the app makes to read the server's id is not one.
     var connectionsAsking: Int { lock.withLock { askers.count } }
@@ -77,6 +93,17 @@ final class RemoteHostServer: @unchecked Sendable {
             guard error == nil, let data else { return }
             if let request = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any], let id = request["id"] as? Int, let command = request["cmd"] as? String {
                 lock.withLock { asked[command, default: 0] += 1; askers.insert(ObjectIdentifier(connection)) }
+                if command == "subscribe" {
+                    lock.withLock { subscriptions[ObjectIdentifier(connection)] = (request["sessions"] as? Bool ?? false, request["sessionIds"] as? [String] ?? []) }
+                    say(connection, ok(id, #"{"rev":1,"cursors":{}}"#))
+                    receive(connection)
+                    return
+                }
+                if command == "events" {
+                    say(connection, ok(id, #"{"events":[],"cursor":0,"streaming":"","session":{"state":"idle","live":true,"agent":"claude","archived":false}}"#))
+                    receive(connection)
+                    return
+                }
                 let archived = request["archived"] as? Bool ?? false
                 let rows = lock.withLock { archived ? [] : activeIds }.map {
                     #"{"id":"\#($0)","agent":"claude","harness":"claude","folder":"/w","title":"t","state":"idle","createdAt":1,"lastActiveAt":2,"archived":false,"live":true}"#

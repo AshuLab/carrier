@@ -129,6 +129,17 @@ test('a client reaches the service it asks for, the service speaks first and eac
   expect(received).toEqual(['{"id":1,"cmd":"list"}', '{"id":2,"cmd":"list"}']);
 });
 
+test('a line the service says on its own, with no request before it, is a frame like the hello, and two in one write are two frames', async () => {
+  await fakeService('sessions');
+  const g = await gateway();
+  const c = open(g.port, '/sessions');
+  await c.opened;
+  await c.next(); // the hello
+  for (const socket of serviceSockets) socket.write('{"event":"changed","topic":"sessions","rev":1}\n{"event":"changed","topic":"session","sessionId":"s","cursor":4}\n');
+  expect(await c.next()).toEqual({ event: 'changed', topic: 'sessions', rev: 1 });
+  expect(await c.next()).toEqual({ event: 'changed', topic: 'session', sessionId: 's', cursor: 4 });
+});
+
 test('both services answer through the same port, each on its own connection', async () => {
   await fakeService('engine');
   await fakeService('sessions');

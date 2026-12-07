@@ -100,6 +100,10 @@ public protocol SessionsHost {
     func usageOverride(_ override: UsageOverride) async throws
     /// The events of a session after the cursor, at most `limit` (the host takes 1 to 200).
     func events(_ id: String, after: Int, limit: Int) async throws -> ChatEvents
+    /// One element each time the host says the session changed (its latest event cursor, which may repeat: streaming text, the state and approvals change without a new event), for as long as the stream
+    /// is iterated; the host then also counts the session as named, so the caller reads no `events` to keep it awake and reads `events` after its own cursor at each element (and on a slow timer, as a notice is at most once). nil for a host that does not push (its hello lacks
+    /// `liveUpdates`) or cannot be asked now: the caller reads on a timer. The stream ends when the host stops pushing, and the caller goes back to its timer.
+    func liveEvents(of id: String) async -> AsyncStream<Int>?
     /// Opens a closed session's agent again; the host refuses a `send` to one that is not live.
     func resume(_ id: String) async throws
     /// Switches an idle session to another configured agent: it keeps its transcript and folder, and its new agent goes on with a handoff of what was said.
@@ -174,6 +178,9 @@ extension SessionsHost {
         continuation.onTermination = { _ in task.cancel() }
         return stream
     }
+
+    /// A host that is not the socket's does not push.
+    public func liveEvents(of id: String) async -> AsyncStream<Int>? { nil }
 
     /// An answer that is only a choice, the one every approval but a question has.
     public func answer(_ id: String, approval: String, choice: String) async throws {

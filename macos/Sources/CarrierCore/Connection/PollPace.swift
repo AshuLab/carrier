@@ -5,12 +5,18 @@ import Synchronization
 /// on screen) every 2 seconds, so a change shows within a moment; otherwise every 5 seconds, which is still prompt for a notification
 /// (a session that waits for the person) and a fifth of what it was, and every 10 in Low Power Mode. This pace keeps no session awake: the chat
 /// host closes an idle session that no request about it names for ten minutes, and listing the sessions names none (a conversation's own `events` do).
+/// It is the pace of a host that does not push change notices (no `liveUpdates` in its hello); one that does is read when it says something changed and, as a safety net for a
+/// notice that never came, every `safetySeconds`, which is slower than any of these (Low Power Mode included).
 /// It has no state of its own to decide: `Viewing` writes it, for the threads that cannot read an object of the main actor.
 public final class PollPace: Sendable {
     public static let shared = PollPace()
     public static let attentiveSeconds: TimeInterval = 2
     public static let backgroundSeconds: TimeInterval = 5
     public static let lowPowerSeconds: TimeInterval = 10
+    /// The longest a host that pushes notices goes unread while someone can see the window, and while nobody can: a notice is at most once and may be lost, so this is how late a change
+    /// can show, and how late a host that went silent is told as not answering (the read then waits at most 5 seconds more).
+    public static let safetyLookingSeconds: TimeInterval = 20
+    public static let safetyAwaySeconds: TimeInterval = 60
 
     private struct Mirror {
         var state = ViewingState.hidden
@@ -34,6 +40,9 @@ public final class PollPace: Sendable {
     /// The wait of what only serves the window (its sessions list, the epic it shows): `seconds` while someone can see it, and the pause of a
     /// conversation while not, which a change of who looks cuts short. Never above a minute, as the host hears from the app to keep sessions awake.
     public var windowSeconds: TimeInterval { looking ? seconds : conversationPause }
+
+    /// The wait between two safety reads of a host that pushes notices.
+    public static func safetySeconds(looking: Bool) -> TimeInterval { looking ? safetyLookingSeconds : safetyAwaySeconds }
 
     /// Someone can see the window.
     public var looking: Bool {

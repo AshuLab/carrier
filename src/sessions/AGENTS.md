@@ -12,6 +12,12 @@ Adding a `sessions.json` field: [`src/config/AGENTS.md`](../config/AGENTS.md#add
 - `config.ts`: that file's schema, its defaults and the paths of the folder.
 - `host.ts`: its lifecycle (lock, `sessions.db`, socket).
 - `server.ts`: the socket (`sessions.sock`, a strict request union and a hello like the engine's).
+- `changes.ts`: the change hub, the one place that says the sessions changed ([ADR 0076](../../docs/adr/server/0076-the-sessions-service-pushes-change-notices-and-the-client-pulls-the-state.md), `liveUpdates`, [spec](../../docs/specs/sessions-service.md#change-notices)).
+  `createSessions` makes it (`changes`) and `host.ts` hands it to the socket: `subscribe` is answered in `server.ts` for its own connection (`changes.connect`), and a closed connection drops its subscriptions.
+  A write that `list` or `events` shows calls `rowChanged(id)` (a row written through `updateRow`, or the live, background and preparation marks) or `store` (an event), or `changes.sessionsChanged()` and `changes.sessionChanged(id)` for what has no row to write (a delete, a streaming word, clone progress); `session-data.ts` says `changed` when a row's lines or pull request differ.
+  A new write to a session that a list or `events` shows goes through them, or no client hears it.
+  A watched session is never armed for the idle close (`armIdle`); `watchedChanged` re-arms it when its last watcher goes.
+  Notices coalesce to one per `COALESCE_MS` for each connection and topic, tested with a `FakeClock`.
 - `idle.ts`: the rule that ends the host.
 - `sessions.ts`: what the requests do (open, send, events, close, the idle close of a session no request names, `openPlan`).
   An archive of a live idle session does not wait for its agent to end; a delete does: its worktree cannot go under a running agent.

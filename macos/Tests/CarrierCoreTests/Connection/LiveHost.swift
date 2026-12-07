@@ -1,0 +1,118 @@
+import Foundation
+@testable import CarrierCore
+
+/// A sessions service on a Unix socket that pushes (capability `liveUpdates`) and that the test drives: it answers `list` and `events` from what the test sets, takes `subscribe` (keeping what each connection
+/// subscribed to, as the real service does) and pushes the notices the test asks for. It counts every request by name and keeps them in order.
+final class LiveHost: @unchecked Sendable {
+    private let lock = NSLock()
+    private let writing = NSLock()
+    private var connected = 0
+    private var asked: [String: Int] = [:]
+    private var log: [String] = []
+    private var activeIds: [String] = []
+    private var cursors: [String: Int] = [:]
+    private var revision = 1
+    private var sets: [(sessions: Bool, ids: [String])] = []
+    private var subscriptions: [Int32: (sessions: Bool, ids: [String])] = [:]
+    private var open: [ServerConnection] = []
+    private var delay: TimeInterval = 0
+    private var before: String?
+    private(set) var server: TestServer!
+
+    /// `capabilities` replaces the hello's list; `delay` holds each `list` answer that long.
+    init(path: String? = nil, capabilities: String = "\"agents\",\"list\",\"events\",\"liveUpdates\"") {
+        let hello = "{\"event\":\"hello\",\"protocol\":1,\"pid\":42,\"startedAt\":1000,\"version\":\"x\",\"capabilities\":[\(capabilities)]}\n"
+        server = TestServer(path: path) { [self] connection in
+            locked { connected += 1; open.append(connection) }
+            defer { locked { open.removeAll { $0.fd == connection.fd }; subscriptions[connection.fd] = nil } }
+            say(connection, hello)
+            while let line = connection.readLine() {
+                let request = (try? JSONSerialization.jsonObject(with: Data(line.utf8))) as? [String: Any]
+                guard let id = request?["id"] as? Int, let command = request?["cmd"] as? String else { return }
+                locked { asked[command, default: 0] += 1; log.append(command) }
+                switch command {
+                case "list":
+                    // the answer is what the host held when it was asked, however long it is held
+                    let wanted = request?["archived"] as? Bool ?? false
+                    let rows = locked { wanted ? [] : activeIds }.map(row).joined(separator: ",")
+                    let held = locked { delay }
+                    if held > 0 { Thread.sleep(forTimeInterval: held) }
+                    if let notice = locked({ before }) { say(connection, notice + "\n") }
+                    say(connection, "{\"id\":\(id),\"ok\":true,\"data\":{\"sessions\":[\(rows)]}}\n")
+                case "subscribe":
+                    let wanted = (sessions: request?["sessions"] as? Bool ?? false, ids: request?["sessionIds"] as? [String] ?? [])
+                    let (rev, known) = locked { () -> (Int, [String: Int]) in
+                        sets.append(wanted)
+                        subscriptions[connection.fd] = wanted
+                        return (revision, cursors.filter { wanted.ids.contains($0.key) })
+                    }
+                    let body = try? JSONSerialization.data(withJSONObject: ["rev": rev, "cursors": known], options: .sortedKeys)
+                    say(connection, "{\"id\":\(id),\"ok\":true,\"data\":\(String(decoding: body ?? Data(), as: UTF8.self))}\n")
+                case "events":
+                    let session = request?["sessionId"] as? String ?? ""
+                    let after = request?["after"] as? Int ?? 0
+                    let cursor = locked { cursors[session] ?? 0 }
+                    let events = (after < cursor ? Array((after + 1)...cursor) : []).map { "{\"id\":\($0),\"at\":1,\"kind\":\"user\",\"text\":\"e\($0)\"}" }.joined(separator: ",")
+                    say(connection, "{\"id\":\(id),\"ok\":true,\"data\":{\"events\":[\(events)],\"cursor\":\(cursor),\"streaming\":\"\",\"session\":{\"state\":\"idle\",\"live\":true,\"agent\":\"claude\",\"archived\":false}}}\n")
+                default:
+                    say(connection, "{\"id\":\(id),\"ok\":true,\"data\":{}}\n")
+                }
+            }
+        }
+    }
+
+    private func row(_ id: String) -> String {
+        "{\"id\":\"\(id)\",\"agent\":\"claude\",\"harness\":\"claude\",\"folder\":\"/w\",\"title\":\"t\",\"state\":\"idle\",\"createdAt\":1,\"lastActiveAt\":2,\"archived\":false,\"live\":true}"
+    }
+
+    private func say(_ connection: ServerConnection, _ text: String) { writing.withLock { connection.send(text) } }
+    private func locked<Value>(_ body: () -> Value) -> Value { lock.lock(); defer { lock.unlock() }; return body() }
+
+    var path: String { server.path }
+    var connections: Int { locked { connected } }
+    func asks(_ command: String) -> Int { locked { asked[command, default: 0] } }
+    /// Every request in the order it came.
+    var requests: [String] { locked { log } }
+    /// What each `subscribe` asked for, in order.
+    var subscribeSets: [(sessions: Bool, ids: [String])] { locked { sets } }
+    func set(active: [String]) { locked { activeIds = active } }
+    func hold(lists seconds: TimeInterval) { locked { delay = seconds } }
+    /// Says this line, as a notice, just before the reply to each `list`.
+    func say(beforeEachListReply line: String?) { locked { before = line } }
+
+    /// The list changed: a `sessions` notice to each connection subscribed to it.
+    func notifySessions() {
+        let (rev, targets) = locked { () -> (Int, [ServerConnection]) in
+            revision += 1
+            return (revision, open.filter { subscriptions[$0.fd]?.sessions == true })
+        }
+        targets.forEach { say($0, "{\"event\":\"changed\",\"topic\":\"sessions\",\"rev\":\(rev)}\n") }
+    }
+
+    /// The session has events up to `cursor`: a `session` notice to each connection subscribed to it.
+    func notify(session: String, cursor: Int) {
+        let targets = locked { () -> [ServerConnection] in
+            cursors[session] = cursor
+            return open.filter { subscriptions[$0.fd]?.ids.contains(session) == true }
+        }
+        targets.forEach { say($0, "{\"event\":\"changed\",\"topic\":\"session\",\"sessionId\":\"\(session)\",\"cursor\":\(cursor)}\n") }
+    }
+
+    /// The session has events up to `cursor` and no notice says so (a notice that was lost).
+    func setCursor(_ session: String, _ cursor: Int) { locked { cursors[session] = cursor } }
+
+    /// Any line, to every connection that is open.
+    func push(_ line: String) {
+        let targets = locked { open }
+        targets.forEach { say($0, line + "\n") }
+    }
+
+    /// What is connected is closed; the host still takes a connection.
+    func closeConnections() { locked { open.forEach { _ = Darwin.shutdown($0.fd, SHUT_RDWR) } } }
+
+    /// The host goes away: it closes what is connected and no longer takes a connection.
+    func stop() {
+        server.stop()
+        locked { open.forEach { _ = Darwin.shutdown($0.fd, SHUT_RDWR) } }
+    }
+}

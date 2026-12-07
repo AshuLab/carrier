@@ -154,6 +154,11 @@ import Observation
     /// Replaces the wait between two rounds (the tests'); without it the model waits in `nap`, which a change of who looks and a send cut short.
     @ObservationIgnored private let sleep: ((Duration) async throws -> Void)?
     @ObservationIgnored let nap = PollNap()
+    /// The wait between two reads of a host that pushes (`PollPace.safetySeconds`, for whether someone can see the window): the tests bring their own.
+    @ObservationIgnored private let safety: (Bool) -> TimeInterval
+    /// Whether the host pushes this session's changes (its `liveEvents` stream is open): the model then reads when one is announced, and otherwise only on the slow safety wait.
+    @ObservationIgnored var pushed = false
+    @ObservationIgnored private var following: Task<Void, Never>?
     @ObservationIgnored private let viewing: Viewing
     /// The rounds in a row that failed, for the wait to grow while the host does not answer.
     @ObservationIgnored var failures = 0
@@ -172,7 +177,7 @@ import Observation
     @ObservationIgnored var lastUserText: String?
 
     public init(
-        host: SessionsHost, sessionId: String, sleep: ((Duration) async throws -> Void)? = nil,
+        host: SessionsHost, sessionId: String, sleep: ((Duration) async throws -> Void)? = nil, safety: @escaping (Bool) -> TimeInterval = { PollPace.safetySeconds(looking: $0) },
         log: @escaping (String) -> Void = { FileHandle.standardError.write(Data("carrier: \($0)\n".utf8)) },
         memory: OptionsMemory = .none, viewing: Viewing? = nil, folderExists: @escaping (String) -> Bool = projectFolderExists,
         offers: AgentOfferStore? = nil
@@ -182,6 +187,7 @@ import Observation
         self.host = host
         self.sessionId = sessionId
         self.sleep = sleep
+        self.safety = safety
         self.viewing = viewing ?? .shared
         self.log = log
         self.memory = memory
@@ -199,12 +205,39 @@ import Observation
     private func keepUnsent() { memory.saveUnsent(sessionId, Unsent(pastes: pastes.map(\.text), files: files, queued: queued)) }
 
     /// Polls until the task is cancelled or `sleep` throws, as often as who is looking and what the agent is doing call for.
-    /// These `events` are what keeps the session awake in the host, which closes an idle one that no request names for ten minutes: the wait must stay well under half of that.
+    /// A host that pushes (`liveEvents`) is read when it announces new events and on the slow safety wait only; the subscription is what keeps the session awake there.
+    /// Otherwise these `events` are what keeps the session awake in the host, which closes an idle one that no request names for ten minutes: the wait must stay well under half of that.
     public func run() async {
         running = true
-        defer { running = false }
+        defer {
+            running = false
+            following?.cancel()
+            following = nil
+            pushed = false
+        }
         watchViewing()
-        repeat { await poll() } while await rest()
+        repeat {
+            await poll()
+            await follow()
+        } while await rest()
+    }
+
+    /// After a round that worked, asks a host that is not followed yet to push this session's events: only a host that answered, so that a host that is down costs no wait here, and again at each round
+    /// while it does not (it may list the capability after a restart, or have lost the subscription).
+    private func follow() async {
+        guard pushed == false, failures == 0, loaded, Task.isCancelled == false, let cursors = await host.liveEvents(of: sessionId) else { return }
+        pushed = true
+        following = Task { [weak self] in
+            for await _ in cursors { self?.announced() }
+            self?.pushed = false
+        }
+    }
+
+    /// The host says the session changed: a read now, when someone can see it (a window nobody sees reads when it shows again). Whatever the cursor says: a notice may repeat the cursor it
+    /// had (the streaming text, the state and the approvals are shown by `events` but are not events), so every notice is a read, and those that come during one make one more after it.
+    private func announced() {
+        guard viewing.state.canBeSeen else { return }
+        nap.wake()
     }
 
     @ObservationIgnored var running = false
@@ -212,7 +245,7 @@ import Observation
     /// Waits until the next round is due; false when the task was cancelled.
     func rest() async -> Bool {
         let working = busy || streaming.isEmpty == false || preparation == .running
-        let seconds = conversationWait(state: viewing.state, turnRunning: working, failures: failures) ?? conversationPause
+        let seconds = pushed && failures == 0 ? safety(viewing.state.canBeSeen) : conversationWait(state: viewing.state, turnRunning: working, failures: failures) ?? conversationPause
         do {
             if let sleep {
                 try await sleep(.seconds(seconds))

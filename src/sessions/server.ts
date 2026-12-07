@@ -9,6 +9,7 @@ import { socketPathFits } from '../connection/local/socket-path.ts';
 import { refused, type Hello, type Reply } from '../protocol/messages.ts';
 import { version } from '../protocol/version.ts';
 import { addExtraReviewerRequest, createSkillRequest, editBehaviorRequest, editFailoverRequest, editPersonaRequest, editRepoRoleRequest, editRoleRequest, editSkillsRequest, listSkillsRequest, listWatchedReposRequest, removeExtraReviewerRequest, setLeadReviewerRequest, setOrchestratorProfileRequest, setRepoExtraReviewersRequest, setWatchedReposRequest, unwatchProjectRequest, watchProjectRequest } from './engine-config-schemas.ts';
+import { MAX_SUBSCRIBED_SESSIONS, type ChangeHub, type Subscription } from './changes.ts';
 import { plan } from './plan.ts';
 import { MAX_ICON_BASE64 } from './project-icons.ts';
 import { projectNamePattern } from './projects.ts';
@@ -20,8 +21,8 @@ const log = createScopedLogger('sessions');
 const MAX_LINE_BYTES = 1024 * 1024;
 
 /** The requests a sessions service answers; each slice that adds one adds its name here. */
-export type ChatCapability = 'agents' | 'list' | 'open' | 'resume' | 'send' | 'answer' | 'interrupt' | 'setOption' | 'agentOptions' | 'events' | 'close' | 'archive' | 'delete' | 'workspace' | 'fetch' | 'suggestName' | 'checkName' | 'deletePreview' | 'githubRepos' | 'repoBranches' | 'health' | 'providers' | 'plan' | 'stop' | 'reasoning' | 'rename' | 'usage' | 'usageOverride' | 'accountIdentity' | 'accountPalette' | 'switchAgent' | 'stopTask' | 'worktreeStart' | 'fetchIfStale' | 'listsRev' | 'projects' | 'worktreeIntegration' | 'textGenerators' | 'regenerateTitle' | 'regenerateTitles' | 'config' | 'engineConfig' | 'extraReviewers' | 'skills' | 'skillList' | 'skillCreate' | 'hostInfo' | 'listProjects' | 'listDirectory' | 'projectIcons' | 'deleteProjectFolder' | 'projectsV2';
-export const capabilities: ChatCapability[] = ['agents', 'list', 'open', 'resume', 'send', 'answer', 'interrupt', 'setOption', 'agentOptions', 'events', 'close', 'archive', 'delete', 'workspace', 'fetch', 'suggestName', 'checkName', 'deletePreview', 'githubRepos', 'repoBranches', 'health', 'providers', 'plan', 'stop', 'reasoning', 'rename', 'usage', 'usageOverride', 'accountIdentity', 'accountPalette', 'switchAgent', 'stopTask', 'worktreeStart', 'fetchIfStale', 'listsRev', 'projects', 'worktreeIntegration', 'textGenerators', 'regenerateTitle', 'regenerateTitles', 'config', 'engineConfig', 'extraReviewers', 'skills', 'skillList', 'skillCreate', 'hostInfo', 'listProjects', 'listDirectory', 'projectIcons', 'deleteProjectFolder', 'projectsV2'];
+export type ChatCapability = 'agents' | 'list' | 'open' | 'resume' | 'send' | 'answer' | 'interrupt' | 'setOption' | 'agentOptions' | 'events' | 'close' | 'archive' | 'delete' | 'workspace' | 'fetch' | 'suggestName' | 'checkName' | 'deletePreview' | 'githubRepos' | 'repoBranches' | 'health' | 'providers' | 'plan' | 'stop' | 'reasoning' | 'rename' | 'usage' | 'usageOverride' | 'accountIdentity' | 'accountPalette' | 'switchAgent' | 'stopTask' | 'worktreeStart' | 'fetchIfStale' | 'listsRev' | 'projects' | 'worktreeIntegration' | 'textGenerators' | 'regenerateTitle' | 'regenerateTitles' | 'config' | 'engineConfig' | 'extraReviewers' | 'skills' | 'skillList' | 'skillCreate' | 'hostInfo' | 'listProjects' | 'listDirectory' | 'projectIcons' | 'deleteProjectFolder' | 'projectsV2' | 'liveUpdates';
+export const capabilities: ChatCapability[] = ['agents', 'list', 'open', 'resume', 'send', 'answer', 'interrupt', 'setOption', 'agentOptions', 'events', 'close', 'archive', 'delete', 'workspace', 'fetch', 'suggestName', 'checkName', 'deletePreview', 'githubRepos', 'repoBranches', 'health', 'providers', 'plan', 'stop', 'reasoning', 'rename', 'usage', 'usageOverride', 'accountIdentity', 'accountPalette', 'switchAgent', 'stopTask', 'worktreeStart', 'fetchIfStale', 'listsRev', 'projects', 'worktreeIntegration', 'textGenerators', 'regenerateTitle', 'regenerateTitles', 'config', 'engineConfig', 'extraReviewers', 'skills', 'skillList', 'skillCreate', 'hostInfo', 'listProjects', 'listDirectory', 'projectIcons', 'deleteProjectFolder', 'projectsV2', 'liveUpdates'];
 
 const id = z.number().int().positive();
 const sessionId = z.uuid();
@@ -178,6 +179,8 @@ export const sessionsRequest = z.union([
   editSkillsRequest,
   listSkillsRequest,
   createSkillRequest,
+  // the `liveUpdates` capability: what this connection is told changed (ADR 0076). It replaces every subscription the connection had; a field left out is off.
+  z.strictObject({ id, cmd: z.literal('subscribe'), sessions: z.boolean().optional(), sessionIds: z.array(sessionId).max(MAX_SUBSCRIBED_SESSIONS).optional() }).refine((r) => r.sessions !== undefined || r.sessionIds !== undefined),
   z.strictObject({ id, cmd: z.literal('stop') }),
 ]);
 type Request = z.infer<typeof sessionsRequest>;
@@ -301,7 +304,7 @@ export type ChatControls = {
   createSkill(args: Args<'createSkill'>): Promise<unknown>;
 };
 
-async function run(request: Exclude<Request, { cmd: 'stop' }>, controls: ChatControls): Promise<unknown> {
+async function run(request: Exclude<Request, { cmd: 'stop' | 'subscribe' }>, controls: ChatControls): Promise<unknown> {
   switch (request.cmd) {
     case 'agents':
       return controls.agents();
@@ -462,7 +465,7 @@ async function run(request: Exclude<Request, { cmd: 'stop' }>, controls: ChatCon
   }
 }
 
-async function answer(line: string, controls: ChatControls, stopAfterReply: () => void): Promise<Reply> {
+async function answer(line: string, controls: ChatControls, stopAfterReply: () => void, subscription: Subscription): Promise<Reply> {
   let value: unknown;
   try {
     value = JSON.parse(line);
@@ -479,6 +482,7 @@ async function answer(line: string, controls: ChatControls, stopAfterReply: () =
     stopAfterReply();
     return { id: parsed.data.id, ok: true };
   }
+  if (parsed.data.cmd === 'subscribe') return { id: parsed.data.id, ok: true, data: subscription.replace({ sessions: parsed.data.sessions ?? false, sessionIds: parsed.data.sessionIds ?? [] }) };
   try {
     return { id: parsed.data.id, ok: true, data: await run(parsed.data, controls) };
   } catch (error) {
@@ -492,9 +496,10 @@ async function answer(line: string, controls: ChatControls, stopAfterReply: () =
  * Opens `sessions.sock` in `stateDir`: newline-delimited JSON, a hello on connect and one reply per request, like the engine's.
  * The caller holds the sessions lock, so a socket file already there is a leftover of a crash. Unlike the engine, a socket
  * that cannot open rejects: a host without it is of no use. `clients` is told when a client connects or leaves.
+ * `changes` is what `subscribe` subscribes a connection to: its notices go out on the connection as lines of their own, with no `id`, and a connection that closes drops its subscriptions.
  * `close()` is synchronous and removes the file.
  */
-export async function startSessionsServer({ stateDir, startedAt, controls, stop, clients }: { stateDir: string; startedAt: number; controls: ChatControls; stop: () => Promise<void>; clients: { joined(): void; left(): void } }): Promise<{ close: () => void }> {
+export async function startSessionsServer({ stateDir, startedAt, controls, changes, stop, clients }: { stateDir: string; startedAt: number; controls: ChatControls; changes: ChangeHub; stop: () => Promise<void>; clients: { joined(): void; left(): void } }): Promise<{ close: () => void }> {
   const path = sessionsSocketIn(stateDir);
   const { fits, bytes } = socketPathFits(path);
   if (fits === false) throw new Error(`${path} is ${bytes} bytes, too long for a socket; use a shorter CARRIER_HOME`);
@@ -506,17 +511,23 @@ export async function startSessionsServer({ stateDir, startedAt, controls, stop,
     hello,
     connect: (connection) => {
       clients.joined();
+      const subscription = changes.connect((notice) => {
+        if (connection.destroyed === false) connection.send(notice);
+      });
       let replies = Promise.resolve(); // one reply per request, in the order asked: a slow `open` does not let a later reply overtake it
       return {
         line: (line) => {
           // `stop`: the reply is flushed first, then the shutdown runs
           replies = replies.then(async () => {
             let afterReply: (() => void) | undefined;
-            const reply = await answer(line, controls, () => void (afterReply = () => void stop().catch((error) => log.error('stop failed', error))));
+            const reply = await answer(line, controls, () => void (afterReply = () => void stop().catch((error) => log.error('stop failed', error))), subscription);
             connection.send(reply, afterReply);
           });
         },
-        closed: () => clients.left(),
+        closed: () => {
+          subscription.close();
+          clients.left();
+        },
       };
     },
   });

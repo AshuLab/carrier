@@ -53,7 +53,7 @@ Text is redacted first and then cut, as in [0006](../adr/orchestration/0006-agen
 
 `sessions.sock` is a 0600 Unix socket in a 0700 folder with newline-delimited JSON, a hello on connect and one reply per request, like the engine's, with a strict allowlist of requests and a `capabilities` list in the hello. Its line cap is 1 MiB, not the engine's 16 KiB, because a pasted spec is a request. The engine's client already connects to a path and reads a hello, so the CLI reuses it; its hello type widens to carry the chat capabilities.
 
-The app keeps one connection open for what it reads again and again (`list`, `events`, the hello's capabilities: `SessionsLink`, [the app's reads](../macos/sessions.md#how-the-app-reads-the-sessions-service)) and opens one per request for everything else. That connection counts as a client for as long as the app runs, so the host's exit after the last client is gone waits for the app to quit; it names no session, so it renews no session's idle clock. The sessions' loop reads the archived list every 60 seconds for as long as the app runs, window open or not.
+The app keeps one connection open for what it reads again and again (`list`, `events`, the hello's capabilities: `SessionsLink`, [the app's reads](../macos/sessions.md#how-the-app-reads-the-sessions-service)) and opens one per request for everything else. That connection counts as a client for as long as the app runs, so the host's exit after the last client is gone waits for the app to quit; it names no session, so it renews no session's idle clock. The sessions' loop reads the archived list every 60 seconds for as long as the app runs, window open or not. With `liveUpdates` the app subscribes on that connection instead and reads when told, below.
 
 ```ts
 // requests, all strict objects with a positive integer id
@@ -82,8 +82,30 @@ The `events` reply carries the events after the cursor, the new cursor, the sess
 The reply also carries `listsRev`, the host's name for the current options and commands.
 A client that sends it back as `lists`, and only to a host whose hello lists `listsRev`, gets `listsUnchanged: true` and no `options` or `commands` while they are the same: they are most of the reply's bytes and almost never change, and a poll asks every 250 ms.
 A client that sends no `lists` gets both every time, as before.
-There is no push channel: a client polls `events` by cursor, as the app polls the engine, and the terminal client polls every 200 ms.
-A push channel can be added later behind a capability without changing these requests.
+A client that cannot subscribe polls `events` by cursor, as the terminal client does every 200 ms; one that can (the hello lists `liveUpdates`) is told when to read, below.
+
+#### Change notices
+
+[0076](../adr/server/0076-the-sessions-service-pushes-change-notices-and-the-client-pulls-the-state.md): the service says that something changed and the client pulls the state with `list` and `events`; a notice carries no data.
+`subscribe` is behind the `liveUpdates` capability.
+
+```ts
+{ cmd: 'subscribe'; sessions?: boolean; sessionIds?: string[] }   // at least one of the two; sessionIds: at most 50, each a session id
+// reply data
+{ rev: number; cursors: { [sessionId: string]: number } }
+// notices: one line each, with no `id`, like the hello
+{ event: 'changed'; topic: 'sessions'; rev: number }
+{ event: 'changed'; topic: 'session'; sessionId: string; cursor: number }
+```
+
+- `subscribe` replaces the whole set of the connection (what is left out is off), so it is idempotent and the client sends it again whenever what it shows changes; `{ sessions: false, sessionIds: [] }` unsubscribes everything. An id of a session that does not exist is left out of `cursors` and is not an error.
+- `rev` is the list's revision: a counter of the service, from 0 at start, that increases at each change of what `list` shows (a session made, deleted, archived or restored, renamed or retitled, its state, its `children` and their `needsPerson`, its live and background marks, its last activity, its pull request and its lines). `cursors` has the latest event cursor of each subscribed session that exists (the number `events` answers as `cursor`, with every kind of event counted).
+- A `sessions` notice goes to a connection that subscribed to the list. A `session` notice goes only to the connections subscribed to that session, when it has a new event, its state or its summary changes (a child's state too), an approval is asked or answered or its streaming text moves. So a `session` notice can repeat a cursor: read `events` on every notice, do not compare cursors. A session that was deleted says nothing of its own; the list's notice says it.
+- Coalescing, for each connection and topic (and each session id): the first notice goes out at once, then at most one per 100 ms, and a change that comes inside the window is followed by one notice at its end, so the last change is always followed by a notice. A hundred changes in a moment are two notices.
+- A notice is delivered at most once: the client reads in full when it connects or reconnects and keeps a slow safety read.
+- A session that a connection is subscribed to is not closed for being idle while it is (it counts as named); it starts the idle time again when the last subscription to it ends, by `subscribe` or by the connection closing.
+- Notices go the same through the remote gateway: one line is one frame, and a notice is under 200 bytes. The change hub that says it is `changes.ts`; the writers call it after a write.
+- Not noticed: `deleteAt` and `kept` of a row, which move with the clock and `sessions.json` and are read with the list.
 
 The folder of `open` must be an absolute path to an existing directory and is resolved to its real path. It is refused when it lies inside `<folder>/engine/` or is reached through a symlink into it: a session never works in the engine's shared clone or in an epic's worktree. A reply that fails names the reason in words and never the provider's or the system's own message when that could carry more than the client should see.
 
@@ -131,7 +153,7 @@ It is refused with `folder.notAbsolute`, `folder.missing`, `folder.notDirectory`
 
 ### What was cut
 
-The chat inside the engine process, for tying conversations to the engine's stop and lock. Reading the providers' own history instead of keeping a transcript, because the list, the search and the statistics would depend on files that differ and change. ACP as the seam, because v2 is alpha and its Claude and Codex agents sit on the same SDK and app-server. A Carrier policy for permissions or for `gh pr merge`, because the provider's own system decides what the agent may do and what the person approves. An on/off switch for the terms question, because this is for personal use and nothing is published. A push channel, because polling by cursor is what the engine's socket already does and the terminal client does not need less than 200 ms. Clone, new repository and scratch folders as workspaces, because the picker that chooses them is the next epic's. A watcher process that kills the agents when the host dies, in favour of the sweep at the next start.
+The chat inside the engine process, for tying conversations to the engine's stop and lock. Reading the providers' own history instead of keeping a transcript, because the list, the search and the statistics would depend on files that differ and change. ACP as the seam, because v2 is alpha and its Claude and Codex agents sit on the same SDK and app-server. A Carrier policy for permissions or for `gh pr merge`, because the provider's own system decides what the agent may do and what the person approves. An on/off switch for the terms question, because this is for personal use and nothing is published. A push channel, because polling by cursor is what the engine's socket already does and the terminal client does not need less than 200 ms (change notices were added later for the app, [0076](../adr/server/0076-the-sessions-service-pushes-change-notices-and-the-client-pulls-the-state.md); the data still travels only in replies). Clone, new repository and scratch folders as workspaces, because the picker that chooses them is the next epic's. A watcher process that kills the agents when the host dies, in favour of the sweep at the next start.
 
 ## Scope
 
@@ -202,7 +224,7 @@ interface ChatRunner {
 
 The runner's `open` rejects when the provider is not installed or not logged in, and the host turns each into a reason a client can show. A native id the provider does not know is not one of them for Claude: its adapter starts a new conversation (`startedOver`), and the host stores a `notice` with the lost id, drops the id from the session and carries on; a provider without that fallback rejects, as the others do. Adapters keep their own typed parsing and never throw on a line they do not know. The host treats an agent process that ends on its own as the end of the turn if one was running (outcome error) and of the live session otherwise.
 
-The sessions socket's request union is its own and strict, in the style of the engine's, with the same hello (`protocol: 1`). The cursor polling choice is a reversible default, which is why it has no ADR.
+The sessions socket's request union is its own and strict, in the style of the engine's, with the same hello (`protocol: 1`). The cursor polling choice was a reversible default, which is why it had no ADR; the notices on top of it are [0076](../adr/server/0076-the-sessions-service-pushes-change-notices-and-the-client-pulls-the-state.md).
 
 A session's pull request is looked for once, by its branch, with the person's own `gh` login ([ADR 0015](../adr/projects/0015-the-chat-brings-projects-onto-the-mac-with-the-persons-own-github-login.md)), and stored on the session (`prRepo`, `prNumber`, `prUrl`, `prState`, `prChecks`, `prCheckedAt`).
 After that only its state is asked again, by number and in one GraphQL request for all the open ones, at most once a minute.

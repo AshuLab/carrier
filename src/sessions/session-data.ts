@@ -54,7 +54,7 @@ const isOpen = (state: string | null) => state === 'open' || state === 'draft';
  * in the background, at most every fifteen seconds, fills in the rest for the next one. A pull request is looked for once per session and then
  * kept; only its state is asked again, by number and for all the open ones in one request. A merged or closed one is final.
  */
-export function createSessionData({ db, git, pulls, clock }: { db: SessionsDb; git: Git; pulls: PullRequests; clock: Clock }) {
+export function createSessionData({ db, git, pulls, clock, changed }: { db: SessionsDb; git: Git; pulls: PullRequests; clock: Clock; /** What a row says (its lines or its pull request) is different now. */ changed: (sessionId: string) => void }) {
   // `activeAt`: the session's `lastActiveAt` when it was read; an idle session that has not moved since has nothing new to read
   const diffs = new Map<string, { stat: DiffStat | null; branch: string | null; at: number; activeAt: number }>();
   const discoveredAt = new Map<string, { at: number; activeAt: number }>();
@@ -111,11 +111,17 @@ export function createSessionData({ db, git, pulls, clock }: { db: SessionsDb; g
   async function refreshDiff(found: Found, family: Family, known?: Where) {
     const where = known ?? (await whereOf(found));
     const numstat = await out(found.folder, ['diff', '--numstat', ...SAFE_DIFF, await baseOf(found, where), '--']);
-    diffs.set(found.id, { stat: numstat === null ? null : parseNumstat(numstat), branch: where.checkedOut, at: clock.now(), activeAt: family.activeAt });
+    const before = diffs.get(found.id);
+    const stat = numstat === null ? null : parseNumstat(numstat);
+    diffs.set(found.id, { stat, branch: where.checkedOut, at: clock.now(), activeAt: family.activeAt });
+    if (before === undefined ? stat !== null || where.checkedOut !== null : before.branch !== where.checkedOut || before.stat?.added !== stat?.added || before.stat?.removed !== stat?.removed) changed(found.id);
   }
 
   const link = (id: string, repo: string, info: PullRequestInfo) => {
+    const before = db.select().from(sessions).where(eq(sessions.id, id)).get();
     db.update(sessions).set({ prRepo: repo, prNumber: info.number, prUrl: info.url, prState: info.state, prChecks: info.checks, prCheckedAt: clock.now() }).where(eq(sessions.id, id)).run();
+    // asking again and hearing the same is no change: a list shows the repository, number, link, state and checks
+    if (before?.prRepo !== repo || before.prNumber !== info.number || before.prUrl !== info.url || before.prState !== info.state || before.prChecks !== info.checks) changed(id);
   };
 
   /** Looks for the pull request of the branch the session works on; a session that has one keeps it unless it is merged or closed and a newer one is open on the same branch. */

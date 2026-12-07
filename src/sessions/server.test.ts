@@ -3,7 +3,8 @@ import { connect, type Socket } from 'node:net';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { afterEach, beforeEach, expect, test, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
+import { WebSocket } from 'ws';
 import { sessionsConfigPathOf, sessionsPlacesOf, engineConfigPathOf, projectsPathOf, providersPathOf } from '../config/places.ts';
 import { validEngineFile, validEngineRepos, addProjects } from '../config/testing.ts';
 import { editSessionsSettings } from './config.ts';
@@ -16,7 +17,10 @@ import { projectEdits } from './project-edits.ts';
 import { providersRequests } from './providers-requests.ts';
 import { ChatRefused, textCode } from './runner.ts';
 import { MAX_ICON_BASE64 } from './project-icons.ts';
-import { startSessionsServer, type ChatControls } from './server.ts';
+import { realClock } from '../orchestration/clock.ts';
+import { createChangeHub, type ChangeHub } from './changes.ts';
+import { startGateway } from '../connection/remote/gateway.ts';
+import { sessionsRequest, startSessionsServer, type ChatControls } from './server.ts';
 
 let dir: string;
 let sockets: Socket[];
@@ -144,9 +148,16 @@ const controls = (): ChatControls => ({
   setProjectsFolder: (args) => projectEdits.setProjectsFolder(args, home()),
 });
 let refuseBulkTitles = false;
+// what the change hub says a session's cursor is (undefined: it is not there) and which sessions gained or lost a watcher
+let cursors: Record<string, number>;
+let watchedChanges: string[][];
+let hub: ChangeHub;
 async function open({ stop = async () => {}, clients = noClients } = {}) {
   refuseBulkTitles = false;
-  const server = await startSessionsServer({ stateDir: dir, startedAt: 1234, controls: controls(), stop, clients });
+  const ofThis = { cursors: {} as Record<string, number>, watched: [] as string[][] }; // a connection of the last test that closes late says so to its own hub
+  [cursors, watchedChanges] = [ofThis.cursors, ofThis.watched];
+  hub = createChangeHub({ clock: realClock, cursorOf: (sessionId) => ofThis.cursors[sessionId], watchedChanged: (sessionIds) => ofThis.watched.push(sessionIds) });
+  const server = await startSessionsServer({ stateDir: dir, startedAt: 1234, controls: controls(), changes: hub, stop, clients });
   closers.push(server.close);
 }
 
@@ -179,7 +190,7 @@ test('the socket is 0600, and a client gets a hello and the empty list', async (
   await open();
   expect(statSync(join(dir, 'sessions.sock')).mode & 0o777).toBe(0o600);
   const c = await client();
-  expect(c.hello).toMatchObject({ event: 'hello', protocol: 1, pid: process.pid, startedAt: 1234, capabilities: ['agents', 'list', 'open', 'resume', 'send', 'answer', 'interrupt', 'setOption', 'agentOptions', 'events', 'close', 'archive', 'delete', 'workspace', 'fetch', 'suggestName', 'checkName', 'deletePreview', 'githubRepos', 'repoBranches', 'health', 'providers', 'plan', 'stop', 'reasoning', 'rename', 'usage', 'usageOverride', 'accountIdentity', 'accountPalette', 'switchAgent', 'stopTask', 'worktreeStart', 'fetchIfStale', 'listsRev', 'projects', 'worktreeIntegration', 'textGenerators', 'regenerateTitle', 'regenerateTitles', 'config', 'engineConfig', 'extraReviewers', 'skills', 'skillList', 'skillCreate', 'hostInfo', 'listProjects', 'listDirectory', 'projectIcons', 'deleteProjectFolder', 'projectsV2'] });
+  expect(c.hello).toMatchObject({ event: 'hello', protocol: 1, pid: process.pid, startedAt: 1234, capabilities: ['agents', 'list', 'open', 'resume', 'send', 'answer', 'interrupt', 'setOption', 'agentOptions', 'events', 'close', 'archive', 'delete', 'workspace', 'fetch', 'suggestName', 'checkName', 'deletePreview', 'githubRepos', 'repoBranches', 'health', 'providers', 'plan', 'stop', 'reasoning', 'rename', 'usage', 'usageOverride', 'accountIdentity', 'accountPalette', 'switchAgent', 'stopTask', 'worktreeStart', 'fetchIfStale', 'listsRev', 'projects', 'worktreeIntegration', 'textGenerators', 'regenerateTitle', 'regenerateTitles', 'config', 'engineConfig', 'extraReviewers', 'skills', 'skillList', 'skillCreate', 'hostInfo', 'listProjects', 'listDirectory', 'projectIcons', 'deleteProjectFolder', 'projectsV2', 'liveUpdates'] });
   expect(typeof c.hello.version).toBe('string');
   expect(await c.ask('{"id":1,"cmd":"list"}')).toEqual({ id: 1, ok: true, data: { sessions: [] } });
 });
@@ -216,6 +227,12 @@ test.each([
   ['a stopTask with a task id that is not a string', `{"id":42,"cmd":"stopTask","sessionId":"${uuid}","taskId":7}`, 42],
   ['a stopTask with a session id that is not one', '{"id":43,"cmd":"stopTask","sessionId":"../x","taskId":"a"}', 43],
   ['a stopTask with an extra field', `{"id":44,"cmd":"stopTask","sessionId":"${uuid}","taskId":"a","force":true}`, 44],
+  ['a subscribe that names nothing', '{"id":60,"cmd":"subscribe"}', 60],
+  ['a subscribe with an extra field', '{"id":61,"cmd":"subscribe","sessions":true,"topic":"all"}', 61],
+  ['a subscribe with a sessions that is not a boolean', '{"id":62,"cmd":"subscribe","sessions":"yes"}', 62],
+  ['a subscribe with a session id that is not one', '{"id":63,"cmd":"subscribe","sessionIds":["../x"]}', 63],
+  ['a subscribe with sessionIds that is not a list', `{"id":64,"cmd":"subscribe","sessionIds":"${uuid}"}`, 64],
+  ['a subscribe with fifty-one sessions', `{"id":65,"cmd":"subscribe","sessionIds":${JSON.stringify(Array.from({ length: 51 }, (_, at) => `3f2b6a52-8f5e-4a63-9d5b-${String(at).padStart(12, '0')}`))}}`, 65],
   ['a missing id', '{"cmd":"list"}', null],
   ['a bad id', '{"id":-1,"cmd":"list"}', null],
 ])('%s is "invalid request", with the id only when it is valid', async (_name, line, id) => {
@@ -1303,4 +1320,93 @@ test('an image the service refuses is refused with its code, and nothing is kept
   expect(await ask({ cmd: 'setProjectIconImage', path: '/w/none', mime: 'image/png', data: tinyPng })).toMatchObject({ ok: false, code: 'project.missing' });
   expect(readFileSync(projectsFile(), 'utf8')).toBe(text);
   expect(existsSync(sessionsPlacesOf(home()).icons)).toBe(false);
+});
+
+describe('subscribe and the notices (ADR 0076)', () => {
+  const other = '4a1c7b63-9a6f-4b74-8e6c-1b2e3d4f5a61';
+  const ids = (count: number) => Array.from({ length: count }, (_, at) => `3f2b6a52-8f5e-4a63-9d5b-${String(at).padStart(12, '0')}`);
+
+  test('subscribe answers the revision of the list and the cursor of each session that is there, and leaves an unknown id out', async () => {
+    await open();
+    cursors[uuid] = 4;
+    hub.sessionsChanged();
+    const c = await client();
+    expect(await c.ask(`{"id":1,"cmd":"subscribe","sessions":true,"sessionIds":["${uuid}","${other}"]}`)).toEqual({ id: 1, ok: true, data: { rev: 1, cursors: { [uuid]: 4 } } });
+  });
+
+  test('fifty sessions are the most, and the list alone, the sessions alone or a bare empty set are all valid', async () => {
+    await open();
+    const c = await client();
+    expect(await c.ask(`{"id":1,"cmd":"subscribe","sessionIds":${JSON.stringify(ids(50))}}`)).toMatchObject({ ok: true });
+    expect(await c.ask('{"id":2,"cmd":"subscribe","sessions":true}')).toEqual({ id: 2, ok: true, data: { rev: 0, cursors: {} } });
+    expect(await c.ask('{"id":3,"cmd":"subscribe","sessions":false,"sessionIds":[]}')).toEqual({ id: 3, ok: true, data: { rev: 0, cursors: {} } });
+  });
+
+  test('a notice is a line with no id, to the connection that subscribed, and the next subscribe replaces what the connection had', async () => {
+    await open();
+    cursors[uuid] = 4;
+    cursors[other] = 1;
+    const one = await client();
+    const two = await client();
+    await one.ask(`{"id":1,"cmd":"subscribe","sessions":true,"sessionIds":["${uuid}"]}`);
+    hub.sessionsChanged();
+    expect(await one.next()).toEqual({ event: 'changed', topic: 'sessions', rev: 1 });
+    cursors[uuid] = 5;
+    hub.sessionChanged(uuid);
+    expect(await one.next()).toEqual({ event: 'changed', topic: 'session', sessionId: uuid, cursor: 5 });
+    // the second connection subscribed to nothing: its next line is its own reply, whatever changed before
+    expect(await two.ask('{"id":2,"cmd":"list"}')).toMatchObject({ id: 2, ok: true });
+    // replaced: the list and the first session are no longer wanted, the other session is
+    await one.ask(`{"id":3,"cmd":"subscribe","sessionIds":["${other}"]}`);
+    await new Promise((resolve) => setTimeout(resolve, 150)); // the windows of the first notices end
+    hub.sessionsChanged();
+    hub.sessionChanged(uuid);
+    hub.sessionChanged(other);
+    expect(await one.next()).toEqual({ event: 'changed', topic: 'session', sessionId: other, cursor: 1 });
+    expect(await one.ask('{"id":4,"cmd":"list"}')).toMatchObject({ id: 4, ok: true }); // nothing else was sent before this reply
+  });
+
+  test('a connection that closes drops its subscriptions, and the hub is told which sessions lost their watcher', async () => {
+    await open();
+    cursors[uuid] = 1;
+    const c = await client();
+    await c.ask(`{"id":1,"cmd":"subscribe","sessions":true,"sessionIds":["${uuid}"]}`);
+    expect(hub.watched(uuid)).toBe(true);
+    c.socket.destroy();
+    await vi.waitFor(() => expect(hub.watched(uuid)).toBe(false));
+    expect(watchedChanges).toEqual([[uuid], [uuid]]);
+  });
+
+  test('a notice crosses the remote gateway as one frame of its own, like the hello, and a request and its reply cross it as before', async () => {
+    await open();
+    cursors[uuid] = 3;
+    const gateway = await startGateway({ address: { host: '127.0.0.1', port: 0 }, token: 'a'.repeat(64), serverId: '0b3c7a4e-5d6f-4a1b-8c9d-0e1f2a3b4c5d', version: '9.9.9', sockets: { engine: join(dir, 'engine.sock'), sessions: join(dir, 'sessions.sock') } });
+    closers.push(gateway.close);
+    const client = new WebSocket(`ws://127.0.0.1:${gateway.port}/sessions`, { headers: { Authorization: `Bearer ${'a'.repeat(64)}` } });
+    const frames: any[] = [];
+    client.on('message', (data) => frames.push(JSON.parse(data.toString())));
+    await new Promise<void>((resolve) => client.once('open', () => resolve()));
+    try {
+      await vi.waitFor(() => expect(frames[0]).toMatchObject({ event: 'hello' }));
+      client.send(`{"id":1,"cmd":"subscribe","sessions":true,"sessionIds":["${uuid}"]}`);
+      await vi.waitFor(() => expect(frames[1]).toEqual({ id: 1, ok: true, data: { rev: 0, cursors: { [uuid]: 3 } } }));
+      hub.sessionsChanged();
+      cursors[uuid] = 4;
+      hub.sessionChanged(uuid);
+      await vi.waitFor(() => expect(frames.slice(2)).toEqual([{ event: 'changed', topic: 'sessions', rev: 1 }, { event: 'changed', topic: 'session', sessionId: uuid, cursor: 4 }]));
+      expect(Math.max(...frames.slice(2).map((frame) => JSON.stringify(frame).length))).toBeLessThan(200); // one short line each: far under the 64 KiB of a frame
+    } finally {
+      client.terminate();
+    }
+  });
+
+  test('macos/Tests/Fixtures/chat-live-updates.json is what the service says: its requests are valid and its replies and notices have the shapes of the types', async () => {
+    const fixture = JSON.parse(readFileSync(fileURLToPath(new URL('../../macos/Tests/Fixtures/chat-live-updates.json', import.meta.url)), 'utf8'));
+    for (const { request, reply } of [fixture.subscribe, fixture.unsubscribeAll]) {
+      expect(sessionsRequest.safeParse(request).success).toBe(true);
+      expect(Object.keys(reply.data).sort()).toEqual(['cursors', 'rev']);
+      expect(Object.values(reply.data.cursors).every((cursor) => Number.isInteger(cursor))).toBe(true);
+    }
+    expect(fixture.notices.map((notice: object) => Object.keys(notice).sort())).toEqual([['event', 'rev', 'topic'], ['cursor', 'event', 'sessionId', 'topic']]);
+  });
 });

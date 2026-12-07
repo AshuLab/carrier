@@ -19,15 +19,15 @@ public enum SessionRemovalKind: Sendable {
     @ObservationIgnored public var archivingChanged: () -> Void = {}
     /// The sessions the person archived and that the host's list does not show archived yet: the lists draw them as archived at once, so the
     /// row goes when it is asked and not when the host has ended its agent and the next read arrives.
-    @ObservationIgnored private let leaving = Mutex<Set<String>>([])
-    public var archiving: Set<String> { leaving.withLock { $0 } }
+    @ObservationIgnored private let leaving = Mutex<Set<SessionKey>>([])
+    public var archiving: Set<SessionKey> { leaving.withLock { $0 } }
     /// Whether the host's hello lists `regenerateTitle`, as `learnHost` last read it; the menu is built at once and cannot wait for the hello.
     @ObservationIgnored private let titlesRegenerable = Mutex(false)
     public var canRegenerateTitle: Bool { titlesRegenerable.withLock { $0 } }
-    @ObservationIgnored public var confirmSessionRemoval: @MainActor (SessionRemovalKind, [String]) async -> Bool = { _, _ in true }
-    @ObservationIgnored public var didRemoveSession: @MainActor (String) -> Void = { _ in }
+    @ObservationIgnored public var confirmSessionRemoval: @MainActor (SessionRemovalKind, [SessionKey]) async -> Bool = { _, _ in true }
+    @ObservationIgnored public var didRemoveSession: @MainActor (SessionKey) -> Void = { _ in }
     /// Only after a delete the host accepted: `didRemoveSession` also runs on archive, and an archived session can be restored.
-    @ObservationIgnored public var didDeleteSession: @MainActor (String) -> Void = { _ in }
+    @ObservationIgnored public var didDeleteSession: @MainActor (SessionKey) -> Void = { _ in }
 
     /// What the app calls at start: a deleted session takes with it what `memory` kept for it.
     public func forgetDeletedSessions(in memory: OptionsMemory) { didDeleteSession = { memory.forget($0) } }
@@ -41,34 +41,34 @@ public enum SessionRemovalKind: Sendable {
         self.log = log
     }
 
-    public func archive(_ id: String) async -> String? {
-        guard await confirmSessionRemoval(.archive, [id]) else { return nil }
-        leaving.withLock { _ = $0.insert(id) }
+    public func archive(_ key: SessionKey) async -> String? {
+        guard await confirmSessionRemoval(.archive, [key]) else { return nil }
+        leaving.withLock { _ = $0.insert(key) }
         archivingChanged()
-        let refusal = await run("archive", id) { try await $0.archive(id, true) }
+        let refusal = await run("archive", key.id) { try await $0.archive(key.id, true) }
         if refusal == nil {
-            await didRemoveSession(id)
+            await didRemoveSession(key)
         } else {
             // the host did not archive it: the row comes back, and the words tell why
-            leaving.withLock { _ = $0.remove(id) }
+            leaving.withLock { _ = $0.remove(key) }
             archivingChanged()
         }
         return refusal
     }
 
-    public func restore(_ id: String) async -> String? {
-        leaving.withLock { _ = $0.remove(id) }
-        return await run("restore", id) { try await $0.archive(id, false) }
+    public func restore(_ key: SessionKey) async -> String? {
+        leaving.withLock { _ = $0.remove(key) }
+        return await run("restore", key.id) { try await $0.archive(key.id, false) }
     }
 
     /// Forgets the sessions the host's list has caught up with: the ones it lists archived, and the ones it no longer lists.
     public func settle(_ rows: [SessionRow]) {
-        leaving.withLock { ids in ids = ids.filter { id in rows.first { $0.id == id }.map { $0.archived == false } ?? false } }
+        leaving.withLock { keys in keys = keys.filter { key in rows.first { $0.key == key }.map { $0.archived == false } ?? false } }
     }
 
-    public func delete(_ id: String) async -> String? {
-        guard await confirmSessionRemoval(.delete, [id]) else { return nil }
-        return await deleteConfirmedSession(id)
+    public func delete(_ key: SessionKey) async -> String? {
+        guard await confirmSessionRemoval(.delete, [key]) else { return nil }
+        return await deleteConfirmedSession(key)
     }
 
     /// Ends the turn that is in progress.
@@ -115,21 +115,21 @@ public enum SessionRemovalKind: Sendable {
     }
 
     /// The same for Clear sessions: one request for all of them, so a commit two worktrees share counts once.
-    public func confirmClear(_ ids: [String]) async -> Confirmation {
-        switch await preview("clear \(ids.count) sessions", ids) {
-        case .success(let previews): .ask(clearSessionsQuestion(count: ids.count, previews: previews))
+    public func confirmClear(_ keys: [SessionKey]) async -> Confirmation {
+        switch await preview("clear \(keys.count) sessions", keys.map(\.id)) {
+        case .success(let previews): .ask(clearSessionsQuestion(count: keys.count, previews: previews))
         case .failure(let refusal): .refused(refusal.words)
         }
     }
 
     /// Deletes each session; one the host refuses does not stop the rest, and a host that stops answering does.
-    public func clear(_ ids: [String], bundle: Bundle? = nil, locale: Locale = .current) async -> String? {
-        guard ids.isEmpty == false, await confirmSessionRemoval(.clear, ids) else { return nil }
+    public func clear(_ keys: [SessionKey], bundle: Bundle? = nil, locale: Locale = .current) async -> String? {
+        guard keys.isEmpty == false, await confirmSessionRemoval(.clear, keys) else { return nil }
         var deleted = 0
         var refusal: String?
-        let summary = { (message: String) in Copy.archiveClearPartial(total: ids.count, deleted: deleted, message: message, bundle: bundle, locale: locale) }
-        for id in ids {
-            if let failed = await deleteConfirmedSession(id) {
+        let summary = { (message: String) in Copy.archiveClearPartial(total: keys.count, deleted: deleted, message: message, bundle: bundle, locale: locale) }
+        for key in keys {
+            if let failed = await deleteConfirmedSession(key) {
                 if refusal == nil { refusal = failed }
                 if failed == ConversationModel.words(ControlError.closed) {
                     return refusal.map(summary)
@@ -141,12 +141,12 @@ public enum SessionRemovalKind: Sendable {
         return refusal.map(summary)
     }
 
-    private func deleteConfirmedSession(_ id: String) async -> String? {
-        if let failed = await run("delete", id, { try await $0.delete(id) }) {
+    private func deleteConfirmedSession(_ key: SessionKey) async -> String? {
+        if let failed = await run("delete", key.id, { try await $0.delete(key.id) }) {
             return failed
         }
-        await didRemoveSession(id)
-        await didDeleteSession(id)
+        await didRemoveSession(key)
+        await didDeleteSession(key)
         return nil
     }
 

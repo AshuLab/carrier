@@ -21,7 +21,7 @@ private func row(_ id: String, _ state: SessionState = .idle, at seconds: Double
     var rows = [row("a", at: 100)]
     _ = seen.apply(to: &rows, viewing: nil)
     rows = [row("a", at: 150)]
-    _ = seen.apply(to: &rows, viewing: "a")
+    _ = seen.apply(to: &rows, viewing: SessionKey(thisMac: "a"))
     #expect(rows[0].unread == false)
     // leaving it, a reply that came since is unread; a working or waiting session is never unread
     rows = [row("a", at: 300)]
@@ -37,7 +37,7 @@ private func row(_ id: String, _ state: SessionState = .idle, at seconds: Double
     var rows = [row("a", at: 100), row("gone", at: 100)]
     _ = seen.apply(to: &rows, viewing: nil)
     rows = [row("a", at: 200)]
-    seen.markSeen("a", in: rows)
+    seen.markSeen(SessionKey(thisMac: "a"), in: rows)
     _ = seen.apply(to: &rows, viewing: nil)
     #expect(rows[0].unread == false)
     let defaults = UserDefaults(suiteName: "seen-\(UUID().uuidString)")!

@@ -49,7 +49,7 @@ struct ConversationView: View {
     @Binding private var processes: ProcessesCard?
 
     init(
-        sessionId: String, draft: NewSessionModel? = nil, request: ConversationRequest? = nil, subagents: Binding<[String]> = .constant([]),
+        key: SessionKey, draft: NewSessionModel? = nil, request: ConversationRequest? = nil, subagents: Binding<[String]> = .constant([]),
         header: Binding<SubagentHeader?> = .constant(nil), subagentsList: Binding<SubagentsList> = .constant(.empty), processes: Binding<ProcessesCard?> = .constant(nil), cancelled: @escaping (SessionPlan) -> Void = { _ in }
     ) {
         self.draft = draft
@@ -61,7 +61,7 @@ struct ConversationView: View {
         self.cancelled = cancelled
         // a model made at every pass over the parent's body is wasted work: the events count them
         Signposts.render.emitEvent("ConversationModel init")
-        let model = ConversationModel(host: SessionsClient(), sessionId: sessionId, memory: .userDefaults, offers: .shared)
+        let model = ConversationModel(host: SessionsClient(), key: key, memory: .userDefaults, offers: .shared)
         model.onQuotaError = { AppUsage.refresher.limitHit() }
         _model = State(initialValue: model)
     }
@@ -245,7 +245,7 @@ struct ConversationView: View {
     /// An archived session is read only: a notice with Resume, which takes it out of the archive (the next poll gives the box back).
     private var archivedBox: some View {
         // two lines at most: with no limit this detail made the whole window lay out taller than it is, the notice below its edge
-        ArchivedSessionNotice(resume: { Task { if let refusal = await actions.restore(model.sessionId) { tell(refusal) } } })
+        ArchivedSessionNotice(resume: { Task { if let refusal = await actions.restore(model.key) { tell(refusal) } } })
         .padding(.horizontal, Tokens.Space.s40).padding(.vertical, Tokens.Space.s12)
         .frame(maxWidth: messageWidth.points).frame(maxWidth: .infinity)
     }

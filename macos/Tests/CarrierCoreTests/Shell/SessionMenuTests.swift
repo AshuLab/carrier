@@ -95,10 +95,12 @@ private func titles(_ sections: [[SessionMenuItem]]) -> [[String]] { sections.ma
 
 @Test func pinnedSessionsLeadInAPinnedGroupAndPinsRoundTrip() {
     let rows = [row("a"), row("b", workspace: "api")]
-    let groups = sessionGroups(rows, pinned: ["a"])
+    let groups = sessionGroups(rows, pinned: [SessionKey(thisMac: "a")])
     #expect(groups.map(\.title) == ["Pinned", "api"])
-    #expect(pinnedIds(storedPins(["x", "y"])) == ["x", "y"])
-    #expect(pinnedIds("").isEmpty)
+    #expect(pinnedKeys(storedPins([SessionKey(thisMac: "x"), SessionKey(host: "h", id: "y")])) == [SessionKey(thisMac: "x"), SessionKey(host: "h", id: "y")])
+    #expect(pinnedKeys("").isEmpty)
+    // a pin stored before sessions had a host is This Mac's
+    #expect(pinnedKeys("x,y") == [SessionKey(thisMac: "x"), SessionKey(thisMac: "y")])
 }
 
 @Test func aWorkspaceFilterKeepsThatWorkspaceAndHasAChip() {

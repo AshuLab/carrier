@@ -41,7 +41,7 @@ struct ConversationBox: View {
             MessageBox(
                 text: $model.draft, attachments: $model.files, pastes: $model.pastes, placeholder: Copy.chatComposerPlaceholder(), minLines: 2,
                 canSend: model.draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty == false, canSendWithText: true, busy: model.busy,
-                focus: $boxFocused, commands: model.shownCommands, dictationOwner: "session:\(model.sessionId)", dictateRequest: dictations,
+                focus: $boxFocused, commands: model.shownCommands, dictationOwner: "session:\(model.key.stored)", dictateRequest: dictations,
                 history: { model.rows.compactMap { if case .user(_, let sent) = $0 { sent } else { nil } } + (model.queued.map { [$0] } ?? []) },
                 meter: showsContextUsage ? AnyView(ContextUsageButton(context: contextUse(model.rows), account: model.agent, store: AppUsage.store, busy: model.busy)) : nil,
                 send: { Task { await model.submit(whileWorking: whileWorking) } }, stop: { Task { await model.stop() } }

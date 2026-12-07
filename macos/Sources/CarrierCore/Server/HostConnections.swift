@@ -46,6 +46,9 @@ import Observation
     /// The client of the host `id`, bound to that host and never to the server in use: what a session action, a chat or a New session of a later step is given for its host.
     public func host(for id: String) -> SessionsClient? { connection(for: id)?.client }
 
+    /// The client of the host that owns a session, bound to that host and never to the server in use; nil when that host is gone. What a session action is given, in the step that routes them (docs/adr/server/0077).
+    public func client(for key: SessionKey) -> SessionsClient? { host(for: key.host) }
+
     /// The client of a host a screen still holds: its connection's, or, for one the registry no longer lists, a client of the address it had, never of the server in use.
     public func client(for choice: ServerChoice) -> SessionsClient {
         if let known = host(for: choice.id) { return known }

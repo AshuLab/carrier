@@ -48,9 +48,9 @@ import Testing
 // The actions are the same value at every pass of the conversation, so a row that reads them is not invalidated for them: two are the same
 // when they hold the same model. A closure made at each pass would be another one every time.
 @MainActor @Test func theActionsOfTwoPassesOfTheSameConversationAreEqual() {
-    let model = ConversationModel(host: SessionsClient(), sessionId: "s1")
+    let model = ConversationModel(host: SessionsClient(), key: SessionKey(thisMac: "s1"))
     #expect(FeedActions(model: model) == FeedActions(model: model))
-    #expect(FeedActions(model: model) != FeedActions(model: ConversationModel(host: SessionsClient(), sessionId: "s2")))
+    #expect(FeedActions(model: model) != FeedActions(model: ConversationModel(host: SessionsClient(), key: SessionKey(thisMac: "s2"))))
     #expect(FeedActions(model: nil) == FeedActions(model: nil))
     #expect(EnvironmentValues().feedActions == FeedActions(model: nil))
 }

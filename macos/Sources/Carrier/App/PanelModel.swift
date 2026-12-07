@@ -18,10 +18,10 @@ import SwiftUI
     /// Archive, restore and delete; `startMonitor` makes the lists read again after each.
     let actions: SessionActions = {
         let actions = SessionActions(host: SessionsClient())
-        actions.confirmSessionRemoval = { kind, sessionIds in
+        actions.confirmSessionRemoval = { kind, keys in
             guard let store = CarrierTerminalStore.sharedIfInitialized,
                   let question = await store.pendingConfirmation(
-                      for: .owners(sessionIds.map { .session($0) }),
+                      for: .owners(keys.map { .session($0) }),
                       removalKind: kind
                   )
             else {
@@ -29,8 +29,8 @@ import SwiftUI
             }
             return ask(question)
         }
-        actions.didRemoveSession = { sessionId in
-            CarrierTerminalStore.sharedIfInitialized?.forceCloseAll(for: .session(sessionId))
+        actions.didRemoveSession = { key in
+            CarrierTerminalStore.sharedIfInitialized?.forceCloseAll(for: .session(key))
         }
         actions.forgetDeletedSessions(in: .userDefaults)
         return actions
@@ -38,9 +38,9 @@ import SwiftUI
     init() {
         // after the terminals of the session are closed, the window leaves it if it is the one on screen
         let closeTerminals = actions.didRemoveSession
-        actions.didRemoveSession = { [shell] sessionId in
-            closeTerminals(sessionId)
-            shell.sessionRemoved(sessionId)
+        actions.didRemoveSession = { [shell] key in
+            closeTerminals(key)
+            shell.sessionRemoved(key)
         }
         // a row let go by its copy is archived in the lists now
         MainActor.assumeIsolated { flights.onRelease = { [weak self] in self?.refreshUnread() } }
@@ -53,7 +53,7 @@ import SwiftUI
     /// The sessions put off for later, and the wait for the first to come back.
     let snoozes = MainActor.assumeIsolated { SnoozeStore() }
     @ObservationIgnored private var wakeTask: Task<Void, Never>?
-    /// The sessions service's sessions (`SessionsPoller`), with which of them are unread.
+    /// The sessions of the host in use (`AllSessions.inUse`), with which of them are unread.
     var sessions = Sessions()
     /// When the person last saw each session (`SessionSeen`), and the list as the host gave it, before `unread`; nil until the host
     /// answered a list once.
@@ -62,11 +62,14 @@ import SwiftUI
     /// Holds the place of the sessions that work, so the lists do not move them with each event of their agents (`WorkingOrder`).
     @ObservationIgnored private var workOrder = WorkingOrder()
 
-    /// A new list from the host, on the main thread.
-    func adopt(_ rows: [SessionRow]) {
-        hostRows = rows
+    /// A change of one host's sessions (`AllSessions.updates`), on the main thread. Whatever the host, a list read in full says which of its sessions are gone, and the terminals of those go. Only the host in
+    /// use is shown, so only its rows become the window's, and only a list read in full lets what was seen of its vanished sessions be forgotten.
+    @MainActor func adopt(_ change: HostSessions) {
+        reconcileKnownSessions(change)
+        guard change.host == HostConnections.shared.inUseId, change.read else { return }
+        hostRows = change.rows
         Task { await actions.learnHost() }
-        refreshUnread()
+        refreshUnread(pruning: change.canPrune ? [change.host] : [])
     }
 
     /// The groups are titled with the projects' names, so a change of the projects sets the rows again. Called once the app is up.
@@ -76,46 +79,50 @@ import SwiftUI
         }
     }
 
-    /// Prunes persisted/live session terminals only after two consecutive healthy sessions-host polls omit them.
+    /// What the terminals still keep of sessions that are gone: for one host, only what a list read in full says (`HostSessions.canPrune`), never a host that does not answer.
     @MainActor
-    func reconcileKnownSessions(_ knownIds: Set<String>) {
-        CarrierTerminalStore.lastKnownSessionIds = knownIds
-        CarrierTerminalStore.sharedIfInitialized?.reconcileKnownSessions(knownIds)
+    func reconcileKnownSessions(_ host: HostSessions) {
+        guard host.canPrune else { return }
+        var known = CarrierTerminalStore.lastKnownSessions ?? KnownSessions()
+        known.record(Set(host.rows.map(\.id)), host: host.host)
+        CarrierTerminalStore.lastKnownSessions = known
+        CarrierTerminalStore.sharedIfInitialized?.reconcileKnownSessions(host)
     }
 
-    /// Sets `unread` again: when the list changes and when the open session does. The session on screen is seen as it moves.
-    func refreshUnread() {
+    /// Sets `unread` again: when the list changes and when the open session does. The session on screen is seen as it moves. `pruning` are the hosts whose list was just read in full: what was
+    /// seen of their vanished sessions is forgotten, and no other host's.
+    func refreshUnread(pruning: Set<String> = []) {
         // before the host answered a list there is nothing to compare with: what was seen is neither pruned nor stored
         guard let listed = hostRows else { return }
         var rows = MainActor.assumeIsolated { retitled(listed, projects: ProjectsModel.shared.rows) }
-        var viewing: String?
-        if case .session(let id) = shell.selection { viewing = id }
-        if seen.apply(to: &rows, viewing: viewing) { seen.store() }
+        var viewing: SessionKey?
+        if case .session(let key) = shell.selection { viewing = key }
+        if seen.apply(to: &rows, viewing: viewing, pruning: pruning) { seen.store() }
         workOrder.apply(to: &rows)
         // a session the person just archived is drawn archived before the host's list says so
         actions.settle(listed)
         let leaving = actions.archiving
-        var selected: String?
-        if case .session(let id) = shell.selection { selected = id }
-        let hostArchived = Set(rows.filter(\.archived).map(\.id))
+        var selected: SessionKey?
+        if case .session(let key) = shell.selection { selected = key }
+        let hostArchived = Set(rows.filter(\.archived).map(\.key))
         MainActor.assumeIsolated { flights.cancelRefused(leaving: leaving, hostArchived: hostArchived) }
         // the snoozes that still hold: one ends at its time, when its session is archived and when it begins to work or wait
-        let active = MainActor.assumeIsolated { () -> [String: Date] in
+        let active = MainActor.assumeIsolated { () -> [SessionKey: Date] in
             let active = activeSnoozes(snoozes.entries, rows: rows, now: Date())
             snoozes.settle(active)
             flights.cancelSnoozes(keeping: Set(active.keys))
             return active
         }
         for index in rows.indices {
-            let id = rows[index].id
+            let id = rows[index].key
             rows[index].snoozedUntil = active[id]
             if leaving.contains(id) {
                 // the row that was in the list, before it is drawn archived: its copy shrinks where it stood
-                if rows[index].archived == false, let was = sessions.rows.first(where: { $0.id == id }), was.archived == false {
+                if rows[index].archived == false, let was = sessions.rows.first(where: { $0.key == id }), was.archived == false {
                     MainActor.assumeIsolated { flights.fly(was, to: .archive, selected: selected == id) }
                 }
                 rows[index].archived = true
-            } else if rows[index].snoozedUntil != nil, rows[index].archived == false, let was = sessions.rows.first(where: { $0.id == id }), was.listed {
+            } else if rows[index].snoozedUntil != nil, rows[index].archived == false, let was = sessions.rows.first(where: { $0.key == id }), was.listed {
                 // the same for a row put off for later
                 MainActor.assumeIsolated { flights.fly(was, to: .snoozed, selected: selected == id) }
             }
@@ -141,8 +148,8 @@ import SwiftUI
     }
 
     /// Mark as unread or as read, from a session's menu. The session open on screen is seen as it moves, so its menu does not offer it.
-    func setUnread(_ id: String, _ unread: Bool) {
-        if unread { seen.markUnread([id]) } else { seen.markSeen(id, in: hostRows ?? []) }
+    func setUnread(_ key: SessionKey, _ unread: Bool) {
+        if unread { seen.markUnread([key]) } else { seen.markSeen(key, in: hostRows ?? []) }
         seen.store()
         refreshUnread()
     }
@@ -154,8 +161,8 @@ import SwiftUI
     }
 
     /// The person leaves a session: what it did up to now is seen.
-    func leave(_ id: String) {
-        seen.markSeen(id, in: hostRows ?? [])
+    func leave(_ key: SessionKey) {
+        seen.markSeen(key, in: hostRows ?? [])
         refreshUnread()
     }
     /// The draft of a new session; it starts the sessions service when it is not running (#503) before it opens the session.

@@ -44,7 +44,7 @@ import CarrierCore
         _ = seen.apply(to: &rows, viewing: nil)
         // a snoozed session is not listed here either, as it is not in the sidebar
         let snoozed = activeSnoozes(SidebarStore().snoozed, rows: rows, now: Date())
-        for index in rows.indices { rows[index].snoozedUntil = snoozed[rows[index].id] }
+        for index in rows.indices { rows[index].snoozedUntil = snoozed[rows[index].key] }
         let waiting = rows.filter { $0.state == .waiting && $0.archived == false }.count
         let (shown, more) = menuSessions(rows)
         var items = [NSMenuItem.sectionHeader(title: Copy.statusSessionsHeader(waiting: waiting, bundle: bundle, locale: locale))]
@@ -71,12 +71,12 @@ import CarrierCore
         case .idle, .asleep: ("circle", nil)
         }
         let item = rowItem(row.title, secondary: row.workspace, symbol: symbol, color: color, action: #selector(openSession(_:)))
-        item.representedObject = row.id
+        item.representedObject = row.key.stored
         return item
     }
 
     @objc private func openSession(_ item: NSMenuItem) {
-        if let id = item.representedObject as? String { WindowController.shared.open(session: id) }
+        if let key = (item.representedObject as? String).flatMap({ SessionKey(stored: $0) }) { WindowController.shared.open(session: key) }
     }
 
     @objc private func newSession() { WindowController.shared.show(.newSession) }

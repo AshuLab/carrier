@@ -12,7 +12,7 @@ final class CarrierTerminalStore {
     private static var _shared: CarrierTerminalStore?
 
     /// Populated by `WindowController` once chat sessions load so lazy init or live store can prune removed sessions.
-    static var lastKnownSessionIds: Set<String>?
+    static var lastKnownSessions: KnownSessions?
 
     static var sharedIfInitialized: CarrierTerminalStore? { _shared }
 
@@ -23,7 +23,7 @@ final class CarrierTerminalStore {
         let isSelfTest = CommandLine.arguments.contains("--selftest")
         let store = CarrierTerminalStore(
             observesSystemAppearance: true,
-            knownSessionIds: lastKnownSessionIds
+            known: lastKnownSessions
         )
         if isSelfTest == false {
             store.onCloseConfirmationNeeded = { _, question in ask(question) }
@@ -74,7 +74,7 @@ final class CarrierTerminalStore {
     @ObservationIgnored var lastAppliedAppearance: TerminalAppearanceProfile?
     @ObservationIgnored var hasLoadedOrMutatedPersistence: Bool
     @ObservationIgnored var persistenceWriteBlocked = false
-    @ObservationIgnored var missingSessionsInPreviousPoll: Set<String> = []
+    @ObservationIgnored var missingSessionsInPreviousPoll: Set<SessionKey> = []
     @ObservationIgnored var pendingCloseTargets: Set<TerminalCloseTarget> = []
     @ObservationIgnored var isTornDown = false
     @ObservationIgnored var focusedPaneResolverForTests: (() -> UUID?)?
@@ -93,7 +93,7 @@ final class CarrierTerminalStore {
         processEnvironment: [String: String] = ProcessInfo.processInfo.environment,
         persistDebounceNanoseconds: UInt64 = 250_000_000,
         observesSystemAppearance: Bool = false,
-        knownSessionIds: Set<String>? = nil,
+        known: KnownSessions? = nil,
         fallbackDirectory: String = NSHomeDirectory(),
         initialRegistry: TerminalRegistry? = nil
     ) {
@@ -139,7 +139,7 @@ final class CarrierTerminalStore {
             case .loaded(let persisted):
                 self.registry = TerminalRegistry(
                     restoring: persisted,
-                    knownSessionIds: knownSessionIds,
+                    known: known,
                     fallbackDirectory: fallbackDirectory
                 )
                 self.hasLoadedOrMutatedPersistence = true

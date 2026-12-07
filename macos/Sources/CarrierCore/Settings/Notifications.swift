@@ -7,7 +7,7 @@ public struct EpicNotification: Equatable {
     public var title: String
     public var body: String
     public var epic: EpicRef?
-    public var session: String?
+    public var session: SessionKey?
     public var isTest: Bool
     public var sound: Bool
     public var quiet: Bool
@@ -16,7 +16,7 @@ public struct EpicNotification: Equatable {
     public var always: Bool
 
     public init(
-        title: String, body: String, epic: EpicRef? = nil, session: String? = nil, isTest: Bool = false, sound: Bool = true, quiet: Bool = false,
+        title: String, body: String, epic: EpicRef? = nil, session: SessionKey? = nil, isTest: Bool = false, sound: Bool = true, quiet: Bool = false,
         always: Bool = false
     ) {
         self.title = title
@@ -57,7 +57,7 @@ private func needsAttention(_ epic: PanelEpic, bundle: Bundle?, locale: Locale) 
 
 private func needsAttention(_ row: SessionRow, bundle: Bundle?, locale: Locale) -> EpicNotification {
     let title = Copy.notificationSessionNeedsAttentionTitle(title: row.title, bundle: bundle, locale: locale)
-    return EpicNotification(title: title, body: Copy.notificationSessionNeedsAttentionBody(bundle: bundle, locale: locale), session: row.id)
+    return EpicNotification(title: title, body: Copy.notificationSessionNeedsAttentionBody(bundle: bundle, locale: locale), session: row.key)
 }
 
 /// The one Settings sends from "Send a test": it shows even while the window is in front.
@@ -75,7 +75,7 @@ private func stoppedNotification(bundle: Bundle?, locale: Locale) -> EpicNotific
 private func doneNotification(_ row: SessionRow, bundle: Bundle?, locale: Locale) -> EpicNotification {
     EpicNotification(
         title: Copy.notificationChatDoneTitle(title: row.title, bundle: bundle, locale: locale), body: Copy.notificationChatDoneBody(bundle: bundle, locale: locale),
-        session: row.id
+        session: row.key
     )
 }
 
@@ -121,9 +121,9 @@ public func chatNotifications(
     from previous: [SessionRow]?, to new: [SessionRow], kinds: NotificationKinds = NotificationKinds(), bundle: Bundle? = nil, locale: Locale = .current
 ) -> [EpicNotification] {
     guard let previous else { return [] }
-    let before = Dictionary(previous.map { ($0.id, $0.state) }, uniquingKeysWith: { first, _ in first })
+    let before = Dictionary(previous.map { ($0.key, $0.state) }, uniquingKeysWith: { first, _ in first })
     return new.compactMap { row in
-        guard row.archived == false, before[row.id] == .working else { return nil }
+        guard row.archived == false, before[row.key] == .working else { return nil }
         switch row.state {
         case .waiting where kinds.chatNeedsAttention: return needsAttention(row, bundle: bundle, locale: locale)
         case .idle where kinds.chatDone: return doneNotification(row, bundle: bundle, locale: locale)
@@ -192,6 +192,8 @@ public final class NotificationWatcher {
     private let locale: Locale
     private var previous: PanelSnapshot?
     private var previousSessions: [SessionRow]?
+    /// The host that `previousSessions` are of.
+    private var previousHost: String?
     /// When each item that needs attention (by key) last notified, or was first seen needing it.
     private var lastNotified: [String: Date] = [:]
 
@@ -232,10 +234,11 @@ public final class NotificationWatcher {
         expectedStopUntil = now().addingTimeInterval(seconds)
     }
 
-    /// The chat sessions the host lists now, whether or not the window is open. The first list only seeds.
-    public func react(toSessions sessions: [SessionRow]) {
-        let due = chatNotifications(from: previousSessions, to: sessions, kinds: kinds(), bundle: bundle, locale: locale)
+    /// The chat sessions the host lists now, whether or not the window is open. The first list only seeds, and so does the first one of another host (the one in use changed).
+    public func react(toSessions sessions: [SessionRow], host: String = ServerChoice.thisMacID) {
+        let due = chatNotifications(from: previousHost == host ? previousSessions : nil, to: sessions, kinds: kinds(), bundle: bundle, locale: locale)
         previousSessions = sessions
+        previousHost = host
         refreshBadge()
         if due.isEmpty == false { post(due) }
         track()
@@ -249,7 +252,7 @@ public final class NotificationWatcher {
             for epic in previous?.epics ?? [] where epic.status == .needsHuman { found["epic \(epic.repo)#\(epic.issue)"] = needsAttention(epic, bundle: bundle, locale: locale) }
         }
         if kinds.chatNeedsAttention {
-            for row in previousSessions ?? [] where row.state == .waiting && row.archived == false { found["session \(row.id)"] = needsAttention(row, bundle: bundle, locale: locale) }
+            for row in previousSessions ?? [] where row.state == .waiting && row.archived == false { found["session \(row.key.stored)"] = needsAttention(row, bundle: bundle, locale: locale) }
         }
         return found
     }
@@ -258,7 +261,11 @@ public final class NotificationWatcher {
     /// one, is posted in the same call.
     private func track() {
         let needing = needing()
-        lastNotified = lastNotified.filter { needing[$0.key] != nil }
+        // a session of another host than the one listed is not known to need nothing: its own host's list says so
+        let other = previousHost.map { "session \($0)/" }
+        lastNotified = lastNotified.filter { entry in
+            needing[entry.key] != nil || (entry.key.hasPrefix("session ") && other.map { entry.key.hasPrefix($0) == false } ?? false)
+        }
         for key in needing.keys where lastNotified[key] == nil { lastNotified[key] = now() }
     }
 

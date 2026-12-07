@@ -55,7 +55,7 @@ extension PanelView {
             }
         }
         if let session = openSession {
-            let drawerOpen = shell.isTerminalDrawerOpen(for: .session(session.id))
+            let drawerOpen = shell.isTerminalDrawerOpen(for: .session(session.key))
             if let open = shell.subagentHeader {
                 // a subagent view wears the window's header: Back next to the sidebar's button, its title, the Subagents button, its state and Stop
                 ToolbarItem(placement: .navigation) {

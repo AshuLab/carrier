@@ -9,10 +9,10 @@ import Observation
     public static let shared = TitleRegeneration()
 
     /// The sessions whose title is being written.
-    public private(set) var waiting: Set<String> = []
-    private var fresh: [String: String] = [:]
+    public private(set) var waiting: Set<SessionKey> = []
+    private var fresh: [SessionKey: String] = [:]
     /// The title each waiting session had when the click came: the list may bring the new one while the wait lasts, and the shimmer must still run on the old.
-    private var held: [String: String] = [:]
+    private var held: [SessionKey: String] = [:]
     @ObservationIgnored private let minimum: Duration
     @ObservationIgnored private let keeps: Duration
     @ObservationIgnored private let sleep: (Duration) async -> Void
@@ -22,11 +22,11 @@ import Observation
     }
 
     /// What the row's title says now: the old one all the while the new one is being written, then the new one until the list has caught up with it, else the list's.
-    public func title(of row: SessionRow) -> String { held[row.id] ?? fresh[row.id] ?? row.title }
+    public func title(of row: SessionRow) -> String { held[row.key] ?? fresh[row.key] ?? row.title }
 
     /// Runs `write` (the host's request) with the title shown waiting (`current` is what it says now), and answers what the host refused, in words, or nil. A
     /// session already waiting is left alone.
-    public func regenerate(_ id: String, showing current: String, write: () async -> (title: String?, refusal: String?)) async -> String? {
+    public func regenerate(_ id: SessionKey, showing current: String, write: () async -> (title: String?, refusal: String?)) async -> String? {
         guard waiting.contains(id) == false else { return nil }
         held[id] = current
         waiting.insert(id)

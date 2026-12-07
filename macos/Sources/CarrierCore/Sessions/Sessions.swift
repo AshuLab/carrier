@@ -109,7 +109,10 @@ public enum SessionHomeStatus: Equatable {
 }
 
 public struct SessionRow: Equatable {
+    /// The id its host gave it: unique for that host only, so anything that tells sessions apart across hosts uses `key`.
     public var id: String
+    /// The host that owns it, `ServerChoice.id`.
+    public var host: String
     public var title: String
     /// The folder's name.
     public var workspace: String
@@ -155,6 +158,9 @@ public struct SessionRow: Equatable {
     public var background: [BackgroundTask]
     /// Where the lists place it while it works: the time its turn began, held still (`WorkingOrder`), and nil otherwise, when its last activity does.
     public var orderedAt: Date?
+
+    /// What names it across hosts (docs/adr/server/0077).
+    public var key: SessionKey { SessionKey(host: host, id: id) }
 
     /// Whether the lists show it as a session of the list: not archived and not put off for later.
     public var listed: Bool { archived == false && snoozedUntil == nil }
@@ -203,12 +209,13 @@ public struct SessionRow: Equatable {
     }
 
     public init(
-        id: String, title: String, workspace: String, agent: String, state: SessionState, updatedAt: Date, archived: Bool = false, snoozedUntil: Date? = nil, branch: String? = nil, branchFrom: String? = nil,
+        id: String, host: String = ServerChoice.thisMacID, title: String, workspace: String, agent: String, state: SessionState, updatedAt: Date, archived: Bool = false, snoozedUntil: Date? = nil, branch: String? = nil, branchFrom: String? = nil,
         folder: String = "", base: String? = nil, providers: [String] = [], titled: Bool = true, kept: Bool = false, deleteAt: Date? = nil,
         lastMessage: String? = nil, turns: Int = 0, model: String? = nil, reportsActivity: Bool = false, asleep: Bool = false, unread: Bool = false,
         diff: SessionDiff? = nil, pullRequest: SessionPullRequest? = nil, background: [BackgroundTask] = [], orderedAt: Date? = nil
     ) {
         self.id = id
+        self.host = host
         self.title = title
         self.workspace = workspace
         self.agent = agent
@@ -237,17 +244,17 @@ public struct SessionRow: Equatable {
 /// once. A new turn (the agent works again after it was idle or only waited for what it started) begins again, so the row's clock counts
 /// that turn alone (`SessionRow.workingSince`).
 public struct WorkingOrder: Equatable {
-    private var began: [String: Date] = [:]
-    private var working: Set<String> = []
+    private var began: [SessionKey: Date] = [:]
+    private var working: Set<SessionKey> = []
 
     public init() {}
 
     /// Sets `orderedAt` of the rows that work and forgets the sessions that stopped or went.
     public mutating func apply(to rows: inout [SessionRow]) {
-        var next: [String: Date] = [:]
-        var nextWorking: Set<String> = []
+        var next: [SessionKey: Date] = [:]
+        var nextWorking: Set<SessionKey> = []
         for index in rows.indices where rows[index].archived == false {
-            let id = rows[index].id
+            let id = rows[index].key
             // a session that waits for the person keeps the place it had, and one that was never seen working has none to keep
             guard rows[index].isWorking || (rows[index].state == .waiting && began[id] != nil) else { continue }
             let turn = rows[index].state == .working
@@ -293,12 +300,12 @@ public enum SessionSort: String, CaseIterable { case workspace, age, status }
 /// non-empty `query` keeps the groups of that order, filtered to the rows whose title, workspace or agent contain it ignoring case.
 /// The `pinned` rows leave their groups for a "Pinned" one first.
 public func sessionGroups(
-    _ rows: [SessionRow], by sort: SessionSort = .workspace, query: String = "", pinned: Set<String> = [], now: Date = Date(), calendar: Calendar = .current,
+    _ rows: [SessionRow], by sort: SessionSort = .workspace, query: String = "", pinned: Set<SessionKey> = [], now: Date = Date(), calendar: Calendar = .current,
     bundle: Bundle? = nil, locale: Locale = .current
 ) -> [SessionGroup] {
     let active = matching(rows.filter(\.listed), query)
-    let pins = newestFirst(Copy.sessionGroupPinned(bundle: bundle, locale: locale), active.filter { pinned.contains($0.id) })
-    let listed = active.filter { pinned.contains($0.id) == false }
+    let pins = newestFirst(Copy.sessionGroupPinned(bundle: bundle, locale: locale), active.filter { pinned.contains($0.key) })
+    let listed = active.filter { pinned.contains($0.key) == false }
     return (pins.map { [$0] } ?? []) + ordered(listed, by: sort, now: now, calendar: calendar, bundle: bundle, locale: locale)
 }
 

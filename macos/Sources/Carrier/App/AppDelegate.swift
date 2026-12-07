@@ -27,6 +27,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         Signposts.launch.endInterval("updater", updating)
         installMainMenu()
         followColorScheme()
+        // what the person marked of a session (seen, pinned, snoozed) is kept by the session's key, host and id: the old bare ids are This Mac's, rewritten before anything reads them (docs/adr/server/0077)
+        if Self.selfTestPath() == nil { SessionKey.upgradeStoredKeys() }
         // before anything reads the socket path: the fake engine's home becomes CARRIER_HOME
         if let fixtures = Self.fixturesPath() { startFixtureMode(fixtures) } else {
             // before the models and the terminal shim are written in it
@@ -221,23 +223,19 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
     }
 
-    /// The chat sessions notify with the window closed, so they are read for the life of the app, beside the engine's monitor. A host
-    /// that does not answer (not started yet, or stopped) is not an event: the link tells it once, and the last list is kept and the next answer is compared to it.
+    /// The chat sessions notify with the window closed, so they are read for the life of the app, beside the engine's monitor. The notifications, the menu and the Mac's keep-awake still look at the host in
+    /// use only (docs/adr/server/0077); the list of a host that does not answer is not an event: its last list is kept and the next answer is compared to it.
     private func watchSessions() {
-        let host = SessionsClient()
-        Task.detached {
-            for await update in await host.sessionUpdates() {
-                guard update.stale == false else {
-                    // a host that is not there works on nothing: its last list must not keep the Mac awake
-                    await MainActor.run { KeepAwakeController.shared.sessions(working: 0) }
+        Task { @MainActor in
+            for await change in AllSessions.shared.updates() where change.host == HostConnections.shared.inUseId && change.read {
+                // a host that is not there works on nothing: its last list must not keep the Mac awake
+                guard change.stale == false else {
+                    KeepAwakeController.shared.sessions(working: 0)
                     continue
                 }
-                let rows = sessionRows(update.active)
-                await MainActor.run {
-                    NotificationWatcher.app.react(toSessions: rows)
-                    StatusMenuGroups.shared.react(toSessions: rows)
-                    KeepAwakeController.shared.sessions(working: rows.filter(\.isWorking).count)
-                }
+                NotificationWatcher.app.react(toSessions: change.active, host: change.host)
+                StatusMenuGroups.shared.react(toSessions: change.active)
+                KeepAwakeController.shared.sessions(working: change.active.filter(\.isWorking).count)
             }
         }
     }

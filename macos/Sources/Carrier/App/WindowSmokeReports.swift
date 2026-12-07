@@ -15,7 +15,7 @@ extension WindowController {
 
     /// For `--smoke-window`: selects the first session the sessions service lists, so its conversation is on screen.
     func selectFirstSession() {
-        if let first = model.sessions.rows.first(where: { $0.archived == false }) { model.shell.selection = .session(id: first.id) }
+        if let first = model.sessions.rows.first(where: { $0.archived == false }) { model.shell.selection = .session(first.key) }
     }
 
     /// For `--smoke-window`: selects the Archive page.
@@ -32,8 +32,8 @@ extension WindowController {
     /// what the model makes of the first session's events, which it asks the sessions service for as the view does.
     @MainActor func chatStructure() async -> String {
         var lines = ["chat transcript: \(ConversationView.layout)"]
-        if case .session(let id) = model.shell.selection {
-            let conversation = ConversationModel(host: SessionsClient(), sessionId: id)
+        if case .session(let key) = model.shell.selection {
+            let conversation = ConversationModel(host: SessionsClient(), key: key)
             let start = Date()
             await conversation.poll()
             let took = Int(Date().timeIntervalSince(start) * 1000)

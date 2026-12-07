@@ -89,7 +89,7 @@ struct SessionsRows: View {
 
     @ViewBuilder private var list: some View {
         if open {
-            let groups = sessionGroups(sessions.rows, by: sort, query: query ?? "", pinned: pinnedIds(pinnedStored), now: Date(), calendar: .current)
+            let groups = sessionGroups(sessions.rows, by: sort, query: query ?? "", pinned: pinnedKeys(pinnedStored), now: Date(), calendar: .current)
             let items = groups.flatMap { group in [ListItem.header(group)] + group.rows.map { ListItem.row($0, group: group.title) } }
             // one block, so the list slides open and shut (the animation is the sidebar's, on `open`)
             LazyVStack(alignment: .leading, spacing: SidebarMetrics.rowGap) {
@@ -128,14 +128,14 @@ struct SessionsRows: View {
                         .transition(reduceMotion ? .opacity : .reveal)
                     case .row(let row, let group):
                         SessionRowView(row: row, showsWorkspace: sort != .workspace, hoverActions: true, roomy: true)
-                            .selectableSidebarRow(selected: selection == .session(id: row.id)) { selection = .session(id: row.id) }
-                            .onHover(perform: track(group, row.id))
+                            .selectableSidebarRow(selected: selection == .session(row.key)) { selection = .session(row.key) }
+                            .onHover(perform: track(group, row.key.stored))
                             .onGeometryChange(for: CGRect.self, of: { $0.frame(in: .named(SidebarSpace.name)) }) {
-                                flights?.frames[row.id] = SessionFlights.Placed(frame: $0, showsWorkspace: sort != .workspace)
+                                flights?.frames[row.key] = SessionFlights.Placed(frame: $0, showsWorkspace: sort != .workspace)
                             }
-                            .onDisappear { flights?.frames[row.id] = nil }
+                            .onDisappear { flights?.frames[row.key] = nil }
                             // while its copy shrinks over it the row is not drawn
-                            .opacity(flights?.flying.contains { $0.id == row.id } == true ? 0 : 1)
+                            .opacity(flights?.flying.contains { $0.id == row.key } == true ? 0 : 1)
                             // a row that leaves (archived, put to sleep, filtered out) is gone at once and gives its height back, so the ones
                             // under it close the gap without passing over it; an archived one is held in the list while its copy shrinks, and
                             // then drawn flying to the Archive (`FlightsLayer`)
@@ -157,7 +157,7 @@ private enum ListItem: Identifiable {
     var id: String {
         switch self {
         case .header(let group): "header:\(group.title)"
-        case .row(let row, _): "session:\(row.id)"
+        case .row(let row, _): "session:\(row.key.stored)"
         }
     }
 }

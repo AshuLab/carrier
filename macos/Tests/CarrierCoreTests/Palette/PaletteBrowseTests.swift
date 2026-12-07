@@ -65,7 +65,7 @@ private func drawn(_ rows: [PaletteRow]) -> [String] {
         drawn(rows("view.sessions")) == [
             "# Needs you", "Ask for a review", "Write docs", "# Working", "Refactor router", "# Unread", "Check the build", "# Idle", "Fix login",
         ])
-    #expect(rows("view.sessions").map(\.id) == ["session.f", "session.b", "session.d", "session.e", "session.a"])
+    #expect(rows("view.sessions").map(\.id) == ["session.this-mac/f", "session.this-mac/b", "session.this-mac/d", "session.this-mac/e", "session.this-mac/a"])
 }
 
 @Test func aGroupWithNoSessionIsLeftOut() {
@@ -94,7 +94,7 @@ private func drawn(_ rows: [PaletteRow]) -> [String] {
 @Test func typingFiltersTheBrowseListAndKeepsEachGroupTogether() {
     #expect(drawn(rows("view.sessions", "ro")) == ["# Working", "Refactor router"])
     // a word of the title, and the project of the session
-    #expect(rows("view.sessions", "carrier").map(\.id) == ["session.f", "session.b", "session.a"])
+    #expect(rows("view.sessions", "carrier").map(\.id) == ["session.this-mac/f", "session.this-mac/b", "session.this-mac/a"])
     #expect(drawn(rows("view.sessions", "o")) == ["# Needs you", "Ask for a review", "Write docs", "# Working", "Refactor router", "# Idle", "Fix login"])
     #expect(rows("view.sessions", "zzz").isEmpty)
     #expect(rows("view.terminal", "logs").map(\.title) == ["logs"])
@@ -107,8 +107,8 @@ private func drawn(_ rows: [PaletteRow]) -> [String] {
     let (sections, ids) = fixtureTerminals()
     let shell = WindowShell()
     let context = PaletteContext(shell: shell, showSettings: { _, _ in })
-    rows("view.sessions").first { $0.id == "session.d" }?.run(context)
-    #expect(shell.selection == .session(id: "d"))
+    rows("view.sessions").first { $0.id == "session.this-mac/d" }?.run(context)
+    #expect(shell.selection == .session(SessionKey(thisMac: "d")))
     rows("view.terminal", "", input(terminals: sections)).first { $0.title == "logs" }?.run(context)
     #expect(shell.selection == .terminal(id: ids[1]))
 }
@@ -116,7 +116,7 @@ private func drawn(_ rows: [PaletteRow]) -> [String] {
 @Test func theBrowseListReadsTheLatestListsEachTimeItIsAskedFor() {
     let step = browse("view.sessions", input())!
     #expect(step.rows("", input: input()).count == 5)
-    #expect(step.rows("", input: input(sessions: Array(fixtureSessions.prefix(1)))).map(\.id) == ["session.a"])
+    #expect(step.rows("", input: input(sessions: Array(fixtureSessions.prefix(1)))).map(\.id) == ["session.this-mac/a"])
     #expect(step.rows("", input: input(sessions: [])).isEmpty)
 }
 

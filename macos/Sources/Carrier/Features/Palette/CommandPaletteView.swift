@@ -141,7 +141,7 @@ struct CommandPaletteView: View {
             switch result {
             case .started(let id):
                 close()
-                shell.selection = .session(id: id)
+                shell.selection = .session(HostConnections.shared.inUse.key(for: id))
             case .refused(let reason): notSent = reason
             }
         }

@@ -45,7 +45,7 @@ public extension TerminalRegistry {
 
     init(
         restoring persisted: PersistedTerminalWorkspace,
-        knownSessionIds: Set<String>? = nil,
+        known: KnownSessions? = nil,
         fallbackDirectory: String = NSHomeDirectory(),
         directoryExists: (String) -> Bool = isAccessibleTerminalDirectory
     ) {
@@ -68,8 +68,8 @@ public extension TerminalRegistry {
                 break
             case .epic:
                 continue
-            case .session(let sessionId):
-                if let knownSessionIds, knownSessionIds.contains(sessionId) == false {
+            case .session(let key):
+                if let known, known.isGone(key) {
                     continue
                 }
             }

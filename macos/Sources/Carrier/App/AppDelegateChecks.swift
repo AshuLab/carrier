@@ -32,9 +32,9 @@ extension AppDelegate {
             if CommandLine.arguments.contains("--fixture-older-host") { SessionsHostStarter.shared.adviseRestartForFixture() }
             // what the person has seen and pinned is the app's own: the sessions the list marks start unread (never seen) and pinned
             var seen = SessionSeen.stored()
-            seen.markUnread(server.unreadSessionIds)
+            seen.markUnread(server.unreadSessionIds.map { SessionKey(thisMac: $0) })
             seen.store()
-            SidebarStore().pinned = Set(server.pinnedSessionIds)
+            SidebarStore().pinned = Set(server.pinnedSessionIds.map { SessionKey(thisMac: $0) })
             // the standalone terminals live in the fixture's own folder, so none is ever read from or written to the real Carrier folder
             MainActor.assumeIsolated {
                 let terminals = fixtureTerminals(home: server.home)

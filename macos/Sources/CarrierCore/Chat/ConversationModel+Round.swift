@@ -66,16 +66,16 @@ extension ConversationModel {
             options = reply.options
             commands = reply.commands
             if agent.isEmpty == false, agent != savedAgent {
-                memory.saveAgent(sessionId, agent)
+                memory.saveAgent(key, agent)
                 savedAgent = agent
             }
             if reply.commands.isEmpty == false, reply.commands != rememberedCommands {
                 rememberedCommands = reply.commands
-                memory.saveCommands(sessionId, reply.commands)
+                memory.saveCommands(key, reply.commands)
             }
             if reply.options.isEmpty == false, reply.options != remembered {
                 remembered = reply.options
-                memory.save(sessionId, reply.options)
+                memory.save(key, reply.options)
             }
             if sends == sendsBefore, let state = reply.state {
                 // the feed shows a subagent that never ended as stopped only while the session is not working

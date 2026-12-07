@@ -12,7 +12,7 @@ public enum ArchiveSort: String, CaseIterable { case dateArchived, project }
 public struct ArchivePage: Equatable {
     public var subtitle: String
     public var groups: [SessionGroup]
-    public var notes: [String: String] = [:]
+    public var notes: [SessionKey: String] = [:]
     public var emptyState: EmptyState?
     public var canClear: Bool
 }
@@ -59,7 +59,7 @@ public func archivePage(
         ? Copy.sessionsResultCount(count: shown, bundle: bundle, locale: locale)
         : archived.isEmpty ? "" : Copy.sessionsCount(count: archived.count, bundle: bundle, locale: locale)
     let empty: EmptyState? = groups.isEmpty ? (archived.isEmpty ? .nothingArchived : .noSessionsMatch) : nil
-    let notes = Dictionary(uniqueKeysWithValues: archived.compactMap { row in archiveNote(row, now: now, bundle: bundle, locale: locale).map { (row.id, $0) } })
+    let notes = Dictionary(uniqueKeysWithValues: archived.compactMap { row in archiveNote(row, now: now, bundle: bundle, locale: locale).map { (row.key, $0) } })
     return ArchivePage(subtitle: subtitle, groups: groups, notes: notes, emptyState: empty, canClear: archived.isEmpty == false)
 }
 

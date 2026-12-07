@@ -51,6 +51,9 @@ final class HostAddress: Sendable {
         client = SessionsClient(address: { address.current }, links: links)
     }
 
+    /// The key of a session of this host (docs/adr/server/0077).
+    public func key(for sessionId: String) -> SessionKey { SessionKey(host: id, id: sessionId) }
+
     public var isLocal: Bool { choice.isLocal }
     public var name: String { choice.displayName() }
 

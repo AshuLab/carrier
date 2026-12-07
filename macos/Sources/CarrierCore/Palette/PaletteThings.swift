@@ -6,9 +6,9 @@ let thingsSource = PaletteSource(order: 20) { input in
     let kind = Copy.paletteThingSession(bundle: input.bundle, locale: input.locale)
     let sessions = input.sessions.filter { $0.archived == false }.sorted { $0.sortedAt > $1.sortedAt }.map { session in
         PaletteRow(
-            id: "session.\(session.id)", icon: .messages, title: session.title,
+            id: "session.\(session.key.stored)", icon: .messages, title: session.title,
             detail: "\(session.workspace) · \(session.status.title(bundle: input.bundle, locale: input.locale))", kind: kind, keywords: [session.workspace],
-            run: { $0.shell.selection = .session(id: session.id) })
+            run: { $0.shell.selection = .session(session.key) })
     }
     let terminalKind = Copy.paletteThingTerminal(bundle: input.bundle, locale: input.locale)
     var groups: [UUID: String] = [:]

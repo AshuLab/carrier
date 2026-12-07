@@ -1,0 +1,166 @@
+import Foundation
+import Observation
+import Synchronization
+
+/// One host's sessions as the app holds them (docs/adr/server/0077): its rows, each carrying the host, and what is known of how good they are.
+public struct HostSessions: Equatable {
+    /// `ServerChoice.id` of the host.
+    public let host: String
+    /// What the host answered at its last look.
+    public var reach: HostReach
+    /// Whether the host has given a list at least once: until then the lists are empty because nothing was read, not because the host has no sessions.
+    public var read: Bool
+    /// The host did not answer at its last read: the rows are the last good ones, and no more than that.
+    public var stale: Bool
+    /// The update that brought these rows read both lists in one cycle and the host answered, which is what says a session is gone for good.
+    public var authoritative: Bool
+    public var active: [SessionRow]
+    public var archived: [SessionRow]
+
+    public init(host: String, reach: HostReach = .reading, read: Bool = false, stale: Bool = false, authoritative: Bool = false, active: [SessionRow] = [], archived: [SessionRow] = []) {
+        (self.host, self.reach, self.read, self.stale, self.authoritative, self.active, self.archived) = (host, reach, read, stale, authoritative, active, archived)
+    }
+
+    /// Active, then archived.
+    public var rows: [SessionRow] { active + archived }
+
+    /// Whether what is missing from these rows may be forgotten (a terminal, a mark of what was seen): only a list that was read in full and is not stale says a session is gone. A host that does not answer never does.
+    public var canPrune: Bool { read && authoritative && stale == false }
+}
+
+/// The sessions of every host, each row with its host (docs/adr/server/0077): built on the app's host connections, it keeps each host's last list, so a host that fails keeps its last good rows (marked
+/// stale) and never blanks another, and a host that is removed takes its rows with it. Nothing here follows the server in use except `inUse`, the view that today's windows read until they
+/// show every host. It starts nothing: the connections are started by the app.
+@MainActor @Observable public final class AllSessions {
+    public static let shared = AllSessions()
+
+    private struct Held {
+        var active: [SessionRow]
+        var archived: [SessionRow]
+        var read: Bool
+        var stale: Bool
+        var authoritative: Bool
+    }
+
+    @ObservationIgnored private let connections: HostConnections
+    private var held: [String: Held] = [:]
+    @ObservationIgnored private let feeds = Mutex<[String: Task<Void, Never>]>([:])
+    @ObservationIgnored private var listeners: [Int: AsyncStream<HostSessions>.Continuation] = [:]
+    @ObservationIgnored private var listenerCount = 0
+    @ObservationIgnored private var inUseId: String
+
+    public init(connections: HostConnections = .shared) {
+        self.connections = connections
+        inUseId = connections.inUse.id
+        follow()
+    }
+
+    deinit { feeds.withLock { $0.values.forEach { $0.cancel() } } }
+
+    // MARK: - What is held
+
+    /// Every host's sessions, This Mac first: the order of the connections.
+    public var hosts: [HostSessions] { connections.connections.map(state(of:)) }
+
+    /// The sessions of one host; nil for a host that is not connected.
+    public func host(_ id: String) -> HostSessions? { connections.connection(for: id).map(state(of:)) }
+
+    /// The rows of one host, active then archived; none for a host that is not connected or has not answered.
+    public func entries(forHost id: String) -> [SessionRow] { host(id)?.rows ?? [] }
+
+    /// The host in use (`HostConnections.inUse`): the view the windows read until they show every host.
+    public var inUse: HostSessions { state(of: connections.inUse) }
+
+    /// The active sessions of every host, newest first; a tie goes to the host listed first.
+    public var active: [SessionRow] { merged(hosts.map(\.active)) }
+
+    /// The archived sessions of every host, in the same order.
+    public var archived: [SessionRow] { merged(hosts.map(\.archived)) }
+
+    /// A session by its key; nil when its host is not connected or does not list it.
+    public func row(for key: SessionKey) -> SessionRow? {
+        host(key.host)?.rows.first { $0.id == key.id }
+    }
+
+    private func merged(_ lists: [[SessionRow]]) -> [SessionRow] {
+        let tagged = lists.enumerated().flatMap { place, rows in rows.enumerated().map { (place, $0.offset, $0.element) } }
+        return tagged.sorted { ($0.2.sortedAt, $1.0, $1.1) > ($1.2.sortedAt, $0.0, $0.1) }.map(\.2)
+    }
+
+    private func state(of connection: HostConnection) -> HostSessions {
+        // a host that was given a new address forgot what it had read: what was held of the old address is not its list
+        let kept = connection.sessions == nil ? nil : held[connection.id]
+        return HostSessions(
+            host: connection.id, reach: connection.reach, read: kept?.read ?? false, stale: kept?.stale ?? false, authoritative: kept?.authoritative ?? false,
+            active: kept?.active ?? [], archived: kept?.archived ?? []
+        )
+    }
+
+    // MARK: - What changed
+
+    /// What each host that has been read holds now (not authoritative: nothing was read for the listener), then each change of a host's sessions as it happened (a stale one included, and with the
+    /// `authoritative` of that update) and the host that became the one in use, as it was then. What acts on a read (the pruning) listens here, since the state alone cannot say which update was
+    /// authoritative.
+    public func updates() -> AsyncStream<HostSessions> {
+        let (stream, continuation) = AsyncStream.makeStream(of: HostSessions.self, bufferingPolicy: .unbounded)
+        let key = listenerCount
+        listenerCount += 1
+        listeners[key] = continuation
+        continuation.onTermination = { [weak self] _ in Task { @MainActor in self?.listeners[key] = nil } }
+        for host in hosts where host.read {
+            var replayed = host
+            replayed.authoritative = false
+            continuation.yield(replayed)
+        }
+        return stream
+    }
+
+    private func follow() {
+        sync()
+        withObservationTracking {
+            _ = connections.connections
+            _ = connections.inUseId
+        } onChange: { [weak self] in
+            Task { @MainActor in self?.follow() }
+        }
+    }
+
+    /// Follows each connection there is and lets go of the ones that went, with their rows.
+    private func sync() {
+        let present = Set(connections.connections.map(\.id))
+        for connection in connections.connections where feeds.withLock({ $0[connection.id] }) == nil {
+            let id = connection.id
+            let task = Task { @MainActor [weak self, weak connection] in
+                guard let stream = connection?.updates() else { return }
+                for await update in stream {
+                    guard let self else { return }
+                    apply(update, host: id)
+                }
+            }
+            feeds.withLock { $0[id] = task }
+        }
+        for (id, task) in feeds.withLock({ $0 }) where present.contains(id) == false {
+            task.cancel()
+            feeds.withLock { $0[id] = nil }
+            held[id] = nil
+        }
+        if inUseId != connections.inUseId {
+            inUseId = connections.inUseId
+            publish(inUse)
+        }
+    }
+
+    private func apply(_ update: SessionsUpdate, host id: String) {
+        let rows = sessionRows(update.active + update.archived, host: id)
+        let known = held[id]?.read ?? false
+        held[id] = Held(
+            active: Array(rows.prefix(update.active.count)), archived: Array(rows.dropFirst(update.active.count)), read: known || update.stale == false, stale: update.stale,
+            authoritative: update.authoritative && update.stale == false
+        )
+        if let connection = connections.connection(for: id) { publish(state(of: connection)) }
+    }
+
+    private func publish(_ change: HostSessions) {
+        for listener in listeners.values { listener.yield(change) }
+    }
+}

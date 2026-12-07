@@ -52,11 +52,11 @@ struct SessionRowView: View {
         )
     }
 
-    private var pinned: Bool { pinnedIds(pinnedStored).contains(row.id) }
+    private var pinned: Bool { pinnedKeys(pinnedStored).contains(row.key) }
 
     private func togglePin() {
-        let ids = pinnedIds(pinnedStored)
-        pinnedStored = storedPins(pinned ? ids.subtracting([row.id]) : ids.union([row.id]))
+        let ids = pinnedKeys(pinnedStored)
+        pinnedStored = storedPins(pinned ? ids.subtracting([row.key]) : ids.union([row.key]))
     }
 
     /// What the host refuses (a session that is working) is told in an alert, as the context menu does.
@@ -66,10 +66,10 @@ struct SessionRowView: View {
 
     /// A session the host cannot restore is told in an alert, as the context menu does.
     private func restore() {
-        Task { if let refusal = await actions.restore(row.id) { tell(refusal) } }
+        Task { if let refusal = await actions.restore(row.key) { tell(refusal) } }
     }
 
-    private func wake() { snoozes?.wake(row.id) }
+    private func wake() { snoozes?.wake(row.key) }
 
     /// Where it works: an icon and its words side by side, as views. Not as one `Text` with the icon inside (`Image(inline:)`): SwiftUI draws
     /// that apart from the row, so while the rows moved (one archived, a state that changed) this line went on its own time, over the title.
@@ -131,7 +131,7 @@ struct SessionRowView: View {
                             .popover(isPresented: $snoozing, arrowEdge: .bottom) {
                                 SnoozeMenu { date in
                                     snoozing = false
-                                    snoozes?.snooze(row.id, until: date)
+                                    snoozes?.snooze(row.key, until: date)
                                 }
                             }
                         hoverButton(.archive, Copy.sessionArchive(), why: archiveBlock(row), archive)
@@ -159,7 +159,7 @@ struct SessionRowView: View {
             }
             VStack(alignment: .leading, spacing: roomy ? density.sessionLineGap : SidebarMetrics.lineGap) {
                 HStack(spacing: Tokens.Space.s4) {
-                    RollingTitle(text: titles.title(of: row), waiting: titles.waiting.contains(row.id))
+                    RollingTitle(text: titles.title(of: row), waiting: titles.waiting.contains(row.key))
                         .sidebarFont(.item).fontWeight(row.state == .waiting ? .medium : .regular)
                     Spacer(minLength: 4)
                     ageSlot(content)

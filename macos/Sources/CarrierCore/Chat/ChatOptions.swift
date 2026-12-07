@@ -133,12 +133,12 @@ public func choiceIcon(option: String, value: String) -> String? {
 
 private final class Drafts: @unchecked Sendable {
     private let lock = NSLock()
-    private var texts: [String: String] = [:]
-    private var unsent: [String: Unsent] = [:]
-    func get(_ id: String) -> String { lock.withLock { texts[id] ?? "" } }
-    func set(_ id: String, _ text: String) { lock.withLock { texts[id] = text.isEmpty ? nil : text } }
-    func getUnsent(_ id: String) -> Unsent { lock.withLock { unsent[id] ?? Unsent() } }
-    func setUnsent(_ id: String, _ kept: Unsent) { lock.withLock { unsent[id] = kept == Unsent() ? nil : kept } }
+    private var texts: [SessionKey: String] = [:]
+    private var unsent: [SessionKey: Unsent] = [:]
+    func get(_ key: SessionKey) -> String { lock.withLock { texts[key] ?? "" } }
+    func set(_ key: SessionKey, _ text: String) { lock.withLock { texts[key] = text.isEmpty ? nil : text } }
+    func getUnsent(_ key: SessionKey) -> Unsent { lock.withLock { unsent[key] ?? Unsent() } }
+    func setUnsent(_ key: SessionKey, _ kept: Unsent) { lock.withLock { unsent[key] = kept == Unsent() ? nil : kept } }
 }
 
 /// What a session's box holds that is not the typed text, kept with it (in memory, like the text) so leaving the session does not lose it.
@@ -159,28 +159,28 @@ private let drafts = Drafts()
 /// Where a session's options are kept between runs of the app: a closed session lists nothing (its agent does not run), so the box
 /// shows what the session offered the last time the app saw it running.
 public struct OptionsMemory: Sendable {
-    public var load: @Sendable (String) -> [ChatOption]
-    public var save: @Sendable (String, [ChatOption]) -> Void
-    public var loadCommands: @Sendable (String) -> [ChatCommand]
-    public var saveCommands: @Sendable (String, [ChatCommand]) -> Void
-    public var loadAgent: @Sendable (String) -> String
-    public var saveAgent: @Sendable (String, String) -> Void
+    public var load: @Sendable (SessionKey) -> [ChatOption]
+    public var save: @Sendable (SessionKey, [ChatOption]) -> Void
+    public var loadCommands: @Sendable (SessionKey) -> [ChatCommand]
+    public var saveCommands: @Sendable (SessionKey, [ChatCommand]) -> Void
+    public var loadAgent: @Sendable (SessionKey) -> String
+    public var saveAgent: @Sendable (SessionKey, String) -> Void
     /// What was typed in the session's box and not sent, so leaving the session (or the app) does not lose it.
-    public var loadDraft: @Sendable (String) -> String
-    public var saveDraft: @Sendable (String, String) -> Void
+    public var loadDraft: @Sendable (SessionKey) -> String
+    public var saveDraft: @Sendable (SessionKey, String) -> Void
     /// What the box holds besides the text (long pastes, attached files, the message held for the end of the turn), for the same reason.
-    public var loadUnsent: @Sendable (String) -> Unsent
-    public var saveUnsent: @Sendable (String, Unsent) -> Void
+    public var loadUnsent: @Sendable (SessionKey) -> Unsent
+    public var saveUnsent: @Sendable (SessionKey, Unsent) -> Void
     /// Drops everything kept for a session that was deleted (not archived: an archived one can come back with its options).
-    public var forget: @Sendable (String) -> Void
+    public var forget: @Sendable (SessionKey) -> Void
 
     public init(
-        load: @escaping @Sendable (String) -> [ChatOption], save: @escaping @Sendable (String, [ChatOption]) -> Void,
-        loadCommands: @escaping @Sendable (String) -> [ChatCommand] = { _ in [] }, saveCommands: @escaping @Sendable (String, [ChatCommand]) -> Void = { _, _ in },
-        loadAgent: @escaping @Sendable (String) -> String = { _ in "" }, saveAgent: @escaping @Sendable (String, String) -> Void = { _, _ in },
-        loadDraft: @escaping @Sendable (String) -> String = { _ in "" }, saveDraft: @escaping @Sendable (String, String) -> Void = { _, _ in },
-        loadUnsent: @escaping @Sendable (String) -> Unsent = { _ in Unsent() }, saveUnsent: @escaping @Sendable (String, Unsent) -> Void = { _, _ in },
-        forget: @escaping @Sendable (String) -> Void = { _ in }
+        load: @escaping @Sendable (SessionKey) -> [ChatOption], save: @escaping @Sendable (SessionKey, [ChatOption]) -> Void,
+        loadCommands: @escaping @Sendable (SessionKey) -> [ChatCommand] = { _ in [] }, saveCommands: @escaping @Sendable (SessionKey, [ChatCommand]) -> Void = { _, _ in },
+        loadAgent: @escaping @Sendable (SessionKey) -> String = { _ in "" }, saveAgent: @escaping @Sendable (SessionKey, String) -> Void = { _, _ in },
+        loadDraft: @escaping @Sendable (SessionKey) -> String = { _ in "" }, saveDraft: @escaping @Sendable (SessionKey, String) -> Void = { _, _ in },
+        loadUnsent: @escaping @Sendable (SessionKey) -> Unsent = { _ in Unsent() }, saveUnsent: @escaping @Sendable (SessionKey, Unsent) -> Void = { _, _ in },
+        forget: @escaping @Sendable (SessionKey) -> Void = { _ in }
     ) {
         self.load = load
         self.save = save
@@ -198,39 +198,55 @@ public struct OptionsMemory: Sendable {
     /// Remembers nothing: for the tests.
     public static let none = OptionsMemory(load: { _ in [] }, save: { _, _ in })
 
-    /// The app's own: user defaults, one entry per session and kind (`SessionKey`). The drafts are kept in memory only: they change at every key,
+    /// The app's own: user defaults, one entry per session and kind (`SessionMemoryKind`). The drafts are kept in memory only: they change at every key,
     /// and a write to the defaults tells every observer of them (the terminals' appearance among them) at every key.
     public static let userDefaults = stored(in: .standard)
 
     public static func stored(in suite: UserDefaults) -> OptionsMemory {
         // `UserDefaults` is documented thread-safe but the SDK does not say it is `Sendable`.
         nonisolated(unsafe) let defaults = suite
-        @Sendable func list<T: Decodable>(_ kind: SessionKey, _ id: String, as: T.Type) -> [T] {
-            defaults.data(forKey: kind.key(id)).flatMap { try? JSONDecoder().decode([T].self, from: $0) } ?? []
+        // what This Mac's sessions kept under their bare id, before sessions had a host, moves to the key of the session the first time it is read
+        @Sendable func upgraded(_ kind: SessionMemoryKind, _ session: SessionKey) {
+            guard let legacy = kind.legacyKey(session), let value = defaults.object(forKey: legacy) else { return }
+            if defaults.object(forKey: kind.key(session)) == nil { defaults.set(value, forKey: kind.key(session)) }
+            defaults.removeObject(forKey: legacy)
+        }
+        @Sendable func list<T: Decodable>(_ kind: SessionMemoryKind, _ session: SessionKey, as: T.Type) -> [T] {
+            upgraded(kind, session)
+            return defaults.data(forKey: kind.key(session)).flatMap { try? JSONDecoder().decode([T].self, from: $0) } ?? []
         }
         return OptionsMemory(
             load: { list(.options, $0, as: ChatOption.self) },
-            save: { id, options in defaults.set(try? JSONEncoder().encode(options), forKey: SessionKey.options.key(id)) },
+            save: { session, options in defaults.set(try? JSONEncoder().encode(options), forKey: SessionMemoryKind.options.key(session)) },
             loadCommands: { list(.commands, $0, as: ChatCommand.self) },
-            saveCommands: { id, commands in defaults.set(try? JSONEncoder().encode(commands), forKey: SessionKey.commands.key(id)) },
-            loadAgent: { defaults.string(forKey: SessionKey.agent.key($0)) ?? "" },
-            saveAgent: { id, agent in defaults.set(agent, forKey: SessionKey.agent.key(id)) },
-            loadDraft: { id in drafts.get(id) },
-            saveDraft: { id, text in drafts.set(id, text) },
-            loadUnsent: { id in drafts.getUnsent(id) },
-            saveUnsent: { id, unsent in drafts.setUnsent(id, unsent) },
-            forget: { id in
-                for kind in SessionKey.allCases { defaults.removeObject(forKey: kind.key(id)) }
-                drafts.set(id, "")
-                drafts.setUnsent(id, Unsent())
+            saveCommands: { session, commands in defaults.set(try? JSONEncoder().encode(commands), forKey: SessionMemoryKind.commands.key(session)) },
+            loadAgent: { session in
+                upgraded(.agent, session)
+                return defaults.string(forKey: SessionMemoryKind.agent.key(session)) ?? ""
+            },
+            saveAgent: { session, agent in defaults.set(agent, forKey: SessionMemoryKind.agent.key(session)) },
+            loadDraft: { session in drafts.get(session) },
+            saveDraft: { session, text in drafts.set(session, text) },
+            loadUnsent: { session in drafts.getUnsent(session) },
+            saveUnsent: { session, unsent in drafts.setUnsent(session, unsent) },
+            forget: { session in
+                for kind in SessionMemoryKind.allCases {
+                    defaults.removeObject(forKey: kind.key(session))
+                    if let legacy = kind.legacyKey(session) { defaults.removeObject(forKey: legacy) }
+                }
+                drafts.set(session, "")
+                drafts.setUnsent(session, Unsent())
             }
         )
     }
 }
 
-/// What the app keeps in the user defaults for each session: a new kind goes here, and `forget` removes it with the session.
-public enum SessionKey: String, CaseIterable, Sendable {
+/// What the app keeps in the user defaults for each session: a new kind goes here, and `forget` removes it with the session. The key is the session's (`SessionKey.stored`).
+public enum SessionMemoryKind: String, CaseIterable, Sendable {
     case options, commands, agent
 
-    public func key(_ sessionId: String) -> String { "chat.\(rawValue).\(sessionId)" }
+    public func key(_ session: SessionKey) -> String { "chat.\(rawValue).\(session.stored)" }
+
+    /// What it was before sessions had a host, the bare id: only a session of This Mac has one.
+    func legacyKey(_ session: SessionKey) -> String? { session.host == ServerChoice.thisMacID ? "chat.\(rawValue).\(session.id)" : nil }
 }

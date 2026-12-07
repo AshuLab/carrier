@@ -8,7 +8,8 @@ import Observation
 public enum Selection: Hashable {
     case home
     case sessions
-    case session(id: String)
+    /// A session of any host, by its key (docs/adr/server/0077).
+    case session(SessionKey)
     /// The draft of a session that does not exist yet.
     case newSession
     case terminals
@@ -86,7 +87,7 @@ public struct PaletteRequest: Equatable {
 
 /// A request to archive the open session; `count` makes asking twice a change the views can see.
 public struct ArchiveRequest: Equatable {
-    public let sessionId: String
+    public let session: SessionKey
     public let count: Int
 }
 
@@ -114,9 +115,9 @@ public struct ArchiveRequest: Equatable {
         }
     }
     /// A session that was archived or deleted while it is on screen has nothing to show: the window goes to a new session, where the next task starts.
-    public func sessionRemoved(_ id: String) {
-        if selection == .session(id: id) { selection = .newSession }
-        history.forget(.session(id: id))
+    public func sessionRemoved(_ key: SessionKey) {
+        if selection == .session(key) { selection = .newSession }
+        history.forget(.session(key))
     }
 
     /// The places the selection has been at; ‹ and › in the window's toolbar walk it. Every change of the selection is a visit.
@@ -177,14 +178,14 @@ public struct ArchiveRequest: Equatable {
     public init(open: OpenSection? = .sessions) { self.open = open }
 
     /// Choosing a session from the Archive list: selecting it unfolds Sessions, so Archive is put back and the list chosen from stays.
-    public func chooseArchived(_ id: String) {
-        selection = .session(id: id)
+    public func chooseArchived(_ key: SessionKey) {
+        selection = .session(key)
         open = .archive
     }
 
     /// The same from the Snoozed list: the session opens and the Snoozed section stays open.
-    public func chooseSnoozed(_ id: String) {
-        selection = .session(id: id)
+    public func chooseSnoozed(_ key: SessionKey) {
+        selection = .session(key)
         open = .snoozed
     }
 
@@ -218,7 +219,7 @@ public struct ArchiveRequest: Equatable {
 
     /// Runs a shortcut: a selection as a click on it would, ⌘F as a request to the open section (nothing with both folded). The
     /// session shortcuts read `sessions` in the order `sort` gives the sidebar; with none open, next picks the first and previous the last.
-    public func perform(_ action: ShortcutAction, sessions: [SessionRow] = [], sort: SessionSort = .workspace, pinned: Set<String> = []) {
+    public func perform(_ action: ShortcutAction, sessions: [SessionRow] = [], sort: SessionSort = .workspace, pinned: Set<SessionKey> = []) {
         switch action {
         case .select(let next): selection = next
         case .search:
@@ -227,15 +228,15 @@ public struct ArchiveRequest: Equatable {
         case .back: goBack()
         case .forward: goForward()
         case .nextSession, .previousSession:
-            let ids = sessionGroups(sessions, by: sort, pinned: pinned).flatMap(\.rows).map(\.id)
+            let keys = sessionGroups(sessions, by: sort, pinned: pinned).flatMap(\.rows).map(\.key)
             let step = action == .nextSession ? 1 : -1
             var current: Int?
-            if case .session(let id) = selection { current = ids.firstIndex(of: id) }
-            let target = current.map { $0 + step } ?? (step > 0 ? 0 : ids.count - 1)
-            if ids.indices.contains(target) { selection = .session(id: ids[target]) }
+            if case .session(let key) = selection { current = keys.firstIndex(of: key) }
+            let target = current.map { $0 + step } ?? (step > 0 ? 0 : keys.count - 1)
+            if keys.indices.contains(target) { selection = .session(keys[target]) }
         case .archiveSession:
-            if case .session(let id) = selection, sessions.contains(where: { $0.id == id && $0.archived == false }) {
-                archiveRequest = ArchiveRequest(sessionId: id, count: (archiveRequest?.count ?? 0) + 1)
+            if case .session(let key) = selection, sessions.contains(where: { $0.key == key && $0.archived == false }) {
+                archiveRequest = ArchiveRequest(session: key, count: (archiveRequest?.count ?? 0) + 1)
             }
         case .conversation(let action):
             // the draft of a new session has a message box too, which takes the two actions that are about a box

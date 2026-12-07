@@ -74,8 +74,8 @@ struct PanelView: View {
 
     /// The row of the session whose conversation is open.
     var openSession: SessionRow? {
-        guard case .session(let id) = model.shell.selection else { return nil }
-        return model.sessions.rows.first { $0.id == id }
+        guard case .session(let key) = model.shell.selection else { return nil }
+        return model.sessions.rows.first { $0.key == key }
     }
 
     private var subtitle: String {
@@ -121,7 +121,7 @@ struct PanelView: View {
                 .onChange(of: shell.open) { SidebarStore().open = shell.open }
                 // leaving a session takes what it did as seen; opening one is seen at once, not at the next poll
                 .onChange(of: shell.selection) { old, _ in
-                    if case .session(let id) = old { model.leave(id) } else { model.refreshUnread() }
+                    if case .session(let key) = old { model.leave(key) } else { model.refreshUnread() }
                 }
                 // the menu or the + while the draft is open: it starts over, but what was written stays
                 .onChange(of: shell.newSessionOpened) { model.newSession.reopen() }
@@ -157,7 +157,7 @@ struct PanelView: View {
                             )
                                 .id("\(epic.subject.repo)#\(epic.subject.issue)")
                         } else if shell.selection == .sessions {
-                            SessionsHomeView(sessions: model.sessions, sort: $sessionSort, newSession: { shell.selection = .newSession }) { shell.selection = .session(id: $0) }
+                            SessionsHomeView(sessions: model.sessions, sort: $sessionSort, newSession: { shell.selection = .newSession }) { shell.selection = .session($0) }
                         } else if shell.selection == .terminals {
                             TerminalsHomeView(
                                 store: terminalStore,
@@ -174,18 +174,18 @@ struct PanelView: View {
                             )
                             .id(id)
                         } else if shell.selection == .archive {
-                            ArchiveView(rows: model.sessions.rows, sort: $archiveSort) { shell.selection = .session(id: $0) }
+                            ArchiveView(rows: model.sessions.rows, sort: $archiveSort) { shell.selection = .session($0) }
                         } else if shell.selection == .usage {
                             UsageView(store: AppUsage.store)
                         } else if shell.selection == .newSession {
-                            NewSessionView(model: model.newSession, openHealth: { WindowController.shared.showSettings(.health) }, opened: { shell.selection = .session(id: $0) }, request: shell.conversationRequest)
+                            NewSessionView(model: model.newSession, openHealth: { WindowController.shared.showSettings(.health) }, opened: { shell.selection = .session(HostConnections.shared.inUse.key(for: $0)) }, request: shell.conversationRequest)
                         } else if let emptyPage {
                             EmptyStateView(state: emptyPage).inPageScroll()
-                        } else if case .session(let id) = shell.selection {
-                            ConversationView(sessionId: id, draft: model.newSession, request: shell.conversationRequest, subagents: $shell.subagents, header: $shell.subagentHeader, subagentsList: $shell.subagentsList, processes: $shell.processes) { plan in
+                        } else if case .session(let key) = shell.selection {
+                            ConversationView(key: key, draft: model.newSession, request: shell.conversationRequest, subagents: $shell.subagents, header: $shell.subagentHeader, subagentsList: $shell.subagentsList, processes: $shell.processes) { plan in
                                 model.newSession.restore(plan)
                                 shell.selection = .newSession
-                            }.id(id)
+                            }.id(key)
                         } else if case .running(let snapshot)? = model.state {
                             ScrollView {
                                 VStack(alignment: .leading, spacing: Tokens.Space.s24) {
@@ -279,9 +279,9 @@ struct PanelView: View {
         .environment(model.snoozes)
         .onChange(of: focus, initial: true) { model.epics.poller.show(focus) }
         .onChange(of: shell.archiveRequest) {
-            guard let id = shell.archiveRequest?.sessionId else { return }
+            guard let key = shell.archiveRequest?.session else { return }
             // the shortcut has no button to be off: a session that works says why it is not archived, as the buttons do in their tooltip
-            guard let row = model.sessions.rows.first(where: { $0.id == id }) else { return }
+            guard let row = model.sessions.rows.first(where: { $0.key == key }) else { return }
             if let reason = archiveBlock(row) { return tell(reason) }
             Task { if let refusal = await archiveAsking(row, model.actions) { tell(refusal) } }
         }

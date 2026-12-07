@@ -63,7 +63,7 @@ public struct SessionsPage: Equatable {
 /// filter on, "2 results" with a search); it says nothing while there are no active sessions. With no search the page is empty
 /// ("No sessions yet") when no session is active, and "No sessions match" when a search or a filter leaves nothing.
 public func sessionsPage(
-    _ rows: [SessionRow], by sort: SessionSort = .workspace, query: String = "", filter: SessionFilter = SessionFilter(), pinned: Set<String> = [], now: Date = Date(),
+    _ rows: [SessionRow], by sort: SessionSort = .workspace, query: String = "", filter: SessionFilter = SessionFilter(), pinned: Set<SessionKey> = [], now: Date = Date(),
     calendar: Calendar = .current, bundle: Bundle? = nil, locale: Locale = .current
 ) -> SessionsPage {
     let searching = query.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty == false

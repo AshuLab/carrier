@@ -20,9 +20,9 @@ struct SidebarView: View {
     /// The last ⌘F, for the open section to show its search.
     let searchRequest: SearchRequest?
     /// Choosing a session from the Archive list.
-    let chooseArchived: (String) -> Void
+    let chooseArchived: (SessionKey) -> Void
     /// Choosing a session from the Snoozed list.
-    let chooseSnoozed: (String) -> Void
+    let chooseSnoozed: (SessionKey) -> Void
     /// Settings is a sheet over the window, not a page: the row opens it and is never the selected one.
     let openSettings: () -> Void
     /// The + of a workspace's header: a new session in that folder.

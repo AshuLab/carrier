@@ -15,7 +15,7 @@ struct FootSection: View {
     /// Pressing the row: opens the list, or folds it back to the row without changing what is selected.
     let toggle: () -> Void
     /// Choosing a session of the list; the shell keeps the section open, so the list the person chose from stays.
-    let choose: (String) -> Void
+    let choose: (SessionKey) -> Void
     /// The last ⌘F: when it asks for Archive, its search field opens and takes the keyboard. The Snoozed has no ⌘F.
     let searchRequest: SearchRequest?
     /// The search field's text while it is open, nil while it is closed; not remembered between launches.
@@ -146,10 +146,10 @@ struct FootSection: View {
                 ForEach(groups, id: \.title) { group in
                     Text(group.title).sidebarFont(.group).foregroundStyle(.secondary).lineLimit(1)
                         .padding(.horizontal, SidebarMetrics.inset).padding(.top, Tokens.Space.s4)
-                    ForEach(group.rows, id: \.id) { row in
+                    ForEach(group.rows, id: \.key) { row in
                         SessionRowView(row: row, showsWorkspace: true, restores: archive, wakes: !archive)
                             .padding(.vertical, Tokens.Space.s2)
-                            .selectableSidebarRow(selected: selection == .session(id: row.id)) { choose(row.id) }
+                            .selectableSidebarRow(selected: selection == .session(row.key)) { choose(row.key) }
                     }
                 }
             }

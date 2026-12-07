@@ -9,7 +9,7 @@ struct SessionsHomeView: View {
     let sessions: Sessions
     @Binding var sort: SessionSort
     let newSession: () -> Void
-    let select: (String) -> Void
+    let select: (SessionKey) -> Void
     /// The search field's text while it is open, nil while it is closed.
     @State private var query: String?
     @State private var filter = SessionFilter()
@@ -18,10 +18,10 @@ struct SessionsHomeView: View {
     @FocusState private var searching: Bool
     @FocusState private var listFocused: Bool
     /// The row the arrow keys are on, by id; Return opens it.
-    @State private var highlighted: String?
+    @State private var highlighted: SessionKey?
 
     var body: some View {
-        let page = sessionsPage(sessions.rows, by: sort, query: query ?? "", filter: filter, pinned: pinnedIds(pinnedStored))
+        let page = sessionsPage(sessions.rows, by: sort, query: query ?? "", filter: filter, pinned: pinnedKeys(pinnedStored))
         let searched = (query ?? "").trimmingCharacters(in: .whitespacesAndNewlines).isEmpty == false
         VStack(spacing: Tokens.Space.none) {
             if SessionsHostStarter.shared.restartAdvised {
@@ -46,19 +46,19 @@ struct SessionsHomeView: View {
                 .inPageScroll()
             } else {
                 // the scroll view is the page, so the list runs up under the toolbar as Carrier's does and the bar is the system's
-                let ids = page.groups.flatMap { $0.rows.map(\.id) }
+                let ids = page.groups.flatMap { $0.rows.map(\.key) }
                 ScrollViewReader { proxy in
                     ScrollView {
                         LazyVStack(alignment: .leading, spacing: Tokens.Space.s2) {
                             if filter.chips.isEmpty == false { chips.padding(.horizontal, Tokens.Space.s8).padding(.bottom, Tokens.Space.s8) }
                             ForEach(page.groups, id: \.title) { group in
                                 if searched == false { groupHeader(group) }
-                                ForEach(group.rows, id: \.id) { row in
+                                ForEach(group.rows, id: \.key) { row in
                                     SessionHomeRow(
-                                        row: row, showsWorkspace: searched || sort != .workspace, highlighted: highlighted == row.id && listFocused,
+                                        row: row, showsWorkspace: searched || sort != .workspace, highlighted: highlighted == row.key && listFocused,
                                         filterWorkspace: { filter.workspaces.insert($0) }
-                                    ) { select(row.id) }
-                                    .id(row.id)
+                                    ) { select(row.key) }
+                                    .id(row.key)
                                 }
                             }
                         }
@@ -80,7 +80,7 @@ struct SessionsHomeView: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
     }
 
-    private func move(_ step: Int, in ids: [String], _ proxy: ScrollViewProxy) -> KeyPress.Result {
+    private func move(_ step: Int, in ids: [SessionKey], _ proxy: ScrollViewProxy) -> KeyPress.Result {
         guard ids.isEmpty == false else { return .ignored }
         let current = highlighted.flatMap(ids.firstIndex(of:))
         let next = current.map { min(max($0 + step, 0), ids.count - 1) } ?? (step > 0 ? 0 : ids.count - 1)
@@ -235,7 +235,7 @@ private struct SessionHomeRow: View {
     @Environment(\.textScale) private var textScale
     @AppStorage(Preference.sidebarPinned) private var pinnedStored
 
-    private var pinned: Bool { pinnedIds(pinnedStored).contains(row.id) }
+    private var pinned: Bool { pinnedKeys(pinnedStored).contains(row.key) }
 
     var body: some View {
         let active = hovered || highlighted || snoozing
@@ -331,20 +331,20 @@ private struct SessionHomeRow: View {
     private var actionButtons: some View {
         HStack(spacing: Tokens.Space.s4) {
             RowIconButton(symbol: pinned ? .pinOff : .pin, title: pinned ? Copy.sessionUnpin() : Copy.sessionPin(), selected: pinned) {
-                let ids = pinnedIds(pinnedStored)
-                pinnedStored = storedPins(pinned ? ids.subtracting([row.id]) : ids.union([row.id]))
+                let ids = pinnedKeys(pinnedStored)
+                pinnedStored = storedPins(pinned ? ids.subtracting([row.key]) : ids.union([row.key]))
             }
             if row.archived {
-                RowIconButton(symbol: .undo, title: Copy.sessionRestore()) { Task { if let refusal = await actions.restore(row.id) { tell(refusal) } } }
+                RowIconButton(symbol: .undo, title: Copy.sessionRestore()) { Task { if let refusal = await actions.restore(row.key) { tell(refusal) } } }
             } else {
                 if row.snoozedUntil != nil {
-                    RowIconButton(symbol: .undo, title: Copy.sessionUnsnooze()) { snoozes?.wake(row.id) }
+                    RowIconButton(symbol: .undo, title: Copy.sessionUnsnooze()) { snoozes?.wake(row.key) }
                 } else {
                     RowIconButton(symbol: .clock, title: Copy.sessionSnooze(), why: snoozeBlock(row)) { snoozing = true }
                         .popover(isPresented: $snoozing, arrowEdge: .bottom) {
                             SnoozeMenu { date in
                                 snoozing = false
-                                snoozes?.snooze(row.id, until: date)
+                                snoozes?.snooze(row.key, until: date)
                             }
                         }
                 }

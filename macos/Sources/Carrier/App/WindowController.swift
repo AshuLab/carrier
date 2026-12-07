@@ -87,10 +87,10 @@ final class WindowController: NSObject, NSWindowDelegate {
     func conversation(_ action: ConversationAction) { model.shell.perform(.conversation(action)) }
 
     /// What a session's menu does in the window (`SessionContextMenu`).
-    func setUnread(_ id: String, _ unread: Bool) { model.setUnread(id, unread) }
+    func setUnread(_ key: SessionKey, _ unread: Bool) { model.setUnread(key, unread) }
     @MainActor func startNewSession(in base: String, branch: String?) { model.startNewSession(in: base, branch: branch) }
     @MainActor func startSession(in folder: String, text: String) async -> PaletteStart { await model.startSession(in: folder, text: text) }
-    var viewingSession: String? { if case .session(let id) = model.shell.selection { id } else { nil } }
+    var viewingSession: SessionKey? { if case .session(let key) = model.shell.selection { key } else { nil } }
 
     /// What is in front, for the global dictation (`dictationFront`): Carrier's main window (or a sheet over it) or its Settings window must be the key window.
     @MainActor
@@ -99,7 +99,7 @@ final class WindowController: NSObject, NSWindowDelegate {
         let shell = model.shell
         let settingsKey = key != nil && key === SettingsWindowController.shared.window
         var hasBox = false
-        if case .session(let id) = shell.selection { hasBox = model.sessions.rows.first { $0.id == id }.map { $0.archived == false } ?? false }
+        if case .session(let key) = shell.selection { hasBox = model.sessions.rows.first { $0.key == key }.map { $0.archived == false } ?? false }
         return CarrierCore.dictationFront(
             carrierIsFront: NSApp.isActive && key != nil && (key === window || key?.sheetParent === window || settingsKey),
             settingsShown: settingsKey, selection: shell.selection, sessionHasBox: hasBox)
@@ -129,9 +129,9 @@ final class WindowController: NSObject, NSWindowDelegate {
     func terminalDrawerToggleState() -> (isOpen: Bool, toggle: @MainActor () -> Void)? {
         guard window?.isVisible == true else { return nil }
         switch model.shell.selection {
-        case .session(let id):
-            guard let session = model.sessions.rows.first(where: { $0.id == id }) else { return nil }
-            let owner = TerminalOwner.session(session.id)
+        case .session(let key):
+            guard let session = model.sessions.rows.first(where: { $0.key == key }) else { return nil }
+            let owner = TerminalOwner.session(session.key)
             return (
                 isOpen: model.shell.isTerminalDrawerOpen(for: owner),
                 toggle: { [weak self] in
@@ -166,8 +166,8 @@ final class WindowController: NSObject, NSWindowDelegate {
         switch model.shell.selection {
         case .terminal(let id):
             return .terminal(id)
-        case .session(let id):
-            let owner = TerminalOwner.session(id)
+        case .session(let key):
+            let owner = TerminalOwner.session(key)
             return model.shell.isTerminalDrawerOpen(for: owner) ? owner : nil
         case .epic(let repo, let issue):
             let owner = TerminalOwner.epic(repo: repo, issue: issue)
@@ -206,9 +206,9 @@ final class WindowController: NSObject, NSWindowDelegate {
         refreshPace()
     }
 
-    func open(session id: String) {
+    func open(session key: SessionKey) {
         open(epic: nil)
-        model.shell.selection = .session(id: id)
+        model.shell.selection = .session(key)
     }
 
     /// Opens the Usage page of the main window (the history of tokens and cost, which Settings only points to).
@@ -327,7 +327,7 @@ final class WindowController: NSObject, NSWindowDelegate {
         stateTask = nil
         EngineLink.shared.setTick(nil)
         model.state = nil
-        if case .session(let id) = model.shell.selection { model.leave(id) }
+        if case .session(let key) = model.shell.selection { model.leave(key) }
         model.sessions = Sessions()
         model.shell.reset(open: SidebarStore().open)
     }
@@ -353,24 +353,16 @@ final class WindowController: NSObject, NSWindowDelegate {
                 if stop.isSet == false, publishes(state, over: model.state) { model.state = state }
             }
         }
-        let sessions = SessionsPoller(
-            host: SessionsClient(),
-            onAuthoritativeSessionIds: { knownIds in
-                DispatchQueue.main.async {
-                    if stop.isSet == false { model.reconcileKnownSessions(knownIds) }
-                }
-            },
-            onChange: { rows in
-                // only a change is published: an equal list at every poll would rebuild an open context menu under the pointer
-                DispatchQueue.main.async { if stop.isSet == false { model.adopt(rows) } }
-            }
-        )
+        // the sessions of every host, as the connections hold them: the window shows the host in use, and every host's terminals are pruned by its own list (`PanelModel.adopt`)
+        let all = AllSessions.shared
         // what changes the list is read at once: the wait is cut short, and the archived ones are read again
         let host = SessionsClient()
         DispatchQueue.main.async {
             model.actions.changed = { host.refreshSessions(archived: true) }
             model.actions.archivingChanged = { DispatchQueue.main.async { model.refreshUnread() } }
         }
-        sessionsTask = Task.detached { await sessions.run() }
+        sessionsTask = Task { @MainActor in
+            for await change in all.updates() where stop.isSet == false { model.adopt(change) }
+        }
     }
 }

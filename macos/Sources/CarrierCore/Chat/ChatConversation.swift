@@ -10,7 +10,10 @@ import Observation
 @MainActor @Observable public final class ConversationModel {
     public static let page = 200
 
-    public let sessionId: String
+    /// The session, by host and id (docs/adr/server/0077): what its memory is kept under.
+    public let key: SessionKey
+    /// The id the host knows it by, for what is asked of the host.
+    public var sessionId: String { key.id }
     public internal(set) var rows: [FeedRow] = []
     /// Whether the first answer has arrived: until it does the view is loading, not empty.
     public internal(set) var loaded = false
@@ -30,7 +33,7 @@ import Observation
     @ObservationIgnored public var onQuotaError: (@MainActor () -> Void)?
     /// What is typed in the box; kept in `memory` as it changes, so it is still there when the person comes back to the session.
     public var draft = "" {
-        didSet { if draft != oldValue { memory.saveDraft(sessionId, draft) } }
+        didSet { if draft != oldValue { memory.saveDraft(key, draft) } }
     }
     /// Whether the agent is answering (or waiting for an approval): the host refuses a message then, so the box queues it and the send button is Stop.
     public internal(set) var busy = false
@@ -177,7 +180,7 @@ import Observation
     @ObservationIgnored var lastUserText: String?
 
     public init(
-        host: SessionsHost, sessionId: String, sleep: ((Duration) async throws -> Void)? = nil, safety: @escaping (Bool) -> TimeInterval = { PollPace.safetySeconds(looking: $0) },
+        host: SessionsHost, key: SessionKey, sleep: ((Duration) async throws -> Void)? = nil, safety: @escaping (Bool) -> TimeInterval = { PollPace.safetySeconds(looking: $0) },
         log: @escaping (String) -> Void = { FileHandle.standardError.write(Data("carrier: \($0)\n".utf8)) },
         memory: OptionsMemory = .none, viewing: Viewing? = nil, folderExists: @escaping (String) -> Bool = projectFolderExists,
         offers: AgentOfferStore? = nil
@@ -185,24 +188,24 @@ import Observation
         self.offers = offers ?? AgentOfferStore()
         self.folderExists = folderExists
         self.host = host
-        self.sessionId = sessionId
+        self.key = key
         self.sleep = sleep
         self.safety = safety
         self.viewing = viewing ?? .shared
         self.log = log
         self.memory = memory
-        remembered = memory.load(sessionId)
-        rememberedCommands = memory.loadCommands(sessionId)
-        agent = memory.loadAgent(sessionId)
+        remembered = memory.load(key)
+        rememberedCommands = memory.loadCommands(key)
+        agent = memory.loadAgent(key)
         savedAgent = agent
-        draft = memory.loadDraft(sessionId)
-        let kept = memory.loadUnsent(sessionId)
+        draft = memory.loadDraft(key)
+        let kept = memory.loadUnsent(key)
         pastes = kept.pastes.map { PastedEntry(text: $0) }
         files = kept.files
         queued = kept.queued
     }
 
-    private func keepUnsent() { memory.saveUnsent(sessionId, Unsent(pastes: pastes.map(\.text), files: files, queued: queued)) }
+    private func keepUnsent() { memory.saveUnsent(key, Unsent(pastes: pastes.map(\.text), files: files, queued: queued)) }
 
     /// Polls until the task is cancelled or `sleep` throws, as often as who is looking and what the agent is doing call for.
     /// A host that pushes (`liveEvents`) is read when it announces new events and on the slow safety wait only; the subscription is what keeps the session awake there.

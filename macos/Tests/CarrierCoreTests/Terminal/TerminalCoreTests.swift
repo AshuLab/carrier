@@ -5,8 +5,8 @@ import Testing
 struct TerminalCoreTests {
     @Test func isolatesTabsByOwner() {
         var registry = TerminalRegistry()
-        let s1 = TerminalOwner.session("s-1")
-        let s2 = TerminalOwner.session("s-2")
+        let s1 = TerminalOwner.session(SessionKey(thisMac: "s-1"))
+        let s2 = TerminalOwner.session(SessionKey(thisMac: "s-2"))
         let standalone = TerminalOwner.terminal(UUID())
 
         let tab1 = registry.openTab(owner: s1, spec: TerminalLaunchSpec(workingDirectory: "/tmp/s1"))
@@ -23,8 +23,8 @@ struct TerminalCoreTests {
 
     @Test func closeTabSelectsNeighborAndCloseAllClearsOnlyTargetOwner() {
         var registry = TerminalRegistry()
-        let owner = TerminalOwner.session("s-1")
-        let other = TerminalOwner.session("s-2")
+        let owner = TerminalOwner.session(SessionKey(thisMac: "s-1"))
+        let other = TerminalOwner.session(SessionKey(thisMac: "s-2"))
 
         let a = registry.openTab(owner: owner, spec: TerminalLaunchSpec(workingDirectory: "/tmp/a"))
         let b = registry.openTab(owner: owner, spec: TerminalLaunchSpec(workingDirectory: "/tmp/b"))
@@ -48,7 +48,7 @@ struct TerminalCoreTests {
 
     @Test func reordersTabsWithinAndAcrossOwners() {
         var registry = TerminalRegistry()
-        let owner = TerminalOwner.session("s-1")
+        let owner = TerminalOwner.session(SessionKey(thisMac: "s-1"))
         let t1 = registry.openTab(owner: owner, spec: TerminalLaunchSpec(workingDirectory: "/tmp/1"))
         let t2 = registry.openTab(owner: owner, spec: TerminalLaunchSpec(workingDirectory: "/tmp/2"))
         let t3 = registry.openTab(owner: owner, spec: TerminalLaunchSpec(workingDirectory: "/tmp/3"))
@@ -125,7 +125,7 @@ struct TerminalCoreTests {
 
     @Test func togglesZoomClosesPaneWithFallbackAndMovesOrSwapsPanes() {
         var registry = TerminalRegistry()
-        let s1 = TerminalOwner.session("s-1")
+        let s1 = TerminalOwner.session(SessionKey(thisMac: "s-1"))
         let tabA = registry.openTab(owner: s1, spec: TerminalLaunchSpec(workingDirectory: "/tmp/a"))
         let p1 = tabA.activePaneId
 
@@ -199,8 +199,8 @@ struct TerminalCoreTests {
 
     @Test func persistsAndRestoresWorkspaceWithValidationAndPruning() throws {
         var registry = TerminalRegistry()
-        let validSession = TerminalOwner.session("sess-keep")
-        let staleSession = TerminalOwner.session("sess-deleted")
+        let validSession = TerminalOwner.session(SessionKey(thisMac: "sess-keep"))
+        let staleSession = TerminalOwner.session(SessionKey(thisMac: "sess-deleted"))
         let standaloneOwner = TerminalOwner.terminal(UUID())
 
         let standaloneTab = registry.openTab(
@@ -260,7 +260,7 @@ struct TerminalCoreTests {
         let existing = Set(["/existing/a", "/existing/b", "/existing/c", "/fallback/home"])
         let restored = TerminalRegistry(
             restoring: loaded!,
-            knownSessionIds: ["sess-keep"],
+            known: KnownSessions(ids: ["sess-keep"]),
             fallbackDirectory: "/fallback/home",
             directoryExists: existing.contains
         )
@@ -313,7 +313,7 @@ struct TerminalCoreTests {
 
         // Post-restore pruning removes unlisted sessions while preserving standalone terminal tabs.
         var postPrune = TerminalRegistry(restoring: loaded!, fallbackDirectory: "/fallback/home", directoryExists: existing.contains)
-        let removedPaneIds = postPrune.pruneSessions(keeping: ["sess-keep"])
+        let removedPaneIds = postPrune.pruneSessions(keeping: [SessionKey(thisMac: "sess-keep")])
         #expect(removedPaneIds.count == 1)
         #expect(postPrune.tabs(for: staleSession).isEmpty)
         #expect(postPrune.tabs(for: validSession).count == 1)
@@ -563,7 +563,7 @@ struct TerminalCoreTests {
         let decoded = try JSONDecoder().decode(PersistedTerminalWorkspace.self, from: encoded)
         let restored = TerminalRegistry(
             restoring: decoded,
-            knownSessionIds: [],
+            known: KnownSessions(ids: []),
             fallbackDirectory: "/fallback",
             directoryExists: { _ in true }
         )
@@ -585,7 +585,7 @@ struct TerminalCoreTests {
         #expect(decodedOwner == epic42)
 
         var registry = TerminalRegistry()
-        _ = registry.openTab(owner: .session("s1"), spec: TerminalLaunchSpec(workingDirectory: "/existing/s1"))
+        _ = registry.openTab(owner: .session(SessionKey(thisMac: "s1")), spec: TerminalLaunchSpec(workingDirectory: "/existing/s1"))
         let epicTab = registry.openTab(
             owner: epic42,
             spec: TerminalLaunchSpec(
@@ -608,7 +608,7 @@ struct TerminalCoreTests {
                 .terminal(secondStandaloneId),
                 epic41,
                 epic42,
-                .session("s1"),
+                .session(SessionKey(thisMac: "s1")),
             ]
         )
 
@@ -623,7 +623,7 @@ struct TerminalCoreTests {
 
         let restored = TerminalRegistry(
             restoring: injectedWorkspace,
-            knownSessionIds: ["s1"],
+            known: KnownSessions(ids: ["s1"]),
             fallbackDirectory: "/fallback",
             directoryExists: { _ in true }
         )

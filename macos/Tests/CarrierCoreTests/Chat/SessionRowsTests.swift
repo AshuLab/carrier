@@ -619,37 +619,6 @@ private func ids(_ update: SessionsUpdate) -> [String] { (update.active + update
     #expect(sessionsPollWait(pace: 5, failures: 1, looking: true) == 10 && sessionsPollWait(pace: 10, failures: 3, looking: true) == 10)
 }
 
-/// The poller over the updates a host gives.
-private func follow(_ updates: [SessionsUpdate]) async throws -> (rows: [[String]], authoritative: [Set<String>]) {
-    let host = FakeHost()
-    var rows: [[String]] = []
-    var authoritative: [Set<String>] = []
-    let poller = SessionsPoller(host: host, onAuthoritativeSessionIds: { authoritative.append($0) }) { rows.append($0.map(\.id)) }
-    host.updates = updates
-    await poller.run()
-    return (rows, authoritative)
-}
-
-@Test func thePollerPublishesTheActiveAndTheArchivedSessionsAsRowsAndSaysTheIdsOnlyWhenTheyAreAuthoritative() async throws {
-    let a = try session("a"), x = try session("x", archived: true)
-    let (rows, authoritative) = try await follow([
-        SessionsUpdate(active: [a], archived: [x], authoritative: true),
-        SessionsUpdate(active: [a], archived: [x]),
-    ])
-    #expect(rows == [["a", "x"], ["a", "x"]] && authoritative == [["a", "x"]])
-}
-
-@Test func aStaleUpdateChangesNothingInThePoller() async throws {
-    let a = try session("a")
-    let (rows, authoritative) = try await follow([
-        SessionsUpdate(active: [a], archived: [], authoritative: true),
-        SessionsUpdate(active: [a], archived: [], stale: true),
-        SessionsUpdate(active: [], archived: [], stale: true),
-    ])
-    // the failure published nothing, not even an empty list
-    #expect(rows == [["a"]] && authoritative == [["a"]])
-}
-
 // The Sessions home: search across active and archived, filters, sorts, counts and the empty states, over rows.
 
 private let now = Date(timeIntervalSince1970: 1_800_000_000)
@@ -873,14 +842,16 @@ private func preview(_ id: String, _ worktree: SessionDeletePreview.Worktree?) -
 
 // Archive, restore, delete and clear through a fake host.
 
+private func key(_ id: String) -> SessionKey { SessionKey(thisMac: id) }
+
 @MainActor @Test func archivingRestoringAndDeletingAskTheHostAndSayThatTheListsChanged() async {
     let host = FakeHost()
     let actions = SessionActions(host: host, log: { _ in })
     var changed = 0
     actions.changed = { changed += 1 }
-    #expect(await actions.archive("a") == nil)
-    #expect(await actions.restore("a") == nil)
-    #expect(await actions.delete("b") == nil)
+    #expect(await actions.archive(key("a")) == nil)
+    #expect(await actions.restore(key("a")) == nil)
+    #expect(await actions.delete(key("b")) == nil)
     #expect(host.changes == ["archive a", "restore a", "delete b"] && changed == 3)
 }
 
@@ -907,40 +878,40 @@ private func preview(_ id: String, _ worktree: SessionDeletePreview.Worktree?) -
 @MainActor @Test func sessionActionsRespectTerminalRemovalConfirmationAndCleanUpOnSuccess() async {
     let host = FakeHost()
     let actions = SessionActions(host: host, log: { _ in })
-    var removed: [String] = []
+    var removed: [SessionKey] = []
     var seenKinds: [SessionRemovalKind] = []
     actions.confirmSessionRemoval = { kind, ids in
         seenKinds.append(kind)
-        return ids.contains("blocked") == false
+        return ids.contains(key("blocked")) == false
     }
     actions.didRemoveSession = { removed.append($0) }
 
-    #expect(await actions.archive("blocked") == nil)
-    #expect(await actions.delete("blocked") == nil)
-    #expect(await actions.clear(["a", "blocked"]) == nil)
+    #expect(await actions.archive(key("blocked")) == nil)
+    #expect(await actions.delete(key("blocked")) == nil)
+    #expect(await actions.clear([key("a"), key("blocked")]) == nil)
     #expect(host.changes.isEmpty)
     #expect(removed.isEmpty)
     #expect(seenKinds == [.archive, .delete, .clear])
 
-    #expect(await actions.archive("a") == nil)
-    #expect(await actions.delete("b") == nil)
-    #expect(await actions.clear(["c", "d"]) == nil)
+    #expect(await actions.archive(key("a")) == nil)
+    #expect(await actions.delete(key("b")) == nil)
+    #expect(await actions.clear([key("c"), key("d")]) == nil)
     #expect(host.changes == ["archive a", "delete b", "delete c", "delete d"])
-    #expect(removed == ["a", "b", "c", "d"])
+    #expect(removed.map(\.id) == ["a", "b", "c", "d"])
     #expect(seenKinds == [.archive, .delete, .clear, .archive, .delete, .clear])
 }
 
 @MainActor @Test func onlyADeleteTheHostAcceptedForgetsWhatIsKeptForTheSession() async {
     let host = FakeHost()
     let actions = SessionActions(host: host, log: { _ in })
-    var forgotten: [String] = []
+    var forgotten: [SessionKey] = []
     actions.didDeleteSession = { forgotten.append($0) }
 
-    #expect(await actions.archive("a") == nil)  // archived: it can be restored with its options
+    #expect(await actions.archive(key("a")) == nil)  // archived: it can be restored with its options
     #expect(forgotten.isEmpty)
-    #expect(await actions.delete("b") == nil)
-    #expect(await actions.clear(["c", "d"]) == nil)
-    #expect(forgotten == ["b", "c", "d"])
+    #expect(await actions.delete(key("b")) == nil)
+    #expect(await actions.clear([key("c"), key("d")]) == nil)
+    #expect(forgotten.map(\.id) == ["b", "c", "d"])
 }
 
 @MainActor @Test func aRefusalIsReturnedInWordsAndNothingChanges() async {
@@ -949,7 +920,7 @@ private func preview(_ id: String, _ worktree: SessionDeletePreview.Worktree?) -
     let actions = SessionActions(host: host, log: { _ in })
     var changed = 0
     actions.changed = { changed += 1 }
-    #expect(await actions.archive("a") == "This session is working; interrupt or close it first, then archive it")
+    #expect(await actions.archive(key("a")) == "This session is working; interrupt or close it first, then archive it")
     #expect(changed == 0)
 }
 
@@ -962,24 +933,24 @@ private func preview(_ id: String, _ worktree: SessionDeletePreview.Worktree?) -
     let actions = SessionActions(host: host, log: { _ in })
     var said = 0
     actions.archivingChanged = { said += 1 }
-    #expect(await actions.archive("a") == nil)
+    #expect(await actions.archive(key("a")) == nil)
     // the host answered, but its list still has the session active: it stays out of the active ones
-    #expect(actions.archiving == ["a"] && said == 1)
+    #expect(actions.archiving == [key("a")] && said == 1)
     actions.settle([row("a")])
-    #expect(actions.archiving == ["a"])
+    #expect(actions.archiving == [key("a")])
     // the list caught up, or the session is gone
     actions.settle([row("a", archived: true)])
     #expect(actions.archiving.isEmpty)
-    #expect(await actions.archive("b") == nil)
+    #expect(await actions.archive(key("b")) == nil)
     actions.settle([])
     #expect(actions.archiving.isEmpty)
     // refused: it comes back, and the change is said twice (it went, it returned)
     said = 0
-    #expect(await actions.archive("no") == "This session is working")
+    #expect(await actions.archive(key("no")) == "This session is working")
     #expect(actions.archiving.isEmpty && said == 2)
     // restored before the host listed it archived
-    #expect(await actions.archive("c") == nil)
-    #expect(await actions.restore("c") == nil)
+    #expect(await actions.archive(key("c")) == nil)
+    #expect(await actions.restore(key("c")) == nil)
     #expect(actions.archiving.isEmpty)
 }
 
@@ -1011,15 +982,15 @@ private func preview(_ id: String, _ worktree: SessionDeletePreview.Worktree?) -
     host.refuse["b"] = ControlError.remote(.words("unknown session"))
     var logged: [String] = []
     let actions = SessionActions(host: host, log: { logged.append($0) })
-    #expect(await actions.delete("a") == "The sessions service is not answering")
-    #expect(await actions.delete("b") == "unknown session")
+    #expect(await actions.delete(key("a")) == "The sessions service is not answering")
+    #expect(await actions.delete(key("b")) == "unknown session")
     #expect(logged.count == 1 && logged[0].contains("could not delete"))
 }
 
 @MainActor @Test func clearDeletesEverySessionAndAnswersNothingWhenAllWentThrough() async {
     let host = FakeHost()
     let actions = SessionActions(host: host, log: { _ in })
-    #expect(await actions.clear(["a", "b", "c"]) == nil)
+    #expect(await actions.clear([key("a"), key("b"), key("c")]) == nil)
     #expect(host.changes == ["delete a", "delete b", "delete c"])
 }
 
@@ -1027,7 +998,7 @@ private func preview(_ id: String, _ worktree: SessionDeletePreview.Worktree?) -
     let host = FakeHost()
     host.refuse["b"] = ControlError.remote(.words("This session was resumed meanwhile; close it first"))
     let actions = SessionActions(host: host, log: { _ in })
-    let said = await actions.clear(["a", "b", "c"])
+    let said = await actions.clear([key("a"), key("b"), key("c")])
     #expect(host.changes == ["delete a", "delete b", "delete c"])
     #expect(said == "Deleted 2 of 3 archived sessions. This session was resumed meanwhile; close it first")
 }
@@ -1036,15 +1007,15 @@ private func preview(_ id: String, _ worktree: SessionDeletePreview.Worktree?) -
     let host = FakeHost()
     host.refuse["a"] = ControlError.closed
     let actions = SessionActions(host: host, log: { _ in })
-    #expect(await actions.clear(["a"], bundle: spanish.bundle, locale: spanish.locale) == "Se eliminaron 0 de 1 sesión archivada. The sessions service is not answering")
-    #expect(await actions.clear(["a", "b"], bundle: spanish.bundle, locale: spanish.locale) == "Se eliminaron 0 de 2 sesiones archivadas. The sessions service is not answering")
+    #expect(await actions.clear([key("a")], bundle: spanish.bundle, locale: spanish.locale) == "Se eliminaron 0 de 1 sesión archivada. The sessions service is not answering")
+    #expect(await actions.clear([key("a"), key("b")], bundle: spanish.bundle, locale: spanish.locale) == "Se eliminaron 0 de 2 sesiones archivadas. The sessions service is not answering")
 }
 
 @MainActor @Test func clearStopsWhenTheHostStopsAnswering() async {
     let host = FakeHost()
     host.refuse["a"] = ControlError.closed
     let actions = SessionActions(host: host, log: { _ in })
-    #expect(await actions.clear(["a", "b"]) == "Deleted 0 of 2 archived sessions. The sessions service is not answering")
+    #expect(await actions.clear([key("a"), key("b")]) == "Deleted 0 of 2 archived sessions. The sessions service is not answering")
     #expect(host.changes == ["delete a"])
 }
 
@@ -1087,7 +1058,7 @@ private func preview(_ id: String, _ worktree: SessionDeletePreview.Worktree?) -
 @MainActor @Test func aConversationOfAnArchivedSessionIsReadOnlyAndGetsItsBoxBackWhenRestored() async throws {
     let host = FakeHost()
     host.archived = [try session("a", live: false, archived: true)]
-    let model = ConversationModel(host: host, sessionId: "a", log: { _ in })
+    let model = ConversationModel(host: host, key: SessionKey(thisMac: "a"), log: { _ in })
     #expect(model.archived == false)
     await model.poll()
     #expect(model.archived && model.live == false && model.agent == "codex" && model.loaded)
@@ -1101,12 +1072,12 @@ private func preview(_ id: String, _ worktree: SessionDeletePreview.Worktree?) -
     let host = FakeHost()
     // read for the first time and closed: asleep at once
     host.active = [try session("a", live: false)]
-    let sleeping = ConversationModel(host: host, sessionId: "a", log: { _ in })
+    let sleeping = ConversationModel(host: host, key: SessionKey(thisMac: "a"), log: { _ in })
     await sleeping.poll()
     #expect(sleeping.asleep)
     // a live session that closes while it is open (archiving closes it before the list says archived) is not asleep yet
     host.active = [try session("b")]
-    let leaving = ConversationModel(host: host, sessionId: "b", log: { _ in })
+    let leaving = ConversationModel(host: host, key: SessionKey(thisMac: "b"), log: { _ in })
     await leaving.poll()
     host.active = [try session("b", live: false)]
     await leaving.poll()
@@ -1117,7 +1088,7 @@ private func preview(_ id: String, _ worktree: SessionDeletePreview.Worktree?) -
     #expect(leaving.archived && leaving.asleep == false)
     // a session being prepared is closed too, and is not asleep
     host.active = [try session("c", state: "preparing", live: false)]
-    let preparing = ConversationModel(host: host, sessionId: "c", log: { _ in })
+    let preparing = ConversationModel(host: host, key: SessionKey(thisMac: "c"), log: { _ in })
     await preparing.poll()
     #expect(preparing.asleep == false)
 }
@@ -1170,7 +1141,7 @@ private func freshPreferences() -> AppPreferences { AppPreferences(defaults: Use
     let host = FakeHost()
     host.worktrees["b"] = worktree(dirty: 0, unpushed: 5)
     let actions = SessionActions(host: host, log: { _ in })
-    let asked = await actions.confirmClear(["a", "b", "c"])
+    let asked = await actions.confirmClear([key("a"), key("b"), key("c")])
     #expect(asked == .ask(clearSessionsQuestion(count: 3, previews: [preview("a", nil), preview("b", worktree(dirty: 0, unpushed: 5)), preview("c", nil)], bundle: english.bundle, locale: english.locale)))
     #expect(host.previewed == [["a", "b", "c"]])
 }
@@ -1183,7 +1154,7 @@ private func freshPreferences() -> AppPreferences { AppPreferences(defaults: Use
     #expect(await actions.confirmDelete(row("a", "t")) == .refused("There is no such session"))
     #expect(logged.isEmpty)
     host.previewError = ControlError.closed
-    #expect(await actions.confirmClear(["a"]) == .refused("The sessions service is not answering"))
+    #expect(await actions.confirmClear([key("a")]) == .refused("The sessions service is not answering"))
     #expect(logged.count == 1 && logged[0].contains("would discard"))
 }
 
@@ -1193,11 +1164,11 @@ private func freshPreferences() -> AppPreferences { AppPreferences(defaults: Use
     let actions = SessionActions(host: host, log: { _ in })
     var changed = 0
     actions.changed = { changed += 1 }
-    #expect(await actions.delete("a") == "The worktree could not be removed: it is in use by another process")
+    #expect(await actions.delete(key("a")) == "The worktree could not be removed: it is in use by another process")
     #expect(changed == 0)
     // in Clear sessions it is the first refusal that is told, with how many went
     host.refuse["b"] = ControlError.remote(.words("The worktree could not be removed: it is in use by another process"))
-    #expect(await actions.clear(["a", "b", "c"]) == "Deleted 1 of 3 archived sessions. The worktree could not be removed: it is in use by another process")
+    #expect(await actions.clear([key("a"), key("b"), key("c")]) == "Deleted 1 of 3 archived sessions. The worktree could not be removed: it is in use by another process")
     #expect(changed == 1)
 }
 
@@ -1244,8 +1215,8 @@ private func clockSession(_ extra: String) throws -> SessionRecord {
         archivedRow("late", deleteIn: -3600), archivedRow("kept", kept: true), archivedRow("never"),
     ], now: now, bundle: english.bundle, locale: english.locale)
     #expect(page.notes == [
-        "due": "Deletes in 12 days", "part": "Deletes in 12 days", "tomorrow": "Deletes in 1 day", "late": "Deletes soon",
-        "kept": "Kept because its worktree has unsaved work",
+        key("due"): "Deletes in 12 days", key("part"): "Deletes in 12 days", key("tomorrow"): "Deletes in 1 day", key("late"): "Deletes soon",
+        key("kept"): "Kept because its worktree has unsaved work",
     ])
     #expect(archivePage(activeSample, now: now, bundle: english.bundle, locale: english.locale).notes.isEmpty)
 }

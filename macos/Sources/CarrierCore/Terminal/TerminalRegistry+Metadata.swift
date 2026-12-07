@@ -43,10 +43,10 @@ extension TerminalRegistry {
     }
 
     @discardableResult
-    public mutating func pruneSessions(keeping knownSessionIds: Set<String>) -> [UUID] {
+    public mutating func pruneSessions(keeping knownSessions: Set<SessionKey>) -> [UUID] {
         var removedPaneIds: [UUID] = []
         for owner in owners {
-            guard case .session(let sessionId) = owner, knownSessionIds.contains(sessionId) == false else {
+            guard case .session(let key) = owner, knownSessions.contains(key) == false else {
                 continue
             }
             for tab in closeAll(for: owner) {

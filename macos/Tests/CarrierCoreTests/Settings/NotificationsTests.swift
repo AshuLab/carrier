@@ -388,7 +388,7 @@ private let chatDoneOn = NotificationKinds(chatDone: true)
 
 @Test func aSessionThatGoesFromWorkingToWaitingNeedsAttentionAndOpensOnItself() {
     let due = englishChatNotifications(from: [session("1", .working)], to: [session("1", .waiting)])
-    #expect(due == [EpicNotification(title: "Session 1 needs attention", body: "It waits for an approval", session: "1")])
+    #expect(due == [EpicNotification(title: "Session 1 needs attention", body: "It waits for an approval", session: SessionKey(thisMac: "1"))])
 }
 
 @Test func aSessionThatGoesFromWorkingToIdleIsDoneOnlyWithTheSwitchOn() {
@@ -642,9 +642,9 @@ private func spanishChatNotifications(from previous: [SessionRow], to new: [Sess
 
 @Test func aSessionThatNeedsAnApprovalOrIsDoneNotifiesInSpanish() {
     let waiting = spanishChatNotifications(from: [session("1", .working)], to: [session("1", .waiting)])
-    #expect(waiting == [EpicNotification(title: "Session 1 requiere atención", body: "Espera una aprobación", session: "1")])
+    #expect(waiting == [EpicNotification(title: "Session 1 requiere atención", body: "Espera una aprobación", session: SessionKey(thisMac: "1"))])
     let done = spanishChatNotifications(from: [session("1", .working)], to: [session("1", .idle)])
-    #expect(done == [EpicNotification(title: "Session 1 terminó", body: "El agente terminó su turno", session: "1")])
+    #expect(done == [EpicNotification(title: "Session 1 terminó", body: "El agente terminó su turno", session: SessionKey(thisMac: "1"))])
 }
 
 @Test func aProblemAndARefusedRepoNotifyInSpanishAndKeepTheTextsTheyCarry() {

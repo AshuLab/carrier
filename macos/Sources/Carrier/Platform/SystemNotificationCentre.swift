@@ -90,7 +90,7 @@ final class SystemNotificationCentre: NSObject, NotificationCentre, Notification
             if notification.quiet { content.interruptionLevel = .passive }
             var info: [String: Any] = ["test": notification.isTest, "quiet": notification.quiet, "always": notification.always]
             if let epic = notification.epic { info["repo"] = epic.repo; info["issue"] = epic.issue }
-            if let session = notification.session { info["session"] = session }
+            if let session = notification.session { info["session"] = session.stored }
             content.userInfo = info
             center.add(UNNotificationRequest(identifier: UUID().uuidString, content: content, trigger: nil)) { error in
                 if let error { self.log("notification not shown: \(error)") }
@@ -124,7 +124,8 @@ final class SystemNotificationCentre: NSObject, NotificationCentre, Notification
                                 withCompletionHandler done: @escaping () -> Void) {
         let info = response.notification.request.content.userInfo
         let epic = (info["repo"] as? String).flatMap { repo in (info["issue"] as? Int).map { EpicRef(repo: repo, issue: $0) } }
-        let session = info["session"] as? String
+        // a notification delivered before sessions had a host carries a bare id, which is a session of This Mac
+        let session = (info["session"] as? String).flatMap { SessionKey(stored: $0) }
         DispatchQueue.main.async {
             if let session { WindowController.shared.open(session: session) } else { WindowController.shared.open(epic: epic) }
             done()

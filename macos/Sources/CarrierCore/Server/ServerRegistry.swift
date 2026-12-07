@@ -26,9 +26,12 @@ public enum ServerChoice: Equatable, Identifiable, Sendable {
     case thisMac
     case remote(ServerRecord)
 
+    /// The id of This Mac, which is also the host id of everything the app stored before sessions had a host.
+    public static let thisMacID = "this-mac"
+
     public var id: String {
         switch self {
-        case .thisMac: "this-mac"
+        case .thisMac: Self.thisMacID
         case .remote(let record): record.id.uuidString
         }
     }

@@ -23,7 +23,7 @@ extension AppPreferences {
     public static let chatTextSizeKey = Preference.chatTextSize.name
     public static let chatLineSpacingKey = Preference.chatLineSpacing.name
     public static let chatMessageSpacingKey = Preference.chatMessageSpacing.name
-    public static let chatSurfaceKey = Preference.chatSurface.name
+    public static let glassKey = Preference.appearanceGlass.name
     public static let sendKeyKey = Preference.chatSendKey.name
     public static let whileWorkingKey = Preference.chatWhileWorking.name
     public static let writingToolsKey = Preference.chatWritingTools.name
@@ -108,7 +108,6 @@ extension AppPreferences {
     public static let defaultMessageWidth = Preference.appearanceMessageWidth.defaultValue
     public static let defaultChatLineSpacing = Preference.chatLineSpacing.defaultValue
     public static let defaultChatMessageSpacing = Preference.chatMessageSpacing.defaultValue
-    public static let defaultChatSurface = Preference.chatSurface.defaultValue
     public static let defaultTheme = Preference.appearanceTheme.defaultValue
     public static let defaultTint = Preference.appearanceTint.defaultValue
     public static let defaultSendKey = Preference.chatSendKey.defaultValue

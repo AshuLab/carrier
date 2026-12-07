@@ -1,36 +1,24 @@
 import AppKit
-import CarrierCore
-import CarrierUI
 import SwiftUI
 import UniformTypeIdentifiers
 
-/// Shared 1 pt resize handle for split panes and the bottom terminal drawer with expanded hover/drag hit area and accessibility adjustment.
-struct TerminalResizeDivider: View {
-    @Environment(\.pieceTheme) private var theme
+/// Shared resize handle for split panes and the bottom terminal drawer: nothing is drawn, the gap it fills is the hit area, with the resize cursor and accessibility adjustment.
+struct TerminalResizeHandle: View {
     let horizontal: Bool
-    /// The room the divider takes (the gap between two cards, or the edge of the drawer); what is drawn is only a line under the pointer.
+    /// The room the handle takes: the gap between two panes, or the gap above the drawer.
     let thickness: CGFloat
-    let isDragging: Bool
     let accessibilityLabel: String
     let accessibilityValue: String
     let onDragChanged: (CGFloat) -> Void
     let onDragEnded: () -> Void
     let onAdjust: (Bool) -> Void
 
-    @State private var hovered = false
-
     var body: some View {
         Color.clear
             .frame(width: horizontal ? thickness : nil, height: horizontal ? nil : thickness)
             .frame(maxWidth: horizontal ? nil : .infinity, maxHeight: horizontal ? .infinity : nil)
-            .overlay {
-                Capsule()
-                    .fill(theme.accent.opacity(hovered || isDragging ? 0.65 : 0))
-                    .frame(width: horizontal ? 2 : nil, height: horizontal ? nil : 2)
-                    .animation(.easeOut(duration: 0.12), value: hovered || isDragging)
-            }
-            .contentShape(Rectangle().inset(by: -3))
-            .hoverCursor(horizontal ? .resizeLeftRight : .resizeUpDown) { hovered = $0 }
+            .contentShape(Rectangle())
+            .hoverCursor(horizontal ? .resizeLeftRight : .resizeUpDown)
             .gesture(
                 DragGesture(minimumDistance: 1, coordinateSpace: .global)
                     .onChanged { value in

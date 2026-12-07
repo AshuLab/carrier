@@ -3,7 +3,7 @@ import CarrierTerminal
 import CarrierUI
 import SwiftUI
 
-/// A picture of the terminal's look for the Settings pages: the package's `TerminalPreview` drawn from the configuration the panes are given, in the container a pane has (`terminalSurfaceCard`: glass over the window while the windows are translucent, the theme's colour when they are not), built with
+/// A picture of the terminal's look for the Settings pages: the package's `TerminalPreview` drawn from the configuration the panes are given, in the container a pane has (`terminalSurfaceCard`: solid with Glass off, the terminal's own tone over the window with Glass on), built with
 /// the same mapper (`CarrierTerminalStore.makeAppearanceState`), so a preview cannot show a look no pane has. It has no session, shell or input.
 struct TerminalPreviewView: View {
     let preferences: AppPreferences

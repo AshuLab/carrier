@@ -49,7 +49,7 @@ public struct ProjectIcon: View {
             if let image {
                 Color.clear
                     .frame(width: Self.size, height: Self.size)
-                    .glassEffect(.regular, in: .rect(cornerRadius: Self.radius))
+                    .glassSurface(in: .rect(cornerRadius: Self.radius))
                     .overlay {
                         Image(nsImage: image)
                             .resizable()
@@ -62,7 +62,7 @@ public struct ProjectIcon: View {
             } else {
                 Color.clear
                     .frame(width: Self.size, height: Self.size)
-                    .glassEffect(active ? .regular.tint(color) : .regular, in: .rect(cornerRadius: Self.radius))
+                    .glassSurface(active ? .regular.tint(color) : .regular, flat: active ? color : Color.primary.opacity(0.07), in: .rect(cornerRadius: Self.radius))
                     .overlay {
                         if let mark {
                             Glyph(mark, size: 15, bold: true).foregroundStyle(active ? AnyShapeStyle(.white) : AnyShapeStyle(.secondary))

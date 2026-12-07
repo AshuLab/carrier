@@ -164,6 +164,12 @@ private func queued(_ repo: String, _ issue: Int) -> PanelSnapshot.QueuedEpic { 
     #expect(SidebarStore(defaults: defaults).width == 800)
 }
 
+// The sidebar gives way to the detail in a narrow window, never below its own minimum, and never above its maximum in a wide one.
+@Test(arguments: [(360.0, 1100.0, 360.0), (800.0, 1100.0, 540.0), (800.0, 1600.0, 800.0), (800.0, 2400.0, 800.0), (100.0, 2400.0, 280.0), (500.0, 700.0, 280.0), (420.0, 0.0, 280.0)])
+func theSidebarsShownWidthKeepsTheDetailItsRoomAndStaysInItsRange(wanted: Double, container: Double, shown: Double) {
+    #expect(SidebarStore.shownWidth(wanted: wanted, container: container) == shown)
+}
+
 @Test func theLastSlotsTotalSurvivesARelaunch() {
     let name = "carrier-sidebar-\(UUID().uuidString)"
     let defaults = UserDefaults(suiteName: name)!

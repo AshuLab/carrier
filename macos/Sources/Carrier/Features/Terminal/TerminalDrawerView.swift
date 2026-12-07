@@ -4,7 +4,8 @@ import CarrierUI
 import SwiftUI
 import UniformTypeIdentifiers
 
-/// Bottom resizable drawer mounted under an active session conversation or epic view.
+/// Bottom resizable drawer mounted under an active session conversation or epic view: the tab bar on the window's surface and, `LayoutMetrics.gap` under it, the
+/// terminal in its card (`terminalSurfaceCard`). The drawer is not a card; the gap above it is the invisible handle that resizes it.
 struct TerminalDrawerView: View {
     let store: CarrierTerminalStore
     let owner: TerminalOwner
@@ -28,8 +29,7 @@ struct TerminalDrawerView: View {
 
     var body: some View {
         let clampedHeight = min(max(dragHeight ?? height, Self.minHeight), max(Self.minHeight, maxHeight))
-        VStack(spacing: Tokens.Space.none) {
-            resizeHandle
+        VStack(spacing: LayoutMetrics.gap) {
             TerminalTabBarView(
                 store: store,
                 tabs: tabs,
@@ -56,22 +56,11 @@ struct TerminalDrawerView: View {
                 )
                 .id(activeTab.id)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
-                .padding(.horizontal, Tokens.Space.s8)
-                .padding(.bottom, Tokens.Space.s8)
             }
         }
         .frame(height: clampedHeight)
-        .background {
-            let profile = store.appearanceProfile
-            // the cards float over this: the window's own surface when translucent, the chrome's color when opaque
-            if profile.isSurfaceTranslucent {
-                Rectangle()
-                    .fill(.regularMaterial)
-                    .overlay(Color(profile.chromeBackground))
-            } else {
-                Color(profile.chromeBackground)
-            }
-        }
+        // the gap between the page and the drawer, which the column leaves empty
+        .overlay(alignment: .top) { resizeHandle.offset(y: -LayoutMetrics.gap) }
         .onAppear { ensureTabExists() }
         .onDisappear {
             // the drawer goes away in the middle of a drag: what was drawn is kept, as it would have been on release
@@ -95,10 +84,9 @@ struct TerminalDrawerView: View {
 
     private var resizeHandle: some View {
         let ceiling = max(Self.minHeight, maxHeight)
-        return TerminalResizeDivider(
+        return TerminalResizeHandle(
             horizontal: false,
-            thickness: 1,
-            isDragging: dragStartHeight != nil,
+            thickness: LayoutMetrics.gap,
             accessibilityLabel: Copy.terminalDrawerHandle(),
             accessibilityValue: Copy.terminalPointsValue(count: Int(min(max(dragHeight ?? height, Self.minHeight), ceiling).rounded())),
             onDragChanged: { deltaY in

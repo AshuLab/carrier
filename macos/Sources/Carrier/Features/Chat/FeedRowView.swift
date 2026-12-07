@@ -59,7 +59,7 @@ struct FeedRowView: View, Equatable {
                 if sent.text.isEmpty == false {
                     messageText(sent.text, commands: commands).chatText(bubble: true).textSelection(.enabled)
                         .padding(.horizontal, Tokens.Space.s14).padding(.vertical, Tokens.Space.s8)
-                        .chatSurface(.regular.tint(theme.accent.opacity(0.1)), flat: theme.accent.opacity(0.16), in: RoundedRectangle(cornerRadius: Tokens.Radius.panel))
+                        .glassSurface(.regular.tint(theme.accent.opacity(0.1)), flat: theme.accent.opacity(0.16), in: RoundedRectangle(cornerRadius: Tokens.Radius.panel))
                 }
                 footer(text, summary: nil, asks: false)
             }

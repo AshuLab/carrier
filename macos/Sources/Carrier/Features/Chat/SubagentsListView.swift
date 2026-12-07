@@ -9,7 +9,7 @@ struct SubagentsListPopover: View {
     let list: SubagentsList
     /// The time the timers and launch age labels read instead of the clock; a test sets it.
     var clock: Date?
-    /// Explicit height cap when passed by the toolbar or a test; otherwise bounded by `maxHeight` and `windowSize`.
+    /// Explicit height cap, which a test passes; the window's own height (`windowSize`) bounds it either way.
     var maxHeight: CGFloat?
     let select: (String) -> Void
     @State private var contentHeight: CGFloat = 0

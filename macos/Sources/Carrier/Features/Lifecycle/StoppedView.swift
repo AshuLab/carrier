@@ -58,7 +58,11 @@ struct StoppedView: View {
                 Label(banner.title, icon: banner.state == .detecting ? .search : .warningFilled)
                     .font(.callout).foregroundStyle(.orange)
                 if banner.state == .missing {
-                    Button(Copy.lifecycleOpenSettings(), action: openSettings).buttonStyle(.glass).buttonBorderShape(.capsule).controlSize(.small)
+                    Button(action: openSettings) {
+                        Text(Copy.lifecycleOpenSettings()).scaledFont(12, weight: .medium)
+                            .padding(.horizontal, Tokens.Space.s12).padding(.vertical, Tokens.Space.s4).contentShape(Capsule())
+                    }
+                    .buttonStyle(.plain).glassSurface(.regular.interactive(), in: .capsule)
                 }
             }
         }

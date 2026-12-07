@@ -69,7 +69,7 @@ public enum Copy {
         }
     }
 
-    public enum PieceState: Sendable { case fix; case publish; case review; case ship; case approximate; case atEnd; case bold; case byShape; case changes; case checking; case closed; case danger; case disabled; case done; case empty; case error; case failed; case finished; case folded; case high; case idle; case image; case info; case initials; case inline; case large; case loading; case long; case noResults; case normal; case open; case plain; case quiet; case record; case selected; case sets; case small; case still; case symbol; case tinted; case tool; case waiting; case warning; case withActions; case withBadge; case withDetail; case withFooter; case withIcon; case withInfo; case withLeadingCell; case withLink; case withoutDetail; case working }
+    public enum PieceState: Sendable { case fix; case publish; case review; case ship; case approximate; case atEnd; case bold; case byShape; case changes; case checking; case closed; case danger; case disabled; case done; case empty; case error; case failed; case finished; case flat; case folded; case high; case idle; case image; case info; case initials; case inline; case large; case loading; case long; case noBorder; case noCards; case noResults; case normal; case open; case plain; case quiet; case record; case selected; case sets; case small; case still; case symbol; case tinted; case tool; case waiting; case warning; case withActions; case withBadge; case withDetail; case withFooter; case withIcon; case withInfo; case withLeadingCell; case withLink; case withoutDetail; case working }
     public static func pieceState(which: PieceState, bundle: Bundle? = nil, locale: Locale = .current) -> String {
         switch which {
         case .fix: return String(localized: "pieceState.fix", bundle: bundle ?? carrierResources, locale: locale)
@@ -90,6 +90,7 @@ public enum Copy {
         case .error: return String(localized: "pieceState.error", bundle: bundle ?? carrierResources, locale: locale)
         case .failed: return String(localized: "pieceState.failed", bundle: bundle ?? carrierResources, locale: locale)
         case .finished: return String(localized: "pieceState.finished", bundle: bundle ?? carrierResources, locale: locale)
+        case .flat: return String(localized: "pieceState.flat", bundle: bundle ?? carrierResources, locale: locale)
         case .folded: return String(localized: "pieceState.folded", bundle: bundle ?? carrierResources, locale: locale)
         case .high: return String(localized: "pieceState.high", bundle: bundle ?? carrierResources, locale: locale)
         case .idle: return String(localized: "pieceState.idle", bundle: bundle ?? carrierResources, locale: locale)
@@ -100,6 +101,8 @@ public enum Copy {
         case .large: return String(localized: "pieceState.large", bundle: bundle ?? carrierResources, locale: locale)
         case .loading: return String(localized: "pieceState.loading", bundle: bundle ?? carrierResources, locale: locale)
         case .long: return String(localized: "pieceState.long", bundle: bundle ?? carrierResources, locale: locale)
+        case .noBorder: return String(localized: "pieceState.noBorder", bundle: bundle ?? carrierResources, locale: locale)
+        case .noCards: return String(localized: "pieceState.noCards", bundle: bundle ?? carrierResources, locale: locale)
         case .noResults: return String(localized: "pieceState.noResults", bundle: bundle ?? carrierResources, locale: locale)
         case .normal: return String(localized: "pieceState.normal", bundle: bundle ?? carrierResources, locale: locale)
         case .open: return String(localized: "pieceState.open", bundle: bundle ?? carrierResources, locale: locale)
@@ -3211,10 +3214,6 @@ public enum Copy {
         String(localized: "chatSettingsWidthOption \(title) \(points)", bundle: bundle ?? carrierResources, locale: locale)
     }
 
-    public static func chatSettingsSurfaces(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "chatSettingsSurfaces", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
     public static func chatSettingsSurfacesDetail(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "chatSettingsSurfacesDetail", bundle: bundle ?? carrierResources, locale: locale)
     }
@@ -4809,8 +4808,12 @@ public enum Copy {
         String(localized: "epicsFindingsOpensDiscussion", bundle: bundle ?? carrierResources, locale: locale)
     }
 
-    public static func epicsToolbarSidebar(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "epicsToolbarSidebar", bundle: bundle ?? carrierResources, locale: locale)
+    public static func sidebarLandmark(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "sidebarLandmark", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func sidebarResize(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "sidebarResize", bundle: bundle ?? carrierResources, locale: locale)
     }
 
     public static func epicsToolbarSidebarHelp(bundle: Bundle? = nil, locale: Locale = .current) -> String {
@@ -4827,10 +4830,6 @@ public enum Copy {
 
     public static func epicsToolbarBackToOutput(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "epicsToolbarBackToOutput", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
-    public static func epicsToolbarInspector(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "epicsToolbarInspector", bundle: bundle ?? carrierResources, locale: locale)
     }
 
     public static func epicsToolbarInspectorHelp(bundle: Bundle? = nil, locale: Locale = .current) -> String {
@@ -13933,6 +13932,126 @@ public enum Copy {
 
     public static func appearanceCustomAccent(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "appearanceCustomAccent", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func appearanceLayout(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "appearanceLayout", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func appearanceLayoutPreview(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "appearanceLayoutPreview", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func appearanceCards(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "appearanceCards", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func appearanceCardsDetail(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "appearanceCardsDetail", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func appearanceCardBorder(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "appearanceCardBorder", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func appearanceCardBorderDetail(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "appearanceCardBorderDetail", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func appearanceCardBorderOffDetail(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "appearanceCardBorderOffDetail", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func appearanceGlass(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "appearanceGlass", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func appearanceSurfaces(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "appearanceSurfaces", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func appearanceSurfacesDetail(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "appearanceSurfacesDetail", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func appearanceGlassReduced(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "appearanceGlassReduced", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func appearanceBackground(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "appearanceBackground", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func appearanceBackgroundImage(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "appearanceBackgroundImage", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func appearanceBackgroundImageDetail(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "appearanceBackgroundImageDetail", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func appearanceBackgroundChoose(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "appearanceBackgroundChoose", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func appearanceBackgroundRemove(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "appearanceBackgroundRemove", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func appearanceBackgroundChooseMessage(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "appearanceBackgroundChooseMessage", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func appearanceBackgroundUnreadable(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "appearanceBackgroundUnreadable", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func appearanceBackgroundTooLarge(megabytes: Int, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "appearanceBackgroundTooLarge \(megabytes)", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func appearanceBackgroundNotAnImage(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "appearanceBackgroundNotAnImage", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func appearanceBackgroundNotSaved(reason: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "appearanceBackgroundNotSaved \(reason)", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func appearanceBackgroundBlur(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "appearanceBackgroundBlur", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func appearanceBackgroundBlurDetail(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "appearanceBackgroundBlurDetail", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func appearanceBackgroundVeil(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "appearanceBackgroundVeil", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func appearanceBackgroundVeilDetail(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "appearanceBackgroundVeilDetail", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func appearanceBackgroundSaturation(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "appearanceBackgroundSaturation", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func appearanceBackgroundSaturationDetail(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "appearanceBackgroundSaturationDetail", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func appearanceBackgroundFloorVeil(detail: String, percent: Int, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "appearanceBackgroundFloorVeil \(detail) \(percent)", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func appearanceBackgroundFloorBlur(detail: String, points: Int, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "appearanceBackgroundFloorBlur \(detail) \(points)", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func appearanceBackgroundHidden(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "appearanceBackgroundHidden", bundle: bundle ?? carrierResources, locale: locale)
     }
 
     public static func notificationsGroupCarrier(bundle: Bundle? = nil, locale: Locale = .current) -> String {

@@ -26,7 +26,7 @@ struct SettingsHeaderButtonItems: ToolbarContent {
         ToolbarPillButton(title: button.title, icon: button.icon, spinning: button.spinning) { buttons.run(button.title) }
             .disabled(button.enabled == false)
             .help(button.help.isEmpty ? button.title : button.help)
-            .glassEffect(.regular, in: .capsule)
+            .glassSurface(in: .capsule)
             .padding(.trailing, beforeAnother ? Tokens.Space.s8 : Tokens.Space.none)
     }
 }

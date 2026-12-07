@@ -2,7 +2,7 @@ import CarrierCore
 import CarrierUI
 import SwiftUI
 
-/// The centre when the Archive row is selected: the toolbar carries one glass group with Search and Filter (which only sorts) and, apart,
+/// The centre when the Archive row is selected: the header carries Search and Filter (which only sorts) and
 /// Clear sessions… (the window's title and count are `PanelView`'s), as Sessions does; the archived sessions under it. A row shows Open, Resume and Delete on hover
 /// (docs/specs/sessions-in-the-app.md, "Archive"). What it shows is `archivePage`; the search is not remembered, the sort is.
 struct ArchiveView: View {
@@ -21,7 +21,7 @@ struct ArchiveView: View {
         let searched = (query ?? "").trimmingCharacters(in: .whitespacesAndNewlines).isEmpty == false
         VStack(alignment: .leading, spacing: Tokens.Space.none) {
             if let empty = page.emptyState {
-                EmptyStateView(state: empty, action: empty == .noSessionsMatch ? (Copy.archiveClearSearch(), { query = nil }) : nil).inPageScroll()
+                EmptyStateView(state: empty, action: empty == .noSessionsMatch ? (Copy.archiveClearSearch(), { query = nil }) : nil)
             } else {
                 ScrollView {
                     LazyVStack(alignment: .leading, spacing: Tokens.Space.s2) {
@@ -37,7 +37,7 @@ struct ArchiveView: View {
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-        .toolbar { toolbar(canClear: page.canClear) }
+        .windowHeaderTrailing { headerItems(canClear: page.canClear) }
     }
 
     /// Takes the session out of the archive and opens it; a refusal is told and the session stays where it was.
@@ -62,24 +62,14 @@ struct ArchiveView: View {
         }
     }
 
-    @ToolbarContentBuilder private func toolbar(canClear: Bool) -> some ToolbarContent {
-        ToolbarItem(placement: .primaryAction) {
-            HStack(spacing: Tokens.Space.none) {
-                searchHalf
-                ToolbarPillButton(title: Copy.sessionsFilter(), icon: .filter) { sortOpen.toggle() }
-                    .popover(isPresented: $sortOpen, arrowEdge: .bottom) { sortPopover }
-            }
-            .glassEffect(.regular, in: .capsule)
+    @ViewBuilder private func headerItems(canClear: Bool) -> some View {
+        HStack(spacing: HeaderMetrics.itemGap) {
+            searchHalf
+            ToolbarPillButton(title: Copy.sessionsFilter(), icon: .filter) { sortOpen.toggle() }
+                .popover(isPresented: $sortOpen, arrowEdge: .bottom) { sortPopover }
         }
-        .sharedBackgroundVisibility(.hidden)
-        ToolbarSpacer(.fixed, placement: .primaryAction)
-        ToolbarItem(placement: .primaryAction) {
-            ToolbarPillButton(title: Copy.archiveClearSessions(), icon: .trash, action: clear)
-                .glassEffect(.regular, in: .capsule)
-                .padding(.trailing, Tokens.Space.s10)
-                .disabled(canClear == false)
-        }
-        .sharedBackgroundVisibility(.hidden)
+        ToolbarPillButton(title: Copy.archiveClearSessions(), icon: .trash, action: clear)
+            .disabled(canClear == false)
     }
 
     @ViewBuilder private var searchHalf: some View {

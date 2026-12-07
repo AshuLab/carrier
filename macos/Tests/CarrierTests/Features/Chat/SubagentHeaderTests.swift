@@ -11,9 +11,9 @@ private func header(_ state: SubagentStatus, title: String) -> SubagentHeader {
 /// The title and the state as the toolbar lays them out beside the round buttons, at a width of the centre column.
 @MainActor private func size(_ header: SubagentHeader, width: CGFloat, dark: Bool = false) throws -> CGSize {
     let row = HStack(spacing: 10) {
-        SubagentTitle(title: header.title, subtitle: header.subtitle(of: "Fix the login that fails when the token is old and the clock is wrong"))
+        HeaderTitle(title: header.title, subtitle: header.subtitle(of: "Fix the login that fails when the token is old and the clock is wrong"))
         Spacer(minLength: 0)
-        SubagentStatePill(header: header, clock: Date(timeIntervalSince1970: 71))
+        SubagentStateSegment(header: header, clock: Date(timeIntervalSince1970: 71))
     }
     let renderer = ImageRenderer(content: row.environment(\.colorScheme, dark ? .dark : .light).frame(width: width))
     renderer.scale = 2
@@ -34,7 +34,7 @@ func theSubagentHeaderKeepsTheConversationHeadersHeightInEveryStateAndWidth(widt
             for dark in [false, true] {
                 let drawn = try size(header(state, title: title), width: width, dark: dark)
                 #expect(drawn.width == width * 2)
-                #expect(drawn.height == SubagentTitle.height * 2)
+                #expect(drawn.height == max(HeaderTitle.height, ToolbarPillButton.toolbarHeight) * 2)
             }
         }
     }
@@ -45,7 +45,7 @@ func theSubagentHeaderKeepsTheConversationHeadersHeightInEveryStateAndWidth(widt
 @MainActor @Test(arguments: [90, 100, 110, 115, 120, 130])
 func theTitleLinesFitTheHeaderAtEveryTextSize(percent: Int) throws {
     let scale = TypeScale(percent: percent)
-    let bases = SubagentTitle.bases(percent: percent)
+    let bases = HeaderTitle.bases(percent: percent)
     let lines = VStack(alignment: .leading, spacing: 1) {
         Text("Find the adapter").font(.system(size: scale.size(bases.title), weight: .semibold)).lineLimit(1)
         Text("Explore · Subagent of Fix the login").font(.system(size: scale.size(bases.subtitle))).lineLimit(1)
@@ -53,21 +53,21 @@ func theTitleLinesFitTheHeaderAtEveryTextSize(percent: Int) throws {
     let renderer = ImageRenderer(content: lines)
     renderer.scale = 2
     let image = try #require(renderer.cgImage)
-    #expect(Double(image.height) / 2 <= SubagentTitle.height)
+    #expect(Double(image.height) / 2 <= HeaderTitle.height)
     // up to its cap the title still follows the text size, and at 100 % it is the 13 and 11 pt it was
     if percent == 100 { #expect(scale.size(bases.title) == 13 && scale.size(bases.subtitle) == 11) }
     #expect(scale.size(bases.title) <= 14 && scale.size(bases.subtitle) <= 12)
 }
 
-// The pill is one line of the same height whatever it says, and the timer of a running one does not change it.
-@MainActor @Test func theStatePillIsOneHeightInEveryState() throws {
+// The segment is one line of the same height whatever it says, and the timer of a running one does not change it.
+@MainActor @Test func theStateSegmentIsOneHeightInEveryState() throws {
     func height(_ state: SubagentStatus) throws -> Int {
-        let renderer = ImageRenderer(content: SubagentStatePill(header: header(state, title: "T"), clock: Date(timeIntervalSince1970: 3_725)))
+        let renderer = ImageRenderer(content: SubagentStateSegment(header: header(state, title: "T"), clock: Date(timeIntervalSince1970: 3_725)))
         renderer.scale = 2
         return try #require(renderer.cgImage).height
     }
     let running = try height(.running)
-    #expect(running == 48)
+    #expect(running == Int(ToolbarPillButton.toolbarHeight) * 2)
     for state in [SubagentStatus.completed, .failed, .stopped] { #expect(try height(state) == running) }
 }
 
@@ -89,7 +89,7 @@ func aSliceCardsHeaderKeepsTheConversationHeadersHeightForEveryRoleAndState(widt
                 #expect(header.subtitle(of: "unused").hasPrefix("\(role) · Rotate"))
                 let drawn = try size(header, width: width)
                 #expect(drawn.width == width * 2)
-                #expect(drawn.height == SubagentTitle.height * 2)
+                #expect(drawn.height == max(HeaderTitle.height, ToolbarPillButton.toolbarHeight) * 2)
             }
         }
     }
@@ -106,24 +106,24 @@ func aSliceCardsHeaderKeepsTheConversationHeadersHeightForEveryRoleAndState(widt
     #expect(header.stateWords(now: 1_800_000_000_000, bundle: Copy.bundle("en"), locale: Locale(identifier: "en_US")) == "Running")
 }
 
-// With the Subagents button before the state pill and Stop, the header keeps its height in light and dark at every detail width.
+// With the state, the Subagents button and Stop side by side (the capsule's segments), the header keeps its height in light and dark at every detail width.
 @MainActor @Test(arguments: [CGFloat(480), 560, 900])
 func theSubagentHeaderWithTheSubagentsButtonKeepsItsHeightAtEveryWidth(width: CGFloat) throws {
     let long = String(String(repeating: "a title of the subagent that is far too long ", count: 3).prefix(120))
     let running = SubagentHeader(title: long, type: "general-purpose", state: .running, startedAt: 0, durationMs: nil, taskId: "t1", hostStops: true)
     for dark in [false, true] {
         let row = HStack(spacing: 10) {
-            SubagentTitle(title: running.title, subtitle: running.subtitle(of: "Fix the login that fails when the token is old and the clock is wrong"))
+            HeaderTitle(title: running.title, subtitle: running.subtitle(of: "Fix the login that fails when the token is old and the clock is wrong"))
             Spacer(minLength: 0)
-            SubagentsButton(state: .running(count: 3), spoken: "3 subagents, 2 running", moves: false, action: {})
-            SubagentStatePill(header: running, clock: Date(timeIntervalSince1970: 71))
-            ToolbarPillButton(title: Copy.epicsToolbarStop(), icon: .stopFilled, iconTint: .red, action: {})
+            SubagentsButton(state: .running(count: 3), spoken: "3 subagents, 2 running", action: {})
+            SubagentStateSegment(header: running, clock: Date(timeIntervalSince1970: 71))
+            SubagentStopSegment(action: {})
         }
         let renderer = ImageRenderer(content: row.environment(\.colorScheme, dark ? .dark : .light).frame(width: width))
         renderer.scale = 2
         let image = try #require(renderer.cgImage)
         #expect(image.width == Int(width) * 2)
         // the buttons are as tall as the toolbar's own, which is taller than the title
-        #expect(image.height == Int(max(SubagentTitle.height, ToolbarPillButton.toolbarHeight)) * 2)
+        #expect(image.height == Int(max(HeaderTitle.height, ToolbarPillButton.toolbarHeight)) * 2)
     }
 }

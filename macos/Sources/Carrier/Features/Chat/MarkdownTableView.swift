@@ -36,7 +36,7 @@ struct MarkdownTableView: View {
                 .frame(width: 24, height: 22)
         }
         .menuStyle(.button).buttonStyle(.plain).menuIndicator(.hidden).fixedSize()
-        .background(Capsule().fill(.regularMaterial))
+        .glassSurface(material: .regularMaterial, in: Capsule())
         .help(Copy.chatTableCopy()).accessibilityLabel(Copy.chatTableCopy())
     }
 

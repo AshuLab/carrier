@@ -2,7 +2,7 @@ import CarrierCore
 import CarrierUI
 import SwiftUI
 
-/// The subagent view (docs/glossary.md): the brief the subagent was given as a glass card pinned at the top, then its calls, thoughts and messages
+/// The subagent view (docs/glossary.md): the brief the subagent was given as a glass card at the top of the flow, then its calls, thoughts and messages
 /// as flow items, drawn by the views the main agent's are (`FlowItemView`, so the same live line and chip; any subagents it launched are nested
 /// under it in the header's Subagents list). It takes `SubagentWork` and not a session, so the epic's slice card can show it from its own items.
 /// Nothing can be typed to a subagent: the place of the message box holds `SubagentNote`.
@@ -17,8 +17,15 @@ struct SubagentView: View {
     @AppStorage(Preference.chatMessageSpacing) private var messageSpacing
     @AppStorage(Preference.appearanceMessageWidth) private var messageWidth
 
-    var body: some View {
-        ScrollView {
+    /// What scrolls: the brief first, then the subagent's flow and its result.
+    var flow: some View {
+        VStack(alignment: .leading, spacing: messageSpacing.gap) {
+            // the brief is the first thing of the flow, not part of the header: it goes up with the scroll, under the header's blur like the rest
+            if let brief = work.brief {
+                SubagentBriefCard(text: brief)
+                    .id(brief)
+                    .padding(.bottom, Tokens.Space.s4)
+            }
             LazyVStack(alignment: .leading, spacing: messageSpacing.gap) {
                 ForEach(visibleFlow(work.items, mode: mode, showsReasoning: showsReasoning)) { FlowItemView(flow: $0, flipped: $flipped) }
                 if let result = work.result {
@@ -26,19 +33,15 @@ struct SubagentView: View {
                         .padding(.horizontal, LogMetrics.iconColumn).padding(.vertical, Tokens.Space.s4)
                 }
             }
-            .padding(.horizontal, Tokens.Space.s40).padding(.vertical, Tokens.Space.s16)
-            .frame(maxWidth: messageWidth.points, alignment: .leading)
-            .frame(maxWidth: .infinity)
         }
+        .padding(.horizontal, Tokens.Space.s40).padding(.vertical, Tokens.Space.s16)
+        .frame(maxWidth: messageWidth.points, alignment: .leading)
+        .frame(maxWidth: .infinity)
+    }
+
+    var body: some View {
+        ScrollView { flow }
         .defaultScrollAnchor(.top)
-        .safeAreaInset(edge: .top, spacing: Tokens.Space.none) {
-            if let brief = work.brief {
-                SubagentBriefCard(text: brief)
-                    .id(brief)
-                    .padding(.horizontal, Tokens.Space.s40).padding(.top, Tokens.Space.s12).padding(.bottom, Tokens.Space.s4)
-                    .frame(maxWidth: messageWidth.points).frame(maxWidth: .infinity)
-            }
-        }
         .safeAreaInset(edge: .bottom, spacing: Tokens.Space.none) {
             SubagentNote(backToChat: backToChat, backTitle: backTitle)
                 .padding(.horizontal, Tokens.Space.s40).padding(.vertical, Tokens.Space.s12)
@@ -50,8 +53,8 @@ struct SubagentView: View {
 }
 
 /// What the subagent was given, as a glass card pinned at the top of the view: its "Brief" header with a control to open the rest when
-/// the text exceeds two lines, and two lines until opened (no control when one or two lines fit). Built on `.workCard()` so Settings > Chat >
-/// Surfaces (glass or flat) applies in dark and light.
+/// the text exceeds two lines, and two lines until opened (no control when one or two lines fit). Built on `.workCard()` so Settings > Appearance >
+/// Glass (glass or flat) applies in dark and light.
 struct SubagentBriefCard: View {
     let text: String
     @State private var expanded: Bool
@@ -185,7 +188,7 @@ private struct SubagentNote: View {
             Button(action: backToChat) {
                 Label(backTitle, icon: .chevronLeft).scaledFont(12, weight: .medium).labelStyle(.titleAndIcon)
                     .padding(.horizontal, Tokens.Space.s12).frame(height: ToolbarPillButton.height)
-                    .chatSurface(.regular.interactive(), in: Capsule())
+                    .glassSurface(.regular.interactive(), in: Capsule())
                     .contentShape(Capsule())
             }
             .buttonStyle(.plain)

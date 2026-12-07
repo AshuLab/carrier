@@ -175,7 +175,7 @@ struct ConversationView: View {
         .overlay(alignment: .leading) {
             if markers.count >= timelineMinimumTurns {
                 TimelineOverlay(markers: markers, scroll: scroll)
-                // the toolbar takes the top and the box the bottom: the middle of the window's body, not of the scroll view's frame
+                // the header takes the top and the box the bottom: the middle of the window's body, not of the scroll view's frame
                 .padding(.top, Tokens.Space.timelineTop)
                 .transition(.opacity)
             }

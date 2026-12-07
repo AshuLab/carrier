@@ -16,6 +16,8 @@ A subagent stops being a row of the conversation and becomes an entity of the wi
 
 **The Subagents button.** A round glass button joins the toolbar of a session next to the worktree pill, and it exists from the first subagent the session launches (a session with none has no button, and so does a session stored before the host linked subagents to their calls). It shows two figures and a count. While any subagent runs, a thin arc turns around it and the count is that of the subagents of the launches that still have one running, so a launch that finished has left the header. When nothing runs, the button is one quiet button, with no arc, that counts every subagent the session launched and carries a small red dot if any of them failed. A failure of a launch that finished while another still runs leaves no mark. No subagent has a colour or an avatar of its own: the only colour is that red dot, and a finished subagent has no mark at all.
 
+**One capsule with Processes.** The Subagents button and the Processes button of [background processes](background-processes-apart-from-the-turn.md) are two segments of one glass capsule with a hairline between them that fades while the pointer is over either segment, so the hover fill does not run into the line (`SessionHeaderCluster`, `SeparatedButtons`), not two bubbles: the capsule has the segments the session has (a session with a process and no subagent has the Processes segment alone), each segment is its own button with its own popover, and the thin arc of a running launch turns around the whole capsule. The header's terminal button is not a segment: it opens a drawer, it does not count anything, and its glyph (a square with a prompt) must not be read as the Processes one (the bare prompt) in the same capsule.
+
 A **launch** is the subagents of one run of the agent's calls, which is how the app already puts a subagent under a run; a subagent launched by another belongs to the launch of the one that launched it.
 
 **The Subagents list.** Tapping the button opens a list under it, and Esc or a tap outside closes it. Its rows are the line the app uses for a call group, 30 pt high: the type as a chip, the title, the step it is on (or how it ended), its steps and its timer. A finished subagent is dimmed with no tick, a failed one has a red dot, a stopped one is dimmed and says Stopped, and a subagent launched by another hangs under it with a guide and an indent, counted in the button. The launches that run come first, and each finished launch follows under a bar on the session's time line that says when it ran and how long it lasted, and how long ago it ended with its count ("terminaron hace 4 min · 4 subagentes"); a launch has no name on the screen. Inside a launch the running subagents go first, then the failed ones, then the finished ones, and a nested subagent stays under its launcher whatever its state. Every launch is shown open and the list scrolls when it is long.
@@ -26,7 +28,7 @@ Tapping a row opens the subagent view, as the row of the conversation did, and t
 
 **What a subagent returned.** The host forwards the `summary` of the end notification in the subagent's `task` event, redacted and bounded as the main agent's messages are, and the app keeps it. For a subagent that completed, the subagent view shows it as a Result block after its work, folded when it is long; for one that failed, it shows the summary when the provider sent one and only "Failed" when not; for a stopped one it shows nothing, because the provider sends the title as the summary there.
 
-**The Brief card.** What the subagent was given stops being a bubble that looks like the person's own message and becomes a glass card built on the existing card shell and `chatSurface`, pinned to the top of the subagent view while the subagent's work scrolls under it, with two lines until it is opened. The slice card of the Agent output tab opens the same view, so it wears the Brief card too; that is the only change that reaches the epic's side.
+**The Brief card.** What the subagent was given stops being a bubble that looks like the person's own message and becomes a glass card built on the existing card shell and `glassSurface`, pinned to the top of the subagent view while the subagent's work scrolls under it, with two lines until it is opened. The slice card of the Agent output tab opens the same view, so it wears the Brief card too; that is the only change that reaches the epic's side.
 
 ## Scope
 
@@ -43,7 +45,7 @@ Tapping a row opens the subagent view, as the row of the conversation did, and t
 11. Tapping a row opens the subagent view; the button stays in the header while it is open and a tap on another row goes to that subagent.
 12. A conversation draws no subagent row and keeps one run line for each launch, and a subagent view draws no row for the subagents it launched.
 13. The subagent view shows a Result block for a subagent that completed, the summary of a failed one when there is one, and nothing for a stopped one.
-14. The subagent view's brief is the Brief card: glass or flat by the person's Surfaces setting, pinned at the top while the work scrolls under it, two lines until opened; the slice card's subagent view shows it too.
+14. The subagent view's brief is the Brief card: glass or flat by the person's Surfaces setting, the first card of the flow, scrolling with it (it was pinned at the top; under the header's blur that read as part of the header), two lines until opened; the slice card's subagent view shows it too.
 15. The button and every row read aloud what they are ("3 subagents, 2 running"; a row by its type, title, step and steps), and no state depends on colour alone.
 16. Every new word is a copy key in English and Spanish.
 
@@ -53,7 +55,7 @@ The host change is in the `task` case of `boundEvent` (`src/chat/transcript.ts`)
 
 A launch is the `subagents` of one `ToolGroup` of `chatFeed`, which is how a row is already placed under a run; a nested subagent is joined to its launcher by `parentCallId`, as the view already does. The model that builds the list lives in `CarrierCore/Chat` with no SwiftUI: launches, nesting, the order inside a launch, the counts of the button and its state (hidden, running with a count, quiet with a total and a dot).
 
-The header's button and the popover are views of `Carrier/Features/Chat` placed by `panelToolbar` (`PanelToolbar.swift`), in the place the worktree pill has, and the pill keeps its place. The subagent view keeps its header and adds the button to it. The Brief card replaces `BriefBubble` in `SubagentView.swift`, which the slice card's view uses too.
+The header's capsule (`SessionHeaderCluster`) and the popovers are views of `Carrier/Features/Chat` placed by `windowHeaderTrailing` (`PanelHeader.swift`), in the place the worktree pill has, and the pill keeps its place. The capsule keeps the popovers' state and reads the shell itself, and the popover reads the window's height from the environment: the header is built by `PanelView.body`, which must not depend on the window's size (see [the app shell](../macos/app-shell.md)). The subagent view keeps its header and adds the button to it. The Brief card replaces `BriefBubble` in `SubagentView.swift`, which the slice card's view uses too.
 
 The order inside a launch (running, failed, finished, with nested ones under their launcher) is a call of this spec and not of the person; it changes in one place.
 
@@ -67,7 +69,7 @@ Testing seams, by story:
 - 9, 10: the list model, with a nested subagent, a launch that finished and one that runs, and an empty launch.
 - 12: `FeedRowTests` and `ChatConversationTests`: `chatFeed` of the subagents fixture gives one run line for each launch and no subagent row.
 - 13: `ChatConversationTests` (`subagentWork` carries the result of a completed one and not of a stopped one) and `SubagentRowTests` style for the block's height when folded.
-- 14: no test of its own beyond the view's height, because `chatSurface` is already covered; it is looked at under `--fixture` in glass and flat, in dark and light.
+- 14: no test of its own beyond the view's height, because `glassSurface` is already covered; it is looked at under `--fixture` in glass and flat, in dark and light.
 - 15, 16: `ChatSpanishTests` for the Spanish words, and the spoken labels asserted as strings like `Copy.chatSubagentSpoken` is.
 
 The change to the app follows the macOS UI procedure: read [ui](../ui.md), build, open the fixture with three subagents in parallel, one that ends and one that never ends, and look at every state before updating [chat](../macos/chat.md) (which describes the rows and the view as they are today), [ui](../ui.md) and the Changelog, which CI checks.

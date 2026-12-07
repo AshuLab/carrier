@@ -11,7 +11,7 @@ _Avoid_: lane (the place it runs in), lane card, task.
 It is read only: a subagent cannot be written to from the host.
 _Avoid_: subagent tab, subagent panel, subagent session (it has none of its own).
 
-**Subagents button** - The round glass button at the right of the window's header that stands for the subagents of the open session: a robot and a count, with a thin arc turning around it while a launch runs. It exists from the first subagent the session launches, and when nothing runs it is one quiet button with the session's total and a small red dot if any failed. It opens the Subagents list, and it stays in the header while a subagent view is open.
+**Subagents button** - The button at the right of the window's header that stands for the subagents of the open session, in a glass capsule it shares with the Processes button: a robot and a count, with a thin arc turning around the capsule while a launch runs. It exists from the first subagent the session launches, and when nothing runs it is one quiet button with the session's total and a small red dot if any failed. It opens the Subagents list, and it stays in the header while a subagent view is open.
 _Avoid_: subagent cluster, subagent dock, agents button, roster.
 
 **Subagents list** - What the Subagents button opens: every subagent of the session as the rows of a call group's line (type chip, title, the step while it runs, what it did by kind of call, timer), a finished one dimmed and with no mark, a failed one with a red dot, and one launched by another subagent nested under its launcher.

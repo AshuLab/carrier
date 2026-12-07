@@ -32,7 +32,7 @@ The mark also shows while the model works on a turn, beside the arc and the stop
 The hover card says what runs in the background in a line of its own, not in the tone of work, and VoiceOver reads the row with "N background processes".
 The rule is one place, `SessionRow.isWorking` and the status derived from it, so the sidebar, the Working group, the order and clock, the hover card and the Sessions home follow it together.
 
-**The conversation.** The processes are a button in the window header, after the Subagents button (`ProcessesButton`: the prompt glyph and the count, grey and still because nothing is asked of the person), with a list under it (`ProcessesListPopover`) that has a row for each process with its command, how long it has run and its own Stop, and Stop all at the foot when there are several.
+**The conversation.** The processes are a button in the window header, after the Subagents button and in the same glass capsule (`ProcessesButton`: the prompt glyph and the count, grey and still because nothing is asked of the person), with a list under it (`ProcessesListPopover`) that has a row for each process with its command, how long it has run and its own Stop, and Stop all at the foot when there are several.
 It has no ring, no glow and no shimmer, it never opens by itself, and it is gone with the last process.
 It replaces the cyan card only for processes: the card for agent work stays as it is over the message box, and both can show together.
 Stop on the list stops a process through the host's `stopTask`, so a host that does not list that capability shows the list without Stop, and `interrupt` is never used for it (with no turn running it would stop agent work too).

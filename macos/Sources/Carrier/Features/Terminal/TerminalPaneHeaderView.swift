@@ -37,7 +37,7 @@ struct TerminalPaneHeaderView: View {
             }
             ToolbarGlassIconButton(icon: .close, name: isSplit ? Copy.terminalClosePaneName() : Copy.terminalCloseTerminalName(), action: close)
         }
-        .glassEffect(.regular, in: .capsule)
+        .glassSurface(in: .capsule)
         .nativeContextMenu {
             var sections = [[
                 NativeMenuItem(title: Copy.terminalSplitRight(), image: .symbol(AppIcon.layoutColumns.systemSymbolName), action: splitRight),

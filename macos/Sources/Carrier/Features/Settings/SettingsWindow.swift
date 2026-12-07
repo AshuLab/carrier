@@ -154,7 +154,7 @@ struct SettingsRoot: View {
                                 icon: headerAction.icon,
                                 iconTint: headerAction.active ? theme.accent : nil
                             ) { headerAction.run?() }
-                            .glassEffect(.regular, in: .capsule)
+                            .glassSurface(in: .capsule)
                             .help(headerAction.help.isEmpty ? actionTitle : headerAction.help)
                             .accessibilityAddTraits(headerAction.active ? .isSelected : [])
                         }

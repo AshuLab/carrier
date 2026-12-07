@@ -121,18 +121,6 @@ public enum MessageWidth: String, CaseIterable {
     }
 }
 
-/// What the conversation's surfaces are made of: glass blurs what is under them, flat is a quiet solid fill with a fine edge.
-public enum ChatSurface: String, CaseIterable {
-    case glass, flat
-
-    public func title(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        switch self {
-        case .glass: Copy.choiceSurfaceGlass(bundle: bundle, locale: locale)
-        case .flat: Copy.choiceSurfaceFlat(bundle: bundle, locale: locale)
-        }
-    }
-}
-
 /// When a message shows the time it was written.
 public enum MessageTimes: String, CaseIterable {
     case never, hover, always

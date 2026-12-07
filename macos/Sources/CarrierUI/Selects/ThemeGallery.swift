@@ -94,7 +94,7 @@ public struct ThemeGallery: View {
                 focused = true
                 if reduceMotion { page(direction) } else { withAnimation(.smooth(duration: 0.3)) { page(direction) } }
             }
-            .background(.regularMaterial, in: Circle()).overlay(Circle().strokeBorder(Color.secondary.opacity(0.3), lineWidth: 1))
+            .glassSurface(material: .regularMaterial, in: Circle()).overlay(Circle().strokeBorder(Color.secondary.opacity(0.3), lineWidth: 1))
             .padding(.horizontal, Tokens.Space.s4).transition(reduceMotion ? .identity : .opacity)
         }
     }

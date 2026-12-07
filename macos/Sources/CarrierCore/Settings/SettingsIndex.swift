@@ -118,6 +118,13 @@ struct IndexBuilder {
                 ("theme", "appearanceTheme", "settingsIndexAppearanceThemeDetail"), ("color-scheme", "appearanceColorScheme", "appearanceColorSchemeDetail"),
                 ("accent-color", "appearanceAccent", "appearanceAccentDetail"), ("tint-the-windows", "appearanceTint", "appearanceTintDetail"),
                 ("translucent-windows", "appearanceTranslucent", "appearanceTranslucentDetail"),
+            ]) + page(.appearance, "layout", "appearanceLayout", [
+                ("cards", "appearanceCards", "appearanceCardsDetail"), ("border", "appearanceCardBorder", "appearanceCardBorderDetail"),
+            ]) + page(.appearance, "glass", "appearanceGlass", [
+                ("surfaces", "appearanceSurfaces", "appearanceSurfacesDetail"),
+            ]) + page(.appearance, "background", "appearanceBackground", [
+                ("image", "appearanceBackgroundImage", "appearanceBackgroundImageDetail"), ("blur", "appearanceBackgroundBlur", "appearanceBackgroundBlurDetail"),
+                ("veil", "appearanceBackgroundVeil", "appearanceBackgroundVeilDetail"), ("saturation", "appearanceBackgroundSaturation", "appearanceBackgroundSaturationDetail"),
             ]) + page(.appearance, "interface", "appearanceInterface", [
                 ("text-size", "appearanceTextSize", "settingsIndexAppearanceTextSizeDetail"), ("density", "appearanceDensity", "appearanceDensityDetail"),
             ]) + page(.appearance, "icons", "appearanceIcons", [
@@ -216,7 +223,6 @@ struct IndexBuilder {
                 ("diff-style", "chatSettingsDiffStyle", "chatSettingsDiffStyleDetail"), ("output-length", "chatSettingsOutputLength", "chatSettingsOutputLengthDetail"),
                 ("show-reasoning", "chatSettingsShowReasoning", "settingsIndexChatShowReasoningDetail"), ("message-width", "chatSettingsMessageWidth", "chatSettingsMessageWidthDetail"), ("message-text-size", "chatSettingsTextSize", "settingsIndexChatMessageTextSizeDetail"),
                 ("line-spacing", "chatSettingsLineSpacing", "settingsIndexChatLineSpacingDetail"), ("message-spacing", "chatSettingsMessageSpacing", "chatSettingsMessageSpacingDetail"),
-                ("surfaces", "chatSettingsSurfaces", "chatSettingsSurfacesDetail"),
             ])
         case .sessions:
             return page(.sessions, "new-sessions", "sessionsSettingsNewSessions", [("starts-with", "sessionsSettingsStartsWith", "sessionsSettingsStartsWithDetail"), ("work-in", "sessionsSettingsWorkIn", "sessionsSettingsWorkInDetail"),

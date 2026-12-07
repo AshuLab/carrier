@@ -173,7 +173,7 @@ struct NewSessionView: View {
         }
         .scaledFont(12).padding(Tokens.Space.s12)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .chatSurface(.regular.tint(theme.accent.opacity(0.15)), flat: theme.accent.opacity(0.14), in: RoundedRectangle(cornerRadius: Tokens.Radius.card))
+        .glassSurface(.regular.tint(theme.accent.opacity(0.15)), flat: theme.accent.opacity(0.14), in: RoundedRectangle(cornerRadius: Tokens.Radius.card))
         .accessibilityElement(children: .contain)
     }
 

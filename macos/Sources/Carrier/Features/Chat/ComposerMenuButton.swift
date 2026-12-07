@@ -66,7 +66,7 @@ struct ComposerMenuButton: View {
             Glyph(.chevronDown, size: 9).foregroundStyle(.secondary)
         }
         .font(.callout).padding(.horizontal, Tokens.Space.s10).frame(height: 28)
-        .chatSurface(.regular.interactive(), flat: Color.primary.opacity(0.08), in: Capsule())
+        .glassSurface(.regular.interactive(), flat: Color.primary.opacity(0.08), in: Capsule())
         .contentShape(Capsule())
     }
 

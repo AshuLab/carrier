@@ -45,7 +45,7 @@ public struct NoticeCard<Actions: View, Below: View>: View {
             below().padding(.leading, Tokens.Space.s32)
         }
         .padding(.horizontal, Tokens.Space.s14).padding(.vertical, Tokens.Space.s12)
-        .chatSurface(.regular.tint(tint.opacity(0.3)), flat: tint.opacity(0.14), in: RoundedRectangle(cornerRadius: Tokens.Radius.roomy))
+        .glassSurface(.regular.tint(tint.opacity(0.3)), flat: tint.opacity(0.14), in: RoundedRectangle(cornerRadius: Tokens.Radius.roomy))
         .environment(\.noticeTint, tint)
         .accessibilityElement(children: .contain)
     }

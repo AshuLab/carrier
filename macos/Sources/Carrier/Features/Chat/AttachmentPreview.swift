@@ -43,7 +43,7 @@ struct AttachmentPreview: View {
             Button { index += by } label: {
                 Glyph(symbol, size: 14).frame(width: 36, height: 36).contentShape(Circle())
             }
-            .buttonStyle(.plain).glassEffect(.regular.interactive(), in: .circle)
+            .buttonStyle(.plain).glassSurface(.regular.interactive(), in: .circle)
             .keyboardShortcut(by < 0 ? .leftArrow : .rightArrow, modifiers: [])
             .help(name).accessibilityLabel(name).padding(Tokens.Space.s12)
         }

@@ -623,6 +623,329 @@
         }
       }
     },
+    "appearanceBackground": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Background"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fondo"
+          }
+        }
+      }
+    },
+    "appearanceBackgroundBlur": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Blur"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Desenfoque"
+          }
+        }
+      }
+    },
+    "appearanceBackgroundBlurDetail": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "How much the picture is softened"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cuánto se suaviza la imagen"
+          }
+        }
+      }
+    },
+    "appearanceBackgroundChoose": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choose image…"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Elegir imagen…"
+          }
+        }
+      }
+    },
+    "appearanceBackgroundChooseMessage": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choose a picture for the window's background"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Elige una imagen para el fondo de la ventana"
+          }
+        }
+      }
+    },
+    "appearanceBackgroundFloorBlur %@ %lld": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ · min %2$lld pt · legibility"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ · mín. %2$lld pt · legibilidad"
+          }
+        }
+      }
+    },
+    "appearanceBackgroundFloorVeil %@ %lld": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ · min %2$lld%% · legibility"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ · mín. %2$lld %% · legibilidad"
+          }
+        }
+      }
+    },
+    "appearanceBackgroundHidden": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reduce Transparency is on in the system, so the picture is not drawn"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reducir transparencia está activado en el sistema, así que no se dibuja la imagen"
+          }
+        }
+      }
+    },
+    "appearanceBackgroundImage": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Image"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Imagen"
+          }
+        }
+      }
+    },
+    "appearanceBackgroundImageDetail": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A picture behind the whole window; the panels rest on it"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Una imagen detrás de toda la ventana; los paneles se apoyan en ella"
+          }
+        }
+      }
+    },
+    "appearanceBackgroundNotAnImage": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "That file is not an image Carrier can open."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ese archivo no es una imagen que Carrier pueda abrir."
+          }
+        }
+      }
+    },
+    "appearanceBackgroundNotSaved %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The image could not be saved: %1$@"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No se pudo guardar la imagen: %1$@"
+          }
+        }
+      }
+    },
+    "appearanceBackgroundRemove": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Remove"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quitar"
+          }
+        }
+      }
+    },
+    "appearanceBackgroundSaturation": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Saturation"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Saturación"
+          }
+        }
+      }
+    },
+    "appearanceBackgroundSaturationDetail": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "How vivid the picture's colors are"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cuán vivos son los colores de la imagen"
+          }
+        }
+      }
+    },
+    "appearanceBackgroundTooLarge %lld": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "That file is over %1$lld MB."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ese archivo pasa de %1$lld MB."
+          }
+        }
+      }
+    },
+    "appearanceBackgroundUnreadable": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "That file could not be read."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No se pudo leer ese archivo."
+          }
+        }
+      }
+    },
+    "appearanceBackgroundVeil": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Veil"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Velo"
+          }
+        }
+      }
+    },
+    "appearanceBackgroundVeilDetail": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "How much of the window's color covers the picture"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cuánto del color de la ventana cubre la imagen"
+          }
+        }
+      }
+    },
     "appearanceByShape": {
       "extractionState": "manual",
       "localizations": {
@@ -653,6 +976,91 @@
           "stringUnit": {
             "state": "translated",
             "value": "Un símbolo en cada estado, para que el color no sea la única pista"
+          }
+        }
+      }
+    },
+    "appearanceCardBorder": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Border"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Borde"
+          }
+        }
+      }
+    },
+    "appearanceCardBorderDetail": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A fine edge around each card"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Un borde fino alrededor de cada tarjeta"
+          }
+        }
+      }
+    },
+    "appearanceCardBorderOffDetail": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Needs Cards: turn them on to draw a border"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Necesita Tarjetas: actívalas para dibujar un borde"
+          }
+        }
+      }
+    },
+    "appearanceCards": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cards"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tarjetas"
+          }
+        }
+      }
+    },
+    "appearanceCardsDetail": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Panels sit on rounded cards; off rests them straight on the window"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Los paneles van sobre tarjetas redondeadas; apagado los apoya directo en la ventana"
           }
         }
       }
@@ -888,6 +1296,40 @@
         }
       }
     },
+    "appearanceGlass": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Glass"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vidrio"
+          }
+        }
+      }
+    },
+    "appearanceGlassReduced": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reduce Transparency is on in the system, which already reduces glass"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reducir transparencia está activado en el sistema, que ya reduce el vidrio"
+          }
+        }
+      }
+    },
     "appearanceIconSet": {
       "extractionState": "manual",
       "localizations": {
@@ -986,6 +1428,40 @@
           "stringUnit": {
             "state": "translated",
             "value": "Interfaz"
+          }
+        }
+      }
+    },
+    "appearanceLayout": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Layout"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Disposición"
+          }
+        }
+      }
+    },
+    "appearanceLayoutPreview": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A sketch of the window with the layout you chose"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Un esquema de la ventana con la disposición elegida"
           }
         }
       }
@@ -1190,6 +1666,40 @@
           "stringUnit": {
             "state": "translated",
             "value": "Trabajando"
+          }
+        }
+      }
+    },
+    "appearanceSurfaces": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Surfaces"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Superficies"
+          }
+        }
+      }
+    },
+    "appearanceSurfacesDetail": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Glass blurs what is under; flat is a quiet solid fill"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El vidrio desenfoca lo que hay debajo; plano es un relleno sólido discreto"
           }
         }
       }
@@ -9023,23 +9533,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "El razonamiento del agente, plegado bajo su mensaje, cuando su host lo envía"
-          }
-        }
-      }
-    },
-    "chatSettingsSurfaces": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Surfaces"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Superficies"
           }
         }
       }
@@ -28733,23 +29226,6 @@
         }
       }
     },
-    "epicsToolbarInspector": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Inspector"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Inspector"
-          }
-        }
-      }
-    },
     "epicsToolbarInspectorHelp": {
       "extractionState": "manual",
       "localizations": {
@@ -28814,23 +29290,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Reanudar la admisión"
-          }
-        }
-      }
-    },
-    "epicsToolbarSidebar": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Sidebar"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Barra lateral"
           }
         }
       }
@@ -39514,6 +39973,23 @@
         }
       }
     },
+    "pieceState.flat": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Flat"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Plano"
+          }
+        }
+      }
+    },
     "pieceState.folded": {
       "extractionState": "manual",
       "localizations": {
@@ -39680,6 +40156,40 @@
           "stringUnit": {
             "state": "translated",
             "value": "Largo"
+          }
+        }
+      }
+    },
+    "pieceState.noBorder": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No border"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sin borde"
+          }
+        }
+      }
+    },
+    "pieceState.noCards": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No cards"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sin tarjetas"
           }
         }
       }
@@ -60222,13 +60732,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Theme, color, text size, density and the font of code"
+            "value": "Theme, layout, color, text size, density and the font of code"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tema, color, tamaño del texto, densidad y la fuente del código"
+            "value": "Tema, disposición, color, tamaño del texto, densidad y la fuente del código"
           }
         }
       }
@@ -61695,6 +62205,23 @@
         }
       }
     },
+    "sidebarLandmark": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sidebar"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Barra lateral"
+          }
+        }
+      }
+    },
     "sidebarMerged": {
       "extractionState": "manual",
       "localizations": {
@@ -61997,6 +62524,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "listo para probar"
+          }
+        }
+      }
+    },
+    "sidebarResize": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Resize the sidebar"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cambiar el ancho de la barra lateral"
           }
         }
       }

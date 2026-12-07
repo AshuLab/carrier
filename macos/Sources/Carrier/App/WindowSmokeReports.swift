@@ -81,20 +81,14 @@ extension WindowController {
         return lines.joined(separator: "\n")
     }
 
-    /// For `--smoke-window`: what the open window looks like, one line each: the minimum content size, the width of each
-    /// column of the split view, the scroll pockets (the system's blur under a bar over a scroll view: the epic's pipeline
-    /// makes one in the centre column), the toolbar's items, how the transcript is laid out and the time to merge 5,000 events.
+    /// For `--smoke-window`: what the open window looks like, one line each: the minimum content size, where the two columns, the divider and the sidebar's button are
+    /// (`columnsReport`), the scroll pockets (the system's blur under a bar over a scroll view: the epic's pipeline makes one in the detail), where the window's buttons sit,
+    /// how the transcript is laid out and the time to merge 5,000 events.
     var structure: String {
         guard let window else { return "no window" }
         var lines = ["min content size: \(Int(Self.minContent.width)) x \(Int(Self.minContent.height))"]
         lines.append("app: \(NSApp.activationPolicy() == .regular ? "in the Dock" : "no Dock icon"), menus \(NSApp.mainMenu?.items.map(\.title) ?? [])")
         func walk(_ view: NSView) {
-            if let split = view as? NSSplitView {
-                // the sidebar and the detail, then the detail and the inspector: the inspector is a split of its own inside the detail
-                for column in split.arrangedSubviews where column.frame.width > 0 {
-                    lines.append("column: x \(Int(column.frame.minX.rounded())) width \(Int(column.frame.width.rounded()))")
-                }
-            }
             if String(describing: type(of: view)) == "NSScrollPocket" {
                 let frame = view.convert(view.bounds, to: nil)
                 lines.append("scroll pocket: x \(Int(frame.minX.rounded())) width \(Int(frame.width.rounded())) height \(Int(frame.height.rounded()))")
@@ -102,11 +96,8 @@ extension WindowController {
             view.subviews.forEach(walk)
         }
         if let content = window.contentView { walk(content) }
-        for item in window.toolbar?.items ?? [] {
-            // where each one sits in the window, left edge and width: an item that is not where it belongs shows here
-            let frame = item.view.map { $0.convert($0.bounds, to: nil) }
-            lines.append("toolbar item: \(item.label.isEmpty ? item.itemIdentifier.rawValue : item.label)\(frame.map { " at x \(Int($0.minX)) width \(Int($0.width))" } ?? "")")
-        }
+        lines.append(MainActor.assumeIsolated { columnsReport(window) })
+        lines.append("window chrome: \(window.toolbar == nil ? "no toolbar" : "TOOLBAR PRESENT"), \(trafficLightsReport(window))")
         lines.append("sessions: \(model.sessions.rows.count) rows, \(archivedCount(model.sessions.rows)) archived, groups \(sessionGroups(model.sessions.rows).map(\.title))")
         let home = sessionsPage(model.sessions.rows, by: SidebarStore().sessionSort)
         lines.append("sessions home: \(home.subtitle.isEmpty ? "no count" : home.subtitle), \(home.emptyState?.title() ?? "listed")")
@@ -119,21 +110,13 @@ extension WindowController {
         return lines.joined(separator: "\n")
     }
 
-    /// For `--smoke-window`: the window at its smallest, one line per page with how tall the split view lays out. A page that asks for
-    /// more than the window has (its title bar's 26 points apart) shows the sidebar and the bottom of the page pushed out of the window.
+    /// For `--smoke-window`: the window at its smallest, one line per page with how tall the detail's card lays out. A page that asks for
+    /// more than the window has (its header's 52 points apart) shows the card and the bottom of the page pushed out of the window.
     @MainActor func minimumSizeReport() async -> String {
         guard let window else { return "no window" }
         window.setContentSize(Self.minContent)
-        var lines = ["at the smallest size (\(Int(Self.minContent.width)) x \(Int(Self.minContent.height))), split view height per page:"]
-        func splitHeight() -> Int {
-            var found = 0
-            func walk(_ view: NSView) {
-                if found == 0, let split = view as? NSSplitView, let first = split.arrangedSubviews.first { found = Int(first.frame.height) }
-                view.subviews.forEach(walk)
-            }
-            if let content = window.contentView { walk(content) }
-            return found
-        }
+        var lines = ["at the smallest size (\(Int(Self.minContent.width)) x \(Int(Self.minContent.height))), the detail's card height per page:"]
+        func splitHeight() -> Int { Int(MainActor.assumeIsolated { columnRows(in: window) }.last?.holder.height ?? 0) }
         let pages: [(String, () -> Void)] = [
             ("home", { self.model.shell.selection = .home }), ("sessions", { self.model.shell.selection = .sessions }),
             ("new session", { self.model.shell.selection = .newSession }), ("archive", { self.model.shell.selection = .archive }),
@@ -147,11 +130,49 @@ extension WindowController {
             let height = splitHeight()
             lines.append("  \(name): \(height)\(height > Int(Self.minContent.height) + 40 ? "  <- taller than the window" : "")")
         }
-        // the last page is a session: where its toolbar's items sit, left edge and width (the header on the left, the Open menu on the right)
-        let items = (window.toolbar?.items ?? []).compactMap { item in
-            item.view.map { "\(item.label.isEmpty ? String(item.itemIdentifier.rawValue.prefix(8)) : item.label) x \(Int($0.convert($0.bounds, to: nil).minX)) w \(Int($0.bounds.width))" }
-        }
-        lines.append("  toolbar with a session open: \(items.joined(separator: ", "))")
+        lines.append("  \(trafficLightsReport(window))")
         return lines.joined(separator: "\n")
+    }
+
+    /// The two rows at the top of the columns as AppKit sees them, left to right, each with the view that holds it, in points from the window's top-left: the sidebar's top row
+    /// and the detail's header are the only places that are a drag area for the window (`windowDragArea`, the `DragView` of CarrierUI), so their frames are the columns' own:
+    /// the row is as wide as the sidebar, and the header as wide as the detail's card. SwiftUI's own frames (the divider, the sidebar's button) are not views, so they are not here.
+    @MainActor private func columnRows(in window: NSWindow) -> [(row: CGRect, holder: CGRect)] {
+        guard let content = window.contentView else { return [] }
+        var found: [(CGRect, CGRect)] = []
+        func walk(_ view: NSView) {
+            if String(describing: type(of: view)) == "DragView", let holder = view.superview?.superview {
+                found.append((view.convert(view.bounds, to: content), holder.convert(holder.bounds, to: content)))
+            }
+            view.subviews.forEach(walk)
+        }
+        walk(content)
+        func flipped(_ rect: CGRect) -> CGRect { CGRect(x: rect.minX, y: content.bounds.height - rect.maxY, width: rect.width, height: rect.height) }
+        return found.sorted { $0.0.minX < $1.0.minX }.map { (flipped($0.0), flipped($0.1)) }
+    }
+
+    /// One line: what the window has (the width of the sidebar's row, which is the sidebar's, and the x and width of the header, which is where the detail's card is) against
+    /// what the layout says it should (`SidebarStore.shownWidth` and the gap: the sidebar is out of the window at its left edge while hidden), and where the sidebar's button
+    /// and what follows it go (`HeaderMetrics`; the button is SwiftUI's, so only its wanted place is here).
+    @MainActor func columnsReport(_ window: NSWindow) -> String {
+        let width = Double(window.contentView?.bounds.width ?? 0)
+        let rows = columnRows(in: window)
+        let shown = SidebarStore.shownWidth(wanted: SidebarStore().width, container: width)
+        let wantedSidebar = model.shell.sidebarShown ? shown : 0
+        func box(_ rect: CGRect?) -> String { rect.map { "x \(Int($0.minX.rounded())) width \(Int($0.width.rounded()))" } ?? "missing" }
+        let gap = LayoutMetrics.gap
+        let header = CGRect(x: wantedSidebar + gap, y: 0, width: width - wantedSidebar - 2 * gap, height: 0)
+        return "columns (sidebar \(model.shell.sidebarShown ? "shown" : "hidden"), \(Int(shown)) wide in a window \(Int(width)) wide, stored \(Int(SidebarStore().width))): sidebar row \(box(rows.first?.row)) (wanted x \(Int(wantedSidebar - shown)) width \(Int(shown))), header \(box(rows.last?.row)) (wanted \(box(header))), sidebar button wanted x \(Int(HeaderMetrics.sidebarToggleLeft(fullScreen: false))), logo and first item x \(Int(HeaderMetrics.afterSidebarToggle(fullScreen: false)))"
+    }
+
+    /// Where the window's three buttons sit, left edge and distance of their middle from the top of the window: they are meant to be in line with the header's first item
+    /// (`HeaderMetrics.trafficLights`), and a button that is not shows here.
+    private func trafficLightsReport(_ window: NSWindow) -> String {
+        guard let frameView = window.contentView?.superview else { return "no buttons" }
+        let places = [NSWindow.ButtonType.closeButton, .miniaturizeButton, .zoomButton].compactMap { window.standardWindowButton($0) }.map { button -> String in
+            let frame = button.convert(button.bounds, to: nil)
+            return "x \(Int(frame.minX)) middle \(Int(frameView.bounds.height - frame.midY))"
+        }
+        return "window buttons (wanted x \(Int(HeaderMetrics.trafficLights.left)) middle \(Int(HeaderMetrics.trafficLights.centerY))): \(places.joined(separator: ", "))"
     }
 }

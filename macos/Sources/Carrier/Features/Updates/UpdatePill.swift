@@ -2,7 +2,7 @@ import CarrierCore
 import CarrierUI
 import SwiftUI
 
-/// The sidebar's title bar, after the window's buttons: the update, from the version found to Restart, as one glass pill
+/// The sidebar's top row, at its right edge: the update, from the version found to Restart, as one glass pill
 /// (docs/research/macos-app-design/explorations/update-pill-options.html, option B). It slides in out of a blur; while it downloads the
 /// version rolls to the percent and the chat's thinking glow runs round its edge; done, a tick bounces and it rolls to Restart, whose words
 /// shimmer. A failed download leaves Retry. Absent while there is nothing new.
@@ -13,10 +13,6 @@ struct UpdatePill: View {
     @State private var justDownloaded = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
-    @ToolbarContentBuilder static func item(_ updater: any Updater) -> some ToolbarContent {
-        ToolbarItem(placement: .automatic) { UpdatePill(updater: updater) }.sharedBackgroundVisibility(.hidden)
-    }
-
     private var phase: UpdatePhase { updater.flow.phase }
 
     var body: some View {
@@ -25,14 +21,14 @@ struct UpdatePill: View {
                 Button { updater.press() } label: {
                     HStack(spacing: Tokens.Space.s5) {
                         icon
-                        // the words that leave roll out of the pill, not over the title bar
+                        // the words that leave roll out of the pill, not over the row
                         ZStack { label }.clipped()
                     }
                     .padding(.horizontal, Tokens.Space.s12).frame(height: ToolbarPillButton.height)
                     .contentShape(Capsule())
                 }
                 .buttonStyle(.plain)
-                .glassEffect(.regular, in: .capsule)
+                .glassSurface(in: .capsule)
                 .overlay {
                     // mounted only while it shows: at opacity 0 its timeline still ran at the display's rate, for as long as an update waited
                     if downloading {

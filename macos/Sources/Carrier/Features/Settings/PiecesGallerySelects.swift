@@ -153,7 +153,7 @@ private struct SkillPickerSample: View {
         VStack(alignment: .leading, spacing: Tokens.Space.s8) {
             SkillPicker(list: list, stage: PiecesGalleryData.pickerStage, which: .publish, label: sample(.label), create: { _ in }, footer: footer) { _ in }
             SkillPickerPanel(list: list, stage: PiecesGalleryData.pickerStage, which: .publish, query: query, footer: footer, create: { _ in }) { _ in }
-                .background(.regularMaterial, in: RoundedRectangle(cornerRadius: Tokens.Radius.card, style: .continuous))
+                .glassSurface(material: .regularMaterial, in: RoundedRectangle(cornerRadius: Tokens.Radius.card, style: .continuous))
                 .overlay(RoundedRectangle(cornerRadius: Tokens.Radius.card, style: .continuous).strokeBorder(Color.primary.opacity(0.12), lineWidth: 1))
         }
     }

@@ -45,7 +45,7 @@ A finished one shows a tick and its duration; a failed one, a red mark; a stoppe
 Tapping a row replaces the conversation with the subagent's view, which wears the window's own header: the round glass button next to the sidebar's becomes a ‹ Back button, the title is the subagent's, the subtitle says "Explore · Subagent of <session>", and in place of the worktree pill there is its state (Running with a timer, or Finished with its time) and a Stop button.
 The content is what the main agent's is: the brief it was given as a bubble with its own label, then its call groups, thoughts and messages drawn by the same views, with the same live line and chip, and the rows of any subagent it launched in turn.
 The message box's place holds a read-only note and a Back button.
-The row, the brief bubble and the note are built on the existing work card shell and `chatSurface`, so the person's Surfaces setting (glass or flat) applies to them as it does to every other card of the conversation.
+The row, the brief bubble and the note are built on the existing work card shell and `glassSurface`, so the person's Surfaces setting (glass or flat) applies to them as it does to every other card of the conversation.
 
 While a subagent runs the session is working, even when the main agent's turn has ended.
 The SDK runs subagents in the background by default, so the turn can end while a subagent still works and the SDK opens a new turn when it finishes; the parent is only waiting for its child, and there is work left to do.

@@ -72,7 +72,18 @@ public struct SidebarStore {
         nonmutating set { preferences.store(Self.clamped(newValue), for: Preference.sidebarWidth) }
     }
 
-    private static func clamped(_ width: Double) -> Double { min(max(width, widthRange.lowerBound), widthRange.upperBound) }
+    /// What the detail column keeps when the window is narrow: the sidebar gives way to it, down to `widthRange`'s minimum.
+    public static let minDetailWidth: Double = 560
+
+    /// The width the sidebar takes in a window `container` points wide when `wanted` is what the person left it at: inside `widthRange`, and no wider than leaves the detail `minDetailWidth`
+    /// (the minimum wins in a window too narrow for both).
+    public static func shownWidth(wanted: Double, container: Double) -> Double {
+        let room = max(widthRange.lowerBound, min(widthRange.upperBound, container - minDetailWidth))
+        return min(clamped(wanted), room)
+    }
+
+    /// `width` kept inside `widthRange`.
+    public static func clamped(_ width: Double) -> Double { min(max(width, widthRange.lowerBound), widthRange.upperBound) }
 
     /// The slots total the engine last reported, for the bars of a stopped engine; nil until one was seen.
     public var slotsTotal: Int? {

@@ -438,7 +438,7 @@ Use for: the mark of an account. Not for: a provider (that is `ProviderMark`).
 Kind: Icons · File: `macos/Sources/CarrierUI/Icons/BrandLogo.swift` · Web: `<BrandLogo>`
 Takes: Nothing; a dev build draws it in pink with a DEV MODE badge.
 States: normal.
-Use for: the logo in the sidebar's top row, at its left (after the window's buttons and the sidebar's button, which the window puts over the row). Not for: anywhere else.
+Use for: the logo in the sidebar's top row, at its natural size (the row, `SidebarTopRow`, centres it in the sidebar's width, and keeps it clear of the window's buttons, the sidebar's button and the update pill, which the window puts over the row). Not for: anywhere else.
 
 ### CardChevron
 Kind: Icons · File: `macos/Sources/CarrierUI/Icons/CardChevron.swift` · Web: `<CardChevron>`

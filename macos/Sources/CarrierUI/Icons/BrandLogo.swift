@@ -31,7 +31,7 @@ public struct BrandLogo: View {
                 mark
             }
         }
-        .frame(maxWidth: .infinity, alignment: .leading).frame(height: HeaderMetrics.height)
+        .frame(height: HeaderMetrics.height)
         .accessibilityElement(children: .ignore).accessibilityLabel(isDevBuild ? Copy.pieceBrandDevelopment() : Copy.appName())
     }
 

@@ -136,3 +136,11 @@ func anAddressThatIsNotAServerIsInvalid(typed: String) {
     let record = try JSONDecoder().decode(ServerRecord.self, from: Data(json.utf8))
     #expect(record.icon == .carrier && record.name == "Casa")
 }
+
+@Test func aServerWithAnIconThisVersionDoesNotKnowKeepsItsNameAndReadsAsTheCarrierMark() throws {
+    let json = #"{"id":"6F1E4B3A-0C55-4B0E-9E3F-2D8E5B9A1C77","name":"Casa","url":"ws://100.64.0.9:47770","icon":"rocketship"}"#
+    let record = try JSONDecoder().decode(ServerRecord.self, from: Data(json.utf8))
+    #expect(record.icon == .carrier && record.name == "Casa")
+    let known = try JSONDecoder().decode(ServerRecord.self, from: Data(json.replacingOccurrences(of: "rocketship", with: "robot").utf8))
+    #expect(known.icon == .robot)
+}

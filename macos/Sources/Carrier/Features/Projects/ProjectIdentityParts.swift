@@ -74,14 +74,25 @@ struct IconPickerAuto {
     let choose: () -> Void
 }
 
-/// The Change… popover for a project's icon: eight colours, 24 marks and Choose image…, matching `AccountEditor`'s 30 pt grid.
+/// A set of named colours the icon popover can offer: all its cases, each with the bright step of its swatch and the step a glyph is drawn in. `ProjectColor` (eight) is a project's and a terminal's;
+/// `HostColor` (15) is a host's.
+protocol IconPickerColor: CaseIterable, Hashable {
+    func title(bundle: Bundle?, locale: Locale) -> String
+    var swatch: Color { get }
+    var textColor: Color { get }
+}
+
+extension ProjectColor: IconPickerColor {}
+extension HostColor: IconPickerColor {}
+
+/// The Change… popover for a project's icon: eight colours (15 for a host, by the `Hue` type it is given), 24 marks and Choose image…, matching `AccountEditor`'s 30 pt grid.
 /// The terminal list's Change Icon & Color… is the same popover with an Auto cell, its own image shown as a cell, its own words for the upload,
 /// no colours for a terminal that wears its group's, and the reason an upload was refused.
-struct ProjectIconPopover: View {
-    let selectedColor: ProjectColor?
+struct ProjectIconPopover<Hue: IconPickerColor>: View {
+    let selectedColor: Hue?
     let selectedMark: AppIcon?
     let hasImage: Bool
-    let setColor: (ProjectColor?) -> Void
+    let setColor: (Hue?) -> Void
     let setMark: (AppIcon?) -> Void
     let chooseImage: () -> Void
     let reset: () -> Void
@@ -101,8 +112,14 @@ struct ProjectIconPopover: View {
     /// The words of a first color cell with no color (a dashed circle, on while `selectedColor` is nil), for what wears none until one is given (a host).
     var colorAuto: String?
 
-    private static let tile: CGFloat = 30, gap: CGFloat = 8, columns = 8
-    private static let gridWidth = CGFloat(columns) * tile + CGFloat(columns - 1) * gap
+    /// How many cells the color grid draws: the no-color cell when it has one, then every color of `Hue`.
+    var colorCells: Int { (colorAuto == nil ? 0 : 1) + Hue.allCases.count }
+
+    // computed: a generic type has no stored statics
+    private static var tile: CGFloat { 30 }
+    private static var gap: CGFloat { 8 }
+    private static var columns: Int { 8 }
+    private static var gridWidth: CGFloat { CGFloat(columns) * tile + CGFloat(columns - 1) * gap }
     private var grid: [GridItem] { Array(repeating: GridItem(.fixed(Self.tile), spacing: Self.gap), count: Self.columns) }
 
     var body: some View {
@@ -163,9 +180,9 @@ struct ProjectIconPopover: View {
                     }
                     .buttonStyle(.plain).help(colorAuto).accessibilityLabel(colorAuto).accessibilityAddTraits(selectedColor == nil ? .isSelected : [])
                 }
-                ForEach(ProjectColor.allCases, id: \.self) { choice in
+                ForEach(Array(Hue.allCases), id: \.self) { choice in
                     let on = (auto != nil || hasImage == false) && selectedColor == choice
-                    let name = choice.title()
+                    let name = choice.title(bundle: nil, locale: .current)
                     Button { setColor(on ? nil : choice) } label: {
                         Circle().fill(choice.swatch)
                             .frame(width: 20, height: 20).padding(Tokens.Space.s5)

@@ -6,7 +6,7 @@ import SwiftUI
 /// one flat list on purpose (a row keeps its identity as it slides between groups), so the box is not a container: each line of the host draws its slice of it behind itself, the first with the
 /// top corners, the last with the bottom ones, and every line but the last carries the box over the gap that follows it.
 struct HostBox: Equatable {
-    let color: ProjectColor
+    let color: HostColor
     let first: Bool
     let last: Bool
 
@@ -23,7 +23,7 @@ struct HostBox: Equatable {
     /// The box behind a line, with the gap under it (`SidebarMetrics.rowGap`) in the line itself and not between lines, since a line is drawn within its own frame: inside the box the
     /// gap is tinted, and the last line is clipped to the box's corners, so a row's own fill follows them.
     @ViewBuilder func behind<Content: View>(_ content: Content) -> some View {
-        let tint = color.color.opacity(Self.bodyOpacity)
+        let tint = color.tint.opacity(Self.bodyOpacity)
         if last {
             content.background(shape.fill(tint)).clipShape(shape).padding(.bottom, SidebarMetrics.rowGap)
         } else {

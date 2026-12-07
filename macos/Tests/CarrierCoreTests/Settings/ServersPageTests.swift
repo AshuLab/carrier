@@ -83,9 +83,27 @@ func eachProblemWithWhatWasTypedIsSaidInWordsInBothLanguages(problem: ServerProb
     for icon in HostIcon.allCases {
         #expect(icon.title(bundle: english.bundle, locale: english.locale).isEmpty == false)
         #expect(icon.title(bundle: spanish.bundle, locale: spanish.locale).isEmpty == false)
+        // the stored name is the case's own and reads back as it
+        #expect(HostIcon(rawValue: icon.rawValue) == icon)
+        let coded = try? JSONEncoder().encode([icon])
+        #expect(coded.flatMap { try? JSONDecoder().decode([HostIcon].self, from: $0) } == [icon])
     }
     #expect(HostIcon.allCases.filter { $0.appIcon == nil } == [.carrier])
     #expect(HostIcon.chip.title(bundle: spanish.bundle, locale: spanish.locale) == "Chip" && HostIcon.cloud.title(bundle: spanish.bundle, locale: spanish.locale) == "Nube")
+    #expect(HostIcon.keyboard.title(bundle: spanish.bundle, locale: spanish.locale) == "Teclado" && HostIcon.world.title(bundle: english.bundle, locale: english.locale) == "World")
+}
+
+@Test func theIconsOfAServerAreThe24OfThreeFullRowsAndEachIsADifferentGlyphWithADifferentName() {
+    #expect(HostIcon.allCases.count == 24 && HostIcon.allCases.count % 8 == 0)
+    #expect(HostIcon.allCases.first == .carrier, "the Auto cell is the first")
+    #expect(Set(HostIcon.allCases.compactMap(\.appIcon)).count == 23)
+    #expect(Set(HostIcon.allCases.map { $0.title(bundle: english.bundle, locale: english.locale) }).count == 24)
+    #expect(Set(HostIcon.allCases.map { $0.title(bundle: spanish.bundle, locale: spanish.locale) }).count == 24)
+    // the names an earlier version stored keep their glyph
+    let earlier: [(String, AppIcon?)] = [
+        ("carrier", nil), ("desktop", .desktop), ("server", .server), ("home", .home), ("cloud", .cloud), ("chip", .cpu), ("drive", .harddrive), ("terminal", .squareTerminal),
+    ]
+    for (raw, glyph) in earlier { #expect(HostIcon(rawValue: raw)?.appIcon == glyph, "\(raw)") }
 }
 
 @Test func aFailureThatIsNotWhatWasTypedIsTheKeychainsAndSaysTheServerWasNotAdded() {

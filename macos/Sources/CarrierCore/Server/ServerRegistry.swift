@@ -11,13 +11,13 @@ public struct ServerRecord: Codable, Equatable, Identifiable, Sendable {
 
     public init(id: UUID = UUID(), name: String, url: URL, icon: HostIcon = .carrier) { (self.id, self.name, self.url, self.icon) = (id, name, url, icon) }
 
-    /// A server kept before it had an icon reads as the Carrier mark.
+    /// A server kept before it had an icon, or with one this version does not know (written by a newer one), reads as the Carrier mark.
     public init(from decoder: any Decoder) throws {
         let values = try decoder.container(keyedBy: CodingKeys.self)
         id = try values.decode(UUID.self, forKey: .id)
         name = try values.decode(String.self, forKey: .name)
         url = try values.decode(URL.self, forKey: .url)
-        icon = try values.decodeIfPresent(HostIcon.self, forKey: .icon) ?? .carrier
+        icon = (try? values.decodeIfPresent(HostIcon.self, forKey: .icon)) ?? .carrier
     }
 }
 

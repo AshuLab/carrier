@@ -68,6 +68,13 @@ extension WindowController {
         let known = ProjectsModel.shared.rows
         func sheet(_ query: String) -> ProjectSheetState { projectSheetState(mode: .newSession, query: query, projects: known, github: github, home: draft.home) }
         lines.append("new session sheet: \(sheet("").sections.map { "\($0.title ?? "result") \($0.items.count)" }), projects \(known.filter { $0.hidden == false }.map(\.name)), folder \(draft.projectsPath)")
+        // the card the sheet draws for each host that could not be read: its kind, title and button
+        var cards: [String] = []
+        for row in AddProjectSheet.hostRowsNow() {
+            let problem = row.isChosen ? ProjectsModel.shared.hostReadProblem : await AddProjectSheet.read(row).problem
+            if let problem { cards.append("\(row.title): \(problem.kind) \"\(problem.title())\" button \"\(problem.actionTitle())\"") }
+        }
+        lines.append("new session sheet host problems: \(cards.isEmpty ? "none" : cards.joined(separator: "; "))")
         // a repository (one the host lists, then one it does not) only fills the plan; nothing is cloned
         for text in ["https://github.com/AshuLab/web", "AshuLab/api", "AshuLab/nope"] {
             guard let result = sheet(text).firstResult else { continue }

@@ -9,6 +9,10 @@ import Testing
         ("yellow", Tokens.ProjectColor.yellow, Tokens.ProjectColorText.yellow), ("green", Tokens.ProjectColor.green, Tokens.ProjectColorText.green),
         ("teal", Tokens.ProjectColor.teal, Tokens.ProjectColorText.teal), ("blue", Tokens.ProjectColor.blue, Tokens.ProjectColorText.blue),
         ("purple", Tokens.ProjectColor.purple, Tokens.ProjectColorText.purple), ("pink", Tokens.ProjectColor.pink, Tokens.ProjectColorText.pink),
+        ("mint", Tokens.ProjectColor.mint, Tokens.ProjectColorText.mint), ("cyan", Tokens.ProjectColor.cyan, Tokens.ProjectColorText.cyan),
+        ("indigo", Tokens.ProjectColor.indigo, Tokens.ProjectColorText.indigo), ("brown", Tokens.ProjectColor.brown, Tokens.ProjectColorText.brown),
+        ("gray", Tokens.ProjectColor.gray, Tokens.ProjectColorText.gray), ("lime", Tokens.ProjectColor.lime, Tokens.ProjectColorText.lime),
+        ("fuchsia", Tokens.ProjectColor.fuchsia, Tokens.ProjectColorText.fuchsia),
     ]
 
     /// A group's name is read over its own tint: a header's (22 %, 30 % under the pointer) or a box's (16 %, with the header's hover on top), over the sidebar of

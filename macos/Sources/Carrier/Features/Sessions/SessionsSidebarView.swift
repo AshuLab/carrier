@@ -117,7 +117,7 @@ struct SessionsRows: View {
     }
 
     /// Gives a host a color, or takes it back (nil): a preference of this app, by host id.
-    private func setColor(_ color: ProjectColor?, for id: String) {
+    private func setColor(_ color: HostColor?, for id: String) {
         var colors = hostColors(colorsStored)
         colors[id] = color
         colorsStored = storedHostColors(colors)
@@ -154,7 +154,7 @@ struct SessionsRows: View {
         guard hostStyle == .box else { return [:] }
         let colors = hostColors(colorsStored)
         var boxes: [String: HostBox] = [:]
-        var color: ProjectColor?
+        var color: HostColor?
         for (index, item) in items.enumerated() {
             if case .host(let section) = item { color = colors[section.id] }
             guard let color else { continue }

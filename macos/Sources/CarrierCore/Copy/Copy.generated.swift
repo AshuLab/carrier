@@ -1599,6 +1599,14 @@ public enum Copy {
         String(localized: "hostColorAuto", bundle: bundle ?? carrierResources, locale: locale)
     }
 
+    public static func hostColorLime(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "hostColorLime", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func hostColorFuchsia(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "hostColorFuchsia", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
     public static func hostIconThisMacNote(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "hostIconThisMacNote", bundle: bundle ?? carrierResources, locale: locale)
     }
@@ -14107,6 +14115,70 @@ public enum Copy {
         String(localized: "serversIconTerminal", bundle: bundle ?? carrierResources, locale: locale)
     }
 
+    public static func serversIconWorld(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "serversIconWorld", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func serversIconBolt(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "serversIconBolt", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func serversIconPackage(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "serversIconPackage", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func serversIconCube(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "serversIconCube", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func serversIconTool(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "serversIconTool", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func serversIconFlag(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "serversIconFlag", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func serversIconRobot(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "serversIconRobot", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func serversIconShield(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "serversIconShield", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func serversIconBranch(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "serversIconBranch", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func serversIconStar(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "serversIconStar", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func serversIconBrain(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "serversIconBrain", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func serversIconSparkles(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "serversIconSparkles", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func serversIconCode(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "serversIconCode", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func serversIconBook(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "serversIconBook", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func serversIconKeyboard(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "serversIconKeyboard", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func serversIconStack(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "serversIconStack", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
     public static func serversAddressHelp(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "serversAddressHelp", bundle: bundle ?? carrierResources, locale: locale)
     }
@@ -16685,6 +16757,38 @@ public enum Copy {
 
     public static func projectsHostProblemTitle(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "projectsHostProblemTitle", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func projectsHostProblemNeedsNewerTitle(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "projectsHostProblemNeedsNewerTitle", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func projectsHostProblemNeedsNewerLine(host: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "projectsHostProblemNeedsNewerLine \(host)", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func projectsHostProblemUnreachableTitle(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "projectsHostProblemUnreachableTitle", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func projectsHostProblemUnreachableLine(host: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "projectsHostProblemUnreachableLine \(host)", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func projectsHostProblemRefusedTitle(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "projectsHostProblemRefusedTitle", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func projectsHostProblemTryAgain(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "projectsHostProblemTryAgain", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func projectsHostProblemTryAgainLabel(host: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "projectsHostProblemTryAgainLabel \(host)", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func projectsHostProblemReconnectLabel(host: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "projectsHostProblemReconnectLabel \(host)", bundle: bundle ?? carrierResources, locale: locale)
     }
 
     public static func projectsClearSearch(bundle: Bundle? = nil, locale: Locale = .current) -> String {

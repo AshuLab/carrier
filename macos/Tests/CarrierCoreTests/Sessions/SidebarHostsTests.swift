@@ -364,13 +364,28 @@ private let sample = [
     #expect(SidebarStore(defaults: defaults).hostColors.isEmpty)
 }
 
-@Test func theColorsAreStoredByHostIdAndTheEightColorsRoundTrip() {
-    let all = Dictionary(uniqueKeysWithValues: zip(["a", "b", "c", "d", "e", "f", "g", "h"], ProjectColor.allCases))
-    #expect(hostColors(storedHostColors(all)) == all)
+@Test func theColorsAreStoredByHostIdAndTheFifteenColorsRoundTrip() {
+    let ids = ["a", "b", "c", "d", "e", "f", "g", "h", "i", "j", "k", "l", "m", "n", "o"]
+    let all = Dictionary(uniqueKeysWithValues: zip(ids, HostColor.allCases))
+    #expect(all.count == 15 && hostColors(storedHostColors(all)) == all)
     #expect(storedHostColors(["b": .red, "a": .blue]) == "a=blue,b=red", "in the order of the ids, so the same colors store the same")
     #expect(storedHostColors([:]).isEmpty && hostColors("").isEmpty)
     let uuid = "3F2A9C1E-8B7D-4E55-9A10-2C6B1D0E7F44"
     #expect(hostColors("\(uuid)=pink") == [uuid: .pink])
+    #expect(hostColors("a=lime,b=fuchsia") == ["a": .lime, "b": .fuchsia])
+}
+
+@Test func whatWasStoredWithTheEightOrTheThirteenColorsOfBeforeStillReadsTheSame() {
+    // `sidebar.hostColors` as written when a host had the eight of a project: unchanged
+    let stored = "this-mac=red,a=orange,b=yellow,c=green,d=teal,e=blue,f=purple,g=pink"
+    let read = hostColors(stored)
+    #expect(read.count == 8 && read[mac] == .red && read["g"] == .pink)
+    #expect(storedHostColors(read) == "a=orange,b=yellow,c=green,d=teal,e=blue,f=purple,g=pink,this-mac=red")
+    // and as written with the 13 of an account
+    let thirteen = AccountColor.allCases.enumerated().map { "h\($0.offset)=\($0.element.rawValue)" }.joined(separator: ",")
+    let readThirteen = hostColors(thirteen)
+    #expect(readThirteen.count == 13 && AccountColor.allCases.enumerated().allSatisfy { readThirteen["h\($0.offset)"]?.rawValue == $0.element.rawValue })
+    #expect(hostColors("a=violet,b=Mint,c=grey,d=Lime").isEmpty, "a name the app does not know, or spelled otherwise, reads as none")
 }
 
 @Test func garbledStoredColorsAreIgnoredAndNeverCrash() {

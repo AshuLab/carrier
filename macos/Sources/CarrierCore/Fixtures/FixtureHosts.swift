@@ -8,7 +8,7 @@ public final class FixtureHosts: @unchecked Sendable {
     /// Where the fixture hosts' words are: `hosts.json` in the fixtures folder.
     public struct Plan {
         public let thisMac: [[String: Any]]
-        let hosts: [(name: String, icon: HostIcon, color: ProjectColor?, sessions: [[String: Any]])]
+        let hosts: [(name: String, icon: HostIcon, color: HostColor?, sessions: [[String: Any]])]
 
         public init(fixtures: String) throws {
             let path = fixtures + "/hosts.json"
@@ -19,7 +19,7 @@ public final class FixtureHosts: @unchecked Sendable {
             self.hosts = hosts.compactMap { host in
                 guard let name = host["name"] as? String else { return nil }
                 let sessions = (host["sessions"] as? [[String: Any]] ?? []).map { FixtureServer.relativeTimes($0, nowMs: now) }
-                return (name, HostIcon(rawValue: host["icon"] as? String ?? "") ?? .carrier, (host["color"] as? String).flatMap(ProjectColor.init(rawValue:)), sessions)
+                return (name, HostIcon(rawValue: host["icon"] as? String ?? "") ?? .carrier, (host["color"] as? String).flatMap(HostColor.init(rawValue:)), sessions)
             }
         }
     }
@@ -29,7 +29,7 @@ public final class FixtureHosts: @unchecked Sendable {
     public private(set) var pinned: [SessionKey] = []
     public private(set) var snoozed: [SessionKey] = []
     /// The colors the plan gives its hosts, by host id: a host with a color shows without the person choosing one.
-    public private(set) var colors: [String: ProjectColor] = [:]
+    public private(set) var colors: [String: HostColor] = [:]
 
     private let servers: [FixtureHostServer]
 

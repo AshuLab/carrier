@@ -7,24 +7,27 @@ import SwiftUI
 
 extension AddProjectSheet {
     @ViewBuilder func resultsList(_ current: ProjectSheetState) -> some View {
-        if current.items.isEmpty {
-            let emptyQuery = query.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
-            EmptyStateView(
-                icon: emptyQuery ? .folder : .search,
-                title: emptyQuery ? Copy.projectsSheetNoProjects() : Copy.projectsNothingMatches(),
-                // dropping a folder from Finder is only for the server that is this Mac
-                line: emptyQuery
-                    ? (model.hostIsHere ? Copy.projectsSheetEmptyLine() : Copy.projectsSheetEmptyLineRemote())
-                    : Copy.projectsSheetNoMatchLine()
-            )
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
+        if current.items.isEmpty && hasHostProblems == false {
+            emptyState(compact: false).frame(maxWidth: .infinity, maxHeight: .infinity)
         } else {
             ScrollView {
                 LazyVStack(alignment: .leading, spacing: Tokens.Space.s14) {
+                    // the host the sheet acts on that could not be read says so first, under its heading, as the others do; with no rows at all it is all the list holds of it
+                    if let problem = model.hostReadProblem {
+                        VStack(alignment: .leading, spacing: Tokens.Space.s6) {
+                            hostHeading(nil)
+                            HostProblemCard(problem: problem, host: hostName(nil)) { await retryChosenHost(reconnect: problem.reconnects) }
+                        }
+                    } else if current.items.isEmpty {
+                        VStack(alignment: .leading, spacing: Tokens.Space.s6) {
+                            hostHeading(nil)
+                            emptyState(compact: true)
+                        }
+                    }
                     ForEach(Array(current.sections.enumerated()), id: \.element.id) { position, section in
                         VStack(alignment: .leading, spacing: Tokens.Space.s6) {
                             // each host's projects go under its own heading, the one the sheet acts on first
-                            if position == 0 || current.sections[position - 1].host != section.host { hostHeading(section.host) }
+                            if showsHeading(of: section, at: position, in: current) { hostHeading(section.host) }
                             if let title = section.title {
                                 VStack(alignment: .leading, spacing: Tokens.Space.s2) {
                                     Text(title).sectionLabel()
@@ -66,13 +69,41 @@ extension AddProjectSheet {
         }
     }
 
+    /// Nothing to list: a folder or nothing that matches, as the host answered (a compact one sits under a host's heading, beside the cards of the hosts that could not be read).
+    private func emptyState(compact: Bool) -> some View {
+        let emptyQuery = query.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+        return EmptyStateView(
+            icon: emptyQuery ? .folder : .search,
+            title: emptyQuery ? Copy.projectsSheetNoProjects() : Copy.projectsNothingMatches(),
+            // dropping a folder from Finder is only for the server that is this Mac
+            line: emptyQuery
+                ? (model.hostIsHere ? Copy.projectsSheetEmptyLine() : Copy.projectsSheetEmptyLineRemote())
+                : Copy.projectsSheetNoMatchLine(),
+            compact: compact
+        )
+    }
+
+    /// Whether a section starts with its host's heading: the first of each host's, unless the card of the host's problem already has it above.
+    func showsHeading(of section: ProjectSheetSection, at position: Int, in current: ProjectSheetState) -> Bool {
+        if position == 0 { return model.hostReadProblem == nil || section.host != nil }
+        return current.sections[position - 1].host != section.host
+    }
+
+    /// The other hosts the list shows that could not be read.
+    var unreachableRows: [ServerRow] {
+        showAll ? hostRows.filter { $0.isChosen == false && others[$0.id]?.problem != nil } : []
+    }
+
+    /// Whether any host, the one the sheet acts on or another, could not be read.
+    var hasHostProblems: Bool { model.hostReadProblem != nil || unreachableRows.isEmpty == false }
+
     /// A host whose projects could not be read says so under its own heading, so a missing host is not a host with no projects.
     @ViewBuilder var unreachableHosts: some View {
-        if showAll {
-            ForEach(hostRows.filter { $0.isChosen == false && others[$0.id]?.problem != nil }) { row in
+        ForEach(unreachableRows) { row in
+            if let problem = others[row.id]?.problem {
                 VStack(alignment: .leading, spacing: Tokens.Space.s6) {
                     hostHeading(row.id)
-                    ProblemLine(text: others[row.id]?.problem ?? "", announces: false).padding(.horizontal, Tokens.Space.s10)
+                    HostProblemCard(problem: problem, host: row.title) { await retryOtherHost(row.id, reconnect: problem.reconnects) }
                 }
             }
         }

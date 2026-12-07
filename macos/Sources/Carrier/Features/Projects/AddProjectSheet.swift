@@ -127,9 +127,6 @@ struct AddProjectSheet: View {
                         ProblemLine(text: problem)
                     } else if let notice = current.notice {
                         ProblemLine(text: notice, announces: false)
-                    } else if let hostProblem = model.hostProblem {
-                        // the server could not be read: the list is what it last said
-                        ProblemLine(text: hostProblem, announces: false)
                     }
                     if let gh = newSession?.ghState, gh.blocks {
                         if model.hostIsHere {

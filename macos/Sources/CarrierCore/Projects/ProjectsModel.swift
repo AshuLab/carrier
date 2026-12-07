@@ -9,8 +9,10 @@ import Observation
 @MainActor @Observable public final class ProjectsModel {
     public internal(set) var rows: [ProjectRow] = []
     public private(set) var problems: [ProjectsProblem] = []
-    /// Why the host could not be read at the last turn, in words (not answering, or older than the app); nil when it answered. The rows stay as they were.
-    public private(set) var hostProblem: String?
+    /// Why the host could not be read at the last turn (not answering, older than the app, or a refusal); nil when it answered. The rows stay as they were.
+    public private(set) var hostReadProblem: HostReadProblem?
+    /// `hostReadProblem` in its long words, for the screens that say it as a line.
+    public var hostProblem: String? { hostReadProblem?.text }
     /// Whether the host has been asked at least once (it answered or said why not): until then a page shows its projects as being read.
     public private(set) var loaded = false
     /// Why the last add could not be written, when it could not.
@@ -74,7 +76,7 @@ import Observation
     public func refresh() async {
         async let asked = try? await host.hostInfo()
         var newProblems: [ProjectsProblem] = []
-        var newHostProblem: String?
+        var newHostProblem: HostReadProblem?
         do {
             let listed = try await host.listProjects()
             let next = projectRows(listed)
@@ -83,11 +85,11 @@ import Observation
             newProblems = [problem(of: refusal)]
             if rows.isEmpty == false { rows = [] }
         } catch {
-            newHostProblem = readWords(error)
+            newHostProblem = HostReadProblem.reading(error, bundle: bundle, locale: locale)
         }
         if let said = await asked, said != info { info = said }
         if problems != newProblems { problems = newProblems }
-        if hostProblem != newHostProblem { hostProblem = newHostProblem }
+        if hostReadProblem != newHostProblem { hostReadProblem = newHostProblem }
         if loaded == false { loaded = true }
     }
 
@@ -99,15 +101,6 @@ import Observation
             return ProjectsProblem(path: path, message: String(refusal.text.dropFirst(prefix.count)))
         }
         return ProjectsProblem(path: path, message: refusal.text)
-    }
-
-    /// The words for a host that could not be read: older than the app, or not answering.
-    private func readWords(_ error: Error) -> String {
-        if case ControlError.remote(let refusal) = error {
-            if refusal.isHostLacking("listProjects") || refusal.isHostLacking("hostInfo") { return Refusal.projectsNeedNewerHost.shown(bundle: bundle, locale: locale) }
-            return refusal.shown(bundle: bundle, locale: locale)
-        }
-        return Refusal.hostNotAnswering.shown(bundle: bundle, locale: locale)
     }
 
     /// How long to wait between two readings: `local` for a host on this Mac, and never less than 15 seconds for a remote one, which is not asked every second.

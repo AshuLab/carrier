@@ -14,10 +14,10 @@ struct HostHeader: View {
     /// A folded host with a session that waits for the person (`HostSection.attention`).
     let attention: Bool
     /// The color the person gave the host, nil for none.
-    let color: ProjectColor?
+    let color: HostColor?
     /// The box the host's color makes around it and what is under it (Whole host), nil for none.
     let box: HostBox?
-    let setColor: (ProjectColor?) -> Void
+    let setColor: (HostColor?) -> Void
     let toggle: () -> Void
     let reconnect: () -> Void
     let openSettings: () -> Void
@@ -60,7 +60,7 @@ struct HostHeaderLine: View {
     let host: HostLabel
     let folded: Bool
     let attention: Bool
-    let color: ProjectColor?
+    let color: HostColor?
     let box: HostBox?
     let hovered: Bool
     let menu: [[NativeMenuItem]]
@@ -101,7 +101,7 @@ struct HostHeaderLine: View {
     /// No fill at rest; the faint one of every row under the pointer, or the host's color (a little stronger under the pointer) when it has one.
     private var fill: Color {
         guard let color else { return Color.primary.opacity(hovered ? 0.05 : 0) }
-        return color.color.opacity(hovered ? 0.3 : 0.22)
+        return color.tint.opacity(hovered ? 0.3 : 0.22)
     }
 
     /// The host's icon as it is, bare, in the host's color when it has one; the dot at its lower right says how the host stands.

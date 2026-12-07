@@ -36,19 +36,20 @@ public enum HostStyle: String, CaseIterable, Codable, Sendable {
 }
 
 /// The colors the person gave the hosts (`Preference.sidebarHostColors`), by host id, as `host=color` pairs joined by commas; a host id never holds either. The color is the client's: it is
-/// not part of the server or of `servers.json`. A pair that is not one (no `=`, an empty id, a color the app does not know) is ignored, and the last of two for one host wins.
-public func hostColors(_ stored: String) -> [String: ProjectColor] {
-    var colors: [String: ProjectColor] = [:]
+/// not part of the server or of `servers.json`, and it is one of the 15 named colors of `HostColor`, 13 of them the names an account has. A pair that is not one
+/// (no `=`, an empty id, a color the app does not know) is ignored, and the last of two for one host wins.
+public func hostColors(_ stored: String) -> [String: HostColor] {
+    var colors: [String: HostColor] = [:]
     for pair in stored.split(separator: ",") {
         let parts = pair.split(separator: "=", maxSplits: 1, omittingEmptySubsequences: false)
-        guard parts.count == 2, parts[0].isEmpty == false, let color = ProjectColor(rawValue: String(parts[1])) else { continue }
+        guard parts.count == 2, parts[0].isEmpty == false, let color = HostColor(rawValue: String(parts[1])) else { continue }
         colors[String(parts[0])] = color
     }
     return colors
 }
 
 /// The string to store for these colors, in the order of the host ids.
-public func storedHostColors(_ colors: [String: ProjectColor]) -> String {
+public func storedHostColors(_ colors: [String: HostColor]) -> String {
     colors.sorted { $0.key < $1.key }.map { "\($0.key)=\($0.value.rawValue)" }.joined(separator: ",")
 }
 
@@ -155,7 +156,7 @@ extension SidebarStore {
     }
 
     /// The color each host was given, by host id (This Mac's included): none for a host that was never given one. Garbled stored values are ignored.
-    public var hostColors: [String: ProjectColor] {
+    public var hostColors: [String: HostColor] {
         get { CarrierCore.hostColors(preferences.value(Preference.sidebarHostColors)) }
         nonmutating set { preferences.store(storedHostColors(newValue), for: Preference.sidebarHostColors) }
     }

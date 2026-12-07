@@ -22,8 +22,10 @@ A folded host that answers and has a session that needs the person shows a small
 Fold and hidden hosts are kept per host id.
 
 A host's color is a preference of this client, kept by host id (This Mac's too): it is not part of the server and not in `servers.json`.
+It is one of 15 named colors (`HostColor`), offered as a fixed set with a first cell for none, so the picker's color grid is two full rows of eight. Thirteen are the names an account has (`AccountColor`, which hosts do not extend: it is the vocabulary of `providers.json` and of the engine's schema) with the same raw values, and `lime` and `fuchsia` are the host's own; the first eight names are a project's, so a value stored with the eight or the 13 reads the same.
 With a color the header is tinted and its glyph takes the color, and a setting in Settings > Sidebar (its own, not the Terminal's) can make it the whole host: one box around the header and everything under it.
 The host's icon stays `ServerRecord.icon`, the one Settings > Remote Hosts edits, so both places follow each other; This Mac keeps the Carrier mark and has a color alone.
+The icon picker is a fixed set too: the Auto cell (the Carrier mark) and 23 icons the app already has, three full rows of eight, the same list in both places (`HostIcon`, whose stored names never change and whose unknown ones read as the Carrier mark).
 
 The pinned sessions of every host are one group on top, in every order.
 The other orders mix hosts, and a remote host's rows carry a pill with its icon and name (This Mac's carry none).

@@ -7,7 +7,9 @@ import SwiftUI
 
 extension AddProjectSheet {
     /// The hosts as Remote Hosts lists them, with what each last said.
-    var hostRows: [ServerRow] {
+    var hostRows: [ServerRow] { Self.hostRowsNow() }
+
+    @MainActor static func hostRowsNow() -> [ServerRow] {
         let local = ServerStatusModel.shared
         return serverRows(choices: ServerRegistry.shared.choices, active: ServerRegistry.shared.active, thisMac: (local.status, local.version), reach: RemoteHostsModel.shared.reach)
     }
@@ -110,12 +112,32 @@ extension AddProjectSheet {
         others = read
     }
 
-    @MainActor private static func read(_ row: ServerRow) async -> OtherHost {
-        guard row.tone != .bad || row.record == nil else { return OtherHost(rows: [], home: "", problem: row.detail) }
+    /// What `row`'s host says of its projects, asked through its own connection; a host the menu already says does not answer is not asked.
+    @MainActor static func read(_ row: ServerRow) async -> OtherHost {
+        guard row.tone != .bad || row.record == nil else { return OtherHost(rows: [], home: "", problem: .unreachable(detail: row.detail)) }
         let choice = row.choice
         let model = ProjectsModel(host: HostConnections.shared.client(for: choice), isLocal: { choice.isLocal }, name: { choice.displayName() })
         await model.refresh()
-        return OtherHost(rows: model.rows, home: model.home, problem: model.hostProblem)
+        return OtherHost(rows: model.rows, home: model.home, problem: model.hostReadProblem)
+    }
+
+    /// The name of the host a heading or a card is of: the host the sheet acts on when `id` is nil.
+    func hostName(_ id: String?) -> String {
+        let rows = hostRows
+        return (id.flatMap { id in rows.first(where: { $0.id == id }) } ?? rows.first(where: \.isChosen))?.title ?? ServerRegistry.shared.active.displayName()
+    }
+
+    /// What the card's button of another host does: Reconnect looks at its connection again, as the sidebar's Reconnect does, and then its projects are read again.
+    func retryOtherHost(_ id: String, reconnect: Bool) async {
+        if reconnect { await HostConnections.shared.connection(for: id)?.check() }
+        guard let row = hostRows.first(where: { $0.id == id }) else { return }
+        others[id] = await Self.read(row)
+    }
+
+    /// The same for the host the sheet acts on, whose projects are the model's.
+    func retryChosenHost(reconnect: Bool) async {
+        if reconnect, let id = hostRows.first(where: \.isChosen)?.id { await HostConnections.shared.connection(for: id)?.check() }
+        await model.refresh()
     }
 
     /// A project of a host other than the one the sheet acts on is chosen: that host becomes the one in use (its sessions are shown and the plan is made on it), and then the project is used there.
@@ -154,6 +176,6 @@ extension AddProjectSheet {
 struct OtherHost {
     var rows: [ProjectRow]
     var home: String
-    /// Why it could not be read, in words; nil when it answered.
-    var problem: String?
+    /// Why it could not be read; nil when it answered.
+    var problem: HostReadProblem?
 }

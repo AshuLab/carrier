@@ -42,7 +42,9 @@ A fork ([glossary](../glossary/sessions.md): Fork) is a session of its own, cut 
 - The wire (2): the request schema and the capability in `src/chat/server.test.ts`, as for any request ([checklist](../../src/control/AGENTS.md#adding-a-request-to-a-socket)), and a fixture in `macos/Tests/Fixtures` read by `CarrierCoreTests` for the Swift decoding.
 - The button, the notice and the opening of the new session (2, 3, 4, 6): the macOS procedure ([`macos-ui-change`](../../macos/AGENTS.md)): fixtures, a smoke check of each state (forkable, not forkable, preparing fork, fork without files) and the doc update.
 
-**Wire.** A capability `fork` and a request `fork { sessionId, eventId }`, a strict schema like the others, where `eventId` is the stored `turn_end` event the person forked at; it answers with the new session, which is `preparing`. The `events` answer marks a `turn_end` as `forkable` when its turn has what the fork needs, which is what the app draws the button from. The app writes the request only while the hello lists `fork`.
+**Wire.** A capability `fork` and a request `fork { sessionId, eventId }`, a strict schema like the others, where `eventId` is the stored `turn_end` event the person forked at; it answers with the new session, which is `preparing`. The `events` answer marks a `turn_end` as `forkable` when its turn has what the fork needs, which is what the app draws the button from.
+A `turn_end` whose snapshot is still being taken is left out of the answer, with what follows it, until the snapshot ends, since a client reads each event once.
+The app writes the request only while the hello lists `fork`.
 
 **Storage.** `chat_turns` gains `endEventId`, `providerTurnId` and `snapshot` (the ref, null when none), and `sessions` gains `forkedFromSessionId` and `forkedAtEventId`, by a migration (`pnpm db:generate`). A fork's own refs are named by its own id.
 

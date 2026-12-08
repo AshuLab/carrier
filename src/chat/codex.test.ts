@@ -143,7 +143,7 @@ test('the recorded conversation: remembers across turns, streams, and every turn
   expect(first.filter((e) => e.kind === 'delta')).toEqual([{ kind: 'delta', text: 'OK' }]);
   expect(first.filter((e) => e.kind !== 'delta' && e.kind !== 'option')).toEqual([
     { kind: 'assistant', text: 'OK' },
-    { kind: 'turn_end', outcome: 'ok', model: 'gpt-5.6-luna', usage: expect.objectContaining({ totalTokens: 18291, outputTokens: 5, contextTokens: expect.any(Number) }) },
+    { kind: 'turn_end', outcome: 'ok', model: 'gpt-5.6-luna', usage: expect.objectContaining({ totalTokens: 18291, outputTokens: 5, contextTokens: expect.any(Number) }), providerTurnId: expect.any(String) },
   ]);
 
   const second = await turn(conversation, events, mainTexts[1]!);
@@ -312,6 +312,16 @@ test('the notifications of another thread (a subagent) neither end the turn nor 
   transport.play({ method: 'item/agentMessage/delta', params: { threadId, turnId: 't', itemId: 'm', delta: 'main text' } });
   transport.play({ method: 'turn/completed', params: { threadId, turn: { id: 't', status: 'completed' } } });
   expect(events.slice(from)).toMatchObject([{ kind: 'delta', text: 'main text' }, { kind: 'turn_end', outcome: 'ok', usage: {} }]);
+});
+
+test('a turn ends with the turn\'s id: the one `turn/completed` names, else the one it started with, also when interrupted; one with none says none', async () => {
+  const { events, transport } = await openWith(main);
+  const end = (turn: Line) => (transport.play({ method: 'turn/completed', params: { threadId, turn } }), events.at(-1));
+  transport.play({ method: 'turn/started', params: { threadId, turn: { id: 'turn-1' } } });
+  transport.play({ method: 'turn/started', params: { threadId: 'child-thread', turn: { id: 'child-turn' } } });
+  expect(end({ status: 'completed' })).toMatchObject({ outcome: 'ok', providerTurnId: 'turn-1' });
+  expect(end({ id: 'turn-2', status: 'interrupted' })).toMatchObject({ outcome: 'interrupted', providerTurnId: 'turn-2' });
+  expect(end({ status: 'completed' })).not.toHaveProperty('providerTurnId');
 });
 
 test('a line it does not know is ignored and never throws; a server request it does not know is answered', async () => {
@@ -564,7 +574,7 @@ test('the real usage limit is one error with its reason and the reset of the lim
   // the window at 100% that resets last, from seconds to milliseconds; a window that is not full does not count
   expect(events).toEqual([
     { kind: 'error', text: realText, reason: 'usage_limit', resetsAt: (1795212671 + 86_400) * 1000 },
-    { kind: 'turn_end', outcome: 'error', model: 'gpt-fake', usage: {} },
+    { kind: 'turn_end', outcome: 'error', model: 'gpt-fake', usage: {}, providerTurnId: expect.any(String) },
   ]);
   expect(realText.startsWith('You’ve hit your usage limit')).toBe(true);
 });
@@ -581,7 +591,7 @@ test('a usage limit whose reset cannot be read says it with the error\'s own wor
     const { events } = await limitTurn(realLimit, limits);
     expect(events).toEqual([
       { kind: 'error', text: realText, reason: 'usage_limit', resetText: text },
-      { kind: 'turn_end', outcome: 'error', model: 'gpt-fake', usage: {} },
+      { kind: 'turn_end', outcome: 'error', model: 'gpt-fake', usage: {}, providerTurnId: expect.any(String) },
     ]);
   }
 });
@@ -597,7 +607,7 @@ test('a rate limit Codex retries is no usage limit, and the failed turn that ran
   const note = (message: string, codexErrorInfo: unknown, willRetry: boolean) => ({ method: 'error', params: { error: { message, codexErrorInfo }, willRetry, threadId: 'thread-1', turnId: 'turn-1' } });
   const done = { method: 'turn/completed', params: { turn: { id: 'turn-1', status: 'completed', error: null } } };
   const retried = await limitTurn([note('Reconnecting... 1/5 (rate limit exceeded)', 'rateLimitExceeded', true), done], null);
-  expect(retried.events).toEqual([{ kind: 'turn_end', outcome: 'ok', model: 'gpt-fake', usage: {} }]);
+  expect(retried.events).toEqual([{ kind: 'turn_end', outcome: 'ok', model: 'gpt-fake', usage: {}, providerTurnId: 'turn-1' }]);
 
   // a limit that says it will be retried is not one even when it is named so
   const retriedUsage = await limitTurn([note(realText, 'usageLimitExceeded', true), done], null);
@@ -607,7 +617,7 @@ test('a rate limit Codex retries is no usage limit, and the failed turn that ran
   const failed = await limitTurn([note(exhausted.message, exhausted.codexErrorInfo, false), { method: 'turn/completed', params: { turn: { id: 'turn-1', status: 'failed', error: exhausted } } }], null);
   expect(failed.events).toEqual([
     { kind: 'error', text: exhausted.message },
-    { kind: 'turn_end', outcome: 'error', model: 'gpt-fake', usage: {} },
+    { kind: 'turn_end', outcome: 'error', model: 'gpt-fake', usage: {}, providerTurnId: expect.any(String) },
   ]);
 });
 

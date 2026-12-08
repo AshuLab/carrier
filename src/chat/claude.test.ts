@@ -93,7 +93,7 @@ test('the recorded conversation: remembers across turns, runs a tool, and every 
   expect(first.filter((e) => e.kind === 'delta').length).toBeGreaterThan(0);
   expect(first.filter((e) => e.kind !== 'delta')).toEqual([
     { kind: 'assistant', text: 'OK' },
-    { kind: 'turn_end', outcome: 'ok', model: 'claude-haiku-5-5', usage: expect.objectContaining({ output_tokens: 4, cache_read_input_tokens: 22126, context_tokens: expect.any(Number), total_cost_usd: expect.any(Number) }) },
+    { kind: 'turn_end', outcome: 'ok', model: 'claude-haiku-5-5', usage: expect.objectContaining({ output_tokens: 4, cache_read_input_tokens: 22126, context_tokens: expect.any(Number), total_cost_usd: expect.any(Number) }), providerTurnId: expect.any(String) },
   ]);
   expect(conversation.nativeId).toBe(sessionId);
 
@@ -117,7 +117,7 @@ test('a thinking block is a reasoning event before the answer, an empty one give
   expect(shown.filter((e) => e.kind !== 'delta')).toEqual([
     { kind: 'reasoning', text: 'Two words, so OK.' },
     { kind: 'assistant', text: 'OK' },
-    { kind: 'turn_end', outcome: 'ok', model: 'claude-haiku-5-5', usage: expect.anything() },
+    { kind: 'turn_end', outcome: 'ok', model: 'claude-haiku-5-5', usage: expect.anything(), providerTurnId: expect.any(String) },
   ]);
   expect(shown.some((e) => e.kind === 'delta' && e.text.includes('Two words'))).toBe(false); // never streamed in pieces
 
@@ -317,6 +317,24 @@ test('a turn ends with the context of its last model call, not the sum of the ca
   await turn(next.conversation, next.events, 'a');
   expect((await turn(next.conversation, next.events, 'b')).find((e) => e.kind === 'turn_end')).toMatchObject({ usage: {} });
   expect((await turn(next.conversation, next.events, 'b')).find((e) => e.kind === 'turn_end')).not.toHaveProperty('usage.context_tokens');
+});
+
+test('a turn ends with the uuid of its last main-agent message, not a subagent\'s nor the result\'s, also when interrupted; one with none says none', async () => {
+  const said = (uuid: string, parent?: string): Line => ({ type: 'assistant', uuid, ...(parent && { parent_tool_use_id: parent }), message: { content: [{ type: 'text', text: 'ok' }] } });
+  const result: Line = { type: 'result', uuid: 'of-the-result', subtype: 'success', is_error: false, usage: {} };
+  const { conversation, events } = await openWith([
+    { text: 'a', lines: [said('first'), said('last'), said('of-a-subagent', 'toolu_sub'), result] },
+    { text: 'b', lines: [result] },
+    { text: 'c', lines: [said('before-the-stop'), { host: 'interrupt_called' }, result] },
+  ]);
+  const end = async (text: string) => (await turn(conversation, events, text)).find((e) => e.kind === 'turn_end');
+  expect(await end('a')).toMatchObject({ outcome: 'ok', providerTurnId: 'last' });
+  expect(await end('b')).not.toHaveProperty('providerTurnId');
+  const from = events.length;
+  conversation.send('c');
+  await vi.waitFor(() => expect(events.length).toBeGreaterThan(from));
+  await conversation.interrupt();
+  expect(events.at(-1)).toMatchObject({ kind: 'turn_end', outcome: 'interrupted', providerTurnId: 'before-the-stop' });
 });
 
 test('the background tasks the SDK reports are the whole set each time, without the watchers, and a task that goes leaves the set', async () => {

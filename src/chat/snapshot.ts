@@ -1,5 +1,5 @@
-import { lstatSync, rmSync } from 'node:fs';
-import { join } from 'node:path';
+import { existsSync, lstatSync, rmSync } from 'node:fs';
+import { dirname, join } from 'node:path';
 import { createScopedLogger } from '@ashulab/universal-logger';
 import type { Git, GitResult } from './git.ts';
 
@@ -19,6 +19,9 @@ const indexIn = (gitDir: string, sessionId: string) => join(gitDir, `carrier-ind
 const noRepository = (result: Extract<GitResult, { ok: false }>) => /not a git repository|must be run in a work tree/.test(result.stderr);
 // git's own words can hold a URL: only the command and how it ended are said
 const failure = (verb: string, { code, timedOut }: Extract<GitResult, { ok: false }>) => new Error(`git ${verb} failed (${timedOut === true ? 'timed out' : `exit ${code}`})`);
+
+/** Whether `folder` is in a git repository, read from the disk: `events` asks and does not wait for git. */
+export const inRepository = (folder: string): boolean => existsSync(join(folder, '.git')) || (dirname(folder) !== folder && inRepository(dirname(folder)));
 
 /**
  * Keeps the state of the repository of `folder` in `refs/carrier/snapshots/<session>/<turn>`: modified, deleted and untracked files, no ignored one,

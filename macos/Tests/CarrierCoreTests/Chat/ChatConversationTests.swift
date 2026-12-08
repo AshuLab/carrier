@@ -2478,3 +2478,9 @@ private final class Flag: @unchecked Sendable { var raised = false }
     working.chooseAgent("codex")
     #expect(working.agent == "claude" && working.pendingAgent == nil)
 }
+
+@Test func aTurnEndReadsTheProvidersIdAndTheForkableMarkAndOneWithoutThemHasNeither() throws {
+    let ends = try golden("finished").events.filter { $0.kind == "turn_end" }
+    #expect(ends.map(\.providerTurnId) == ["0f8b6c1e-3a52-4d9a-9b0c-7e2f4a1d5c33", nil])
+    #expect(ends.map(\.forkable) == [true, nil])
+}

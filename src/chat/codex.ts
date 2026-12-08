@@ -484,7 +484,8 @@ class CodexConversation implements ChatConversation {
     }
   }
 
-  private turnEnd(turn: { status?: unknown; error?: { message?: unknown } } | undefined, limitAnnounced = false): ChatEvent[] {
+  private turnEnd(turn: { id?: unknown; status?: unknown; error?: { message?: unknown } } | undefined, limitAnnounced = false): ChatEvent[] {
+    const providerTurnId = typeof turn?.id === 'string' ? turn.id : this.turnId;
     const outcome = turn?.status === 'completed' ? 'ok' : turn?.status === 'interrupted' ? 'interrupted' : 'error';
     const usage = this.usage;
     if (this.lastContext !== undefined) usage.contextTokens = this.lastContext;
@@ -496,7 +497,7 @@ class CodexConversation implements ChatConversation {
     this.usage = {};
     const events: ChatEvent[] = [];
     if (outcome === 'error' && !limitAnnounced) events.push({ kind: 'error', text: typeof turn?.error?.message === 'string' ? turn.error.message : 'The turn failed' });
-    events.push({ kind: 'turn_end', outcome, model: this.model, usage });
+    events.push({ kind: 'turn_end', outcome, model: this.model, usage, ...(providerTurnId !== undefined && { providerTurnId }) });
     return events;
   }
 }

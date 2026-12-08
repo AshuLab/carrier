@@ -27,7 +27,7 @@ import type { TextParams } from '../orchestration/text-params.ts';
 import { ChatRefused, refusedFor, type Reason, type BackgroundTask, type ChatChoice, type ChatCommand, type ChatConversation, type ChatEvent, type ChatOption, type ChatQuestion, type ChatRunner } from './runner.ts';
 import { clean } from '../execution/events.ts';
 import { chatEvents, chatTurns, sessions } from './schema.ts';
-import { deleteSnapshots, takeSnapshot } from './snapshot.ts';
+import { deleteSnapshots, inRepository, takeSnapshot } from './snapshot.ts';
 import { noTextGenerator, TEXT_GENERATOR_LIMIT_MS, TextGeneratorFailed, type TextGenerator } from './text-generator.ts';
 import { titleSystemMessage, titleText } from './title-prompt.ts';
 import { boundEvent, chatCaps, previewOf, titleOf } from './transcript.ts';
@@ -553,6 +553,16 @@ export function createSessions({ db, agents, clock, runners, env, git, shell = r
 
   // The snapshot of each session that is being taken, one at a time per session: a delete and the host's stop wait for it.
   const snapshotting = new Map<string, Promise<void>>();
+  // The `turn_end` events whose `forkable` mark waits for a snapshot: `events` holds them back, since a client reads each event once.
+  const unmarked = new Set<number>();
+  /** The `turn_end` events among `ids` a fork can be cut at (docs/specs/session-fork.md); none of a child session's. */
+  const forkableEnds = (found: typeof sessions.$inferSelect, ids: number[]) => {
+    if (found.parentSessionId !== null || ids.length === 0) return new Set<number>();
+    const turns = db.select({ end: chatTurns.endEventId, snapshot: chatTurns.snapshot }).from(chatTurns).where(and(eq(chatTurns.sessionId, found.id), inArray(chatTurns.endEventId, ids), eq(chatTurns.outcome, 'ok'), isNotNull(chatTurns.providerTurnId))).all();
+    // a worktree is one whether or not its folder is there: a cleanup may have taken it
+    const needsSnapshot = turns.some((turn) => turn.snapshot === null) && (found.workspaceKind === 'worktree' || inRepository(found.folder));
+    return new Set(turns.filter((turn) => turn.snapshot !== null || needsSnapshot === false).map((turn) => turn.end!));
+  };
   /** Tells, once in a session, of a file its snapshots leave out. */
   const tellLeftOut = (sessionId: string, path: string) => {
     const file = clean(path, chatCaps.arg);
@@ -561,7 +571,8 @@ export function createSessions({ db, agents, clock, runners, env, git, shell = r
   };
   /** Keeps the folder as a turn that ended `ok` left it (ADR 0068). The turn has ended and is stored whatever comes of this: a failure is logged. */
   // ponytail: runs beside what comes next, so a message sent in the fraction of a second it takes could reach the files first; hold the send until it ends if that is seen.
-  const keepSnapshot = (sessionId: string, folder: string, turn: number) => {
+  const keepSnapshot = (sessionId: string, folder: string, turn: number, held?: number) => {
+    if (held !== undefined) unmarked.add(held);
     const done: Promise<void> = (snapshotting.get(sessionId) ?? Promise.resolve())
       .then(async () => {
         const taken = await takeSnapshot(git, folder, sessionId, turn);
@@ -571,6 +582,7 @@ export function createSessions({ db, agents, clock, runners, env, git, shell = r
       })
       .catch((error) => log.error('the snapshot of a turn could not be taken', error, { sessionId }))
       .finally(() => {
+        if (held !== undefined) unmarked.delete(held);
         if (snapshotting.get(sessionId) === done) snapshotting.delete(sessionId);
       });
     snapshotting.set(sessionId, done);
@@ -678,9 +690,10 @@ export function createSessions({ db, agents, clock, runners, env, git, shell = r
     }
     if (event.kind === 'turn_end') {
       const startedAt = live.turn?.startedAt ?? clock.now();
-      const { harness, agent, folder } = row(sessionId);
-      const turn = db.insert(chatTurns).values({ sessionId, startedAt, harness, agent, nativeId: live.conversation.nativeId ?? null, model: event.model ?? null, outcome: event.outcome, durationMs: clock.now() - startedAt, toolCalls: live.turn?.toolCalls ?? 0, usage: event.usage ?? null, endEventId: eventId }).returning({ id: chatTurns.id }).get();
-      if (event.outcome === 'ok') keepSnapshot(sessionId, folder, turn.id);
+      const { harness, agent, folder, parentSessionId } = row(sessionId);
+      const turn = db.insert(chatTurns).values({ sessionId, startedAt, harness, agent, nativeId: live.conversation.nativeId ?? null, model: event.model ?? null, outcome: event.outcome, durationMs: clock.now() - startedAt, toolCalls: live.turn?.toolCalls ?? 0, usage: event.usage ?? null, endEventId: eventId, providerTurnId: event.providerTurnId ?? null }).returning({ id: chatTurns.id }).get();
+      const waits = event.providerTurnId !== undefined && parentSessionId === null && inRepository(folder); // its mark is the snapshot's to give
+      if (event.outcome === 'ok') keepSnapshot(sessionId, folder, turn.id, waits ? eventId : undefined);
       const ran = live.turn;
       live.turn = undefined;
       // what the turn ran says what to read again; a turn with no record of it reads everything
@@ -1778,14 +1791,17 @@ export function createSessions({ db, agents, clock, runners, env, git, shell = r
     events({ sessionId, after = 0, limit, reasoning = false, lists }: { sessionId: string; after?: number; limit: number; reasoning?: boolean; lists?: string }) {
       const current = row(sessionId);
       renew(sessionId);
-      const rows = db.select().from(chatEvents).where(and(eq(chatEvents.sessionId, sessionId), gt(chatEvents.id, after), reasoning ? undefined : ne(chatEvents.kind, 'reasoning'))).orderBy(asc(chatEvents.id)).limit(limit).all();
+      const read = db.select().from(chatEvents).where(and(eq(chatEvents.sessionId, sessionId), gt(chatEvents.id, after), reasoning ? undefined : ne(chatEvents.kind, 'reasoning'))).orderBy(asc(chatEvents.id)).limit(limit).all();
+      const held = read.findIndex(({ id }) => unmarked.has(id));
+      const rows = held === -1 ? read : read.slice(0, held);
+      const forkable = forkableEnds(current, rows.filter(({ kind }) => kind === 'turn_end').map(({ id }) => id));
       const live = lives.get(sessionId);
       const options = live?.conversation.options ?? [];
       const commands = live?.conversation.commands ?? [];
       const listsRev = createHash('sha1').update(JSON.stringify([options, commands])).digest('hex').slice(0, 16);
       return {
         // an option event's data has the option's own `id`, which must not take the place of the row's: a client reads `id` as the cursor
-        events: rows.map(({ id, at, kind, data }) => (kind === 'option' ? { id, at, kind, option: data.id, value: data.value } : { id, at, kind, ...data })),
+        events: rows.map(({ id, at, kind, data }) => (kind === 'option' ? { id, at, kind, option: data.id, value: data.value } : { id, at, kind, ...data, ...(forkable.has(id) && { forkable: true }) })),
         cursor: rows.at(-1)?.id ?? after,
         // what a row of `list` says of whether the session runs, so a client that reads `events` asks for no list
         session: { ...summary(current), live: live !== undefined, turn: live?.turn !== undefined, background: live?.background ?? [] },

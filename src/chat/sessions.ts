@@ -585,11 +585,13 @@ export function createSessions({ db, agents, clock, runners, env, git, shell = r
     // What the agent waits for in the background is the state of the session, not something said in it: it is kept as it is and never stored.
     if (event.kind === 'background') {
       // a task that was there keeps the time it began; one that is new begins now
-      live.background = event.tasks.map((task) => ({ id: task.id, kind: task.kind, description: clean(task.description, chatCaps.arg), agentWork: task.agentWork, startedAt: live.background.find((known) => known.id === task.id)?.startedAt ?? clock.now() }));
+      live.background = event.tasks.map((task) => ({ id: task.id, kind: task.kind, description: clean(task.description, chatCaps.arg), agentWork: task.agentWork, ...(task.parentTaskId !== undefined && { parentTaskId: task.parentTaskId }), startedAt: live.background.find((known) => known.id === task.id)?.startedAt ?? clock.now() }));
       armIdle(sessionId, live);
       onLiveChange();
       return;
     }
+    // A process that ended is a record and nothing more: it moves no state (a process never holds `working`), wakes no turn and does not touch the session's time.
+    if (event.kind === 'process') return store(sessionId, event);
     // The first thing the agent does after the first message ends the `message` step: an answer, or an error that fails it.
     if (live.awaitingAnswer === true && event.kind !== 'option') {
       live.awaitingAnswer = false;
@@ -813,6 +815,8 @@ export function createSessions({ db, agents, clock, runners, env, git, shell = r
 
   /** Records a message, starts its turn and hands it to the agent: the person's through `send`, and a child's first one, its task, from the host itself. */
   const deliver = (sessionId: string, live: Live, shown: string, text: string, invoked?: ChatCommand) => {
+    live.cancelFollowUp?.(); // a message sent while only subagents run: the wait for a turn of the SDK's own must not flip the session idle under this one
+    live.cancelFollowUp = undefined;
     live.turn = openTurn();
     store(sessionId, { kind: 'user', text: shown, ...(invoked !== undefined && { command: invoked.name }) });
     touch(sessionId, live, 'working');
@@ -821,7 +825,7 @@ export function createSessions({ db, agents, clock, runners, env, git, shell = r
     } catch (error) {
       log.error('a message could not be sent to the agent', error);
       live.turn = undefined;
-      touch(sessionId, live, 'idle');
+      touch(sessionId, live, live.tasks.size > 0 ? 'working' : 'idle');
       throw new ChatRefused('session.deliveryFailed', 'The message could not be delivered to the agent');
     }
   };
@@ -1472,7 +1476,7 @@ export function createSessions({ db, agents, clock, runners, env, git, shell = r
           const row = summary(found);
           // a worktree shows the branch checked out in it now: the agent may have moved it off the one it was cut with
           const workspace = row.workspace.kind === 'worktree' && branch !== null ? { ...row.workspace, branch } : row.workspace;
-          return { ...row, workspace, providers, live: lives.has(found.id), kept, deleteAt: kept ? null : dueAt, ...activity(found.id), ...view, background: lives.get(found.id)?.background ?? [] };
+          return { ...row, workspace, providers, live: lives.has(found.id), turn: lives.get(found.id)?.turn !== undefined, kept, deleteAt: kept ? null : dueAt, ...activity(found.id), ...view, background: lives.get(found.id)?.background ?? [] };
         }),
       };
     },
@@ -1638,7 +1642,8 @@ export function createSessions({ db, agents, clock, runners, env, git, shell = r
       const current = row(sessionId);
       const live = lives.get(sessionId);
       if (live === undefined) throw new ChatRefused('session.closed', 'This session is closed');
-      if (live.state !== 'idle') throw new ChatRefused('session.answering', 'The agent is still answering');
+      // open while only subagents run (the turn is closed): the SDK takes the message as a turn of its own and the background work goes on
+      if (live.state !== 'idle' && (live.state !== 'working' || live.turn !== undefined)) throw new ChatRefused('session.answering', 'The agent is still answering');
       // a command is named by the id the session listed; what the person sees of it is a slash and its name, whatever the provider does with it
       const invoked = command === undefined ? undefined : live.conversation.commands.find((candidate) => candidate.id === command);
       if (command !== undefined && invoked === undefined) throw new ChatRefused('session.command.unknown', 'This session does not list that command');
@@ -1751,7 +1756,7 @@ export function createSessions({ db, agents, clock, runners, env, git, shell = r
         events: rows.map(({ id, at, kind, data }) => (kind === 'option' ? { id, at, kind, option: data.id, value: data.value } : { id, at, kind, ...data })),
         cursor: rows.at(-1)?.id ?? after,
         // what a row of `list` says of whether the session runs, so a client that reads `events` asks for no list
-        session: { ...summary(current), live: live !== undefined, background: live?.background ?? [] },
+        session: { ...summary(current), live: live !== undefined, turn: live?.turn !== undefined, background: live?.background ?? [] },
         streaming: live?.streaming ?? '',
         progress: progress.get(sessionId) ?? null,
         approvals: [...(live?.approvals.values() ?? [])],

@@ -619,6 +619,35 @@ test('the summary of events says whether the session is live and what it waits f
   expect(from(one.id)).toMatchObject({ archived: true, live: false, background: [] });
 });
 
+test('a process that ends leaves a stored record with its owner and outcome, redacted, without making the session work or moving its time, while it never held working', async () => {
+  const s = setup();
+  const one = await openOne(s);
+  const tasks = [
+    { id: 'm', kind: 'local_bash', description: 'pnpm dev', agentWork: false },
+    { id: 'p', kind: 'local_bash', description: `deploy with ${token}`, agentWork: false, parentTaskId: 's1' },
+    { id: 's2', kind: 'local_agent', description: 'review', agentWork: true, parentTaskId: 's1' },
+  ];
+  one.conversation.emit({ kind: 'background', tasks });
+  // the owner travels on every entry that has one, in the row and in the events reply
+  expect(background(s, one.id)).toMatchObject([{ id: 'm' }, { id: 'p', parentTaskId: 's1' }, { id: 's2', parentTaskId: 's1' }]);
+  expect(background(s, one.id)[0]).not.toHaveProperty('parentTaskId');
+  expect(s.sessions.events({ sessionId: one.id, limit: 50 }).session.background).toMatchObject([{ id: 'm' }, { id: 'p', parentTaskId: 's1' }, { id: 's2', parentTaskId: 's1' }]);
+  one.conversation.emit({ kind: 'turn_end', outcome: 'ok' });
+  expect(stateOf(s, one.id)).toBe('idle'); // the processes and the listed agent work are the app's to read; the host's state is the turn and its `task` events
+  one.conversation.emit({ kind: 'background', tasks: [tasks[0]!, tasks[2]!] });
+  one.conversation.emit({ kind: 'process', taskId: 'p', state: 'failed', taskType: 'local_bash', text: `deploy with ${token}`, parentTaskId: 's1', ms: 2_000 });
+  const stored = s.sessions.events({ sessionId: one.id, limit: 50 }).events.filter((e) => e.kind === 'process');
+  expect(stored).toEqual([expect.objectContaining({ kind: 'process', taskId: 'p', state: 'failed', taskType: 'local_bash', text: 'deploy with [redacted]', parentTaskId: 's1', ms: 2_000, at: 0 })]);
+  one.conversation.emit({ kind: 'background', tasks: [tasks[0]!] });
+  await s.clock.advance(60_000);
+  const touched = rows('sessions').find((r) => r.id === one.id)!.last_active_at;
+  await s.clock.advance(5_000);
+  one.conversation.emit({ kind: 'process', taskId: 'm', state: 'stopped', taskType: 'local_bash', text: 'pnpm dev', ms: 65_000 });
+  expect(stateOf(s, one.id)).toBe('idle');
+  expect(rows('sessions').find((r) => r.id === one.id)!.last_active_at).toBe(touched);
+  expect(s.sessions.events({ sessionId: one.id, limit: 50 }).events.filter((e) => e.kind === 'process').map((e) => (e as { taskId?: string }).taskId)).toEqual(['p', 'm']);
+});
+
 test('a session that waits for background work is not closed for being idle, and is again once it has none', async () => {
   const s = setup();
   const one = await openOne(s);
@@ -1208,6 +1237,63 @@ test('a session that works only because of a task is refused by archive and by d
   conversation.emit(task('a', 'completed'));
   await s.clock.advance(FOLLOW_UP_MS + IDLE_CLOSE_MS); // idle after the wait for a follow-up turn: then the idle time runs
   expect(conversation.closed).toBe(true);
+});
+
+const turnOf = (s: { sessions: ReturnType<typeof createSessions> }, id: string) => s.sessions.events({ sessionId: id, limit: 1 }).session.turn;
+
+test('a message sent while only subagents run opens a turn: working until its turn_end, and the wait for an SDK turn cannot flip it idle', async () => {
+  const s = setup();
+  const { conversation, id } = await openOne(s);
+  conversation.reply = (_text, c) => c.emit(task('a', 'started'), { kind: 'turn_end', outcome: 'ok' });
+  s.sessions.send({ sessionId: id, text: 'launch' });
+  expect(stateOf(s, id)).toBe('working');
+  expect(turnOf(s, id)).toBe(false); // only the subagent works
+  conversation.reply = () => {};
+  s.sessions.send({ sessionId: id, text: 'meanwhile' }); // allowed: the turn is closed
+  expect(conversation.sent).toEqual(['launch', 'meanwhile']);
+  expect(turnOf(s, id)).toBe(true);
+  expect(s.sessions.list({}).sessions.find((x) => x.id === id)).toMatchObject({ turn: true });
+  conversation.emit(task('a', 'completed')); // the last subagent ends inside the user's turn: no wait for an SDK turn may run
+  await s.clock.advance(FOLLOW_UP_MS);
+  expect(stateOf(s, id)).toBe('working');
+  expect(turnOf(s, id)).toBe(true);
+  conversation.emit({ kind: 'turn_end', outcome: 'ok' });
+  expect(stateOf(s, id)).toBe('idle');
+  expect(turnOf(s, id)).toBe(false);
+  // an SDK turn after the user's one is a turn of its own, closed by its own turn_end
+  conversation.emit({ kind: 'turn_start' });
+  expect(turnOf(s, id)).toBe(true);
+  conversation.emit({ kind: 'turn_end', outcome: 'ok' });
+  expect(turnOf(s, id)).toBe(false);
+  expect(stateOf(s, id)).toBe('idle');
+});
+
+test('a message sent while only subagents run, whose turn ends with a subagent still running, leaves the session working with the turn closed', async () => {
+  const s = setup();
+  const { conversation, id } = await openOne(s);
+  conversation.reply = (_text, c) => c.emit(task('a', 'started'), { kind: 'turn_end', outcome: 'ok' });
+  s.sessions.send({ sessionId: id, text: 'launch' });
+  conversation.reply = () => {};
+  s.sessions.send({ sessionId: id, text: 'meanwhile' });
+  conversation.emit({ kind: 'turn_end', outcome: 'ok' });
+  expect(stateOf(s, id)).toBe('working');
+  expect(turnOf(s, id)).toBe(false);
+  s.sessions.send({ sessionId: id, text: 'again' }); // still allowed
+  expect(conversation.sent).toEqual(['launch', 'meanwhile', 'again']);
+});
+
+test('a message is refused while a turn is open and while an approval waits', async () => {
+  const s = setup();
+  const { conversation, id } = await openOne(s);
+  conversation.reply = () => {};
+  s.sessions.send({ sessionId: id, text: 'go' });
+  conversation.emit(task('a', 'started'));
+  expect(() => s.sessions.send({ sessionId: id, text: 'no' })).toThrow('The agent is still answering');
+  conversation.emit({ kind: 'turn_end', outcome: 'ok' });
+  s.sessions.send({ sessionId: id, text: 'yes' }); // the turn closed with a subagent running
+  conversation.emit({ kind: 'approval', approvalId: 'p1', tool: 'Bash', arg: 'ls', choices: [{ id: 'allow', label: 'Allow', allow: true }] });
+  expect(stateOf(s, id)).toBe('waiting_approval');
+  expect(() => s.sessions.send({ sessionId: id, text: 'no' })).toThrow(expect.objectContaining({ code: 'session.answering' }));
 });
 
 // What the recording of docs/research/chat-spike/claude-subagents.fixture.jsonl does after the first turn's `result` (lines 222-275), as the adapter gives it.

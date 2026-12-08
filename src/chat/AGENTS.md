@@ -30,6 +30,7 @@ Adding a `chat.json` field: [`src/config/AGENTS.md`](../config/AGENTS.md#adding-
 - `plan.ts`: the plan's request schema and step types.
 - `shell.ts`: the port a project's actions run through (`realShell`: its own process group, SIGKILL after 3 s); `FakeShell` in `fake.ts`, and no test runs a real command.
 - `runner.ts`: the chat runner port, with `fake.ts` its test double; `claude.ts` and `codex.ts` are the Claude and Codex adapters.
+  The Claude adapter reads who launched each background task (`parent_task_id`, carried as `parentTaskId` on `background` entries) and turns the `task_notification` of a process it saw in the set into one stored `process` event (outcome, duration; the SDK sends no exit code), which `onEvent` stores without touching state ([spec](../../docs/specs/chat-host.md)).
   Codex's `usageLimitExceeded` (not retried) is an `error` with `reason: 'usage_limit'` before `turn_end`; `resetsAt` is from `account/rateLimits/read`, else `resetText`.
 - `folder.ts`: the check of a session's folder (never inside `<folder>/engine/`), `checkProjectsFolder` and `checkProjectFolder` (shared table: `macos/Tests/Fixtures/project-folder.json`), and `sameRepository`, whether two addresses are one repository (`macos/Tests/Fixtures/same-repository.json`).
 - `projects.ts`: what the chat brings onto the Mac with the person's `gh` login, under the projects folder (ADR 0015).

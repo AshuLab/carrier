@@ -33,8 +33,8 @@ export type ChatQuestion = { question: string; header: string; options: { label:
 /** As the provider reports it. */
 export type ChatUsage = Record<string, number>;
 
-/** One thing the agent started and is waiting on after its turn ended. `agentWork`: the model goes on working while it runs (a subagent, a workflow), as the adapter decides; false is a background process (a command, a monitor). */
-export type BackgroundTask = { id: string; kind: string; description: string; agentWork: boolean };
+/** One thing the agent started and is waiting on after its turn ended. `agentWork`: the model goes on working while it runs (a subagent, a workflow), as the adapter decides; false is a background process (a command, a monitor). `parentTaskId`: the `taskId` of the subagent that launched it; absent for one the main agent launched. */
+export type BackgroundTask = { id: string; kind: string; description: string; agentWork: boolean; parentTaskId?: string };
 
 export type ChatEvent =
   | { kind: 'user'; text: string; /** The name of the command invoked, when the message invoked one. */ command?: string }
@@ -61,6 +61,20 @@ export type ChatEvent =
       parentCallId?: string;
       /** What the subagent returned (or why it failed), on completed, failed or stopped events when the provider sent a string. */
       summary?: string;
+    }
+  // A background process that ended (a command, a monitor, a dev server: not agent work), stored once when it ends so it stays visible after it leaves `background`. The provider says no exit code: `failed` is all it says of a bad end.
+  | {
+      kind: 'process';
+      taskId: string;
+      state: 'completed' | 'failed' | 'stopped';
+      /** The provider's type of task (`local_bash`, `monitor_mcp`...). */
+      taskType: string;
+      /** What it was started with (its command or description). */
+      text: string;
+      /** The `taskId` of the subagent that launched it; absent for one the main agent launched. */
+      parentTaskId?: string;
+      /** How long it ran, in ms. */
+      ms: number;
     }
   | { kind: 'approval'; approvalId: string; tool: string; arg?: string; choices: ChatChoice[]; /** Set when the approval is the agent asking questions: the person answers them with `answers`. */ questions?: ChatQuestion[] }
   | { kind: 'approval_answered'; approvalId: string; choiceId: string; /** Question text to the answer; a multiple choice joins its picks with a comma. */ answers?: Record<string, string> }

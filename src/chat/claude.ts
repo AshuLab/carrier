@@ -119,6 +119,8 @@ class ClaudeConversation implements ChatConversation {
   private tools = new Map<string, string>();
   /** The subagents seen start, by task id, to the call that launched each: a progress or an end of any other task is not a subagent's, and a nested subagent finds its launcher's call here. */
   private agents = new Map<string, string>();
+  /** The background processes seen in the set, by task id, until their `task_notification` says how they ended (a foreground command never was in the set and leaves no record). */
+  private processes = new Map<string, { taskType: string; description: string; parentTaskId?: string; seenAt: number }>();
   /** The chat MCP's tools as the harness names them (`mcp__server__tool`). */
   private mcpTools = new Set<string>();
   private turning = false;
@@ -175,6 +177,8 @@ class ClaudeConversation implements ChatConversation {
         ...(instructions !== undefined && { systemPrompt: { type: 'preset' as const, preset: 'claude_code' as const, append: instructions } }),
         // The SDK writes `mcpServers` into the `argv` of the claude process, where any user of the machine can read it, so the header names the token and the token itself rides in that process's environment (Claude Code expands `${VAR}` in these headers). Never in `extraArgs`, never in a config file; every tool of it runs without asking, each named, whatever the mode.
         ...(mcp && {
+          // the SDK's default, 'initialize', needs a claude binary of 2.1.326 or newer and ours is the person's own: an older one would fail at startup
+          mcpServersDelivery: 'argv' as const,
           mcpServers: { [mcp.serverName]: { type: 'http' as const, url: mcp.url, headers: { Authorization: `Bearer \${${MCP_TOKEN_ENV}}` } } },
           allowedTools: (mcp.tools ?? []).map((tool) => `mcp__${mcp.serverName}__${tool}`),
         }),
@@ -342,9 +346,23 @@ class ClaudeConversation implements ChatConversation {
     if (m.type === 'result') return this.turnEnd(m);
     // the whole set of live background tasks each time (the SDK's level signal); the ones that are not activity (watchers) are left out
     if (m.type === 'system' && m.subtype === 'background_tasks_changed' && Array.isArray(m.tasks)) {
-      const tasks = (m.tasks as { task_id?: unknown; task_type?: unknown; description?: unknown; ambient?: unknown }[]).filter((task) => task.ambient !== true && typeof task.task_id === 'string');
+      const tasks = (m.tasks as { task_id?: unknown; task_type?: unknown; description?: unknown; ambient?: unknown; parent_task_id?: unknown }[]).filter((task) => task.ambient !== true && typeof task.task_id === 'string');
       // agent work is an allowlist on the exact `task_type` (the SDK types it as a free string): anything else, known or not, is a process
-      return [{ kind: 'background', tasks: tasks.map((task) => ({ id: String(task.task_id), kind: String(task.task_type ?? 'task'), description: String(task.description ?? ''), agentWork: typeof task.task_type === 'string' && AGENT_WORK.has(task.task_type) })) }];
+      const listed = tasks.map((task) => {
+        const agentWork = typeof task.task_type === 'string' && AGENT_WORK.has(task.task_type);
+        const parentTaskId = typeof task.parent_task_id === 'string' && task.parent_task_id !== '' ? { parentTaskId: task.parent_task_id } : {};
+        const entry = { id: String(task.task_id), kind: String(task.task_type ?? 'task'), description: String(task.description ?? ''), agentWork, ...parentTaskId };
+        if (agentWork === false && this.processes.has(entry.id) === false) this.processes.set(entry.id, { taskType: entry.kind, description: entry.description, ...parentTaskId, seenAt: Date.now() });
+        return entry;
+      });
+      return [{ kind: 'background', tasks: listed }];
+    }
+    // how a background process ended: its record, once (what ended a subagent is its `task` event, below)
+    if (m.type === 'system' && m.subtype === 'task_notification' && typeof m.task_id === 'string' && ['completed', 'failed', 'stopped'].includes(m.status) && this.processes.has(m.task_id)) {
+      const process = this.processes.get(m.task_id)!;
+      this.processes.delete(m.task_id);
+      const ms = typeof m.duration_ms === 'number' && Number.isFinite(m.duration_ms) ? m.duration_ms : Date.now() - process.seenAt;
+      return [{ kind: 'process', taskId: m.task_id, state: m.status, taskType: process.taskType, text: process.description, ...(process.parentTaskId !== undefined && { parentTaskId: process.parentTaskId }), ms }];
     }
     if (this.hidden > 0) return [];
     switch (m.type) {

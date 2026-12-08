@@ -94,7 +94,7 @@ export function codexChatRunner(deps: CodexChatDeps = realCodexDeps): ChatRunner
         await conversation.start(deps, { folder, env, resume, fork, launch, mcp, instructions });
       } catch (error) {
         await conversation.close();
-        if (error instanceof ChatRefused) throw error;
+        if (error instanceof ChatRefused) throw error; // only the fork's refusal comes out of `start`, and it logged itself where it was raised
         log.error('codex could not be started', error);
         throw resume === undefined ? new ChatRefused('agent.startFailed', 'Codex could not be started', { agent: 'Codex' }) : new ChatRefused('agent.resumeFailed', 'Codex could not resume that conversation', { agent: 'Codex' });
       }

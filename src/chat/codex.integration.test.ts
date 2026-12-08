@@ -13,9 +13,8 @@ import type { ChatConversation, ChatEvent } from './runner.ts';
 // The real Codex, through the user's own `codex` binary and login, in a temporary folder: two turns in one conversation,
 // the second referring to the first, show that the context is kept; a long turn is interrupted and the same session
 // answers the next message; a second process resumes the conversation by its thread id and still remembers. It sends a
-// few tiny prompts at low reasoning effort, so it uses a little of the user's own plan.
-// One forks a two-turn thread through its first turn into another folder (docs/specs/session-fork.md); `-t forks` runs it alone. It only runs when this is set
-// explicitly:
+// few tiny prompts at low reasoning effort, so it uses a little of the user's own plan. One forks a two-turn thread through its first turn into another folder
+// (docs/specs/session-fork.md); `-t forks` runs it alone. It only runs when this is set explicitly:
 //   CARRIER_IT_CODEX_CHAT=1   (optional: CARRIER_IT_CODEX_COMMAND=<path to the codex binary>, else the one on the path)
 // One more test spends nothing: it starts `app-server` as the adapter does for an account that sets Auto-compact and reads the effective config
 // over the protocol, to show whether `-c model_auto_compact_token_limit` reaches the server the way it does `codex exec` (the open question of docs/specs/providers-in-settings.md).

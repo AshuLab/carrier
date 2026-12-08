@@ -61,7 +61,7 @@ private func sameJSON(_ a: Data, _ b: Data) throws -> Bool {
     let client = try #require(ControlClient.connect(path: server.chatSocketPath))
     let capabilities = try client.hello().capabilities
     #expect([ControlClient.Capability.engineConfig, .extraReviewers, .skills, .skillList, .skillCreate].allSatisfy { capabilities.contains($0) == false })
-    #expect(capabilities.contains(.providers))
+    #expect(capabilities.contains(.providers) && capabilities.contains(.fork))
 }
 
 @Test func theFixtureChatHostAnswersProvidersFromItsGoldenFile() throws {

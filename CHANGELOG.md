@@ -12,6 +12,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Changed
 
+- A background preset follows the window's light or dark: when the scheme changes (you pick another Color scheme, or the Mac switches while it is System), a dark preset becomes its light counterpart and the other way round (Dusk and Rose, Midnight and Lavender, Lagoon and Mist, Moss and Mint, Ember and Dawn, Graphite and Sand), so the grid always shows the one in use; a picture of your own and "No background" stay as they are, and so do Blur, Veil and Saturation.
 - The Subagents and Processes buttons of the header have no background tint while something runs (only their icon turns to the accent), and the capsule grows in when the first subagent or process shows up, and each button when it does, instead of appearing at once (Reduce Motion only fades).
 - The header's Subagents and Processes buttons each open their own list under themselves and say how many are running now and, beside it, how many finished (the button lights up while something runs and goes grey when nothing does): a list shows Running first, with Stop and Stop all, and Finished (or Ended, for processes that stopped or failed, with how long ago) below, with Clear to dismiss them; each view lists only what it launched, so a subagent's view shows its own subagents and processes and not the main agent's.
 - You can message the agent while a subagent runs in the background: a message is queued only while the agent itself is answering, and the box says Send, not Stop, while only subagents work.

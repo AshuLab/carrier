@@ -25,6 +25,13 @@ public struct BackgroundChoice: Equatable, Sendable {
         return BackgroundChoice(image: try store.save(from: url, replacing: image), preset: preset.id)
     }
 
+    /// The preset this background has to become when the window shows `scheme`: its counterpart, when it is a bundled preset whose tone does not suit the
+    /// scheme. Nil for the person's own picture, for no picture, for a preset that already suits (so a switch does not repeat), and for an id no preset has.
+    public func presetFollowing(_ scheme: ThemeScheme) -> BackgroundPreset? {
+        guard let id = chosenPreset, let current = BackgroundPreset.preset(id: id) else { return nil }
+        return current.tone == (scheme == .dark ? .dark : .light) ? nil : current.counterpart
+    }
+
     /// Copies the person's own file; whichever preset was chosen no longer is.
     public func choosing(file url: URL, in store: BackgroundImageStore) throws -> BackgroundChoice {
         BackgroundChoice(image: try store.save(from: url, replacing: image), preset: nil)

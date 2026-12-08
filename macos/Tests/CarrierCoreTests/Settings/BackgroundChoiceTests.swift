@@ -69,6 +69,41 @@ private func writePicture(to url: URL) throws {
         #expect(BackgroundChoice(image: "a.jpg", preset: "dusk").chosenPreset == "dusk")
     }
 
+    @Test func everyPresetHasACounterpartOfTheOtherToneAndThePairingIsAnInvolution() {
+        for preset in BackgroundPreset.all {
+            #expect(preset.counterpart.tone != preset.tone, "\(preset.id) pairs with its own tone")
+            #expect(preset.counterpart.counterpart == preset, "\(preset.id) -> \(preset.counterpart.id) is not undone")
+        }
+        #expect(Set(BackgroundPreset.all.map(\.counterpart.id)).count == 12)
+    }
+
+    @Test func aPresetOfTheWrongToneBecomesItsCounterpartAndOtherBackgroundsStay() {
+        let dusk = BackgroundChoice(image: "a.jpg", preset: "dusk")
+        #expect(dusk.presetFollowing(.light)?.id == "rose")
+        #expect(dusk.presetFollowing(.dark) == nil)
+        #expect(BackgroundChoice(image: "a.jpg", preset: "rose").presetFollowing(.dark)?.id == "dusk")
+        #expect(BackgroundChoice(image: "a.jpg", preset: "rose").presetFollowing(.light) == nil)
+        // their own file, no background, a preset whose copy is gone, an id no preset has
+        #expect(BackgroundChoice(image: "a.jpg", preset: nil).presetFollowing(.light) == nil)
+        #expect(BackgroundChoice(image: nil, preset: nil).presetFollowing(.light) == nil)
+        #expect(BackgroundChoice(image: nil, preset: "dusk").presetFollowing(.light) == nil)
+        #expect(BackgroundChoice(image: "a.jpg", preset: "nope").presetFollowing(.light) == nil)
+    }
+
+    @Test func followingTheSchemeStoresTheCounterpartCopyAndItsIdTogether() throws {
+        let carrier = try temporaryFolder()
+        defer { try? FileManager.default.removeItem(at: carrier) }
+        let store = BackgroundImageStore(directory: carrier)
+        let dark = try BackgroundChoice(image: nil, preset: nil).choosing(try #require(BackgroundPreset.preset(id: "ember")), in: store)
+
+        let target = try #require(dark.presetFollowing(.light))
+        let light = try dark.choosing(target, in: store)
+        #expect(light.preset == "dawn" && light.chosenPreset == "dawn" && light.image != dark.image)
+        #expect(store.fileURL(for: dark.image) == nil && store.fileURL(for: light.image) != nil)
+        // it suits the scheme now: the next look changes nothing
+        #expect(light.presetFollowing(.light) == nil)
+    }
+
     @Test func everyPresetHasANameAndTheGroupsHaveTheirs() {
         let names = ["Dusk", "Midnight", "Lagoon", "Moss", "Ember", "Graphite", "Mist", "Lavender", "Mint", "Sand", "Rose", "Dawn"]
         let nombres = ["Anochecer", "Noche", "Laguna", "Musgo", "Brasa", "Grafito", "Niebla", "Lavanda", "Menta", "Arena", "Rosa", "Alba"]

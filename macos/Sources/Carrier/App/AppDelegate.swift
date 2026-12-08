@@ -27,6 +27,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         Signposts.launch.endInterval("updater", updating)
         installMainMenu()
         followColorScheme()
+        BackgroundPresetFollower.shared.start()
         // before anything reads the socket path: the fake engine's home becomes CARRIER_HOME
         if let fixtures = Self.fixturesPath() { startFixtureMode(fixtures) } else {
             // before the models and the terminal shim are written in it

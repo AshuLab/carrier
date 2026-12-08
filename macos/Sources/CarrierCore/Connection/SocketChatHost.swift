@@ -39,6 +39,14 @@ public struct SocketChatHost: ChatHost {
         return reply.session.id
     }
 
+    /// The host reads git and copies the transcript before it answers, and asking again after a timeout would make a second fork: the wait is long.
+    public func fork(_ id: String, at eventId: Int) async throws -> String {
+        let fields = ",\"sessionId\":\"\(try wireId(id))\",\"eventId\":\(eventId)"
+        let path = socketPath()
+        let reply: OpenedReply = try await Task.detached { try chatRequest(path, "fork", requires: .fork, fields: fields, timeout: 30) }.value
+        return reply.session.id
+    }
+
     public func retryPreparation(_ id: String) async throws {
         let fields = ",\"sessionId\":\"\(try wireId(id))\""
         let path = socketPath()

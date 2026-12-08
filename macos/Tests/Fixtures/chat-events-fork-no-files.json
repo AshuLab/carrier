@@ -1,0 +1,13 @@
+{
+  "sessionId": "a2000000-0000-4000-8000-000000000003",
+  "events": [
+    {"id": 1, "at": 1792000001000, "kind": "notice", "text": "Forked from \"Compare the two ways of caching the usage history before we pick one for the release\" at the end of its turn 3. The files are not rewound: this fork works in the same folder, with the conversation alone.", "code": "session.notice.forkedWithoutFiles", "params": {"title": "Compare the two ways of caching the usage history before we pick one for the release", "turn": 3}},
+    {"id": 2, "at": 1792000002000, "kind": "step", "step": "agent", "status": "running"},
+    {"id": 3, "at": 1792000003000, "kind": "step", "step": "agent", "status": "done"},
+    {"id": 4, "at": 1792000004000, "kind": "user", "text": "Try the second way instead."},
+    {"id": 5, "at": 1792000005000, "kind": "assistant", "text": "Going with the second way: one cache per account."},
+    {"id": 6, "at": 1792000006000, "kind": "turn_end", "outcome": "ok", "model": "claude-sonnet-5-5", "usage": {"output_tokens": 120, "context_tokens": 18400, "context_window": 200000}, "providerTurnId": "turn-c", "forkable": true}
+  ],
+  "cursor": 6,
+  "streaming": ""
+}

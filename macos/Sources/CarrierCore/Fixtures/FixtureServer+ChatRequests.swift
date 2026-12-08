@@ -92,6 +92,42 @@ extension FixtureServer {
         }
     }
 
+    /// `fork` as the host answers it: refused for a source that is not idle and a turn not marked `forkable`; otherwise a new session that stays preparing, with the
+    /// notice of the fork and its steps up to the restore.
+    func fork(_ id: Int, _ session: String, at eventId: Int) -> Data {
+        locked {
+            guard let source = chatSessions.first(where: { $0["id"] as? String == session }) else { return Self.refused(id, "session.unknown", "There is no such session") }
+            if source["preparation"] != nil { return Self.refused(id, "session.fork.preparing", "This session is being prepared; wait for it to finish, then fork it") }
+            if source["state"] as? String != "idle" { return Self.refused(id, "session.fork.busy", "This session is working or waiting for an approval; interrupt it or wait, then fork it") }
+            let ends = (chatConversations[session]?.events ?? []).filter { $0["kind"] as? String == "turn_end" }
+            guard let turn = ends.firstIndex(where: { $0["id"] as? Int == eventId }) else { return Self.refused(id, "session.fork.unknownTurn", "This session has no such turn") }
+            guard ends[turn]["forkable"] as? Bool == true else { return Self.refused(id, "session.fork.notForkable", "This session cannot be forked at that turn") }
+            let title = source["title"] as? String ?? ""
+            let now = Int(Date().timeIntervalSince1970 * 1000)
+            var fork: [String: Any] = [
+                "id": UUID().uuidString.lowercased(), "title": "Fork: \(title)", "state": "preparing", "preparation": "running", "createdAt": now, "lastActiveAt": now,
+                "archived": false, "live": false, "forkedFrom": ["id": session, "title": title],
+            ]
+            for key in ["agent", "harness", "folder", "workspace"] { fork[key] = source[key] }
+            chatSessions.insert(fork, at: 0)
+            let notice: [String: Any] = ["kind": "notice", "text": "Forked from \"\(title)\" at the end of its turn \(turn + 1).", "code": "session.notice.forked", "params": ["title": title, "turn": turn + 1] as [String: Any]]
+            let steps = [("worktree", "done"), ("restore", "running")].map { ["kind": "step", "step": $0.0, "status": $0.1] as [String: Any] }
+            chatConversations[fork["id"] as? String ?? ""] = (([notice] + steps).enumerated().map { at, event in event.merging(["id": at + 1, "at": now]) { $1 } }, "")
+            return Self.answer(id, ["session": fork])
+        }
+    }
+
+    /// `cancelPreparation` of a fork, the only preparation the fixture cancels: the session is deleted and there is no draft to answer.
+    func cancelFork(_ id: Int, _ session: String) -> Data {
+        locked {
+            guard let at = chatSessions.firstIndex(where: { $0["id"] as? String == session && $0["forkedFrom"] != nil && $0["state"] as? String == "preparing" }) else {
+                return Self.refused(id, "session.cancel.notPreparing", "This session is not being prepared, so there is nothing to cancel")
+            }
+            chatSessions.remove(at: at)
+            return Self.answer(id, ["plan": NSNull()])
+        }
+    }
+
     func open(_ id: Int, _ request: [String: Any]) -> Data {
         guard let agent = request["agent"] as? String, let folder = request["folder"] as? String else { return Self.refused(id, "request.invalid", "invalid request") }
         guard let chosen = ((try? JSONSerialization.jsonObject(with: chatAgents)) as? [[String: Any]])?.first(where: { $0["name"] as? String == agent }) else {

@@ -10,6 +10,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 - A session can be forked from the end of a turn: the chat host (capability `fork`) makes a new session titled `Fork: <title>` with the conversation up to that turn and, in a git repository, a worktree of its own holding the files as they were then; where the conversation cannot be forked natively it goes on by handoff and says so.
 
+### Fixed
+
+- Usage no longer counts twice what a forked Codex thread copies from the one it was forked from.
+
 ## [0.28.0] - 2026-12-08
 
 The main window has its own layout: cards on one background, a header and sidebar drawn by the app, glass or flat for the whole UI and a background picture with twelve presets of our own, all chosen in Settings > Appearance. A session's header has a Subagents and a Processes button, each with its own list of what runs and what ended, and you can message the agent while a subagent runs in the background.

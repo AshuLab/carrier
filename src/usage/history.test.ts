@@ -116,6 +116,30 @@ test.each([
   expect((await run()).totals.tokens).toMatchObject({ input: 200, output: 20 });
 });
 
+// A fork of a Codex thread in `legacy` history mode, as 0.174.0 writes it: its own `session_meta`, the source's, then the source's turns up to the cut with their
+// `token_count` lines under new timestamps, then its own. In `paginated` mode nothing is copied. docs/research/session-fork-spike.md.
+test('what a forked Codex rollout repeats of its source is not counted again, whether or not the source is still there', async () => {
+  const id = (n: number) => `01a25576-000${n}-7000-8000-000000000000`; // UUIDv7: made in the order of n
+  const [source, first, second, thread, own] = [id(1), id(2), id(3), id(4), id(5)];
+  const meta = (session: string) => JSON.stringify({ type: 'session_meta', payload: { id: session, cwd: '/work/cx' } });
+  const turnOf = (turn: string, total: number, input: number, at: number) => [
+    JSON.stringify({ type: 'event_msg', timestamp: iso(at), payload: { type: 'task_started', turn_id: turn } }),
+    JSON.stringify({ type: 'event_msg', timestamp: iso(at), payload: { type: 'token_count', info: { total_token_usage: { total }, last_token_usage: { input_tokens: input, output_tokens: 1 } } } }),
+  ];
+  const rollout = join(dir, 'codex', '2026', 'rollout-source.jsonl');
+  write(rollout, [meta(source), ...turnOf(first, 101, 100, NOW - 3 * HOUR), ...turnOf(second, 303, 200, NOW - 3 * HOUR)]);
+  write(join(dir, 'codex', '2026', 'rollout-fork.jsonl'), [meta(thread), meta(source), ...turnOf(first, 101, 100, NOW - HOUR), ...turnOf(own, 502, 400, NOW - HOUR)]);
+  const { chat, run } = setup();
+  expect((await run()).totals.tokens).toMatchObject({ input: 700, output: 3 });
+
+  // the fork's file is the fork's: a chat on it takes what it ran, and the source's stays
+  insertChat(chat, { id: 's1', nativeId: thread, harness: 'codex', usage: { inputTokens: 400, outputTokens: 1 } });
+  expect((await run()).totals.tokens).toMatchObject({ input: 700, output: 3 });
+
+  rmSync(rollout);
+  expect((await run()).totals.tokens).toMatchObject({ input: 400, output: 1 });
+});
+
 test('a second look reads only what was appended, ignores a last line still being written, and starts over when the file was rewritten', async () => {
   const file = join(dir, 'claude', 'p', 'a.jsonl');
   write(file, [claudeLine({ id: 'm1', input: 100, output: 10 })]);

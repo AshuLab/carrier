@@ -49,14 +49,18 @@ public struct SkillListReply: Decodable, Equatable, Sendable {
     }
 }
 
-extension ControlClient {
-    /// The skills of the account `role` runs on; `fresh` skips the 60 seconds the sessions service keeps an answer. nil, with nothing sent, when the host does not announce `skillList` (a host older than the app).
-    /// A refusal (a role the file does not hold, a provider that is not an account) throws `.remote` and says nothing about the engine.
-    public func listSkills(role: RoleSlot, fresh: Bool = false) throws -> SkillListReply? {
+extension SessionsClient {
+    /// The skills of the account `role` runs on, asked of this client's host; `fresh` skips the 60 seconds the host keeps an answer. A host that does not list `skillList` is older than the app: it is sent nothing and refused in the words that say to restart it.
+    /// A refusal (a role the file does not hold, a provider that is not an account) throws `.remote` and says nothing about the engine. The host waits for the harness up to 20 seconds, so this waits for 30.
+    public func listSkills(role: RoleSlot, fresh: Bool = false) async throws -> SkillListReply {
         // the reviewer being added is not in the file yet: there is no list to ask for
         guard role != .draft else { throw ControlError.remote(.rangeInvalid) }
         let target = role.agentRole.map { jsonString($0.rawValue) } ?? "{\"extraReviewer\":\(jsonString(role.name))}"
-        return try request("listSkills", requires: .skillList, fields: ",\"role\":\(target)" + (fresh ? ",\"fresh\":true" : ""), as: SkillListReply.self)
+        do {
+            return try await sessionsRequest(address(), "listSkills", requires: .skillList, fields: ",\"role\":\(target)" + (fresh ? ",\"fresh\":true" : ""), timeout: 30)
+        } catch ControlError.remote(let reason) where reason.isHostLacking("listSkills") {
+            throw ControlError.remote(.configNeedsNewerHost)
+        }
     }
 }
 
@@ -158,23 +162,8 @@ func harnessTitle(_ harness: String) -> String { harnesses.first { $0.id == harn
         }
     }
 
-    /// The app's fetch: the sessions service's socket, one connection for each request, off the cooperative pool. The host waits for the harness up to 20 seconds, so this waits for 30.
-    public static func socketFetch(socketPath: @escaping @Sendable () -> String = { sessionsSocketPath() }) -> Fetch {
-        { slot, fresh in
-            try await withCheckedThrowingContinuation { answer in
-                skillListQueue.async {
-                    answer.resume(with: Result {
-                        guard let client = ControlClient.connect(path: socketPath(), timeout: 30) else { return nil }
-                        defer { client.close() }
-                        _ = try client.supportedHello()
-                        // a host that does not list `skillList` is older than the app: it is sent nothing and the person is told to restart it
-                        guard let reply = try client.listSkills(role: slot, fresh: fresh) else { throw ControlError.remote(.configNeedsNewerHost) }
-                        return reply
-                    })
-                }
-            }
-        }
+    /// The app's fetch: the sessions service of the host `host` gives (the host of the Settings page, never This Mac's by default), one connection for each request. The reply is nil only when the host answered nothing.
+    public static func hostFetch(host: @escaping @Sendable () async -> SessionsClient) -> Fetch {
+        { slot, fresh in try await host().listSkills(role: slot, fresh: fresh) }
     }
 }
-
-private let skillListQueue = DispatchQueue(label: "carrier.skill-list", qos: .userInitiated, attributes: .concurrent)

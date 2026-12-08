@@ -3009,13 +3009,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "While an epic runs or a session works, so a long job is not cut by sleep"
+            "value": "While an epic runs or a session works on this Mac, so a long job is not cut by sleep"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Mientras corre un epic o trabaja una sesión, para que el reposo no corte un trabajo largo"
+            "value": "Mientras corre un epic o trabaja una sesión en este Mac, para que el reposo no corte un trabajo largo"
           }
         }
       }
@@ -63006,13 +63006,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "While an epic runs or a session works"
+            "value": "While an epic runs or a session works on this Mac"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Mientras corre un epic o trabaja una sesión"
+            "value": "Mientras corre un epic o trabaja una sesión en este Mac"
           }
         }
       }

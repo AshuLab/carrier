@@ -225,22 +225,17 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
     }
 
-    /// The chat sessions notify with the window closed, so they are read for the life of the app, beside the engine's monitor. The menu lists the sessions of every host; the notifications, the Dock badge and
-    /// the Mac's keep-awake still look at the host in use only (docs/adr/server/0078: other hosts' sessions do not notify yet); the list of a host that does not answer is not an event: its last list is
-    /// kept and the next answer is compared to it.
+    /// The chat sessions notify with the window closed, so they are read for the life of the app, beside the engine's monitor. The menu lists the sessions of every host; the notifications and the Dock badge still look at
+    /// the host in use only (docs/adr/server/0078: other hosts' sessions do not notify yet); the list of a host that does not answer is not an event: its last list is kept and the next answer is compared to it.
+    /// The Mac's keep-awake is fed by This Mac's sessions alone, whichever server is in use (`keepAwakeWorking`): a session working on another host never holds this Mac awake.
     private func watchSessions() {
         Task { @MainActor in
             for await change in AllSessions.shared.updates() where change.read {
                 // the status menu follows every host, a host that does not answer keeping its last rows (flagged, so they do not count as waiting)
                 StatusMenuGroups.shared.react(toSessions: AllSessions.shared.active, hosts: AllSessions.shared.labels)
-                guard change.host == HostConnections.shared.inUseId else { continue }
-                // a host that is not there works on nothing: its last list must not keep the Mac awake
-                guard change.stale == false else {
-                    KeepAwakeController.shared.sessions(working: 0)
-                    continue
-                }
+                if let working = keepAwakeWorking(for: change) { KeepAwakeController.shared.sessions(working: working) }
+                guard change.host == HostConnections.shared.inUseId, change.stale == false else { continue }
                 NotificationWatcher.app.react(toSessions: change.active, host: change.host)
-                KeepAwakeController.shared.sessions(working: change.active.filter(\.isWorking).count)
             }
         }
     }

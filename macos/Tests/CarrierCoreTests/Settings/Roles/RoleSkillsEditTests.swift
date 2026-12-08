@@ -178,10 +178,8 @@ private struct Home {
     let text = try String(contentsOfFile: CarrierPlaces(folder: server.home).engineConfig, encoding: .utf8)
     #expect(text.contains("my-lead"))
     // the list: the host asks the same of the lead as the engine does (the fixture's lead read fails), and no one is asked at the stopped engine
-    let client = try #require(ControlClient.connect(path: server.sessionsSocketPath, timeout: 5))
-    defer { client.close() }
-    _ = try client.supportedHello()
-    do { _ = try client.listSkills(role: .lead); Issue.record("the lead's read should fail") } catch ControlError.remote(let refusal) { #expect(refusal.text == "internal error") }
+    let client = SessionsClient(socketPath: { server.sessionsSocketPath })
+    do { _ = try await client.listSkills(role: .lead); Issue.record("the lead's read should fail") } catch ControlError.remote(let refusal) { #expect(refusal.text == "internal error") }
     #expect(server.sessionsRequests["listSkills"] == 1 && server.engineRequests.isEmpty)
 }
 

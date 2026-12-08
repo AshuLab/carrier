@@ -5,11 +5,13 @@ import CarrierCore
 enum AppHealth {
     @MainActor static let store = HealthStore(host: SessionsClient())
     /// The Providers page's state: asked when the app opens too, to write `providers.json` the first time.
-    @MainActor static let providers = ProvidersStore(host: SessionsClient(configLauncher: .app))
+    @MainActor static let providers = ProvidersStore(host: SessionsClient(configLauncher: .app), hostIsThisMac: { ServerRegistry.shared.active.isLocal })
     /// The engine's setup: runs only when the Health tab opens and on Check again.
     @MainActor static let doctor = DoctorStore(run: runProcess)
     /// The skills each role's account has, as its harness lists them: asked when Roles opens and when the person asks again.
-    @MainActor static let skillLists = SkillLists(fetch: SkillLists.socketFetch())
+    @MainActor static let skillLists = SkillLists(fetch: SkillLists.hostFetch(host: settingsHost))
+    /// The host the Settings pages read and write, today the server in use (the step that gives Settings its own host picker replaces it): its client, never This Mac's when another host is in use.
+    @MainActor static func settingsHost() -> SessionsClient { HostConnections.shared.inUse.client }
 }
 
 /// Runs `command` (`carrier ...` with its environment) off the main thread and returns what it printed; ended after `doctorTimeout`

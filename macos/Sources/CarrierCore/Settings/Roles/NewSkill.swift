@@ -20,10 +20,16 @@ public struct SkillCreatedReply: Decodable, Equatable, Sendable {
     public let links: [Link]
 }
 
-extension ControlClient {
-    /// Asks the sessions service to write the skill. nil, with nothing sent, when the host does not announce `skillCreate` (a host older than the app); a name or text it refuses, or a place that is taken, throws `.remote` with the host's words and nothing is written.
-    public func createSkill(name: String, description: String, instructions: String) throws -> SkillCreatedReply? {
-        try request("createSkill", requires: .skillCreate, fields: ",\"name\":\(jsonString(name)),\"description\":\(jsonString(description)),\"instructions\":\(jsonString(instructions))", as: SkillCreatedReply.self)
+extension SessionsClient {
+    /// Asks this client's host to write the skill. A host that does not list `skillCreate` is older than the app: it is sent nothing and refused in the words that say to restart it; a name or text it refuses, or a place that is taken, throws `.remote` with the host's words and nothing is written.
+    public func createSkill(name: String, description: String, instructions: String) async throws -> SkillCreatedReply {
+        do {
+            return try await sessionsRequest(
+                address(), "createSkill", requires: .skillCreate,
+                fields: ",\"name\":\(jsonString(name)),\"description\":\(jsonString(description)),\"instructions\":\(jsonString(instructions))", timeout: 30)
+        } catch ControlError.remote(let reason) where reason.isHostLacking("createSkill") {
+            throw ControlError.remote(.configNeedsNewerHost)
+        }
     }
 }
 
@@ -273,23 +279,8 @@ public struct SkillHint: Equatable, Identifiable, Sendable {
         }
     }
 
-    /// The app's request: the sessions service's socket, one connection for each request, off the cooperative pool; a host older than the app throws `.configNeedsNewerHost`.
-    public static func socketCreate(socketPath: @escaping @Sendable () -> String = { sessionsSocketPath() }) -> @Sendable (String, String, String) async throws -> SkillCreatedReply? {
-        { name, description, instructions in
-            try await withCheckedThrowingContinuation { answer in
-                skillCreateQueue.async {
-                    answer.resume(with: Result {
-                        guard let client = ControlClient.connect(path: socketPath(), timeout: 30) else { throw ControlError.closed }
-                        defer { client.close() }
-                        _ = try client.supportedHello()
-                        // a host that does not list `skillCreate` is older than the app: it is sent nothing and refused in the words that say to restart it
-                        guard let reply = try client.createSkill(name: name, description: description, instructions: instructions) else { throw ControlError.remote(.configNeedsNewerHost) }
-                        return reply
-                    })
-                }
-            }
-        }
+    /// The app's request: the sessions service of the host `host` gives (the host of the Settings page), one connection for each request; a host older than the app throws `.configNeedsNewerHost`.
+    public static func hostCreate(host: @escaping @Sendable () async -> SessionsClient) -> @Sendable (String, String, String) async throws -> SkillCreatedReply? {
+        { name, description, instructions in try await host().createSkill(name: name, description: description, instructions: instructions) }
     }
 }
-
-private let skillCreateQueue = DispatchQueue(label: "carrier.skill-create", qos: .userInitiated, attributes: .concurrent)

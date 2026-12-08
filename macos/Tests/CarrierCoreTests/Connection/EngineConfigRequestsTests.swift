@@ -349,6 +349,26 @@ private func launcher(_ runner: FakeRunner) -> CarrierConfigLauncher { CarrierCo
     #expect(runner.ran.isEmpty)
 }
 
+/// A remote host that nobody answers for: the app never runs `carrier config` on This Mac in its place (docs/adr/server/0079).
+private let silentRemote = { ServiceAddress.webSocket(url: URL(string: "ws://127.0.0.1:1/sessions")!, token: "t") }
+
+@Test func aRemoteHostThatDoesNotAnswerIsRefusedInWordsAndCarrierConfigNeverRunsOnThisMac() async throws {
+    let runner = FakeRunner(.success(ProcessResult(output: "{\"ok\":true,\"data\":{\"saved\":{\"repos\":[]},\"engine\":\"notRunning\"}}\n", status: 0)))
+    let sender = EngineConfigSender(hostAddress: silentRemote, launcher: launcher(runner))
+    // Watching, Behavior, and every role-shaped change (Roles, Identities, the Engine page's GitHub identity) go through the same `send`
+    for (name, change) in [("watching", goldenRepos), ("behavior", EngineConfigChange.behavior(goldenBehavior()))] + goldenRoleChanges {
+        await #expect(throws: ControlError.remote(.hostNotAnswering), Comment(rawValue: name)) { _ = try await sender.send(change) }
+    }
+    #expect(runner.ran.isEmpty)
+    #expect(Refusal.hostNotAnswering.shown(bundle: english.bundle, locale: english.locale) == "The sessions service is not answering")
+}
+
+@Test func aChangePendingAtQuitIsNotLeftToCarrierConfigWhenTheHostIsRemoteAndDoesNotAnswer() {
+    let runner = FakeRunner(.success(ProcessResult(output: "", status: 0)))
+    #expect(EngineConfigSender(hostAddress: silentRemote, launcher: launcher(runner)).commandBeforeQuit(goldenRepos) == nil)
+    #expect(runner.ran.isEmpty)
+}
+
 @Test func anExtraReviewerRequestGoesToTheHostAsItsGoldenSaysAndAHostThatDoesNotListExtraReviewersIsRefusedInTheWordsThatSayToRestartIt() async throws {
     for (name, change) in goldenRoleChanges where change.capability == .extraReviewers {
         let (request, reply) = try golden(name)

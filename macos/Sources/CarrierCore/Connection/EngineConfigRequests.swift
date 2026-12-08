@@ -241,7 +241,7 @@ public struct EngineConfigReply: Decodable, Equatable, Sendable {
     }
 }
 
-/// How the app sends a change of `engine.json`: to the sessions service's socket when its hello lists the capability, to `carrier config` when no host answers (through the process runner), and refused when the host that answers does not list it.
+/// How the app sends a change of `engine.json`: to the sessions service's socket when its hello lists the capability, to `carrier config` when no host answers and the host is This Mac's (through the process runner; a remote host that does not answer is refused, never written for on this machine, docs/adr/server/0079), and refused when the host that answers does not list it.
 public struct EngineConfigSender {
     /// Where the sessions service is, read at each request.
     public let hostAddress: () -> ServiceAddress
@@ -255,16 +255,18 @@ public struct EngineConfigSender {
     /// Answers when the file is saved and the engine has run on it, or kept its settings (the reply says which); throws `ControlError.remote` with the code and the key
     /// path and kind of problem when the file's schema refuses the change, the file left as it was.
     public func send(_ change: EngineConfigChange) async throws -> EngineConfigReply {
-        if let reply = try await sendToHost(change) { return reply }
+        let target = hostAddress()
+        if let reply = try await sendToHost(change, at: target) { return reply }
+        guard target.isLocal else { throw ControlError.remote(.hostNotAnswering) }
         guard let launcher else { throw ControlError.remote(.configNotRun) }
         return try await launcher.run(change.request, as: EngineConfigReply.self)
     }
 
     /// The host's answer; nil, with nothing sent, when no process answers. A host whose hello does not list the capability is older than the app: it is sent nothing and refused in the words that say to restart it.
     /// Waits for the engine to have run on the file (10 s at most).
-    func sendToHost(_ change: EngineConfigChange) async throws -> EngineConfigReply? {
+    func sendToHost(_ change: EngineConfigChange, at target: ServiceAddress) async throws -> EngineConfigReply? {
         let connection: ServiceConnection
-        do { connection = try await ServiceConnection.open(hostAddress(), timeout: .seconds(10)) } catch ControlError.closed { return nil }
+        do { connection = try await ServiceConnection.open(target, timeout: .seconds(10)) } catch ControlError.closed { return nil }
         do {
             let reply: EngineConfigReply = try await sessionsExchange(connection, change.command, requires: change.capability, fields: change.fields, timeout: 10)
             await connection.close()
@@ -280,16 +282,22 @@ public struct EngineConfigSender {
 
     /// `sendToHost` for the app that is quitting, which cannot suspend: it blocks until the host has answered.
     public func sendToSocket(_ change: EngineConfigChange) throws -> EngineConfigReply? {
-        try runBlocking { try await sendToHost(change) }
+        let target = hostAddress()
+        return try runBlocking { try await sendToHost(change, at: target) }
     }
 
     /// What a change still waiting when the app quits runs through `carrier config`: nil when a host answered it (sent, or refused because it is older than the app, or failed), and the command only when no host answers.
-    /// A host that answered is the writer of the file, so `carrier config` never runs beside it.
+    /// A host that answered is the writer of the file, so `carrier config` never runs beside it; and it runs only when the host is This Mac's, never for a remote host that does not answer.
     public func commandBeforeQuit(_ change: EngineConfigChange) -> ProcessCommand? {
+        let target = hostAddress()
         do {
-            if try sendToSocket(change) != nil { return nil }
+            if try runBlocking({ try await sendToHost(change, at: target) }) != nil { return nil }
         } catch {
             FileHandle.standardError.write(Data("carrier: the setting pending at quit was not saved: \(error)\n".utf8))
+            return nil
+        }
+        guard target.isLocal else {
+            FileHandle.standardError.write(Data("carrier: the setting pending at quit was not saved: the host did not answer\n".utf8))
             return nil
         }
         guard var command = launcher?.command() else { return nil }

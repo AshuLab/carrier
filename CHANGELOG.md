@@ -61,6 +61,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ### Fixed
 
 - The Subagents list of a session's header stays open when its button is clicked; it closed again a moment after opening.
+- With another host in use, a Behavior, Watching, Roles, Identities or Engine identity save that the host cannot take is refused ("The sessions service is not answering") and never written to This Mac's `engine.json` through `carrier config`; the Roles page lists and creates skills on the host in use and not on This Mac; and the app no longer creates a remote host's accounts at launch because This Mac has no `providers.json`.
+- Keep awake counts only the sessions working on this Mac, whichever host is in use: a session working on another host no longer keeps this Mac awake, and this Mac's own sessions count while another host is in use. The Keep awake page says it is for this Mac.
 
 ## [0.27.0] - 2026-12-05
 

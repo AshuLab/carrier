@@ -28,60 +28,55 @@ private func listed(_ names: [String], approximate: Bool = false) -> SkillListSt
     #expect(failed.count == 1 && failed[0].error == "EACCES" && failed[0].path.hasSuffix("/accounts/work/skills/my-ship"))
 }
 
-@Test func theRequestCarriesTheThreeTextsAndIsOnlySentWithTheCapability() throws {
+@Test func theRequestCarriesTheThreeTextsAndIsOnlySentWithTheCapability() async throws {
     let golden = try #require(JSONSerialization.jsonObject(with: Data(contentsOf: fixtures.appendingPathComponent("reply-skill-created.json"))) as? [String: Any])
     let all = String(decoding: try JSONSerialization.data(withJSONObject: try #require(golden["all"])), as: UTF8.self)
     let engine = FixtureEngine(capabilities: ["skillCreate"], replies: ["createSkill": all])
     defer { engine.stop() }
-    let client = try #require(ControlClient.connect(path: engine.path))
-    _ = try client.hello()
-    #expect(try client.createSkill(name: "my-ship", description: "Line \"one\"", instructions: "1. Do it.\n2. /home/x") == (try replies()["all"]))
+    let client = SessionsClient(socketPath: { engine.path })
+    #expect(try await client.createSkill(name: "my-ship", description: "Line \"one\"", instructions: "1. Do it.\n2. /home/x") == (try replies()["all"]))
     let sent = try #require(engine.requests.first)
     #expect(sent["cmd"] as? String == "createSkill" && sent["name"] as? String == "my-ship" && sent["description"] as? String == "Line \"one\"" && sent["instructions"] as? String == "1. Do it.\n2. /home/x")
 
     let older = FixtureEngine(capabilities: ["skills", "skillList"])
     defer { older.stop() }
-    let old = try #require(ControlClient.connect(path: older.path))
-    _ = try old.hello()
-    #expect(try old.createSkill(name: "x", description: "y", instructions: "z") == nil)
+    await #expect(throws: ControlError.remote(.configNeedsNewerHost)) { _ = try await SessionsClient(socketPath: { older.path }).createSkill(name: "x", description: "y", instructions: "z") }
     #expect(older.requests.isEmpty)
 }
 
 @Test func theFixtureHostAnswersEachStateTheSheetShows() async throws {
     let server = try FixtureServer(fixtures: fixtures.path)
     defer { server.stop() }
-    let client = try #require(ControlClient.connect(path: server.sessionsSocketPath))
-    #expect(try client.hello().capabilities.contains(.skillCreate))
-    let made = try #require(try client.createSkill(name: "weekly-notes", description: "d", instructions: "i"))
+    let client = SessionsClient(socketPath: { server.sessionsSocketPath })
+    #expect(try await client.capabilities().contains(.skillCreate))
+    let made = try await client.createSkill(name: "weekly-notes", description: "d", instructions: "i")
     #expect(made.name == "weekly-notes" && made.path.hasSuffix("/weekly-notes") && made.links.allSatisfy(\.linked))
     // what it wrote is on the lists it answers from then on
-    #expect(try #require(try client.listSkills(role: .author, fresh: true)).skills.contains { $0.name == "weekly-notes" && $0.origin == .own })
+    #expect(try await client.listSkills(role: .author, fresh: true).skills.contains { $0.name == "weekly-notes" && $0.origin == .own })
     // a name taken now is refused with the engine's kind and its path, and nothing else is written
-    func refusal(_ name: String, _ description: String = "d", _ instructions: String = "i") throws -> Refusal {
-        do { _ = try client.createSkill(name: name, description: description, instructions: instructions); Issue.record("\(name) should be refused") } catch ControlError.remote(let refusal) { return refusal }
+    func refusal(_ name: String, _ description: String = "d", _ instructions: String = "i") async throws -> Refusal {
+        do { _ = try await client.createSkill(name: name, description: description, instructions: instructions); Issue.record("\(name) should be refused") } catch ControlError.remote(let refusal) { return refusal }
         throw ControlError.badLine
     }
-    let taken = try refusal("weekly-notes")
+    let taken = try await refusal("weekly-notes")
     #expect(taken.code == "config.problem" && taken.params["problem"] == "exists" && taken.params["path"] == "/Users/demo/.agents/skills/weekly-notes")
-    #expect(try refusal("legacy-notes").params["problem"] == "exists")
-    #expect(try refusal("a/b").params == ["path": "name", "problem": "invalidName"])
-    #expect(try refusal("a\n").params["problem"] == "invalidName")
-    #expect(try refusal("ok", "two\nlines").params == ["path": "description", "problem": "invalid"])
-    #expect(try refusal("ok", "d", "  ").params == ["path": "instructions", "problem": "empty"])
+    #expect(try await refusal("legacy-notes").params["problem"] == "exists")
+    #expect(try await refusal("a/b").params == ["path": "name", "problem": "invalidName"])
+    #expect(try await refusal("a\n").params["problem"] == "invalidName")
+    #expect(try await refusal("ok", "two\nlines").params == ["path": "description", "problem": "invalid"])
+    #expect(try await refusal("ok", "d", "  ").params == ["path": "instructions", "problem": "empty"])
     // a link that fails keeps the skill and leaves it off the account's list
-    let partly = try #require(try client.createSkill(name: "my-fix-readonly", description: "d", instructions: "i"))
+    let partly = try await client.createSkill(name: "my-fix-readonly", description: "d", instructions: "i")
     #expect(partly.links.filter { $0.linked == false }.count == 1)
-    #expect(try #require(try client.listSkills(role: .author, fresh: true)).skills.contains { $0.name == "my-fix-readonly" } == false)
+    #expect(try await client.listSkills(role: .author, fresh: true).skills.contains { $0.name == "my-fix-readonly" } == false)
 
     let older = try FixtureServer(fixtures: fixtures.path, announcesSkillList: false)
     defer { older.stop() }
-    let old = try #require(ControlClient.connect(path: older.sessionsSocketPath))
-    #expect(try old.hello().capabilities.contains(.skillCreate) == false)
-    #expect(try old.createSkill(name: "x", description: "y", instructions: "z") == nil)
-    old.close()
+    let old = SessionsClient(socketPath: { older.sessionsSocketPath })
+    #expect(try await old.capabilities().contains(.skillCreate) == false)
     // the app's request tells the person to restart the host, and sends it nothing
     do {
-        _ = try await NewSkillSheet.socketCreate(socketPath: { older.sessionsSocketPath })("x", "y", "z")
+        _ = try await NewSkillSheet.hostCreate { old }("x", "y", "z")
         Issue.record("an older host should be refused")
     } catch ControlError.remote(let refusal) {
         #expect(refusal.code == Refusal.configNeedsNewerHost.code)
@@ -93,10 +88,11 @@ private func listed(_ names: [String], approximate: Bool = false) -> SkillListSt
     let server = try FixtureServer(fixtures: fixtures.path, engineRunning: false)
     defer { server.stop() }
     #expect(ControlClient.connect(path: server.socketPath, timeout: 1) == nil)
-    let create = NewSkillSheet.socketCreate(socketPath: { server.sessionsSocketPath })
+    let host = SessionsClient(socketPath: { server.sessionsSocketPath })
+    let create = NewSkillSheet.hostCreate { host }
     let made = try #require(try await create("weekly-notes", "d", "i"))
     #expect(made.name == "weekly-notes" && made.links.allSatisfy(\.linked))
-    let list = try #require(try await SkillLists.socketFetch(socketPath: { server.sessionsSocketPath })(.author, true))
+    let list = try #require(try await SkillLists.hostFetch { host }(.author, true))
     #expect(list.skills.contains { $0.name == "weekly-notes" && $0.origin == .own })
     #expect(server.sessionsRequests["createSkill"] == 1 && server.engineRequests.isEmpty)
 }

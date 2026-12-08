@@ -29,50 +29,47 @@ private func lists() throws -> [String: SkillListReply] {
     #expect(try JSONDecoder().decode(ListedSkill.self, from: Data(json.utf8)).origin == .plugin)
 }
 
-@Test func theRequestNamesTheRoleAndAFreshReadAndIsOnlySentWithTheCapability() throws {
+@Test func theRequestNamesTheRoleAndAFreshReadAndIsOnlySentWithTheCapability() async throws {
     let engine = FixtureEngine(capabilities: ["skillList"], replies: ["listSkills": #"{"harness":"codex","account":"codex","skills":[],"approximate":false,"at":1}"#])
     defer { engine.stop() }
-    let client = try #require(ControlClient.connect(path: engine.path))
-    _ = try client.hello()
-    #expect(try client.listSkills(role: .author)?.harness == "codex")
-    _ = try client.listSkills(role: .lead, fresh: true)
-    _ = try client.listSkills(role: .extra(key: "seguridad-api"))
+    let client = SessionsClient(socketPath: { engine.path })
+    #expect(try await client.listSkills(role: .author).harness == "codex")
+    _ = try await client.listSkills(role: .lead, fresh: true)
+    _ = try await client.listSkills(role: .extra(key: "seguridad-api"))
     let sent = engine.requests
     #expect(sent.map { $0["role"] as? String ?? ($0["role"] as? [String: String])?["extraReviewer"] ?? "" } == ["author", "leadReviewer", "seguridad-api"])
     #expect(sent.map { $0["fresh"] as? Bool } == [nil, true, nil])
     #expect(sent[2]["role"] is [String: String])
     // the reviewer being added is not in the file: nothing is asked
-    #expect(throws: ControlError.self) { try client.listSkills(role: .draft) }
+    await #expect(throws: ControlError.self) { _ = try await client.listSkills(role: .draft) }
     #expect(engine.requests.count == 3)
 
+    // a host older than the app is sent nothing and told to restart it
     let older = FixtureEngine(capabilities: ["skills"])
     defer { older.stop() }
-    let old = try #require(ControlClient.connect(path: older.path))
-    _ = try old.hello()
-    #expect(try old.listSkills(role: .author) == nil)
+    await #expect(throws: ControlError.remote(.configNeedsNewerHost)) { _ = try await SessionsClient(socketPath: { older.path }).listSkills(role: .author) }
     #expect(older.requests.isEmpty)
 }
 
-@Test func theFixtureHostAnswersEachRoleWithTheStateItShows() throws {
+@Test func theFixtureHostAnswersEachRoleWithTheStateItShows() async throws {
     let server = try FixtureServer(fixtures: fixtures.path)
     defer { server.stop() }
-    let client = try #require(ControlClient.connect(path: server.sessionsSocketPath))
-    #expect(try client.hello().capabilities.contains(.skillList))
+    let client = SessionsClient(socketPath: { server.sessionsSocketPath })
+    #expect(try await client.capabilities().contains(.skillList))
     let all = try lists()
     // read just now: the golden's own time is replaced by the clock's, the rest is the golden
-    func read(_ reply: SkillListReply?) throws -> SkillListReply {
-        let reply = try #require(reply)
+    func read(_ reply: SkillListReply) throws -> SkillListReply {
         #expect(abs(Double(reply.at) - Date().timeIntervalSince1970 * 1000) < 60_000)
         return SkillListReply(harness: reply.harness, account: reply.account, skills: reply.skills, approximate: reply.approximate, at: all["long"]!.at)
     }
     func golden(_ name: String) -> SkillListReply { let list = all[name]!; return SkillListReply(harness: list.harness, account: list.account, skills: list.skills, approximate: list.approximate, at: all["long"]!.at) }
-    #expect(try read(client.listSkills(role: .author)) == golden("long"))
-    #expect(try read(client.listSkills(role: .author, fresh: true)) == golden("short"))
-    #expect(try read(client.listSkills(role: .reviewer)) == golden("off"))
-    #expect(try read(client.listSkills(role: .extra(key: "seguridad-api"))) == golden("empty"))
-    #expect(try read(client.listSkills(role: .extra(key: "usabilidad"))) == golden("approximate"))
-    do { _ = try client.listSkills(role: .lead); Issue.record("the lead's read should fail") } catch ControlError.remote(let refusal) { #expect(refusal.text == "internal error") }
-    do { _ = try client.listSkills(role: .extra(key: "ghost")); Issue.record("a key the file does not hold is refused") } catch ControlError.remote(let refusal) {
+    #expect(try read(await client.listSkills(role: .author)) == golden("long"))
+    #expect(try read(await client.listSkills(role: .author, fresh: true)) == golden("short"))
+    #expect(try read(await client.listSkills(role: .reviewer)) == golden("off"))
+    #expect(try read(await client.listSkills(role: .extra(key: "seguridad-api"))) == golden("empty"))
+    #expect(try read(await client.listSkills(role: .extra(key: "usabilidad"))) == golden("approximate"))
+    do { _ = try await client.listSkills(role: .lead); Issue.record("the lead's read should fail") } catch ControlError.remote(let refusal) { #expect(refusal.text == "internal error") }
+    do { _ = try await client.listSkills(role: .extra(key: "ghost")); Issue.record("a key the file does not hold is refused") } catch ControlError.remote(let refusal) {
         #expect(refusal.text == "There is no extra reviewer “ghost” in engine.json." && refusal.code == "config.problem")
     }
 }
@@ -81,32 +78,47 @@ private func lists() throws -> [String: SkillListReply] {
     let server = try FixtureServer(fixtures: fixtures.path, engineRunning: false)
     defer { server.stop() }
     #expect(ControlClient.connect(path: server.socketPath, timeout: 1) == nil)
-    let fetch = SkillLists.socketFetch(socketPath: { server.sessionsSocketPath })
+    let client = SessionsClient(socketPath: { server.sessionsSocketPath })
+    let fetch = SkillLists.hostFetch { client }
     let reply = try #require(try await fetch(.author, false))
     #expect(reply.skills.isEmpty == false && reply.approximate == false)
     #expect(try await fetch(.author, true)?.skills.count != reply.skills.count)
     #expect(server.sessionsRequests["listSkills"] == 2 && server.engineRequests.isEmpty)
 }
 
-@Test func theOlderFixtureHostDoesNotAnnounceSkillList() throws {
+@Test func theOlderFixtureHostDoesNotAnnounceSkillList() async throws {
     let server = try FixtureServer(fixtures: fixtures.path, announcesSkillList: false)
     defer { server.stop() }
-    let client = try #require(ControlClient.connect(path: server.sessionsSocketPath))
-    let hello = try client.hello()
-    #expect(hello.capabilities.contains(.skillList) == false && hello.capabilities.contains(.skills))
-    #expect(try client.listSkills(role: .author) == nil)
+    let client = SessionsClient(socketPath: { server.sessionsSocketPath })
+    let capabilities = try await client.capabilities()
+    #expect(capabilities.contains(.skillList) == false && capabilities.contains(.skills))
+    await #expect(throws: ControlError.remote(.configNeedsNewerHost)) { _ = try await client.listSkills(role: .author) }
 }
 
 @MainActor @Test func theAppsFetchOfAHostOlderThanTheAppIsToldToRestartItAndNotTakenForAReadThatFailed() async throws {
     let server = try FixtureServer(fixtures: fixtures.path, announcesSkillList: false)
     defer { server.stop() }
-    let lists = SkillLists(fetch: SkillLists.socketFetch(socketPath: { server.sessionsSocketPath }))
+    let older = SessionsClient(socketPath: { server.sessionsSocketPath })
+    let lists = SkillLists(fetch: SkillLists.hostFetch { older })
     await lists.ensure([(.author, "claude")])
     #expect(lists.state(for: .author) == .needsNewerHost && server.sessionsRequests["listSkills"] == nil)
     // no host at all is a read that failed
-    let none = SkillLists(fetch: SkillLists.socketFetch(socketPath: { "/tmp/carrier-no-such-host.sock" }))
+    let nobody = SessionsClient(socketPath: { "/tmp/carrier-no-such-host.sock" })
+    let none = SkillLists(fetch: SkillLists.hostFetch { nobody })
     await none.ensure([(.author, "claude")])
     #expect(none.state(for: .author) == .failed)
+}
+
+@MainActor @Test func aRemoteHostInUseIsAskedForItsSkillsAndThisMacsServiceIsNotAsked() async throws {
+    let thisMac = try FixtureServer(fixtures: fixtures.path)
+    defer { thisMac.stop() }
+    // the host of the page does not answer: its list failed, and the service of This Mac that does answer was never asked in its place
+    let remote = SessionsClient(address: { .webSocket(url: URL(string: "ws://127.0.0.1:1/sessions")!, token: "t") })
+    let lists = SkillLists(fetch: SkillLists.hostFetch { remote })
+    await lists.ensure([(.author, "claude")])
+    #expect(lists.state(for: .author) == .failed)
+    await #expect(throws: ControlError.closed) { _ = try await NewSkillSheet.hostCreate { remote }("x", "y", "z") }
+    #expect(thisMac.sessionsRequests["listSkills"] == nil && thisMac.sessionsRequests["createSkill"] == nil)
 }
 
 // the line

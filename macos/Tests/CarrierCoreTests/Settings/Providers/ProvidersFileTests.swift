@@ -85,10 +85,10 @@ private func engineReply(_ outcome: ReloadOutcome) -> String {
 }
 
 @MainActor private func makeStore(
-    _ host: ProvidersHost, _ file: ProvidersFile, engine: ReloadOutcome = .applied, log: @escaping (String) -> Void = { _ in }
+    _ host: ProvidersHost, _ file: ProvidersFile, engine: ReloadOutcome = .applied, hostIsThisMac: Bool = true, log: @escaping (String) -> Void = { _ in }
 ) -> ProvidersStore {
     (host.file, host.engine) = (file, engine)
-    return ProvidersStore(host: host, file: { file }, log: log, status: ReloadStatus(), bundle: english.bundle, locale: english.locale)
+    return ProvidersStore(host: host, file: { file }, hostIsThisMac: { hostIsThisMac }, log: log, status: ReloadStatus(), bundle: english.bundle, locale: english.locale)
 }
 
 private func account(_ name: String, found: Bool) -> String {
@@ -139,6 +139,18 @@ private func replyJSON(accounts: [String], unadded: [String] = []) -> String {
     let store = makeStore(host, file)
     await store.createFileIfMissing()
     #expect(try text(file) == mine && host.asked == 0)
+}
+
+@MainActor @Test func withARemoteHostInUseTheFirstOpenWritesNothingAndDoesNotAskEvenThoughThisMacHasNoFile() async throws {
+    let folder = try temporaryFolder()
+    defer { try? FileManager.default.removeItem(atPath: folder) }
+    let file = ProvidersFile(folder: folder)
+    let host = try ProvidersHost(replyJSON(accounts: [account("claude", found: true), account("codex", found: true)]))
+    let store = makeStore(host, file, hostIsThisMac: false)
+    await store.createFileIfMissing()
+    // no account was written to the remote host (nor a file here), and it was not even asked
+    #expect(host.asked == 0 && host.requests.isEmpty && file.exists == false)
+    if case .unasked = store.outcome {} else { Issue.record("nothing should have been read") }
 }
 
 @MainActor @Test func theFirstOpenWritesNothingWhenTheHostCannotAnswerOrFoundNothingOrTheFileDoesNotMatch() async throws {

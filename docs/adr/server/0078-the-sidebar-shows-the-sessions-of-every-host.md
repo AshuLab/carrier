@@ -36,7 +36,8 @@ One filter is shared by the sidebar and the Sessions home while the app runs: st
 The sidebar's Sessions row gets the button and the chips; a host with nothing that matches has no section while one is on, and fold is ignored while filtering or searching.
 Search also matches the host's name.
 
-Notifications, the Dock badge and keep-awake stay with the server in use, as do New session and its "+": starting a session on a host, and the notices of the others, are later steps.
+Keep-awake is fed by This Mac's sessions alone, whichever server is in use: it is the app's, per Mac, and a session working on another host never holds this Mac awake.
+Notifications, the Dock badge and reminders stay with the server in use, as do New session and its "+": starting a session on a host, and the notices of the others, are later steps.
 
 ## Alternatives considered
 

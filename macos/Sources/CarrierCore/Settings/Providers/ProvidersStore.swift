@@ -28,6 +28,8 @@ import Observation
 
     @ObservationIgnored private let host: SessionsHost
     @ObservationIgnored private let file: () -> ProvidersFile
+    /// Whether the host the store writes is This Mac's: `file` is This Mac's `providers.json`, so only then does it say anything about the host.
+    @ObservationIgnored private let hostIsThisMac: () -> Bool
     @ObservationIgnored private let log: (String) -> Void
     @ObservationIgnored private let status: ReloadStatus
     /// The language the words the store says are in: the app's, and a test's own.
@@ -37,13 +39,15 @@ import Observation
     @ObservationIgnored private var follow: Task<Void, Never>?
 
     /// `file` is looked up at each use, so the Carrier folder is the one the app has then; the app only reads it (a change is a request to `host`, ADR 0053).
+    /// `hostIsThisMac` is asked when the app opens, before anything is written: the app says whether the server in use is This Mac (the default, for a test's host, says yes).
     public init(
-        host: SessionsHost, file: @escaping () -> ProvidersFile = ProvidersFile.current,
+        host: SessionsHost, file: @escaping () -> ProvidersFile = ProvidersFile.current, hostIsThisMac: @escaping () -> Bool = { true },
         log: @escaping (String) -> Void = { FileHandle.standardError.write(Data("carrier: \($0)\n".utf8)) },
         status: ReloadStatus? = nil, bundle: Bundle? = nil, locale: Locale = .current
     ) {
         self.host = host
         self.file = file
+        self.hostIsThisMac = hostIsThisMac
         self.log = log
         self.status = status ?? .shared
         self.bundle = bundle
@@ -52,8 +56,9 @@ import Observation
 
     /// When the app opens: with no `providers.json`, asks for one account per harness the host found, named after it. With a file there it asks for nothing, so an account that was removed stays removed; with nothing found
     /// it asks for nothing either (an empty file would leave the roles' default accounts undeclared), and a host that cannot answer is not guessed at.
+    /// Only when the host is This Mac: the file it looks for is This Mac's, and a remote host's accounts are written by a person who edits that host, never at launch for lack of a file here (docs/adr/server/0079).
     public func createFileIfMissing() async {
-        guard file().exists == false else { return }
+        guard hostIsThisMac(), file().exists == false else { return }
         await load()
         guard case .reply(let reply) = outcome, reply.problem == nil else { return }
         let found = reply.accounts.filter(\.found).map { DetectedAccount(name: $0.name, harness: $0.harness) }

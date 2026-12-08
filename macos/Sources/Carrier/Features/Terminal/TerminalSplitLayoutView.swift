@@ -8,7 +8,6 @@ struct TerminalSplitLayoutView: View {
     let store: CarrierTerminalStore
     let tab: TerminalTab
     var autoFocus: Bool = true
-    var topControlsInset: CGFloat = 0
     var onSelectTab: ((UUID) -> Void)? = nil
 
     @State private var draggedPaneId: UUID?
@@ -21,7 +20,6 @@ struct TerminalSplitLayoutView: View {
                     tab: tab,
                     paneId: zoomedId,
                     autoFocus: autoFocus,
-                    topControlsInset: topControlsInset,
                     draggedPaneId: $draggedPaneId,
                     onSelectTab: onSelectTab
                 )
@@ -31,7 +29,6 @@ struct TerminalSplitLayoutView: View {
                     store: store,
                     tab: tab,
                     autoFocus: autoFocus,
-                    topControlsInset: topControlsInset,
                     draggedPaneId: $draggedPaneId,
                     node: tab.root,
                     path: [],
@@ -67,7 +64,6 @@ private struct SplitTreeNodeView: View {
     let store: CarrierTerminalStore
     let tab: TerminalTab
     let autoFocus: Bool
-    let topControlsInset: CGFloat
     @Binding var draggedPaneId: UUID?
     let node: SplitNode
     let path: [SplitBranch]
@@ -81,7 +77,6 @@ private struct SplitTreeNodeView: View {
                 tab: tab,
                 paneId: paneId,
                 autoFocus: autoFocus,
-                topControlsInset: topControlsInset,
                 draggedPaneId: $draggedPaneId,
                 onSelectTab: onSelectTab
             )
@@ -90,7 +85,6 @@ private struct SplitTreeNodeView: View {
                 store: store,
                 tab: tab,
                 autoFocus: autoFocus,
-                topControlsInset: topControlsInset,
                 draggedPaneId: $draggedPaneId,
                 axis: axis,
                 ratio: ratio,
@@ -107,7 +101,6 @@ private struct SplitContainerView: View {
     let store: CarrierTerminalStore
     let tab: TerminalTab
     let autoFocus: Bool
-    let topControlsInset: CGFloat
     @Binding var draggedPaneId: UUID?
     let axis: SplitAxis
     let ratio: Double
@@ -118,8 +111,8 @@ private struct SplitContainerView: View {
 
     @State private var dragBaseRatio: Double?
 
-    /// The gap between two cards; the divider's hit area, drawn only under the pointer.
-    private static let dividerThickness: CGFloat = Tokens.Space.s8
+    /// The gap between two panes: nothing is drawn in it, it is the handle that resizes them.
+    private static let dividerThickness = CGFloat(LayoutMetrics.gap)
 
     var body: some View {
         GeometryReader { geometry in
@@ -151,7 +144,6 @@ private struct SplitContainerView: View {
             store: store,
             tab: tab,
             autoFocus: autoFocus,
-            topControlsInset: topControlsInset,
             draggedPaneId: $draggedPaneId,
             node: first,
             path: path + [.first],
@@ -164,7 +156,6 @@ private struct SplitContainerView: View {
             store: store,
             tab: tab,
             autoFocus: autoFocus,
-            topControlsInset: axis == .horizontal ? topControlsInset : 0,
             draggedPaneId: $draggedPaneId,
             node: second,
             path: path + [.second],
@@ -174,10 +165,9 @@ private struct SplitContainerView: View {
 
     private func divider(usable: CGFloat, horizontal: Bool) -> some View {
         let clamped = SplitNode.clampRatio(ratio)
-        return TerminalResizeDivider(
+        return TerminalResizeHandle(
             horizontal: horizontal,
             thickness: Self.dividerThickness,
-            isDragging: dragBaseRatio != nil,
             accessibilityLabel: horizontal ? Copy.terminalDividerVertical() : Copy.terminalDividerHorizontal(),
             accessibilityValue: Copy.terminalPercentValue(percent: Int((clamped * 100).rounded())),
             onDragChanged: { delta in

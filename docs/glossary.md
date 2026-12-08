@@ -21,7 +21,7 @@ Read this index, then open only the topic that holds the term.
 
 **release** ([glossary/release.md](glossary/release.md)): Homebrew tap, Release, Appcast, Update key, Free to replace
 
-**app** ([glossary/app.md](glossary/app.md)): Call group, Slice card, Subagent view, Subagents button, Subagents list, Launch, Brief card, Kind chip, Your turn, Running epic card, Sidebar group, Home, Carrier home, Sessions home, Archive page, Carrier section, Sidebar section, Attention colours, Settings group, Legacy group, Terminal owner, Terminal tab, Terminal pane, Terminal group, Terminal template, Keep awake, Terminal style, Block, Command line, Command pane, Command palette
+**app** ([glossary/app.md](glossary/app.md)): Call group, Slice card, Subagent view, Subagents button, Subagents list, Brief card, Kind chip, Your turn, Running epic card, Sidebar group, Home, Carrier home, Sessions home, Archive page, Carrier section, Sidebar section, Attention colours, Settings group, Legacy group, Terminal owner, Terminal tab, Terminal pane, Terminal group, Terminal template, Keep awake, Terminal style, Block, Command line, Command pane, Command palette
 
 **design** ([glossary/design.md](glossary/design.md)): Front-end, App area, Piece, Platform adapter, Design token, Copy key, Text code, Theme, Theme gallery
 

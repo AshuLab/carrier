@@ -8,7 +8,7 @@ public let startTimeout: TimeInterval = 15
 
 /// What the shell spawns: `carrier ...` (or `node <carrier> ...` for a script) with the engine's PATH and `CARRIER_HOME`, its output going to `logPath`. `processDir` is the
 /// user-only folder the log's folder lives in (the engine's `engine/`, the sessions service's `sessions/`).
-public struct StartCommand: Equatable {
+public struct StartCommand: Equatable, Sendable {
     public let program: String
     public let arguments: [String]
     public let environment: [String: String]

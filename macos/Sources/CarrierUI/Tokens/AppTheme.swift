@@ -94,8 +94,7 @@ extension View {
     /// the color of the window it opens over. Carrier's translucent windows have no color of their own, so the sheet keeps the system's.
     public func themed() -> some View { modifier(Themed()) }
 
-    /// The color the theme gives the windows, under the content and under the title bar, where a page that has the toolbar's band hidden
-    /// would otherwise show the system's grey.
+    /// The color the theme gives the windows, under the content and under the title bar, where a page would otherwise show the system's grey.
     public func themedWindowBackground() -> some View { background(Color(AppTheme.shared.surfaces.window), ignoresSafeAreaEdges: .all) }
 
     /// The color the theme gives the sidebar, under the content.

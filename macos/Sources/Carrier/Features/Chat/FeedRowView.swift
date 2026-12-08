@@ -61,7 +61,7 @@ struct FeedRowView: View, Equatable {
                 if sent.text.isEmpty == false {
                     messageText(sent.text, commands: commands).chatText(bubble: true).textSelection(.enabled)
                         .padding(.horizontal, Tokens.Space.s14).padding(.vertical, Tokens.Space.s8)
-                        .chatSurface(.regular.tint(theme.accent.opacity(0.1)), flat: theme.accent.opacity(0.16), in: RoundedRectangle(cornerRadius: Tokens.Radius.panel))
+                        .glassSurface(.regular.tint(theme.accent.opacity(0.1)), flat: theme.accent.opacity(0.16), in: RoundedRectangle(cornerRadius: Tokens.Radius.panel))
                 }
                 footer(text, summary: nil, asks: false)
             }
@@ -153,7 +153,7 @@ extension FeedRowView {
     /// Copies the message as it was written (its Markdown) and says so with a green tick for a moment. An agent message also offers its plain text, with the
     /// Markdown marks taken out, from the menu next to the button.
     @ViewBuilder private func copyControl(_ text: String, asks: Bool) -> some View {
-        let label = Glyph(copied ? .check : .copy, size: 12).foregroundStyle(copied ? Color.green : Color.secondary)
+        let label = Glyph(copied ? .check : .copy, size: 14).foregroundStyle(copied ? Color.green : Color.secondary)
             .frame(width: 26, height: 22)
         .background(RoundedRectangle(cornerRadius: Tokens.Radius.small).fill(Color.secondary.opacity(overCopy ? 0.16 : 0)))
         .contentShape(RoundedRectangle(cornerRadius: Tokens.Radius.small))

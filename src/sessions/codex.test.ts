@@ -297,6 +297,23 @@ test('a turn ends with the size of the model\'s window that the token updates ca
   expect(events.at(-1)).not.toHaveProperty('usage.contextWindow');
 });
 
+test('the notifications of another thread (a subagent) neither end the turn nor add to it; the thread\'s own, and ones with no threadId, do', async () => {
+  const { events, transport } = await openWith(main);
+  const from = events.length;
+  const child = 'child-thread';
+  transport.play({ method: 'turn/started', params: { threadId: child, turn: { id: 'child-turn' } } });
+  transport.play({ method: 'item/agentMessage/delta', params: { threadId: child, turnId: 'child-turn', itemId: 'i', delta: 'child text' } });
+  transport.play({ method: 'item/completed', params: { threadId: child, turnId: 'child-turn', item: { type: 'agentMessage', id: 'i', text: 'child answer' } } });
+  transport.play({ method: 'thread/tokenUsage/updated', params: { threadId: child, turnId: 'child-turn', tokenUsage: { last: { inputTokens: 5 } } } });
+  transport.play({ method: 'error', params: { threadId: child, turnId: 'child-turn', willRetry: false, error: { message: 'boom' } } });
+  transport.play({ method: 'turn/completed', params: { threadId: child, turn: { id: 'child-turn', status: 'completed' } } });
+  expect(events.slice(from)).toEqual([]);
+  // the main thread's own go through
+  transport.play({ method: 'item/agentMessage/delta', params: { threadId, turnId: 't', itemId: 'm', delta: 'main text' } });
+  transport.play({ method: 'turn/completed', params: { threadId, turn: { id: 't', status: 'completed' } } });
+  expect(events.slice(from)).toMatchObject([{ kind: 'delta', text: 'main text' }, { kind: 'turn_end', outcome: 'ok', usage: {} }]);
+});
+
 test('a line it does not know is ignored and never throws; a server request it does not know is answered', async () => {
   const { conversation, events, seen, transport } = await openWith(main);
   const before = seen.written.length;
@@ -527,7 +544,8 @@ async function limitTurn(notifications: Line[], limits: { result: Line } | { err
       }
       play({ id: m.id, result: results[m.method] });
       if (m.method === 'turn/start') {
-        queueMicrotask(() => notifications.forEach(play));
+        // the capture carries the thread of its own run: here it is the fake's thread
+        queueMicrotask(() => notifications.forEach((n) => play(n.params?.threadId === undefined ? n : { ...n, params: { ...n.params, threadId: 'thread-1' } })));
         if (dieAfterMs !== undefined) setTimeout(() => exited(), dieAfterMs); // the process ends while the limits are being read
       }
     },

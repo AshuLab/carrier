@@ -32,7 +32,6 @@ extension AppDelegate {
             // the Roles page lists the bots of this registry: names and GitHub App ids, never a key (no picture is fetched under --fixture)
             setenv("AGENT_FORGE_CONFIG", server.home + "/agent-forge.json", 1)
             fixtureServer = server
-            if CommandLine.arguments.contains("--fixture-older-host") { SessionsHostStarter.shared.adviseRestartForFixture() }
             // what the person has seen and pinned is the app's own: the sessions the list marks start unread (never seen) and pinned
             var seen = SessionSeen.stored()
             seen.markUnread(server.unreadSessionIds.map { SessionKey(thisMac: $0) })
@@ -50,13 +49,11 @@ extension AppDelegate {
             }
             SidebarStore().pinned = pinned
             if snoozed.isEmpty == false { SidebarStore().snoozed = snoozed }
-            // the standalone terminals live in the fixture's own folder, so none is ever read from or written to the real Carrier folder
+            // no terminal exists under --fixture: the list starts empty, so none is ever read from the real Carrier folder
             MainActor.assumeIsolated {
-                let terminals = fixtureTerminals(home: server.home)
-                CarrierTerminalStore.shared.registry = terminals.registry
-                CarrierTerminalStore.shared.sidebar = terminals.layout
-                CarrierTerminalStore.shared.status.seed(lastCommands: terminals.lastCommands)
-                CarrierTerminalStore.shared.process = fixtureTerminalProcess(terminals.processes)
+                if CommandLine.arguments.contains("--fixture-older-host") { SessionsHostStarter.shared.adviseRestartForFixture() }
+                CarrierTerminalStore.shared.registry = TerminalRegistry()
+                CarrierTerminalStore.shared.sidebar = TerminalSidebarLayout()
             }
             let recognizer = FixtureRecognizer(mode: Self.fixtureDictationMode)
             MainActor.assumeIsolated { RecognizerRegistry.shared.register(recognizer) }

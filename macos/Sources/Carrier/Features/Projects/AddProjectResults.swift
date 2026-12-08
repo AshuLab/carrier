@@ -227,7 +227,7 @@ extension AddProjectSheet {
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(RoundedRectangle(cornerRadius: Tokens.Radius.card).fill(.tint.opacity(0.14)))
-        .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: Tokens.Radius.card))
+        .glassSurface(material: .ultraThinMaterial, flat: .clear, in: RoundedRectangle(cornerRadius: Tokens.Radius.card))
         .overlay(RoundedRectangle(cornerRadius: Tokens.Radius.card).strokeBorder(.tint, style: StrokeStyle(lineWidth: 1.5, dash: [6, 4])))
         .padding(Tokens.Space.s8)
         .allowsHitTesting(false)

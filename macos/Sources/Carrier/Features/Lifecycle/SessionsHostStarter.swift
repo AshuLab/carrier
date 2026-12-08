@@ -4,7 +4,7 @@ import Observation
 
 /// Starts the sessions service when the app opens and when a session is being started, the way `StartController` starts the engine
 /// (and through its spawn, wait and alert). Called on the main thread; a second call while a start runs does nothing.
-@Observable final class SessionsHostStarter {
+@MainActor @Observable final class SessionsHostStarter {
     static let shared = SessionsHostStarter()
 
     private var starting = false

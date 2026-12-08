@@ -16,6 +16,8 @@ private func listed(live: Bool) -> SessionRecord {
 private final class FakeChat: SessionsHost, @unchecked Sendable {
     var live = true
     var state: SessionRecord.State = .idle
+    /// Whether the host says a turn is open (it does once set); nil is an older host, whose `working` is the turn.
+    var turn: Bool?
     var calls: [String] = []
     var refuse: [String: Error] = [:]
     var events: [ChatEvent] = []
@@ -36,7 +38,7 @@ private final class FakeChat: SessionsHost, @unchecked Sendable {
     func list(archived: Bool) async throws -> [SessionRecord] { [listed(live: live)] }
     func events(_ id: String, after: Int, limit: Int) async throws -> ChatEvents {
         let page = events.filter { $0.id > after }
-        let reply = ChatEvents(events: page, cursor: page.last?.id ?? after, state: state, pending: pending)
+        let reply = ChatEvents(events: page, cursor: page.last?.id ?? after, state: state, turn: turn, pending: pending)
         await afterReply?()
         return reply
     }
@@ -53,12 +55,14 @@ private final class FakeChat: SessionsHost, @unchecked Sendable {
         if let error = refuse["send"] { throw error }
         record("user", text: text)
         state = .working
+        if turn != nil { turn = true }
     }
     func interrupt(_ id: String) async throws {
         calls.append("interrupt")
         if let error = refuse["interrupt"] { throw error }
         record("turn_end", outcome: "interrupted")
         state = .idle
+        if turn != nil { turn = false }
         afterInterrupt?()
     }
     func answer(_ id: String, approval: String, choice: String, answers: [String: String]?) async throws {
@@ -154,9 +158,11 @@ private final class FakeChat: SessionsHost, @unchecked Sendable {
     #expect(chat.queued == "third" && host.calls == ["send first"])
 }
 
+private final class UnsentBox: @unchecked Sendable { var kept = Unsent(queued: "hold on") }
+
 @MainActor @Test func aHeldMessageRecoveredFromMemoryIsSentOnceByTheModelThatLoadedIt() async {
-    var kept = Unsent(queued: "hold on")
-    let memory = OptionsMemory(load: { _ in [] }, save: { _, _ in }, loadUnsent: { _ in kept }, saveUnsent: { _, new in kept = new })
+    let box = UnsentBox()
+    let memory = OptionsMemory(load: { _ in [] }, save: { _, _ in }, loadUnsent: { _ in box.kept }, saveUnsent: { _, new in box.kept = new })
     let host = FakeChat()
     let chat = ConversationModel(hosts: { _ in host }, key: SessionKey(thisMac: session), log: { _ in }, memory: memory, folderExists: { _ in true })
     #expect(chat.queued == "hold on")
@@ -164,9 +170,9 @@ private final class FakeChat: SessionsHost, @unchecked Sendable {
     let gone = Task { @MainActor in await chat.poll() }
     gone.cancel()
     await gone.value
-    #expect(host.calls.isEmpty && chat.queued == "hold on" && kept.queued == "hold on")
+    #expect(host.calls.isEmpty && chat.queued == "hold on" && box.kept.queued == "hold on")
     await chat.poll()
-    #expect(host.calls == ["send hold on"] && chat.queued == nil && kept.queued == nil)
+    #expect(host.calls == ["send hold on"] && chat.queued == nil && box.kept.queued == nil)
 }
 
 @MainActor @Test func theQueuedMessageIsSentWhenTheTurnEndsAndNotBefore() async {
@@ -440,4 +446,89 @@ private let asked = ChatEvent(
     // `answers` goes on the wire only when there are some
     #expect(all[3]["answers"] == nil && all[4]["answers"] as? [String: String] == ["Which \"one\"?": "A, B"])
     await #expect(throws: ControlError.remote(.sessionIdInvalid)) { try await host.send("../x", "hi") }
+}
+
+// MARK: subagents running with no turn open
+
+private func runningSubagent() -> [ChatEvent] {
+    [
+        ChatEvent(id: 1, at: 1, kind: "user", text: "go"),
+        ChatEvent(id: 2, at: 2, kind: "tool_start", callId: "a1", tool: "Agent", arg: "{}"),
+        ChatEvent(id: 3, at: 3, kind: "task", text: "Check tests", callId: "a1", taskId: "t-a1", state: "started", agentType: "Explore"),
+        ChatEvent(id: 4, at: 4, kind: "assistant", text: "Waiting on it."),
+        ChatEvent(id: 5, at: 5, kind: "turn_end", outcome: "ok"),
+    ]
+}
+
+@MainActor @Test func aMessageWhileOnlySubagentsRunIsDeliveredAtOnceAndNotQueued() async {
+    let host = FakeChat()
+    (host.state, host.turn, host.events) = (.working, false, runningSubagent())
+    let chat = model(host)
+    await chat.poll()
+    #expect(chat.busy == false && chat.working)
+    chat.draft = "meanwhile"
+    await chat.submit()
+    #expect(host.calls == ["send meanwhile"] && chat.queued == nil && chat.draft == "" && chat.busy)
+    // the host opened the turn: the next message waits for it
+    await chat.poll()
+    chat.draft = "later"
+    await chat.submit()
+    #expect(host.calls == ["send meanwhile"] && chat.queued == "later")
+}
+
+@MainActor @Test func whileATurnIsOpenAMessageIsQueuedEvenIfSubagentsRun() async {
+    let host = FakeChat()
+    (host.state, host.turn, host.events) = (.working, true, runningSubagent())
+    let chat = model(host)
+    await chat.poll()
+    chat.draft = "wait"
+    await chat.submit()
+    #expect(chat.busy && chat.queued == "wait" && host.calls.isEmpty)
+    // the turn ends while the subagent goes on: the held message goes at once
+    host.turn = false
+    await chat.poll()
+    #expect(host.calls == ["send wait"] && chat.queued == nil)
+}
+
+@MainActor @Test func interruptingAnOpenTurnStillStopsItBeforeTheMessageGoesWhenTheHostSaysTurn() async {
+    let host = FakeChat()
+    host.turn = false
+    let chat = model(host)
+    chat.draft = "first"
+    await chat.submit()
+    chat.draft = "instead"
+    await chat.submit(whileWorking: .interrupt)
+    #expect(host.calls == ["send first", "interrupt", "send instead"] && chat.queued == nil && chat.busy)
+}
+
+@MainActor @Test func aSubagentStaysRunningWhileNoTurnIsOpen() async {
+    let host = FakeChat()
+    (host.state, host.turn, host.events) = (.working, false, runningSubagent())
+    let chat = model(host)
+    await chat.poll()
+    #expect(chat.busy == false && chat.subagents.counts == BackgroundCounts(running: 1, finished: 0))
+    // with the session idle the same subagent is shown stopped
+    host.state = .idle
+    host.turn = false
+    await chat.poll()
+    #expect(chat.working == false && chat.subagents.counts == BackgroundCounts(running: 0, finished: 1))
+}
+
+@MainActor @Test func anOlderHostThatDoesNotSayTurnKeepsWorkingAsBusy() async {
+    let host = FakeChat()
+    (host.state, host.events) = (.working, runningSubagent())
+    let chat = model(host)
+    await chat.poll()
+    #expect(chat.busy && chat.working)
+    chat.draft = "hold on"
+    await chat.submit()
+    #expect(chat.queued == "hold on" && host.calls.isEmpty)
+}
+
+@MainActor @Test func aSessionWaitingForAnApprovalIsBusyWhateverTurnSays() async {
+    let host = FakeChat()
+    (host.state, host.turn) = (.waitingApproval, false)
+    let chat = model(host)
+    await chat.poll()
+    #expect(chat.busy && chat.working)
 }

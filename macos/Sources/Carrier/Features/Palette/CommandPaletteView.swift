@@ -181,7 +181,7 @@ struct CommandPaletteView: View {
                     .padding(.vertical, Tokens.Space.s8)
             }
             .frame(width: 640)
-            .background(.regularMaterial, in: RoundedRectangle(cornerRadius: Tokens.Radius.sheet, style: .continuous))
+            .glassSurface(material: .regularMaterial, in: RoundedRectangle(cornerRadius: Tokens.Radius.sheet, style: .continuous))
             .shadow(color: .black.opacity(0.25), radius: 20, y: 8)
             .offset(y: 92)
             .onKeyPress(.escape) {

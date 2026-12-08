@@ -857,3 +857,18 @@ private struct ScratchEngine {
     #expect(capabilities.contains(.harnessModels) == false && capabilities.contains(.offers) == false)
     #expect(try olderClient.request("harnessModels", requires: .harnessModels, fields: ",\"harness\":\"agy\"") == nil)
 }
+
+@Test func theFixtureHostSaysWhetherATurnIsOpenAndOneSessionRunsASubagentWithNoTurn() async throws {
+    let server = try FixtureServer(fixtures: fixtures)
+    defer { server.stop() }
+    let host = SessionsClient(socketPath: { server.sessionsSocketPath })
+    let sessions = try await host.list(archived: false)
+    let working = try #require(sessions.first { $0.state == .working })
+    let idle = try #require(sessions.first { $0.state == .idle })
+    let subagents = try #require(sessions.first { $0.title == "Two launches with nested subagents" })
+    #expect(try await host.events(working.id, after: 0, limit: 200).turn == true)
+    #expect(try await host.events(idle.id, after: 0, limit: 200).turn == false)
+    // working, with the turn closed: the one to try a message while a subagent runs
+    let reply = try await host.events(subagents.id, after: 0, limit: 200)
+    #expect(reply.state == .working && reply.turn == false)
+}

@@ -49,7 +49,12 @@ struct PreparationStepsView: View {
                 }
                 Spacer(minLength: 0)
                 switch preparation {
-                case .failed: Button(Copy.epicsTryAgain(), action: retry).buttonStyle(.glassProminent).buttonBorderShape(.capsule).controlSize(.small)
+                case .failed:
+                    Button(action: retry) {
+                        Text(Copy.epicsTryAgain()).scaledFont(12, weight: .medium).foregroundStyle(.white)
+                            .padding(.horizontal, Tokens.Space.s12).padding(.vertical, Tokens.Space.s4).contentShape(Capsule())
+                    }
+                    .buttonStyle(.plain).glassSurface(.regular.tint(theme.accentGlass).interactive(), flat: theme.accentGlass, in: .capsule)
                 case .running:
                     // its shape shows on hover; the shape reaches a little into the card's margin so the word keeps its place near the edge
                     Button(action: cancel) { Text(Copy.epicsCancel()).padding(.horizontal, Tokens.Space.s10).padding(.vertical, Tokens.Space.s5).contentShape(Rectangle()) }
@@ -69,7 +74,7 @@ struct PreparationStepsView: View {
         .scaledFont(12).padding(Tokens.Space.s12)
         .frame(maxWidth: .infinity, alignment: .leading)
         // glass, as the notices of the session: the conversation under it is blurred and not seen through it
-        .chatSurface(.regular.tint(theme.accent.opacity(0.15)), flat: theme.accent.opacity(0.14), in: RoundedRectangle(cornerRadius: Tokens.Radius.card))
+        .glassSurface(.regular.tint(theme.accent.opacity(0.15)), flat: theme.accent.opacity(0.14), in: RoundedRectangle(cornerRadius: Tokens.Radius.card))
         .accessibilityElement(children: .contain)
     }
 

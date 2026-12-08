@@ -18,7 +18,6 @@ struct ChatTabView: View {
     @AppStorage(Preference.chatOutputLength) private var outputLines
     @AppStorage(Preference.chatShowReasoning) private var showsReasoning
     @AppStorage(Preference.appearanceMessageWidth) private var messageWidth
-    @AppStorage(Preference.chatSurface) private var chatSurface
     @AppStorage(Preference.chatTextSize) private var textSize
     @AppStorage(Preference.chatLineSpacing) private var lineSpacing
     @AppStorage(Preference.chatMessageSpacing) private var messageSpacing
@@ -110,9 +109,6 @@ struct ChatTabView: View {
                         label: Copy.chatSettingsMessageWidth(), options: MessageWidth.allCases.map { (value: $0, title: Copy.chatSettingsWidthOption(title: $0.title(), points: Int($0.points))) },
                         selection: $messageWidth
                     )
-                }
-                SettingsTabRow(id: "surfaces", title: Copy.chatSettingsSurfaces(), detail: Copy.chatSettingsSurfacesDetail()) {
-                    SegmentedChoice(options: ChatSurface.allCases.map { (value: $0, title: $0.title(), icon: nil) }, selection: $chatSurface)
                 }
                 messagePreview
             }

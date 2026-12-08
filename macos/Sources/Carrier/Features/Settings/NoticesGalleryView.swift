@@ -47,13 +47,6 @@ struct NoticesGalleryView: View {
                                 ]),
                             behind: 0, answer: { _, _ in })
                     }
-                    item(Copy.noticesGalleryCaptionBackground()) {
-                        BackgroundWorkCard(
-                            tasks: [
-                                BackgroundTask(id: "b1", kind: "monitor", description: Copy.noticesGallerySampleTaskDeploy(), startedAt: Date().addingTimeInterval(-340)),
-                                BackgroundTask(id: "b2", kind: "shell", description: "pnpm test --watch", startedAt: Date().addingTimeInterval(-95)),
-                            ], stop: {}, stopTask: { _ in })
-                    }
                     item(Copy.noticesGalleryCaptionUncommitted()) {
                         UncommittedNotice(title: Copy.noticesGallerySampleUncommittedTitle(), detail: Copy.noticesGallerySampleUncommittedDetail(), offersWorktree: true, useWorktree: {})
                     }

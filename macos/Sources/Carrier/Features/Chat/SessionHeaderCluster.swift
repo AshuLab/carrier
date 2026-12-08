@@ -1,0 +1,98 @@
+import CarrierCore
+import CarrierUI
+import SwiftUI
+
+/// The counts of a view's header as one glass capsule with a hairline between them (`SeparatedButtons`, which fades it while the pointer is over either button): the Subagents
+/// segment and the Processes segment, each shown while it has something running or finished, and each its own button with its own popover under it. A view counts only what it launched: the
+/// conversation, what the main agent did; a subagent's view, what that subagent did. The capsule is drawn once, and the arc turns round all of it while a subagent runs.
+/// It keeps the popovers' state and reads the shell itself: the header is made again on every event of a running session, and a popover anchored to a
+/// view that is made again closes at once.
+struct SessionHeaderCluster: View {
+    let shell: WindowShell
+    /// The subagent view that is open, if one is: its state is the capsule's first segment and, while it runs and can be stopped, Stop its last.
+    var subagent: SubagentHeader?
+    /// Overrides whether the running arc moves; nil follows Reduce Motion.
+    var moves: Bool?
+    @State fileprivate var subagentsOpen = false
+    @State fileprivate var processesOpen = false
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    /// Whether the view has anything for the capsule: the window leaves the item out when not.
+    static func shows(_ shell: WindowShell, subagent: SubagentHeader? = nil) -> Bool {
+        subagent != nil || shell.subagentsList.counts.isVisible || shell.processes != nil
+    }
+
+    var body: some View {
+        let list = shell.subagentsList
+        let counts = list.counts
+        let card = shell.processes
+        SeparatedButtons {
+            if let subagent { SubagentStateSegment(header: subagent) }
+            if counts.isVisible {
+                BackgroundSegment(icon: .robot, counts: counts, spoken: list.buttonSpoken(), open: subagentsOpen) { subagentsOpen.toggle() }
+                    .transition(segmentTransition)
+                    .popover(isPresented: $subagentsOpen, arrowEdge: .bottom) {
+                        SubagentsListPopover(
+                            list: list,
+                            select: { id in
+                                subagentsOpen = false
+                                shell.jumpToSubagent(id)
+                            },
+                            stopOne: { task in shell.perform(.conversation(.stopTask(task))) },
+                            stopAll: { shell.perform(.conversation(.stopSubagents)) },
+                            clear: { shell.perform(.conversation(.clearSubagents)) }
+                        )
+                    }
+            }
+            if let card {
+                BackgroundSegment(icon: .terminal, counts: card.counts, spoken: card.spoken(), open: processesOpen) { processesOpen.toggle() }
+                    .transition(segmentTransition)
+                    .popover(isPresented: $processesOpen, arrowEdge: .bottom) {
+                        ProcessesListPopover(
+                            card: card,
+                            stopAll: { shell.perform(.conversation(.stopProcesses)) },
+                            stopOne: { id in shell.perform(.conversation(.stopTask(id))) },
+                            clear: { shell.perform(.conversation(.clearProcesses)) }
+                        )
+                    }
+            }
+            if let subagent, subagent.canStop { SubagentStopSegment { shell.perform(.conversation(.stopSubagent)) } }
+        }
+        .animation(reduceMotion ? nil : .smooth(duration: 0.25), value: counts.isVisible)
+        .animation(reduceMotion ? nil : .smooth(duration: 0.25), value: card == nil)
+        .glassSurface(in: .capsule)
+        .overlay { if counts.isRunning || subagent?.state == .running { RunningGlow(moves: moves) } }
+        .onChange(of: shell.selection) { closeLists() }
+        .onChange(of: shell.subagents) { closeLists() }
+        .onChange(of: counts.isVisible) { _, visible in if visible == false { subagentsOpen = false } }
+        .onChange(of: card == nil) { _, gone in if gone { processesOpen = false } }
+    }
+}
+
+extension SessionHeaderCluster {
+    /// How a segment comes in when the first subagent or process shows up (and goes when the last is cleared): it grows from its centre as it fades in; Reduce Motion only fades.
+    fileprivate var segmentTransition: AnyTransition {
+        reduceMotion ? .opacity : .scale(scale: 0.6).combined(with: .opacity)
+    }
+
+    /// How the whole capsule comes into the header the first time something shows for the view.
+    static func entrance(reduceMotion: Bool) -> AnyTransition {
+        reduceMotion ? .opacity : .scale(scale: 0.8, anchor: .trailing).combined(with: .opacity)
+    }
+
+    fileprivate func closeLists() {
+        subagentsOpen = false
+        processesOpen = false
+    }
+}
+
+/// The arc that turns round the capsule while a launch runs; it stands still with Reduce Motion unless `moves` says otherwise.
+private struct RunningGlow: View {
+    let moves: Bool?
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    var body: some View {
+        GlowEdge(color: .thought, waiting: false, moves: moves ?? (reduceMotion == false), cornerRadius: ToolbarPillButton.toolbarHeight / 2)
+            .allowsHitTesting(false)
+    }
+}

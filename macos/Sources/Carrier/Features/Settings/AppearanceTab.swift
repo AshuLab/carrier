@@ -2,7 +2,8 @@ import CarrierCore
 import CarrierUI
 import SwiftUI
 
-/// How the app looks: the theme with its color scheme, accent and tint, the text size and density of the interface, the icons, the states
+/// How the app looks: the theme with its color scheme, accent and tint, the layout of the window (cards and border, with a drawing
+/// of it), whether surfaces are glass and the picture behind the window, the text size and density of the interface, the icons, the states
 /// told apart by shape, and the font of code and output, each with a sample that follows the choice.
 struct AppearanceTabView: View {
     @AppStorage(Preference.appearanceColorScheme) private var colorScheme
@@ -10,6 +11,9 @@ struct AppearanceTabView: View {
     @AppStorage(Preference.appearanceAccent) private var accentName
     @AppStorage(Preference.appearanceTint) private var tint
     @AppStorage(Preference.appearanceTranslucent) private var translucentChoice
+    @AppStorage(Preference.appearanceGlass) private var glass
+    @AppStorage(Preference.appearanceCards) private var cards
+    @AppStorage(Preference.appearanceCardBorder) private var cardBorder
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
     @Environment(\.colorScheme) private var scheme
     @AppStorage(Preference.appearanceTextSize) private var textSize
@@ -74,9 +78,30 @@ struct AppearanceTabView: View {
         .frame(width: 120)
     }
 
+    /// The drawing of the window, then the switches it follows; the border can only be used while the panels are cards.
+    private func layoutGroup(_ page: AppearancePage) -> some View {
+        let layout = LayoutMetrics(cards: cards, border: cardBorder)
+        return SettingsGroup(id: "layout", title: page.layout) {
+            SettingsPreview { LayoutPreview(layout: layout, glass: glass) }
+            SettingsTabRow(id: "cards", title: page.cards.title, detail: page.cards.detail) {
+                Toggle(page.cards.title, isOn: $cards).labelsHidden().toggleStyle(.switch)
+            }
+            SettingsTabRow(id: "border", title: page.cardBorder.title, detail: cards ? page.cardBorder.detail : page.cardBorderOff) {
+                Toggle(page.cardBorder.title, isOn: $cardBorder).labelsHidden().toggleStyle(.switch).disabled(cards == false)
+            }
+        }
+    }
+
+    /// Back to the defaults, and the picture's copy goes with its choice: nothing would name it any more.
+    private func resetPage() {
+        let preferences = AppPreferences()
+        BackgroundImageStore(folder: currentCarrierFolder()).delete(preferences.value(Preference.appearanceBackgroundImage))
+        preferences.reset(.appearance)
+    }
+
     var body: some View {
         let page = appearancePage(textSize: textSize, iconWeight: iconWeight, codeSize: Int(codeSize))
-        SettingsPageBody(reset: { AppPreferences().reset(.appearance) }) {
+        SettingsPageBody(reset: resetPage) {
             SettingsGroup(id: "theme", title: page.theme) {
                 ThemeGallery(
                     cells: Theme.allCases.map { ThemeCell(id: $0.rawValue, title: $0.title(), theme: $0) },
@@ -97,6 +122,15 @@ struct AppearanceTabView: View {
                     .labelsHidden().toggleStyle(.switch)
                 }
             }
+            layoutGroup(page)
+            SettingsGroup(id: "glass", title: page.glass, footer: reduceTransparency ? page.glassReduced : nil) {
+                SettingsTabRow(id: "surfaces", title: page.surfaces.title, detail: page.surfaces.detail, first: true) {
+                    SegmentedChoice(
+                        options: [(value: true, title: Copy.choiceSurfaceGlass(), icon: nil), (value: false, title: Copy.choiceSurfaceFlat(), icon: nil)],
+                        selection: $glass)
+                }
+            }
+            AppearanceBackgroundGroup(page: page)
             SettingsGroup(id: "interface", title: page.interface) {
                 SettingsTabRow(id: "text-size", title: page.textSize.title, detail: page.textSize.detail, first: true) {
                     ValueSlider(

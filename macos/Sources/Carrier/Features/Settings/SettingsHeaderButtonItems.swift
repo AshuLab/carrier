@@ -36,7 +36,7 @@ struct SettingsHeaderButtonItems: ToolbarContent {
             AccentGlassPillButton(title: button.title, icon: button.icon) { buttons.run(button.title) }
         } else {
             ToolbarPillButton(title: button.title, icon: button.icon, spinning: button.spinning, iconTint: button.active ? theme.accent : nil) { buttons.run(button.title) }
-                .glassEffect(.regular, in: .capsule)
+                .glassSurface(in: .capsule)
                 .accessibilityAddTraits(button.active ? .isSelected : [])
         }
     }

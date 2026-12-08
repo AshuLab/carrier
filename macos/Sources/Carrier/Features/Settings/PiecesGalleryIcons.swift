@@ -31,7 +31,7 @@ struct PiecesGalleryIcons: View {
                 GalleryState(.tool) { AccountMark(tool: "claude", size: 22) }
             }
             GalleryEntry("BrandLogo") {
-                GalleryState(.normal) { BrandLogo().frame(width: 220) }
+                GalleryState(.normal) { BrandLogo().frame(width: 220, alignment: .leading) }
             }
             GalleryEntry("CardChevron") {
                 GalleryState(.folded) { CardChevron(open: false) }

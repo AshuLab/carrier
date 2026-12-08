@@ -93,7 +93,7 @@ public final class ControlClient {
     }
 
     /// What Carrier says about itself on connect. An engine older than the version and capabilities has neither: `version` is nil and `capabilities` empty.
-    public struct Hello: Equatable {
+    public struct Hello: Equatable, Sendable {
         public let protocolVersion: Int
         public let version: String?
         public let capabilities: Set<Capability>

@@ -78,9 +78,13 @@ extension ConversationModel {
                 memory.save(key, reply.options)
             }
             if sends == sendsBefore, let state = reply.state {
-                // the feed shows a subagent that never ended as stopped only while the session is not working
-                changed = changed || busy != (state != .idle)
-                busy = state != .idle
+                // the feed shows a subagent that never ended as stopped only while the session is not working; a turn is open (or waits for the person
+                // or for its preparation) when the host says `turn`, else, as an older host that does not say, whenever the session is not idle
+                let sessionWorking = state != .idle
+                let turn = state == .waitingApproval || state == .preparing || (reply.turn ?? sessionWorking)
+                changed = changed || busy != turn || working != sessionWorking
+                busy = turn
+                working = sessionWorking
             }
         } catch {
             let message = Self.words(error)
@@ -94,8 +98,10 @@ extension ConversationModel {
             let next = feed()
             if quotaErrorAppeared(from: rows, to: next) { onQuotaError?() }
             rows = next
-            subagents = subagentsList(in: events, working: busy)
             openSubagent = openCall.flatMap(work)
+            ended = endedProcesses(in: events)
+            subagentTasks = Set(events.compactMap { $0.kind == "task" ? $0.taskId : nil })
+            rebuildSubagents()
             times = Dictionary(events.filter { $0.kind == "user" || $0.kind == "assistant" }.map { ("e\($0.id)", $0.at) }) { $1 }
             if followsOutput && atEnd { scrolls += 1 }
         }

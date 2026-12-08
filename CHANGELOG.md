@@ -68,6 +68,54 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - With another host in use, a Behavior, Watching, Roles, Identities or Engine identity save that the host cannot take is refused ("The sessions service is not answering") and never written to This Mac's `engine.json` through `carrier config`; the Roles page lists and creates skills on the host in use and not on This Mac; and the app no longer creates a remote host's accounts at launch because This Mac has no `providers.json`.
 - Keep awake counts only the sessions working on this Mac, whichever host is in use: a session working on another host no longer keeps this Mac awake, and this Mac's own sessions count while another host is in use. The Keep awake page says it is for this Mac.
 
+## [0.28.0] - 2026-12-08
+
+The main window has its own layout: cards on one background, a header and sidebar drawn by the app, glass or flat for the whole UI and a background picture with twelve presets of our own, all chosen in Settings > Appearance. A session's header has a Subagents and a Processes button, each with its own list of what runs and what ended, and you can message the agent while a subagent runs in the background.
+
+### Added
+
+- Settings > Appearance > Background has twelve backgrounds of our own to try before picking a picture: Presets, a grid of thumbnails of the six for the appearance in use, dark (Dusk, Midnight, Lagoon, Moss, Ember, Graphite) or light (Mist, Lavender, Mint, Sand, Rose, Dawn), after a "No background" box, the chosen one with the accent's ring. A preset is copied like a picture you choose, so Blur, Veil and Saturation work on it; choosing a picture of your own unmarks it, and Remove is only for a picture of your own.
+
+### Changed
+
+- A background preset follows the window's light or dark: when the scheme changes (you pick another Color scheme, or the Mac switches while it is System), a dark preset becomes its light counterpart and the other way round (Dusk and Rose, Midnight and Lavender, Lagoon and Mist, Moss and Mint, Ember and Dawn, Graphite and Sand), so the grid always shows the one in use; a picture of your own and "No background" stay as they are, and so do Blur, Veil and Saturation.
+- The Subagents and Processes buttons of the header have no background tint while something runs (only their icon turns to the accent), and the capsule grows in when the first subagent or process shows up, and each button when it does, instead of appearing at once (Reduce Motion only fades).
+- The header's Subagents and Processes buttons each open their own list under themselves and say how many are running now and, beside it, how many finished (the button lights up while something runs and goes grey when nothing does): a list shows Running first, with Stop and Stop all, and Finished (or Ended, for processes that stopped or failed, with how long ago) below, with Clear to dismiss them; each view lists only what it launched, so a subagent's view shows its own subagents and processes and not the main agent's.
+- You can message the agent while a subagent runs in the background: a message is queued only while the agent itself is answering, and the box says Send, not Stop, while only subagents work.
+- The cyan "Waiting on" bar over the message box is gone: the header's Subagents button says it, with its list and its Stop.
+- The logo in the sidebar's top row is centred in the sidebar's width instead of sitting against the window's buttons; in a sidebar too narrow for that it keeps clear of them.
+- A subagent view's header is one glass capsule: its state (Running with its timer, Finished, Failed, Stopped), the Subagents and Processes counts and, while it runs, Stop, with a hairline between each and the arc turning round all of it, in place of a grey state pill and a separate Stop button. Its Brief is the first card of the flow and scrolls with it instead of being pinned under the header.
+- The Search of the headers opens in place: the button grows into the field with an animation instead of being swapped for it, and Search and Filter (Sessions, Archive) have the header's 8 pt between them instead of touching.
+- Terminals are always a card, and only the terminal: each pane of the session and epic drawer and of the Terminal page is a rounded card (12 pt, with Cards on or off) set 8 pt from the window's edge and from the tab strip, with no line between split panes (each pane is its own card with the 8 pt gap between them, which still resizes them) and none above the drawer (its handle is the invisible gap above it). The tab strip, the drawer and the Terminal page are not cards: they rest on the window. The card follows Glass: off, the theme's solid background under a hairline; on, the system's glass with the terminal's own color at its opacity over it. The Settings terminal previews wear the same card. With Glass on the terminal sits 2 pt in from the card's edge, so the glass's rim of light shows on all four sides instead of being hidden by the terminal's own tone, and on the Terminal page the card starts 8 pt lower, so the header's buttons have as much room under them as over them.
+- The header's back and forward (and a subagent view's Back) are one glass capsule, like the Subagents and Processes one, with a round fill under the pointer on each button; the sidebar's button and the inspector's are plain icon buttons.
+- The main window's header is drawn by the app instead of the system's toolbar: it is 52 pt tall and starts at the same place, with 8 pt around its items, and the content below it (a page that scrolls runs under it and is blurred there, by the system's scroll edge effect, only while content is under the header), whether Cards and Glass are on or off and with the sidebar shown or hidden, so the band's color, the spacing around the cards and the header's items no longer change with them, and a window resize no longer redraws it. The window's three buttons are in line with the header's first item, the sidebar's button sits right after them in the same place with the sidebar shown or hidden (it no longer moves, and the window's buttons no longer seem to multiply while the sidebar slides), and dragging the header or double-clicking it does what the Mac's setting for a title bar says. Settings keeps its own native toolbar, as it was.
+- The thin line between buttons that sit side by side (back and forward, Subagents and Processes) fades out while the pointer is over either button, so the hover fill no longer runs into it.
+- The Subagents and Processes buttons of a session's header are one glass capsule with a hairline between them, each still its own button with its own list; the arc of a running launch turns around the whole capsule.
+- Glass or Flat in Settings > Appearance now turns the whole app flat, not only the conversation: with Flat the toolbar's pills, the update pill, the Subagents and Processes buttons, the message box's drop veil, the command palette, the terminal drawer and the other glass or blurred surfaces become a quiet solid fill with a fine edge.
+- The main window's sidebar is no longer the system's: the sidebar and the page are two columns of the app's own, with a draggable divider (the gap between them, with nothing drawn in it; VoiceOver can adjust it) and the sidebar the full height of the window, its top row holding the window's buttons, the sidebar's button and the logo. The sidebar has no surface of its own, so it is the same color as the rest of the window, with no seam at its edge, and showing and hiding it is one smooth slide of the sidebar and the page. Its width is kept between launches as before and gives way to the page in a narrow window. Settings keeps its own sidebar. The line above Settings and Usage at the sidebar's foot is gone.
+- Translucent windows now makes the whole main window see-through, not only the sidebar: the sidebar, the header and the gaps between the cards show the desktop blurred, in one color with the theme's, and the cards sit on top as calm as with it off. A background picture takes precedence over it, and Reduce Transparency makes the window solid.
+- The window has one background and the panels are cards on it: the sidebar rests directly on the window, and the page and an epic's inspector are rounded cards (the system's glass with Glass on, a thin lift of the window's color with Flat), with an optional border, set apart from the sidebar and from each other by a fixed gap. Settings > Appearance has a Layout group (a live miniature of the window, Cards and Border; the corner of a card is a fixed 12 pt, the window's own corner), a Glass group with Surfaces (Glass or Flat now applies to the whole app and no longer lives in Settings > Chat; the Surfaces row of Chat is gone, and the choice made there is reset to Glass) and a Background group: choose a picture for the window, with Blur, Veil and Saturation. The veil and the blur never go below what keeps the text readable over that picture (the row says the minimum), and the picture is not drawn while Reduce Transparency is on in the system. With Cards off, the content rests directly on the window with the same spacing.
+
+### Fixed
+
+- With Cards off the header keeps the window's own color in every state (also after hiding and showing the sidebar, and when the window loses focus), and the content's corners follow the window's.
+
+## [0.27.1] - 2026-12-06
+
+A round of polish on the buttons of headers, Settings and terminal tabs, and a fix for the Subagents list closing as it opened.
+
+### Changed
+
+- The buttons of a session's header (Subagents, Processes and the terminal) have room between them instead of touching.
+- The filter of Settings > Providers is a glass capsule like the search of the sidebar, resting on the panel instead of inside a card.
+- The close button of a terminal tab is the system's `xmark.circle.fill`, larger, instead of a small cross.
+- Settings > Dictation: the radio of the speech models has more weight and contrast, and the Download button no longer repeats the size, which has its own column.
+- The two buttons of Settings > Watching (Check now and Watch a project…) have room between them instead of touching.
+
+### Fixed
+
+- The Subagents list of a session's header stays open when its button is clicked; it closed again a moment after opening.
+
 ## [0.27.0] - 2026-12-05
 
 A command palette (`⌘P`) to go anywhere and run actions from the keyboard, and Settings that works the same with the engine stopped; plus a round of polish on sliders, buttons, toolbars and themes.

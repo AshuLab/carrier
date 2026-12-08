@@ -205,4 +205,35 @@ if grep -rnE '\\\(Text\([^)]*\)\.scaledFont\(' Sources | sed 's/$/: .scaledFont 
   FAILED=1
 fi
 
+# Rule: glass and materials are drawn only by `glassSurface`.
+# Flags `glassEffect(`, `.buttonStyle(.glass` (and `.glassProminent`) and the system's materials (`.ultraThinMaterial`, `.thinMaterial`, `.regularMaterial`, `.thickMaterial`,
+# `.ultraThickMaterial`) in Sources/Carrier and Sources/CarrierUI: Settings > Appearance > Glass is one switch for the whole app, and `.glassSurface(_:flat:in:)` /
+# `.glassSurface(material:flat:in:)` (CarrierUI/Modifiers/GlassSurface.swift) is the one place that draws glass or the flat surface that replaces it.
+# Ignores: comment lines, a material given to `glassSurface(material:` (its own argument), and the files of GLASS_EXCEPTIONS, one entry per line as "path|reason" (an entry with no reason fails the script):
+#   GlassSurface.swift  is the modifier, the one place that calls them
+#   LayoutPreview.swift draws a sketch of glass or flat from the value it is given, before it is saved, so it reads no preference and cannot wear the modifier
+GLASS_EXCEPTIONS=(
+  "Sources/CarrierUI/Modifiers/GlassSurface.swift|is the modifier, the one place that calls glassEffect and the materials"
+  "Sources/CarrierUI/Layout/LayoutPreview.swift|sketches glass or flat from the value it is given, before it is saved, so it reads no preference and cannot wear the modifier"
+)
+glass_grep_args=()
+for entry in "${GLASS_EXCEPTIONS[@]}"; do
+  reason=""
+  [[ "$entry" == *"|"* ]] && reason="${entry#*|}"
+  if [ -z "${reason//[[:space:]]/}" ]; then
+    entry_line=$(grep -nF -- "\"$entry\"" "$0" | head -1 | cut -d: -f1)
+    echo "scripts/check-structure.sh:${entry_line:-1}: the glass exception \"${entry%%|*}\" has no reason on its line: write it as \"path|reason\""
+    FAILED=1
+  fi
+  glass_grep_args+=(--exclude="$(basename "${entry%%|*}")")
+done
+grep -rnE 'glassEffect\(|\.buttonStyle\(\.glass|\.(ultraThin|thin|regular|thick|ultraThick)Material\b' Sources/Carrier Sources/CarrierUI --include='*.swift' "${glass_grep_args[@]}" |
+  grep -vE '^[^:]+:[0-9]+:\s*//|glassSurface\(material:' |
+  sed -E 's/^([^:]+:[0-9]+):.*/\1: glass or a material is drawn outside GlassSurface.swift: wear .glassSurface so Settings > Appearance > Glass applies/' > /tmp/check-structure-glass.$$
+if [ -s /tmp/check-structure-glass.$$ ]; then
+  cat /tmp/check-structure-glass.$$
+  FAILED=1
+fi
+rm -f /tmp/check-structure-glass.$$
+
 exit $FAILED

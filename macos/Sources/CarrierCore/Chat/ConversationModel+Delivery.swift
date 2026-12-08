@@ -74,6 +74,7 @@ extension ConversationModel {
         if draft.trimmingCharacters(in: .whitespacesAndNewlines) == text { draft = "" }
         sends += 1
         busy = true
+        working = true
         // the loop may be in a long wait of an idle session: the turn that just began is read at the turn's pace from now
         nap.wake()
         await poll()

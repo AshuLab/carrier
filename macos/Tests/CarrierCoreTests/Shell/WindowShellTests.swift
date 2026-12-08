@@ -297,7 +297,7 @@ private let fakeSessions = [
     #expect(shell.subagents.isEmpty)
     shell.jumpToSubagent("c1")
     shell.subagentHeader = SubagentHeader(title: "T", type: "Explore", state: .running, startedAt: 0, durationMs: nil)
-    shell.subagentsList = SubagentsList(launches: [SubagentLaunch(id: "g", items: [], startedAt: 0, endedAt: nil)])
+    shell.subagentsList = aSubagentsList
     // choosing another page or session leaves it, the header with it; Back with none open is nothing
     shell.selection = .session(SessionKey(thisMac: "b"))
     #expect(shell.subagents.isEmpty && shell.subagentHeader == nil && shell.subagentsList == .empty)
@@ -311,7 +311,7 @@ private let fakeSessions = [
 @Test func openingFromTheSubagentsListKeepsTheListAndLeavesToTheConversation() {
     let shell = WindowShell()
     shell.selection = .session(SessionKey(thisMac: "a"))
-    let list = SubagentsList(launches: [SubagentLaunch(id: "g", items: [], startedAt: 0, endedAt: nil)])
+    let list = aSubagentsList
     shell.subagentsList = list
     shell.jumpToSubagent("c1")
     #expect(shell.subagents == ["c1"])
@@ -325,7 +325,7 @@ private let fakeSessions = [
     let shell = WindowShell()
     shell.selection = .session(SessionKey(thisMac: "a"))
     let historyBefore = shell.history
-    let list = SubagentsList(launches: [SubagentLaunch(id: "g", items: [], startedAt: 0, endedAt: nil)])
+    let list = aSubagentsList
     shell.subagentsList = list
     shell.jumpToSubagent("c1")
     shell.subagentHeader = SubagentHeader(title: "First", type: "Explore", state: .running, startedAt: 0, durationMs: nil)
@@ -467,3 +467,6 @@ private func hostedRow(_ id: String, host: String, ago: TimeInterval = 0) -> Ses
     shell.sessionRemoved(theirs)
     #expect(shell.selection == .newSession)
 }
+
+/// A list with one running subagent, to tell it from `.empty`.
+private let aSubagentsList = SubagentsList(subagents: [Subagent(task: ChatEvent(id: 1, at: 0, kind: "task", callId: "c1", taskId: "t1", state: "started"))])

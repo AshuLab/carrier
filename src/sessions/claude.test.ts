@@ -337,6 +337,36 @@ test('the background tasks the SDK reports are the whole set each time, without 
   ]);
 });
 
+test('a background process carries the subagent that launched it, and a process that ends leaves one record with how it ended and how long it ran', async () => {
+  const task = (id: string, extra: Line = {}): Line => ({ task_id: id, task_type: 'local_bash', description: `run ${id}`, ...extra });
+  const end = (id: string, status: string, extra: Line = {}): Line => ({ type: 'system', subtype: 'task_notification', task_id: id, tool_use_id: `call-${id}`, status, output_file: '', summary: `run ${id}`, ...extra });
+  const lines: Line[] = [
+    // one launched by the main agent, one by the subagent s1, and a subagent launched by s1
+    { type: 'system', subtype: 'background_tasks_changed', tasks: [task('m'), task('p', { parent_task_id: 's1' }), task('s2', { task_type: 'local_agent', parent_task_id: 's1' }), task('e', { parent_task_id: '' })] },
+    { type: 'system', subtype: 'background_tasks_changed', tasks: [task('m'), task('p', { parent_task_id: 's1' })] },
+    end('p', 'failed', { duration_ms: 1500 }),
+    end('m', 'stopped', { duration_ms: 'soon' }),
+    end('e', 'completed'),
+    end('s2', 'completed'), // an agent is a `task` event, never a process
+    end('never-in-the-set', 'completed'), // a foreground command: no record
+    { type: 'result', subtype: 'success', is_error: false, usage: {} },
+  ];
+  const { conversation, events } = await openWith([{ text: 'hi', lines }]);
+  const got = await turn(conversation, events, 'hi');
+  expect(got.filter((e) => e.kind === 'background').map((e) => e.kind === 'background' && e.tasks.map((t) => [t.id, t.parentTaskId]))).toEqual([
+    [['m', undefined], ['p', 's1'], ['s2', 's1'], ['e', undefined]],
+    [['m', undefined], ['p', 's1']],
+  ]);
+  const ended = got.filter((e) => e.kind === 'process');
+  expect(ended).toEqual([
+    { kind: 'process', taskId: 'p', state: 'failed', taskType: 'local_bash', text: 'run p', parentTaskId: 's1', ms: 1500 },
+    expect.objectContaining({ kind: 'process', taskId: 'm', state: 'stopped', text: 'run m' }),
+    expect.objectContaining({ kind: 'process', taskId: 'e', state: 'completed' }),
+  ]);
+  expect(ended.every((e) => e.kind === 'process' && Number.isFinite(e.ms))).toBe(true);
+  expect(ended.find((e) => e.kind === 'process' && e.taskId === 'm')).not.toHaveProperty('parentTaskId');
+});
+
 test('a background task is agent work only for the exact types of the allowlist, and every other value, missing or wrong-typed is a process', async () => {
   const types: [unknown, boolean][] = [
     ['local_agent', true], ['local_workflow', true], ['in_process_teammate', true], ['remote_agent', true],
@@ -506,6 +536,7 @@ test('the sessions MCP is handed to the SDK with every one of its tools, delegat
   for (const resume of [undefined, sessionId]) {
     const { query, seen } = replay([]);
     const conversation = await claudeChatRunner(deps(query)).open({ folder: '/work', env: { PATH: '/bin' }, mcp: { ...mcp, tools: ['capabilities', 'delegate_start'] }, ...(resume && { resume }) });
+    expect(seen.options.mcpServersDelivery).toBe('argv'); // the user's own claude may be older than the one that reads them over stdin
     expect(seen.options.mcpServers).toEqual({ 'carrier-sessions': { type: 'http', url: mcp.url, headers: { Authorization: 'Bearer ${CARRIER_MCP_TOKEN}' } } });
     expect(seen.options.env).toEqual({ PATH: '/bin', CARRIER_MCP_TOKEN: 'tok-secret' });
     expect(seen.options.allowedTools).toEqual(['mcp__carrier-sessions__capabilities', 'mcp__carrier-sessions__delegate_start']);

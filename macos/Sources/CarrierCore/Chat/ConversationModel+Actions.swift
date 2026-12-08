@@ -2,8 +2,8 @@ import Foundation
 import Observation
 
 extension ConversationModel {
-    /// Enter or the send button: sends what is typed, or holds it as the queued message when the agent is answering (replacing
-    /// the one that was held). With `.interrupt` the turn is stopped as well: the host answers the stop once the turn has ended, and the
+    /// Enter or the send button: sends what is typed, or holds it as the queued message while a turn is open (replacing
+    /// the one that was held); with only subagents running in the background the host takes it at once. With `.interrupt` the turn is stopped as well: the host answers the stop once the turn has ended, and the
     /// poll that sees the session idle delivers the held message.
     public func submit(whileWorking: WhileWorking = .queue) async {
         let text = draft.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -169,7 +169,7 @@ extension ConversationModel {
         let signpost = Signposts.feed.beginInterval("chat feed")
         defer { Signposts.feed.endInterval("chat feed", signpost, "\(self.events.count) events") }
         feedWork += events.count
-        let rows = showing(outgoing, in: chatFeed(events, streaming: streaming, pending: pending, working: busy))
+        let rows = showing(outgoing, in: chatFeed(events, streaming: streaming, pending: pending, working: working))
         guard let firstMessage, events.contains(where: { $0.kind == "user" }) == false else { return rows }
         return [.user(id: "first-message", text: firstMessage)] + rows
     }
@@ -199,11 +199,30 @@ extension ConversationModel {
     public func show(subagent call: String?) {
         openCall = call
         openSubagent = call.flatMap(work)
+        rebuildSubagents()
+    }
+
+    /// The subagents of the open view: the main agent's in the conversation, those the open subagent launched in its view, less what Clear hid.
+    func rebuildSubagents() {
+        var list = scopeKnown ? subagentsList(in: events, working: working, scope: scopeTask).hiding(cleared) : .empty
+        list.hostStops = hostStops == true
+        subagents = list
+    }
+
+    /// Clear in the Subagents list: hides the subagents that ended from this view; they come back when the conversation is opened again.
+    public func clearFinishedSubagents() {
+        cleared.formUnion(subagents.finished.map(\.id))
+        rebuildSubagents()
+    }
+
+    /// Clear in the Processes list: the same for the processes that ended.
+    public func clearEndedProcesses() {
+        cleared.formUnion(processesCard?.ended.map(\.id) ?? [])
     }
 
     /// The subagent's view from the events, its header saying whether the host can stop it.
     func work(_ call: String) -> SubagentWork? {
-        var work = subagentWork(in: events, call: call, working: busy)
+        var work = subagentWork(in: events, call: call, working: working)
         work?.header.hostStops = hostStops == true
         return work
     }
@@ -247,11 +266,23 @@ extension ConversationModel {
         }
     }
 
+    /// The Stop all of the Subagents list: each subagent that runs in the view, through `stopTask`, as the header's Stop does one; a refusal means it ended meanwhile.
+    public func stopSubagents() async {
+        guard hostStops == true else { return }
+        for task in subagents.running.compactMap(\.taskId) {
+            do {
+                try await owner().stopTask(sessionId, task: task)
+            } catch {
+                _ = report(error, "stop the subagent")
+            }
+        }
+    }
+
     /// The Stop of the processes card's line: each process through `stopTask`, one at a time, and never `interrupt`, which with no turn running would stop
     /// the agent work as well. A refusal is said by `stopTask`, and the first one stays up when a later process stops cleanly; the rest are still asked.
     public func stopProcesses() async {
         var first: Refusal?
-        for process in processesCard?.processes ?? [] {
+        for process in processesCard?.running ?? [] {
             await stopTask(process.id)
             first = first ?? refusal
         }

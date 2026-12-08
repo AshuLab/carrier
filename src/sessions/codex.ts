@@ -395,6 +395,8 @@ class CodexConversation implements ChatConversation {
   }
 
   private translate(method: string, params: any): ChatEvent[] | Promise<ChatEvent[]> {
+    // A subagent is a thread of its own and its notifications come down the same pipe: only this conversation's thread is the turn (one with no threadId is not about a thread).
+    if (typeof params?.threadId === 'string' && this.nativeId !== undefined && params.threadId !== this.nativeId) return [];
     switch (method) {
       case 'error':
         // A limit Codex does not retry: its reset has to be asked for, so the error goes out when that answers.

@@ -140,15 +140,4 @@ struct TerminalProcessSamplingTests {
         watching.cancel()
         await watching.value
     }
-
-    @MainActor @Test func theFixtureShowsARunningProgramAPortAndARemoteShell() {
-        let root = FileManager.default.temporaryDirectory.appendingPathComponent("carrier-process-\(UUID().uuidString)").path
-        defer { try? FileManager.default.removeItem(atPath: root) }
-        let fixture = fixtureTerminals(home: root)
-        let model = fixtureTerminalProcess(fixture.processes)
-        let terminals = fixture.registry.standaloneTerminals()
-        model.refresh(terminals.flatMap { $0.panes.map(\.id) })
-        #expect(terminals.contains { model.running(of: $0) != nil })
-        #expect(terminals.compactMap { model.sshHost(of: $0) } == ["staging.example.com"])
-    }
 }

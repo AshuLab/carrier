@@ -42,8 +42,6 @@ struct TerminalWorkspaceLayoutTests {
                 }
             }
             .themedWindowBackground()
-            .navigationTitle("~/Desktop")
-            .navigationSubtitle("~/Desktop")
         }
         .frame(width: 900, height: 600)
 
@@ -60,9 +58,7 @@ struct TerminalWorkspaceLayoutTests {
 
         var entries: [String] = []
         var terminalFrame: NSRect?
-        var scrollViewFrame: NSRect?
         var detailColumnFrame: NSRect?
-        var scrollPocketFrames: [NSRect] = []
         func walk(_ v: NSView, depth: Int = 0) {
             let name = String(describing: type(of: v))
             let rect = v.convert(v.bounds, to: host.view)
@@ -70,14 +66,8 @@ struct TerminalWorkspaceLayoutTests {
             if name == "TerminalView" {
                 terminalFrame = rect
             }
-            if name.contains("HostingScrollView"), rect.width >= 400, rect.height >= 400 {
-                scrollViewFrame = rect
-            }
             if name.contains("ColumnView"), rect.width >= 400, detailColumnFrame == nil {
                 detailColumnFrame = rect
-            }
-            if name == "NSScrollPocket" {
-                scrollPocketFrames.append(rect)
             }
             for sub in v.subviews { walk(sub, depth: depth + 1) }
         }
@@ -85,17 +75,45 @@ struct TerminalWorkspaceLayoutTests {
 
         let msg = "safe=\(host.view.safeAreaInsets) entries=\(entries.joined(separator: " | "))"
         let actual = try #require(terminalFrame, "Missing the terminal view: \(msg)")
-        let container = try #require(scrollViewFrame, "Missing HostingScrollView: \(msg)")
         let column = try #require(detailColumnFrame, "Missing the detail column: \(msg)")
-        // The detail view draws the terminal as a card under the toolbar's buttons (not behind them), 8 pt above the bottom of its area (its command line is in it, under the screen), with the shared tab bar below it.
+        // The detail view is a plain column under the window's header (which the page adds, not this view): the terminal is not above the top safe area, with the shared tab bar below it.
         let topInset = host.view.safeAreaInsets.top
-        #expect(actual.minY > 4 && actual.minY <= topInset, "Expected the terminal card below the window's top edge and not past the toolbar: \(msg)")
-        // A shell has its command line under the screen (the input panel, whose height follows its text), so the screen ends at or above the card's bottom edge.
-        #expect(container.maxY - actual.maxY >= Tokens.Space.s8 - 1, "Expected the terminal screen to end at or above the card 8 pt over the bottom of the detail ScrollView: \(msg)")
-        // The tab bar is not looked for as a view (how a scroll view is backed depends on the macOS version): the room under the terminal's scroll view is its height.
-        #expect(abs(column.maxY - container.maxY - TerminalTabBarView<EmptyView>.height) <= 1, "Expected the bottom of the detail column to be the tab bar's height below the terminal: \(msg)")
-        // Ensure macOS mounts a detail-column NSScrollPocket spanning the translucent top toolbar.
-        #expect(scrollPocketFrames.contains(where: { $0.height >= 40 && $0.width >= 400 }), "Expected detail NSScrollPocket: \(msg)")
+        #expect(actual.minY >= topInset - 1, "Expected the terminal at or below the top safe area: \(msg)")
+        // The terminal's card fills the page's column: the margin from the window's edge is the panel's, not this view's (the left one is the sidebar's, which this window lays over the column).
+        // With Glass on (the default) the terminal sits `TerminalSurfaceCard.rim` in from the card's edge.
+        #expect(abs(column.maxX - actual.maxX - TerminalSurfaceCard.rim) <= 1, "Expected the terminal to reach the column's right edge: \(msg)")
+        // A shell has its command line under the screen (the input panel, whose height follows its text), so the screen ends at or above the gap and the tab bar under the card.
+        #expect(column.maxY - actual.maxY >= TerminalTabBarView<EmptyView>.height + LayoutMetrics.gap - 1, "Expected the terminal screen to end at or above the tab bar: \(msg)")
+        window.close()
+    }
+
+    @Test func splitPanesAreSeparateCardsOneGapApart() async throws {
+        let (store, cleanup) = makeStore()
+        defer { cleanup() }
+
+        let terminalId = store.createStandaloneTerminal(workingDirectory: "/tmp")
+        let tab = try #require(store.activeTab(for: .terminal(terminalId)))
+        _ = store.splitPane(tab.activePaneId, edge: .trailing)
+
+        let host = NSHostingController(rootView: TerminalDetailView(store: store, terminalId: terminalId, newTerminal: {}).frame(width: 900, height: 600))
+        host.sizingOptions = []
+        let window = NSWindow(contentViewController: host)
+        window.setContentSize(NSSize(width: 900, height: 600))
+        window.makeKeyAndOrderFront(nil)
+        host.view.layoutSubtreeIfNeeded()
+        try? await Task.sleep(for: .milliseconds(300))
+        host.view.layoutSubtreeIfNeeded()
+
+        var frames: [NSRect] = []
+        func walk(_ v: NSView) {
+            if String(describing: type(of: v)) == "TerminalView" { frames.append(v.convert(v.bounds, to: host.view)) }
+            v.subviews.forEach(walk)
+        }
+        walk(host.view)
+        let panes = frames.sorted { $0.minX < $1.minX }
+        try #require(panes.count == 2, "Expected two panes: \(frames)")
+        // the cards are one gap apart; with Glass on (the default) each terminal is `TerminalSurfaceCard.rim` in from its card's edge
+        #expect(abs((panes[1].minX - panes[0].maxX) - (LayoutMetrics.gap + 2 * TerminalSurfaceCard.rim)) <= 1, "Expected one gap between the panes' cards: \(panes)")
         window.close()
     }
 

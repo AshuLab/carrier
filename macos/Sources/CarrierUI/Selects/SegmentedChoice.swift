@@ -1,7 +1,7 @@
 import CarrierCore
 import SwiftUI
 
-/// A few choices that exclude each other, in one quiet capsule: the chosen one is a single piece of the system's glass (`glassEffect`, interactive) that
+/// A few choices that exclude each other, in one quiet capsule: the chosen one is a single piece of the system's glass (`glassSurface`, interactive; a flat fill with Glass off) that
 /// swells under the pointer, follows it while it is pressed and settles on the nearest choice with a spring, as a segmented control of the Mac's toolbars does.
 /// The choices are as wide as the widest one, so the piece does not change size as it moves, and every one has the same type and padding whether chosen or not.
 public struct SegmentedChoice<Value: Hashable>: View {
@@ -42,7 +42,7 @@ public struct SegmentedChoice<Value: Hashable>: View {
         let bubble = held != nil
         let width = bubble ? slot * 1.2 : slot
         return Capsule().fill(.clear)
-            .glassEffect(bubble ? .clear.interactive() : .regular.interactive(), in: .capsule)
+            .glassSurface(bubble ? .clear.interactive() : .regular.interactive(), flat: Color.primary.opacity(bubble ? 0.14 : 0.1), in: .capsule)
             .frame(width: width, height: bubble ? rowSize.height * 1.4 : rowSize.height)
             .offset(x: thumbX - (width - slot) / 2)
             .animation(bubble ? .interactiveSpring() : .spring(duration: 0.45, bounce: 0.3), value: thumbX)

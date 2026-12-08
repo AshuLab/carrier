@@ -142,7 +142,8 @@ private struct PreviewDrawing: View {
             VStack(alignment: .leading, spacing: 0) {
                 ForEach(Array(editor.lines.enumerated()), id: \.offset) { index, line in
                     let last = index == editor.lines.count - 1
-                    (Text(line) + Text(last ? editor.suggestion ?? "" : "").foregroundColor(ink.opacity(input.suggestionOpacity)))
+                    let suggestion = Text(verbatim: last ? editor.suggestion ?? "" : "").foregroundColor(ink.opacity(input.suggestionOpacity))
+                    Text("\(Text(verbatim: line))\(suggestion)")
                         .frame(height: content.renderer.metrics.height, alignment: .leading)
                 }
             }

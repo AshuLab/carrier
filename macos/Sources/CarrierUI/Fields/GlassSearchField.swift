@@ -40,7 +40,7 @@ public struct GlassSearchField: View {
         }
         .padding(.horizontal, Tokens.Space.s8)
         .frame(height: 28)
-        .glassEffect(.regular, in: .capsule)
+        .glassSurface(in: .capsule)
         .overlay { if focused { Capsule().strokeBorder(Color(nsColor: .keyboardFocusIndicatorColor), lineWidth: 2) } }
         .contentShape(Capsule())
         .onTapGesture { focused = true }

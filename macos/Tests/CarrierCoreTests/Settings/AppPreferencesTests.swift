@@ -671,19 +671,20 @@ private func speechModel(_ id: String, _ recognizer: RecognizerID) -> SpeechMode
     #expect(AppPreferences(defaults: defaults).workIn == .baseFolder)
 }
 
-@Test func theChatSurfaceIsGlassUntilChosenFallsBackWhenBadAndResetsWithChat() {
-    let name = "surface-\(UUID().uuidString)"
-    let store = AppPreferences(defaults: UserDefaults(suiteName: name)!)
-    #expect(store.chatSurface == .glass && AppPreferences.defaultChatSurface == .glass)
-    store.chatSurface = .flat
+@Test func theLookOfTheWindowHasItsDefaultsKeepsWhatWasChosenAndResetsWithAppearance() {
+    let name = "layout-\(UUID().uuidString)"
+    let defaults = UserDefaults(suiteName: name)!
+    let store = AppPreferences(defaults: defaults)
+    #expect(AppPreferences.glassKey == "appearance.glass")
+    #expect(store.value(Preference.appearanceGlass) && LayoutMetrics.stored(in: defaults) == LayoutMetrics(cards: true, border: true))
+    store.store(false, for: Preference.appearanceGlass)
+    store.store(false, for: Preference.appearanceCards)
     store.confirmStop = false
-    #expect(AppPreferences(defaults: UserDefaults(suiteName: name)!).chatSurface == .flat)
-    store.reset(.appearance)
-    #expect(store.chatSurface == .flat)  // it is on the Chat page
+    #expect(store.value(Preference.appearanceGlass) == false && LayoutMetrics.stored(in: UserDefaults(suiteName: name)!).cards == false)
     store.reset(.chat)
-    #expect(store.chatSurface == .glass && store.confirmStop == false)
-    UserDefaults(suiteName: name)!.set("frosted", forKey: AppPreferences.chatSurfaceKey)
-    #expect(store.chatSurface == .glass)
+    #expect(store.value(Preference.appearanceGlass) == false)  // it is on the Appearance page
+    store.reset(.appearance)
+    #expect(store.value(Preference.appearanceGlass) && store.value(Preference.appearanceCards) && LayoutMetrics.stored(in: defaults).cards && store.confirmStop == false)
 }
 
 @Test func theDictationShortcutIsOptionShiftSpaceAndToggleBySurvivesARelaunchAndResetsWithDictation() throws {
@@ -820,6 +821,14 @@ private let todaysKeys: [KeyRow] = [
     optionalRow(Preference.appearanceAccent, "appearance.accent", .appearance, sample: "sample"),
     row(Preference.appearanceTint, "appearance.tint", Tint(rawValue: "off")!, .appearance),
     optionalRow(Preference.appearanceTranslucent, "appearance.translucent", .appearance, sample: true),
+    row(Preference.appearanceGlass, "appearance.glass", true, .appearance),
+    row(Preference.appearanceCards, "appearance.cards", true, .appearance),
+    row(Preference.appearanceCardBorder, "appearance.cardBorder", true, .appearance),
+    optionalRow(Preference.appearanceBackgroundImage, "appearance.background.image", .appearance, sample: "sample"),
+    optionalRow(Preference.appearanceBackgroundPreset, "appearance.background.preset", .appearance, sample: "dusk"),
+    row(Preference.appearanceBackgroundBlur, "appearance.background.blur", 12.0, .appearance),
+    row(Preference.appearanceBackgroundVeil, "appearance.background.veil", 0.35, .appearance),
+    row(Preference.appearanceBackgroundSaturation, "appearance.background.saturation", 1.0, .appearance),
     row(Preference.appearanceStatesByShape, "appearance.statesByShape", false, .appearance),
     row(Preference.appearanceMonoFamily, "appearance.mono.family", "System", .appearance),
     row(Preference.appearanceMonoSize, "appearance.mono.size", 12, .appearance),
@@ -831,7 +840,6 @@ private let todaysKeys: [KeyRow] = [
     row(Preference.chatTextSize, "chat.textSize", 13, .chat),
     row(Preference.chatLineSpacing, "chat.lineSpacing", ChatLineSpacing(rawValue: "normal")!, .chat),
     row(Preference.chatMessageSpacing, "chat.messageSpacing", MessageSpacing(rawValue: "comfortable")!, .chat),
-    row(Preference.chatSurface, "chat.surface", ChatSurface(rawValue: "glass")!, .chat),
     row(Preference.chatSendKey, "chat.sendKey", SendKey(rawValue: "return")!, .chat),
     row(Preference.chatWhileWorking, "chat.whileWorking", WhileWorking(rawValue: "queue")!, .chat),
     row(Preference.chatWritingTools, "chat.writingTools", false, .chat),
@@ -1056,7 +1064,7 @@ private func scratchDefaults() -> UserDefaults { UserDefaults(suiteName: "prefer
 
 @Test func anOptionalPreferenceIsAbsentUntilSetAndRemovedByItsAccessor() {
     let optionals = todaysKeys.compactMap(\.behavesAsOptional)
-    #expect(optionals.count == 48)
+    #expect(optionals.count == 50)
     for behaves in optionals { #expect(behaves(scratchDefaults())) }
     let store = AppPreferences(defaults: scratchDefaults())
     #expect(store.value(Preference.terminalFontSize) == nil)

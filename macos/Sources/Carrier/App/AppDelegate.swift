@@ -31,6 +31,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         followColorScheme()
         // what the person marked of a session (seen, pinned, snoozed) is kept by the session's key, host and id: the old bare ids are This Mac's, rewritten before anything reads them (docs/adr/server/0077)
         if Self.selfTestPath() == nil { SessionKey.upgradeStoredKeys() }
+        BackgroundPresetFollower.shared.start()
         // before anything reads the socket path: the fake engine's home becomes CARRIER_HOME
         if let fixtures = Self.fixturesPath() { startFixtureMode(fixtures) } else {
             // before the models and the terminal shim are written in it

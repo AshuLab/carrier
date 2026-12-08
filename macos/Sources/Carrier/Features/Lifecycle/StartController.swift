@@ -103,7 +103,7 @@ struct StartCarrierButton: View {
                 }
                 .buttonStyle(.plain)
                 // the accent is a light pastel on the dark themes: darkened for the tint so the white label reads over any window behind it
-                .glassEffect(blocked ? .regular : .regular.tint(theme.accent.mix(with: .black, by: 0.4)).interactive(), in: .capsule)
+                .glassSurface(blocked ? .regular : .regular.tint(theme.accent.mix(with: .black, by: 0.4)).interactive(), flat: blocked ? Color.primary.opacity(0.07) : theme.accent.mix(with: .black, by: 0.4), in: .capsule)
                 .disabled(blocked)
                 if start.starting {
                     ProgressView().controlSize(.small)

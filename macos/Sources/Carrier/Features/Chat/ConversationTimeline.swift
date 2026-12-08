@@ -82,7 +82,7 @@ struct ConversationTimeline: View {
         .fixedSize(horizontal: false, vertical: true)
         .frame(width: 320, alignment: .leading)
         .padding(.horizontal, Tokens.Space.s16).padding(.vertical, Tokens.Space.s14)
-        .chatSurface(in: RoundedRectangle(cornerRadius: Tokens.Radius.roomy))
+        .glassSurface(in: RoundedRectangle(cornerRadius: Tokens.Radius.roomy))
         .opacity(marker == nil ? 0 : 1)
         .animation(.easeOut(duration: 0.15), value: marker?.id)
     }

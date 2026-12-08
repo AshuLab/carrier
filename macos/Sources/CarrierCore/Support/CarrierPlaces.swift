@@ -62,6 +62,8 @@ public struct CarrierPlaces: Sendable, Equatable {
     public var appCache: String { app + "/cache" }
     /// The images a person uploads as the icon of a terminal or a terminal group: `<random>.png`, 64 px (ADR 0061).
     public var terminalIcons: String { app + "/terminal-icons" }
+    /// The image chosen as the window background, one copy at a time: `<random>.jpg`.
+    public var backgrounds: String { app + "/backgrounds" }
     public var terminals: String { appState + "/terminals.json" }
     /// The servers the person added and which one is active (ADR 0069); the tokens are in the Keychain, never here.
     public var servers: String { appState + "/servers.json" }

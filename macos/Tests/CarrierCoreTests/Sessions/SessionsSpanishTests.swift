@@ -59,10 +59,6 @@ private func row(
 @Test func theBackgroundWorkLinesAreSpanishInTheirSingularAndPluralCases() {
     let one = [BackgroundTask(id: "1", kind: "shell", description: "pnpm build")]
     let three = one + [BackgroundTask(id: "2", kind: "shell", description: "pnpm test"), BackgroundTask(id: "3", kind: "shell", description: "")]
-    #expect(backgroundWords(one, tick: 0, bundle: es.bundle, locale: es.locale) == "Esperando a pnpm build")
-    #expect(backgroundCount(one, bundle: es.bundle, locale: es.locale) == nil)
-    #expect(backgroundCount(three, bundle: es.bundle, locale: es.locale) == "· 3 tareas")
-    #expect(Copy.sessionBackgroundCount(count: 1, bundle: es.bundle, locale: es.locale) == "· 1 tarea")
     #expect(waitingOnText(one, bundle: es.bundle, locale: es.locale) == "Esperando a pnpm build")
     #expect(waitingOnText(Array(three.prefix(2)), bundle: es.bundle, locale: es.locale) == "Esperando a pnpm build y 1 más")
     #expect(waitingOnText(three, bundle: es.bundle, locale: es.locale) == "Esperando a pnpm build y 2 más")

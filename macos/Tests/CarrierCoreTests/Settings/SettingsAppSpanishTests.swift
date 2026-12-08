@@ -58,6 +58,8 @@ private let l = spanish.locale
     #expect(page.colorScheme.title == "Esquema de color" && page.accent.title == "Color de énfasis" && page.translucent.title == "Ventanas translúcidas")
     #expect(page.wrap.title == "Ajustar las líneas largas" && page.lineNumbers.detail == "En los bloques de código y en la salida de un comando")
     #expect(Copy.appearanceAccentName(theme: "Carrier", bundle: b, locale: l) == "Acento de Carrier")
+    #expect([page.layout, page.glass, page.cards.title, page.cardBorder.title, page.surfaces.title] == ["Disposición", "Vidrio", "Tarjetas", "Borde", "Superficies"])
+    #expect(page.surfaces.detail == "El vidrio desenfoca lo que hay debajo; plano es un relleno sólido discreto")
 }
 
 @Test func theAppearancePageSaysTheSameEnglishAsBefore() {
@@ -69,6 +71,8 @@ private let l = spanish.locale
     #expect(page.iconSet.detail == "The look of the icons of the app: SF Symbols are the Mac's own")
     #expect([page.stateWorking, page.stateNeedsAttention, page.stateReady, page.stateProblem] == ["Working", "Needs attention", "Ready for test", "A problem"])
     #expect(Copy.appearanceAccentName(theme: "Carrier", bundle: english.bundle, locale: english.locale) == "Carrier accent")
+    #expect([page.layout, page.glass, page.cards.title, page.cardBorder.title, page.surfaces.title] == ["Layout", "Glass", "Cards", "Border", "Surfaces"])
+    #expect(page.surfaces.detail == "Glass blurs what is under; flat is a quiet solid fill" && page.cardBorderOff == "Needs Cards: turn them on to draw a border")
 }
 
 @Test func theNotificationsPageIsInSpanish() {
@@ -136,7 +140,7 @@ private let l = spanish.locale
     #expect(ChatLineSpacing.allCases.map { $0.title(bundle: b, locale: l) } == ["Ajustado", "Normal", "Holgado"])
     #expect(MessageSpacing.allCases.map { $0.title(bundle: b, locale: l) } == ["Compacto", "Cómodo", "Amplio"])
     #expect(MessageWidth.allCases.map { $0.title(bundle: b, locale: l) } == ["Angosto", "Medio", "Ancho", "Ultra ancho", "El más ancho"])
-    #expect(ChatSurface.allCases.map { $0.title(bundle: b, locale: l) } == ["Vidrio", "Plano"])
+    #expect([Copy.choiceSurfaceGlass(bundle: b, locale: l), Copy.choiceSurfaceFlat(bundle: b, locale: l)] == ["Vidrio", "Plano"])
     #expect(MessageTimes.allCases.map { $0.title(bundle: b, locale: l) } == ["Nunca", "Al pasar el cursor", "Siempre"])
     #expect(ToolOutputMode.allCases.map { $0.title(bundle: b, locale: l) } == ["Oculto", "Contraído", "Expandido"])
     #expect(DiffStyle.allCases.map { $0.title(bundle: b, locale: l) } == ["Unificado", "Dividido"])
@@ -151,7 +155,7 @@ private let l = spanish.locale
     #expect(ChatLineSpacing.allCases.map { $0.title(bundle: e.bundle, locale: e.locale) } == ["Tight", "Normal", "Loose"])
     #expect(MessageSpacing.allCases.map { $0.title(bundle: e.bundle, locale: e.locale) } == ["Compact", "Comfortable", "Spacious"])
     #expect(MessageWidth.allCases.map { $0.title(bundle: e.bundle, locale: e.locale) } == ["Narrow", "Medium", "Wide", "Ultra wide", "Widest"])
-    #expect(ChatSurface.allCases.map { $0.title(bundle: e.bundle, locale: e.locale) } == ["Glass", "Flat"])
+    #expect([Copy.choiceSurfaceGlass(bundle: e.bundle, locale: e.locale), Copy.choiceSurfaceFlat(bundle: e.bundle, locale: e.locale)] == ["Glass", "Flat"])
     #expect(MessageTimes.allCases.map { $0.title(bundle: e.bundle, locale: e.locale) } == ["Never", "On hover", "Always"])
     #expect(ToolOutputMode.allCases.map { $0.title(bundle: e.bundle, locale: e.locale) } == ["Hidden", "Collapsed", "Expanded"])
     #expect(DiffStyle.allCases.map { $0.title(bundle: e.bundle, locale: e.locale) } == ["Unified", "Split"])

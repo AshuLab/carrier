@@ -1,9 +1,12 @@
 import Foundation
 
-/// The words of the Appearance page: its five groups, its rows with the line under each, what the sliders say to VoiceOver and the names of the states the preview shows.
+/// The words of the Appearance page: its eight groups, its rows with the line under each, what the sliders say to VoiceOver and the names of the states the preview shows.
 /// The two numbers a line quotes (the text size and the weight of the icons) are the person's current values.
 public struct AppearancePage: Equatable, Sendable {
     public let theme: String
+    public let layout: String
+    public let glass: String
+    public let background: String
     public let interface: String
     public let icons: String
     public let accessibility: String
@@ -23,6 +26,21 @@ public struct AppearancePage: Equatable, Sendable {
     public let accent: PageRowText
     public let tint: PageRowText
     public let translucent: PageRowText
+    public let cards: PageRowText
+    public let cardBorder: PageRowText
+    /// What the Border row says while Cards is off, so the switch that cannot be used says why.
+    public let cardBorderOff: String
+    public let surfaces: PageRowText
+    /// The note under Glass while the system's Reduce Transparency is on.
+    public let glassReduced: String
+    public let layoutPreview: String
+    public let backgroundImage: PageRowText
+    public let backgroundPresets: PageRowText
+    public let backgroundBlur: PageRowText
+    public let backgroundVeil: PageRowText
+    public let backgroundSaturation: PageRowText
+    /// The note under Background while the system's Reduce Transparency is on and a picture is chosen.
+    public let backgroundHidden: String
     public let font: PageRowText
     public let size: PageRowText
     public let codeSize: String
@@ -52,6 +70,16 @@ public func appearancePage(textSize: Int, iconWeight: Double, codeSize: Int, bun
         row(Copy.appearanceAccent(bundle: bundle, locale: locale), Copy.appearanceAccentDetail(bundle: bundle, locale: locale)),
         row(Copy.appearanceTint(bundle: bundle, locale: locale), Copy.appearanceTintDetail(bundle: bundle, locale: locale)),
         row(Copy.appearanceTranslucent(bundle: bundle, locale: locale), Copy.appearanceTranslucentDetail(bundle: bundle, locale: locale)))
+    let layout = (
+        row(Copy.appearanceCards(bundle: bundle, locale: locale), Copy.appearanceCardsDetail(bundle: bundle, locale: locale)),
+        row(Copy.appearanceCardBorder(bundle: bundle, locale: locale), Copy.appearanceCardBorderDetail(bundle: bundle, locale: locale)),
+        row(Copy.appearanceSurfaces(bundle: bundle, locale: locale), Copy.appearanceSurfacesDetail(bundle: bundle, locale: locale)))
+    let background = (
+        row(Copy.appearanceBackgroundImage(bundle: bundle, locale: locale), Copy.appearanceBackgroundImageDetail(bundle: bundle, locale: locale)),
+        row(Copy.appearanceBackgroundPresets(bundle: bundle, locale: locale), Copy.appearanceBackgroundPresetsDetail(bundle: bundle, locale: locale)),
+        row(Copy.appearanceBackgroundBlur(bundle: bundle, locale: locale), Copy.appearanceBackgroundBlurDetail(bundle: bundle, locale: locale)),
+        row(Copy.appearanceBackgroundVeil(bundle: bundle, locale: locale), Copy.appearanceBackgroundVeilDetail(bundle: bundle, locale: locale)),
+        row(Copy.appearanceBackgroundSaturation(bundle: bundle, locale: locale), Copy.appearanceBackgroundSaturationDetail(bundle: bundle, locale: locale)))
     let code = (
         row(Copy.appearanceFont(bundle: bundle, locale: locale), Copy.appearanceFontDetail(bundle: bundle, locale: locale)),
         row(Copy.appearanceSize(bundle: bundle, locale: locale), Copy.appearanceSizeDetail(bundle: bundle, locale: locale)),
@@ -60,12 +88,17 @@ public func appearancePage(textSize: Int, iconWeight: Double, codeSize: Int, bun
         row(Copy.appearanceWrap(bundle: bundle, locale: locale), Copy.appearanceWrapDetail(bundle: bundle, locale: locale)),
         row(Copy.appearanceLineNumbers(bundle: bundle, locale: locale), Copy.appearanceLineNumbersDetail(bundle: bundle, locale: locale)))
     return AppearancePage(
-        theme: groups.0, interface: groups.1, icons: groups.2, accessibility: groups.3, code: groups.4,
+        theme: groups.0, layout: Copy.appearanceLayout(bundle: bundle, locale: locale), glass: Copy.appearanceGlass(bundle: bundle, locale: locale),
+        background: Copy.appearanceBackground(bundle: bundle, locale: locale), interface: groups.1, icons: groups.2, accessibility: groups.3, code: groups.4,
         colorScheme: look.0, textSize: look.1, textSizeValue: Copy.appearanceTextSizeValue(size: textSize, bundle: bundle, locale: locale),
         iconSet: look.2, iconWeight: look.3, iconWeightValue: weight, density: look.4, byShape: look.5,
         stateWorking: Copy.appearanceStateWorking(bundle: bundle, locale: locale), stateNeedsAttention: Copy.appearanceStateNeedsAttention(bundle: bundle, locale: locale),
         stateReady: Copy.appearanceStateReady(bundle: bundle, locale: locale), stateProblem: Copy.appearanceStateProblem(bundle: bundle, locale: locale),
         accent: color.0, tint: color.1, translucent: color.2,
+        cards: layout.0, cardBorder: layout.1, cardBorderOff: Copy.appearanceCardBorderOffDetail(bundle: bundle, locale: locale),
+        surfaces: layout.2, glassReduced: Copy.appearanceGlassReduced(bundle: bundle, locale: locale), layoutPreview: Copy.appearanceLayoutPreview(bundle: bundle, locale: locale),
+        backgroundImage: background.0, backgroundPresets: background.1, backgroundBlur: background.2, backgroundVeil: background.3, backgroundSaturation: background.4,
+        backgroundHidden: Copy.appearanceBackgroundHidden(bundle: bundle, locale: locale),
         font: code.0, size: code.1, codeSize: Copy.appearanceCodeSize(bundle: bundle, locale: locale),
         codeSizeValue: Copy.appearanceCodeSizeValue(size: codeSize, bundle: bundle, locale: locale),
         lineHeight: code.2, ligatures: code.3, wrap: code.4, lineNumbers: code.5)

@@ -11,16 +11,18 @@ struct PanelView: View {
     @AppStorage(Preference.sidebarSessionSort) private var sessionSort
     @AppStorage(Preference.sidebarArchiveSort) private var archiveSort
     @AppStorage(Preference.terminalDrawerHeight) private var terminalDrawerHeight
+    // the layout of the window, as Settings > Appearance sets it: the detail's panels are cards, a fixed gap apart and from the sidebar
+    @AppStorage(Preference.appearanceCards) private var cards
+    @AppStorage(Preference.appearanceCardBorder) private var cardBorder
     @Environment(\.accessibilityReduceMotion) var reduceMotion
     let terminalStore = CarrierTerminalStore.shared
-    /// The last Check now pressed from the toolbar, for the button to say it is checking.
+    /// The last Check now pressed from the header, for the button to say it is checking.
     @State var checkAsked: CheckAsked?
-    /// The window's size, for the sheets over it.
-    @State var windowSize = CGSize(width: 1100, height: 700)
     /// What had the keyboard when the command palette opened, to give it back on close.
     @State var paletteReturn: PaletteReturn?
-    @State var processesOpen = false
-    /// The right panel's width: also the empty toolbar item that keeps the epic's buttons off it.
+    /// Whether the window is full screen, which has no buttons for the header to leave room for.
+    @Environment(WindowChrome.self) var chrome
+    /// The right panel's width.
     static let inspectorWidth: CGFloat = 316
 
     var snapshot: PanelSnapshot? {
@@ -57,8 +59,8 @@ struct PanelView: View {
         return focus
     }
 
-    /// The toolbar's title and the line under it, as in the mockup: each screen says what it is.
-    private var title: String {
+    /// The header's title and the line under it, as in the mockup: each screen says what it is.
+    var title: String {
         if let epic { return "\(epic.subject.repo.split(separator: "/").last ?? "") #\(epic.subject.issue)" }
         switch model.shell.selection {
         case .sessions: return Copy.sidebarSessions()
@@ -89,7 +91,7 @@ struct PanelView: View {
         return model.sessions.rows.first { $0.key == key }
     }
 
-    private var subtitle: String {
+    var subtitle: String {
         switch model.shell.selection {
         case .carrier: snapshot.map { overviewSubtitle($0, repos: $0.watched?.count ?? $0.repos) } ?? ""
         case .sessions: sessionsPage(model.sessions.rows, by: effectiveSort, filter: model.filter, hosts: model.sessions.hosts).subtitle
@@ -110,6 +112,13 @@ struct PanelView: View {
         }
     }
 
+    private var isTerminalPage: Bool {
+        if case .terminal = model.shell.selection { return true }
+        return false
+    }
+
+    private var layout: LayoutMetrics { LayoutMetrics(cards: cards, border: cardBorder) }
+
     private var engineRunning: Bool {
         if case .running? = model.state { return true }
         return false
@@ -120,10 +129,10 @@ struct PanelView: View {
         @Bindable var shell = model.shell
         @Bindable var epics = model.epics
         let collapse = Binding(get: { model.collapse }, set: { model.collapse = $0 })
-        let columns = Binding<NavigationSplitViewVisibility>(
-            get: { shell.sidebarShown ? .all : .detailOnly }, set: { shell.sidebarShown = $0 != .detailOnly }
-        )
-        NavigationSplitView(columnVisibility: columns) {
+        let layout = layout
+        // the sidebar and the detail are our own two columns (`SidebarSplit`), not a `NavigationSplitView`: the system's sidebar paints its own glass and leaves a seam, and the
+        // window has one surface under both
+        SidebarSplit(shown: shell.sidebarShown, width: SidebarStore().width, resized: { SidebarStore().width = $0 }) {
             SidebarView(snapshot: snapshot, state: model.state, sessions: model.sessions, terminalStore: terminalStore, selection: $shell.selection, open: $shell.open, groupBy: $groupBy, sessionSort: sortChoice, sessionFilter: sessionFilter, collapse: collapse, searchRequest: shell.searchRequest, chooseArchived: shell.chooseArchived, chooseSnoozed: shell.chooseSnoozed, openSettings: { WindowController.shared.showSettings() }, newSessionIn: { path in
                 model.newSession.start(in: path)
                 shell.selection = .newSession
@@ -141,17 +150,13 @@ struct PanelView: View {
                     reconcileSelectedTerminal(listedAs: old)
                     for gone in Set(old).subtracting(new) { model.shell.terminalRemoved(gone) }
                 }
-                // the logo (the mark, centred) is drawn over the title bar at an exact place, clear of the window's buttons and of the update, which stays at the right edge
-                .overlay(alignment: .top) { BrandLogo().ignoresSafeArea(edges: .top).allowsHitTesting(false) }
-                .toolbar {
-                    ToolbarSpacer(.flexible, placement: .automatic)
-                    UpdatePill.item(AppUpdater.shared)
-                }
         } detail: {
-            // the right panel is ours, not `.inspector`: that one, inside a NavigationSplitView, loops AppKit's layout while the window
-            // resizes and the app dies with "more Update Constraints passes than there are views"
+            // the right panel is ours, not `.inspector`: that one loops AppKit's layout while the window resizes and the app dies with
+            // "more Update Constraints passes than there are views"
+            // the header is ours: the top row of the page's card (or of the window's surface with no cards), and the room it takes is the page's top safe area, the
+            // same for every page
             HStack(spacing: Tokens.Space.none) {
-                VStack(spacing: Tokens.Space.none) {
+                VStack(spacing: layout.gap) {
                     Group {
                         if let epic {
                             let ref = EpicRef(repo: epic.subject.repo, issue: epic.subject.issue)
@@ -191,7 +196,7 @@ struct PanelView: View {
                         } else if shell.selection == .newSession {
                             NewSessionView(model: model.newSession, openHealth: { WindowController.shared.showSettings(.health) }, opened: { shell.selection = .session(HostConnections.shared.inUse.key(for: $0)) }, request: shell.conversationRequest)
                         } else if let emptyPage {
-                            EmptyStateView(state: emptyPage).inPageScroll()
+                            EmptyStateView(state: emptyPage)
                         } else if case .session(let key) = shell.selection {
                             ConversationView(key: key, draft: model.newSession, request: shell.conversationRequest, subagents: $shell.subagents, header: $shell.subagentHeader, subagentsList: $shell.subagentsList, processes: $shell.processes) { plan in
                                 model.newSession.restore(plan)
@@ -211,60 +216,65 @@ struct PanelView: View {
                         }
                     }
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    // the header is a bar over the page's top: a page that scrolls runs under it, and the system blurs what is under it only while content is there
+                    // (the soft edge); a page that does not scroll starts below it
+                    .windowHeader { header(pageItems: $0) }
+                    // the Terminal page is not a card: the terminal is, inside it, and the header and the tab bar rest on the window
+                    .panelCard(isTerminalPage ? LayoutMetrics(cards: false, border: false) : layout, clipsWithoutCards: isTerminalPage == false)
                     if let target = activeDrawerTarget,
                        shell.isTerminalDrawerOpen(for: target.owner),
                        target.isSessionDrawer || terminalStore.tabs(for: target.owner).isEmpty == false {
-                        TerminalDrawerView(
-                            store: terminalStore,
-                            owner: target.owner,
-                            defaultDirectory: target.defaultDirectory,
-                            openDefaultTabIfEmpty: target.isSessionDrawer,
-                            dismissIcon: target.isSessionDrawer ? .chevronDown : .close,
-                            dismissLabel: target.isSessionDrawer ? Copy.epicsToolbarHideTerminal() : Copy.epicsPanelCloseTerminal(),
-                            height: Binding(
-                                get: { CGFloat(terminalDrawerHeight) },
-                                set: { terminalDrawerHeight = Double($0) }
-                            ),
-                            maxHeight: max(220, windowSize.height * 0.6),
-                            dismissDrawer: {
-                                if target.isSessionDrawer {
-                                    setDrawerOpen(false, for: target.owner)
-                                } else {
-                                    Task {
-                                        guard await terminalStore.closeAll(for: target.owner) else { return }
+                        DrawerCeiling { ceiling in
+                            TerminalDrawerView(
+                                store: terminalStore,
+                                owner: target.owner,
+                                defaultDirectory: target.defaultDirectory,
+                                openDefaultTabIfEmpty: target.isSessionDrawer,
+                                dismissIcon: target.isSessionDrawer ? .chevronDown : .close,
+                                dismissLabel: target.isSessionDrawer ? Copy.epicsToolbarHideTerminal() : Copy.epicsPanelCloseTerminal(),
+                                height: Binding(
+                                    get: { CGFloat(terminalDrawerHeight) },
+                                    set: { terminalDrawerHeight = Double($0) }
+                                ),
+                                maxHeight: ceiling,
+                                dismissDrawer: {
+                                    if target.isSessionDrawer {
                                         setDrawerOpen(false, for: target.owner)
+                                    } else {
+                                        Task {
+                                            guard await terminalStore.closeAll(for: target.owner) else { return }
+                                            setDrawerOpen(false, for: target.owner)
+                                        }
                                     }
+                                },
+                                autoHideOnEmpty: {
+                                    setDrawerOpen(false, for: target.owner)
                                 }
-                            },
-                            autoHideOnEmpty: {
-                                setDrawerOpen(false, for: target.owner)
-                            }
-                        )
+                            )
+                        }
                         .id(target.owner)
                         .transition(.move(edge: .bottom).combined(with: .opacity))
                     }
                 }
-                // only an epic has something to inspect; the other pages are a single column. The panel runs up behind the
-                // title bar, like the sidebar on the other side. It stays in the tree and the width of its slot goes between 0 and its own,
-                // the panel anchored to the slot's left edge so it leaves through the window's right one; a view that came and went with
+                // only an epic has something to inspect; the other pages are a single column. The panel is a card the height of the detail,
+                // like the sidebar on the other side. It stays in the tree and the width of its slot (the gap before it and the card) goes between 0
+                // and its own, the card anchored to the slot's left edge so it leaves through the window's right one; a view that came and went with
                 // a transition would not move like the sidebar does
                 if let epic {
                     let data = model.epics.data[EpicRef(repo: epic.subject.repo, issue: epic.subject.issue)]
-                    HStack(spacing: Tokens.Space.none) {
-                        Divider().ignoresSafeArea(.container, edges: .top)
-                        InspectorTabsView(subject: epic.subject, reply: data?.epic, sessions: data?.sessions)
-                            .frame(width: Self.inspectorWidth)
-                            .background(.background.secondary, ignoresSafeAreaEdges: .all)
-                    }
-                    .frame(width: shell.inspectorShown ? Self.inspectorWidth + 1 : 0, alignment: .leading)
-                    .allowsHitTesting(shell.inspectorShown)
+                    InspectorTabsView(subject: epic.subject, reply: data?.epic, sessions: data?.sessions)
+                        .frame(width: Self.inspectorWidth)
+                        .panelCard(layout)
+                        .padding(.leading, layout.gap)
+                        .frame(width: shell.inspectorShown ? Self.inspectorWidth + layout.gap : 0, alignment: .leading)
+                        .clipped()
+                        .allowsHitTesting(shell.inspectorShown)
                 }
             }
-            .themedWindowBackground()
-            // the subagent's own title is in the toolbar, as one item with the line that says whose it is; the system's is left empty and not removed,
-            // because it is what fills the toolbar between its two ends and keeps the buttons at the right
-            .navigationTitle(shell.subagentHeader == nil ? title : "")
-            .navigationSubtitle(shell.subagentHeader == nil ? subtitle : "")
+            .windowCorners(layout)
+            .padding(layout.gap)
+            // the header is where the title bar is: the page starts at the window's top, not under the title bar's 32 pt
+            .ignoresSafeArea(.container, edges: .top)
             .onChange(of: model.shell.selection) { _, _ in
                 if let target = activeDrawerTarget,
                    target.isSessionDrawer == false,
@@ -273,17 +283,20 @@ struct PanelView: View {
                     shell.setTerminalDrawerOpen(false, for: target.owner)
                 }
             }
-            .onChange(of: model.shell.processes == nil) { _, gone in
-                if gone { processesOpen = false }
-            }
         }
-        .toolbar { panelToolbar }
+        // the columns start at the window's top, under the transparent title bar
+        .ignoresSafeArea(.container, edges: .top)
+        // over both columns and fixed: the sidebar's button does not move with the sidebar
+        .overlay(alignment: .topLeading) { sidebarToggle }
         // reachable whatever Carrier is doing: it is where a stopped Carrier is made ready
         // what the engine answered to a save belongs to the engine that answered: another one, or none, starts clean
         .onChange(of: engineRunning) { ReloadStatus.shared.reset() }
-        // an F2 made while the sidebar was hidden is not kept to pop up when it shows again; this view outlives the sidebar's lists, whose mounts must not clear it
+        // a rename started in the sidebar is not kept open while it is hidden, to pop up when it shows again
         .onChange(of: shell.sidebarShown) { terminalStore.renamingTerminal = nil }
         .frame(minWidth: 1100, minHeight: 600)
+        // the one surface of the window, under the sidebar, the header and the cards
+        .background { PanelBackground() }
+        .windowBackdrop()
         .themed()
         .environment(model.actions)
         // the Snooze of a row's context menu is also asked on the Sessions home, which is not under the sidebar
@@ -310,8 +323,7 @@ struct PanelView: View {
                 }
             }
         }
-        .onGeometryChange(for: CGSize.self) { $0.size } action: { windowSize = $0 }
-        .environment(\.windowSize, windowSize)
+        .windowSizeShared()
         .overlay { if shell.paletteOpen { CommandPaletteView(shell: shell, sessions: { model.sessions.rows }, terminals: { terminalStore.sidebarSections() }, pane: paletteReturn?.pane, close: closePalette) } }
         .onChange(of: shell.paletteRequest) {
             // a window reset clears the request, which is not a ⌘P

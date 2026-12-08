@@ -391,7 +391,7 @@ struct TerminalCoreTests {
                     #expect(profile.palette[index].contrastRatio(with: profile.background) >= 3.5)
                     #expect(profile.palette[index + 8].contrastRatio(with: profile.background) >= 3.5)
                 }
-                #expect(profile.isSurfaceTranslucent == true)
+                #expect(profile.translucent == true)
                 #expect(profile.backgroundOpacity == 0.0)
                 #expect(profile.background.hexString.hasPrefix("#"))
                 #expect(profile.foreground.hexString.count == 7)
@@ -411,9 +411,8 @@ struct TerminalCoreTests {
                     tint: .strong,
                     translucent: false
                 )
-                #expect(solid.isSurfaceTranslucent == false)
+                #expect(solid.translucent == false)
                 #expect(solid.backgroundOpacity == 1.0)
-                #expect(solid.chromeBackground == solid.background)
             }
         }
     }

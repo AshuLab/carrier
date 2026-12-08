@@ -5,6 +5,8 @@ import SwiftUI
 /// The sidebar: Home, Sessions, Terminal and Carrier stacked in that order, then Settings and Usage as two icon buttons at the foot. The open section takes the room that is
 /// left and scrolls its own list; the sections above it are rows at the top and the ones under it rows at the foot (Archive closes Sessions' panel).
 /// The rows draw their own fill, selected or hovered, so what is under a section is plain rows and not a `List`.
+/// The sidebar has no surface of its own: it rests on the window's background (`PanelBackground`), and the panels beside it are the cards. It is laid out at the width
+/// it has when shown (`SidebarSplit` slides it in and out), full height, with the window's buttons and the sidebar's own button over its top row.
 struct SidebarView: View {
     private let timeChanges = TimeFormatChanges()
     let snapshot: PanelSnapshot?
@@ -37,9 +39,9 @@ struct SidebarView: View {
     @FocusState private var searchFocused: Bool
     /// Whether the open section's list has moved under its row: the row then has a fill and a faint shadow.
     @State private var scrolled = false
-    /// The width the person left the sidebar at, read once: the column opens at it (`SidebarWidthKeeper`), and what they drag it to is stored for the next launch.
-    @State private var openWidth = SidebarStore().width
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    /// Whether the window is full screen, which has no buttons, so the sidebar's button and the logo after it start further left.
+    @Environment(WindowChrome.self) private var chrome
 
     private var sidebarEpicCount: Int { snapshot.map { sidebarGroups($0, by: groupBy).reduce(0) { $0 + $1.count } } ?? 0 }
 
@@ -159,11 +161,19 @@ struct SidebarView: View {
         let hasArchive = archivedCount(sessions.rows) > 0
         let hasSnoozed = snoozedCount(sessions.rows) > 0
         VStack(spacing: Tokens.Space.none) {
+            // the top row, as tall as the window's header and at the same height: the window's buttons and the sidebar's button over its left end (the window puts the one, the
+            // window's overlay the other), then the logo, centred in the sidebar's width (`SidebarTopRow`), and the update at the right edge; it drags the window
+            SidebarTopRow(leading: HeaderMetrics.afterSidebarToggle(fullScreen: chrome.isFullScreen)) {
+                BrandLogo().allowsHitTesting(false)
+                UpdatePill(updater: AppUpdater.shared)
+            }
+            .windowDragArea()
+            .padding(.top, HeaderMetrics.top)
             VStack(alignment: .leading, spacing: SidebarMetrics.rowGap) {
                 SidebarSectionRow(title: Copy.sidebarHome(), icon: .home, selected: selection == .home, action: { selection = .home }).help(Copy.sidebarHomeHelp())
                 ForEach(above, id: \.self) { slot($0, epicCount: epicCount) }
             }
-            .padding(.horizontal, SidebarMetrics.edge).padding(.top, Tokens.Space.s8)
+            .padding(.horizontal, SidebarMetrics.edge)
             if let openSlot {
                 // the open section's list scrolls in the room between the rows above and the rows under it
                 ScrollView {
@@ -203,7 +213,6 @@ struct SidebarView: View {
                 ForEach(below, id: \.self) { slot($0, epicCount: epicCount) }
             }
             .padding(.horizontal, SidebarMetrics.edge).padding(.vertical, Tokens.Space.s8)
-            Divider()
             // two icon buttons at the two ends, no words: the name is the tooltip and the accessible label
             HStack(spacing: Tokens.Space.none) {
                 IconButton(icon: .settings, name: Copy.sidebarSettings(), action: openSettings)
@@ -213,6 +222,8 @@ struct SidebarView: View {
             .padding(.horizontal, SidebarMetrics.edge).padding(.vertical, Tokens.Space.s8)
         }
         .frame(maxHeight: .infinity, alignment: .top)
+        // the sidebar starts at the window's top, where its first row is; the title bar over it is transparent
+        .ignoresSafeArea(.container, edges: .top)
         .coordinateSpace(.named(SidebarSpace.name))
         // the rows that archiving sends to the Archive fly over everything else
         .overlay { FlightsLayer() }
@@ -230,11 +241,6 @@ struct SidebarView: View {
                 searchFocused = true
             }
         }
-        .themedSidebarBackground()
-        // the content's own minimum: the column's modifier below left the item at 140, so the column could be dragged to half of it
-        .frame(minWidth: SidebarStore.widthRange.lowerBound)
-        .navigationSplitViewColumnWidth(min: SidebarStore.widthRange.lowerBound, ideal: openWidth, max: SidebarStore.widthRange.upperBound)
-        .background(SidebarWidthKeeper(width: openWidth))
     }
 }
 
@@ -245,24 +251,29 @@ extension EnvironmentValues {
 
 extension View {
     /// The row of the open section while it is pinned at the top of the scroll: once the list has moved under it, it gets a fill (the theme's
-    /// sidebar color, or a material where the sidebar is glass) and a faint shadow, so the rows slide under it and not through it.
+    /// window color, or a material where the window is translucent) and a faint shadow, so the rows slide under it and not through it.
     func pinnedSectionHeader() -> some View { modifier(PinnedSectionHeader()) }
 }
 
 private struct PinnedSectionHeader: ViewModifier {
     @Environment(\.sidebarScrolled) private var scrolled
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @Environment(\.pieceTheme) private var theme
+    @Environment(\.windowBackdrop) private var backdrop
     /// How far the fade reaches under the row.
     private static let fade: CGFloat = 14
 
     func body(content: Content) -> some View {
-        let sidebar = theme.surfaces.sidebar
         content
             .padding(.top, Tokens.Space.s8)
             .background {
-                Rectangle()
-                    .fill(sidebar.alpha == 1 ? AnyShapeStyle(Color(sidebar)) : AnyShapeStyle(.thinMaterial))
+                Group {
+                    // the window's surface, which is what the sidebar rests on: its color, or a material while it is translucent
+                    if backdrop.blurs {
+                        Color.clear.glassSurface(material: .thinMaterial, flat: .clear, edge: false, in: Rectangle())
+                    } else {
+                        Rectangle().fill(Color(backdrop.color))
+                    }
+                }
                     // reaches the edges of the column, past the padding the list has, and a little under the row
                     .padding(.horizontal, -SidebarMetrics.edge).padding(.bottom, -Self.fade)
                     .mask(LinearGradient(stops: [.init(color: .black, location: 0), .init(color: .black, location: 0.7), .init(color: .clear, location: 1)], startPoint: .top, endPoint: .bottom))
@@ -272,57 +283,25 @@ private struct PinnedSectionHeader: ViewModifier {
     }
 }
 
-/// Puts the sidebar column at the width the person left it, once when the window opens, and keeps what they drag it to. SwiftUI's own
-/// `ideal` width is not what a launch opens at, so this asks the split view of AppKit under the column.
-private struct SidebarWidthKeeper: NSViewRepresentable {
-    let width: Double
+/// The sidebar's top row: the logo in the middle of the sidebar's width, the update pill (when there is one) at the right edge. The logo never goes nearer the window's buttons than
+/// `leading` (what they and the sidebar's button take), nor under the pill: in a sidebar too narrow to centre it, it keeps to the room that is left, and gives up its badge when that
+/// is not enough (`BrandLogo` is asked for that room).
+private struct SidebarTopRow: Layout {
+    let leading: CGFloat
 
-    func makeNSView(context: Context) -> KeeperView { KeeperView(width: width) }
-    func updateNSView(_ view: KeeperView, context: Context) {}
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        CGSize(width: proposal.width ?? 0, height: subviews.map { $0.sizeThatFits(.unspecified).height }.max() ?? 0)
+    }
 
-    final class KeeperView: NSView {
-        private let width: Double
-        private weak var split: NSSplitView?
-        private var observer: NSObjectProtocol?
-        private var pending: DispatchWorkItem?
-
-        init(width: Double) {
-            self.width = width
-            super.init(frame: .zero)
-        }
-
-        required init?(coder: NSCoder) { fatalError("not used") }
-
-        deinit { observer.map(NotificationCenter.default.removeObserver) }
-
-        override func viewDidMoveToWindow() {
-            super.viewDidMoveToWindow()
-            guard window != nil, split == nil else { return }
-            // after the first layout, which would otherwise take the width back; once more a moment later for the window's own restore
-            DispatchQueue.main.async { [weak self] in self?.attach() }
-        }
-
-        private func attach() {
-            var ancestor = superview
-            while let view = ancestor, view is NSSplitView == false { ancestor = view.superview }
-            guard let split = ancestor as? NSSplitView, split.arrangedSubviews.count > 1 else { return }
-            self.split = split
-            split.setPosition(width, ofDividerAt: 0)
-            DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { [weak split, width] in split?.setPosition(width, ofDividerAt: 0) }
-            observer = NotificationCenter.default.addObserver(forName: NSSplitView.didResizeSubviewsNotification, object: split, queue: .main) { [weak self] _ in
-                MainActor.assumeIsolated { self?.changed() }
-            }
-        }
-
-        /// Stored a moment after the drag settles; a column folded away, or under the minimum, is not the person's choice.
-        private func changed() {
-            guard let split, let column = split.arrangedSubviews.first, split.isSubviewCollapsed(column) == false else { return }
-            let width = column.frame.width
-            guard width >= SidebarStore.widthRange.lowerBound else { return }
-            pending?.cancel()
-            let save = DispatchWorkItem { SidebarStore().width = width }
-            pending = save
-            DispatchQueue.main.asyncAfter(deadline: .now() + 0.4, execute: save)
-        }
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        guard let logo = subviews.first else { return }
+        let pill = subviews.count > 1 ? subviews[1] : nil
+        let pillWidth = pill?.sizeThatFits(.unspecified).width ?? 0
+        let right = bounds.maxX - HeaderMetrics.edge - (pillWidth > 0 ? pillWidth + HeaderMetrics.itemGap : 0)
+        let start = bounds.minX + leading
+        let size = logo.sizeThatFits(ProposedViewSize(width: max(0, right - start), height: nil))
+        let x = min(max(start, bounds.midX - size.width / 2), max(start, right - size.width))
+        logo.place(at: CGPoint(x: x, y: bounds.midY), anchor: .leading, proposal: ProposedViewSize(size))
+        pill?.place(at: CGPoint(x: bounds.maxX - HeaderMetrics.edge, y: bounds.midY), anchor: .trailing, proposal: .unspecified)
     }
 }

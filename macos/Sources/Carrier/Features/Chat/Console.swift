@@ -21,7 +21,7 @@ struct CopyButton: View {
         } label: {
             // the icon and the word keep their size when they swap, so the button does not move
             HStack(spacing: Tokens.Space.s5) {
-                Glyph(copied ? .check : .copy).frame(width: 12, height: 14)
+                Glyph(copied ? .check : .copy, size: 14).frame(width: 14, height: 14)
                 Text(copied ? Copy.chatCopied() : Copy.chatCopy()).frame(minWidth: 40, alignment: .leading)
             }
             .scaledFont(11).foregroundStyle(.secondary).contentShape(Rectangle())

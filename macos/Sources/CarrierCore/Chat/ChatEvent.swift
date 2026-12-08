@@ -85,6 +85,10 @@ public struct ChatEvent: Codable, Equatable {
     public var tokens: Int?
     public var ms: Int?
     public var background: Bool?
+    /// A `process` event, one per background process that ended: `taskId` and `state` (`completed`, `failed` or `stopped`) as on a `task`, `taskType` what kind of
+    /// process it was, `text` its command, `ms` how long it ran and `at` when it ended; `parentTaskId` is the `taskId` of the subagent that launched it, nil for the main agent's.
+    public var taskType: String?
+    public var parentTaskId: String?
     /// A `notice` that says the session changed agent: the agents as the host's config names them. Nil for any other event, and from a host that does not switch.
     public var switched: Switched?
     /// An `error` the provider says is an account out of usage: `usage_limit`. Nil for any other error, and from a host that does not say.
@@ -132,7 +136,7 @@ public struct ChatEvent: Codable, Equatable {
         status: String? = nil, approvalId: String? = nil, choices: [ChatChoice]? = nil, choiceId: String? = nil, outcome: String? = nil,
         model: String? = nil, usage: [String: Double]? = nil, step: String? = nil, detail: String? = nil, action: String? = nil, when: String? = nil, questions: [ChatQuestion]? = nil,
         answers: [String: String]? = nil, parentCallId: String? = nil, taskId: String? = nil, state: String? = nil, agentType: String? = nil,
-        lastTool: String? = nil, tools: Int? = nil, tokens: Int? = nil, ms: Int? = nil, background: Bool? = nil, switched: Switched? = nil, reason: String? = nil, resetsAt: Int? = nil, resetText: String? = nil,
+        lastTool: String? = nil, tools: Int? = nil, tokens: Int? = nil, ms: Int? = nil, background: Bool? = nil, taskType: String? = nil, parentTaskId: String? = nil, switched: Switched? = nil, reason: String? = nil, resetsAt: Int? = nil, resetText: String? = nil,
         trigger: String? = nil, before: Double? = nil, after: Double? = nil, error: String? = nil,
         code: String? = nil, params: [String: TextParam]? = nil, summary: String? = nil
     ) {
@@ -166,6 +170,8 @@ public struct ChatEvent: Codable, Equatable {
         self.tokens = tokens
         self.ms = ms
         self.background = background
+        self.taskType = taskType
+        self.parentTaskId = parentTaskId
         self.switched = switched
         self.reason = reason
         self.resetsAt = resetsAt

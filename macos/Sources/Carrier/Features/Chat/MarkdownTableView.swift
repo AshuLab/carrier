@@ -32,11 +32,11 @@ struct MarkdownTableView: View {
     /// Copy over the table's corner, shown while the pointer is over it: as tabs for a spreadsheet, or as the pipes it was written with.
     private var copyMenu: some View {
         Menu { copyButtons } label: {
-            Glyph(copied ? .check : .copy, size: 11).foregroundStyle(copied ? Color.green : .secondary)
+            Glyph(copied ? .check : .copy, size: 14).foregroundStyle(copied ? Color.green : .secondary)
                 .frame(width: 24, height: 22)
         }
         .menuStyle(.button).buttonStyle(.plain).menuIndicator(.hidden).fixedSize()
-        .background(Capsule().fill(.regularMaterial))
+        .glassSurface(material: .regularMaterial, in: Capsule())
         .help(Copy.chatTableCopy()).accessibilityLabel(Copy.chatTableCopy())
     }
 

@@ -4122,6 +4122,8 @@
   "notificationSessionNeedsAttentionBody": "It waits for an approval",
   "notificationChatDoneTitle": "{title} is done",
   "notificationChatDoneBody": "The agent finished its turn",
+  "notificationSessionNeedsAttentionBodyOnHost": "It waits for an approval on {host}",
+  "notificationChatDoneBodyOnHost": "The agent finished its turn on {host}",
   "notificationSessionsNeedAttentionTitle": "{count} sessions on {host} need attention",
   "notificationSessionsNeedAttentionBody": "They wait for an approval. Open Carrier to see which.",
   "notificationSessionsDoneTitle": "{count} sessions on {host} are done",

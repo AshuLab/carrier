@@ -208,9 +208,12 @@ final class WindowController: NSObject, NSWindowDelegate {
         refreshPace()
     }
 
+    /// Opens the window on the session when it can be shown; for one whose host is gone it opens the window as it was (`sessionToSelect`).
     func open(session key: SessionKey) {
         open(epic: nil)
-        model.shell.selection = .session(key)
+        // what the connections hold now, not the window's copy: a click that opens the app may come before the window has read them
+        let (hosts, rows) = MainActor.assumeIsolated { (AllSessions.shared.labels, AllSessions.shared.active + AllSessions.shared.archived) }
+        if let key = sessionToSelect(key, hosts: hosts, rows: rows) { model.shell.selection = .session(key) }
     }
 
     /// Opens the Usage page of the main window (the history of tokens and cost, which Settings only points to).

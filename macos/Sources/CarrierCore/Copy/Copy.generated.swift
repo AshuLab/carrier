@@ -15776,6 +15776,14 @@ public enum Copy {
         String(localized: "notificationChatDoneBody", bundle: bundle ?? carrierResources, locale: locale)
     }
 
+    public static func notificationSessionNeedsAttentionBodyOnHost(host: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "notificationSessionNeedsAttentionBodyOnHost \(host)", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func notificationChatDoneBodyOnHost(host: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "notificationChatDoneBodyOnHost \(host)", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
     public static func notificationSessionsNeedAttentionTitle(count: String, host: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "notificationSessionsNeedAttentionTitle \(count) \(host)", bundle: bundle ?? carrierResources, locale: locale)
     }

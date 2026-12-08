@@ -55,9 +55,16 @@ private func needsAttention(_ epic: PanelEpic, bundle: Bundle?, locale: Locale) 
     return EpicNotification(title: title, body: body, epic: EpicRef(repo: epic.repo, issue: epic.issue))
 }
 
-private func needsAttention(_ row: SessionRow, bundle: Bundle?, locale: Locale) -> EpicNotification {
+/// The host's name for the banner of one session: only with more than one host (as the status menu does), and only a host the labels list.
+private func bannerHost(_ row: SessionRow, in labels: [HostLabel]) -> String? {
+    labels.severalHosts ? labels.first { $0.id == row.host }?.name : nil
+}
+
+private func needsAttention(_ row: SessionRow, hosts: [HostLabel], bundle: Bundle?, locale: Locale) -> EpicNotification {
     let title = Copy.notificationSessionNeedsAttentionTitle(title: row.title, bundle: bundle, locale: locale)
-    return EpicNotification(title: title, body: Copy.notificationSessionNeedsAttentionBody(bundle: bundle, locale: locale), session: row.key)
+    let body = bannerHost(row, in: hosts).map { Copy.notificationSessionNeedsAttentionBodyOnHost(host: $0, bundle: bundle, locale: locale) }
+        ?? Copy.notificationSessionNeedsAttentionBody(bundle: bundle, locale: locale)
+    return EpicNotification(title: title, body: body, session: row.key)
 }
 
 /// The one Settings sends from "Send a test": it shows even while the window is in front.
@@ -72,11 +79,10 @@ private func stoppedNotification(bundle: Bundle?, locale: Locale) -> EpicNotific
     EpicNotification(title: Copy.notificationStoppedTitle(bundle: bundle, locale: locale), body: Copy.notificationStoppedBody(bundle: bundle, locale: locale))
 }
 
-private func doneNotification(_ row: SessionRow, bundle: Bundle?, locale: Locale) -> EpicNotification {
-    EpicNotification(
-        title: Copy.notificationChatDoneTitle(title: row.title, bundle: bundle, locale: locale), body: Copy.notificationChatDoneBody(bundle: bundle, locale: locale),
-        session: row.key
-    )
+private func doneNotification(_ row: SessionRow, hosts: [HostLabel], bundle: Bundle?, locale: Locale) -> EpicNotification {
+    let body = bannerHost(row, in: hosts).map { Copy.notificationChatDoneBodyOnHost(host: $0, bundle: bundle, locale: locale) }
+        ?? Copy.notificationChatDoneBody(bundle: bundle, locale: locale)
+    return EpicNotification(title: Copy.notificationChatDoneTitle(title: row.title, bundle: bundle, locale: locale), body: body, session: row.key)
 }
 
 private func readyNotification(_ epic: PanelSnapshot.DoneEpic, bundle: Bundle?, locale: Locale) -> EpicNotification {
@@ -116,17 +122,17 @@ public func remindersDue(needing: Set<String>, lastNotified: [String: Date], eve
 
 /// The notifications that `new` earns against `previous`, the chat sessions listed before and now: a live session that was working
 /// and now waits for an approval (Needs attention) or is idle (Done). A session `previous` did not list, an archived one and any
-/// other change say nothing; with no `previous` it only seeds. A kind whose switch is off in `kinds` is not notified.
+/// other change say nothing; with no `previous` it only seeds. A kind whose switch is off in `kinds` is not notified. With more than one host in `hosts` a banner says in its body which host the session is on.
 public func chatNotifications(
-    from previous: [SessionRow]?, to new: [SessionRow], kinds: NotificationKinds = NotificationKinds(), bundle: Bundle? = nil, locale: Locale = .current
+    from previous: [SessionRow]?, to new: [SessionRow], hosts: [HostLabel] = [], kinds: NotificationKinds = NotificationKinds(), bundle: Bundle? = nil, locale: Locale = .current
 ) -> [EpicNotification] {
     guard let previous else { return [] }
     let before = Dictionary(previous.map { ($0.key, $0.state) }, uniquingKeysWith: { first, _ in first })
     return new.compactMap { row in
         guard row.archived == false, before[row.key] == .working else { return nil }
         switch row.state {
-        case .waiting where kinds.chatNeedsAttention: return needsAttention(row, bundle: bundle, locale: locale)
-        case .idle where kinds.chatDone: return doneNotification(row, bundle: bundle, locale: locale)
+        case .waiting where kinds.chatNeedsAttention: return needsAttention(row, hosts: hosts, bundle: bundle, locale: locale)
+        case .idle where kinds.chatDone: return doneNotification(row, hosts: hosts, bundle: bundle, locale: locale)
         default: return nil
         }
     }
@@ -172,8 +178,8 @@ public func chatBanners(
     attention.chatDone = false
     var done = kinds
     done.chatNeedsAttention = false
-    return grouped(chatNotifications(from: previous, to: new, kinds: attention, bundle: bundle, locale: locale), as: .needsAttention, hosts: hosts, bundle: bundle, locale: locale)
-        + grouped(chatNotifications(from: previous, to: new, kinds: done, bundle: bundle, locale: locale), as: .done, hosts: hosts, bundle: bundle, locale: locale)
+    return grouped(chatNotifications(from: previous, to: new, hosts: hosts, kinds: attention, bundle: bundle, locale: locale), as: .needsAttention, hosts: hosts, bundle: bundle, locale: locale)
+        + grouped(chatNotifications(from: previous, to: new, hosts: hosts, kinds: done, bundle: bundle, locale: locale), as: .done, hosts: hosts, bundle: bundle, locale: locale)
 }
 
 /// What the Dock icon counts: the epics that need a person plus the chat sessions that wait for one (`SessionRow.needsPerson`), of any host the caller gives (the ones that answer). No snapshot (Carrier
@@ -323,7 +329,7 @@ public final class NotificationWatcher {
             for epic in previous?.epics ?? [] where epic.status == .needsHuman { found["epic \(epic.repo)#\(epic.issue)"] = needsAttention(epic, bundle: bundle, locale: locale) }
         }
         if kinds.chatNeedsAttention {
-            for row in answeringRows where row.needsPerson { found["session \(row.key.stored)"] = needsAttention(row, bundle: bundle, locale: locale) }
+            for row in answeringRows where row.needsPerson { found["session \(row.key.stored)"] = needsAttention(row, hosts: hostLabels, bundle: bundle, locale: locale) }
         }
         return found
     }

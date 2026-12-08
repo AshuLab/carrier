@@ -36869,6 +36869,23 @@
         }
       }
     },
+    "notificationChatDoneBodyOnHost %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The agent finished its turn on %1$@"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El agente terminó su turno en %1$@"
+          }
+        }
+      }
+    },
     "notificationChatDoneTitle %@": {
       "extractionState": "manual",
       "localizations": {
@@ -37035,6 +37052,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Espera una aprobación"
+          }
+        }
+      }
+    },
+    "notificationSessionNeedsAttentionBodyOnHost %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "It waits for an approval on %1$@"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Espera una aprobación en %1$@"
           }
         }
       }

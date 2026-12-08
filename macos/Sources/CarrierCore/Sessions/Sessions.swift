@@ -290,7 +290,7 @@ public struct Sessions: Equatable {
     }
 
     /// Whether the app has more than one host: only then does a window say anything about hosts.
-    public var multipleHosts: Bool { hosts.count > 1 }
+    public var multipleHosts: Bool { hosts.severalHosts }
 
     /// The host of a row to draw as a pill after its place: only a remote host's, and only with more than one host (This Mac is "here").
     public func pill(for row: SessionRow) -> HostLabel? {

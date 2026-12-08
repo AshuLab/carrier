@@ -68,3 +68,8 @@ public struct HostLabel: Equatable, Identifiable, Sendable {
         }
     }
 }
+
+extension Array where Element == HostLabel {
+    /// Whether the app has more than one host: only then does a window, a menu or a banner say anything about hosts.
+    public var severalHosts: Bool { count > 1 }
+}

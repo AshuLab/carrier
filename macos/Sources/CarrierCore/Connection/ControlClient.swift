@@ -93,14 +93,14 @@ public final class ControlClient {
     }
 
     /// What Carrier says about itself on connect. An engine older than the version and capabilities has neither: `version` is nil and `capabilities` empty.
-    public struct Hello: Equatable {
+    public struct Hello: Equatable, Sendable {
         public let protocolVersion: Int
         public let version: String?
         public let capabilities: Set<Capability>
     }
 
     /// The optional requests an engine can answer, and the chat host's own (`agents` onwards). A name this app does not know is dropped, so a newer engine never breaks an older app.
-    public enum Capability: String, CaseIterable {
+    public enum Capability: String, CaseIterable, Sendable {
         case sessions, events, epic, files, fileDiff, availableRepos, availableReposPaged, resumeEpic, resumeFromStage, resumeReviewerOptions, recoverEpic, dismissEpic, reload
         case agents, list, open, resume, send, answer, interrupt, setOption, agentOptions, close, archive, delete, deletePreview, stop
         case workspace, fetch, suggestName, checkName, cloneRepo, createProject, githubRepos, repoBranches, health, providers, plan, reasoning, rename, regenerateTitle, regenerateTitles, usage, usageOverride, accountIdentity, accountPalette, switchAgent, stopTask, worktreeStart, fetchIfStale, listsRev, projects, worktreeIntegration, textGenerators, config, engineConfig, extraReviewers, skills, skillList, skillCreate

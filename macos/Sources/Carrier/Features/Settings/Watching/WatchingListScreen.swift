@@ -62,7 +62,9 @@ private struct WatchingRowView: View {
 
     /// The project (or that there is none) and what the last check said, which is red when GitHub refused the repo.
     private var detail: Text {
-        Text(verbatim: (projectName ?? Copy.watchingNoProject()) + " \u{00B7} ").foregroundStyle(.secondary) + Text(row.line).foregroundStyle(row.health == .error ? Color.red : .secondary)
+        let project = Text(verbatim: (projectName ?? Copy.watchingNoProject()) + " \u{00B7} ").foregroundStyle(.secondary)
+        let line = Text(row.line).foregroundStyle(row.health == .error ? Color.red : .secondary)
+        return Text("\(project)\(line)")
     }
 
     /// What the repo has in flight and whether it has its own reviewers, as chips; none when it has neither (or nobody knows what is in flight: Carrier is stopped).

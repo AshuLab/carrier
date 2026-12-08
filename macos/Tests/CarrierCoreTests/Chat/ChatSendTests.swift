@@ -158,9 +158,11 @@ private final class FakeChat: ChatHost, @unchecked Sendable {
     #expect(chat.queued == "third" && host.calls == ["send first"])
 }
 
+private final class UnsentBox: @unchecked Sendable { var kept = Unsent(queued: "hold on") }
+
 @MainActor @Test func aHeldMessageRecoveredFromMemoryIsSentOnceByTheModelThatLoadedIt() async {
-    var kept = Unsent(queued: "hold on")
-    let memory = OptionsMemory(load: { _ in [] }, save: { _, _ in }, loadUnsent: { _ in kept }, saveUnsent: { _, new in kept = new })
+    let box = UnsentBox()
+    let memory = OptionsMemory(load: { _ in [] }, save: { _, _ in }, loadUnsent: { _ in box.kept }, saveUnsent: { _, new in box.kept = new })
     let host = FakeChat()
     let chat = ConversationModel(host: host, sessionId: session, log: { _ in }, memory: memory, folderExists: { _ in true })
     #expect(chat.queued == "hold on")
@@ -168,9 +170,9 @@ private final class FakeChat: ChatHost, @unchecked Sendable {
     let gone = Task { @MainActor in await chat.poll() }
     gone.cancel()
     await gone.value
-    #expect(host.calls.isEmpty && chat.queued == "hold on" && kept.queued == "hold on")
+    #expect(host.calls.isEmpty && chat.queued == "hold on" && box.kept.queued == "hold on")
     await chat.poll()
-    #expect(host.calls == ["send hold on"] && chat.queued == nil && kept.queued == nil)
+    #expect(host.calls == ["send hold on"] && chat.queued == nil && box.kept.queued == nil)
 }
 
 @MainActor @Test func theQueuedMessageIsSentWhenTheTurnEndsAndNotBefore() async {

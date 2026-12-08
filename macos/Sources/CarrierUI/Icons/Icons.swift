@@ -116,7 +116,7 @@ public struct Glyph: View {
 
 extension Label where Title == Text, Icon == Glyph {
     /// A title and an icon of the interface, the way `Label(_:systemImage:)` has them.
-    public init<S: StringProtocol>(_ title: S, icon: AppIcon, size: CGFloat = 14) {
+    @MainActor public init<S: StringProtocol>(_ title: S, icon: AppIcon, size: CGFloat = 14) {
         self.init { Text(title) } icon: { Glyph(icon, size: size) }
     }
 }

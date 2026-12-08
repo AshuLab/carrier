@@ -29,7 +29,6 @@ extension AppDelegate {
             // the Roles page lists the bots of this registry: names and GitHub App ids, never a key (no picture is fetched under --fixture)
             setenv("AGENT_FORGE_CONFIG", server.home + "/agent-forge.json", 1)
             fixtureServer = server
-            if CommandLine.arguments.contains("--fixture-older-host") { ChatHostStarter.shared.adviseRestartForFixture() }
             // what the person has seen and pinned is the app's own: the sessions the list marks start unread (never seen) and pinned
             var seen = SessionSeen.stored()
             seen.markUnread(server.unreadSessionIds)
@@ -37,6 +36,7 @@ extension AppDelegate {
             SidebarStore().pinned = Set(server.pinnedSessionIds)
             // no terminal exists under --fixture: the list starts empty, so none is ever read from the real Carrier folder
             MainActor.assumeIsolated {
+                if CommandLine.arguments.contains("--fixture-older-host") { ChatHostStarter.shared.adviseRestartForFixture() }
                 CarrierTerminalStore.shared.registry = TerminalRegistry()
                 CarrierTerminalStore.shared.sidebar = TerminalSidebarLayout()
             }

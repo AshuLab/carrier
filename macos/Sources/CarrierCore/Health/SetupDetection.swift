@@ -89,7 +89,7 @@ public func enginePath(detected: String, node: String) -> String {
 }
 
 /// What the shell found; an empty one is a value not found.
-public struct SetupSettings: Equatable {
+public struct SetupSettings: Equatable, Sendable {
     public var node = ""
     public var path = ""
 

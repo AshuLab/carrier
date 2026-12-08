@@ -114,7 +114,7 @@ interface Cached<T> {
 }
 
 /** Bump it when `claudeLine`, `codexLine` or `External` change: a row kept by another version is read again from the start. */
-export const SCAN_VERSION = 1;
+export const SCAN_VERSION = 2;
 
 /** What one kind of log keeps between calls: in memory, and in `usage_scan_files` for the next host. */
 interface Store<T> {
@@ -297,10 +297,14 @@ interface CodexState {
   model: string;
   workspace: string;
   lastTotal?: string;
+  /** Set while the lines being read are a source's turn that a fork copied. */
+  copied?: boolean;
   records: External[];
 }
 
-const CODEX_TYPES = ['"token_count"', '"session_meta"', '"turn_context"'];
+const CODEX_TYPES = ['"token_count"', '"session_meta"', '"turn_context"', '"task_started"'];
+
+const isUuid7 = (id: string) => /^[0-9a-f]{8}-[0-9a-f]{4}-7/.test(id);
 
 function codexLine(state: CodexState, line: string) {
   // ponytail: a superset of the types read below, so a branch for a new type must add its literal here or its lines are lost; changing what a line adds to the state bumps SCAN_VERSION.
@@ -308,11 +312,18 @@ function codexLine(state: CodexState, line: string) {
   const event = object(JSON.parse(line));
   const payload = object(event.payload);
   if (event.type === 'session_meta') {
+    // a fork's rollout may copy its source's after its own: the file is the first one's
+    if (state.sessionId !== '' && payload.id !== state.sessionId) return;
     state.sessionId = text(payload.id) ?? state.sessionId;
     state.workspace = text(payload.cwd) ?? state.workspace;
   } else if (event.type === 'turn_context') {
     state.model = text(payload.model) ?? state.model;
     state.workspace = text(payload.cwd) ?? state.workspace;
+  } else if (event.type === 'event_msg' && payload.type === 'task_started') {
+    // A fork of a thread in Codex's `legacy` history mode starts its rollout with the source's turns, `token_count` lines included, under new timestamps.
+    // Thread and turn ids are UUIDv7, which sort by when they were made: a turn older than the file's thread is one of those copies.
+    const turn = text(payload.turn_id) ?? '';
+    state.copied = isUuid7(turn) && isUuid7(state.sessionId) && turn < state.sessionId;
   } else if (event.type === 'event_msg' && payload.type === 'token_count') {
     const info = object(payload.info);
     const total = JSON.stringify(info.total_token_usage);
@@ -321,6 +332,7 @@ function codexLine(state: CodexState, line: string) {
     // Codex writes the same snapshot again and again: only a changed running total is a new step.
     if (total === state.lastTotal || Number.isNaN(at)) return;
     state.lastTotal = total;
+    if (state.copied) return;
     const cached = count(last.cached_input_tokens);
     const tokens: Tokens = { input: Math.max(0, count(last.input_tokens) - cached), cachedInput: cached, cacheWrite: 0, output: count(last.output_tokens), reasoning: count(last.reasoning_output_tokens) };
     if (spent(tokens) > 0) state.records.push({ harness: 'codex', at, sessionId: state.sessionId, model: state.model, workspace: state.workspace, tokens });

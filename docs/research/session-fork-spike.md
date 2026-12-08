@@ -35,6 +35,15 @@ Errors, both `-32600`: `turn not found: <id>` and `lastTurnId '<id>' identifies 
 
 A fork is a persistent thread: it is in the person's `thread/list` under its new cwd unless `ephemeral: true` (that a forked ephemeral is then unlisted was not tried), and `thread/list` shows `forkedFromId` as null for it even though the fork reply has it. `thread/archive` and `thread/delete` exist, and a source thread cannot be deleted while a fork references it (`cannot delete thread <id>: forked history still references it`). Carrier calls none of them today (`grep` finds no `thread/delete` or `thread/archive` in `src`), so Codex threads of deleted sessions already stay in the person's Codex and the fork does not change that.
 
+Not verified by the spike, checked when the fork was built (`codex app-server` 0.174.0):
+
+- `developerInstructions` on `thread/fork` is accepted and the model does not see it on the fork's turn; the source's own instructions come with the history. Carrier forks with none of its own.
+- The MCP `config` on `thread/fork` is used: the fork called the chat MCP with its own token, the source's revoked.
+- A fork is on disk when `thread/fork` answers: closed with no turn sent, another process resumes it by its id.
+- A thread that is gone is `-32600` too (`no rollout found for thread id <id>`).
+- The history of a new thread is `paginated`: its fork's rollout points at the source (`history_base`) and repeats no turn. The fork of a `legacy` thread copies the source's turns with their `token_count` entries, under new timestamps and the source's turn ids, and the source's `session_meta` after its own.
+- Right after the reply, `thread/tokenUsage/updated` repeats the usage of the turn forked at, before any turn of the fork.
+
 ## Git snapshot
 
 The recipe works and is cheap. In a repository folder, with an index file of its own per session (`GIT_INDEX_FILE=<git-dir>/carrier-idx-<session>`, `git read-tree HEAD` only when it does not exist yet): `git add -A`, `git write-tree`, `git commit-tree <tree> -p HEAD`, `git update-ref refs/carrier/snapshots/<session>/<turn>`. The person's own index and tree were untouched (same mtime and sha of `.git/index`, `git diff --cached` empty); ignored files (`node_modules`, `dist`, `.DS_Store`) are not in it; `git gc --prune=now --aggressive` keeps a commit that has a ref and `fsck` is clean; two sessions' refs in parallel did not collide; `git worktree add` works with the refs present, which are shared by every worktree.

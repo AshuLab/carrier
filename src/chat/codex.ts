@@ -81,7 +81,6 @@ export const realCodexDeps: CodexChatDeps = { resolve: (command, env) => resolve
 export function codexChatRunner(deps: CodexChatDeps = realCodexDeps): ChatRunner {
   return {
     async open({ folder, resume, fork, options = {}, command, launch = {}, env, mcp, instructions, child = false }) {
-      if (fork !== undefined) throw new ChatRefused('agent.forkFailed', 'Codex could not fork that conversation', { agent: 'Codex' }); // no native fork yet: the host goes on by handoff
       let binary: string;
       try {
         binary = deps.resolve(command, env);
@@ -92,10 +91,11 @@ export function codexChatRunner(deps: CodexChatDeps = realCodexDeps): ChatRunner
       if (!(await deps.loggedIn(binary, env))) throw new ChatRefused('agent.notLoggedIn', 'Codex is not logged in; run "codex login" once to log in', { agent: 'Codex' });
       const conversation = new CodexConversation(options, binary, child);
       try {
-        await conversation.start(deps, { folder, env, resume, launch, mcp, instructions });
+        await conversation.start(deps, { folder, env, resume, fork, launch, mcp, instructions });
       } catch (error) {
-        log.error('codex could not be started', error);
         await conversation.close();
+        if (error instanceof ChatRefused) throw error;
+        log.error('codex could not be started', error);
         throw resume === undefined ? new ChatRefused('agent.startFailed', 'Codex could not be started', { agent: 'Codex' }) : new ChatRefused('agent.resumeFailed', 'Codex could not resume that conversation', { agent: 'Codex' });
       }
       return conversation;
@@ -159,7 +159,7 @@ class CodexConversation implements ChatConversation {
     this.sandbox = chosen.sandbox ?? 'workspace-write';
   }
 
-  async start(deps: CodexChatDeps, { folder, env, resume, launch, mcp, instructions }: { folder: string; env: NodeJS.ProcessEnv; resume: string | undefined; launch: ChatLaunch; mcp: { serverName: string; url: string; token: string; tools?: string[] } | undefined; instructions: string | undefined }) {
+  async start(deps: CodexChatDeps, { folder, env, resume, fork, launch, mcp, instructions }: { folder: string; env: NodeJS.ProcessEnv; resume: string | undefined; fork: { nativeId: string; turnId: string } | undefined; launch: ChatLaunch; mcp: { serverName: string; url: string; token: string; tools?: string[] } | undefined; instructions: string | undefined }) {
     this.mcpServerName = mcp?.serverName;
     const tools = mcp?.tools ?? [];
     this.limitWaitMs = deps.limitWaitMs ?? 2000;
@@ -173,12 +173,19 @@ class CodexConversation implements ChatConversation {
     if (version !== CODEX_APP_SERVER_VERSION) log.warn('codex app-server is not the version this adapter was written against', { found: version, expected: CODEX_APP_SERVER_VERSION });
     this.notify('initialized');
     const params = { cwd: folder, approvalPolicy: this.approvalPolicy, sandbox: this.sandbox, ...(this.chosen.model && { model: this.chosen.model }),
-      ...(instructions !== undefined && { developerInstructions: instructions }), // thread/start and thread/resume both take it
+      ...(instructions !== undefined && { developerInstructions: instructions }), // thread/start, thread/resume and thread/fork all take it
       // over the pipe, so that the token is in neither `argv` nor a config file
       // every tool of the chat MCP is named under `tools` and approved, whatever the approval policy: none asks
       ...(mcp !== undefined && { config: { [`mcp_servers.${mcp.serverName}`]: { url: mcp.url, default_tools_approval_mode: 'auto', ...(tools.length > 0 && { tools: Object.fromEntries(tools.map((name) => [name, { approval_mode: 'approve' }])) }), http_headers: { Authorization: `Bearer ${mcp.token}` } } } }),
     };
-    const started = await this.request(resume === undefined ? 'thread/start' : 'thread/resume', resume === undefined ? params : { threadId: resume, ...params });
+    // A fork is a thread of its own at once, on disk before its first turn, and takes a turn with no `thread/resume` (docs/research/session-fork-spike.md).
+    const started = fork !== undefined
+      ? await this.request('thread/fork', { threadId: fork.nativeId, lastTurnId: fork.turnId, ...params }).catch((error: Error & { code?: unknown }) => {
+          if (error.code !== -32600) throw error; // what it refuses a turn or a thread with; anything else is a failed start
+          log.warn('codex refused to fork a thread', { error: String(error) });
+          throw new ChatRefused('agent.forkFailed', 'Codex could not fork that conversation', { agent: 'Codex' });
+        })
+      : await this.request(resume === undefined ? 'thread/start' : 'thread/resume', resume === undefined ? params : { threadId: resume, ...params });
     this.nativeId = started.thread.id;
     // Codex says how the MCP started in a notification after thread/start, not in its reply: wait for it, a little, so that a failure is known when `open` returns.
     if (mcp !== undefined) {
@@ -350,7 +357,7 @@ class CodexConversation implements ChatConversation {
   /** One line from the server. Never throws: a line it cannot read or does not know gives no event. */
   private receive(line: string) {
     try {
-      const m = JSON.parse(line) as { id?: number; method?: unknown; params?: any; result?: unknown; error?: { message?: unknown } };
+      const m = JSON.parse(line) as { id?: number; method?: unknown; params?: any; result?: unknown; error?: { code?: unknown; message?: unknown } };
       if (typeof m.method === 'string' && m.id !== undefined) this.serverRequest(m.id, m.method, m.params);
       else if (typeof m.method === 'string') {
         const events = this.translate(m.method, m.params);
@@ -361,7 +368,7 @@ class CodexConversation implements ChatConversation {
         const call = this.waiting.get(m.id);
         this.waiting.delete(m.id);
         if (m.error === undefined) call?.resolve(m.result);
-        else call?.reject(new Error(`codex answered with an error: ${String(m.error?.message)}`));
+        else call?.reject(Object.assign(new Error(`codex answered with an error: ${String(m.error?.message)}`), { code: m.error?.code }));
       }
     } catch (error) {
       log.error('a codex message could not be handled', error);

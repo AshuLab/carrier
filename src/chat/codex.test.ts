@@ -106,8 +106,52 @@ async function turn(conversation: ChatConversation, events: ChatEvent[], text: s
   await vi.waitFor(() => expect(events.slice(from).some((e) => e.kind === 'turn_end')).toBe(true));
   return events.slice(from);
 }
-test('a fork is refused as one the provider cannot make, before anything starts', async () => {
-  await expect(codexChatRunner({ resolve: () => { throw new Error('not asked'); }, loggedIn: async () => true } as never).open({ folder: '/work', env: {}, fork: { nativeId: 'thread', turnId: 'turn' } })).rejects.toMatchObject({ code: 'agent.forkFailed' });
+/** The recording as a fork's: the same server, the thread it gives made by `thread/fork`. */
+const forked = main.map((line) => (line.dir === 'out' && line.method === 'thread/start' ? { ...line, method: 'thread/fork' } : line));
+const fork = { nativeId: 'source-thread', turnId: 'turn-a' };
+
+test('a fork is thread/fork of the source through the turn, in the folder, with what thread/start takes; the first message goes on the new thread with no resume', async () => {
+  const every = { ...mcp, tools: ['agents'] };
+  const { transport, seen } = replay(forked);
+  const conversation = await codexChatRunner(deps(transport)).open({ folder: '/work', env: {}, fork, mcp: every, instructions: 'BE BRIEF', options: { model: 'gpt-5.6-luna' } });
+  const events: ChatEvent[] = [];
+  conversation.onEvent((event) => events.push(event));
+  const started = (await openWith(main, { mcp: every, instructions: 'BE BRIEF', options: { model: 'gpt-5.6-luna' } })).seen.written.find((m) => m.method === 'thread/start')!;
+  expect(seen.written.find((m) => m.method === 'thread/fork')!.params).toEqual({ threadId: 'source-thread', lastTurnId: 'turn-a', ...started.params });
+  expect(started.params).toMatchObject({ cwd: '/work', developerInstructions: 'BE BRIEF', config: { 'mcp_servers.carrier-chat': { http_headers: { Authorization: 'Bearer secret-token' } } } });
+  expect(conversation.nativeId).toBe(threadId); // the new thread's, as the reply names it
+
+  expect((await turn(conversation, events, mainTexts[0]!)).at(-1)).toMatchObject({ kind: 'turn_end', outcome: 'ok' });
+  expect(seen.written.find((m) => m.method === 'turn/start')!.params.threadId).toBe(threadId);
+  expect(seen.written.map((m) => m.method)).not.toContain('thread/resume');
+  expect(seen.written.map((m) => m.method)).not.toContain('thread/start');
+  expect(seen.unexpected).toEqual([]);
+});
+
+/** A server that answers `thread/fork` with that error, or ends at it. */
+const refusing = (error: { code: number; message: string } | undefined) => {
+  const { transport } = replay(main);
+  const write = transport.write;
+  transport.write = (line) => {
+    const message = JSON.parse(line) as Line;
+    if (message.method !== 'thread/fork') write(line);
+    else if (error === undefined) transport.exit();
+    else transport.play({ id: message.id, error });
+  };
+  return codexChatRunner(deps(transport)).open({ folder: '/work', env: {}, fork });
+};
+
+test.each([
+  ['an unknown turn', 'turn not found: turn-a'],
+  ['an in-progress turn', "lastTurnId 'turn-a' identifies an in-progress turn"],
+  ['a thread that is gone', 'no rollout found for thread id source-thread'],
+])('thread/fork refusing %s is the code the host falls back to handoff on', async (_, message) => {
+  await expect(refusing({ code: -32600, message })).rejects.toMatchObject({ code: 'agent.forkFailed', params: { agent: 'Codex' } });
+});
+
+test('a server that fails or ends at thread/fork is a failed start, not a fork it cannot make', async () => {
+  await expect(refusing({ code: -32603, message: 'internal error' })).rejects.toMatchObject({ code: 'agent.startFailed' });
+  await expect(refusing(undefined)).rejects.toMatchObject({ code: 'agent.startFailed' });
 });
 
 test('a reasoning item of the recording is a reasoning event before the answer; one with nothing in it yields none', async () => {

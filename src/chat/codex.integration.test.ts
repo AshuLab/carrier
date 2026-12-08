@@ -13,7 +13,8 @@ import type { ChatConversation, ChatEvent } from './runner.ts';
 // The real Codex, through the user's own `codex` binary and login, in a temporary folder: two turns in one conversation,
 // the second referring to the first, show that the context is kept; a long turn is interrupted and the same session
 // answers the next message; a second process resumes the conversation by its thread id and still remembers. It sends a
-// few tiny prompts at low reasoning effort, so it uses a little of the user's own plan. It only runs when this is set
+// few tiny prompts at low reasoning effort, so it uses a little of the user's own plan.
+// One forks a two-turn thread through its first turn into another folder (docs/specs/session-fork.md); `-t forks` runs it alone. It only runs when this is set
 // explicitly:
 //   CARRIER_IT_CODEX_CHAT=1   (optional: CARRIER_IT_CODEX_COMMAND=<path to the codex binary>, else the one on the path)
 // One more test spends nothing: it starts `app-server` as the adapter does for an account that sets Auto-compact and reads the effective config
@@ -78,6 +79,54 @@ describe.skipIf(!enabled)('the Codex chat adapter against the real Codex', () =>
       expect(said(await turn('What secret word did I ask you to remember earlier? Answer with just the word.'))).toContain('PINEAPPLE');
     } finally {
       await conversation.close();
+    }
+  });
+
+  test('forks a two-turn thread through the first turn: the new thread knows what the first message said, keeps the source\'s instructions, takes the MCP of the fork, and is there before its first message', { timeout: 300_000 }, async () => {
+    const elsewhere = realpathSync(mkdtempSync(join(tmpdir(), 'carrier-codex-fork-')));
+    const registry = new McpSessionRegistry(realClock);
+    const server = await startMcpServer({
+      registry,
+      tools: [capabilities],
+      sessions: { exists: () => true, live: () => true, snapshot: (id) => ({ id, agent: 'it', harness: 'codex', folder: elsewhere, model: null, options: {} }), agents: () => [], agentOptions: () => ({}), offer: async () => [], health: async () => ({ git: 'ready', gh: 'ready', agents: [] }), storedEvents: () => [], storedEvent: () => undefined, toolStatuses: () => ({}), delegationRefusal: () => undefined, startChild: async () => { throw new Error('not used'); }, related: () => false, waitChildren: async () => [] },
+    });
+    const mcpOf = (id: string) => ({ serverName: 'carrier-chat', url: server.url, token: registry.issue({ sessionId: id, invocationId: id }), tools: ['capabilities'] });
+    const openAt = (args: { folder: string; resume?: string; fork?: { nativeId: string; turnId: string }; mcp?: ReturnType<typeof mcpOf>; instructions?: string }) => codexChatRunner().open({ command: process.env.CARRIER_IT_CODEX_COMMAND, options: { effort: 'low' }, env: process.env, ...args });
+    const opened: ChatConversation[] = [];
+    const kept = async (conversation: Promise<ChatConversation>) => (opened.push(await conversation), opened.at(-1)!);
+    try {
+      const source = await kept(openAt({ folder, mcp: mcpOf('source'), instructions: 'The code name of this project is MANGO.' }));
+      const first = watch(source);
+      await first.turn('Remember the word PINEAPPLE. Reply with just: OK');
+      const cut = first.events.at(-1) as Extract<ChatEvent, { kind: 'turn_end' }>;
+      await first.turn('Remember the word WALRUS too. Reply with just: OK');
+      await source.close();
+      registry.revokeByInvocation('source'); // so only the fork's own token answers
+      const from = { nativeId: source.nativeId!, turnId: cut.providerTurnId! };
+
+      // no instructions of its own, as the host forks: 0.174.0 takes them on `thread/fork` and the model never sees them
+      const fork = await kept(openAt({ folder: elsewhere, fork: from, mcp: mcpOf('fork') }));
+      expect(fork.nativeId).not.toBe(source.nativeId);
+      expect(fork.mcpProblem).toBeUndefined();
+      const { events, said, turn } = watch(fork);
+      const answer = said(await turn('Call the capabilities tool of the carrier-chat MCP server once. Then reply with every word I asked you to remember and the code name of this project, nothing else.'));
+      expect(answer).toContain('PINEAPPLE');
+      expect(answer).not.toContain('WALRUS');
+      expect(answer).toContain('MANGO');
+      expect(events.some((e) => e.kind === 'tool_end' && e.tool === 'mcp__carrier-chat__capabilities' && e.status === 'ok')).toBe(true);
+
+      const unsent = await kept(openAt({ folder: elsewhere, fork: from }));
+      await unsent.close();
+      const resumed = await kept(openAt({ folder: elsewhere, resume: unsent.nativeId }));
+      expect(resumed.nativeId).toBe(unsent.nativeId);
+
+      const gone = '019a0000-0000-7000-8000-000000000000';
+      await expect(openAt({ folder: elsewhere, fork: { ...from, turnId: gone } })).rejects.toMatchObject({ code: 'agent.forkFailed' });
+      await expect(openAt({ folder: elsewhere, fork: { ...from, nativeId: gone } })).rejects.toMatchObject({ code: 'agent.forkFailed' });
+    } finally {
+      for (const conversation of opened) await conversation.close();
+      await server.close();
+      rmSync(elsewhere, { recursive: true, force: true });
     }
   });
 

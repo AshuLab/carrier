@@ -55,8 +55,10 @@ public enum ConversationAction: Equatable {
     case focusBox, stopAgent, jumpToLatest, toggleToolFolds, copyLastAnswer
     /// The Stop button in a subagent view's header: not a shortcut, the header is the window's and the conversation holds the host.
     case stopSubagent
-    /// The Stop of the Processes list in the window's header: one process, or all of them. Also the header's, so the conversation holds the host.
-    case stopProcess(String), stopProcesses
+    /// The Stop of the Subagents and Processes lists in the window's header: one task (a subagent's or a process's `taskId`), all the subagents of the list, or all the
+    /// processes. Also the header's, so the conversation holds the host. Clear hides what ended from the list, in the conversation too.
+    case stopTask(String), stopSubagents, stopProcesses
+    case clearSubagents, clearProcesses
     /// The global shortcut: focus the message box and start or stop its dictation.
     case dictate
 }

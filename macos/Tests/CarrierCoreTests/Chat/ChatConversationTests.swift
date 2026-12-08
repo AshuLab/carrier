@@ -482,6 +482,9 @@ private func call(_ id: Int, _ tool: String, _ arg: String = "", output: [String
     // a host that predates the fields says what it always did: the model reads the lists
     #expect(try decode(#"{"state":"idle","agent":"claude","archived":false}"#).facts == nil)
     #expect(try decode(#"{"state":"working"}"#).facts == nil && (try decode(#"{"state":"working"}"#)).state == .working)
+    // `turn` says whether a turn is open while subagents run; an older host does not say, and something that is not a boolean is not read
+    #expect(try decode(#"{"state":"working","turn":false}"#).turn == false && (try decode(#"{"state":"working","turn":true}"#)).turn == true)
+    #expect(try decode(#"{"state":"working"}"#).turn == nil && (try decode(#"{"state":"working","turn":"yes"}"#)).turn == nil)
 }
 
 @Test func aBackgroundTaskKnowsWhenItBeganAndTheCardsLineTakesTheTasksInTurn() throws {
@@ -553,6 +556,8 @@ private final class ScriptedHost: ChatHost, @unchecked Sendable {
     var refusingTasks: [String: ControlError] = [:]
     /// The state the host reports with its events; nil leaves the model's as it was (idle).
     var state: ChatSession.State?
+    /// Whether the host says a turn is open with its events; nil is an older host that does not say.
+    var turn: Bool?
     /// The folder the summary of `events` says the session works from.
     var baseFolder: String?
     var interrupts = 0
@@ -617,14 +622,14 @@ private final class ScriptedHost: ChatHost, @unchecked Sendable {
         }
         if stale {
             if asked.count > 20 { throw ControlError.closed }
-            return ChatEvents(events: Array(events.prefix(limit)), cursor: 0, streaming: streaming, state: state, preparation: preparation, facts: facts, progress: progress)
+            return ChatEvents(events: Array(events.prefix(limit)), cursor: 0, streaming: streaming, state: state, turn: turn, preparation: preparation, facts: facts, progress: progress)
         }
         if rewind {
             rewind = false
-            return ChatEvents(events: Array(events.prefix(limit)), cursor: 0, streaming: streaming, state: state, preparation: preparation, facts: facts, progress: progress)
+            return ChatEvents(events: Array(events.prefix(limit)), cursor: 0, streaming: streaming, state: state, turn: turn, preparation: preparation, facts: facts, progress: progress)
         }
         let page = Array(events.filter { $0.id > after }.prefix(limit))
-        return ChatEvents(events: page, cursor: page.last?.id ?? after, streaming: streaming, state: state, preparation: preparation, facts: facts, progress: progress)
+        return ChatEvents(events: page, cursor: page.last?.id ?? after, streaming: streaming, state: state, turn: turn, preparation: preparation, facts: facts, progress: progress)
     }
 }
 
@@ -763,6 +768,10 @@ private func say(_ id: Int) -> ChatEvent { ChatEvent(id: id, at: id, kind: "assi
     working.state = .working
     #expect(await record(viewing: viewing(true, true), host: working, rounds: 3) == [0.25, 0.25, 0.25])
     #expect(await record(viewing: viewing(false, true), host: working, rounds: 1) == [0.25])
+    // subagents that run with no turn open keep the fast pace
+    let subagents = ScriptedHost()
+    (subagents.state, subagents.turn) = (.working, false)
+    #expect(await record(viewing: viewing(true, true), host: subagents, rounds: 2) == [0.25, 0.25])
     // the message in progress is a turn that runs too, and so is a preparation under way
     let streaming = ScriptedHost()
     streaming.streaming = "writing"
@@ -905,23 +914,24 @@ private let build = BackgroundTask(id: "p1", kind: "local_bash", description: "p
 private let watch = BackgroundTask(id: "p2", kind: "local_bash", description: "", agentWork: false)
 private let review = BackgroundTask(id: "a1", kind: "local_agent", description: "Review the diff")
 
-@MainActor @Test func theProcessesCardSaysTheCountTheNamesAndWhetherStopIsOfferedAndGoesWithTheLastProcess() async {
+@MainActor @Test func theProcessesCardSaysWhatRunsWhetherStopIsOfferedAndGoesWithTheLastProcess() async {
     let host = ScriptedHost()
     host.events = [ChatEvent(id: 1, at: 1, kind: "user", text: "hi")]
     host.background = [build]
     let model = ConversationModel(host: host, sessionId: "s", log: { _ in })
     await model.poll()
-    // one process: its own words and Stop
+    // one process: it runs, and each row has its Stop
     let one = model.processesCard
-    #expect(one?.title == "1 process still running" && one?.stop == "Stop" && one?.stopsEach == true)
-    // several: Stop all
+    #expect(one?.running.map(\.id) == ["p1"] && one?.canStop == true && one?.counts == BackgroundCounts(running: 1, finished: 0))
+    #expect(one?.spoken(bundle: english.bundle, locale: english.locale) == "Processes, 1 running, 0 ended")
+    // several: the line has Stop all
     host.background = [build, watch]
     await model.poll()
-    #expect(model.processesCard?.title == "2 processes still running" && model.processesCard?.stop == "Stop all")
+    #expect(model.processesCard?.running.count == 2 && model.processesCard?.stopAllHelp(bundle: english.bundle, locale: english.locale) == "Stop all the processes")
     // agent work is the cyan card's: with a subagent too each card has its own tasks, and with only a subagent there is no grey card
     host.background = [build, review]
     await model.poll()
-    #expect(model.processesCard?.processes.map(\.id) == ["p1"] && model.agentWork.map(\.id) == ["a1"])
+    #expect(model.processesCard?.running.map(\.id) == ["p1"] && model.agentWork.map(\.id) == ["a1"])
     host.background = [review]
     await model.poll()
     #expect(model.processesCard == nil && model.agentWork.map(\.id) == ["a1"])
@@ -931,6 +941,96 @@ private let review = BackgroundTask(id: "a1", kind: "local_agent", description: 
     #expect(model.processesCard == nil && model.agentWork.isEmpty)
 }
 
+/// A turn of the main agent with a subagent s1 (taskId t-s1, running) that launched the subagent n1; two processes ended (one the main agent's, one s1's).
+private let scopedEvents: [ChatEvent] = [
+    ChatEvent(id: 1, at: 1_000, kind: "user", text: "go"),
+    ChatEvent(id: 2, at: 1_100, kind: "tool_start", callId: "s1", tool: "Agent", arg: "{}"),
+    ChatEvent(id: 3, at: 1_200, kind: "task", text: "First", callId: "s1", taskId: "t-s1", state: "started", agentType: "Explore"),
+    ChatEvent(id: 4, at: 1_300, kind: "task", text: "Nested", callId: "n1", parentCallId: "s1", taskId: "t-n1", state: "started", agentType: "Explore"),
+    ChatEvent(id: 5, at: 1_400, kind: "process", text: "swift build", taskId: "p1", state: "completed", ms: 400, taskType: "local_bash"),
+    ChatEvent(id: 6, at: 1_500, kind: "process", text: "rg Radius", taskId: "p2", state: "failed", ms: 90, taskType: "local_bash", parentTaskId: "t-s1"),
+]
+private let mainProcess = BackgroundTask(id: "b1", kind: "local_bash", description: "pnpm dev", agentWork: false)
+private let subagentProcess = BackgroundTask(id: "b2", kind: "local_bash", description: "tail -f log", agentWork: false, parentTaskId: "t-s1")
+private let strayProcess = BackgroundTask(id: "b3", kind: "local_bash", description: "sleep 60", agentWork: false, parentTaskId: "t-unknown")
+
+@MainActor @Test func theConversationListsWhatTheMainAgentLaunchedAndTheSubagentViewWhatThatSubagentLaunched() async {
+    let host = ScriptedHost()
+    host.events = scopedEvents
+    host.state = .working
+    host.background = [mainProcess, subagentProcess, strayProcess]
+    let model = ConversationModel(host: host, sessionId: "s", log: { _ in })
+    await model.poll()
+    // the conversation: the main agent's subagent and processes (a process whose launcher is no subagent the events show is its own), none of the nested ones
+    #expect(model.subagents.subagents.map(\.id) == ["s1"])
+    #expect(model.processesCard?.running.map(\.id) == ["b1", "b3"])
+    #expect(model.processesCard?.ended.map(\.id) == ["p1"])
+    // the view of s1: what s1 launched, and what the main agent did is not there
+    model.show(subagent: "s1")
+    #expect(model.subagents.subagents.map(\.id) == ["n1"])
+    #expect(model.processesCard?.running.map(\.id) == ["b2"])
+    #expect(model.processesCard?.ended.map(\.id) == ["p2"])
+    // the view of its own nested subagent launched nothing: no list and no button
+    model.show(subagent: "n1")
+    #expect(model.subagents.subagents.isEmpty && model.processesCard == nil)
+    // and Back is the conversation's again
+    model.show(subagent: nil)
+    #expect(model.subagents.subagents.map(\.id) == ["s1"] && model.processesCard?.ended.map(\.id) == ["p1"])
+}
+
+@MainActor @Test func processesNeverHoldTheSessionWorkingAndAnEndedOneStaysAfterTheLastRunningLeaves() async {
+    let host = ScriptedHost()
+    host.events = [ChatEvent(id: 1, at: 1, kind: "user", text: "hi"), ChatEvent(id: 2, at: 2, kind: "process", text: "swift build", taskId: "p1", state: "stopped", ms: 5, taskType: "local_bash")]
+    host.background = [mainProcess]
+    let model = ConversationModel(host: host, sessionId: "s", log: { _ in })
+    await model.poll()
+    #expect(model.busy == false && model.working == false)
+    #expect(model.processesCard?.counts == BackgroundCounts(running: 1, finished: 1))
+    host.background = []
+    await model.poll()
+    // nothing runs and one ended: the segment stays, quiet
+    #expect(model.processesCard?.counts == BackgroundCounts(running: 0, finished: 1))
+    // a process that is both running and told ended counts once, as running
+    host.background = [BackgroundTask(id: "p1", kind: "local_bash", description: "swift build", agentWork: false)]
+    await model.poll()
+    #expect(model.processesCard?.counts == BackgroundCounts(running: 1, finished: 0))
+}
+
+@MainActor @Test func clearHidesTheFinishedOfTheOpenViewOnlyAndTheProcessEventsStayOutOfTheFeed() async {
+    let host = ScriptedHost()
+    host.events = scopedEvents + [ChatEvent(id: 7, at: 1_600, kind: "task", callId: "s1", taskId: "t-s1", state: "completed", ms: 400)]
+    host.background = [mainProcess]
+    let model = ConversationModel(host: host, sessionId: "s", log: { _ in })
+    await model.poll()
+    // a process event is not drawn in the conversation
+    #expect(model.rows.allSatisfy { if case .tools(_, let group) = $0 { group.calls.isEmpty } else { true } })
+    #expect(model.subagents.counts == BackgroundCounts(running: 0, finished: 1))
+    model.clearFinishedSubagents()
+    #expect(model.subagents.subagents.isEmpty && model.processesCard?.ended.map(\.id) == ["p1"])
+    model.clearEndedProcesses()
+    #expect(model.processesCard?.counts == BackgroundCounts(running: 1, finished: 0))
+    // what was cleared stays hidden through the next poll, and no request went to the host
+    await model.poll()
+    #expect(model.subagents.subagents.isEmpty && model.processesCard?.ended.isEmpty == true && host.stopped.isEmpty)
+    // the cleared ones of the main agent's view are not the subagent's: its own ended process is still there
+    model.show(subagent: "s1")
+    #expect(model.processesCard?.ended.map(\.id) == ["p2"])
+    model.clearEndedProcesses()
+    #expect(model.processesCard == nil || model.processesCard?.ended.isEmpty == true)
+}
+
+@MainActor @Test func stopAllOfTheSubagentsListStopsEachRunningOneOfTheViewThroughStopTask() async {
+    let host = ScriptedHost()
+    host.events = scopedEvents + [ChatEvent(id: 7, at: 1_600, kind: "task", text: "Second", callId: "s2", taskId: "t-s2", state: "started", agentType: "Explore")]
+    host.state = .working
+    let model = ConversationModel(host: host, sessionId: "s", log: { _ in })
+    await model.poll()
+    #expect(model.subagents.hostStops)
+    await model.stopSubagents()
+    // the main agent's two, not the one s1 launched, and no interrupt
+    #expect(host.stopped == ["s t-s1", "s t-s2"] && host.interrupts == 0)
+}
+
 @MainActor @Test func aHostWithoutStopTaskGetsTheProcessesCardWithNoStop() async {
     let host = ScriptedHost()
     host.capabilities = []
@@ -938,8 +1038,7 @@ private let review = BackgroundTask(id: "a1", kind: "local_agent", description: 
     host.background = [build, watch]
     let model = ConversationModel(host: host, sessionId: "s", log: { _ in })
     await model.poll()
-    #expect(model.processesCard?.stop == nil && model.processesCard?.stopsEach == false && model.processesCard?.stopHelp == nil)
-    #expect(model.processesCard?.title == "2 processes still running")
+    #expect(model.processesCard?.canStop == false && model.processesCard?.running.count == 2)
 }
 
 @MainActor @Test func stopOnARowStopsThatProcessAndStopAllStopsEachOfThemWithoutAnInterrupt() async {
@@ -2142,8 +2241,10 @@ private func flow(_ work: SubagentWork?) -> [String] {
     #expect(nested?.header.title == "Check the runner types" && nested?.result == nil)
     // the view's work has no row for the nested subagent (n1's own Read call is absent from a1's items); it lives in the list under a1
     #expect(work?.items.allSatisfy { if case .tools(_, let group, _) = $0 { group.calls.allSatisfy { $0.id != "s3" } } else { true } } == true)
+    // n1 is in the list of the subagent that launched it (a1, whose taskId is t1) and not in the main agent's
     let list = subagentsList(in: events, bundle: english.bundle, locale: english.locale)
-    #expect(list.launches.first?.items.first(where: { $0.id == "a1" })?.children.map(\.id) == ["n1"])
+    #expect(list.subagents.map(\.id) == ["a1", "a2", "a3"])
+    #expect(subagentsList(in: events, scope: "t1", bundle: english.bundle, locale: english.locale).subagents.map(\.id) == ["n1"])
 }
 
 @Test func aSubagentKeepsTheSummaryOfCompletedAndFailedEndsAndDropsItWhenStopped() {

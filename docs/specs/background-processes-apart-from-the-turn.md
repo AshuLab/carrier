@@ -32,7 +32,7 @@ The mark also shows while the model works on a turn, beside the arc and the stop
 The hover card says what runs in the background in a line of its own, not in the tone of work, and VoiceOver reads the row with "N background processes".
 The rule is one place, `SessionRow.isWorking` and the status derived from it, so the sidebar, the Working group, the order and clock, the hover card and the Sessions home follow it together.
 
-**The conversation.** The processes are a button in the window header, after the Subagents button and in the same glass capsule (`ProcessesButton`: the prompt glyph and the count, grey and still because nothing is asked of the person), with a list under it (`ProcessesListPopover`) that has a row for each process with its command, how long it has run and its own Stop, and Stop all at the foot when there are several.
+**The conversation.** The processes are a segment in the window header, after the Subagents segment and in the same glass capsule (`BackgroundSegment`: the prompt glyph, the number running and a check with the number ended; grey and with no arc when nothing runs, tinted with the accent while one does, and never turning the capsule's arc because nothing is asked of the person), with its own list under it, "Running · N" and "Ended · N" with Clear counting only the processes the open view launched (`parentTaskId`: a subagent's view lists the processes that subagent launched). The list (`ProcessesListPopover`) has a row for each process that runs with its command, how long it has run and its own Stop on hover, and Stop all in the Running line when there are several; the ended ones are dimmed with how they ended (Completed, Failed or Stopped, never an exit code), how long they took and how long ago.
 It has no ring, no glow and no shimmer, it never opens by itself, and it is gone with the last process.
 It replaces the cyan card only for processes: the card for agent work stays as it is over the message box, and both can show together.
 Stop on the list stops a process through the host's `stopTask`, so a host that does not list that capability shows the list without Stop, and `interrupt` is never used for it (with no turn running it would stop agent work too).
@@ -89,7 +89,7 @@ public var processes: [BackgroundTask] { background.filter { $0.agentWork == fal
 `armIdle`, `interrupt` and `stopTask` keep treating every background task as they do, and `chat-host.md` says the new field and the new archive rule.
 
 **The app.** `archiveBlock` reads agent work; a new function says which processes an archive or a delete would stop, for the confirmation, in `CarrierCore` with the other session-menu rules.
-The processes button and its list are their own views in the window header, fed by `ConversationModel` with the processes and with whether the host can `stopTask`; the cyan card is given agent work only.
+The processes segment and its list are their own views in the window header, fed by `ConversationModel` with the processes (the running ones from `background`, the ended ones from the host's `process` events, scoped to the open view) and with whether the host can `stopTask`; the cyan card is given agent work only.
 New words go in `Localizable.xcstrings` in English and Spanish, as the background-work lines did.
 The UI guide (`docs/ui.md`), `docs/macos/sessions.md` and `docs/macos/chat.md` say the new row mark and the header button, and the list fixture `chat-list.json` gets a session that has only processes; the view work follows `macos-ui-change`.
 
@@ -109,6 +109,7 @@ Antigravity: it does not run in the chat.
 Telling a monitor from a shell: `kind` does not travel in `background_tasks_changed`, and both are processes.
 Changing how a subagent or any agent work is shown, in the conversation, in the sidebar or in its own view: another epic is on it, and until it lands the cyan card and the live look stay for agent work.
 Stopping or restarting a process beyond what `stopTask` does today.
+A process that ended is not in `background`; the host stores a `process` event for it ([chat host](chat-host.md)), which the app lists under Ended in the Processes list until Clear hides it (in memory, for the open conversation).
 Showing the address of a process (`localhost:5173`) as a link: the host does not send it and reading it from the output is its own feature.
 
 ## Open questions

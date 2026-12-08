@@ -2,8 +2,9 @@ import CarrierCore
 import CarrierUI
 import SwiftUI
 
-/// The counts of a session's header as one glass capsule with a hairline between them (`SeparatedButtons`, which fades it while the pointer is over either button): the Subagents button and, when the session has a background process, the
-/// Processes button. Each is its own button with its own popover; the capsule is drawn once, and the arc turns round all of it while any subagent launch runs.
+/// The counts of a view's header as one glass capsule with a hairline between them (`SeparatedButtons`, which fades it while the pointer is over either button): the Subagents
+/// segment and the Processes segment, each shown while it has something running or finished, and each its own button with its own popover under it. A view counts only what it launched: the
+/// conversation, what the main agent did; a subagent's view, what that subagent did. The capsule is drawn once, and the arc turns round all of it while a subagent runs.
 /// It keeps the popovers' state and reads the shell itself: the header is made again on every event of a running session, and a popover anchored to a
 /// view that is made again closes at once.
 struct SessionHeaderCluster: View {
@@ -12,46 +13,61 @@ struct SessionHeaderCluster: View {
     var subagent: SubagentHeader?
     /// Overrides whether the running arc moves; nil follows Reduce Motion.
     var moves: Bool?
-    @State private var subagentsOpen = false
-    @State private var processesOpen = false
+    @State fileprivate var subagentsOpen = false
+    @State fileprivate var processesOpen = false
 
-    /// Whether the session has anything for the capsule: the window leaves the item out when not.
+    /// Whether the view has anything for the capsule: the window leaves the item out when not.
     static func shows(_ shell: WindowShell, subagent: SubagentHeader? = nil) -> Bool {
-        subagent != nil || shell.subagentsList.buttonState != .hidden || shell.processes != nil
+        subagent != nil || shell.subagentsList.counts.isVisible || shell.processes != nil
     }
 
     var body: some View {
-        let state = shell.subagentsList.buttonState
+        let list = shell.subagentsList
+        let counts = list.counts
         let card = shell.processes
         SeparatedButtons {
             if let subagent { SubagentStateSegment(header: subagent) }
-            if state != .hidden {
-                SubagentsButton(state: state, spoken: shell.subagentsList.buttonSpoken(), open: subagentsOpen) { subagentsOpen.toggle() }
+            if counts.isVisible {
+                BackgroundSegment(icon: .robot, counts: counts, spoken: list.buttonSpoken(), open: subagentsOpen) { subagentsOpen.toggle() }
                     .popover(isPresented: $subagentsOpen, arrowEdge: .bottom) {
-                        SubagentsListPopover(list: shell.subagentsList) { id in
-                            subagentsOpen = false
-                            shell.jumpToSubagent(id)
-                        }
+                        SubagentsListPopover(
+                            list: list,
+                            select: { id in
+                                subagentsOpen = false
+                                shell.jumpToSubagent(id)
+                            },
+                            stopOne: { task in shell.perform(.conversation(.stopTask(task))) },
+                            stopAll: { shell.perform(.conversation(.stopSubagents)) },
+                            clear: { shell.perform(.conversation(.clearSubagents)) }
+                        )
                     }
             }
             if let card {
-                ProcessesButton(card: card, open: processesOpen) { processesOpen.toggle() }
+                BackgroundSegment(icon: .terminal, counts: card.counts, spoken: card.spoken(), open: processesOpen) { processesOpen.toggle() }
                     .popover(isPresented: $processesOpen, arrowEdge: .bottom) {
                         ProcessesListPopover(
                             card: card,
                             stopAll: { shell.perform(.conversation(.stopProcesses)) },
-                            stopOne: { id in shell.perform(.conversation(.stopProcess(id))) }
+                            stopOne: { id in shell.perform(.conversation(.stopTask(id))) },
+                            clear: { shell.perform(.conversation(.clearProcesses)) }
                         )
                     }
             }
             if let subagent, subagent.canStop { SubagentStopSegment { shell.perform(.conversation(.stopSubagent)) } }
         }
         .glassSurface(in: .capsule)
-        .overlay { if case .running = state { RunningGlow(moves: moves) } else if subagent?.state == .running { RunningGlow(moves: moves) } }
-        .onChange(of: shell.selection) { subagentsOpen = false }
-        .onChange(of: shell.subagents) { subagentsOpen = false }
-        .onChange(of: state) { _, state in if state == .hidden { subagentsOpen = false } }
+        .overlay { if counts.isRunning || subagent?.state == .running { RunningGlow(moves: moves) } }
+        .onChange(of: shell.selection) { closeLists() }
+        .onChange(of: shell.subagents) { closeLists() }
+        .onChange(of: counts.isVisible) { _, visible in if visible == false { subagentsOpen = false } }
         .onChange(of: card == nil) { _, gone in if gone { processesOpen = false } }
+    }
+}
+
+extension SessionHeaderCluster {
+    fileprivate func closeLists() {
+        subagentsOpen = false
+        processesOpen = false
     }
 }
 

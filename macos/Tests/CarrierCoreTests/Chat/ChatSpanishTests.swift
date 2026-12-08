@@ -378,57 +378,38 @@ private func group(_ events: [ChatEvent]) -> ToolGroup {
     #expect(Copy.chatSubagentBriefExpandSpoken(bundle: es.bundle, locale: es.locale) == "Mostrar todo el encargo")
     #expect(Copy.chatSubagentBriefCollapseSpoken(bundle: es.bundle, locale: es.locale) == "Plegar el encargo")
     #expect(Copy.chatFailed(bundle: es.bundle, locale: es.locale) == "Falló")
-    #expect(Copy.chatSubagentsButtonSpoken(count: 1, bundle: es.bundle, locale: es.locale) == "1 subagente")
-    #expect(Copy.chatSubagentsButtonSpoken(count: 3, bundle: es.bundle, locale: es.locale) == "3 subagentes")
-    #expect(Copy.chatSubagentsButtonRunningSpoken(count: 1, running: 1, bundle: es.bundle, locale: es.locale) == "1 subagente, 1 en marcha")
-    #expect(Copy.chatSubagentsButtonRunningSpoken(count: 3, running: 2, bundle: es.bundle, locale: es.locale) == "3 subagentes, 2 en marcha")
-    #expect(Copy.chatSubagentsButtonFailedSpoken(count: 1, failed: 1, bundle: es.bundle, locale: es.locale) == "1 subagente, 1 falló")
-    #expect(Copy.chatSubagentsButtonFailedSpoken(count: 4, failed: 2, bundle: es.bundle, locale: es.locale) == "4 subagentes, 2 fallaron")
     #expect(Copy.chatSubagentsListSpoken(bundle: es.bundle, locale: es.locale) == "Subagentes")
-    let spanishLaunch = SubagentLaunch(
-        id: "l1",
-        items: (1...4).map {
-            SubagentItem(subagent: Subagent(task: ChatEvent(id: $0, at: 1000, kind: "task", callId: "a\($0)", taskId: "t\($0)", state: "completed", ms: 1000), bundle: es.bundle, locale: es.locale))
-        },
-        startedAt: 1000,
-        endedAt: 2000
-    )
-    let fourMinsLater = 2000 + 4 * 60_000
-    #expect(spanishLaunch.headerLabel(now: fourMinsLater, bundle: es.bundle, locale: es.locale) == "terminaron hace 4 min · 4 subagentes")
-    #expect(spanishLaunch.headerSpoken(now: fourMinsLater, bundle: es.bundle, locale: es.locale) == "terminaron hace 4 minutos, 4 subagentes")
-    #expect(spanishLaunch.headerLabel(now: 10_000, bundle: es.bundle, locale: es.locale) == "terminaron ahora mismo · 4 subagentes")
-    #expect(spanishLaunch.headerLabel(now: 2000 + 2 * 3_600_000, bundle: es.bundle, locale: es.locale) == "terminaron hace 2 h · 4 subagentes")
-    #expect(spanishLaunch.headerSpoken(now: 2000 + 2 * 3_600_000, bundle: es.bundle, locale: es.locale) == "terminaron hace 2 horas, 4 subagentes")
-    #expect(spanishLaunch.headerLabel(now: 2000 + 2 * 86_400_000, bundle: es.bundle, locale: es.locale) == "terminaron hace 2 d · 4 subagentes")
-    #expect(spanishLaunch.headerSpoken(now: 2000 + 2 * 86_400_000, bundle: es.bundle, locale: es.locale) == "terminaron hace 2 días, 4 subagentes")
-    let spanishSingle = SubagentLaunch(id: "l2", items: [spanishLaunch.items[0]], startedAt: 1000, endedAt: 2000)
-    #expect(spanishSingle.headerLabel(now: fourMinsLater, bundle: es.bundle, locale: es.locale) == "terminó hace 4 min · 1 subagente")
-    #expect(spanishSingle.headerSpoken(now: fourMinsLater, bundle: es.bundle, locale: es.locale) == "terminó hace 4 minutos, 1 subagente")
-    let spanishRunning = SubagentLaunch(
-        id: "l3",
-        items: [
-            SubagentItem(subagent: Subagent(task: ChatEvent(id: 1, at: 1000, kind: "task", callId: "r1", taskId: "tr1", state: "started"), bundle: es.bundle, locale: es.locale)),
-            spanishLaunch.items[0],
-        ],
-        startedAt: 1000,
-        endedAt: nil
-    )
-    #expect(spanishRunning.headerLabel(now: fourMinsLater, bundle: es.bundle, locale: es.locale) == "en marcha · 2 subagentes")
-    #expect(spanishRunning.headerSpoken(now: fourMinsLater, bundle: es.bundle, locale: es.locale) == "en marcha, 2 subagentes")
+    #expect(Copy.chatProcessesListSpoken(bundle: es.bundle, locale: es.locale) == "Procesos")
+    #expect(Copy.chatSubagentsCountsSpoken(running: 2, finished: 3, bundle: es.bundle, locale: es.locale) == "Subagentes, 2 en marcha, 3 terminados")
+    #expect(Copy.chatProcessesCountsSpoken(running: 1, finished: 2, bundle: es.bundle, locale: es.locale) == "Procesos, 1 en marcha, 2 finalizados")
+    #expect(Copy.chatCountsFailedSpoken(failed: 1, bundle: es.bundle, locale: es.locale) == "1 falló")
+    #expect(Copy.chatCountsFailedSpoken(failed: 2, bundle: es.bundle, locale: es.locale) == "2 fallaron")
+    #expect(Copy.chatSectionRunning(count: 2, bundle: es.bundle, locale: es.locale) == "En marcha · 2")
+    #expect(Copy.chatSectionFinished(count: 3, bundle: es.bundle, locale: es.locale) == "Terminados · 3")
+    #expect(Copy.chatSectionEnded(count: 1, bundle: es.bundle, locale: es.locale) == "Finalizados · 1")
+    #expect(Copy.chatClear(bundle: es.bundle, locale: es.locale) == "Limpiar")
+    #expect(EndedOutcome.completed.words(bundle: es.bundle, locale: es.locale) == "Completado")
+    #expect(EndedOutcome.failed.words(bundle: es.bundle, locale: es.locale) == "Falló")
+    #expect(EndedOutcome.stopped.words(bundle: es.bundle, locale: es.locale) == "Detenido")
+    // how long ago, in the words of each age
+    #expect(agoWords(since: 0, now: 10_000, bundle: es.bundle, locale: es.locale) == "ahora mismo")
+    #expect(agoWords(since: 0, now: 4 * 60_000, bundle: es.bundle, locale: es.locale) == "hace 4 min")
+    #expect(agoWords(since: 0, now: 2 * 3_600_000, bundle: es.bundle, locale: es.locale) == "hace 2 h")
+    #expect(agoWords(since: 0, now: 2 * 86_400_000, bundle: es.bundle, locale: es.locale) == "hace 2 d")
     let spanishRow = subagentsList(in: [
         event(1, "tool_start", callId: "a1", tool: "Agent"),
         ChatEvent(id: 2, at: 1000, kind: "task", text: "Buscar", callId: "a1", taskId: "t1", state: "started", agentType: "Explore"),
         ChatEvent(id: 3, at: 2000, kind: "task", callId: "a1", taskId: "t1", state: "stopped", ms: 1000),
-    ]).allSubagents[0]
+    ]).subagents[0]
     #expect(spanishRow.spoken(bundle: es.bundle, locale: es.locale) == "Subagente Explore, Buscar, Detenido, 0 pasos")
 }
 
-@Test func theProcessesCardIsSpanishWithAndWithoutStopInItsSingularAndPluralCases() {
+@Test func theProcessesCardIsSpanishInItsSingularAndPluralCases() {
     let build = BackgroundTask(id: "p1", kind: "local_bash", description: "pnpm build", agentWork: false)
     let watch = BackgroundTask(id: "p2", kind: "local_bash", description: "pnpm test", agentWork: false)
-    let one = ProcessesCard([build], canStop: true, bundle: es.bundle, locale: es.locale)
-    #expect(one?.title == "1 proceso sigue en marcha" && one?.stop == "Detener" && one?.stopHelp == "Detener el proceso")
-    let several = ProcessesCard([build, watch], canStop: true, bundle: es.bundle, locale: es.locale)
-    #expect(several?.title == "2 procesos siguen en marcha" && several?.stop == "Detener todo" && several?.stopHelp == "Detener todos los procesos")
-    #expect(ProcessesCard([build], canStop: false, bundle: es.bundle, locale: es.locale)?.stop == nil)
+    let one = ProcessesCard([build], canStop: true)
+    #expect(one?.stopAllHelp(bundle: es.bundle, locale: es.locale) == "Detener el proceso")
+    let several = ProcessesCard([build, watch], canStop: true)
+    #expect(several?.stopAllHelp(bundle: es.bundle, locale: es.locale) == "Detener todos los procesos")
+    #expect(several?.spoken(bundle: es.bundle, locale: es.locale) == "Procesos, 2 en marcha, 0 finalizados")
 }

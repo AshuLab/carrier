@@ -237,8 +237,11 @@ struct ConversationView: View {
         case .dictate: dictations += 1
         case .stopAgent: if model.busy { Task { await model.stop() } }
         case .stopSubagent: Task { await model.stopOpenSubagent() }
-        case .stopProcess(let id): Task { await model.stopTask(id) }
+        case .stopTask(let id): Task { await model.stopTask(id) }
+        case .stopSubagents: Task { await model.stopSubagents() }
         case .stopProcesses: Task { await model.stopProcesses() }
+        case .clearSubagents: model.clearFinishedSubagents()
+        case .clearProcesses: model.clearEndedProcesses()
         case .jumpToLatest: scroll.position.scrollTo(edge: .bottom)
         case .toggleToolFolds:
             flipped = togglingToolGroups(in: visibleFeed(model.rows, mode: toolOutput, showsReasoning: showsReasoning), flipped: flipped)

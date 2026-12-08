@@ -106,7 +106,7 @@ func aSliceCardsHeaderKeepsTheConversationHeadersHeightForEveryRoleAndState(widt
     #expect(header.stateWords(now: 1_800_000_000_000, bundle: Copy.bundle("en"), locale: Locale(identifier: "en_US")) == "Running")
 }
 
-// With the state, the Subagents button and Stop side by side (the capsule's segments), the header keeps its height in light and dark at every detail width.
+// With the state, the Subagents segment and Stop side by side (the capsule's segments), the header keeps its height in light and dark at every detail width.
 @MainActor @Test(arguments: [CGFloat(480), 560, 900])
 func theSubagentHeaderWithTheSubagentsButtonKeepsItsHeightAtEveryWidth(width: CGFloat) throws {
     let long = String(String(repeating: "a title of the subagent that is far too long ", count: 3).prefix(120))
@@ -115,7 +115,7 @@ func theSubagentHeaderWithTheSubagentsButtonKeepsItsHeightAtEveryWidth(width: CG
         let row = HStack(spacing: 10) {
             HeaderTitle(title: running.title, subtitle: running.subtitle(of: "Fix the login that fails when the token is old and the clock is wrong"))
             Spacer(minLength: 0)
-            SubagentsButton(state: .running(count: 3), spoken: "3 subagents, 2 running", action: {})
+            BackgroundSegment(icon: .robot, counts: BackgroundCounts(running: 2, finished: 1), spoken: "Subagents, 2 running, 1 finished", action: {})
             SubagentStateSegment(header: running, clock: Date(timeIntervalSince1970: 71))
             SubagentStopSegment(action: {})
         }

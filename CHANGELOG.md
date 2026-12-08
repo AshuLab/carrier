@@ -12,6 +12,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Changed
 
+- The header's Subagents and Processes buttons each open their own list under themselves and say how many are running now and, beside it, how many finished (the button lights up while something runs and goes grey when nothing does): a list shows Running first, with Stop and Stop all, and Finished (or Ended, for processes that stopped or failed, with how long ago) below, with Clear to dismiss them; each view lists only what it launched, so a subagent's view shows its own subagents and processes and not the main agent's.
+- You can message the agent while a subagent runs in the background: a message is queued only while the agent itself is answering, and the box says Send, not Stop, while only subagents work.
 - The logo in the sidebar's top row is centred in the sidebar's width instead of sitting against the window's buttons; in a sidebar too narrow for that it keeps clear of them.
 - A subagent view's header is one glass capsule: its state (Running with its timer, Finished, Failed, Stopped), the Subagents and Processes counts and, while it runs, Stop, with a hairline between each and the arc turning round all of it, in place of a grey state pill and a separate Stop button. Its Brief is the first card of the flow and scrolls with it instead of being pinned under the header.
 - The Search of the headers opens in place: the button grows into the field with an animation instead of being swapped for it, and Search and Filter (Sessions, Archive) have the header's 8 pt between them instead of touching.

@@ -75,7 +75,7 @@ A hover peek is not "see everything".
 8. Tapping a row opens the subagent's view with a ‹ Back button, its title and subtitle, its state and (while it runs) Stop, its brief, and its call groups, thoughts and messages drawn as the main agent's; Back returns to the conversation.
 9. Stop in the view stops that subagent; its row and its view show it stopped once the SDK confirms.
 10. A row and its view update as events arrive, including after the turn that launched them ended; a subagent launched by a subagent shows as a row in its parent's view.
-11. The session is working while any of its subagents runs: the host keeps its state working after the turn ends until the last subagent ends, Archive, delete and the idle sweep treat it as working, and the message box's Stop stops its running subagents.
+11. The session is working while any of its subagents runs: the host keeps its state working after the turn ends until the last subagent ends (`state` only: `send` stays open while only subagents run, since the turn is closed, and the `turn` field of the session says whether one is open), Archive, delete and the idle sweep treat it as working, and the message box's Stop stops its running subagents.
 12. A session whose stored events predate this change shows exactly as it does today, with no rows.
 13. In the Agent output tab a slice card opens the subagent's view instead of unfolding in place, with the slice and the epic in its subtitle, and its row shows the step the subagent is on now.
 
@@ -149,7 +149,7 @@ That is a second version, as a message box in the subagent's view that sends to 
 
 The right panel, tabs, subagents in the sidebar and the hover peek.
 The Codex adapter, which emits no subagent events today.
-Shell and Monitor tasks, which also arrive as `task_*` events and are not subagents.
+Shell and Monitor tasks, which also arrive as `task_*` events and are not subagents (the host stores one `process` event when each ends, [chat host](chat-host.md)).
 Cost or token screens beyond what the row and the view's header show.
 A web UI.
 A backfill of sessions stored before this change.

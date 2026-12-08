@@ -1,4 +1,4 @@
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, renameSync, rmSync, utimesSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, renameSync, rmSync, truncateSync, utimesSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import Database from 'better-sqlite3';
@@ -505,7 +505,7 @@ test('each finished turn stores its model, outcome, duration, tool calls and the
   conversation.emit({ kind: 'tool_start', callId: '1', tool: 'Read' }, { kind: 'tool_end', callId: '1', tool: 'Read' }, { kind: 'tool_start', callId: '2', tool: 'Bash' });
   conversation.emit({ kind: 'turn_end', outcome: 'interrupted', model: 'sonnet', usage: { inputTokens: 5, cacheReadInputTokens: 7 } });
   expect(rows('chat_turns')).toEqual([
-    { id: 1, sessionId: id, startedAt: 100, harness: 'claude', agent: 'claude', nativeId: 'native-1', model: 'sonnet', outcome: 'interrupted', durationMs: 1500, toolCalls: 2, usage: '{"inputTokens":5,"cacheReadInputTokens":7}' },
+    { id: 1, sessionId: id, startedAt: 100, harness: 'claude', agent: 'claude', nativeId: 'native-1', model: 'sonnet', outcome: 'interrupted', durationMs: 1500, toolCalls: 2, usage: '{"inputTokens":5,"cacheReadInputTokens":7}', endEventId: 5, snapshot: null },
   ]);
   sessions.send({ sessionId: id, text: 'next' });
   conversation.emit({ kind: 'turn_end', outcome: 'ok' });
@@ -5106,4 +5106,73 @@ test('a projects.json that does not match tells in a notice with its code, the k
   const { session } = await s.sessions.openPlan({ plan: planFor({ branch: 'feat', worktree: { name: 'my-fix' } }) });
   await vi.waitFor(() => expect(actionStepsOf(s, session.id).at(-1)).toBe('message:running'));
   expect(noticeCodes(s, session.id).filter(({ code }) => code === 'session.notice.actionsNotRun')).toEqual([{ code: 'session.notice.actionsNotRun', params: { path: 'projects.0.actions.0.command', problem: 'must not be blank' } }]);
+});
+
+describe('turn snapshots', () => {
+  const repoOf = (extra: Partial<FakeRepo> = {}) => {
+    const git = new FakeGit();
+    const repo: FakeRepo = { head: 'main', branches: ['main'], commit: 'abc', ...extra };
+    git.repos.set(realpathSync(work), repo);
+    return { git, repo, s: setup(undefined, { git }) };
+  };
+  const turnsOf = () => rows('chat_turns').map(({ outcome, snapshot, endEventId }) => ({ outcome, snapshot, endEventId }));
+  const endOf = (s: ReturnType<typeof setup>, id: string) => s.sessions.events({ sessionId: id, limit: 50 }).events.filter((e) => e.kind === 'turn_end').at(-1)!.id;
+  const say = async (one: Awaited<ReturnType<typeof openOne>>, outcome: 'ok' | 'interrupted' | 'error' = 'ok') => {
+    await one.sessions.send({ sessionId: one.id, text: 'go' });
+    one.conversation.emit({ kind: 'turn_end', outcome });
+    await new Promise((resolve) => setImmediate(resolve)); // the fake git answers at once, so the snapshot is done by then
+  };
+
+  test('an ok turn in a repository keeps a ref, and its row holds it with the id of its turn_end', async () => {
+    const { repo, s } = repoOf();
+    const one = await openOne(s);
+    await say(one);
+    const ref = `refs/carrier/snapshots/${one.id}/1`;
+    expect(repo.snapshots).toEqual({ [ref]: 'snapshot-of-abc' });
+    expect(turnsOf()).toEqual([{ outcome: 'ok', snapshot: ref, endEventId: endOf(s, one.id) }]);
+  });
+
+  test.each([
+    ['an interrupted turn', { outcome: 'interrupted' as const }],
+    ['a failed turn', { outcome: 'error' as const }],
+    ['a repository with no commit', { repo: { commit: undefined } }],
+    ['a folder that is not a repository', { plain: true }],
+    ['a git that fails', { fails: 'write-tree' }],
+  ])('%s takes no snapshot, and the turn ends and is stored as ever', async (_, { outcome = 'ok' as const, repo: extra, plain, fails }: { outcome?: 'ok' | 'interrupted' | 'error'; repo?: Partial<FakeRepo>; plain?: boolean; fails?: string }) => {
+    const { git, repo, s } = repoOf(extra);
+    if (plain) git.repos.clear();
+    if (fails !== undefined) git.failures.set(fails, { ok: false, code: 128, stderr: 'fatal: broken' });
+    const one = await openOne(s);
+    await say(one, outcome);
+    expect(repo.snapshots).toBeUndefined();
+    expect(turnsOf()).toEqual([{ outcome, snapshot: null, endEventId: endOf(s, one.id) }]);
+    expect(s.sessions.list({}).sessions[0]).toMatchObject({ state: 'idle' });
+  });
+
+  test('an untracked file over 10 MB is left out of the snapshot and named in a notice, told once', async () => {
+    const { git, s } = repoOf({ untracked: ['big file.bin', 'small.txt'] });
+    writeFileSync(join(work, 'big file.bin'), '');
+    truncateSync(join(work, 'big file.bin'), 10 * 1024 * 1024 + 1);
+    writeFileSync(join(work, 'small.txt'), 's');
+    const one = await openOne(s);
+    await say(one);
+    await say(one);
+    expect(git.calls.filter(({ args }) => args[0] === 'add').at(-1)!.args).toEqual(['add', '-A', '--', ':/', ':(exclude,literal)big file.bin']);
+    expect(s.sessions.events({ sessionId: one.id, limit: 50 }).events.filter((e) => e.kind === 'notice')).toEqual([expect.objectContaining({ code: 'session.notice.leftOutOfSnapshot', params: { file: 'big file.bin' } })]);
+  });
+
+  test('deleting a session, by request or by the clock, takes its snapshot refs; archiving keeps them', async () => {
+    const { repo, s } = repoOf();
+    const byRequest = await openOne(s);
+    await say(byRequest);
+    const { session: other } = await s.sessions.open({ agent: 'claude', folder: work });
+    await say({ ...byRequest, id: other.id, conversation: s.claude.conversations.at(-1)! });
+    await s.sessions.archive({ sessionId: other.id, archived: true });
+    expect(Object.keys(repo.snapshots!)).toHaveLength(2);
+    await s.sessions.delete({ sessionId: byRequest.id });
+    expect(Object.keys(repo.snapshots!)).toEqual([`refs/carrier/snapshots/${other.id}/2`]);
+    s.clock.time = 40 * DAY;
+    await s.sessions.applyClock({ archiveAfterDays: 15, deleteAfterDays: 30 });
+    expect(repo.snapshots).toEqual({});
+  });
 });

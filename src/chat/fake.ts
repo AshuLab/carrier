@@ -150,6 +150,12 @@ export type FakeRepo = {
   /** The lines of `git reflog show --format=%H%x09%gs HEAD` and of `... --format=%H <the branch>`: none when absent. */
   reflog?: string[];
   branchReflog?: string[];
+  /** The commit `HEAD` is at, which a turn snapshot needs; a repository without it has no commit. */
+  commit?: string;
+  /** The paths `git ls-files -o` prints: the untracked files that are not ignored. */
+  untracked?: string[];
+  /** The snapshot refs made here, with their commits: `update-ref` fills it and `update-ref -d` empties it. */
+  snapshots?: Record<string, string>;
   /** The way from the top of the repository down to this folder (`sub/`) when it is a subfolder of one: git then answers for the repository around it. */
   prefix?: string;
   /** Where git says FETCH_HEAD is, when a test wants a fetch time. */
@@ -229,6 +235,19 @@ export class FakeGit implements Git {
       writeFileSync(join(path, '.git'), `gitdir: ${path}.private\n`);
     };
     const [verb, ...rest] = args[0] === '--no-optional-locks' ? args.slice(1) : args;
+    // the commands of a turn snapshot and of its restore
+    if (verb === 'rev-parse' && rest.includes('--absolute-git-dir')) return rest.includes('--show-toplevel') ? out(folder, join(folder, '.git')) : out(join(folder, '.git'));
+    if (verb === 'rev-parse' && rest.at(-1) === 'HEAD^{commit}') return repo.commit === undefined ? no : out(repo.commit);
+    if (verb === 'ls-files' && rest.includes('-o')) return { ok: true as const, out: (repo.untracked ?? []).map((path) => `${path}\0`).join('') };
+    if (verb === 'read-tree' || verb === 'add' || verb === 'restore' || verb === 'reset') return out();
+    if (verb === 'write-tree') return out('tree');
+    if (verb === 'commit-tree') return out(`snapshot-of-${repo.commit}`);
+    if (verb === 'update-ref') {
+      if (rest[0] === '-d') delete repo.snapshots?.[rest[1]!];
+      else (repo.snapshots ??= {})[rest[0]!] = rest[1]!;
+      return out();
+    }
+    if (verb === 'for-each-ref' && rest.at(-1)!.startsWith('refs/carrier/')) return out(...Object.keys(repo.snapshots ?? {}).filter((ref) => ref.startsWith(rest.at(-1)!)));
     if (verb === 'rev-parse' && rest.includes('--verify')) return [...repo.branches.map((name) => `refs/heads/${name}`), ...(repo.remoteBranches ?? []).map((name) => `refs/remotes/origin/${name}`)].includes(rest.at(-1)!) ? out(rest.at(-1)!) : no;
     if (verb === 'worktree' && rest[0] === 'add') {
       const signal = options?.signal;

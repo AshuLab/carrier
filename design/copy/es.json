@@ -424,6 +424,7 @@
   "text.session.notice.actionsNotRun": "Las acciones de este proyecto no se ejecutaron: projects.json {path} {problem}.",
   "text.session.notice.agentSwitched": "El agente cambió de {from} a {to}. {to} continúa desde una selección de los mensajes de arriba y puede leer el resto; el razonamiento y los resultados de herramientas no se trasladaron.",
   "text.session.notice.conversationLost": "El agente no encontró esta conversación, así que esta es una nueva en la misma carpeta: no recuerda lo que hay arriba.",
+  "text.session.notice.leftOutOfSnapshot": "{file} no está en git y pesa más de 10 MB, así que un fork de esta sesión no lo tendrá.",
   "text.session.notice.mcpNotStarted": "Las herramientas propias de Carrier no están disponibles en esta sesión: el host no pudo iniciarlas.",
   "text.session.notice.mcpNotUsed": "El agente no pudo usar las herramientas propias de Carrier ({problem}), así que trabaja sin ellas.",
   "text.session.notice.projectNotAdded": "{folder} no se añadió a tus proyectos: {reason}.",

@@ -81,7 +81,7 @@ export type ChatEvent =
   | { kind: 'option'; id: string; value: string }
   /** A turn the provider opened itself, with no message from the person (a background subagent ended and the SDK answers it). The host's own: never stored, never shown. */
   | { kind: 'turn_start' }
-  | { kind: 'turn_end'; outcome: 'ok' | 'interrupted' | 'error'; model?: string; usage?: ChatUsage }
+  | { kind: 'turn_end'; outcome: 'ok' | 'interrupted' | 'error'; model?: string; usage?: ChatUsage; /** The provider's own id of the turn, what a fork is cut at; absent when it gave none. */ providerTurnId?: string }
   /** The provider summarized the conversation to free context: the person's `/compact` or its own auto-compact (`trigger`; absent when the provider does not say). `before` and `after` are the context in tokens, `ms` how long it took. A failure sets `error` and nothing else: the context is as it was. */
   | { kind: 'compact'; trigger?: 'manual' | 'auto'; before?: number; after?: number; ms?: number; error?: string }
   | { kind: 'background'; /** Every task the agent has running in the background (a command, a monitor, a subagent) after the change; the whole set each time, never stored. */ tasks: BackgroundTask[] }

@@ -505,7 +505,7 @@ test('each finished turn stores its model, outcome, duration, tool calls and the
   conversation.emit({ kind: 'tool_start', callId: '1', tool: 'Read' }, { kind: 'tool_end', callId: '1', tool: 'Read' }, { kind: 'tool_start', callId: '2', tool: 'Bash' });
   conversation.emit({ kind: 'turn_end', outcome: 'interrupted', model: 'sonnet', usage: { inputTokens: 5, cacheReadInputTokens: 7 } });
   expect(rows('chat_turns')).toEqual([
-    { id: 1, sessionId: id, startedAt: 100, harness: 'claude', agent: 'claude', nativeId: 'native-1', model: 'sonnet', outcome: 'interrupted', durationMs: 1500, toolCalls: 2, usage: '{"inputTokens":5,"cacheReadInputTokens":7}', endEventId: 5, snapshot: null },
+    { id: 1, sessionId: id, startedAt: 100, harness: 'claude', agent: 'claude', nativeId: 'native-1', model: 'sonnet', outcome: 'interrupted', durationMs: 1500, toolCalls: 2, usage: '{"inputTokens":5,"cacheReadInputTokens":7}', endEventId: 5, snapshot: null, providerTurnId: null },
   ]);
   sessions.send({ sessionId: id, text: 'next' });
   conversation.emit({ kind: 'turn_end', outcome: 'ok' });
@@ -5174,5 +5174,71 @@ describe('turn snapshots', () => {
     s.clock.time = 40 * DAY;
     await s.sessions.applyClock({ archiveAfterDays: 15, deleteAfterDays: 30 });
     expect(repo.snapshots).toEqual({});
+  });
+});
+
+describe('forkable turns', () => {
+  const tick = () => new Promise((resolve) => setImmediate(resolve)); // the fake git answers at once, so the snapshot is done by then
+  const inFolder = ({ repository = true, commit = 'abc' as string | null } = {}) => {
+    const git = new FakeGit();
+    if (repository) {
+      mkdirSync(join(work, '.git'));
+      git.repos.set(realpathSync(work), { head: 'main', branches: ['main'], commit: commit ?? undefined });
+    }
+    return { git, s: setup(undefined, { git }) };
+  };
+  const say = async (one: Awaited<ReturnType<typeof openOne>>, end: { outcome?: 'ok' | 'interrupted' | 'error'; providerTurnId?: string } = { providerTurnId: 'turn-a' }) => {
+    await one.sessions.send({ sessionId: one.id, text: 'go' });
+    one.conversation.emit({ kind: 'turn_end', outcome: 'ok', ...end });
+    await tick();
+  };
+  const endsOf = (s: ReturnType<typeof setup>, sessionId: string) => s.sessions.events({ sessionId, limit: 50 }).events.filter((e) => e.kind === 'turn_end') as Record<string, unknown>[];
+  const marksOf = (s: ReturnType<typeof setup>, sessionId: string) => endsOf(s, sessionId).map((e) => e.forkable);
+
+  test('an ok turn with the provider\'s id and a snapshot is stored with the id and marked; no other is', async () => {
+    const { git, s } = inFolder();
+    const one = await openOne(s);
+    await say(one);
+    await say(one, {});
+    await say(one, { outcome: 'interrupted', providerTurnId: 'turn-c' });
+    await say(one, { outcome: 'error', providerTurnId: 'turn-d' });
+    git.failures.set('write-tree', { ok: false, code: 128, stderr: 'fatal: broken' });
+    await say(one, { providerTurnId: 'turn-e' });
+    expect(rows('chat_turns').map((turn) => turn.providerTurnId)).toEqual(['turn-a', null, 'turn-c', 'turn-d', 'turn-e']);
+    expect(marksOf(s, one.id)).toEqual([true, undefined, undefined, undefined, undefined]);
+    expect(endsOf(s, one.id)[0]).toMatchObject({ providerTurnId: 'turn-a', forkable: true });
+    expect(endsOf(s, one.id)[1]).not.toHaveProperty('forkable');
+  });
+
+  test('a folder that is not a repository needs no snapshot; a repository with no commit has none and is not marked', async () => {
+    const plain = inFolder({ repository: false }).s;
+    const one = await openOne(plain);
+    await say(one);
+    expect(marksOf(plain, one.id)).toEqual([true]);
+    const empty = inFolder({ commit: null }).s;
+    const { session } = await empty.sessions.open({ agent: 'claude', folder: work });
+    await say({ ...one, sessions: empty.sessions, id: session.id, conversation: empty.claude.conversations.at(-1)! });
+    expect(marksOf(empty, session.id)).toEqual([undefined]);
+  });
+
+  test('while the snapshot is taken the turn_end waits, so it is never read without its mark', async () => {
+    const { s } = inFolder();
+    const one = await openOne(s);
+    await one.sessions.send({ sessionId: one.id, text: 'go' });
+    one.conversation.emit({ kind: 'turn_end', outcome: 'ok', providerTurnId: 'turn-a' });
+    const early = s.sessions.events({ sessionId: one.id, limit: 50 });
+    expect(early.events.map((e) => e.kind)).toEqual(['user']);
+    await tick();
+    expect(s.sessions.events({ sessionId: one.id, after: early.cursor, limit: 50 }).events).toEqual([expect.objectContaining({ kind: 'turn_end', forkable: true })]);
+  });
+
+  test('the turns of a child session are never marked, though what they ran is stored', async () => {
+    const s = delegation();
+    const parent = await s.parent('plain');
+    const { childId } = await s.start(parent.id, 'edit');
+    s.claude.conversations.at(-1)!.emit({ kind: 'assistant', text: 'done' }, { kind: 'turn_end', outcome: 'ok', providerTurnId: 'turn-a' });
+    await tick();
+    expect(endsOf(s, childId)).toEqual([expect.objectContaining({ providerTurnId: 'turn-a' })]);
+    expect(endsOf(s, childId)[0]).not.toHaveProperty('forkable');
   });
 });

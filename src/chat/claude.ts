@@ -130,6 +130,7 @@ class ClaudeConversation implements ChatConversation {
   private lastModel: string | undefined;
   /** What the turn's last model call of its own (not a subagent's) read: the context at the turn's end. The result's `usage` adds every call up, which is not it. */
   private lastContext: number | undefined;
+  private lastUuid: string | undefined;
   /** The reset the CLI's own message about a usage limit gave, held until the turn's result says whether it was one (epoch ms). */
   private limitResetsAt: number | undefined;
   private closing = false;
@@ -390,6 +391,8 @@ class ClaudeConversation implements ChatConversation {
       case 'assistant': {
         const parentCallId = parentOf(m);
         const own = parentCallId === undefined ? {} : { parentCallId };
+        // what a fork of this turn is cut at: the last message of the main agent (the `result`'s uuid is not in the transcript)
+        if (parentCallId === undefined && typeof m.uuid === 'string') this.lastUuid = m.uuid;
         // "<synthetic>" is the CLI's own message (a usage limit, an API error), not a model the person ran; a subagent's model is not the turn's
         if (parentCallId === undefined && typeof m.message?.model === 'string' && m.message.model !== '<synthetic>') {
           this.lastModel = m.message.model;
@@ -461,6 +464,8 @@ class ClaudeConversation implements ChatConversation {
     this.limitResetsAt = undefined;
     const context = this.lastContext;
     this.lastContext = undefined;
+    const providerTurnId = this.lastUuid;
+    this.lastUuid = undefined;
     if (this.hidden > 0) {
       this.hidden--;
       return [];
@@ -486,7 +491,7 @@ class ClaudeConversation implements ChatConversation {
     const sizes = (m.modelUsage ?? {}) as Record<string, { contextWindow?: unknown } | undefined>;
     const window = (sizes[model ?? ''] ?? (Object.keys(sizes).length === 1 ? Object.values(sizes)[0] : undefined))?.contextWindow;
     if (typeof window === 'number' && window > 0) usage.context_window = window;
-    events.push({ kind: 'turn_end', outcome: interrupted ? 'interrupted' : m.is_error ? 'error' : 'ok', model, usage });
+    events.push({ kind: 'turn_end', outcome: interrupted ? 'interrupted' : m.is_error ? 'error' : 'ok', model, usage, ...(providerTurnId !== undefined && { providerTurnId }) });
     return events;
   }
 }

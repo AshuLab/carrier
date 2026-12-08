@@ -76,6 +76,7 @@ export const chatTurns = sqliteTable(
     usage: text({ mode: 'json' }).$type<Record<string, number>>(), // as the provider gave it
     endEventId: integer(), // the `chat_events` id of its stored `turn_end`
     snapshot: text(), // the ref of its turn snapshot; null when none was taken
+    providerTurnId: text(), // the provider's own id of it, what a fork is cut at; null when it gave none
   },
   (table) => [index('chat_turns_session').on(table.sessionId)],
 );

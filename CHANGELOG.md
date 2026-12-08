@@ -6,6 +6,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Fixed
+
+- Settings > Terminal no longer freezes with Glass on: opening a screen with a preview (Style and theme, where the theme is chosen, and the others) grew the preview without end until the app had to be killed.
+
 ### Added
 
 - Twelve more themes, for 32: Kanagawa, Flexoki, Vitesse, Synthwave '84, Cobalt2, Zenburn, Vesper, Shades of Purple and four of Carrier's own, Crimson, Obsidian, Matrix and Cyberpunk.

@@ -212,17 +212,11 @@ Takes: `icon`, `active` (what it opened is open), `tall` (36 pt, `ToolbarPillBut
 States: normal; selected (`active`); disabled; hover (live).
 Use for: an icon-only button of a glass strip of the toolbar. Not for: a button with words (that is `ToolbarPillButton`).
 
-### ToolbarBackForward
-Kind: Buttons · File: `macos/Sources/CarrierUI/Buttons/ToolbarBackForward.swift` · Web: `<ToolbarBackForward>`
-Takes: `backName`, `forwardName`, `canGoBack`, `canGoForward`, `backShortcut`, `forwardShortcut`, `back`, `forward`.
-States: both on; back only; forward only; both off (each dimmed).
-Use for: ‹ › of Settings' toolbar: the toolbar's own buttons, so it keeps their size and glass (the item that holds it draws no glass of its own on top). Not for: the main window's header (its ‹ › are `IconButton`s in a `HeaderNavigation`), nor a pair of actions that are not history.
-
 ### HeaderNavigation
 Kind: Buttons · File: `macos/Sources/CarrierUI/Buttons/HeaderNavigation.swift` · Web: `<HeaderNavigation>`
 Takes: its buttons as content (‹ › in a `SeparatedButtons`, or a subagent view's ‹ Back).
 States: ‹ › with both on; with forward off.
-Use for: the glass capsule at the leading end of the main window's header (`PanelHeader.navigationButtons`): 36 pt tall (`ToolbarPillButton.toolbarHeight`), the buttons 3 pt in from its ends, `glassSurface(in: .capsule)`. Not for: a group of actions (that is `SeparatedButtons` on a glass capsule of its own).
+Use for: the glass capsule at the leading end of the main window's header (`PanelHeader.navigationButtons`) and of Settings' toolbar (whose item hides the toolbar's own glass, `sharedBackgroundVisibility(.hidden)`): 36 pt tall (`ToolbarPillButton.toolbarHeight`), the buttons 3 pt in from its ends, `glassSurface(in: .capsule)`. Not for: a group of actions (that is `SeparatedButtons` on a glass capsule of its own).
 
 ### SeparatedButtons
 Kind: Buttons · File: `macos/Sources/CarrierUI/Buttons/SeparatedButtons.swift` · Web: `<SeparatedButtons>`
@@ -891,7 +885,7 @@ A feed that is a column of the window (the Agent output of an epic) is not made 
 - **The header's terminal button is `AppIcon.squareTerminal`** (a square with a prompt: it opens the session's terminal drawer), so it is not read as the Processes button next to it, whose glyph is the bare prompt (`AppIcon.terminal`, which also stands for a shell command everywhere else).
 - **The actions of a `NoticeCard` are `NoticeActionStyle`, never the accent**: the accent the person chose does not read on the card's glass (violet on grey was 2.7:1). The main action is the card's own colour (lighter on dark, deeper on light) on a pill of that colour; the quiet one (Copy details, the cross that drops a queued message) is near-primary words with a pill under the pointer. The card hands its colour down in `noticeTint`. Its detail and hint are `primary` at 78 %, not `secondary`.
 - **Links in a header are `ToolbarPillButton`s on one glass capsule** (Settings' toolbar: the item hides the toolbar's own glass, `sharedBackgroundVisibility(.hidden)`).
-- **The header's glass is capsules, not the system's toolbar.** ‹ › (or a subagent view's ‹ Back), the Subagents and Processes segments (one capsule) and the terminal button each sit in a `.glassSurface(in: .capsule)` of the same height; the sidebar's and the inspector's buttons are `IconButton`s with no glass under them. Settings' own toolbar stays flat.
+- **The header's glass is capsules, not the system's toolbar.** ‹ › (or a subagent view's ‹ Back), the Subagents and Processes segments (one capsule) and the terminal button each sit in a `.glassSurface(in: .capsule)` of the same height; the sidebar's and the inspector's buttons are `IconButton`s with no glass under them. Settings' toolbar wears the same ‹ › capsule.
 - **A screen with several actions puts them in the toolbar through `SettingsHeaderButtons`** (`settingsHeaderButtons` in the environment: `set(owner, [(button, run)])` when it appears and whenever a button's state changes, `clear(owner)` when it goes), which draws a `ToolbarPillButton` on its own glass capsule for each (Watching's Check now and Watch a project…); a single toggle is `SettingsHeaderAction` (Pin). Not buttons in the page's first row.
 
 ## Lines
@@ -920,7 +914,7 @@ Every `Glyph` is drawn again when either changes; for SF Symbols the weight is t
 A solid icon (`.warningFilled`, `.playFilled`) is a filled file where the set has one (Tabler), a filled outline where that stays readable (Lucide's play and stop) and an outline where it does not.
 
 What the system draws stays in SF Symbols whatever the set is, so that it looks like the rest of the Mac.
-That is the window's toolbar (‹ ›, ⋯ and the Back and Forward of Settings), the items of any menu (the status item's, a context menu, the composer's pop-ups), the menu bar's icon, the check and chevrons of a select and the disclosure of a list.
+That is the window's toolbar (⋯ and the like), the items of any menu (the status item's, a context menu, the composer's pop-ups), the menu bar's icon, the check and chevrons of a select and the disclosure of a list.
 The item of a menu and the native button of the window's toolbar are `Label("Reveal", systemIcon: .folder)`.
 The system draws their images, so they take the icon's SF Symbol, and a `Label(icon:)` there would lose its image.
 The glass pills of the toolbar (`ToolbarPillButton`, `ToolbarGlassIconButton`) are ours and use `AppIcon`.

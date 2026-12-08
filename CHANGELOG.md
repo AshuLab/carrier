@@ -6,6 +6,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Changed
+
+- Settings' back and forward are the same glass capsule as the main window's: a round fill under the pointer that stays inside it, and the line between the two fades while the pointer is over either.
+
 ## [0.28.0] - 2026-12-08
 
 The main window has its own layout: cards on one background, a header and sidebar drawn by the app, glass or flat for the whole UI and a background picture with twelve presets of our own, all chosen in Settings > Appearance. A session's header has a Subagents and a Processes button, each with its own list of what runs and what ended, and you can message the agent while a subagent runs in the background.

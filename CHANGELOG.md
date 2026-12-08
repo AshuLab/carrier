@@ -8,7 +8,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Added
 
-- A session can be forked from the end of a turn: the chat host (capability `fork`) makes a new session titled `Fork: <title>` with the conversation up to that turn and, in a git repository, a worktree of its own holding the files as they were then; where the conversation cannot be forked natively it goes on by handoff and says so.
+- A session can be forked from the end of a turn: the chat host (capability `fork`) makes a new session titled `Fork: <title>` with the conversation up to that turn and, in a git repository, a worktree of its own holding the files as they were then; where the conversation cannot be forked natively it goes on by handoff and says so. The app shows a Fork button in the footer of the last answer of each forkable turn of an idle session and opens the new session while it is made; Claude and Codex both fork natively at the turn.
 
 ### Fixed
 

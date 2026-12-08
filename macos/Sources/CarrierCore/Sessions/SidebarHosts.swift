@@ -61,8 +61,10 @@ public struct HostSection: Equatable, Identifiable {
     /// Whether it is folded and shows only its header: what the person asked, which a search or a filter overrides.
     public var folded: Bool
     /// A folded host that answers and holds a session that waits for the person: its header shows a small orange dot, with no number, so folding does not hide a "Needs you". A host that
-    /// does not answer never does, since what it last said is no news.
+    /// does not answer never does, since what it last said is no news, and a muted one never does either.
     public var attention: Bool
+    /// Whether its notifications are muted (`notify.mutedHosts`): its header says so quietly. Never This Mac.
+    public var muted = false
     public var id: String { host.id }
 
     /// Its sessions in the order it draws them.
@@ -93,9 +95,10 @@ public struct SidebarSessions: Equatable {
 /// the host's pill, and are not inside the host sections.
 public func sidebarSessions(
     _ rows: [SessionRow], hosts: [HostLabel], by sort: SessionSort, query: String = "", filter: SessionFilter = SessionFilter(), pinned: Set<SessionKey> = [],
-    folded: Set<String> = [], hidden: Set<String> = [], now: Date = Date(), calendar: Calendar = .current, bundle: Bundle? = nil, locale: Locale = .current
+    folded: Set<String> = [], hidden: Set<String> = [], muted: Set<String> = [], now: Date = Date(), calendar: Calendar = .current, bundle: Bundle? = nil, locale: Locale = .current
 ) -> SidebarSessions {
     let multiple = hosts.count > 1
+    let mutedIds = mutedHosts(muted, among: hosts)
     let hiddenHosts = multiple ? hosts.filter { hidden.contains($0.id) } : []
     let hiddenIds = Set(hiddenHosts.map(\.id))
     let visible = rows.filter { hiddenIds.contains($0.host) == false }
@@ -114,7 +117,7 @@ public func sidebarSessions(
             let waiting = host.status == .connected && listed.contains { $0.host == host.id && $0.state == .waiting }
             list.hosts.append(HostSection(
                 host: host, groups: isFolded ? [] : ordered(mine, by: .workspace, now: now, calendar: calendar, bundle: bundle, locale: locale), folded: isFolded,
-                attention: isFolded && waiting
+                attention: isFolded && waiting && mutedIds.contains(host.id) == false, muted: mutedIds.contains(host.id)
             ))
         }
     } else {

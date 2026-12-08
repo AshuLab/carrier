@@ -49,8 +49,8 @@ import CarrierCore
         // a snoozed session is not listed here either, as it is not in the sidebar
         let snoozed = activeSnoozes(SidebarStore().snoozed, rows: rows, now: Date())
         for index in rows.indices { rows[index].snoozedUntil = snoozed[rows[index].key] }
-        // what a host that does not answer last said is no news
-        let waiting = rows.filter(\.needsPerson).count
+        // what a host that does not answer last said is no news, and a muted host says nothing: its rows are listed below but not counted
+        let waiting = sessionsNeedingYou(rows, hosts: hosts, mutedStored: preferences().mutedHostIds).count
         let (shown, more) = menuSessions(rows)
         var items = [NSMenuItem.sectionHeader(title: Copy.statusSessionsHeader(waiting: waiting, bundle: bundle, locale: locale))]
         items += shown.map(sessionItem)

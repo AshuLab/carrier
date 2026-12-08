@@ -246,6 +246,9 @@ public final class NotificationWatcher {
     private let quietHours: () -> QuietHours
     private let showsBadge: () -> Bool
     private let setBadge: (Int) -> Void
+    /// The hosts muted, as stored (`AppPreferences.mutedHostIds`), read at each use; and where the count of what needs a person on a host that notifies goes for the menu bar icon's dot.
+    private let muted: () -> Set<String>
+    private let setWaiting: (Int) -> Void
     private let reminder: () -> ReminderInterval
     private let bundle: Bundle?
     private let locale: Locale
@@ -261,6 +264,7 @@ public final class NotificationWatcher {
         centre: NotificationCentre, kinds: @escaping () -> NotificationKinds = { NotificationKinds() },
         sound: @escaping () -> Bool = { true }, quietHours: @escaping () -> QuietHours = { QuietHours() },
         showsBadge: @escaping () -> Bool = { true }, setBadge: @escaping (Int) -> Void = { _ in },
+        muted: @escaping () -> Set<String> = { [] }, setWaiting: @escaping (Int) -> Void = { _ in },
         reminder: @escaping () -> ReminderInterval = { .never }, now: @escaping () -> Date = Date.init, bundle: Bundle? = nil, locale: Locale = .current
     ) {
         self.centre = centre
@@ -269,6 +273,8 @@ public final class NotificationWatcher {
         self.quietHours = quietHours
         self.showsBadge = showsBadge
         self.setBadge = setBadge
+        self.muted = muted
+        self.setWaiting = setWaiting
         self.reminder = reminder
         self.now = now
         self.bundle = bundle
@@ -283,9 +289,14 @@ public final class NotificationWatcher {
         centre.post(notifications.map { var made = $0; made.sound = sound; made.quiet = quiet; return made })
     }
 
-    /// The Dock badge: the count of what the two last states hold, or none while the switch is off. Also called when the switch changes.
+    /// The sessions that need a person on a host that answers and is not muted (`sessionsNeedingYou`): what the badge, the reminders and the menu bar icon count.
+    private var waitingRows: [SessionRow] { sessionsNeedingYou(answeringRows, hosts: hostLabels, mutedStored: muted()) }
+
+    /// The Dock badge: the count of what the two last states hold, or none while the switch is off; and the count of sessions for the icon's dot, whatever that switch says. Also called when a switch, or a host's mute, changes.
     public func refreshBadge() {
-        setBadge(showsBadge() ? dockBadgeCount(snapshot: previous, sessions: answeringRows) : 0)
+        let waiting = waitingRows
+        setBadge(showsBadge() ? dockBadgeCount(snapshot: previous, sessions: waiting) : 0)
+        setWaiting(waiting.count)
     }
 
     /// The app is about to stop Carrier itself: the stop that follows is not a problem. It lapses after `seconds`, so a stop
@@ -307,12 +318,14 @@ public final class NotificationWatcher {
         var due: [EpicNotification] = []
         // a change of address is news whether or not the host has answered at the new one: what was kept of the old address is not its list
         if present.contains(change.host), hostMemory[change.host]?.epoch != change.epoch { hostMemory[change.host] = nil }
+        // a muted host still updates its memory, so unmuting never banners what it held meanwhile, but it posts nothing
+        let silenced = mutedHosts(muted(), among: hosts).contains(change.host)
         if change.read, present.contains(change.host) {
             if change.stale {
                 // a host that was never remembered has no good rows to keep: its stale list seeds nothing, on purpose (what it held then cannot be told from news), and the first fresh list after it is the seed
                 hostMemory[change.host]?.stale = true
             } else {
-                due = chatBanners(from: hostMemory[change.host]?.rows, to: change.active, hosts: hosts, kinds: kinds(), bundle: bundle, locale: locale)
+                due = silenced ? [] : chatBanners(from: hostMemory[change.host]?.rows, to: change.active, hosts: hosts, kinds: kinds(), bundle: bundle, locale: locale)
                 hostMemory[change.host] = HostMemory(rows: change.active, stale: false, epoch: change.epoch)
             }
         }
@@ -329,7 +342,7 @@ public final class NotificationWatcher {
             for epic in previous?.epics ?? [] where epic.status == .needsHuman { found["epic \(epic.repo)#\(epic.issue)"] = needsAttention(epic, bundle: bundle, locale: locale) }
         }
         if kinds.chatNeedsAttention {
-            for row in answeringRows where row.needsPerson { found["session \(row.key.stored)"] = needsAttention(row, hosts: hostLabels, bundle: bundle, locale: locale) }
+            for row in waitingRows { found["session \(row.key.stored)"] = needsAttention(row, hosts: hostLabels, bundle: bundle, locale: locale) }
         }
         return found
     }
@@ -338,8 +351,9 @@ public final class NotificationWatcher {
     /// one, is posted in the same call.
     private func track() {
         let needing = needing()
-        // a host that does not answer is not known to need nothing: its sessions keep their clock until it says so; those of a host that is gone are forgotten with it
-        let silent = hostMemory.filter { $0.value.stale }.map { "session \($0.key)/" }
+        // a host that does not answer is not known to need nothing: its sessions keep their clock until it says so; those of a host that is gone are forgotten with it, and so are a muted host's (nothing of it reminds)
+        let mutedNow = mutedHosts(muted(), among: hostLabels)
+        let silent = hostMemory.filter { $0.value.stale && mutedNow.contains($0.key) == false }.map { "session \($0.key)/" }
         lastNotified = lastNotified.filter { entry in needing[entry.key] != nil || silent.contains { entry.key.hasPrefix($0) } }
         for key in needing.keys where lastNotified[key] == nil { lastNotified[key] = now() }
     }

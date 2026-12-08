@@ -1595,6 +1595,22 @@ public enum Copy {
         String(localized: "hostAttention", bundle: bundle ?? carrierResources, locale: locale)
     }
 
+    public static func hostMute(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "hostMute", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func hostUnmute(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "hostUnmute", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func hostMuted(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "hostMuted", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func hostMutedHelp(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "hostMutedHelp", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
     public static func hostColorAuto(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "hostColorAuto", bundle: bundle ?? carrierResources, locale: locale)
     }
@@ -14081,6 +14097,14 @@ public enum Copy {
 
     public static func serversIconTitle(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "serversIconTitle", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func serversNotifyTitle(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "serversNotifyTitle", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func serversNotifyDetail(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "serversNotifyDetail", bundle: bundle ?? carrierResources, locale: locale)
     }
 
     public static func serversIconCarrier(bundle: Bundle? = nil, locale: Locale = .current) -> String {

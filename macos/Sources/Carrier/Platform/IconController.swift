@@ -56,9 +56,17 @@ final class IconController {
     }
 
     func show(_ connection: ConnectionState) {
-        let awake = state.awake
+        let (awake, sessionsWaiting) = (state.awake, state.sessionsWaiting)
         state = IconState(connection, style: store.style, animates: animates)
         state.awake = awake
+        state.sessionsWaiting = sessionsWaiting
+        draw()
+    }
+
+    /// How many sessions need a person on a host that notifies: any lights the orange dot, which is also the epics' attention (`IconState.sessionsWaiting`).
+    func setSessionsWaiting(_ count: Int) {
+        guard state.sessionsWaiting != count else { return }
+        state.sessionsWaiting = count
         draw()
     }
 
@@ -84,7 +92,7 @@ final class IconController {
 
     /// One line for the self-test log.
     var summary: String {
-        "style=\(state.style.rawValue) connected=\(state.connected) working=\(state.working) bar=\(state.done)/\(state.total) attention=\(state.attention) width=\(item.length) segment=\(attachedTravel.map { "travel \($0)" } ?? "none") awake=\(state.awake)"
+        "style=\(state.style.rawValue) connected=\(state.connected) working=\(state.working) bar=\(state.done)/\(state.total) attention=\(state.attention) width=\(item.length) segment=\(attachedTravel.map { "travel \($0)" } ?? "none") awake=\(state.awake) sessionsWaiting=\(state.sessionsWaiting)"
     }
 
     private func color(_ color: NSColor) -> CGColor {

@@ -29,10 +29,10 @@ private func row(
 
 private func list(
     _ rows: [SessionRow], hosts: [HostLabel] = three(), by sort: SessionSort = .host, query: String = "", filter: SessionFilter = SessionFilter(), pinned: Set<SessionKey> = [],
-    folded: Set<String> = [], hidden: Set<String> = []
+    folded: Set<String> = [], hidden: Set<String> = [], muted: Set<String> = []
 ) -> SidebarSessions {
     sidebarSessions(
-        rows, hosts: hosts, by: sort, query: query, filter: filter, pinned: pinned, folded: folded, hidden: hidden, now: now, calendar: utc, bundle: english.bundle, locale: english.locale
+        rows, hosts: hosts, by: sort, query: query, filter: filter, pinned: pinned, folded: folded, hidden: hidden, muted: muted, now: now, calendar: utc, bundle: english.bundle, locale: english.locale
     )
 }
 
@@ -177,6 +177,22 @@ private let sample = [
     #expect(section.host.notAnswering && section.rows.count == 2)
     #expect(list(rows, hosts: three(.notAnswering), folded: ["studio"]).hosts[1].attention == false, "no dot for what a host that does not answer last said")
     #expect(list(rows, hosts: three(), folded: ["studio"]).hosts[1].attention, "the same host answering has it")
+}
+
+@Test func aMutedHostKeepsItsSectionAndItsRowsButNoDotAndIsToldMuted() {
+    let rows = [row("m1", state: .waiting), row("s1", host: "studio", state: .waiting), row("b1", host: "box", state: .waiting)]
+    let folded = list(rows, folded: ["studio", "box"], muted: ["studio"]).hosts
+    #expect(folded.map(\.host.id) == [mac, "studio", "box"], "a muted host is still in the sidebar")
+    #expect(folded[1].muted && folded[1].attention == false, "its dot does not show, folded")
+    #expect(folded[2].muted == false && folded[2].attention, "another host's does")
+    let open = list(rows, muted: ["studio"]).hosts
+    #expect(open[1].muted && open[1].rows.map(\.id) == ["s1"], "open, it lists its sessions as usual")
+    #expect(list(rows, muted: ["studio"]).shown == 3)
+    // hiding is another switch: a hidden host leaves the list, a muted one does not; a host both hidden and muted is hidden
+    #expect(list(rows, hidden: ["studio"]).hosts.map(\.host.id) == [mac, "box"] && list(rows, hidden: ["studio"]).hosts.allSatisfy { $0.muted == false })
+    // This Mac cannot be muted, and a host that is gone mutes nothing
+    #expect(list(rows, folded: [mac], muted: [mac, "gone"]).hosts[0].muted == false)
+    #expect(list(rows, muted: ["gone"]).hosts.allSatisfy { $0.muted == false })
 }
 
 @Test func aStaleRowDoesNotGoFirstInTheStatusMenu() {

@@ -863,6 +863,7 @@ private let todaysKeys: [KeyRow] = [
     row(Preference.notifyQuiet, "notify.quiet", false, .notifications),
     row(Preference.notifyQuietStart, "notify.quietStart", 1320, .notifications),
     row(Preference.notifyQuietEnd, "notify.quietEnd", 480, .notifications),
+    row(Preference.notifyMutedHosts, "notify.mutedHosts", "", nil),
     row(Preference.dictationEnabled, "dictation.enabled", true, .dictation),
     row(Preference.dictationCleanupEnabled, "dictation.cleanup.enabled", false, .dictation),
     optionalRow(Preference.dictationCleanupServer, "dictation.cleanup.server", .dictation, sample: CleanupServer(rawValue: "ollama")!),

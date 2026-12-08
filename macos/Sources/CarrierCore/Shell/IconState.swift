@@ -29,12 +29,14 @@ public struct IconState: Equatable {
     public var done: Int         // slices closed across the running epics whose slices are known
     public var total: Int        // slices across those same epics
     public var attention: Int    // epics needing a person, plus 1 when the snapshot has a problem
+    /// Chat sessions that need a person on a host that answers and is not muted (`sessionsNeedingYou`, the Dock badge's rule). They light the same orange dot; the count and the bar stay the epics'.
+    public var sessionsWaiting = 0
     public var style: IconStyle
     public var animates: Bool    // whether the segment may bounce
     public var awake = false     // the Mac is being kept awake (Keep awake), drawn as a small cup before the rest
 
     public init(
-        connected: Bool = false, working: Int = 0, done: Int = 0, total: Int = 0, attention: Int = 0,
+        connected: Bool = false, working: Int = 0, done: Int = 0, total: Int = 0, attention: Int = 0, sessionsWaiting: Int = 0,
         style: IconStyle = .countAndBar, animates: Bool = true
     ) {
         self.connected = connected
@@ -42,6 +44,7 @@ public struct IconState: Equatable {
         self.done = done
         self.total = total
         self.attention = attention
+        self.sessionsWaiting = sessionsWaiting
         self.style = style
         self.animates = animates
     }
@@ -50,7 +53,7 @@ public struct IconState: Equatable {
     /// there is no count to show, so the icon never disappears from the menu bar.
     public var parts: IconParts {
         let count = style != .barOnly && connected && working > 0
-        return IconParts(count: count, bar: style != .countOnly || !count, dot: attention > 0, cup: awake)
+        return IconParts(count: count, bar: style != .countOnly || !count, dot: attention > 0 || sessionsWaiting > 0, cup: awake)
     }
 
     public init(_ state: ConnectionState, style: IconStyle = .countAndBar, animates: Bool = true) {

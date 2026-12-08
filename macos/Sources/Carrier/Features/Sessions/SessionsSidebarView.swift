@@ -11,6 +11,8 @@ struct SessionsRows: View {
     /// The hosts folded to their header and the ones hidden from the sidebar, by host id (docs/adr/server/0078).
     @AppStorage(Preference.sidebarFoldedHosts) private var foldedStored
     @AppStorage(Preference.sidebarHiddenHosts) private var hiddenStored
+    /// The hosts whose notifications are muted, by host id (a separate switch from hiding).
+    @AppStorage(Preference.notifyMutedHosts) private var mutedStored
     /// The color each host was given, by host id.
     @AppStorage(Preference.sidebarHostColors) private var colorsStored
     /// Whether a host's color tints its header or the whole host (Settings › Sidebar).
@@ -125,6 +127,9 @@ struct SessionsRows: View {
 
     private func hide(_ id: String) { hiddenStored = storedHostIds(hostIds(hiddenStored).union([id])) }
 
+    /// Mutes a host's notifications or turns them back on; what is kept is the muted hosts that still exist (`AppPreferences.setMuted`).
+    private func toggleMute(_ id: String, muted: Bool) { AppPreferences().setMuted(muted, host: id, among: sessions.hosts) }
+
     /// Looks at the host again now: what Reconnect asks.
     private func reconnect(_ id: String) {
         Task { await HostConnections.shared.connection(for: id)?.check() }
@@ -171,7 +176,7 @@ struct SessionsRows: View {
         if open {
             let layout = sidebarSessions(
                 sessions.rows, hosts: sessions.hosts, by: sort, query: query ?? "", filter: filter, pinned: pinnedKeys(pinnedStored), folded: hostIds(foldedStored),
-                hidden: hostIds(hiddenStored), now: Date(), calendar: .current
+                hidden: hostIds(hiddenStored), muted: hostIds(mutedStored), now: Date(), calendar: .current
             )
             let items = items(layout)
             let boxes = boxes(items)
@@ -219,9 +224,10 @@ struct SessionsRows: View {
                         switch item {
                         case .host(let section):
                             HostHeader(
-                                host: section.host, folded: section.folded, attention: section.attention, color: hostColors(colorsStored)[section.id], box: boxes[item.id],
+                                host: section.host, folded: section.folded, attention: section.attention, muted: section.muted, color: hostColors(colorsStored)[section.id], box: boxes[item.id],
                                 setColor: { setColor($0, for: section.id) }, toggle: { toggleFold(section.id) }, reconnect: { reconnect(section.id) }, openSettings: { WindowController.shared.showSettings(.servers) },
-                                hide: section.host.isLocal ? nil : { hide(section.id) }
+                                hide: section.host.isLocal ? nil : { hide(section.id) },
+                                toggleMute: section.host.isLocal ? nil : { toggleMute(section.id, muted: section.muted == false) }
                             )
                             .transition(reduceMotion ? .opacity : .reveal)
                             .hostBox(boxes[item.id])

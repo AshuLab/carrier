@@ -120,6 +120,7 @@ public enum Preference {
     public static let notifyQuiet = PreferenceKey<Bool>("notify.quiet", default: false)
     public static let notifyQuietStart = PreferenceKey<Int>("notify.quietStart", default: 1320)
     public static let notifyQuietEnd = PreferenceKey<Int>("notify.quietEnd", default: 480)
+    public static let notifyMutedHosts = PreferenceKey<String>("notify.mutedHosts", default: "")
     public static let dictationEnabled = PreferenceKey<Bool>("dictation.enabled", default: true)
     public static let dictationCleanupEnabled = PreferenceKey<Bool>("dictation.cleanup.enabled", default: false)
     public static let dictationCleanupServer = OptionalPreferenceKey<CleanupServer>("dictation.cleanup.server")
@@ -394,6 +395,7 @@ public enum Preference {
         "notify.quiet": false,
         "notify.quietStart": 1320,
         "notify.quietEnd": 480,
+        "notify.mutedHosts": "",
         "dictation.enabled": true,
         "dictation.cleanup.enabled": false,
         "dictation.cleanup.prompt": "Clean up this dictated text: remove filler words and false starts, fix the punctuation and capitalization, and keep the language that was spoken. Do not translate, add or explain anything. Reply with the cleaned text only.",

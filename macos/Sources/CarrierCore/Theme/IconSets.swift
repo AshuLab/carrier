@@ -71,6 +71,7 @@ private func iconNames(_ icon: AppIcon) -> (tabler: String, lucide: String, symb
     case .arrowsMove: ("outline/arrows-move", "move", "arrow.up.and.down.and.arrow.left.and.right")
     case .ban: ("outline/ban", "ban", "slash.circle")
     case .bell: ("outline/bell", "bell", "bell")
+    case .bellOff: ("outline/bell-off", "bell-off", "bell.slash")
     case .bolt: ("outline/bolt", "zap", "bolt.horizontal.circle")
     case .book: ("outline/book", "book", "book.closed")
     case .braces: ("outline/braces", "braces", "curlybraces")

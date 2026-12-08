@@ -17,6 +17,8 @@ struct HostSheet: View {
     @State private var name: String
     @State private var token = ""
     @State private var icon: HostIcon
+    /// Whether the host's sessions notify (the opposite of a mute): kept with Save, like the rest of the sheet.
+    @State private var notifies: Bool
     @State private var problem: String?
     @State private var confirming = false
     private static let appVersion = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? ""
@@ -28,6 +30,7 @@ struct HostSheet: View {
         _address = State(initialValue: record.url.absoluteString)
         _name = State(initialValue: record.name)
         _icon = State(initialValue: record.icon)
+        _notifies = State(initialValue: AppPreferences().isMuted(record.id.uuidString, among: AllSessions.shared.labels) == false)
     }
 
     private var row: RemoteHostRow { remoteHostRows(records: [record], reach: hosts.reach, appVersion: Self.appVersion)[0] }
@@ -110,6 +113,9 @@ struct HostSheet: View {
                         label: Copy.serversIconTitle(), options: HostIcon.allCases.map { (value: $0, title: $0.title()) },
                         icons: HostIcon.allCases.map { hostMenuIconImage($0, side: 14, theme: theme) }, selection: $icon)
                 }
+                SettingsTabRow(title: Copy.serversNotifyTitle(), detail: Copy.serversNotifyDetail(), wrapsDetail: true) {
+                    Toggle(Copy.serversNotifyTitle(), isOn: $notifies).labelsHidden().toggleStyle(.switch)
+                }
             }
         }
     }
@@ -136,8 +142,9 @@ struct HostSheet: View {
 
     private func save() {
         do {
-            guard let kept = try ServerRegistry.shared.update(record, name: name, address: address, token: token, icon: icon) else { dismiss(); return }
-            saved(kept)
+            let kept = try ServerRegistry.shared.update(record, name: name, address: address, token: token, icon: icon)
+            AppPreferences().setMuted(notifies == false, host: record.id.uuidString, among: AllSessions.shared.labels)
+            if let kept { saved(kept) }
             dismiss()
         } catch {
             // anything but a mistake in what was typed (the Keychain refusing) is logged, with no token in it

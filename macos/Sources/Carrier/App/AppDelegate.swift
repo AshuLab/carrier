@@ -60,7 +60,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             KeepAwakeController.shared.onChange = { IconController.shared?.setAwake($0.holds) }
             KeepAwakeController.shared.start()
         }
-        if isDevBuild { NSApp.dockTile.badgeLabel = "DEV" }
+        if isDevBuild { NSApp.dockTile.badgeLabel = dockBadgeLabel(count: 0, devBuild: true) }
 
         let menu = NSMenu()
         menu.delegate = EpicMenuSection.shared

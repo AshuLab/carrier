@@ -7,12 +7,14 @@ import SwiftUI
 /// There is no number in it. It has no fill but the faint one every row has under the pointer, and a tint of the host's color when the person gave it one (as a terminal group's header is
 /// tinted). It is two points taller than its own hover actions (the More menu and the fold chevron, `IconButton.side`; `HostHeaderLine.height`), so it is not thin, and it keeps their room from the start, so the pointer never changes its height or moves what is
 /// under it. Pressing the row folds it; a folded host that answers and has a session waiting for the person shows a small orange dot at the right, which the actions replace under the pointer.
-/// The gap above it (`SidebarMetrics.groupTop`) is the list's to put, outside the box. The + that starts a session on a host is not here yet (New session still starts on the host in use).
+/// A host whose notifications are muted keeps its place and says so with a small crossed bell after its name (tooltip and VoiceOver label: "notifications off"); the muted host's attention dot never shows. The gap above it (`SidebarMetrics.groupTop`) is the list's to put, outside the box. The + that starts a session on a host is not here yet (New session still starts on the host in use).
 struct HostHeader: View {
     let host: HostLabel
     let folded: Bool
     /// A folded host with a session that waits for the person (`HostSection.attention`).
     let attention: Bool
+    /// Its notifications are muted (`HostSection.muted`).
+    let muted: Bool
     /// The color the person gave the host, nil for none.
     let color: HostColor?
     /// The box the host's color makes around it and what is under it (Whole host), nil for none.
@@ -23,23 +25,30 @@ struct HostHeader: View {
     let openSettings: () -> Void
     /// Nil for This Mac, which is never hidden.
     let hide: (() -> Void)?
+    /// Mutes the host's notifications, or turns them back on; nil for This Mac, which is never muted.
+    let toggleMute: (() -> Void)?
     @State private var hovered = false
     @State private var picking = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
-    private var menu: [[NativeMenuItem]] {
+    var menu: [[NativeMenuItem]] {
         var sections = [[
             NativeMenuItem(title: Copy.hostReconnect(), image: .symbol("arrow.clockwise"), action: reconnect),
             NativeMenuItem(title: Copy.terminalChangeIconColor(), image: .symbol("paintpalette"), action: { picking = true }),
             NativeMenuItem(title: Copy.hostSettings(), image: .symbol("gearshape"), action: openSettings),
         ]]
-        if let hide { sections.append([NativeMenuItem(title: Copy.hostHide(), image: .symbol("eye.slash"), action: hide)]) }
+        var apart: [NativeMenuItem] = []
+        if let toggleMute {
+            apart.append(NativeMenuItem(title: muted ? Copy.hostUnmute() : Copy.hostMute(), image: .symbol(muted ? "bell" : "bell.slash"), action: toggleMute))
+        }
+        if let hide { apart.append(NativeMenuItem(title: Copy.hostHide(), image: .symbol("eye.slash"), action: hide)) }
+        if apart.isEmpty == false { sections.append(apart) }
         return sections
     }
 
     var body: some View {
         let status = host.statusText()
-        HostHeaderLine(host: host, folded: folded, attention: attention, color: color, box: box, hovered: hovered, menu: menu, toggle: toggle)
+        HostHeaderLine(host: host, folded: folded, attention: attention, muted: muted, color: color, box: box, hovered: hovered, menu: menu, toggle: toggle)
             .contentShape(Rectangle())
             .onTapGesture(perform: toggle)
             .onHover { hovered = $0 }
@@ -60,6 +69,7 @@ struct HostHeaderLine: View {
     let host: HostLabel
     let folded: Bool
     let attention: Bool
+    let muted: Bool
     let color: HostColor?
     let box: HostBox?
     let hovered: Bool
@@ -82,6 +92,7 @@ struct HostHeaderLine: View {
         HStack(spacing: Tokens.Space.s8) {
             glyph
             Text(host.name).scaledFont(13, weight: .semibold).foregroundStyle(.primary).lineLimit(1)
+            if muted { Glyph(.bellOff, size: 12).foregroundStyle(.secondary).fixedSize().help(Copy.hostMutedHelp()).accessibilityLabel(Copy.hostMuted()) }
             if let status { Text(status).sidebarFont(.detail).foregroundStyle(host.notAnswering ? Self.attentionColor : .secondary).lineLimit(1) }
             Spacer(minLength: Tokens.Space.s4)
             actions

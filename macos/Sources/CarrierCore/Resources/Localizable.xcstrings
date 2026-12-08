@@ -30559,6 +30559,57 @@
         }
       }
     },
+    "hostMute": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mute notifications"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Silenciar notificaciones"
+          }
+        }
+      }
+    },
+    "hostMuted": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "notifications off"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "notificaciones desactivadas"
+          }
+        }
+      }
+    },
+    "hostMutedHelp": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Notifications are off for this host: no banners, reminders or Dock badge for its sessions."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Las notificaciones de este servidor están desactivadas: sin avisos, recordatorios ni insignia en el Dock para sus sesiones."
+          }
+        }
+      }
+    },
     "hostNotAnswering": {
       "extractionState": "manual",
       "localizations": {
@@ -30742,6 +30793,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Desplegar %1$@"
+          }
+        }
+      }
+    },
+    "hostUnmute": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Turn notifications back on"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Volver a activar las notificaciones"
           }
         }
       }
@@ -57714,6 +57782,40 @@
           "stringUnit": {
             "state": "translated",
             "value": "Nombre"
+          }
+        }
+      }
+    },
+    "serversNotifyDetail": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Banners, reminders, the Dock badge and the menu bar dot. Hiding it in the sidebar does not turn this off."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Avisos, recordatorios, insignia del Dock y punto de la barra de menús. Ocultarlo en la barra lateral no lo desactiva."
+          }
+        }
+      }
+    },
+    "serversNotifyTitle": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Notify me about this host"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Avisarme de este servidor"
           }
         }
       }

@@ -57,6 +57,7 @@
   "notify.quiet": { "type": "bool", "default": false, "page": "notifications" },
   "notify.quietStart": { "type": "int", "default": 1320, "page": "notifications" },
   "notify.quietEnd": { "type": "int", "default": 480, "page": "notifications" },
+  "notify.mutedHosts": { "type": "string", "default": "", "page": "none" },
   "dictation.enabled": { "type": "bool", "default": true, "page": "dictation" },
   "dictation.cleanup.enabled": { "type": "bool", "default": false, "page": "dictation" },
   "dictation.cleanup.server": { "values": ["lmStudio", "ollama"], "swift": "CleanupServer", "optional": true, "page": "dictation" },

@@ -38,7 +38,7 @@ Why it was built and what was left out: the [spec](../specs/keep-awake.md).
   The epics are This Mac's engine's, and the chat sessions counted are This Mac's own, whichever server is in use: a session working on another host never holds this Mac, and with a remote host in use This Mac's own working sessions still do.
   The sessions service holds no power assertion, so each server keeps itself awake on its own machine; the app only takes care of the Mac it runs on.
   When This Mac's sessions service does not answer its last rows count as zero (they are not work happening now); a change of another host, answering or not, is none of its business (`keepAwakeWorking(for:)`).
-  The notifications and the Dock badge still follow the server in use ([the hand-off](../specs/server-front-door.md#what-is-left-in-order)).
+  The notifications and the Dock badge take the sessions of every host, not the server in use ([notifications](settings-app.md#notifications)).
 - **Battery**: on battery, Stop below 20 % (the default; 30, 10, never, or only while plugged in).
   Paused is not off: it goes on by itself when the Mac is plugged in or charged again.
   A Mac with no battery is never on battery.

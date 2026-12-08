@@ -5,7 +5,8 @@ import UserNotifications
 extension NotificationWatcher {
     /// The app's watcher, fed from the main queue.
     static let app = NotificationWatcher(centre: SystemNotificationCentre.shared, kinds: { AppPreferences().notificationKinds }, sound: { AppPreferences().notifiesWithSound }, quietHours: { AppPreferences().quietHours },
-        showsBadge: { AppPreferences().showsDockBadge }, setBadge: { NSApp.dockTile.badgeLabel = $0 > 0 ? "\($0)" : nil },
+        showsBadge: { AppPreferences().showsDockBadge }, setBadge: { NSApp.dockTile.badgeLabel = dockBadgeLabel(count: $0, devBuild: isDevBuild) },
+        muted: { AppPreferences().mutedHostIds }, setWaiting: { IconController.shared?.setSessionsWaiting($0) },
         reminder: { AppPreferences().reminderInterval })
 }
 

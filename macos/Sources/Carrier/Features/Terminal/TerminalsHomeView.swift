@@ -2,7 +2,7 @@ import CarrierCore
 import CarrierUI
 import SwiftUI
 
-/// The centre when the Terminal row is selected: toolbar Search and New Terminal, the empty state when none are open, or the list
+/// The centre when the Terminal row is selected: the header's Search and New Terminal, the empty state when none are open, or the list
 /// of standalone terminal instances. Mirrors `SessionsHomeView.swift`.
 struct TerminalsHomeView: View {
     let store: CarrierTerminalStore
@@ -41,7 +41,7 @@ struct TerminalsHomeView: View {
     var body: some View {
         terminalsContent(sections: store.sidebarSections(query: query ?? ""))
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-            .toolbar { toolbar }
+            .windowHeaderTrailing { headerItems }
     }
 
     @ViewBuilder private func terminalsContent(sections: [TerminalSidebarSection]) -> some View {
@@ -54,13 +54,11 @@ struct TerminalsHomeView: View {
                 actionIcon: .plus,
                 actionStyle: .accentGlass
             )
-            .inPageScroll()
         } else if shown.isEmpty {
             EmptyStateView(
                 state: .noResults,
                 action: (Copy.terminalClearSearch(), { query = nil })
             )
-            .inPageScroll()
         } else {
             let actions = TerminalListActions(
                 store: store, select: select, closeTerminal: closeTerminal, closeGroup: closeGroup, rename: { renaming = $0 }, renameTerminal: { renamingTerminal = $0 },
@@ -220,22 +218,11 @@ struct TerminalsHomeView: View {
         return .handled
     }
 
-    /// Search pill when terminals exist, plus New Terminal on the right as the primary accent pill (mirroring `SessionsHomeView`).
-    @ToolbarContentBuilder private var toolbar: some ToolbarContent {
-        if terminals.isEmpty == false {
-            ToolbarItem(placement: .primaryAction) {
-                searchItem
-                    .glassEffect(.regular, in: .capsule)
-            }
-            .sharedBackgroundVisibility(.hidden)
-            ToolbarSpacer(.fixed, placement: .primaryAction)
-        }
-        ToolbarItem(placement: .primaryAction) {
-            AccentGlassPillButton(title: Copy.terminalNewButton(), icon: .plus, action: newTerminal)
-                .padding(.trailing, Tokens.Space.s10)
-                .help(Copy.terminalNewHelp())
-        }
-        .sharedBackgroundVisibility(.hidden)
+    /// Search when terminals exist, plus New Terminal on the right as the primary accent pill (mirroring `SessionsHomeView`).
+    @ViewBuilder private var headerItems: some View {
+        if terminals.isEmpty == false { searchItem }
+        AccentGlassPillButton(title: Copy.terminalNewButton(), icon: .plus, action: newTerminal)
+            .help(Copy.terminalNewHelp())
     }
 
     @ViewBuilder private var searchItem: some View {

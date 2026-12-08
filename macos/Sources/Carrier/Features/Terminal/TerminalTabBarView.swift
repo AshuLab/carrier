@@ -6,9 +6,8 @@ import UniformTypeIdentifiers
 
 /// Shared horizontal tab strip used by both standalone Terminal (`TerminalDetailView`) and the session/epic bottom drawer (`TerminalDrawerView`).
 struct TerminalTabBarView<Trailing: View>: View {
-    /// The glass group's height; the bar is this plus the margin above and below it.
-    static var groupHeight: CGFloat { 40 }
-    static var height: CGFloat { groupHeight + Tokens.Space.s8 * 2 }
+    /// The bar's height: the group's. It has no margin of its own: the column it is in puts `LayoutMetrics.gap` between it and the terminal card.
+    static var height: CGFloat { 40 }
 
     let store: CarrierTerminalStore
     let tabs: [TerminalTab]
@@ -95,7 +94,7 @@ struct TerminalTabBarView<Trailing: View>: View {
         }
         .frame(maxWidth: scroll.contentWidth ?? .infinity)
         .padding(Tokens.Space.s4)
-        .frame(height: Self.groupHeight)
+        .frame(height: Self.height)
         .background(Capsule().fill(Color.primary.opacity(0.07)))
     }
 

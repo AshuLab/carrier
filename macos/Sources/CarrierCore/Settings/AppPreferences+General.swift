@@ -138,12 +138,6 @@ extension AppPreferences {
         nonmutating set { store(newValue, for: Preference.chatMessageSpacing) }
     }
 
-    /// How the conversation draws its cards, bubbles and box: glass, or flat.
-    public var chatSurface: ChatSurface {
-        get { value(Preference.chatSurface) }
-        nonmutating set { store(newValue, for: Preference.chatSurface) }
-    }
-
     /// The key that sends in the message box; the other one makes a new line.
     public var sendKey: SendKey {
         get { value(Preference.chatSendKey) }

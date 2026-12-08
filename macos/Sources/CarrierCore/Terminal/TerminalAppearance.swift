@@ -7,11 +7,8 @@ public struct TerminalAppearanceProfile: Equatable, Sendable {
     public let accent: AccentColor?
     public let tint: Tint
     public let translucent: Bool
-    public let isSurfaceTranslucent: Bool
     /// Solid effective RGB background used by the terminal for contrast calculations and subpixel blending.
     public let background: RGBA
-    /// Window surface color matching `themeSurfaces(..., translucent: translucent)` for SwiftUI chrome behind/around panes.
-    public let chromeBackground: RGBA
     public let backgroundOpacity: Double
     public let foreground: RGBA
     public let boldColor: RGBA
@@ -60,11 +57,8 @@ public struct TerminalAppearanceProfile: Equatable, Sendable {
     ) {
         let resolvedTheme = terminalSettings.effectiveTheme(appTheme: theme)
         let solidSurfaces = themeSurfaces(resolvedTheme, scheme: scheme, accent: accent, tint: tint, translucent: false)
-        let chromeSurfaces = themeSurfaces(resolvedTheme, scheme: scheme, accent: accent, tint: tint, translucent: translucent)
         let background = solidSurfaces.window
         let resolvedAccent = solidSurfaces.accent ?? RGBA(hex: scheme == .dark ? 0x0a84ff : 0x0066cc)
-        // the surface is glass for every theme: the terminal draws no background and the card behind it is the theme's color over glass
-        let isSurfaceTranslucent = translucent
 
         let preferredInk = RGBA(hex: scheme == .dark ? 0xf2f4f8 : 0x15171c)
         let fallbackDark = RGBA(hex: 0x0a0b0e)
@@ -114,13 +108,11 @@ public struct TerminalAppearanceProfile: Equatable, Sendable {
         self.accent = accent
         self.tint = tint
         self.translucent = translucent
-        self.isSurfaceTranslucent = isSurfaceTranslucent
         // a colour the person picked (Settings › Terminal › Colors) replaces that colour of the theme in use, and nothing derived from it
         let colors = terminalSettings.colors
         self.background = colors.background ?? background
-        self.chromeBackground = chromeSurfaces.window
         // the person's opacity as it is; until set, glass shows through when windows are translucent and the pane is solid when they are not
-        self.backgroundOpacity = terminalSettings.opacity ?? (isSurfaceTranslucent ? 0.0 : 1.0)
+        self.backgroundOpacity = terminalSettings.opacity ?? (translucent ? 0.0 : 1.0)
         self.foreground = colors.foreground ?? bestInk
         self.boldColor = colors.bold ?? boldColor
         self.selectionBackground = colors.selection ?? selectionBackground

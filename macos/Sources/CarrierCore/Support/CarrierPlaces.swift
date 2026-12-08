@@ -61,6 +61,8 @@ public struct CarrierPlaces: Sendable, Equatable {
     public var projectIcons: String { app + "/project-icons" }
     /// The images a person uploads as the icon of a terminal or a terminal group: `<random>.png`, 64 px (ADR 0061).
     public var terminalIcons: String { app + "/terminal-icons" }
+    /// The image chosen as the window background, one copy at a time: `<random>.jpg`.
+    public var backgrounds: String { app + "/backgrounds" }
     public var terminals: String { appState + "/terminals.json" }
     public var dictations: String { appState + "/dictations.jsonl" }
     public var dictationStatistics: String { appState + "/dictation-statistics.json" }

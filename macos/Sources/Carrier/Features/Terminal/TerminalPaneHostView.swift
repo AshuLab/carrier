@@ -8,7 +8,6 @@ struct TerminalPaneHostView: View {
     let tab: TerminalTab
     let paneId: UUID
     let autoFocus: Bool
-    let topControlsInset: CGFloat
     @Binding var draggedPaneId: UUID?
     let onSelectTab: ((UUID) -> Void)?
 
@@ -42,8 +41,7 @@ struct TerminalPaneHostView: View {
             isActivePane: tab.activePaneId == paneId,
             isSplit: isSplit,
             focusWhenActivated: store.appearanceProfile.focusFollowsMouse && isSplit,
-            controlsSize: controlsSize,
-            controlsTopInset: topControlsInset
+            controlsSize: controlsSize
         ) { focused in
             if focused { store.selectPane(paneId) }
         }
@@ -63,7 +61,7 @@ struct TerminalPaneHostView: View {
                 let buttonsFree = NSEvent.pressedMouseButtons == 0
                 topAreaHovered = buttonsFree
                     && location.y >= 0
-                    && location.y <= Self.hoverRevealHeight + topControlsInset
+                    && location.y <= Self.hoverRevealHeight
                 if store.appearanceProfile.focusFollowsMouse,
                    isSplit,
                    buttonsFree,
@@ -103,7 +101,7 @@ struct TerminalPaneHostView: View {
                     close: closeCurrentPane
                 )
                 .onGeometryChange(for: CGSize.self, of: \.size) { controlsSize = $0 }
-                .padding(.top, Tokens.Space.s8 + topControlsInset)
+                .padding(.top, Tokens.Space.s8)
                 .padding(.trailing, Tokens.Space.s8)
                 .onHover { controlsHovered = $0 }
                 .opacity(showControls ? 1 : 0)
@@ -112,7 +110,6 @@ struct TerminalPaneHostView: View {
                 .animation(.easeOut(duration: 0.15), value: showControls)
             }
         }
-        .terminalSurfaceCard(store.appearanceProfile)
         .accessibilityElement(children: .contain)
         .accessibilityAction(named: Copy.terminalSplitRight()) { _ = store.splitPane(paneId, edge: .trailing) }
         .accessibilityAction(named: Copy.terminalSplitDown()) { _ = store.splitPane(paneId, edge: .bottom) }
@@ -155,6 +152,8 @@ struct TerminalPaneHostView: View {
                 }
             }
         }
+        // the card is the whole pane: the terminal, its controls, the find bar and the drop veil, clipped together
+        .terminalSurfaceCard(store.appearanceProfile)
     }
 }
 

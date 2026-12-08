@@ -37,7 +37,7 @@ struct ApprovalCardView: View {
         }
         .padding(Tokens.Space.s14)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .chatSurface(.regular.tint(Color.attention.opacity(0.16)), flat: Color.attention.opacity(0.14), in: RoundedRectangle(cornerRadius: Tokens.Radius.sheet))
+        .glassSurface(.regular.tint(Color.attention.opacity(0.16)), flat: Color.attention.opacity(0.14), in: RoundedRectangle(cornerRadius: Tokens.Radius.sheet))
         .accessibilityElement(children: .contain)
     }
 

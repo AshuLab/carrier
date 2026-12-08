@@ -27,7 +27,7 @@ struct ContextCutDivider: View {
                     }
                 }
                 .padding(.horizontal, Tokens.Space.s14).padding(.vertical, Tokens.Space.s6)
-                .chatSurface(.regular, flat: Color.primary.opacity(0.07), in: Capsule())
+                .glassSurface(.regular, flat: Color.primary.opacity(0.07), in: Capsule())
                 line
             }
             Text(detail).scaledFont(11.5).foregroundStyle(.secondary).multilineTextAlignment(.center)

@@ -63,7 +63,7 @@ struct PastedTextCard: View {
                 .transition(reduceMotion ? .opacity : .opacity.combined(with: .scale(scale: 0.98, anchor: .top)))
             }
         }
-        .chatSurface(in: RoundedRectangle(cornerRadius: Tokens.Radius.card))
+        .glassSurface(in: RoundedRectangle(cornerRadius: Tokens.Radius.card))
         .onHover { hovering = $0 }
         .accessibilityElement(children: .contain)
     }

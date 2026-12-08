@@ -2,8 +2,7 @@ import CarrierCore
 import SwiftUI
 
 /// A word with its icon for a glass pill of the toolbar: 12 pt type, the pill's height, a quiet fill under the pointer, the count of what is
-/// applied as a small accent capsule, and the icon turning while `spinning`. The caller puts the glass on the pill (`.glassEffect(.regular,
-/// in: .capsule)`, on the button or on the row of buttons that share one) and hides the toolbar's own (`sharedBackgroundVisibility(.hidden)`):
+/// applied as a small accent capsule, and the icon turning while `spinning`. The caller puts the glass on the pill (`.glassSurface(in: .capsule)`, on the button or on the row of buttons that share one) and hides the toolbar's own (`sharedBackgroundVisibility(.hidden)`):
 /// the toolbar's glass is taller than these labels need and cannot be made smaller.
 public struct ToolbarPillButton: View {
     public static let height: CGFloat = 28
@@ -90,12 +89,12 @@ public struct AccentGlassPillButton: View {
         }
         .buttonStyle(.plain)
         // off: dimmed, and the glass does not answer the pointer, as the other toolbar pills do
-        .glassEffect(.regular.tint(theme.accentGlass).interactive(enabled), in: .capsule)
+        .glassSurface(.regular.tint(theme.accentGlass).interactive(enabled), flat: theme.accentGlass, in: .capsule)
         .opacity(enabled ? 1 : 0.45)
     }
 }
 
-/// Compact icon-only button sized to `ToolbarPillButton.height` (28 pt) for grouped `.glassEffect(.regular, in: .capsule)` toolbars.
+/// Compact icon-only button sized to `ToolbarPillButton.height` (28 pt) for grouped `.glassSurface(in: .capsule)` toolbars.
 public struct ToolbarGlassIconButton: View {
     let icon: AppIcon
     /// What the button opened is open: a fill of the accent under the icon, so the state is not the color of the icon alone.
@@ -140,12 +139,16 @@ public struct ToolbarGlassIconButton: View {
     }
 }
 
-/// Shared toolbar Search toggle that expands inline into a 220 pt glass-pill search field.
+/// The header's Search toggle, which opens in place into a 220 pt search field on a quiet flat capsule: the button's own width grows to the field's while the two cross-fade, and
+/// what is beside it moves over with it (the width is this view's own, so the row follows each frame of it), and the same way back.
 public struct ToolbarSearchField: View {
     @Binding var query: String?
     let placeholder: String
     let focused: FocusState<Bool>.Binding
     var onDismiss: (() -> Void)? = nil
+    /// What the closed button measures, so the width has a number to leave from and come back to.
+    @State private var closedWidth: CGFloat?
+    @State private var closeHovered = false
 
     public init(
         query: Binding<String?>,
@@ -159,37 +162,54 @@ public struct ToolbarSearchField: View {
         self.onDismiss = onDismiss
     }
 
+    private static let openWidth: CGFloat = 220
+
     public var body: some View {
-        if query != nil {
-            HStack(spacing: Tokens.Space.s6) {
-                Glyph(.search, size: 11)
-                    .foregroundStyle(.secondary)
-                    .frame(width: 16, height: 16)
-                    .accessibilityHidden(true)
-                TextField(placeholder, text: Binding(get: { query ?? "" }, set: { query = $0 }))
-                    .textFieldStyle(.plain)
-                    .scaledFont(12)
-                    .focused(focused)
-                    .onKeyPress(.escape) {
-                        dismiss()
-                        return .handled
-                    }
-                Button(action: dismiss) {
-                    Glyph(.closeCircleFilled, size: 11)
-                        .foregroundStyle(.secondary)
+        let open = query != nil
+        ZStack {
+            if open {
+                field.transition(.opacity)
+            } else {
+                ToolbarPillButton(title: Copy.pieceSearch(), icon: .search) {
+                    query = ""
+                    focused.wrappedValue = true
                 }
-                .buttonStyle(.plain)
-                .help(Copy.pieceCloseSearchHelp())
-                .accessibilityLabel(Copy.pieceCloseSearch())
-            }
-            .padding(.horizontal, Tokens.Space.s12)
-            .frame(width: 220, height: ToolbarPillButton.height)
-        } else {
-            ToolbarPillButton(title: Copy.pieceSearch(), icon: .search) {
-                query = ""
-                focused.wrappedValue = true
+                .fixedSize()
+                .onGeometryChange(for: CGFloat.self, of: { $0.size.width }) { closedWidth = $0 }
+                .transition(.opacity)
             }
         }
+        .frame(width: open ? Self.openWidth : closedWidth, height: ToolbarPillButton.height)
+        .background(Capsule().fill(Color.primary.opacity(open ? 0.07 : 0)))
+        .clipShape(Capsule())
+        .animation(.smooth(duration: 0.25), value: open)
+    }
+
+    private var field: some View {
+        HStack(spacing: Tokens.Space.s6) {
+            Glyph(.search)
+                .foregroundStyle(.secondary)
+                .frame(width: 16, height: 16)
+                .accessibilityHidden(true)
+            TextField(placeholder, text: Binding(get: { query ?? "" }, set: { query = $0 }))
+                .textFieldStyle(.plain)
+                .scaledFont(12)
+                .focused(focused)
+                .onKeyPress(.escape) {
+                    dismiss()
+                    return .handled
+                }
+            // the sidebar search's clear button (`SidebarSearchField`): the same glyph at its size, brighter under the pointer
+            Button(action: dismiss) {
+                Glyph(.closeCircleFilled).foregroundStyle(closeHovered ? .primary : .secondary)
+            }
+            .buttonStyle(.plain)
+            .onHover { closeHovered = $0 }
+            .help(Copy.pieceCloseSearchHelp())
+            .accessibilityLabel(Copy.pieceCloseSearch())
+        }
+        .padding(.horizontal, Tokens.Space.s12)
+        .frame(width: Self.openWidth)
     }
 
     private func dismiss() {

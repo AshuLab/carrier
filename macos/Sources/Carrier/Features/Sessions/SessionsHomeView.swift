@@ -2,7 +2,7 @@ import CarrierCore
 import CarrierUI
 import SwiftUI
 
-/// The centre when the Sessions row is selected: the toolbar's Search and Filter group and New session, the chips
+/// The centre when the Sessions row is selected: the header's Search and Filter and New session, the chips
 /// of the applied filters and the sessions grouped as the sort says (docs/specs/sessions-in-the-app.md, "Sessions home"). What it shows
 /// is `sessionsPage`; the search and the filter are not remembered between visits, the sort is (it is the sidebar's).
 struct SessionsHomeView: View {
@@ -31,21 +31,19 @@ struct SessionsHomeView: View {
             sessionsContent(page: page, searched: searched)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-        .toolbar { toolbar }
+        .windowHeaderTrailing { headerItems }
     }
 
     @ViewBuilder private func sessionsContent(page: SessionsPage, searched: Bool) -> some View {
         Group {
             if let notice = chatHostNotice(missing: ChatHostStarter.shared.missing) {
-                EmptyStateView(icon: .warning, title: notice.title, line: notice.line).inPageScroll()
+                EmptyStateView(icon: .warning, title: notice.title, line: notice.line)
             } else if let empty = page.emptyState {
                 VStack(alignment: .leading, spacing: Tokens.Space.none) {
                     if filter.chips.isEmpty == false { chips.padding(.horizontal, Tokens.Space.s20).padding(.vertical, Tokens.Space.s8) }
                     EmptyStateView(state: empty, action: empty == .noSessionsMatch ? (Copy.sessionsClearFilters(), clear) : nil)
                 }
-                .inPageScroll()
             } else {
-                // the scroll view is the page, so the list runs up under the toolbar as Carrier's does and the bar is the system's
                 let ids = page.groups.flatMap { $0.rows.map(\.id) }
                 ScrollViewReader { proxy in
                     ScrollView {
@@ -95,25 +93,14 @@ struct SessionsHomeView: View {
         filter = SessionFilter()
     }
 
-    /// What the toolbar carries (the window's title and count are `PanelView`'s): Search and Filter in one glass pill, New session apart,
-    /// as the primary action. Both are drawn here at 28 pt with the glass material on their own shape: the toolbar's own glass is taller than
-    /// these labels need and cannot be made smaller.
-    @ToolbarContentBuilder private var toolbar: some ToolbarContent {
-        ToolbarItem(placement: .primaryAction) {
-            HStack(spacing: Tokens.Space.none) {
-                searchItem
-                filterItem
-            }
-            .glassEffect(.regular, in: .capsule)
+    /// What the header carries (the window's title and count are `PanelView`'s): Search and Filter, New session as the primary action.
+    @ViewBuilder private var headerItems: some View {
+        HStack(spacing: HeaderMetrics.itemGap) {
+            searchItem
+            filterItem
         }
-        .sharedBackgroundVisibility(.hidden)
-        ToolbarSpacer(.fixed, placement: .primaryAction)
-        ToolbarItem(placement: .primaryAction) {
-            AccentGlassPillButton(title: Copy.sessionsNew(), icon: .plus, action: newSession)
-                .padding(.trailing, Tokens.Space.s10)
-                .help(Copy.sessionsNew())
-        }
-        .sharedBackgroundVisibility(.hidden)
+        AccentGlassPillButton(title: Copy.sessionsNew(), icon: .plus, action: newSession)
+            .help(Copy.sessionsNew())
     }
 
     @ViewBuilder private var searchItem: some View {

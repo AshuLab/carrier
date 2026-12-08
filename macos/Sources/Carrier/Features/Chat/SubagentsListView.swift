@@ -2,16 +2,19 @@ import CarrierCore
 import CarrierUI
 import SwiftUI
 
-/// The list opened by the header's Subagents button: running launches first and finished launches below, most recent first,
-/// each under a line with its age and count (except a lone running launch, which shows none above it), with nested
-/// subagents indented under their launcher with a guide. Every launch stays open and the list scrolls within the window.
+/// The list opened by the header's Subagents button, under it: "Running · N" first (rows tinted with the accent, with Stop on hover and Stop all in the line with
+/// more than one) and "Finished · N" below, dimmed, the last to end first (with Clear in the line). It lists what the open view launched and nothing nested: a
+/// subagent's own are seen by opening it. The list scrolls within the window.
 struct SubagentsListPopover: View {
     let list: SubagentsList
-    /// The time the timers and launch age labels read instead of the clock; a test sets it.
+    /// The time the timers and ages read instead of the clock; a test sets it.
     var clock: Date?
-    /// Explicit height cap when passed by the toolbar or a test; otherwise bounded by `maxHeight` and `windowSize`.
+    /// Explicit height cap, which a test passes; the window's own height (`windowSize`) bounds it either way.
     var maxHeight: CGFloat?
     let select: (String) -> Void
+    var stopOne: (String) -> Void = { _ in }
+    var stopAll: () -> Void = {}
+    var clear: () -> Void = {}
     @State private var contentHeight: CGFloat = 0
     @Environment(\.windowSize) private var windowSize
 
@@ -28,26 +31,29 @@ struct SubagentsListPopover: View {
     }
 
     private var estimatedHeight: CGFloat {
-        let rows = CGFloat(list.allSubagents.count) * 30
-        let rowGaps = CGFloat(list.launches.reduce(0) { $0 + max(0, $1.totalCount - 1) }) * Tokens.Space.s2
-        let headers = CGFloat(list.launches.filter { list.showsHeader(for: $0) }.count) * 22
-        let launchGaps = CGFloat(max(0, list.launches.count - 1)) * Tokens.Space.s10
-        return rows + rowGaps + headers + launchGaps + Tokens.Space.s8 * 2
+        let lines = CGFloat((list.running.isEmpty ? 0 : 1) + (list.finished.isEmpty ? 0 : 1)) * 28
+        let rows = CGFloat(list.subagents.count) * 30
+        return rows + lines + CGFloat(max(0, list.subagents.count - 1)) * Tokens.Space.s2 + Tokens.Space.s8 * 2
     }
 
     var body: some View {
+        let running = list.running
+        let finished = list.finished
         ScrollView {
-            VStack(alignment: .leading, spacing: Tokens.Space.s10) {
-                ForEach(list.launches) { launch in
-                    VStack(alignment: .leading, spacing: Tokens.Space.s2) {
-                        if list.showsHeader(for: launch) {
-                            LaunchHeader(launch: launch, clock: clock)
-                        }
-                        ForEach(launch.displayRows) { row in
-                            SubagentsListRow(subagent: row.subagent, guides: row.guides, clock: clock) {
-                                select(row.id)
-                            }
-                        }
+            VStack(alignment: .leading, spacing: Tokens.Space.s2) {
+                if running.isEmpty == false {
+                    BackgroundSectionLine(
+                        title: Copy.chatSectionRunning(count: running.count), running: true,
+                        action: list.hostStops && running.count > 1 ? (Copy.chatStopAll(), nil, stopAll) : nil
+                    )
+                    ForEach(running) { subagent in
+                        SubagentsListRow(subagent: subagent, clock: clock, stop: list.hostStops ? subagent.taskId.map { task in { stopOne(task) } } : nil) { select(subagent.id) }
+                    }
+                }
+                if finished.isEmpty == false {
+                    BackgroundSectionLine(title: Copy.chatSectionFinished(count: finished.count), running: false, action: (Copy.chatClear(), nil, clear))
+                    ForEach(finished) { subagent in
+                        SubagentsListRow(subagent: subagent, clock: clock) { select(subagent.id) }
                     }
                 }
             }
@@ -61,71 +67,40 @@ struct SubagentsListPopover: View {
     }
 }
 
-/// The line above a launch: when it ended (or that it runs) beside its subagent count, updated each minute while the list stays open.
-struct LaunchHeader: View {
-    let launch: SubagentLaunch
-    /// Overrides the clock for deterministic tests.
-    var clock: Date?
-
-    var body: some View {
-        TickingTimeline(every: 60) { context in
-            let now = Int((clock ?? context.date).timeIntervalSince1970 * 1000)
-            Text(launch.headerLabel(now: now))
-                .scaledFont(11.5, weight: .medium)
-                .foregroundStyle(.secondary)
-                .monospacedDigit()
-                .lineLimit(1)
-                .truncationMode(.tail)
-                .padding(.horizontal, Tokens.Space.s10)
-                .padding(.top, Tokens.Space.s4)
-                .padding(.bottom, Tokens.Space.s2)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .accessibilityLabel(launch.headerSpoken(now: now))
-        }
-    }
-}
-
-/// One row of the Subagents list: 30 pt high with optional nesting guides and indent, spinner while running, dimmed with no tick when finished,
-/// a red dot (or state mark when states are told apart by shape) when failed, and dimmed saying Stopped when stopped.
+/// One row of the Subagents list: 30 pt high, a spinner and the accent behind it while it runs (with its Stop, which shows on hover, after it), dimmed with a check and
+/// how long ago it ended when it finished, a red warning triangle when it failed and a stop square when it was stopped.
 struct SubagentsListRow: View {
     let subagent: Subagent
-    var guides: [Bool] = []
     var clock: Date?
+    /// The Stop of a running row; nil when the host cannot stop it (or its `taskId` is not known).
+    var stop: (() -> Void)?
     let action: () -> Void
-    @Environment(\.pieceTheme) private var theme
-
-    private var isDimmed: Bool {
-        subagent.status == .completed || subagent.status == .stopped
-    }
+    @State private var hovered = false
 
     var body: some View {
         HStack(spacing: Tokens.Space.none) {
-            ForEach(Array(guides.enumerated()), id: \.offset) { index, continues in
-                NestGuide(isBranch: index == guides.count - 1, continues: continues)
-            }
             HoverRow(action: action) { _ in
-                SubagentLine(subagent: subagent, clock: clock, showsChevron: true, dimmed: isDimmed) {
+                SubagentLine(subagent: subagent, clock: clock, showsChevron: true, dimmed: subagent.status != .running) {
                     lead
                 }
             }
             .accessibilityHint(Copy.chatSubagentOpensHint())
+            if subagent.status == .running, let stop {
+                Button(Copy.chatStop(), action: stop).buttonStyle(NoticeActionStyle(quiet: true))
+                    .help(Copy.chatStopTask(name: subagent.name)).accessibilityLabel(Copy.chatStopTask(name: subagent.name))
+                    .opacity(hovered ? 1 : 0)
+            }
         }
+        .background { if subagent.status == .running { LiveRowFill() } }
+        .onHover { hovered = $0 }
     }
 
     @ViewBuilder private var lead: some View {
         switch subagent.status {
-        case .running:
-            SpinningRing(diameter: 11, lineWidth: 1.5, color: .secondaryLabelColor)
-        case .completed:
-            Color.clear
-        case .failed:
-            if theme.statesByShape {
-                StateMark(shape: .problem, size: 12).foregroundStyle(.red)
-            } else {
-                Circle().fill(Color.red).frame(width: 7, height: 7)
-            }
-        case .stopped:
-            Glyph(.stopFilled, size: 8).foregroundStyle(.secondary)
+        case .running: SpinningRing(diameter: 11, lineWidth: 1.5, color: .secondaryLabelColor)
+        case .completed: EndedMark(kind: .completed)
+        case .failed: EndedMark(kind: .failed)
+        case .stopped: EndedMark(kind: .stopped)
         }
     }
 }
@@ -167,7 +142,7 @@ private struct SubagentLine<Lead: View>: View {
 
     private func middle(byKind: Bool) -> some View {
         HStack(spacing: Tokens.Space.s10) {
-            Text(subagent.name).scaledFont(12.5, weight: .semibold).foregroundStyle(.primary).lineLimit(1).truncationMode(.tail)
+            Text(subagent.name).scaledFont(12.5, weight: subagent.status == .running ? .bold : .semibold).foregroundStyle(.primary).lineLimit(1).truncationMode(.tail)
                 .layoutPriority(1)
             Text(subagent.status == .completed ? "" : subagent.words()).scaledFont(12).foregroundStyle(.tertiary).lineLimit(1).truncationMode(.tail)
                 .frame(minWidth: 0, idealWidth: subagent.status == .running && byKind ? stepRoom : nil, maxWidth: .infinity, alignment: .leading)
@@ -179,14 +154,20 @@ private struct SubagentLine<Lead: View>: View {
         }
     }
 
-    /// Ticking while it runs, its own duration once it ended.
+    /// Ticking while it runs; once it ended, its own duration and how long ago it ended.
     @ViewBuilder private var timer: some View {
         if subagent.status == .running {
             TickingTimeline(every: 1) { context in
                 time(Int((clock ?? context.date).timeIntervalSince1970 * 1000))
             }
         } else {
-            time(0)
+            HStack(spacing: Tokens.Space.s8) {
+                time(0)
+                TickingTimeline(every: 60) { context in
+                    Text(agoWords(since: subagent.endedAt ?? subagent.startedAt, now: Int((clock ?? context.date).timeIntervalSince1970 * 1000)))
+                        .scaledFont(12).foregroundStyle(.tertiary).lineLimit(1).fixedSize()
+                }
+            }
         }
     }
 
@@ -218,35 +199,5 @@ private struct SubagentCallCounts: View {
         case .shell: Color(Tokens.ToolCall.shell)
         case .other: .secondary
         }
-    }
-}
-
-/// One 22 × 30 pt tree-guide column aligned under the parent row's lead mark.
-private struct NestGuide: View {
-    let isBranch: Bool
-    let continues: Bool
-
-    private static let width: CGFloat = 22
-    private static let rowHeight: CGFloat = 30
-    private static let lineX: CGFloat = 18
-
-    var body: some View {
-        Canvas { context, size in
-            let stroke = Path { path in
-                if isBranch {
-                    let midY = size.height / 2
-                    path.move(to: CGPoint(x: Self.lineX, y: 0))
-                    path.addLine(to: CGPoint(x: Self.lineX, y: continues ? size.height : midY))
-                    path.move(to: CGPoint(x: Self.lineX, y: midY))
-                    path.addLine(to: CGPoint(x: size.width, y: midY))
-                } else if continues {
-                    path.move(to: CGPoint(x: Self.lineX, y: 0))
-                    path.addLine(to: CGPoint(x: Self.lineX, y: size.height))
-                }
-            }
-            context.stroke(stroke, with: .color(Color.primary.opacity(0.16)), lineWidth: 1)
-        }
-        .frame(width: Self.width, height: Self.rowHeight)
-        .accessibilityHidden(true)
     }
 }

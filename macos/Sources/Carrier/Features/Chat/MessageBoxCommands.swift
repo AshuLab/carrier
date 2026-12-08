@@ -42,7 +42,7 @@ extension MessageBox {
                 Text("\(count)").scaledFont(11, weight: .medium).foregroundStyle(.secondary)
             }
             .padding(.horizontal, Tokens.Space.s10).frame(height: 24)
-            .chatSurface(flat: Color.primary.opacity(0.08), in: Capsule())
+            .glassSurface(flat: Color.primary.opacity(0.08), in: Capsule())
             Spacer(minLength: 0)
         }
         .padding(.leading, Tokens.Space.s6).padding(.top, Tokens.Space.s6).padding(.bottom, Tokens.Space.s4)

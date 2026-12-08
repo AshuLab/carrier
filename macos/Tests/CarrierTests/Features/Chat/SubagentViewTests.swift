@@ -11,7 +11,7 @@ import Testing
 
 @MainActor private func headerBytes(_ view: some View, width: CGFloat) throws -> [UInt8] {
     let suite = UserDefaults(suiteName: "SubagentViewTests.flat")!
-    suite.set("flat", forKey: AppPreferences.chatSurfaceKey)
+    suite.set(false, forKey: AppPreferences.glassKey)
     let renderer = ImageRenderer(content: view.defaultAppStorage(suite).frame(width: width))
     renderer.scale = 2
     let image = try #require(renderer.cgImage)
@@ -98,8 +98,9 @@ func aSubagentBriefCardFoldsLongBriefsToTwoLinesAndHidesItsControlForOneOrTwoLin
 @MainActor @Test(arguments: [CGFloat(480), 560, 900])
 func aSubagentViewDrawsTheBriefCardOnlyWhenItHasABrief(width: CGFloat) throws {
     let header = SubagentHeader(title: "Find adapter", type: "Explore", state: .completed, startedAt: 1_000, durationMs: 4_000)
+    // the brief is in what scrolls (`flow`), which `ImageRenderer` does not draw inside a `ScrollView`
     func pixels(_ brief: String?) throws -> [UInt8] {
-        let renderer = ImageRenderer(content: SubagentView(work: SubagentWork(header: header, brief: brief, items: []), backToChat: {}).frame(width: width, height: 600))
+        let renderer = ImageRenderer(content: SubagentView(work: SubagentWork(header: header, brief: brief, items: []), backToChat: {}).flow.frame(width: width, height: 600, alignment: .top))
         renderer.scale = 2
         let image = try #require(renderer.cgImage)
         #expect(image.height == 1200)
@@ -108,7 +109,8 @@ func aSubagentViewDrawsTheBriefCardOnlyWhenItHasABrief(width: CGFloat) throws {
         CFDataGetBytes(data, CFRange(location: 0, length: bytes.count), &bytes)
         return bytes
     }
+    let blank = try pixels(nil)
     let withBrief = try pixels("Line 1\nLine 2\nLine 3")
-    #expect(withBrief != (try pixels(nil)))
+    #expect(withBrief != blank)
     #expect(withBrief != (try pixels("Another brief")))
 }

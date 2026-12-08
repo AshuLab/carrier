@@ -31,7 +31,7 @@ import Testing
             session: session, speechModel: { [unowned self] in hasModel ? (recognizer, recognizer.models[0]) : nil }, microphone: { [unowned self] in microphone },
             decision: { [unowned self] in decision }, activation: { [unowned self] in activation },
             moment: { [unowned self] in moments.append($0) }, record: { [unowned self] in recorded.append($0) }, frontApp: { [unowned self] in frontApp },
-            cleanup: { [unowned self] in server.map { server in { try await CleanupRun(client: server).run(server: .ollama, model: "m", prompt: "Clean it", text: $0).text } } },
+            cleanup: { [unowned self] in server.map { server -> DictationCleanup in { try await CleanupRun(client: server).run(server: .ollama, model: "m", prompt: "Clean it", text: $0).text } } },
             cleanupModel: { "m" }, perform: { [unowned self] in effects.append($0) },
             bundle: language.bundle, locale: language.locale)
     }

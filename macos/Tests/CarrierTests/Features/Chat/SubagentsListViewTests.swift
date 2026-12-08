@@ -13,7 +13,7 @@ private func subagent(_ end: String?, id: String = "a1", title: String, step: St
     if let end {
         events.append(ChatEvent(id: 4, at: 61_000, kind: "task", callId: id, taskId: "t-\(id)", state: end, tools: 12, ms: 60_000))
     }
-    return subagentsList(in: events).allSubagents.first ?? Subagent(task: events[1])
+    return subagentsList(in: events).subagents.first ?? Subagent(task: events[1])
 }
 
 @MainActor private func render(_ view: some View, width: CGFloat, dark: Bool = false, statesByShape: Bool = false, windowSize: CGSize = CGSize(width: 1100, height: 700)) throws -> (height: Int, bytes: [UInt8]) {
@@ -36,7 +36,7 @@ private func subagent(_ end: String?, id: String = "a1", title: String, step: St
 }
 
 // Every row of the Subagents list is one 30 pt line, the height of a "Worked" card's line (60 px at @2x), at 480, 560 and 900 pt of width,
-// in every state and with a long title and step, including nested rows with guides and indents.
+// in every state and with a long title and step.
 @MainActor @Test(arguments: [CGFloat(480), 560, 900])
 func subagentsListRowKeepsOneHeightInEveryStateAndWidth(width: CGFloat) throws {
     let long = String(repeating: "a very long title or step that has to be cut and not wrapped ", count: 4)
@@ -51,9 +51,9 @@ func subagentsListRowKeepsOneHeightInEveryStateAndWidth(width: CGFloat) throws {
             let row = SubagentsListRow(subagent: item, clock: Date(timeIntervalSince1970: 31), action: {})
             #expect(try render(row, width: width).height == worked)
             #expect(try render(row, width: width, dark: true).height == worked)
-            let nested = SubagentsListRow(subagent: item, guides: [true, false], clock: Date(timeIntervalSince1970: 31), action: {})
-            #expect(try render(nested, width: width).height == worked)
-            #expect(try render(nested, width: width, dark: true).height == worked)
+            // a running row with its Stop (shown on hover) is no taller either
+            let stoppable = SubagentsListRow(subagent: item, clock: Date(timeIntervalSince1970: 31), stop: {}, action: {})
+            #expect(try render(stoppable, width: width).height == worked)
         }
     }
     #expect(Set(seen) == [.running, .completed, .failed, .stopped])
@@ -70,37 +70,36 @@ func subagentsListRowKeepsOneHeightInEveryStateAndWidth(width: CGFloat) throws {
     for dark in [false, true] {
         let runningShot = try render(running, width: 520, dark: dark)
         let finishedShot = try render(finished, width: 520, dark: dark)
-        let failedDot = try render(failed, width: 520, dark: dark, statesByShape: false)
-        let failedShape = try render(failed, width: 520, dark: dark, statesByShape: true)
+        let failedShot = try render(failed, width: 520, dark: dark)
         let stoppedShot = try render(stopped, width: 520, dark: dark)
 
         #expect(runningShot.bytes != finishedShot.bytes)
         #expect(finishedShot.bytes != stoppedShot.bytes)
-        #expect(failedDot.bytes != finishedShot.bytes)
-        // enabling statesByShape swaps the red dot for the warning glyph so failure does not depend on colour alone
-        #expect(failedDot.bytes != failedShape.bytes)
+        // a check, a warning triangle and a stop square: the mark of how it ended is a shape, not only a colour
+        #expect(failedShot.bytes != finishedShot.bytes)
+        #expect(failedShot.bytes != stoppedShot.bytes)
     }
 }
 
 @MainActor @Test func subagentsListPopoverFitsRowsAndCapsHeightToWindowWhenLong() throws {
     let clock = Date(timeIntervalSince1970: 31)
-    let oneRunning = [SubagentItem(subagent: subagent(nil, id: "a1", title: "One", step: "a.swift"))]
-    let oneFinished = [SubagentItem(subagent: subagent("completed", id: "f1", title: "One", step: "a.swift"))]
-    let threeItems = (1...3).map { SubagentItem(subagent: subagent("completed", id: "a\($0)", title: "Item \($0)", step: "a.swift")) }
-    let twentyItems = (1...20).map { SubagentItem(subagent: subagent("completed", id: "b\($0)", title: "Item \($0)", step: "a.swift")) }
+    let oneRunning = [subagent(nil, id: "a1", title: "One", step: "a.swift")]
+    let oneFinished = [subagent("completed", id: "f1", title: "One", step: "a.swift")]
+    let threeItems = (1...3).map { subagent("completed", id: "a\($0)", title: "Item \($0)", step: "a.swift") }
+    let twentyItems = (1...20).map { subagent("completed", id: "b\($0)", title: "Item \($0)", step: "a.swift") }
+    func popover(_ list: [Subagent]) -> SubagentsListPopover { SubagentsListPopover(list: SubagentsList(subagents: list), clock: clock, select: { _ in }) }
 
-    let hRunningAlone = try render(SubagentsListPopover(list: SubagentsList(launches: [SubagentLaunch(id: "l1", items: oneRunning, startedAt: 0, endedAt: nil)]), clock: clock, select: { _ in }), width: SubagentsListPopover.width).height
-    let hFinishedAlone = try render(SubagentsListPopover(list: SubagentsList(launches: [SubagentLaunch(id: "l1", items: oneFinished, startedAt: 0, endedAt: 10)]), clock: clock, select: { _ in }), width: SubagentsListPopover.width).height
-    let h3 = try render(SubagentsListPopover(list: SubagentsList(launches: [SubagentLaunch(id: "l1", items: threeItems, startedAt: 0, endedAt: 10)]), clock: clock, select: { _ in }), width: SubagentsListPopover.width).height
-    let h20 = try render(SubagentsListPopover(list: SubagentsList(launches: [SubagentLaunch(id: "l1", items: twentyItems, startedAt: 0, endedAt: 10)]), clock: clock, select: { _ in }), width: SubagentsListPopover.width).height
-    let hShortWindow = try render(
-        SubagentsListPopover(list: SubagentsList(launches: [SubagentLaunch(id: "l1", items: twentyItems, startedAt: 0, endedAt: 10)]), clock: clock, select: { _ in }),
-        width: SubagentsListPopover.width,
-        windowSize: CGSize(width: 1100, height: 340)
-    ).height
+    let hRunningAlone = try render(popover(oneRunning), width: SubagentsListPopover.width).height
+    let hFinishedAlone = try render(popover(oneFinished), width: SubagentsListPopover.width).height
+    // a Running section and a Finished one: two lines over their rows
+    let hBoth = try render(popover(oneRunning + oneFinished), width: SubagentsListPopover.width).height
+    let h3 = try render(popover(threeItems), width: SubagentsListPopover.width).height
+    let h20 = try render(popover(twentyItems), width: SubagentsListPopover.width).height
+    let hShortWindow = try render(popover(twentyItems), width: SubagentsListPopover.width, windowSize: CGSize(width: 1100, height: 340)).height
 
-    // A single running launch alone shows no line above it; a finished launch shows its line above its rows
-    #expect(hRunningAlone < hFinishedAlone)
+    // one section and one row either way (the lines differ by a point or two in what their marks measure)
+    #expect(abs(hRunningAlone - hFinishedAlone) <= 4)
+    #expect(hFinishedAlone < hBoth)
     #expect(hFinishedAlone < h3)
     #expect(h3 < h20)
     #expect(h20 == Int(SubagentsListPopover.maxHeight) * 2)
@@ -108,28 +107,23 @@ func subagentsListRowKeepsOneHeightInEveryStateAndWidth(width: CGFloat) throws {
     #expect(hShortWindow < 340 * 2)
 }
 
-@MainActor @Test func launchHeaderDrawsRunningVsFinishedAndUpdatesWithClock() throws {
-    let runningLaunch = SubagentLaunch(
-        id: "l-run",
-        items: [SubagentItem(subagent: subagent(nil, id: "r1", title: "Live", step: "a.swift"))],
-        startedAt: 100_000,
-        endedAt: nil
-    )
-    let finishedLaunch = SubagentLaunch(
-        id: "l-done",
-        items: [SubagentItem(subagent: subagent("completed", id: "d1", title: "Done", step: "a.swift"))],
-        startedAt: 10_000,
-        endedAt: 60_000
-    )
-    let t1 = Date(timeIntervalSince1970: 300) // 4 minutes after finishedLaunch ended
-    let t2 = Date(timeIntervalSince1970: 360) // 5 minutes after finishedLaunch ended
-
+@MainActor @Test func theSectionsAreRunningThenFinishedAndAFinishedRowSaysHowLongAgoItEnded() throws {
+    let live = subagent(nil, id: "r1", title: "Live", step: "a.swift")
+    let done = subagent("completed", id: "d1", title: "Done", step: "a.swift")
     for dark in [false, true] {
-        let runningShot = try render(LaunchHeader(launch: runningLaunch, clock: t1), width: SubagentsListPopover.width, dark: dark)
-        let finishedAt4m = try render(LaunchHeader(launch: finishedLaunch, clock: t1), width: SubagentsListPopover.width, dark: dark)
-        let finishedAt5m = try render(LaunchHeader(launch: finishedLaunch, clock: t2), width: SubagentsListPopover.width, dark: dark)
-        #expect(runningShot.bytes != finishedAt4m.bytes)
-        #expect(finishedAt4m.bytes != finishedAt5m.bytes)
+        // the Running line (accent, a beating dot) and the Finished line (grey) are different drawings
+        let running = try render(BackgroundSectionLine(title: Copy.chatSectionRunning(count: 1), running: true), width: SubagentsListPopover.width, dark: dark)
+        let finished = try render(BackgroundSectionLine(title: Copy.chatSectionFinished(count: 1), running: false), width: SubagentsListPopover.width, dark: dark)
+        #expect(running.bytes != finished.bytes)
+        // with a link at its end the line is not the same as without it
+        let withClear = try render(BackgroundSectionLine(title: Copy.chatSectionFinished(count: 1), running: false, action: (Copy.chatClear(), nil, {})), width: SubagentsListPopover.width, dark: dark)
+        #expect(withClear.bytes != finished.bytes)
+        // a finished row reads its age from the clock: 3 minutes after it ended, and 4
+        let at3 = try render(SubagentsListRow(subagent: done, clock: Date(timeIntervalSince1970: 61 + 190), action: {}), width: SubagentsListPopover.width, dark: dark)
+        let at4 = try render(SubagentsListRow(subagent: done, clock: Date(timeIntervalSince1970: 61 + 250), action: {}), width: SubagentsListPopover.width, dark: dark)
+        #expect(at3.bytes != at4.bytes)
+        // a row that runs is tinted and so is not drawn as the finished one
+        #expect(try render(SubagentsListRow(subagent: live, clock: Date(timeIntervalSince1970: 31), action: {}), width: SubagentsListPopover.width, dark: dark).bytes != at3.bytes)
     }
 }
 
@@ -147,7 +141,7 @@ private func subagent(title: String, end: String?, calls: [(String, Int)] = [], 
         }
     }
     if let end { events.append(ChatEvent(id: 999, at: 61_000, kind: "task", callId: "a1", taskId: "t-a1", state: end, tools: reported, ms: 60_000)) }
-    return subagentsList(in: events).allSubagents[0]
+    return subagentsList(in: events).subagents[0]
 }
 
 private let everyKind: [(String, Int)] = [("Read", 12), ("Grep", 3), ("Edit", 8), ("Bash", 5), ("WebFetch", 2)]

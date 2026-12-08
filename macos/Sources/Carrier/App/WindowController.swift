@@ -13,6 +13,8 @@ final class WindowController: NSObject, NSWindowDelegate {
 
     let model = PanelModel()
     var window: NSWindow?
+    /// The window's transparent title bar and where its three buttons are; kept with the window.
+    private var chrome: WindowChrome?
     private var stop: StopFlag?
     /// The window's list of sessions, followed while the window is open.
     private var sessionsTask: Task<Void, Never>?
@@ -225,17 +227,20 @@ final class WindowController: NSObject, NSWindowDelegate {
     private func makeWindow() -> NSWindow {
         let signpost = Signposts.launch.beginInterval("make window")
         defer { Signposts.launch.endInterval("make window", signpost) }
-        let host = NSHostingController(rootView: PanelView(model: model).environment(MainActor.assumeIsolated { Viewing.shared }))
-        // the split view's title and toolbar (the sidebar toggle) go to the window
-        host.sceneBridgingOptions = .all
+        let chrome = MainActor.assumeIsolated { WindowChrome() }
+        self.chrome = chrome
+        let host = NSHostingController(rootView: PanelView(model: model).environment(MainActor.assumeIsolated { Viewing.shared }).environment(chrome))
+        // the header is ours: the window takes neither a toolbar nor a title from the split view (which would draw its title in the title bar)
+        host.sceneBridgingOptions = []
         // the content does not size the window: following its minimum size loops in layout when the inspector comes and goes
         host.sizingOptions = []
         let window = NSWindow(contentViewController: host)
         window.title = mainWindowTitle()
-        // full size content: the sidebar runs up behind the title bar, as Liquid Glass sidebars do
+        // full size content: the page and the sidebar run up to the top of the window, where our own header is; the title bar is transparent over it
         window.styleMask = [.titled, .closable, .miniaturizable, .resizable, .fullSizeContentView]
         window.isReleasedWhenClosed = false
         window.delegate = self
+        MainActor.assumeIsolated { chrome.attach(to: window) }
         // the shortcuts belong to the window, not to the menu bar item's menu: only a key pressed while it is the key window counts
         // lives as long as the window, which is kept for the life of the app
         NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [weak self, weak window] event in

@@ -74,6 +74,8 @@ extension FixtureServer {
                     if let preparation = listed?["preparation"] as? String { summary["preparation"] = preparation }
                     // what the real host adds to the summary of `events`, from the row its list gives
                     for key in ["agent", "archived", "live", "background"] { if let value = listed?[key] { summary[key] = value } }
+                    // a turn is open while the session works, unless its row says only subagents run (`turn: false`)
+                    summary["turn"] = listed?["turn"] as? Bool ?? (summary["state"] as? String != "idle")
                     return summary
                 },
             ]
@@ -216,8 +218,20 @@ extension FixtureServer {
             // a task the session waits for in the background: as the host does, it is gone from the session's row
             if let at = chatSessions.firstIndex(where: { $0["id"] as? String == session }), var tasks = chatSessions[at]["background"] as? [[String: Any]],
                 let found = tasks.firstIndex(where: { $0["id"] as? String == task }) {
-                tasks.remove(at: found)
+                let gone = tasks.remove(at: found)
                 chatSessions[at]["background"] = tasks
+                // a process that was stopped leaves its `process` event, as the host stores it
+                if gone["agentWork"] as? Bool == false {
+                    var events = chatConversations[session]?.events ?? []
+                    let nowMs = Int(Date().timeIntervalSince1970 * 1000)
+                    var ended: [String: Any] = [
+                        "id": (events.last?["id"] as? Int ?? 0) + 1, "at": nowMs, "kind": "process", "taskId": task, "state": "stopped",
+                        "taskType": gone["kind"] as? String ?? "local_bash", "text": gone["description"] as? String ?? "", "ms": nowMs - (gone["startedAt"] as? Int ?? nowMs),
+                    ]
+                    if let parent = gone["parentTaskId"] { ended["parentTaskId"] = parent }
+                    events.append(ended)
+                    chatConversations[session]?.events = events
+                }
                 return Self.line("{\"id\":\(id),\"ok\":true,\"data\":{}}")
             }
             // else a running subagent: the host answers at once and the agent says the task stopped, here the event comes with the answer

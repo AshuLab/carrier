@@ -33,6 +33,11 @@ struct PiecesGallerySelects: View {
                 GalleryState(.normal) { SwatchGridSample(changed: []) }
                 GalleryState(.changes) { SwatchGridSample(changed: [2, 9]) }
             }
+            GalleryEntry("BackgroundPresetGrid") {
+                GalleryState(.normal) { BackgroundPresetGridSample(chosen: nil, none: false) }
+                GalleryState(.selected) { BackgroundPresetGridSample(chosen: "lagoon", none: false) }
+                GalleryState(.empty) { BackgroundPresetGridSample(chosen: nil, none: true) }
+            }
             GalleryEntry("SkillPicker", "SkillPickerPanel", "SkillPickerFooter") {
                 GalleryState(.normal) { SkillPickerSample(list: PiecesGalleryData.pickerList()) }
                 GalleryState(.long) { SkillPickerSample(list: PiecesGalleryData.pickerList(long: true)) }
@@ -52,6 +57,15 @@ struct PiecesGallerySelects: View {
 
     private func select(disabled: Bool) -> some View {
         Button {} label: { HStack(spacing: Tokens.Space.s6) { Text(sample(.label)); SelectChevron() } }.buttonStyle(SelectButtonStyle()).disabled(disabled)
+    }
+}
+
+private struct BackgroundPresetGridSample: View {
+    @State var chosen: String?
+    @State var none: Bool
+
+    var body: some View {
+        BackgroundPresetGrid(tone: .dark, chosen: chosen, none: none, action: { (chosen, none) = ($0.id, false) }, clear: { (chosen, none) = (nil, true) }).frame(width: 560)
     }
 }
 
@@ -153,7 +167,7 @@ private struct SkillPickerSample: View {
         VStack(alignment: .leading, spacing: Tokens.Space.s8) {
             SkillPicker(list: list, stage: PiecesGalleryData.pickerStage, which: .publish, label: sample(.label), create: { _ in }, footer: footer) { _ in }
             SkillPickerPanel(list: list, stage: PiecesGalleryData.pickerStage, which: .publish, query: query, footer: footer, create: { _ in }) { _ in }
-                .background(.regularMaterial, in: RoundedRectangle(cornerRadius: Tokens.Radius.card, style: .continuous))
+                .glassSurface(material: .regularMaterial, in: RoundedRectangle(cornerRadius: Tokens.Radius.card, style: .continuous))
                 .overlay(RoundedRectangle(cornerRadius: Tokens.Radius.card, style: .continuous).strokeBorder(Color.primary.opacity(0.12), lineWidth: 1))
         }
     }

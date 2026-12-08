@@ -166,7 +166,7 @@ struct TerminalTabChip: View {
         if isDropTarget {
             shape.fill(theme.accent.opacity(0.20))
         } else if selected {
-            Color.clear.glassEffect(.regular, in: shape)
+            Color.clear.glassSurface(in: shape)
         } else {
             shape.fill(hovered ? Color.primary.opacity(0.07) : Color.clear)
         }

@@ -4,7 +4,7 @@ import Observation
 
 /// Starts the chat host when the app opens and when a session is being started, the way `StartController` starts the engine
 /// (and through its spawn, wait and alert). Called on the main thread; a second call while a start runs does nothing.
-@Observable final class ChatHostStarter {
+@MainActor @Observable final class ChatHostStarter {
     static let shared = ChatHostStarter()
 
     private var starting = false

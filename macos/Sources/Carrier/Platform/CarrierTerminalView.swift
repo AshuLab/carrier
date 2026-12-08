@@ -12,10 +12,9 @@ struct CarrierTerminalView: View {
     var isActivePane: Bool = false
     var isSplit: Bool = false
     var focusWhenActivated: Bool = false
-    /// The pane's own floating controls (split, zoom, close) sit at its top right: their measured size and the inset under the toolbar, so the blocks' bars
-    /// give up that end of their line (`TerminalBlockHost.reservedCorner`).
+    /// The pane's own floating controls (split, zoom, close) sit at its top right: their measured size, so the blocks' bars give up that end of their line
+    /// (`TerminalBlockHost.reservedCorner`).
     var controlsSize: CGSize = .zero
-    var controlsTopInset: CGFloat = 0
     var onFocusChange: ((Bool) -> Void)? = nil
 
     var body: some View {
@@ -29,7 +28,7 @@ struct CarrierTerminalView: View {
                 isActivePane: isActivePane,
                 isSplit: isSplit,
                 focusWhenActivated: focusWhenActivated,
-                reservedCorner: TerminalBlockHost.reservedCorner(controlsSize: controlsSize, topInset: controlsTopInset, margin: Tokens.Space.s8),
+                reservedCorner: TerminalBlockHost.reservedCorner(controlsSize: controlsSize, margin: Tokens.Space.s8),
                 accessibilityLabel: label,
                 onFocusChange: onFocusChange
             )
@@ -117,7 +116,7 @@ private struct TerminalInputPanel: View {
         }
         .padding(.horizontal, look.horizontalPadding)
         .padding(.vertical, Tokens.Space.s10)
-        // the grid's own see-through, so the card behind reads as one surface under both
+        // the grid's own see-through, so what is behind reads as one surface under both
         .background(Color(rgb: look.theme.background).opacity(look.backgroundOpacity))
         .overlay(alignment: .top) { Rectangle().fill(Color(rgb: look.theme.foreground).opacity(0.12)).frame(height: 1) }
     }

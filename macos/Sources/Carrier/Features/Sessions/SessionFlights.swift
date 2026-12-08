@@ -119,14 +119,18 @@ private struct FlyingRow: View {
     let target: CGPoint?
     @State private var shrink: CGFloat = 0
     @State private var fly: CGFloat = 0
-    @Environment(\.pieceTheme) private var theme
+    @Environment(\.windowBackdrop) private var backdrop
     /// The icon's card: the project's icon (32 pt) with the row's padding around it.
     private static let tileWidth: CGFloat = 52, tileHeight: CGFloat = 56
 
-    /// What the sidebar is painted with, as the pinned header takes it: its color, or a material where the sidebar is glass.
-    private var sidebarFill: AnyShapeStyle {
-        let sidebar = theme.surfaces.sidebar
-        return sidebar.alpha == 1 ? AnyShapeStyle(Color(sidebar)) : AnyShapeStyle(.thinMaterial)
+    /// What the sidebar rests on, as the pinned header takes it: the window's color, or a material where the window is translucent (the window's color with Glass off).
+    @ViewBuilder private var sidebarFill: some View {
+        let shape = RoundedRectangle(cornerRadius: Tokens.Radius.control)
+        if backdrop.blurs {
+            Color.clear.glassSurface(material: .thinMaterial, flat: .clear, edge: false, in: shape)
+        } else {
+            shape.fill(Color(backdrop.color))
+        }
     }
 
     var body: some View {
@@ -142,7 +146,7 @@ private struct FlyingRow: View {
             .clipShape(RoundedRectangle(cornerRadius: Tokens.Radius.control))
             .background(RoundedRectangle(cornerRadius: Tokens.Radius.control).fill(Color.accentColor.opacity(0.3 * min(1, shrink * 2))))
             // opaque, in the sidebar's own color: the rows it crosses must not show through it
-            .background(RoundedRectangle(cornerRadius: Tokens.Radius.control).fill(sidebarFill))
+            .background { sidebarFill }
             .shadow(color: .black.opacity(0.4 * shrink), radius: 8, y: 3)
             .modifier(FlightPath(
                 progress: fly, dx: (target?.x ?? frame.minX + tile.width / 2) - frame.minX - tile.width / 2,

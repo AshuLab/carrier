@@ -32,8 +32,11 @@ import Observation
     public var draft = "" {
         didSet { if draft != oldValue { memory.saveDraft(sessionId, draft) } }
     }
-    /// Whether the agent is answering (or waiting for an approval): the host refuses a message then, so the box queues it and the send button is Stop.
+    /// Whether a turn is open (the agent is answering) or the session waits for an approval: the host refuses a message then, so the box queues it and the
+    /// send button is Stop. With only subagents running in the background the turn is closed and this is false (an older host does not say: it is `working`).
     public internal(set) var busy = false
+    /// Whether the session works at all, subagents running in the background included: a subagent keeps showing as running, and the poll stays fast, while no turn is open.
+    public internal(set) var working = false
     /// The message typed while the agent answered: one at a time, sent when the turn ends.
     public internal(set) var queued: String? { didSet { if queued != oldValue { keepUnsent() } } }
     /// The long texts pasted into the box and the files dropped on it, which go with the next message; kept like the draft.
@@ -88,14 +91,25 @@ import Observation
     static let settle: TimeInterval = 1
     /// Whether the session is in the archive: its transcript is read only and the box gives way to a notice with Resume.
     public internal(set) var archived = false
-    /// What the agent waits for after its turn ended, from the summary of the host's `events` (its list, for an older host): the card over the box says it.
+    /// What the agent waits for after its turn ended, from the summary of the host's `events` (its list, for an older host): the header's Subagents and Processes buttons say it.
     public internal(set) var background: [BackgroundTask] = []
     /// Whether the host can stop one of those tasks by itself (it lists `stopTask`): read from its hello once.
     public internal(set) var canStopTask = false
-    /// The tasks that are the model's own work (a subagent, a workflow): the cyan card over the box is given these alone.
-    public var agentWork: [BackgroundTask] { background.filter(\.agentWork) }
-    /// The grey card over the box for the background processes; nil when there is none.
-    public var processesCard: ProcessesCard? { ProcessesCard(background, canStop: canStopTask) }
+    /// The processes the open view launched, for the header's Processes button (the main agent's in the conversation, a subagent's in its view): the ones that run,
+    /// from the session's tasks, and the ones that ended, from the `process` events, less what Clear hid; nil when there is none.
+    public var processesCard: ProcessesCard? {
+        guard scopeKnown else { return nil }
+        return ProcessesCard(background, ended: ended, scope: scopeTask, subagents: subagentTasks, cleared: cleared, canStop: canStopTask)
+    }
+    /// Whose things the view lists: the main agent's (nil) in the conversation, the `taskId` of the subagent while its view is open.
+    var scopeTask: String? { openCall == nil ? nil : openSubagent?.header.taskId }
+    /// False while a subagent's view is open and has no `taskId` yet: nothing was launched by it.
+    var scopeKnown: Bool { openCall == nil || openSubagent?.header.taskId != nil }
+    /// What the events say, for the lists above, rebuilt with the feed: the processes that ended, and every subagent's `taskId`.
+    public internal(set) var ended: [EndedProcess] = []
+    var subagentTasks: Set<String> = []
+    /// The ids Clear hid (finished subagents by their call, ended processes by their task) for this open conversation; not asked of the host and not kept.
+    public internal(set) var cleared: Set<String> = []
     /// The message whose send or resume the host refused, for the banner's Try again; nil with no refusal or when it was not a send.
     public internal(set) var refusedText: String?
     /// Why the last send, resume, stop or answer was refused, said under the box; nil when it worked.
@@ -211,8 +225,8 @@ import Observation
 
     /// Waits until the next round is due; false when the task was cancelled.
     func rest() async -> Bool {
-        let working = busy || streaming.isEmpty == false || preparation == .running
-        let seconds = conversationWait(state: viewing.state, turnRunning: working, failures: failures) ?? conversationPause
+        let active = busy || working || streaming.isEmpty == false || preparation == .running
+        let seconds = conversationWait(state: viewing.state, turnRunning: active, failures: failures) ?? conversationPause
         do {
             if let sleep {
                 try await sleep(.seconds(seconds))

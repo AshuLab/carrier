@@ -1,7 +1,7 @@
 import CarrierCore
 import SwiftUI
 
-/// A 24-point button with an accessible name and a tooltip, drawn in `HoverFillButtonStyle`; `why` is the tooltip and the hint while it is
+/// A 24-point button (30, with a bigger glyph and a round hover fill, when `large`: the window header's) with an accessible name and a tooltip, drawn in `HoverFillButtonStyle`; `why` is the tooltip and the hint while it is
 /// disabled. In a list row it runs its action and does not select the row.
 public struct IconButton: View {
     let icon: AppIcon
@@ -12,6 +12,8 @@ public struct IconButton: View {
     var shortcut: String?
     /// Drawn while what the button opened is open.
     var pressed = false
+    /// The header's size: a 16-point glyph in 30 points, its fill a circle.
+    var large = false
     let action: () -> Void
 
     public init(
@@ -21,6 +23,7 @@ public struct IconButton: View {
         why: String? = nil,
         shortcut: String? = nil,
         pressed: Bool = false,
+        large: Bool = false,
         action: @escaping () -> Void
     ) {
         self.icon = icon
@@ -29,14 +32,17 @@ public struct IconButton: View {
         self.why = why
         self.shortcut = shortcut
         self.pressed = pressed
+        self.large = large
         self.action = action
     }
 
+    private var side: CGFloat { large ? 30 : 24 }
+
     public var body: some View {
         Button(action: action) {
-            Glyph(icon, size: 14).frame(width: 24, height: 24).contentShape(Rectangle())
+            Glyph(icon, size: large ? 16 : 14).frame(width: side, height: side).contentShape(Rectangle())
         }
-        .buttonStyle(HoverFillButtonStyle(open: pressed))
+        .buttonStyle(HoverFillButtonStyle(open: pressed, radius: large ? side / 2 : Tokens.Radius.small))
         .disabled(enabled == false)
         .tooltip(enabled ? name + (shortcut.map { " (\($0))" } ?? "") : why ?? name)
         .accessibilityLabel(name)

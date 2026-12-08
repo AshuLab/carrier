@@ -11,15 +11,14 @@ _Avoid_: lane (the place it runs in), lane card, task.
 It is read only: a subagent cannot be written to from the host.
 _Avoid_: subagent tab, subagent panel, subagent session (it has none of its own).
 
-**Subagents button** - The round glass button at the right of the window's header that stands for the subagents of the open session: a robot and a count, with a thin arc turning around it while a launch runs. It exists from the first subagent the session launches, and when nothing runs it is one quiet button with the session's total and a small red dot if any failed. It opens the Subagents list, and it stays in the header while a subagent view is open.
+**Subagents button** - The segment of the window header's glass capsule that stands for the subagents the open view launched (the session's own, or a subagent's own when a subagent view is open): a robot, the count running now (its icon in the accent while above zero) and, smaller and grey, a check with the count finished. A thin arc turns around the capsule while a subagent runs, and when nothing runs the segment is quiet, with a small red dot if one failed. It opens its own popover, the Subagents list, and it stays in the header while a subagent view is open.
 _Avoid_: subagent cluster, subagent dock, agents button, roster.
 
-**Subagents list** - What the Subagents button opens: every subagent of the session as the rows of a call group's line (type chip, title, the step while it runs, what it did by kind of call, timer), a finished one dimmed and with no mark, a failed one with a red dot, and one launched by another subagent nested under its launcher.
+**Subagents list** - What the Subagents button opens: the subagents that view launched, those running first under Running (tinted rows, timer, Stop) and the finished ones below under Finished (dimmed, with a check, a warning or a stop mark, and how long ago), with Clear to hide the finished. A subagent launched by another subagent is not listed here: it is seen by opening its launcher.
 The launch that runs comes first and the finished ones below, each under a line with its age and count.
 It is the only place where a session's subagents are listed, and tapping a row opens the subagent view.
 _Avoid_: subagent popover, subagent panel, subagent menu.
 
-**Launch** - The subagents an agent asks for at one moment, however many. The Subagents list groups its finished ones by launch, and the header shows only the launch that runs; the screen gives a launch no name, only its time and its count.
 _Avoid_: round, batch (that is slices started together), wave.
 
 **Brief card** - The glass card at the top of the subagent view with what the subagent was given ("Encargo" in Spanish): it stays at the top while the subagent's work scrolls under it, shows two lines until opened and wears the person's Surfaces setting like every card of the conversation. The slice card's subagent view wears it too.

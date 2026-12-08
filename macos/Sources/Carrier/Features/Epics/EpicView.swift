@@ -124,7 +124,7 @@ struct EpicView: View {
 }
 
 /// The title block: the state's glyph centred beside the title, and under it a pill with the state in words, the repository and
-/// the issue as chips, and the labels. The PR is not here, the toolbar has it.
+/// the issue as chips, and the labels. The PR is not here, the header has it.
 private struct EpicHeaderView: View {
     let header: EpicHeader
 
@@ -307,7 +307,7 @@ private extension EpicTab {
     }
 }
 
-/// The epic's links in one glass pill of the toolbar, the size of the others (Search and Filter, Pause and Stop): its pull request (when it
+/// The epic's links in the window's header, the size of the other pills (Search and Filter, Pause and Stop): its pull request (when it
 /// has one) and its issue. Each shows only when the engine gave a web link.
 struct EpicLinks: View {
     let prURL: String?
@@ -319,6 +319,5 @@ struct EpicLinks: View {
             if let pr { ToolbarPillButton(title: Copy.epicsOpenPr(), mark: GitHubMark.image) { NSWorkspace.shared.open(pr) }.help(Copy.epicsOpenPullRequestHelp()) }
             if let issue { ToolbarPillButton(title: Copy.epicsOpenIssue(), icon: .hash) { NSWorkspace.shared.open(issue) }.help(Copy.epicsOpenIssueHelp()) }
         }
-        .glassEffect(.regular, in: .capsule)
     }
 }

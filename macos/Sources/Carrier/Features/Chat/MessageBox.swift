@@ -181,7 +181,7 @@ struct MessageBox<Selects: View>: View {
             .animation(.smooth(duration: 0.2), value: dictationEdgeShown(dictationPresentation, dropping: dropping))
             // glass: the conversation that scrolls under the box is blurred, not seen through it
             // flat: a notch darker than the window (a lighter fill read as flat against it), so the box is where the eye goes
-            .chatSurface(flat: scheme == .dark ? Color.black.opacity(0.22) : Color.primary.opacity(0.07), in: RoundedRectangle(cornerRadius: Tokens.Radius.panel))
+            .glassSurface(flat: scheme == .dark ? Color.black.opacity(0.22) : Color.primary.opacity(0.07), in: RoundedRectangle(cornerRadius: Tokens.Radius.panel))
             .overlay { if dropping { dropVeil } }
             // while the person walks back through what they sent: where they are, outside the box at its left, where the text starts
             .overlay(alignment: .leading) {
@@ -260,7 +260,7 @@ struct MessageBox<Selects: View>: View {
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(RoundedRectangle(cornerRadius: Tokens.Radius.panel).fill(.tint.opacity(0.16)))
-        .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: Tokens.Radius.panel))
+        .glassSurface(material: .ultraThinMaterial, flat: .clear, in: RoundedRectangle(cornerRadius: Tokens.Radius.panel))
         .overlay(RoundedRectangle(cornerRadius: Tokens.Radius.panel).strokeBorder(.tint, style: StrokeStyle(lineWidth: 1.5, dash: [6, 4])))
         .allowsHitTesting(false)
         .transition(.opacity)
@@ -353,7 +353,7 @@ struct MessageBox<Selects: View>: View {
             .contentShape(Circle())
         Button(action: busy ? stop : fire) { label }
             .buttonStyle(.plain)
-            .chatSurface(active ? .regular.tint(theme.accentGlass).interactive() : .regular, flat: active ? theme.accentGlass : Color.primary.opacity(0.08), in: Circle())
+            .glassSurface(active ? .regular.tint(theme.accentGlass).interactive() : .regular, flat: active ? theme.accentGlass : Color.primary.opacity(0.08), in: Circle())
             .disabled(active == false)
             .animation(.smooth(duration: 0.25), value: active)
         .help(busy ? Copy.chatStop() : Copy.chatSendHelp(send: sendHelp, key: sendKey == .return ? "↩" : "⌘↩", newLine: sendKey == .return ? "⇧↩" : "↩")).accessibilityLabel(busy ? Copy.chatStop() : Copy.chatSend())

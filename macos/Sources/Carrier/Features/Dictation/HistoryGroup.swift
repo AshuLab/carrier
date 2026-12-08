@@ -169,12 +169,11 @@ private struct HistoryRow: View {
             entry.words == 0
             ? Copy.dictationMeta(destination: destination, audio: seconds(entry.audio))
             : Copy.dictationMetaWords(destination: destination, words: entry.words, audio: seconds(entry.audio))
-        let line = Text("\(Image(systemName: "circle.fill"))").font(scale.font(6)).baselineOffset(1).foregroundStyle(tint)
-            + Text(" \(entry.outcome.title())").fontWeight(.medium).foregroundStyle(.primary)
-            + Text(" · \(detail)").foregroundStyle(.secondary)
-        return Group {
-            if entry.cleaned != nil { line + Text(" · \(Copy.dictationCleanedTag())").foregroundStyle(theme.accent) } else { line }
-        }
+        let dot = Text("\(Image(systemName: "circle.fill"))").font(scale.font(6)).baselineOffset(1).foregroundStyle(tint)
+        let outcome = Text(" \(entry.outcome.title())").fontWeight(.medium).foregroundStyle(.primary)
+        let rest = Text(" · \(detail)").foregroundStyle(.secondary)
+        let cleaned = Text(entry.cleaned != nil ? " · \(Copy.dictationCleanedTag())" : "").foregroundStyle(theme.accent)
+        return Text("\(dot)\(outcome)\(rest)\(cleaned)")
         .scaledFont(11.5)
     }
 

@@ -1,7 +1,7 @@
 import Foundation
 
 /// What a host's socket says when it is asked.
-public enum HostHello: Equatable {
+public enum HostHello: Equatable, Sendable {
     /// No one listens on the socket.
     case nobody
     /// Someone answered but its hello could not be read.

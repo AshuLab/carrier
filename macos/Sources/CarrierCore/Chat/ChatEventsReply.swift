@@ -24,6 +24,8 @@ public struct ChatEvents: Decodable, Equatable {
     public let cursor: Int
     public let streaming: String
     public let state: ChatSession.State?
+    /// Whether a turn is open (the model thinking or answering), from the summary's `turn`; false while only subagents run; nil from a host that does not say.
+    public let turn: Bool?
     public let pending: Set<String>
     /// What the provider offers for this session, with the current values; empty for a closed session.
     public let options: [ChatOption]
@@ -42,13 +44,14 @@ public struct ChatEvents: Decodable, Equatable {
     public let listsUnchanged: Bool
 
     public init(
-        events: [ChatEvent], cursor: Int, streaming: String = "", state: ChatSession.State? = nil, pending: Set<String> = [], options: [ChatOption] = [],
+        events: [ChatEvent], cursor: Int, streaming: String = "", state: ChatSession.State? = nil, turn: Bool? = nil, pending: Set<String> = [], options: [ChatOption] = [],
         commands: [ChatCommand] = [], preparation: ChatSession.Preparation? = nil, facts: SessionFacts? = nil, progress: String? = nil, listsRev: String? = nil, listsUnchanged: Bool = false
     ) {
         self.events = events
         self.cursor = cursor
         self.streaming = streaming
         self.state = state
+        self.turn = turn
         self.pending = pending
         self.options = options
         self.commands = commands
@@ -62,7 +65,7 @@ public struct ChatEvents: Decodable, Equatable {
     /// The same reply with the lists the caller kept for `listsRev`, when the host left them out.
     func with(options: [ChatOption], commands: [ChatCommand]) -> ChatEvents {
         ChatEvents(
-            events: events, cursor: cursor, streaming: streaming, state: state, pending: pending, options: options, commands: commands,
+            events: events, cursor: cursor, streaming: streaming, state: state, turn: turn, pending: pending, options: options, commands: commands,
             preparation: preparation, facts: facts, progress: progress, listsRev: listsRev, listsUnchanged: false
         )
     }
@@ -70,6 +73,7 @@ public struct ChatEvents: Decodable, Equatable {
     private enum CodingKeys: String, CodingKey { case events, cursor, streaming, session, approvals, options, commands, progress, listsRev, listsUnchanged }
     private struct Summary: Decodable {
         let state: ChatSession.State
+        let turn: Bool?
         let preparation: ChatSession.Preparation?
         /// Only a host that says whether the session runs (`live`) gives these: with an older one the model reads the lists.
         let facts: SessionFacts?
@@ -81,6 +85,7 @@ public struct ChatEvents: Decodable, Equatable {
         init(from decoder: Decoder) throws {
             let values = try decoder.container(keyedBy: CodingKeys.self)
             state = try values.decode(ChatSession.State.self, forKey: .state)
+            turn = (try? values.decodeIfPresent(Bool.self, forKey: .turn)) ?? nil
             preparation = (try? values.decodeIfPresent(ChatSession.Preparation.self, forKey: .preparation)) ?? nil
             if let live = try? values.decodeIfPresent(Bool.self, forKey: .live) {
                 facts = SessionFacts(
@@ -99,7 +104,7 @@ public struct ChatEvents: Decodable, Equatable {
             return (try? values.decodeIfPresent(String.self, forKey: .folder)) ?? nil
         }
 
-        private enum CodingKeys: String, CodingKey { case state, preparation, agent, archived, live, background, folder, workspace }
+        private enum CodingKeys: String, CodingKey { case state, turn, preparation, agent, archived, live, background, folder, workspace }
     }
     private struct Approval: Decodable { let approvalId: String }
 
@@ -110,6 +115,7 @@ public struct ChatEvents: Decodable, Equatable {
         streaming = try values.decode(String.self, forKey: .streaming)
         let summary = try values.decodeIfPresent(Summary.self, forKey: .session)
         state = summary?.state
+        turn = summary?.turn
         preparation = summary?.preparation
         facts = summary?.facts
         progress = try values.decodeIfPresent(String.self, forKey: .progress)

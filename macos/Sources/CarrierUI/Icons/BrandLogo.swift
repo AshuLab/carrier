@@ -1,15 +1,12 @@
 import CarrierCore
 import SwiftUI
 
-/// The logo over the sidebar's title bar: the mark alone, centred in the bar. It is an overlay at an exact place and not a toolbar item, because the
-/// toolbar moves its items as the room changes and put the logo under the window's buttons. A one-colour template that takes the text's colour in light
+/// The logo in the sidebar's top row (the header's height, `HeaderMetrics.height`): the mark alone, at the row's left, where the sidebar's button leaves off. A one-colour template that takes the text's colour in light
 /// and in dark. A dev build ("Carrier Dev") draws it in the pink of its Dock icon and puts a DEV MODE badge after it, so it is told from the installed one at a glance.
 public struct BrandLogo: View {
 
     public init() {}
     public static let height: CGFloat = 18
-    /// The window's title bar, where the pill and the buttons are centred.
-    static let barHeight: CGFloat = 52
     @MainActor private static var mark: NSImage = {
         let image = brandMarkURL().flatMap { NSImage(contentsOf: $0) } ?? NSImage()
         image.isTemplate = true
@@ -34,7 +31,7 @@ public struct BrandLogo: View {
                 mark
             }
         }
-        .frame(maxWidth: .infinity).frame(height: Self.barHeight)
+        .frame(height: HeaderMetrics.height)
         .accessibilityElement(children: .ignore).accessibilityLabel(isDevBuild ? Copy.pieceBrandDevelopment() : Copy.appName())
     }
 

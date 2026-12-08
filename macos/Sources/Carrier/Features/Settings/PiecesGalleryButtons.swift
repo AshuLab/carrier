@@ -10,6 +10,7 @@ struct PiecesGalleryButtons: View {
                 GalleryState(.normal) { IconButton(icon: .refresh, name: sample(.label), action: {}) }
                 GalleryState(.open) { IconButton(icon: .refresh, name: sample(.label), pressed: true, action: {}) }
                 GalleryState(.disabled) { IconButton(icon: .refresh, name: sample(.label), enabled: false, why: sample(.hint), action: {}) }
+                GalleryState(.large) { IconButton(icon: .refresh, name: sample(.label), large: true, action: {}) }
             }
             GalleryEntry("HoverFillButtonStyle") {
                 GalleryState(.normal) { fill(open: false) }
@@ -61,8 +62,15 @@ struct PiecesGalleryButtons: View {
                 GalleryState(.disabled) { ToolbarGlassIconButton(icon: .search, name: sample(.label), action: {}).pill().disabled(true) }
             }
             GalleryEntry("ToolbarBackForward") {
-                GalleryState(.normal) { ToolbarBackForward(backName: sample(.label), forwardName: sample(.label), canGoBack: true, canGoForward: true, back: {}, forward: {}).pill() }
-                GalleryState(.disabled) { ToolbarBackForward(backName: sample(.label), forwardName: sample(.label), canGoBack: true, canGoForward: false, back: {}, forward: {}).pill() }
+                GalleryState(.normal) { ToolbarBackForward(backName: sample(.label), forwardName: sample(.label), canGoBack: true, canGoForward: true, back: {}, forward: {}) }
+                GalleryState(.disabled) { ToolbarBackForward(backName: sample(.label), forwardName: sample(.label), canGoBack: true, canGoForward: false, back: {}, forward: {}) }
+            }
+            GalleryEntry("HeaderNavigation") {
+                GalleryState(.normal) { HeaderNavigation { SeparatedButtons { IconButton(icon: .chevronLeft, name: sample(.label), large: true) {}; IconButton(icon: .chevronRight, name: sample(.label), large: true) {} } } }
+                GalleryState(.disabled) { HeaderNavigation { SeparatedButtons { IconButton(icon: .chevronLeft, name: sample(.label), large: true) {}; IconButton(icon: .chevronRight, name: sample(.label), enabled: false, large: true) {} } } }
+            }
+            GalleryEntry("SeparatedButtons", "PointerSegment") {
+                GalleryState(.normal) { SeparatedButtons { IconButton(icon: .chevronLeft, name: sample(.label)) {}; IconButton(icon: .chevronRight, name: sample(.label)) {}; IconButton(icon: .search, name: sample(.label)) {} } }
             }
             GalleryEntry("ToolbarSearchField") {
                 GalleryState(.closed) { SearchSample(open: false) }
@@ -83,7 +91,7 @@ struct PiecesGalleryButtons: View {
 
 private extension View {
     /// A pill of the toolbar sits on glass the caller puts on it.
-    func pill() -> some View { glassEffect(.regular, in: .capsule) }
+    func pill() -> some View { glassSurface(in: .capsule) }
 }
 
 /// `ToolbarSearchField` asks for a query and a focus the caller owns.
@@ -93,7 +101,7 @@ private struct SearchSample: View {
     @FocusState private var focused: Bool
 
     var body: some View {
-        ToolbarSearchField(query: $query, placeholder: sample(.placeholder), focused: $focused).glassEffect(.regular, in: .capsule)
+        ToolbarSearchField(query: $query, placeholder: sample(.placeholder), focused: $focused)
             .onAppear { query = open ? "" : nil }
     }
 }

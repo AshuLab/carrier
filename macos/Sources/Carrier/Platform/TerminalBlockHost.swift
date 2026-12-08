@@ -19,13 +19,11 @@ enum TerminalBlockHost {
     /// Stop's text size: 12 points scaled by the person's text size, as the app's other small text is (`scaledFont(12)`).
     static func stopFontSize(scale: TypeScale) -> CGFloat { scale.size(12) }
 
-    /// The corner the pane's own controls (split, zoom, close) take, from their measured size (nil until they are measured), the inset under the toolbar
-    /// and the margin they keep from the pane's edge: the controls sit `margin` from the top (plus the inset) and the right, so a block's bar keeps clear
-    /// of them and of both margins.
-    static func reservedCorner(controlsSize: CGSize, topInset: CGFloat, margin: CGFloat) -> BlockReservedCorner? {
+    /// The corner the pane's own controls (split, zoom, close) take, from their measured size (nil until they are measured) and the margin they keep
+    /// from the pane's edge: the controls sit `margin` from the top and the right, so a block's bar keeps clear of them and of both margins.
+    static func reservedCorner(controlsSize: CGSize, margin: CGFloat) -> BlockReservedCorner? {
         guard controlsSize.width > 0 else { return nil }
-        let top = margin + topInset
-        return BlockReservedCorner(width: controlsSize.width + 2 * margin, yRange: top...(top + controlsSize.height))
+        return BlockReservedCorner(width: controlsSize.width + 2 * margin, yRange: margin...(margin + controlsSize.height))
     }
 }
 

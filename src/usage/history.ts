@@ -445,18 +445,22 @@ export function createHistory(ports: HistoryPorts, deps: { chat: ChatDb; engineD
     const turns: Turn[] = [...epic.turns, ...chat.turns.filter((t) => t.key === undefined || epic.keys.has(t.key) === false)].filter(onAccount);
     const taken = new Set([...epic.keys, ...chat.keys]);
 
-    const merged = new Map<string, External>();
+    const merged = new Map<string, External & { copiedIn: string[] }>();
     for (const [, records] of await scanRoots(ports, deps.chat, claudeStore, roots.claude, '.jsonl', since, () => new Map<string, External>(), claudeLine)) {
       for (const [key, record] of records) {
         const seen = merged.get(key);
-        if (seen === undefined) merged.set(key, { ...record, tokens: { ...record.tokens } });
-        else mergeMax(seen.tokens, record.tokens); // a forked or resumed file writes the same message again
+        if (seen === undefined) merged.set(key, { ...record, tokens: { ...record.tokens }, copiedIn: [] });
+        else {
+          mergeMax(seen.tokens, record.tokens); // a forked or resumed file writes the same message again, a fork under its own session id
+          seen.copiedIn.push(record.sessionId);
+        }
       }
     }
     const codex = await scanRoots(ports, deps.chat, codexStore, roots.codex, '.jsonl', since, (): CodexState => ({ sessionId: '', model: 'unknown', workspace: '', records: [] }), codexLine);
-    const external = [...merged.values(), ...codex.flatMap(([path, state]) => state.records.map((r) => ({ ...r, sessionId: r.sessionId || basename(path, '.jsonl') }))), ...(await scanAgy(roots.agy))];
+    const external: (External & { copiedIn?: string[] })[] = [...merged.values(), ...codex.flatMap(([path, state]) => state.records.map((r) => ({ ...r, sessionId: r.sessionId || basename(path, '.jsonl') }))), ...(await scanAgy(roots.agy))];
     for (const r of external) {
-      if (taken.has(`${r.harness}:${r.sessionId}`) === false) turns.push({ at: r.at, source: 'external', harness: r.harness, model: r.model, workspace: r.workspace, isLocal: false, tokens: r.tokens, reportedCostUsd: null });
+      // a message one of whose files is a session another source counts is counted there, whichever file was listed first
+      if ([r.sessionId, ...(r.copiedIn ?? [])].every((id) => taken.has(`${r.harness}:${id}`) === false)) turns.push({ at: r.at, source: 'external', harness: r.harness, model: r.model, workspace: r.workspace, isLocal: false, tokens: r.tokens, reportedCostUsd: null });
     }
 
     return rollup(turns, filter, since, overrides.list());

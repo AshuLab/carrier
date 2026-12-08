@@ -27,7 +27,14 @@ export const plan = z
 
 export type Plan = z.infer<typeof plan>;
 
-export type Step = 'clone' | 'fetch' | 'project' | 'worktree' | 'checkout' | 'action' | 'agent' | 'message';
+/**
+ * What a fork is made from (ADR 0068), kept on its session until its agent is open. `snapshot` is null for a fork with the conversation alone, in the source's folder;
+ * else `base` is the source's folder in its repository, `from` the branch the source's own worktree was cut from (none for a source in the person's checkout)
+ * and `leftOut` the files the snapshot does not have. The host builds it: no client sends one.
+ */
+export type ForkPlan = { fork: { snapshot: string | null; base: string; from?: string; leftOut: string[] } };
+
+export type Step = 'clone' | 'fetch' | 'project' | 'worktree' | 'checkout' | 'restore' | 'action' | 'agent' | 'message';
 /** The moments a project's actions run at (ADR 0039). */
 export type ActionWhen = 'afterClone' | 'newWorktree';
 /** One transition of a step of a session's preparation. `detail` is the reason in words, never git's raw stderr, and `code` and `params` say it for a front-end. An `action` step names its action (`action`, cut) and the moment it runs at (`when`): each action is a step of its own. */

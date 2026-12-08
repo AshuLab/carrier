@@ -82,6 +82,8 @@ export class FakeChatRunner implements ChatRunner {
   refuseWith: string | undefined;
   /** Set to make only the nth `open` (1 is the first) refuse, as a provider that fails once does; the others open. */
   refuseOpen: { nth: number; with: string } | undefined;
+  /** Set to make a `fork` refuse as an adapter that cannot fork does; any other `open` goes on. */
+  refuseFork = false;
   /** Applied to each new conversation, to script its answers. */
   setup: (conversation: FakeConversation) => void = () => {};
 
@@ -89,6 +91,7 @@ export class FakeChatRunner implements ChatRunner {
     this.opened.push(args);
     if (this.refuseWith !== undefined) throw new ChatRefused('fake.refused', this.refuseWith);
     if (this.refuseOpen?.nth === this.opened.length) throw new ChatRefused('fake.refused', this.refuseOpen.with);
+    if (args.fork !== undefined && this.refuseFork) throw new ChatRefused('agent.forkFailed', 'The fake could not fork', { agent: 'Fake' });
     const conversation = new FakeConversation();
     this.setup(conversation);
     this.conversations.push(conversation);
@@ -225,6 +228,8 @@ export class FakeGit implements Git {
     }
     const failure = this.failures.get(args.join(' '));
     if (failure !== undefined) return failure;
+    // a snapshot is restored in a worktree git made here, which has no entry of its own
+    if ((args[0] === 'restore' || args[0] === 'reset') && [...this.repos.values()].some((known) => known.worktrees?.some((made) => made.path === folder))) return { ok: true, out: '' };
     const repo = this.repos.get(folder);
     if (repo === undefined) return { ok: false, code: 128, stderr: 'fatal: not a git repository' };
     const out = (...printed: string[]) => ({ ok: true as const, out: printed.map((line) => `${line}\n`).join('') });
@@ -264,7 +269,8 @@ export class FakeGit implements Git {
       // worktree add --no-track -b <branch> <path> <start>: the branch and the folder appear, as git makes them
       const [branch, path, start] = rest.slice(3);
       const known = [...repo.branches.map((name) => `refs/heads/${name}`), ...(repo.remoteBranches ?? []).map((name) => `refs/remotes/origin/${name}`)];
-      if (repo.branches.includes(branch!) || known.includes(start!) === false) return { ok: false, code: 128, stderr: 'fatal: invalid reference' };
+      const snapshot = start!.endsWith('^') && repo.snapshots?.[start!.slice(0, -1)] !== undefined; // a fork's worktree is cut from the parent of a snapshot
+      if (repo.branches.includes(branch!) || (known.includes(start!) === false && snapshot === false)) return { ok: false, code: 128, stderr: 'fatal: invalid reference' };
       madeFolder(path!);
       repo.branches.push(branch!);
       (repo.worktrees ??= []).push({ path: path!, branch: branch! });

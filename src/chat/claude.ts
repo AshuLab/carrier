@@ -57,7 +57,7 @@ export const realClaudeDeps: ClaudeChatDeps = { query: sdkQuery, resolve: resolv
 
 export function claudeChatRunner(deps: ClaudeChatDeps = realClaudeDeps): ChatRunner {
   return {
-    async open({ folder, resume, options = {}, command, launch = {}, env, mcp, instructions, child = false }) {
+    async open({ folder, resume, fork, options = {}, command, launch = {}, env, mcp, instructions, child = false }) {
       let binary: string;
       try {
         binary = deps.resolve(command, env);
@@ -68,7 +68,7 @@ export function claudeChatRunner(deps: ClaudeChatDeps = realClaudeDeps): ChatRun
       if (!(await deps.loggedIn(binary, env))) throw new ChatRefused('agent.notLoggedIn', 'Claude is not logged in; run "claude" once to log in', { agent: 'Claude' });
       const extraArgs = extraArgsOf(launch); // before anything starts, so a refusal reaches the person in its own words
       const begin = async (from: string | undefined) => {
-        const conversation = new ClaudeConversation(options, from, child);
+        const conversation = new ClaudeConversation(options, from, child, fork);
         try {
           await conversation.start(deps, { folder, binary, env, extraArgs, mcp, instructions });
         } catch (error) {
@@ -94,6 +94,8 @@ export function claudeChatRunner(deps: ClaudeChatDeps = realClaudeDeps): ChatRun
           }
         }
         log.error('claude could not be started', error);
+        // a source with no transcript, or a turn it does not hold any more (one from before a compaction): the host goes on by handoff on this code alone
+        if (fork !== undefined && /No conversation found|No message found/i.test(String(error instanceof Error ? error.message : error))) throw new ChatRefused('agent.forkFailed', 'Claude could not fork that conversation', { agent: 'Claude' });
         throw resume === undefined ? new ChatRefused('agent.startFailed', 'Claude could not be started', { agent: 'Claude' }) : new ChatRefused('agent.resumeFailed', 'Claude could not resume that conversation', { agent: 'Claude' });
       }
     },
@@ -140,8 +142,11 @@ class ClaudeConversation implements ChatConversation {
   /** A child session: its approvals carry none of the CLI's suggestions. */
   private child: boolean;
   mcpProblem: string | undefined;
+  /** What this conversation is forked from, until its `system/init` gives it its own id. */
+  private fork: { nativeId: string; turnId: string } | undefined;
 
-  constructor(chosen: Record<string, string>, resume: string | undefined, child: boolean) {
+  constructor(chosen: Record<string, string>, resume: string | undefined, child: boolean, fork?: { nativeId: string; turnId: string }) {
+    this.fork = fork;
     this.chosen = chosen;
     this.child = child;
     this.nativeId = resume;
@@ -174,6 +179,8 @@ class ClaudeConversation implements ChatConversation {
         ...(this.chosen.permissionMode && { permissionMode: this.chosen.permissionMode as never }),
         ...(this.chosen.effort && { effort: this.chosen.effort as never }),
         ...(this.nativeId && { resume: this.nativeId }),
+        // the one-step fork, not `forkSession()`: it takes this account's `env` (docs/research/session-fork-spike.md)
+        ...(this.fork && { resume: this.fork.nativeId, forkSession: true, resumeSessionAt: this.fork.turnId }),
         // the system prompt stays Claude Code's own and the instructions are appended to it: a handoff in front of a command made the model run its skill itself
         ...(instructions !== undefined && { systemPrompt: { type: 'preset' as const, preset: 'claude_code' as const, append: instructions } }),
         // The SDK writes `mcpServers` into the `argv` of the claude process, where any user of the machine can read it, so the header names the token and the token itself rides in that process's environment (Claude Code expands `${VAR}` in these headers). Never in `extraArgs`, never in a config file; every tool of it runs without asking, each named, whatever the mode.
@@ -343,7 +350,9 @@ class ClaudeConversation implements ChatConversation {
   /** The events of one SDK message. Never throws on a shape it does not know: that message gives none. */
   private translate(message: SDKMessage): ChatEvent[] {
     const m = message as { type: string; subtype?: string; session_id?: string; [key: string]: any };
-    if (typeof m.session_id === 'string') this.nativeId = m.session_id;
+    // A fork is written to disk with its first turn, and what comes before its `system/init` (a hook's messages) already names it: an id kept from those could not be resumed
+    if (m.type === 'system' && m.subtype === 'init') this.fork = undefined;
+    if (typeof m.session_id === 'string' && this.fork === undefined) this.nativeId = m.session_id;
     if (m.type === 'result') return this.turnEnd(m);
     // the whole set of live background tasks each time (the SDK's level signal); the ones that are not activity (watchers) are left out
     if (m.type === 'system' && m.subtype === 'background_tasks_changed' && Array.isArray(m.tasks)) {

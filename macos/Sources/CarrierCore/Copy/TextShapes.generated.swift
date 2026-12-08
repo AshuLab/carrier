@@ -11,6 +11,7 @@ agent.approval.choiceUnknown||=
 agent.approval.notPending||=
 agent.commandNotRunnable||=agent:s command:s
 agent.effort.turning||=
+agent.forkFailed||=agent:s
 agent.launchArg.notFlag||=entry:s
 agent.modelUnknown||=model:s agent:s offers:s
 agent.modelsUnlisted||=agent:s model:s
@@ -190,7 +191,7 @@ session.approval.questionUnknown||=question:s
 session.busy|state|working=action:s|other=action:s
 session.cancel.notPreparing||=
 session.child.cannotDelegate||=
-session.child.owned|action|switchAgent=|resume=|send=|setOption=|archive=|restore=|rename=|retitle=|delete=|other=
+session.child.owned|action|switchAgent=|resume=|send=|setOption=|archive=|restore=|rename=|retitle=|fork=|delete=|other=
 session.childBusy|state|working=action:s|other=action:s
 session.childStarting|action|archive=|delete=|other=
 session.childTasksRunning|action|archive=count:n|delete=count:n|other=count:n
@@ -203,12 +204,21 @@ session.deleting||=
 session.deliveryFailed||=
 session.fetch.failed||=
 session.fetch.remoteGone||=remote:s
+session.fork.busy||=
+session.fork.notForkable||=
+session.fork.preparing||=
+session.fork.unknownTurn||=
+session.fork.unprepared||=
 session.gone||=
 session.message.tooLong||=length:n max:n
 session.notice.actionWentOn||=reason:s
 session.notice.actionsNotRun||=path:s problem:s
 session.notice.agentSwitched||=from:s to:s
 session.notice.conversationLost||=
+session.notice.forkLeftOut||=file:s
+session.notice.forked||=title:s turn:n
+session.notice.forkedByHandoff||=
+session.notice.forkedWithoutFiles||=title:s turn:n
 session.notice.leftOutOfSnapshot||=file:s
 session.notice.mcpNotStarted||=
 session.notice.mcpNotUsed||=problem:s
@@ -228,7 +238,7 @@ session.retry.notFailed||=
 session.retry.preparing||=
 session.step.agentErrored||=
 session.step.agentNotStarted||=
-session.step.couldNotBeDone|step|clone=|fetch=|project=|worktree=|checkout=|action=|agent=|message=|other=
+session.step.couldNotBeDone|step|clone=|fetch=|project=|worktree=|checkout=|restore=|action=|agent=|message=|other=
 session.step.interrupted||=
 session.step.messageNotDelivered||=
 session.step.projectNotMade||=

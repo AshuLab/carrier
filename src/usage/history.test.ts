@@ -99,6 +99,23 @@ test('a streamed Claude message and a forked copy of it count once, at the final
   expect(result.byWorkspace).toMatchObject([{ workspace: '/work/app', source: 'external', turns: 3 }]);
 });
 
+// A fork's transcript starts with the source's lines: the same message and request ids under the fork's own session id, whether the SDK kept the uuids (the one-step
+// `query`) or renumbered them and added `forkedFrom` to each (`forkSession()`); docs/research/session-fork-spike.md.
+test.each([
+  ['the one-step query', { uuid: 'u1' }],
+  ['forkSession()', { uuid: 'u1-again', forkedFrom: { sessionId: 'source', messageUuid: 'u1' } }],
+])('what a fork made by %s copies is not counted again, even listed before its source and with no turn of its own recorded yet', async (_, copied) => {
+  const line = (session: string, id: string, extra: object) => JSON.stringify({ ...JSON.parse(claudeLine({ id, session, input: 100, output: 10 })), ...extra });
+  write(join(dir, 'claude', 'p', 'a-fork.jsonl'), [line('fork', 'm1', copied), line('fork', 'm2', { uuid: 'u2' })]);
+  write(join(dir, 'claude', 'p', 'b-source.jsonl'), [line('source', 'm1', { uuid: 'u1' })]);
+  const { chat, run } = setup();
+  insertChat(chat, { id: 's1', nativeId: 'source', usage: { input_tokens: 100, output_tokens: 10 } });
+  // `m1` is the source's chat turn; `m2`, the fork's own, is outside Carrier's records until its turn ends
+  expect((await run()).totals.tokens).toMatchObject({ input: 200, output: 20 });
+  insertChat(chat, { id: 's2', nativeId: 'fork', usage: { input_tokens: 100, output_tokens: 10 } });
+  expect((await run()).totals.tokens).toMatchObject({ input: 200, output: 20 });
+});
+
 test('a second look reads only what was appended, ignores a last line still being written, and starts over when the file was rewritten', async () => {
   const file = join(dir, 'claude', 'p', 'a.jsonl');
   write(file, [claudeLine({ id: 'm1', input: 100, output: 10 })]);

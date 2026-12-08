@@ -62,6 +62,7 @@
     "extraReviewers",
     "skills",
     "skillList",
-    "skillCreate"
+    "skillCreate",
+    "fork"
   ]
 }

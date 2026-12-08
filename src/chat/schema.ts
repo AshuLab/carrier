@@ -1,5 +1,5 @@
 import { type AnySQLiteColumn, index, integer, real, sqliteTable, text, uniqueIndex } from 'drizzle-orm/sqlite-core';
-import type { Plan } from './plan.ts';
+import type { ForkPlan, Plan } from './plan.ts';
 
 export const sessionStates = ['working', 'waiting_approval', 'idle', 'preparing'] as const;
 
@@ -21,7 +21,7 @@ export const sessions = sqliteTable(
     title: text(),
     titleSource: text({ enum: titleSources }), // where the title came from; null for a row from before it was kept, which `titleSourceOf` reads by a rule
     options: text({ mode: 'json' }).$type<Record<string, string>>(),
-    plan: text({ mode: 'json' }).$type<Plan>(), // what the host is preparing, or failed to, with the first message; null once the agent answered it
+    plan: text({ mode: 'json' }).$type<Plan | ForkPlan>(), // what the host is preparing, or failed to: a plan until the agent answers its first message, a fork's until its agent is open
     nativeId: text(), // the provider's id for the conversation, to resume it
     state: text({ enum: sessionStates }).notNull().default('idle'),
     pid: integer(), // of the live agent process, null when closed
@@ -39,6 +39,9 @@ export const sessions = sqliteTable(
     prCheckedAt: integer(), // ms since epoch: when GitHub last said how it is; a merged or closed one is not asked again
     parentSessionId: text().references((): AnySQLiteColumn => sessions.id), // set for a child session, started by a delegation of that session
     delegationRequestId: text(), // the `requestId` of the `delegate_start` that made this child, so a retry returns it; never in a summary
+    forkedFromSessionId: text(), // set for a fork: its source, which may be deleted since
+    forkedAtEventId: integer(), // the source's `turn_end` event it was cut at
+    forkPending: text({ mode: 'json' }).$type<{ nativeId: string | null; turnId: string }>(), // what to fork from at each open, until the fork has a conversation of its own
   },
   (table) => [uniqueIndex('sessions_delegation_request').on(table.parentSessionId, table.delegationRequestId)],
 );
@@ -76,6 +79,8 @@ export const chatTurns = sqliteTable(
     usage: text({ mode: 'json' }).$type<Record<string, number>>(), // as the provider gave it
     endEventId: integer(), // the `chat_events` id of its stored `turn_end`
     snapshot: text(), // the ref of its turn snapshot; null when none was taken
+    noCommit: integer({ mode: 'boolean' }), // set when there was nothing to take a snapshot of: not a repository, or one with no commit
+    leftOut: text({ mode: 'json' }).$type<string[]>(), // the untracked files over the size cap its snapshot does not have
     providerTurnId: text(), // the provider's own id of it, what a fork is cut at; null when it gave none
   },
   (table) => [index('chat_turns_session').on(table.sessionId)],

@@ -1017,8 +1017,11 @@ describe.skipIf(!enabled)('turn snapshots, with the real git', () => {
     const repo = dirtyRepo('restore');
     git(repo, 'reset', '-q'); // what was staged is not staged in a restore
     const taken = await takeSnapshot(realGit, repo, 's1', 1);
-    const worktree = join(dir, 'restored');
-    git(repo, 'worktree', 'add', '-q', '-b', 'carrier/fork', worktree, `${taken!.ref}^`);
+    // as a fork cuts it: from the commit under the snapshot, recording the branch the source is on
+    const made = await createWorktree(realGit, repo, { name: 'fork', at: `${taken!.ref}^` });
+    const worktree = made.path;
+    expect(made).toMatchObject({ branch: 'carrier/fork', from: git(repo, 'branch', '--show-current').trim() });
+    expect(git(worktree, 'rev-parse', 'HEAD')).toBe(git(repo, 'rev-parse', 'HEAD'));
     await restoreSnapshot(realGit, worktree, taken!.ref);
     expect(status(worktree)).toBe(status(repo));
     expect(status(worktree)).toContain(' D gone.txt');

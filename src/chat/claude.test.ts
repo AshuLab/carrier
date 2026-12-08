@@ -518,6 +518,41 @@ test('a resume that fails for another reason refuses, and so does one whose new 
   await expect(claudeChatRunner(deps(failing('No conversation found with session ID: x'))).open({ folder: '/work', resume: 'x', env: {} })).rejects.toThrow(/^Claude could not be started$/);
 });
 
+test('a fork is one query with the source\'s id, the turn to cut at and the new env and cwd, and has its own id from system/init on, not from what comes before it', async () => {
+  const queued: Line[] = [];
+  let wake: (() => void) | undefined;
+  const said = (line: Line) => (queued.push(line), wake?.());
+  const lines = (async function* () {
+    while (true) {
+      const next = queued.shift();
+      if (next !== undefined) yield next;
+      else await new Promise<void>((resolve) => (wake = resolve));
+    }
+  })();
+  let options: any;
+  const query = ((args: Parameters<typeof sdkQuery>[0]) => ((options = args.options), Object.assign(lines, { initializationResult: async () => ({ models, commands: [] }), close() {} }))) as unknown as typeof sdkQuery;
+  const conversation = await claudeChatRunner(deps(query)).open({ folder: '/fork', env: { CLAUDE_CONFIG_DIR: '/logins/work' }, fork: { nativeId: 'source', turnId: 'uuid-1' } });
+  expect(options).toMatchObject({ cwd: '/fork', env: { CLAUDE_CONFIG_DIR: '/logins/work' }, resume: 'source', forkSession: true, resumeSessionAt: 'uuid-1' });
+  const events: ChatEvent[] = [];
+  conversation.onEvent((event) => events.push(event));
+  conversation.send('hi');
+  said({ type: 'system', subtype: 'hook_started', session_id: 'forked' });
+  said({ type: 'system', subtype: 'status', session_id: 'forked', permissionMode: 'plan' });
+  await vi.waitFor(() => expect(events.some((e) => e.kind === 'option')).toBe(true));
+  expect(conversation.nativeId).toBeUndefined();
+  said({ type: 'system', subtype: 'init', session_id: 'forked', permissionMode: 'default' });
+  await vi.waitFor(() => expect(conversation.nativeId).toBe('forked'));
+});
+
+test('a fork the SDK cannot make refuses with a code of its own, and one that fails to start for another reason does not', async () => {
+  const failing = (message: string) => (() => ({ initializationResult: async () => Promise.reject(new Error(message)), close() {}, [Symbol.asyncIterator]: () => ({ next: () => new Promise(() => {}) }) })) as unknown as typeof sdkQuery;
+  const fork = { nativeId: 'source', turnId: 'uuid-1' };
+  const open = (message: string) => claudeChatRunner(deps(failing(message))).open({ folder: '/work', env: {}, fork });
+  await expect(open('Claude Code returned an error result: No conversation found with session ID: source')).rejects.toMatchObject({ code: 'agent.forkFailed' });
+  await expect(open('Claude Code returned an error result: No message found with message.uuid of: uuid-1')).rejects.toMatchObject({ code: 'agent.forkFailed' });
+  await expect(open('boom')).rejects.toMatchObject({ code: 'agent.startFailed' });
+});
+
 test('an account\'s binary and login folder are what the login check and the SDK start with', async () => {
   const { query, seen } = replay([]);
   const checked: unknown[] = [];

@@ -14,6 +14,7 @@ public struct SessionsClient: SessionsHost {
     /// The reader of an address: the one `SessionsLink` keeps for it, except where a test brings its own (`HostConnections`' tests).
     private let links: @Sendable (ServiceAddress) -> SessionsLink
 
+    // step 2: the default address is the server in use's; it goes when the callers that have no host of their own (New session, Add project, Usage, attachments) are given one.
     public init(address: @escaping () -> ServiceAddress = { ServerRegistry.shared.address(for: .sessions) }, configLauncher: CarrierConfigLauncher? = nil) {
         self.init(address: address, configLauncher: configLauncher, links: { SessionsLink.link(for: $0) })
     }
@@ -27,6 +28,11 @@ public struct SessionsClient: SessionsHost {
     /// The local connection to the sessions service whose socket is at `socketPath`.
     public init(socketPath: @escaping () -> String, configLauncher: CarrierConfigLauncher? = nil) {
         self.init(address: { .unix(path: socketPath()) }, configLauncher: configLauncher)
+    }
+
+    /// This client's host with `configLauncher` for the requests only `carrier config` can take when the host is This Mac's and does not answer (a remote host never gets it).
+    public func launching(config configLauncher: CarrierConfigLauncher?) -> SessionsClient {
+        SessionsClient(address: address, configLauncher: configLauncher, links: links)
     }
 
     public func agents() async throws -> [ChatAgent] {

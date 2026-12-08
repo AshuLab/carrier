@@ -12,6 +12,7 @@ import Observation
     /// This Mac, then each remote host in the order they were added.
     public private(set) var connections: [HostConnection] = []
     /// The id of the registry's active server, the default host for now.
+    // step 2: goes with `ServerRegistry.active`, once New session, Add project, the sidebar's `+`, Usage and the model pickers name their host.
     public private(set) var inUseId: String
 
     @ObservationIgnored private let registry: ServerRegistry
@@ -50,7 +51,8 @@ import Observation
 
     public func connection(for id: String) -> HostConnection? { connections.first { $0.id == id } }
 
-    /// The default host for what has no host of its own yet: the registry's active server.
+    /// The default host for what has no host of its own yet: the registry's active server. No Settings page reads it: they are This Mac's server's (docs/adr/server/0080).
+    // step 2: deleted with `inUseId`.
     public var inUse: HostConnection { connection(for: inUseId) ?? thisMac }
 
     /// What the host `id` says it offers (its chat agents and accounts), nil while it has not said or when the host is gone: what a session of that host is drawn from, never the server in use's (docs/adr/server/0079).
@@ -67,6 +69,18 @@ import Observation
         if let known = host(for: choice.id) { return known }
         let address = registry.address(of: choice, for: .sessions)
         return SessionsClient(address: { address }, links: links)
+    }
+
+    /// The sender of the changes of `engine.json` for This Mac's server, the one the Settings pages write through: it asks This Mac's sessions service whichever server is in use, and when
+    /// that does not answer it runs `carrier config` through `launcher` (the app's), never anything for a remote host (docs/adr/server/0080).
+    public func thisMacConfigSender(launcher: CarrierConfigLauncher? = nil) -> EngineConfigSender {
+        let address = thisMac.client.address
+        return EngineConfigSender(hostAddress: address, launcher: launcher)
+    }
+
+    /// Reads every host's sessions list now and not at the end of the wait.
+    public func refreshSessions() {
+        for connection in connections { connection.client.refreshSessions(archived: false) }
     }
 
     /// Begins reading every host, and each one added from now on. A second call does nothing.

@@ -20,7 +20,7 @@ struct SessionsTabView: View {
     @State private var sentIdle = defaultIdleClose
     /// the request in flight; the next one waits for it, so two changes never write the file at once
     @State private var saving: Task<Void, Never>?
-    private let host = SessionsClient(configLauncher: .app)
+    private let host = HostConnections.shared.thisMac.client.launching(config: .app)
     /// sessions.json could not be read: the ages cannot be changed until it can
     @State private var unreadable = false
     @AppStorage(Preference.chatConfirmDelete) private var confirmDelete
@@ -212,7 +212,7 @@ struct SessionsTabView: View {
     _ = catalog.offers  // the offers are kept in the store; this is what refreshes the view when they arrive
     let chosen = NewSessionStart.access(fromJSON: json)
     let agent = named.isEmpty ? catalog.agents.first { $0.found }?.name : named
-    let options = agent.flatMap { AgentOfferStore.shared.offer($0, host: HostConnections.shared.inUseId)?.options } ?? []
+    let options = agent.flatMap { AgentOfferStore.shared.offer($0, host: catalog.hostId)?.options } ?? []
     return composerMenu(options.map { option in
         guard let value = chosen[option.id], option.values.contains(where: { $0.id == value }) else { return option }
         return ChatOption(id: option.id, label: option.label, values: option.values, current: value)

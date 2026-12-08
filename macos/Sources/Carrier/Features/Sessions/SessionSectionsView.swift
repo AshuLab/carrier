@@ -363,8 +363,8 @@ struct AgentAvatar: View {
     private var corner: some View {
         Group {
             if let account {
-                // the epic's sessions are the server in use's engine's (docs/adr/server/0079)
-                AccountMark(account: account, host: HostConnections.shared.inUseId, icon: harness, size: 9)
+                // the epic's sessions are This Mac's engine's, and so are their accounts
+                AccountMark(account: account, host: HostConnections.shared.thisMac.id, icon: harness, size: 9)
             } else if let image = ProviderMark.image(harness) {
                 Image(nsImage: image).renderingMode(.template).resizable().scaledToFit().frame(width: 9, height: 9)
             } else {

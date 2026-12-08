@@ -5,6 +5,7 @@ import SwiftUI
 // Where the shared sheet works: the host select beside the search field and the line that heads the results. The sheet shows the server in use (ADR 0069), so
 // choosing another host in the menu makes it the one in use, as in Remote Hosts, and the sheet reads it again.
 
+// step 2: the sheet acts on the server in use (`ServerRow.isChosen`, `ServerRegistry.shared.active` for the names, `select` in `useHost` and below, `SessionsClient()` for the refreshes); it takes the host the person picks in the sheet, with no global select.
 extension AddProjectSheet {
     /// The hosts as Remote Hosts lists them, with what each last said.
     var hostRows: [ServerRow] { Self.hostRowsNow() }

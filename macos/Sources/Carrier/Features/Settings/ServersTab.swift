@@ -4,8 +4,8 @@ import SwiftUI
 
 /// The Remote Hosts page of Settings (docs/macos/settings-servers.md): only the connection flow. The servers of other Macs the person added, each with whether it answers
 /// and a View button that opens its sheet (`HostSheet`: what it said, its details, remove), and Add Remote Host below the list. This Mac is not here, it is the Server page's,
-/// and nothing here changes the server in use: a connected host is used wherever the app lists servers, like the project sheet. The rows and the words are `remoteHostRows`
-/// and `serverAddProblem`; what is kept is `ServerRegistry.shared` (docs/adr/server/0069).
+/// and nothing here picks a host to use: the app keeps a connection to every host at once, so editing or removing one touches its own connection and no other. The rows and the words are
+/// `remoteHostRows` and `serverAddProblem`; what is kept is `ServerRegistry.shared` (docs/adr/server/0069).
 struct ServersTabView: View {
     private let hosts = RemoteHostsModel.shared
     @State private var choices = ServerRegistry.shared.choices
@@ -17,7 +17,7 @@ struct ServersTabView: View {
     var body: some View {
         let rows = remoteHostRows(records: remoteRecords, reach: hosts.reach, appVersion: Self.appVersion)
         SettingsPageBody {
-            SettingsGroup(id: "hosts", title: Copy.serversGroupHosts(), footer: rows.isEmpty ? nil : Copy.serversInUseFooter()) {
+            SettingsGroup(id: "hosts", title: Copy.serversGroupHosts()) {
                 if rows.isEmpty {
                     emptyState
                 } else {
@@ -31,7 +31,7 @@ struct ServersTabView: View {
             AddRemoteHostSheet { choices = ServerRegistry.shared.choices }.themed()
         }
         .sheet(item: $viewing) { record in
-            HostSheet(record: record, saved: { saved($0) }, removed: { removed(wasInUse: $0) }).themed()
+            HostSheet(record: record, saved: { choices = ServerRegistry.shared.choices }, removed: { choices = ServerRegistry.shared.choices }).themed()
         }
     }
 
@@ -66,22 +66,5 @@ struct ServersTabView: View {
             InfoTip(text: [Copy.serversEmptyHowTitle(), Copy.serversEmptyHow1(), Copy.serversEmptyHow2(), Copy.serversEmptyHow3()].joined(separator: "\n"))
         }
         .frame(maxWidth: .infinity).padding(.vertical, Tokens.Space.s24).padding(.horizontal, Tokens.Space.s20)
-    }
-
-    /// A server was edited: the list is read again (its connection takes the new address by itself), and when it is the one in use the sessions come from its new address.
-    private func saved(_ record: ServerRecord) {
-        choices = ServerRegistry.shared.choices
-        if ServerRegistry.shared.active.id == record.id.uuidString { changedServer() }
-    }
-
-    private func removed(wasInUse: Bool) {
-        if wasInUse { changedServer() } else { choices = ServerRegistry.shared.choices }
-    }
-
-    /// The server in use is another: show it, ask it for the sessions and look at its sessions service.
-    private func changedServer() {
-        choices = ServerRegistry.shared.choices
-        SessionsClient().refreshSessions(archived: false)
-        SessionsHostStarter.shared.checkAtOpen()
     }
 }

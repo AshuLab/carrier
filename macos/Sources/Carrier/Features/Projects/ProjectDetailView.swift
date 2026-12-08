@@ -195,6 +195,7 @@ struct ProjectDetailView: View {
     }
 
     /// Whether New session here can start one: the app's draft is made on the server in use (`PanelModel.makeNewSession`), so a project of another host waits until that host is the one in use.
+    // step 2: `hostInUse` and `inUseName` go when a session can start on the project's own host.
     var newSession: ProjectNewSession {
         ProjectNewSession(row: row, hostName: host.server.title, hostDown: host.isDown, hostInUse: host.server.isChosen, inUseName: host.inUseName)
     }

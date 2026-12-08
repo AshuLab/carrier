@@ -80,6 +80,7 @@ public struct HostSessions: Equatable {
     public func entries(forHost id: String) -> [SessionRow] { host(id)?.rows ?? [] }
 
     /// The host in use (`HostConnections.inUse`): the default host for what has no host of its own. The windows show every host.
+    // step 2: deleted with `HostConnections.inUse`.
     public var inUse: HostSessions { state(of: connections.inUse) }
 
     /// How each host stands, for the lists that draw it (docs/adr/server/0078): This Mac first, then the registry's order.

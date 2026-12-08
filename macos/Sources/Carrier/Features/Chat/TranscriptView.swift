@@ -66,7 +66,7 @@ struct FlowItemView: View {
             }
         case .error(_, let text):
             // an epic's transcript has no agent to mark, so the host is not looked at
-            FailureBannerView(banner: failedTurnBanner(agent: "", error: text), host: HostConnections.shared.inUseId, copyDetails: true, retry: nil)
+            FailureBannerView(banner: failedTurnBanner(agent: "", error: text), host: HostConnections.shared.thisMac.id, copyDetails: true, retry: nil)
                 .padding(.horizontal, LogMetrics.iconColumn).padding(.vertical, Tokens.Space.s6)
         case .skill(_, let call):
             SkillRowView(call: call).padding(.horizontal, LogMetrics.iconColumn).padding(.vertical, Tokens.Space.s4)

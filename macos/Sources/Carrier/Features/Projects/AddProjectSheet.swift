@@ -75,6 +75,7 @@ struct AddProjectSheet: View {
         }
         // read once for the sheet and again when the host in use changes: New project… and the folder browser swap the chooser out, and what was read stays
         .task(id: hostEpoch) {
+            // step 2: the server in use's client; the sheet's own host replaces it.
             let host = SessionsClient()
             async let ready: Void = model.refresh()
             async let othersRead: Void = loadOtherHosts()

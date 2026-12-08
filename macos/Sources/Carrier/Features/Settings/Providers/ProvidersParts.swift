@@ -155,7 +155,7 @@ struct AccountTile: View {
 
     var body: some View {
         // the Providers page is the server in use's (docs/adr/server/0079)
-        AccountMark(account: account, host: HostConnections.shared.inUseId, icon: icon, size: 22)
+        AccountMark(account: account, host: HostConnections.shared.thisMac.id, icon: icon, size: 22)
             .frame(width: 38, height: 38).background(RoundedRectangle(cornerRadius: Tokens.Radius.tile, style: .continuous).fill(Color.primary.opacity(0.07)))
             .accessibilityHidden(true)
     }

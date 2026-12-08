@@ -2,8 +2,9 @@ import AppKit
 import CarrierCore
 import Observation
 
-/// Starts the sessions service when the app opens and when a session is being started, the way `StartController` starts the engine
-/// (and through its spawn, wait and alert). Called on the main thread; a second call while a start runs does nothing.
+/// Starts This Mac's sessions service when the app opens and when a session is being started, the way `StartController` starts the engine
+/// (and through its spawn, wait and alert). It is the app's own business with This Mac's server and does not depend on which host the app is looking at: a remote host is not this app's to start, replace or stop
+/// (docs/adr/server/0080). Called on the main thread; a second call while a start runs does nothing.
 @MainActor @Observable final class SessionsHostStarter {
     static let shared = SessionsHostStarter()
 
@@ -22,25 +23,22 @@ import Observation
     /// The installed `carrier` is asked its version once per launch, and its Homebrew file is not run again while it is the same one.
     private var versionChecked = false
 
-    /// At open, and again when the Settings window closes: starts the host if it does not answer. With `node` or `carrier`
+    /// At open, and again when the Settings window closes: starts This Mac's host if it does not answer, whichever host the app is looking at. With `node` or `carrier`
     /// missing there is no alert, only `missing`; a start that fails keeps the alert.
     func checkAtOpen(done: @escaping (Bool) -> Void = { _ in }) { run(alertWhenMissing: false, done: done) }
 
-    /// A session is being started: `done` is called on the main thread with whether the host answers, so the session can go on;
-    /// false after the alert.
-    func ensureRunning(done: @escaping (Bool) -> Void) { run(alertWhenMissing: true, done: done) }
+    /// A session is being started: `done` is called on the main thread with whether the host the session goes to answers, so the session can go on;
+    /// false after the alert. A draft for a remote host only asks whether it answers: This Mac's service is not started for it.
+    func ensureRunning(done: @escaping (Bool) -> Void) {
+        // step 2: the draft goes to the server in use; once it names its host, a remote one is checked through its connection and this is This Mac's alone.
+        guard ServerRegistry.shared.activeIsLocal else { return checkRemote(done: done) }
+        run(alertWhenMissing: true, done: done)
+    }
 
-    /// The Server page's Start: the server of this Mac, whichever server the app shows sessions from, with the alert if it cannot be started.
-    func startThisMac(done: @escaping (Bool) -> Void) { run(alertWhenMissing: true, thisMac: true, done: done) }
+    /// The Server page's Start: This Mac's server, with the alert if it cannot be started.
+    func startThisMac(done: @escaping (Bool) -> Void) { run(alertWhenMissing: true, done: done) }
 
-    private func run(alertWhenMissing: Bool, thisMac: Bool = false, done: @escaping (Bool) -> Void) {
-        // a server of another machine is not this app's to start, replace or stop: it only asks whether it answers (docs/adr/server/0069)
-        guard thisMac || ServerRegistry.shared.activeIsLocal else {
-            missing = []
-            restartAdvised = false
-            checkRemote(done: done)
-            return
-        }
+    private func run(alertWhenMissing: Bool, done: @escaping (Bool) -> Void) {
         let settings = SetupController.shared.settings, carrier = SetupController.shared.carrier
         let command = startSessionsHostCommand(settings: settings, carrier: carrier, environment: ProcessInfo.processInfo.environment)
         // the socket asked here and the one the start waits on are the same: the Carrier folder decides both
@@ -78,7 +76,7 @@ import Observation
                             self.starting = false
                             if let failure { StartController.showAlert(title: Copy.lifecycleAlertSessionsServiceTitle(), reason: failure.reason, tail: failure.tail) } else {
                                 // the sidebar's reads back off while the host is down: it is up now, so they need not wait
-                                SessionsClient().refreshSessions(archived: false)
+                                HostConnections.shared.thisMac.client.refreshSessions(archived: false)
                             }
                             // a host the app just started runs the installed `carrier`, which may be the one to upgrade
                             if failure == nil, self.versionChecked == false, fixture == false {
@@ -96,6 +94,7 @@ import Observation
     /// Whether the active server, which is on another machine, answers: its hello is read and the connection closed. Nothing is started and nothing is said, since what
     /// a person can do about a server that is down is not in this app.
     private func checkRemote(done: @escaping (Bool) -> Void) {
+        // step 2: the server in use's address; the draft's own host replaces it.
         let address = ServerRegistry.shared.address(for: .sessions)
         Task {
             let answers: Bool
@@ -202,7 +201,7 @@ import Observation
                 StartController.showAlert(title: Copy.lifecycleAlertSessionsServiceTitle(), reason: failure.reason, tail: failure.tail)
             } else {
                 // the sidebar's reads back off while the host is down: the new one is up, so they need not wait
-                SessionsClient().refreshSessions(archived: false)
+                HostConnections.shared.thisMac.client.refreshSessions(archived: false)
             }
         }
     }

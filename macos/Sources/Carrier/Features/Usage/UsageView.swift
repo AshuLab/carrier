@@ -5,6 +5,7 @@ import SwiftUI
 
 /// The one Usage state the window holds, asked of the real sessions service (the fixture's under `--fixture`).
 enum AppUsage {
+    // step 2: the server in use's usage, and `AccountMark(host: inUseId)` below; Usage takes a host for each account it lists.
     @MainActor static let store = UsageStore(host: SessionsClient())
     @MainActor static let refresher = UsageRefresher(store: store)
 }

@@ -54,7 +54,7 @@ struct SessionPeekView: View {
                     .padding(Tokens.Space.s8).frame(maxWidth: .infinity, alignment: .leading)
                     .background(RoundedRectangle(cornerRadius: Tokens.Radius.control).fill(Color.primary.opacity(0.06)))
             }
-            CardFactsGrid(facts: card.facts) {
+            CardFactsGrid(facts: card.facts, host: card.host) {
                 if let pullRequest = card.pullRequest {
                     GridRow(alignment: .firstTextBaseline) {
                         Text(Copy.chatPeekPullRequest()).foregroundStyle(.secondary)

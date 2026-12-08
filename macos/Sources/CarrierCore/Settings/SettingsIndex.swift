@@ -293,7 +293,7 @@ struct IndexBuilder {
                 + page(.server, "token", "serverShareTokenTitle", [("token-value", "serverShareTokenTitle", "serverShareTokenDetail")])
                 + page(.server, "version", "serverGroupVersion", [("installed", "serverInstalledTitle", "serverInstalledDetail"), ("compatibility", "serverCompatibilityTitle", "serverCompatibilityDetail")])
         case .servers:
-            return page(.servers, "hosts", "serversGroupHosts", [("hosts", "serversGroupHosts", "settingsIndexServersInUseDetail")])
+            return page(.servers, "hosts", "serversGroupHosts", [("hosts", "serversGroupHosts", "settingsIndexServersDetail")])
         case .engine:
             return page(.engine, "starting", "engineGroupStarting", [
                 ("startOnOpen", "engineStartOnOpenTitle", "engineStartOnOpenDetail"),

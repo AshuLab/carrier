@@ -180,6 +180,7 @@ struct SessionsRows: View {
             )
             let items = items(layout)
             let boxes = boxes(items)
+            // step 2: the `+` of a group shows for the server in use's rows only; it shows for the row's own host.
             let inUse = HostConnections.shared.inUseId
             // one block, so the list slides open and shut (the animation is the sidebar's, on `open`)
             LazyVStack(alignment: .leading, spacing: SidebarMetrics.rowGap) {

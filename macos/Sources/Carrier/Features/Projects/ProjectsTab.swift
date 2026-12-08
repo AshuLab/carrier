@@ -5,7 +5,12 @@ import SwiftUI
 import UniformTypeIdentifiers
 
 extension ProjectsModel {
+    /// This Mac's server's projects, which Watching reads: it is This Mac's page, so its list and the folders it checks are This Mac's whichever host the app is looking at (docs/adr/server/0080).
+    static let thisMac = ProjectsModel(
+        host: HostConnections.shared.thisMac.client.launching(config: .app), isLocal: { true }, name: { HostConnections.shared.thisMac.name })
+
     /// The app's one reading of the host's projects: the Projects page edits them and the sidebar, the lists and the cards draw from it.
+    // step 2: this is the server in use's; the sidebar, the palette, the session menu and the cards take the projects of the host each row is on, and this goes with `ServerRegistry.active`.
     static let shared = ProjectsModel(host: SessionsClient(configLauncher: .app), isLocal: { ServerRegistry.shared.activeIsLocal }, name: { ServerRegistry.shared.active.displayName() })
 }
 
@@ -73,6 +78,7 @@ struct ProjectsTabView: View {
 
     /// What each host said, This Mac first and then each server added: the host in use through `ProjectsModel.shared` (with the sessions' last activity and the clones it runs), the others
     /// through a model of their own, whose last activity is not known (the sessions are the app's, from the host in use).
+    // step 2: the page keeps the server in use apart (`isChosen`, `isInUse`, `ProjectsModel.shared`) and reads the others through `others`; every host's section takes one model of its own.
     private func reads() -> [ProjectsHostRead] {
         serverRowsNow().map { host in
             if host.isChosen {

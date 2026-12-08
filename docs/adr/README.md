@@ -115,6 +115,7 @@ A status that names a later record means that record changed part or all of this
 - [0077](server/0077-a-session-is-named-by-its-host-and-its-id.md) - A session is named by its host and its id (proposed; extends [0075](server/0075-the-app-keeps-a-connection-to-every-host-at-once.md))
 - [0078](server/0078-the-sidebar-shows-the-sessions-of-every-host.md) - The sidebar shows the sessions of every host (proposed; extends [0075](server/0075-the-app-keeps-a-connection-to-every-host-at-once.md) and [0077](server/0077-a-session-is-named-by-its-host-and-its-id.md))
 - [0079](server/0079-a-host-says-its-own-models-and-accounts.md) - A host says its own models and accounts (proposed; extends [0075](server/0075-the-app-keeps-a-connection-to-every-host-at-once.md), [0076](server/0076-the-sessions-service-pushes-change-notices-and-the-client-pulls-the-state.md) and [0077](server/0077-a-session-is-named-by-its-host-and-its-id.md))
+- [0080](server/0080-settings-configure-the-server-of-this-mac-and-the-app-has-no-server-in-use.md) - Settings configure the server of This Mac, and the app has no server in use (proposed; extends [0075](server/0075-the-app-keeps-a-connection-to-every-host-at-once.md) and replaces the server in use of [0071](server/0071-the-app-reads-projects-and-folders-from-the-server-in-use-and-never-from-this-macs-disk.md) and [0079](server/0079-a-host-says-its-own-models-and-accounts.md))
 
 ## design
 

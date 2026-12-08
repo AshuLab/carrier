@@ -39,7 +39,7 @@ struct RolesTabView: View {
     @State private var loaded = false
     /// the icon of each account by the harness it runs
     @State var icons: [String: String] = [:]
-    let catalog = ModelCatalog.shared
+    let catalog = ModelCatalog.thisMac
     let providers = AppHealth.providers
     /// the skills each role's account has, as its harness lists them: asked when the page opens, when a role's provider changes and when the person asks again
     let skillLists = AppHealth.skillLists

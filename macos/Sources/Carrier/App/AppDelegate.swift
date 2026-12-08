@@ -119,7 +119,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 WindowController.shared.sessionsHostChecked()
                 // what each provider offers is read and kept by each host's own connection when the host connects (HostConnection.offers), so the first draft lists it at once
                 Task { @MainActor in
-                    await AppHealth.store.check(.open)
+                    await AppHealth.check(.open)
                     await AppHealth.providers.createFileIfMissing()
                     // with a file there it did not ask: ask now, so the Providers page opens with its tools already listed
                     if case .unasked = AppHealth.providers.outcome { await AppHealth.providers.load() }
@@ -259,9 +259,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     /// the disk each time, so a host that could not start for lack of it starts now, without a restart.
     func applicationDidBecomeActive(_ notification: Notification) {
         if SessionsHostStarter.shared.missing.isEmpty {
-            Task { @MainActor in await AppHealth.store.check(.active) }
+            Task { @MainActor in await AppHealth.check(.active) }
         } else {
-            SessionsHostStarter.shared.checkAtOpen { _ in Task { @MainActor in await AppHealth.store.check(.active) } }
+            SessionsHostStarter.shared.checkAtOpen { _ in Task { @MainActor in await AppHealth.check(.active) } }
         }
     }
 

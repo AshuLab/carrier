@@ -57926,23 +57926,6 @@
         }
       }
     },
-    "serversInUseFooter": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "A connected host is used wherever the app lists servers, like the project sheet."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Un servidor conectado se usa donde la app lista servidores, como en el sheet de proyectos."
-          }
-        }
-      }
-    },
     "serversKeep": {
       "extractionState": "manual",
       "localizations": {
@@ -63674,7 +63657,7 @@
         }
       }
     },
-    "settingsIndexServersInUseDetail": {
+    "settingsIndexServersDetail": {
       "extractionState": "manual",
       "localizations": {
         "en": {

@@ -30,6 +30,8 @@ public struct SessionPeek: Equatable {
     public var processes: [BackgroundTask] = []
     /// The folder the session is grouped under: the project's tile is looked up by it.
     public var base = ""
+    /// The id of the host the session is on: the account its agent ran on is that host's.
+    public var host = ""
 }
 
 public func sessionPeek(_ row: SessionRow, now: Date, bundle: Bundle? = nil, locale: Locale = .current) -> SessionPeek {
@@ -59,6 +61,6 @@ public func sessionPeek(_ row: SessionRow, now: Date, bundle: Bundle? = nil, loc
     }
     return SessionPeek(
         title: row.title, name: row.workspace, subtitle: subtitle, tone: tone, lastMessage: row.lastMessage?.isEmpty == false ? row.lastMessage : nil,
-        facts: facts, timeline: Copy.chatPeekUpdated(age: spokenAge(row.updatedAt, now: now, locale: locale), bundle: bundle, locale: locale), pullRequest: row.pullRequest, diff: row.diff, background: row.background.filter(\.agentWork), processes: row.processes, base: row.base
+        facts: facts, timeline: Copy.chatPeekUpdated(age: spokenAge(row.updatedAt, now: now, locale: locale), bundle: bundle, locale: locale), pullRequest: row.pullRequest, diff: row.diff, background: row.background.filter(\.agentWork), processes: row.processes, base: row.base, host: row.host
     )
 }

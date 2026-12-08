@@ -141,6 +141,7 @@ struct CommandPaletteView: View {
             switch result {
             case .started(let id):
                 close()
+                // step 2: the palette's start answers an id; once it says its host, the key is built from that and not from the server in use.
                 shell.selection = .session(HostConnections.shared.inUse.key(for: id))
             case .refused(let reason): notSent = reason
             }

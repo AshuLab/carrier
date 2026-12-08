@@ -248,7 +248,8 @@ public struct EngineConfigSender {
     /// nil in a context that makes no request through `carrier`.
     public let launcher: CarrierConfigLauncher?
 
-    public init(hostAddress: @escaping () -> ServiceAddress = { ServerRegistry.shared.address(for: .sessions) }, launcher: CarrierConfigLauncher? = nil) {
+    /// There is no default address: every sender is for a host somebody named (the app's Settings pages name This Mac's, `HostConnections.thisMacConfigSender`).
+    public init(hostAddress: @escaping () -> ServiceAddress, launcher: CarrierConfigLauncher? = nil) {
         (self.hostAddress, self.launcher) = (hostAddress, launcher)
     }
 

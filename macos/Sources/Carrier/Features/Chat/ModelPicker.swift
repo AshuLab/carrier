@@ -2,21 +2,30 @@ import CarrierCore
 import CarrierUI
 import SwiftUI
 
-/// The models each provider offers, for the Roles page's picker: asked of the sessions service (the same list the message box shows) and kept in the
-/// app's offer store, so the picker has them as soon as it opens. Everything here is the server in use's (docs/adr/server/0079): its client, and the id its offers are kept under.
+/// The models each provider offers, for the pickers of a role and of a session: asked of a host's sessions service (the same list the message box shows) and kept in the
+/// app's offer store, so the picker has them as soon as it opens. Everything here is one host's (docs/adr/server/0079): its client, and the id its offers are kept under.
 @MainActor @Observable final class ModelCatalog {
-    static let shared = ModelCatalog()
+    // step 2: the server in use's, for the New session and project pickers; they take the host of the draft and of the project, and this goes with `HostConnections.inUse`.
+    static let shared = ModelCatalog(host: { HostConnections.shared.inUse })
+    /// This Mac's server's, for the pickers of Roles and Watching, which are its pages (docs/adr/server/0080).
+    static let thisMac = ModelCatalog(host: { HostConnections.shared.thisMac })
+
+    /// The host whose providers are listed, asked at each use.
+    private let host: @MainActor () -> HostConnection
+    var hostId: String { host().id }
+
+    private init(host: @escaping @MainActor () -> HostConnection) { self.host = host }
 
     private(set) var agents: [ChatAgent] = []
     private(set) var offers: [String: [ModelOption]] = [:]
     private(set) var loading = false
-    /// The models of Antigravity that each host announced (`harnessModels`: the sessions service has no chat adapter for it, so the host runs its own CLI), by host id; the picker shows those of the server in use.
+    /// The models of Antigravity that each host announced (`harnessModels`: the sessions service has no chat adapter for it, so the host runs its own CLI), by host id; the picker shows those of the catalog's host.
     private(set) var agyModels: [String: [ModelOption]] = [:]
 
     /// What the provider with this harness offers; nil while nothing says (no host, or none asked yet).
     func models(forHarness harness: String) -> [ModelOption]? {
         if harness == "agy" {
-            return agyModels[HostConnections.shared.inUseId].map { models in
+            return agyModels[hostId].map { models in
                 agyFamilies(models).map { ModelOption(id: $0.id, label: $0.label, detail: $0.levels.isEmpty ? nil : Copy.chatPickerLevels(levels: $0.levels.map(levelLabel).joined(separator: ", "))) }
             }
         }
@@ -27,23 +36,23 @@ import SwiftUI
         guard loading == false else { return }
         loading = true
         defer { loading = false }
-        let inUse = HostConnections.shared.inUse
-        await loadAgyModels(of: inUse)
-        let host = inUse.client
-        guard let found = try? await host.agents() else { return }
+        let connection = host()
+        await loadAgyModels(of: connection)
+        let client = connection.client
+        guard let found = try? await client.agents() else { return }
         agents = found
         for agent in found where agent.found {
-            if let kept = AgentOfferStore.shared.offer(agent.name, host: inUse.id) { offers[agent.name] = modelOptions(kept) }
+            if let kept = AgentOfferStore.shared.offer(agent.name, host: connection.id) { offers[agent.name] = modelOptions(kept) }
         }
         for agent in found where agent.found {
-            if let offer = try? await AgentOfferStore.shared.refresh(agent.name, host: inUse.id, client: host) { offers[agent.name] = modelOptions(offer) }
+            if let offer = try? await AgentOfferStore.shared.refresh(agent.name, host: connection.id, client: client) { offers[agent.name] = modelOptions(offer) }
         }
     }
 }
 
 extension ModelCatalog {
-    /// Antigravity's families with their levels, for the slider: those of the server in use.
-    var agyFamilyList: [AgyFamily] { agyFamilies(agyModels[HostConnections.shared.inUseId] ?? []) }
+    /// Antigravity's families with their levels, for the slider: those of the catalog's host.
+    var agyFamilyList: [AgyFamily] { agyFamilies(agyModels[hostId] ?? []) }
 
     /// What the host announced for Antigravity: what the app kept for it shows first, and the host is asked again only when its offers say an Antigravity account was found (it runs its own CLI; the app runs nothing). A host that
     /// does not answer the request, or has no such account, leaves the picker with no Antigravity families.
@@ -96,8 +105,8 @@ struct ModelPickerButton: View {
     /// With `showsAccess` off: the access options of the provider (the chat's sliders), by their option id, and what moving one asks for.
     var accessScales: [OptionScale] = []
     var chooseAccess: (String, String) -> Void = { _, _ in }
-    /// The picker lists the providers of the server in use (`ModelCatalog` asks it, docs/adr/server/0079), so its marks and names are that host's.
-    private var host: String { HostConnections.shared.inUseId }
+    /// The picker lists the providers of the catalog's host (`ModelCatalog` asks it, docs/adr/server/0079), so its marks and names are that host's.
+    private var host: String { catalog.hostId }
     /// A role that may name no effort (a failover step, a repo's role): the first level of the slider says what it then does.
     var effortFallback: (label: String, detail: String)?
     /// Set for a repo's role: the first row of the list is "Same as everywhere", and the pill shows what that is.

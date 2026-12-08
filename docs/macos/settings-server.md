@@ -17,7 +17,7 @@ For now the server is the sessions service; the engine and the terminals join it
 - **Version**: what the server reports (`hello`'s `version`) and Compatibility, which compares it with the app's number: Compatible when they are the same, "Older than the app. Restart it." when the server is older, "Newer than the app" when it is newer, a dash when either cannot be read (`serverCompatibility`).
   The server is part of the app and updates with it, as the footer says.
 
-The page is about this Mac whichever server the app shows sessions from: with a server of another Mac in use it still says whether the one on this Mac runs, and Start starts the one on this Mac.
+The page is about This Mac's server whichever host the app is looking at (the app has no server in use, [ADR 0080](../adr/server/0080-settings-configure-the-server-of-this-mac-and-the-app-has-no-server-in-use.md)): it says whether the one on this Mac runs, and Start starts the one on this Mac.
 
 ## Connect from another device
 

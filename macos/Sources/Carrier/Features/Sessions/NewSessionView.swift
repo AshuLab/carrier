@@ -10,7 +10,8 @@ struct NewSessionView: View {
     @Bindable var model: NewSessionModel
     /// Opens the Health tab of Settings.
     let openHealth: () -> Void
-    let opened: (String) -> Void
+    /// The session that was started, named by the host the start went to.
+    let opened: (SessionKey) -> Void
     /// The last shortcut that asked something of the box (focus it, dictate into it), as the conversation's.
     var request: ConversationRequest?
     @State private var foldersOpen = false
@@ -89,6 +90,7 @@ struct NewSessionView: View {
                     )
                 }
                 .buttonStyle(SelectButtonStyle()).accessibilityLabel(Copy.newSessionWorkspace())
+                // step 2: the server in use's projects; the draft's host gives them.
                 .sheet(isPresented: $foldersOpen) { AddProjectSheet(mode: .newSession, model: ProjectsModel.shared, newSession: model, openHealth: openHealth).themed() }
                 // GitHub's branches are being read, or the fetch that choosing a project starts is bringing its own up to date
                 if model.loadingBranches || model.fetching { ProgressView().controlSize(.small).accessibilityLabel(model.fetching ? Copy.newSessionFetchingBranches() : Copy.newSessionReadingBranches()) }
@@ -238,10 +240,12 @@ struct NewSessionView: View {
     private func send() {
         // the box has put the files and pasted texts into the message by now: what is kept is what was sent
         let message = model.text
+        // the host the draft starts on now is the one this start uses, whatever the app looks at by the time it answers
+        let host = model.hostId()
         Task {
             if let id = await model.send() {
                 NewSessionPrompts.standard.remember(message)
-                opened(id)
+                opened(SessionKey(host: host, id: id))
             }
         }
     }

@@ -32,7 +32,7 @@ struct ChatTabView: View {
             VStack(alignment: .leading, spacing: messageSpacing.gap) {
                 ForEach(sampleConversation()) { row in
                     FeedRowView(
-                        row: row, time: nil, summary: nil, pinned: false, flipped: $flipped, agent: "claude", host: HostConnections.shared.inUseId, commands: [], offersWayOut: false,
+                        row: row, time: nil, summary: nil, pinned: false, flipped: $flipped, agent: "claude", host: HostConnections.shared.thisMac.id, commands: [], offersWayOut: false,
                         work: WorkState(live: false, waiting: false, since: nil)
                     )
                 }

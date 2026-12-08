@@ -17,6 +17,7 @@ extension AddProjectSheet {
     }
 
     func browser(_ current: FolderBrowsing) -> some View {
+        // step 2: `hostName` is the server in use's; the sheet's own host replaces it.
         FolderBrowserView(
             model: current.model, purpose: current.purpose, hostName: ServerRegistry.shared.active.displayName(), hostIsHere: model.hostIsHere, home: model.home,
             carrierFolder: model.carrierFolder, choose: finishBrowsing, back: { browsing = nil }, cancel: { dismiss() })

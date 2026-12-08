@@ -14206,10 +14206,6 @@ public enum Copy {
         String(localized: "serversThisMacDetail", bundle: bundle ?? carrierResources, locale: locale)
     }
 
-    public static func serversInUseFooter(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "serversInUseFooter", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
     public static func serversRemove(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "serversRemove", bundle: bundle ?? carrierResources, locale: locale)
     }
@@ -14250,8 +14246,8 @@ public enum Copy {
         String(localized: "serversProblemKeychain", bundle: bundle ?? carrierResources, locale: locale)
     }
 
-    public static func settingsIndexServersInUseDetail(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "settingsIndexServersInUseDetail", bundle: bundle ?? carrierResources, locale: locale)
+    public static func settingsIndexServersDetail(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "settingsIndexServersDetail", bundle: bundle ?? carrierResources, locale: locale)
     }
 
     public static func settingsPageEngine(bundle: Bundle? = nil, locale: Locale = .current) -> String {

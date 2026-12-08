@@ -134,7 +134,7 @@ struct AccountEditor: View {
         .alert(Copy.providersRemoveAlert(account: account.title), isPresented: $confirmingRemove) {
             Button(Copy.providersCancel(), role: .cancel) {}
             Button(Copy.providersRemove(), role: .destructive) {
-                Task { if await store.remove(name: account.name) { HostConnections.shared.inUse.refreshOffers(); close() } }
+                Task { if await store.remove(name: account.name) { HostConnections.shared.thisMac.refreshOffers(); close() } }
             }
         } message: {
             Text(Copy.providersRemoveMessage())
@@ -146,7 +146,7 @@ struct AccountEditor: View {
         guard inFile else { return saver?.clear(owner) ?? () }
         let draft = draft
         saver?.set(owner, title: Copy.providersSave(), icon: .check, enabled: canSave) {
-            Task { if await store.save(name: account.name, draft: draft) { HostConnections.shared.inUse.refreshOffers(); close() } }
+            Task { if await store.save(name: account.name, draft: draft) { HostConnections.shared.thisMac.refreshOffers(); close() } }
         }
     }
 

@@ -113,6 +113,7 @@ public final class ServerRegistry: Sendable {
     public var choices: [ServerChoice] { backing.withLock { [.thisMac] + $0.state.servers.map(ServerChoice.remote) } }
 
     /// The server in use; this Mac when none was chosen or the chosen one was removed.
+    // step 2: `active`, `activeIsLocal`, `address(for:)` and `select` are deleted, and the `active` of `servers.json` with them.
     public var active: ServerChoice {
         backing.withLock { backing in
             guard let id = backing.state.active, let record = backing.state.servers.first(where: { $0.id == id }) else { return .thisMac }

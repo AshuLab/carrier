@@ -28,7 +28,7 @@ struct WatchingTabView: View {
     @State private var failure: String?
     /// what the engine answered to the last save, from any tab: a refusal means a repo of the list is not in use, whatever the engine can do
     private let reloaded = ReloadStatus.shared
-    private let projects = ProjectsModel.shared
+    private let projects = ProjectsModel.thisMac
     private let sender = EngineConfigSender.app
     /// the request in flight; the next one waits for it, so two changes never reach the file out of order
     @State private var saving: Task<Void, Never>?

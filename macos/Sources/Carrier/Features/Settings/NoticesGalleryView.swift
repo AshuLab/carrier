@@ -57,7 +57,7 @@ struct NoticesGalleryView: View {
                     }
                     item(Copy.noticesGalleryCaptionOlderHost()) { ProblemNotice(sentences: Copy.newSessionOlderHost()) }
                     item(Copy.noticesGalleryCaptionNotSignedIn()) {
-                        FailureBannerView(banner: refusalBanner(agent: "claude", reason: notLoggedIn), agent: "claude", host: HostConnections.shared.inUseId, copyDetails: false, retry: nil)
+                        FailureBannerView(banner: refusalBanner(agent: "claude", reason: notLoggedIn), agent: "claude", host: HostConnections.shared.thisMac.id, copyDetails: false, retry: nil)
                     }
                     item(Copy.noticesGalleryCaptionNameUnusable()) { ProblemNotice(title: Copy.newSessionNameCannotBeUsed(), detail: Copy.noticesGallerySampleNameUnusableDetail()) }
                     item(Copy.noticesGalleryCaptionFolderUnusable()) { ProblemNotice(title: Copy.newSessionFolderFailed(), detail: Copy.noticesGallerySampleFolderUnusableDetail(), failed: true) }
@@ -69,15 +69,15 @@ struct NoticesGalleryView: View {
                     item(Copy.noticesGalleryCaptionTurnFailedLast()) {
                         FailureBannerView(
                             banner: failedTurnBanner(agent: "claude", error: Copy.noticesGallerySampleTurnFailed()),
-                            agent: "claude", host: HostConnections.shared.inUseId, copyDetails: true, retry: {})
+                            agent: "claude", host: HostConnections.shared.thisMac.id, copyDetails: true, retry: {})
                     }
                     item(Copy.noticesGalleryCaptionTurnFailedRecord()) {
-                        FailureBannerView(banner: failedTurnBanner(agent: "claude", error: Copy.noticesGallerySampleTurnFailed()), agent: "claude", host: HostConnections.shared.inUseId, copyDetails: true, retry: nil)
+                        FailureBannerView(banner: failedTurnBanner(agent: "claude", error: Copy.noticesGallerySampleTurnFailed()), agent: "claude", host: HostConnections.shared.thisMac.id, copyDetails: true, retry: nil)
                     }
                     item(Copy.noticesGalleryCaptionSendRefused()) {
                         FailureBannerView(
                             banner: refusalBanner(agent: "claude", reason: notLoggedIn),
-                            agent: "claude", host: HostConnections.shared.inUseId, copyDetails: false, retry: {})
+                            agent: "claude", host: HostConnections.shared.thisMac.id, copyDetails: false, retry: {})
                     }
                     item(Copy.noticesGalleryCaptionRefusalWords()) {
                         ProblemNotice(text: Copy.noticesGallerySampleRefusalWords())

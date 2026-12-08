@@ -10,8 +10,8 @@ struct HostSheet: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.pieceTheme) private var theme
     let record: ServerRecord
-    let saved: (ServerRecord) -> Void
-    let removed: (_ wasInUse: Bool) -> Void
+    let saved: () -> Void
+    let removed: () -> Void
     private let hosts = RemoteHostsModel.shared
     @State private var address: String
     @State private var name: String
@@ -23,7 +23,7 @@ struct HostSheet: View {
     @State private var confirming = false
     private static let appVersion = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? ""
 
-    init(record: ServerRecord, saved: @escaping (ServerRecord) -> Void, removed: @escaping (_ wasInUse: Bool) -> Void) {
+    init(record: ServerRecord, saved: @escaping () -> Void, removed: @escaping () -> Void) {
         self.record = record
         self.saved = saved
         self.removed = removed
@@ -144,7 +144,7 @@ struct HostSheet: View {
         do {
             let kept = try ServerRegistry.shared.update(record, name: name, address: address, token: token, icon: icon)
             AppPreferences().setMuted(notifies == false, host: record.id.uuidString, among: AllSessions.shared.labels)
-            if let kept { saved(kept) }
+            if kept != nil { saved() }
             dismiss()
         } catch {
             // anything but a mistake in what was typed (the Keychain refusing) is logged, with no token in it
@@ -154,9 +154,8 @@ struct HostSheet: View {
     }
 
     private func remove() {
-        let wasInUse = ServerRegistry.shared.active.id == record.id.uuidString
         ServerRegistry.shared.remove(record)
-        removed(wasInUse)
+        removed()
         dismiss()
     }
 }

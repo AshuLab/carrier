@@ -49,7 +49,7 @@ import SwiftUI
         Task {
             defer { inflight.remove(key) }
             do {
-                let host = SessionsClient()
+                let host = HostConnections.shared.thisMac.client
                 guard try await host.capabilities().contains(.githubRepos), let login = try await host.githubRepos(page: 1).login,
                       isGithubLogin(login), let url = URL(string: "https://avatars.githubusercontent.com/\(login)?s=192")
                 else { return failed(key, "the host does not say the login") }
@@ -124,8 +124,8 @@ struct RoleAvatar: View {
 
     private func corner(_ account: String) -> some View {
         let diameter = max(14, size * 0.42)
-        // the roles are the server in use's (docs/adr/server/0079), and so are the accounts they run on
-        return AccountMark(account: account, host: HostConnections.shared.inUseId, icon: icon, size: diameter * 0.58)
+        // the roles are This Mac's server's (docs/adr/server/0080), and so are the accounts they run on
+        return AccountMark(account: account, host: HostConnections.shared.thisMac.id, icon: icon, size: diameter * 0.58)
             .foregroundStyle(.primary)
             .frame(width: diameter, height: diameter)
             .avatarCornerDisc()

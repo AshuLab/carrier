@@ -1,17 +1,26 @@
 import Foundation
 import CarrierCore
 
-/// The one health the app holds: the draft reads it, and what asks again (Check again) goes through it.
+/// What the Settings pages of This Mac's server hold. Every client here is This Mac's host connection's, never the server in use's (docs/adr/server/0080): with a remote host in view they
+/// still ask and write This Mac, and with This Mac not answering a write is refused in words, never sent to another host.
 enum AppHealth {
-    @MainActor static let store = HealthStore(host: SessionsClient())
+    /// This Mac's health (the Health page's git, `gh` and agents), asked when the app opens, when it comes forward and on Check again.
+    @MainActor static let store = HealthStore(host: HostConnections.shared.thisMac.client)
+    // step 2: the draft goes to the server in use, so it reads that host's health; it goes when the draft is given the host it starts on.
+    @MainActor static let draft = HealthStore(host: SessionsClient())
+    /// Asks the health the app holds: This Mac's and the draft's.
+    @MainActor static func check(_ moment: HealthMoment) async {
+        await store.check(moment)
+        await draft.check(moment)
+    }
     /// The Providers page's state: asked when the app opens too, to write `providers.json` the first time.
-    @MainActor static let providers = ProvidersStore(host: SessionsClient(configLauncher: .app), hostIsThisMac: { ServerRegistry.shared.active.isLocal })
+    @MainActor static let providers = ProvidersStore(host: HostConnections.shared.thisMac.client.launching(config: .app))
     /// The engine's setup: runs only when the Health tab opens and on Check again.
     @MainActor static let doctor = DoctorStore(run: runProcess)
     /// The skills each role's account has, as its harness lists them: asked when Roles opens and when the person asks again.
     @MainActor static let skillLists = SkillLists(fetch: SkillLists.hostFetch(host: settingsHost))
-    /// The host the Settings pages read and write, today the server in use (the step that gives Settings its own host picker replaces it): its client, never This Mac's when another host is in use.
-    @MainActor static func settingsHost() -> SessionsClient { HostConnections.shared.inUse.client }
+    /// The host the Settings pages read and write: This Mac's.
+    @MainActor static func settingsHost() -> SessionsClient { HostConnections.shared.thisMac.client }
 }
 
 /// Runs `command` (`carrier ...` with its environment) off the main thread and returns what it printed; ended after `doctorTimeout`

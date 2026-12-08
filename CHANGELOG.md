@@ -8,6 +8,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Changed
 
+- Hiding the sidebar no longer slides it out of the window: it stays in place, fades, shrinks and blurs while the content grows over it, and comes back the same way (Reduce Motion: at once).
 - Settings' back and forward are the same glass capsule as the main window's: a round fill under the pointer that stays inside it, and the line between the two fades while the pointer is over either.
 
 ## [0.28.0] - 2026-12-08

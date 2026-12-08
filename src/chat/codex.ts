@@ -80,7 +80,8 @@ export const realCodexDeps: CodexChatDeps = { resolve: (command, env) => resolve
 
 export function codexChatRunner(deps: CodexChatDeps = realCodexDeps): ChatRunner {
   return {
-    async open({ folder, resume, options = {}, command, launch = {}, env, mcp, instructions, child = false }) {
+    async open({ folder, resume, fork, options = {}, command, launch = {}, env, mcp, instructions, child = false }) {
+      if (fork !== undefined) throw new ChatRefused('agent.forkFailed', 'Codex could not fork that conversation', { agent: 'Codex' }); // no native fork yet: the host goes on by handoff
       let binary: string;
       try {
         binary = deps.resolve(command, env);

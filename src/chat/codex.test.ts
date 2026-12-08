@@ -106,6 +106,10 @@ async function turn(conversation: ChatConversation, events: ChatEvent[], text: s
   await vi.waitFor(() => expect(events.slice(from).some((e) => e.kind === 'turn_end')).toBe(true));
   return events.slice(from);
 }
+test('a fork is refused as one the provider cannot make, before anything starts', async () => {
+  await expect(codexChatRunner({ resolve: () => { throw new Error('not asked'); }, loggedIn: async () => true } as never).open({ folder: '/work', env: {}, fork: { nativeId: 'thread', turnId: 'turn' } })).rejects.toMatchObject({ code: 'agent.forkFailed' });
+});
+
 test('a reasoning item of the recording is a reasoning event before the answer; one with nothing in it yields none', async () => {
   // the recording kept the reasoning items empty: the summary (else the content) is put into them here
   const reasoning = (patch: Line) => main.map((line) => (line.method === 'item/completed' && line.params.item.type === 'reasoning' ? { ...line, params: { ...line.params, item: { ...line.params.item, ...patch } } } : line));

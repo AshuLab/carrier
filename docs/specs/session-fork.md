@@ -47,6 +47,13 @@ A `turn_end` whose snapshot is still being taken is left out of the answer, with
 The app writes the request only while the hello lists `fork`.
 
 **Storage.** `chat_turns` gains `endEventId`, `providerTurnId` and `snapshot` (the ref, null when none), and `sessions` gains `forkedFromSessionId` and `forkedAtEventId`, by a migration (`pnpm db:generate`). A fork's own refs are named by its own id.
+`chat_turns` also keeps `leftOut`, the files the snapshot left out, so the fork says which, and `noCommit`, which marks a turn of a repository with no commit forkable as one outside a repository is.
+The messages of the source up to the turn are copied to the fork as events of kind `inherited`, which `events` never answers: a handoff, a switch of agent, the chat MCP and a fork of the fork read them, also after the source is deleted.
+`sessions.forkPending` holds the conversation and turn to fork while the fork has no conversation of its own: Claude writes nothing until the first message, so each open forks again until then.
+
+**The request** is refused with a code (`session.fork.*`, and the codes any request has) for an unknown session or turn, a turn that is not forkable, a source that is not idle, is preparing or is switching agent, a child and an agent that is not configured any more.
+The source cannot be deleted while a fork of it is preparing or has a failed preparation, since a Try again reads its snapshot.
+A row of `list` and a summary carry `forkedFrom: { id, title }`, with the source's title as it is now and null once it is deleted.
 
 **Runner port.** `ChatRunner.open` gains `fork?: { nativeId; turnId }`, taken instead of `resume`, and the conversation's `nativeId` is the new one. An adapter refuses a failed fork with a `ChatRefused` of its own code (ADR 0055) so the host can tell it from a failed start; the host falls back to handoff only on that code.
 

@@ -18,7 +18,12 @@ Cases where the last assistant message is not the end of the chain: a session en
 
 File checkpointing does not replace the snapshot. The documentation says `rewindFiles()` does not undo what `sed -i` or another Bash command did to a file unless Write or Edit had touched it in the main conversation, and it does not cover a subagent's edits ([file checkpointing](https://code.claude.com/docs/en/agent-sdk/file-checkpointing)); it also asks for `extraArgs { 'replay-user-messages': null }` to see user uuids. Not run, the docs are plain.
 
-Not verified: a turn with tools or subagents (only text turns were run), and a fork after a compaction.
+Not verified by the spike, checked when the fork was built (SDK 0.3.337, CLI 2.1.339):
+
+- The one-step `query` writes nothing until the fork's first message, and `system/init` does not arrive before it, so a fork closed unsent has nothing to resume.
+- Its transcript differs from `forkSession()`'s: the copied lines keep their `uuid`, `message.id`, `requestId` and timestamp, carry no `forkedFrom`, and are written in the project folder of the new cwd.
+- A fork after a turn with tools and a subagent works, and so does one at a turn that follows a compaction.
+- A turn from before a compaction is refused with `No message found with message.uuid of: <uuid>`, which the handoff covers.
 
 ## Codex
 

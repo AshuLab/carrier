@@ -60,6 +60,19 @@ private func hello(_ capabilities: String = "\"agents\",\"list\"", protocol vers
     #expect(try decode(#","children":[{"id":"c1","agent":"a","harness":"claude","state":"working","needsPerson":false}]"#).children.first?.level == nil)
 }
 
+@Test func aForkSaysTheSessionItCameFromInTheListAndInItsReply() async throws {
+    let server = try FixtureServer(fixtures: fixtures)
+    defer { server.stop() }
+    let active = try await SocketChatHost(socketPath: { server.chatSocketPath }).list(archived: false)
+    let source = ChatSession.ForkedFrom(id: "5d1f7c3a-0b6e-4a52-9a1d-3c7e8b2f4a01", title: "Add a retry to the sync worker")
+    #expect(active.map(\.forkedFrom) == active.indices.map { $0 == 1 ? source : nil })
+    // the reply of `fork` has the session as the host summarizes it
+    struct Reply: Decodable { struct Session: Decodable { let forkedFrom: ChatSession.ForkedFrom }; let session: Session }
+    #expect(try JSONDecoder().decode(Reply.self, from: Data(contentsOf: URL(fileURLWithPath: fixtures + "/chat-fork.json"))).session.forkedFrom == source)
+    // a source that was deleted has no title
+    #expect(try JSONDecoder().decode(ChatSession.ForkedFrom.self, from: Data(#"{"id":"a","title":null}"#.utf8)).title == nil)
+}
+
 @Test func theFixtureListIsRelativeToTheLaunchAndMarksWhatTheAppSeedsAsUnreadAndPinned() async throws {
     let beforeMs = Int(Date().timeIntervalSince1970 * 1000)
     let server = try FixtureServer(fixtures: fixtures)
@@ -106,7 +119,7 @@ private func hello(_ capabilities: String = "\"agents\",\"list\"", protocol vers
     let server = try FixtureServer(fixtures: fixtures)
     defer { server.stop() }
     let client = try #require(ControlClient.connect(path: server.chatSocketPath))
-    #expect(try client.hello().capabilities == [.agents, .list, .open, .resume, .send, .events, .answer, .setOption, .archive, .delete, .deletePreview, .workspace, .fetch, .suggestName, .checkName, .cloneRepo, .createProject, .githubRepos, .repoBranches, .providers, .plan, .usage, .usageOverride, .accountIdentity, .accountPalette, .switchAgent, .interrupt, .stopTask, .worktreeStart, .fetchIfStale, .projects, .worktreeIntegration, .textGenerators, .regenerateTitle, .regenerateTitles, .config, .engineConfig, .extraReviewers, .skills, .skillList, .skillCreate])
+    #expect(try client.hello().capabilities == [.agents, .list, .open, .resume, .send, .events, .answer, .setOption, .archive, .delete, .deletePreview, .workspace, .fetch, .suggestName, .checkName, .cloneRepo, .createProject, .githubRepos, .repoBranches, .providers, .plan, .usage, .usageOverride, .accountIdentity, .accountPalette, .switchAgent, .interrupt, .stopTask, .worktreeStart, .fetchIfStale, .projects, .worktreeIntegration, .textGenerators, .regenerateTitle, .regenerateTitles, .config, .engineConfig, .extraReviewers, .fork, .skills, .skillList, .skillCreate])
 }
 
 @Test func theFixtureHostAnswersAnythingElseWithAnError() throws {

@@ -6,6 +6,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [0.28.0] - 2026-12-08
+
+The main window has its own layout: cards on one background, a header and sidebar drawn by the app, glass or flat for the whole UI and a background picture with twelve presets of our own, all chosen in Settings > Appearance. A session's header has a Subagents and a Processes button, each with its own list of what runs and what ended, and you can message the agent while a subagent runs in the background.
+
 ### Added
 
 - Settings > Appearance > Background has twelve backgrounds of our own to try before picking a picture: Presets, a grid of thumbnails of the six for the appearance in use, dark (Dusk, Midnight, Lagoon, Moss, Ember, Graphite) or light (Mist, Lavender, Mint, Sand, Rose, Dawn), after a "No background" box, the chosen one with the accent's ring. A preset is copied like a picture you choose, so Blur, Veil and Saturation work on it; choosing a picture of your own unmarks it, and Remove is only for a picture of your own.

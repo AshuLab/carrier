@@ -121,7 +121,8 @@ public struct HostSessions: Equatable {
 
     /// What each host that has been read holds now (not authoritative: nothing was read for the listener), then each change of a host's sessions as it happened (a stale one included, and with the
     /// `authoritative` of that update) and the host that became the one in use, as it was then. What acts on a read (the pruning) listens here, since the state alone cannot say which update was
-    /// authoritative.
+    /// authoritative. What a host stops being is told at once too, as a change with `read` false and no rows: a host that was removed (`HostSessions(host:)`, as the connections no longer hold it) and a host
+    /// given a new address (its `epoch` is the new one), so a listener that keeps a memory of the host (the notification watcher) forgets it when it happens and not at the next update of some host.
     public func updates() -> AsyncStream<HostSessions> {
         let (stream, continuation) = AsyncStream.makeStream(of: HostSessions.self, bufferingPolicy: .unbounded)
         let key = listenerCount
@@ -141,6 +142,8 @@ public struct HostSessions: Equatable {
         withObservationTracking {
             _ = connections.connections
             _ = connections.inUseId
+            // a new address is told as it happens, not at the host's next read
+            for connection in connections.connections { _ = connection.addressEpoch }
         } onChange: { [weak self] in
             Task { @MainActor in self?.follow() }
         }
@@ -164,6 +167,13 @@ public struct HostSessions: Equatable {
             task.cancel()
             feeds.withLock { $0[id] = nil }
             held[id] = nil
+            // a host that is gone says nothing more: its listeners are told it has no list now
+            publish(HostSessions(host: id))
+        }
+        // what was read at a host's old address is not its list at the new one: start over and say so
+        for connection in connections.connections where held[connection.id].map({ $0.epoch != connection.addressEpoch }) ?? false {
+            held[connection.id] = nil
+            publish(state(of: connection))
         }
         if inUseId != connections.inUseId {
             inUseId = connections.inUseId

@@ -235,3 +235,40 @@ private func hostsRegistry(folder: String = "/tmp/cc-all-sessions") -> ServerReg
     #expect(rig.all.host(rig.oneId)?.epoch == 1, "what was read at the old address is not this list")
     #expect(rig.all.host(rig.twoId)?.epoch == 0, "and no other host is told")
 }
+
+// What a host stops being is told as it happens, not at the next read of some host: the notification watcher forgets its memory then.
+
+/// Every change the stream tells, collected as it comes.
+@MainActor private final class Heard {
+    var changes: [HostSessions] = []
+    private var task: Task<Void, Never>?
+
+    init(_ stream: AsyncStream<HostSessions>) {
+        task = Task { @MainActor [weak self] in for await change in stream { self?.changes.append(change) } }
+    }
+
+    deinit { task?.cancel() }
+}
+
+@MainActor @Test func aHostThatIsRemovedIsToldToTheListenersAtOnceAsAChangeWithNoList() async throws {
+    let rig = try Rig()
+    defer { rig.stop() }
+    #expect(await until { rig.all.host(rig.oneId)?.read == true && rig.all.host(rig.twoId)?.read == true })
+    let heard = Heard(rig.all.updates())
+    rig.servers.remove(rig.first)
+    #expect(await until { heard.changes.contains { $0.host == rig.oneId && $0.read == false } })
+    let gone = try #require(heard.changes.last { $0.host == rig.oneId })
+    #expect(gone.read == false && gone.rows.isEmpty && gone.canPrune == false)
+}
+
+@MainActor @Test func aHostGivenANewAddressIsToldToTheListenersWithItsNewEpochAndNoListWhateverItAnswersAtTheNewOne() async throws {
+    let rig = try Rig()
+    defer { rig.stop() }
+    #expect(await until { rig.all.host(rig.oneId)?.read == true })
+    let heard = Heard(rig.all.updates())
+    // no server answers at the new address, so nothing is read there: the listeners hear the new epoch and no rows (from the change itself or from the first failed read, whichever is first)
+    let nowhere = try RemoteHostServer(.serving(version: "0.27.0"), sessions: [])
+    nowhere.stop()
+    _ = try #require(try rig.servers.update(rig.first, name: "One", address: nowhere.url, token: "", icon: .cloud))
+    #expect(await until { heard.changes.contains { $0.host == rig.oneId && $0.epoch == 1 && $0.read == false && $0.rows.isEmpty } })
+}

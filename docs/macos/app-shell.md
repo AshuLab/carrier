@@ -21,7 +21,7 @@ The app asks for the snapshot every 2 seconds while connected and someone is loo
 `Viewing` (`CarrierCore/Shell/Viewing.swift`) is the one place that says whether anyone looks: it is `focused`, `visible`, `hidden` or `asleep`, from whether the app is in front, whether the window is on screen, and whether the screens, the Mac or the user's session are asleep.
 `PollPace` is its copy for the threads that cannot read it.
 What only serves the window waits for someone to see it: with the window hidden (minimized, covered whole, closed) or the Mac asleep, the epic on screen is not read and the window's session list is read about every 30 seconds, and both go back to their pace when the window comes in sight: the list at once, and the epic at the next tick, within a few seconds (an epic that is opened is read at the next tick whether the window is in sight yet or not).
-The menu line and the notifications keep their 5 seconds (10 in Low Power Mode), so a session that waits for the person is still told, on any host (`watchSessions` hands every host's update to the watcher; [Notifications](settings-app.md#notifications)).
+The menu line and the notifications keep their 5 seconds (10 in Low Power Mode), so a session that waits for the person is still told, on any host (`watchSessions` runs a `SessionsPipeline` that hands every host's update to the watcher; [Notifications](settings-app.md#notifications)).
 
 ## Sidebar and window shortcuts
 

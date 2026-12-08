@@ -292,16 +292,18 @@ public final class NotificationWatcher {
     private var answeringRows: [SessionRow] { hostMemory.values.filter { $0.stale == false }.flatMap(\.rows) }
 
     /// One host's sessions as it changed, whether or not the window is open; `hosts` is how every host stands now. A host not read yet says nothing. The first list of a host only seeds (the app opened, a host was added, or its address
-    /// changed: nothing it held before is its list now), and so does a host the labels no longer list, which is forgotten. A list that is stale keeps the last good rows and marks the host; the next fresh list is compared to those, so
+    /// changed: nothing it held before is its list now), and so does a host the labels no longer list, which is forgotten (as is a host whose address changed, even if the change says it was not read yet). A list that is stale keeps the last good rows and marks the host; the next fresh list is compared to those, so
     /// what was already waiting does not notify again and a long outage says what happened meanwhile, grouped when it is more than three.
     public func react(toSessions change: HostSessions, hosts: [HostLabel]) {
         hostLabels = hosts
         let present = Set(hosts.map(\.id))
         hostMemory = hostMemory.filter { present.contains($0.key) }
         var due: [EpicNotification] = []
+        // a change of address is news whether or not the host has answered at the new one: what was kept of the old address is not its list
+        if present.contains(change.host), hostMemory[change.host]?.epoch != change.epoch { hostMemory[change.host] = nil }
         if change.read, present.contains(change.host) {
-            if hostMemory[change.host]?.epoch != change.epoch { hostMemory[change.host] = nil }
             if change.stale {
+                // a host that was never remembered has no good rows to keep: its stale list seeds nothing, on purpose (what it held then cannot be told from news), and the first fresh list after it is the seed
                 hostMemory[change.host]?.stale = true
             } else {
                 due = chatBanners(from: hostMemory[change.host]?.rows, to: change.active, hosts: hosts, kinds: kinds(), bundle: bundle, locale: locale)

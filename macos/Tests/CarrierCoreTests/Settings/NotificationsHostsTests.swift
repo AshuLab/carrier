@@ -190,6 +190,18 @@ private func many(_ count: Int, _ state: SessionState, host: String) -> [Session
     #expect(rig.centre.banners.isEmpty)
 }
 
+@Test func aChangeOfAddressForgetsTheHostEvenWhenItHasNotAnsweredAtTheNewOne() {
+    var badge = -1
+    let rig = Rig(badge: { badge = $0 })
+    rig.hear(said(studio, [row("1", .waiting, host: studio)], epoch: 0))
+    #expect(badge == 1)
+    rig.hear(said(studio, [], read: false, epoch: 1))
+    #expect(badge == 0, "what was read at the old address does not count, with no list at the new one yet")
+    rig.hear(said(studio, [row("1", .working, host: studio)], epoch: 1))
+    rig.hear(said(studio, [row("1", .waiting, host: studio)], epoch: 1))
+    #expect(rig.centre.titles == ["Session 1 needs attention"])
+}
+
 // the Dock badge
 
 @Test func theBadgeCountsTheWaitingSessionsOfEveryHostThatAnswersAndNothingElse() {

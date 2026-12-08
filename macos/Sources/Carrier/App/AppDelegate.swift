@@ -226,17 +226,20 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     /// The chat sessions notify with the window closed, so they are read for the life of the app, beside the engine's monitor. The menu, the notifications, the Dock badge and the reminders take the sessions of every host (docs/adr/server/0078),
-    /// each host on its own memory in the watcher; the list of a host that does not answer is not an event: its last list is kept, counts toward nothing, and the next answer is compared to it.
+    /// each host on its own memory in the watcher; the list of a host that does not answer is not an event: its last list is kept, counts toward nothing, and the next answer is compared to it. A host removed or given a new address
+    /// is told by `AllSessions` at once, and the watcher forgets it then. What each change does is `SessionsPipeline` (tested with fakes); this only connects the real pieces.
     /// The Mac's keep-awake is fed by This Mac's sessions alone, whichever server is in use (`keepAwakeWorking`): a session working on another host never holds this Mac awake.
     private func watchSessions() {
         Task { @MainActor in
-            for await change in AllSessions.shared.updates() where change.read {
+            let pipeline = SessionsPipeline(
+                snapshot: { SessionsPipeline.Snapshot(rows: AllSessions.shared.active, labels: AllSessions.shared.labels) },
                 // the status menu follows every host, a host that does not answer keeping its last rows (flagged, so they do not count as waiting)
-                StatusMenuGroups.shared.react(toSessions: AllSessions.shared.active, hosts: AllSessions.shared.labels)
-                if let working = keepAwakeWorking(for: change) { KeepAwakeController.shared.sessions(working: working) }
-                // every host notifies, counts in the Dock badge and is reminded, each on its own memory; a host that does not answer is told to the watcher too, which keeps its last good rows
-                NotificationWatcher.app.react(toSessions: change, hosts: AllSessions.shared.labels)
-            }
+                menu: { StatusMenuGroups.shared.react(toSessions: $0, hosts: $1) },
+                keepAwake: { KeepAwakeController.shared.sessions(working: $0) },
+                // every host notifies, counts in the Dock badge and is reminded, each on its own memory; a host that does not answer, is gone or has a new address is told to the watcher too
+                attention: { NotificationWatcher.app.react(toSessions: $0, hosts: $1) }
+            )
+            await pipeline.run(AllSessions.shared.updates())
         }
     }
 

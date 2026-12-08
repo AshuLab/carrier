@@ -18,6 +18,9 @@ final class RemoteHostServer: @unchecked Sendable {
     private let lock = NSLock()
     private var connections: [NWConnection] = []
     private var activeIds: [String] = []
+    /// The state each listed session is in on the wire (`working`, `waiting_approval`), `idle` for one with none; and whether `list` is refused, as a host that fails when asked.
+    private var states: [String: String] = [:]
+    private var listFails = false
     private var asked: [String: Int] = [:]
     private var askers: Set<ObjectIdentifier> = []
     private var subscriptions: [ObjectIdentifier: (sessions: Bool, ids: [String])] = [:]
@@ -78,6 +81,18 @@ final class RemoteHostServer: @unchecked Sendable {
     }
 
     func set(sessions: [String]) { lock.withLock { activeIds = sessions } }
+
+    /// The sessions listed from now on, each in its state (`working`, `waiting_approval`, `idle`), and whether `list` fails: the app reads that as a host that does not answer.
+    func set(sessions: [String: String], listFails: Bool = false) {
+        lock.withLock {
+            activeIds = sessions.keys.sorted()
+            states = sessions
+            self.listFails = listFails
+        }
+    }
+
+    /// `list` fails from now on (`true`) or answers again (`false`), the sessions it holds unchanged.
+    func failList(_ fails: Bool) { lock.withLock { listFails = fails } }
 
     /// What the host offers from now on: the JSON of the `agents` and `accounts` members of the reply. Its revision is a digest of it, so the same words are the same revision.
     func setOffers(agents: String, accounts: String) { lock.withLock { offered = #""agents":\#(agents),"accounts":\#(accounts)"# } }
@@ -177,9 +192,15 @@ final class RemoteHostServer: @unchecked Sendable {
                     receive(connection)
                     return
                 }
+                if command == "list", lock.withLock({ listFails }) {
+                    say(connection, #"{"id":\#(id),"ok":false,"error":"The sessions service failed","code":"list.failed"}"#)
+                    receive(connection)
+                    return
+                }
                 let archived = request["archived"] as? Bool ?? false
-                let rows = lock.withLock { archived ? [] : activeIds }.map {
-                    #"{"id":"\#($0)","agent":"claude","harness":"claude","folder":"/w","title":"t","state":"idle","createdAt":1,"lastActiveAt":2,"archived":false,"live":true}"#
+                let (ids, stateOf) = lock.withLock { (archived ? [] : activeIds, states) }
+                let rows = ids.map {
+                    #"{"id":"\#($0)","agent":"claude","harness":"claude","folder":"/w","title":"t","state":"\#(stateOf[$0] ?? "idle")","createdAt":1,"lastActiveAt":2,"archived":false,"live":true}"#
                 }.joined(separator: ",")
                 say(connection, ok(id, #"{"sessions":[\#(rows)]}"#))
             }

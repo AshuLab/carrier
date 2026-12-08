@@ -209,6 +209,7 @@ session.notice.actionWentOn||=reason:s
 session.notice.actionsNotRun||=path:s problem:s
 session.notice.agentSwitched||=from:s to:s
 session.notice.conversationLost||=
+session.notice.leftOutOfSnapshot||=file:s
 session.notice.mcpNotStarted||=
 session.notice.mcpNotUsed||=problem:s
 session.notice.projectNotAdded||=folder:s reason:s

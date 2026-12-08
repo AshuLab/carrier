@@ -1,9 +1,10 @@
 import { execFileSync } from 'node:child_process';
-import { appendFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, statSync, symlinkSync, writeFileSync } from 'node:fs';
+import { appendFileSync, chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readlinkSync, realpathSync, rmSync, statSync, symlinkSync, truncateSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, test, vi } from 'vitest';
 import { realGit } from './git.ts';
+import { deleteSnapshots, MAX_UNTRACKED_BYTES, restoreSnapshot, takeSnapshot } from './snapshot.ts';
 import { createProjects } from './projects.ts';
 import { ChatRefused } from './runner.ts';
 import { clearWorktree, createWorktree, isAncestor, previewWorktree, removeWorktree, restoreWorktree } from './worktree.ts';
@@ -25,6 +26,7 @@ import { fetchFolder, inspectFolder } from './workspace.ts';
 // base folder is the same after, that a failure leaves nothing and that removing takes the folder and the branch. It only runs when this is
 // set explicitly (it also deletes sessions in worktrees through the host's sessions, with a fake agent, a temporary SQLite and the real git, with the base folder there and gone):
 //   CARRIER_IT_GIT=1
+// It also takes, restores and deletes turn snapshots (`snapshot.ts`) and runs `git gc` over them.
 // It also clones, fetches and aborts a clone through `cloneRepo`, with the GitHub URLs rewritten to local ones by a git config of its own (no network, no token).
 const enabled = process.env.CARRIER_IT_GIT === '1';
 
@@ -940,6 +942,133 @@ describe.skipIf(!enabled)('the worktrees of a project, with the real git', () =>
     git(folder, 'add', '.');
     git(folder, 'commit', '-q', '-m', 'one');
     expect(await s.projectWorktrees({ folder })).toEqual({ main: { path: realpathSync(folder), branch: 'main', state: 'notPushed' }, worktrees: [] });
+  });
+});
+
+describe.skipIf(!enabled)('turn snapshots, with the real git', () => {
+  beforeAll(() => void (dir = realpathSync(mkdtempSync(join(tmpdir(), 'carrier-snap-')))));
+  afterAll(() => rmSync(dir, { recursive: true, force: true }));
+  // no identity and no ignore file of the person's: the host's own commands must do without them
+  beforeEach(() => {
+    vi.stubEnv('GIT_CONFIG_GLOBAL', '/dev/null');
+    vi.stubEnv('GIT_CONFIG_SYSTEM', '/dev/null');
+    vi.stubEnv('CARRIER_HOME', join(dir, 'home'));
+  });
+  afterEach(() => void vi.unstubAllEnvs());
+
+  const status = (folder: string) => git(folder, 'status', '--porcelain', '-uall');
+  const files = (repo: string, ref: string) => git(repo, '-c', 'core.quotePath=false', 'ls-tree', '-r', '--name-only', ref).split('\n').filter(Boolean);
+  const write = (repo: string, path: string, content: string | Buffer = `${path}\n`) => writeFileSync(join(repo, path), content);
+  /** A repository with a commit, then every kind of change on top of it, one of them staged. */
+  const dirtyRepo = (name: string) => {
+    const repo = repoAt(name);
+    write(repo, '.gitignore', 'ignored.txt\nbuild/\n');
+    write(repo, 'gone.txt');
+    write(repo, 'run.sh');
+    write(repo, 'image.bin', Buffer.from([0, 1, 2, 3]));
+    write(repo, 'with space.txt');
+    mkdirSync(join(repo, 'sub'));
+    write(repo, 'sub/deep.txt');
+    git(repo, 'add', '.');
+    git(repo, 'commit', '-q', '-m', 'two');
+    rmSync(join(repo, 'gone.txt'));
+    chmodSync(join(repo, 'run.sh'), 0o755);
+    write(repo, 'image.bin', Buffer.from([0, 9, 9, 9]));
+    write(repo, 'with space.txt', 'changed\n');
+    write(repo, 'a.txt', 'staged\n');
+    git(repo, 'add', 'a.txt');
+    symlinkSync('a.txt', join(repo, 'link'));
+    write(repo, 'new file ñ.txt');
+    write(repo, 'sub/new.txt');
+    write(repo, 'ignored.txt');
+    mkdirSync(join(repo, 'build'));
+    write(repo, 'build/out.js');
+    return repo;
+  };
+
+  test('the commit sits on HEAD with the modified, deleted and untracked files and no ignored one, and the person\'s index and tree are untouched', async () => {
+    const repo = dirtyRepo('take');
+    // the mtime is read first, and neither read refreshes the index itself
+    const state = () => ({ mtime: statSync(join(repo, '.git', 'index')).mtimeMs, staged: git(repo, 'diff', '--cached'), status: git(repo, '--no-optional-locks', 'status', '--porcelain') });
+    const before = state();
+    // from a folder inside the repository: the whole of it is kept
+    const taken = await takeSnapshot(realGit, join(repo, 'sub'), 's1', 1);
+    expect(taken).toEqual({ ref: 'refs/carrier/snapshots/s1/1', leftOut: [] });
+    expect(state()).toEqual(before);
+    expect(git(repo, 'rev-parse', `${taken!.ref}^`)).toBe(git(repo, 'rev-parse', 'HEAD'));
+    expect(files(repo, taken!.ref).sort()).toEqual(['.gitignore', 'a.txt', 'image.bin', 'link', 'new file ñ.txt', 'run.sh', 'sub/deep.txt', 'sub/new.txt', 'with space.txt']);
+    expect(git(repo, 'show', `${taken!.ref}:a.txt`)).toBe('staged\n');
+  });
+
+  test('an untracked file over 10 MB is left out, one an earlier snapshot had too, and so is one ignored since', async () => {
+    const repo = repoAt('big');
+    write(repo, 'grows [1].bin', 'small');
+    write(repo, 'later-ignored.txt');
+    const first = await takeSnapshot(realGit, repo, 's1', 1);
+    expect(files(repo, first!.ref).sort()).toEqual(['a.txt', 'grows [1].bin', 'later-ignored.txt']);
+    truncateSync(join(repo, 'grows [1].bin'), MAX_UNTRACKED_BYTES + 1);
+    write(repo, '.gitignore', 'later-ignored.txt\n');
+    const second = await takeSnapshot(realGit, repo, 's1', 2);
+    expect(second!.leftOut).toEqual(['grows [1].bin']);
+    expect(files(repo, second!.ref).sort()).toEqual(['.gitignore', 'a.txt']);
+  });
+
+  test('restored on a worktree cut from its HEAD, the status is the source\'s, with nothing staged', async () => {
+    const repo = dirtyRepo('restore');
+    git(repo, 'reset', '-q'); // what was staged is not staged in a restore
+    const taken = await takeSnapshot(realGit, repo, 's1', 1);
+    const worktree = join(dir, 'restored');
+    git(repo, 'worktree', 'add', '-q', '-b', 'carrier/fork', worktree, `${taken!.ref}^`);
+    await restoreSnapshot(realGit, worktree, taken!.ref);
+    expect(status(worktree)).toBe(status(repo));
+    expect(status(worktree)).toContain(' D gone.txt');
+    expect(readFileSync(join(worktree, 'image.bin'))).toEqual(readFileSync(join(repo, 'image.bin')));
+    expect(statSync(join(worktree, 'run.sh')).mode & 0o111).not.toBe(0);
+    expect(readlinkSync(join(worktree, 'link'))).toBe('a.txt');
+  });
+
+  test('a folder that is not a repository and a repository with no commit have none, and a git failure throws and leaves the next one able to run', async () => {
+    const plain = join(dir, 'not-a-repo');
+    mkdirSync(plain);
+    expect(await takeSnapshot(realGit, plain, 's1', 1)).toBeNull();
+    const empty = join(dir, 'empty');
+    mkdirSync(empty);
+    git(empty, 'init', '-q');
+    expect(await takeSnapshot(realGit, empty, 's1', 1)).toBeNull();
+    const repo = repoAt('locked');
+    write(join(repo, '.git'), 'carrier-index-s1.lock', ''); // what a git killed halfway leaves
+    await expect(takeSnapshot(realGit, repo, 's1', 1)).rejects.toThrow('git read-tree failed');
+    expect(await takeSnapshot(realGit, repo, 's1', 2)).not.toBeNull();
+  });
+
+  test('gc keeps a referenced snapshot and collects it once the ref is gone; deleting takes the refs and the index of that session only', async () => {
+    const repo = dirtyRepo('gc');
+    const one = await takeSnapshot(realGit, repo, 's1', 1);
+    write(repo, 'more.txt');
+    const other = await takeSnapshot(realGit, repo, 's2', 2);
+    const commit = git(repo, 'rev-parse', one!.ref).trim();
+    git(repo, 'gc', '-q', '--prune=now');
+    expect(git(repo, 'cat-file', '-t', commit).trim()).toBe('commit');
+    await deleteSnapshots(realGit, repo, 's1');
+    expect(git(repo, 'for-each-ref', '--format=%(refname)', 'refs/carrier').trim()).toBe(other!.ref);
+    expect(existsSync(join(repo, '.git', 'carrier-index-s1'))).toBe(false);
+    git(repo, 'gc', '-q', '--prune=now');
+    expect(() => git(repo, 'cat-file', '-e', commit)).toThrow();
+  });
+
+  test('a session in a worktree: its ok turn keeps a ref in the repository, and deleting the session takes it with the worktree gone', async () => {
+    const base = repoAt('session');
+    mkdirSync(join(dir, 'home'), { recursive: true });
+    const runner = new FakeChatRunner();
+    const s = createSessions({ db: openChatDatabase(join(dir, 'home', 'chat.db')), agents: [{ name: 'claude', account: 'claude' }], clock: new FakeClock(), runners: { claude: runner }, env: {}, git: realGit, projects: fakeProjects(realGit), binaryFound: () => true, ages: () => ({ archiveAfterDays: 15, deleteAfterDays: 30 }), onLiveChange: () => {} });
+    const { session } = await s.open({ agent: 'claude', folder: base, worktree: { from: 'main', name: 'work' } });
+    await s.send({ sessionId: session.id, text: 'go' });
+    runner.conversations[0]!.emit({ kind: 'turn_end', outcome: 'ok' });
+    await s.closeAll();
+    const refs = () => git(base, 'for-each-ref', '--format=%(refname)', 'refs/carrier').trim();
+    expect(refs()).toBe(`refs/carrier/snapshots/${session.id}/1`);
+    await s.delete({ sessionId: session.id });
+    expect(refs()).toBe('');
   });
 });
 

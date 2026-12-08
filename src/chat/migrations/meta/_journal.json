@@ -92,6 +92,13 @@
       "when": 1795383509439,
       "tag": "0012_plain_centennial",
       "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "6",
+      "when": 1796727629947,
+      "tag": "0013_wandering_scrambler",
+      "breakpoints": true
     }
   ]
 }

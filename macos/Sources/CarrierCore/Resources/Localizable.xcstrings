@@ -80170,6 +80170,23 @@
         }
       }
     },
+    "text.session.notice.leftOutOfSnapshot %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ is untracked and over 10 MB, so a fork of this session will not have it."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ no está en git y pesa más de 10 MB, así que un fork de esta sesión no lo tendrá."
+          }
+        }
+      }
+    },
     "text.session.notice.mcpNotStarted": {
       "extractionState": "manual",
       "localizations": {

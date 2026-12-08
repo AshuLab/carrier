@@ -835,6 +835,11 @@
   "session.notice.conversationLost": {
     "params": {}
   },
+  "session.notice.leftOutOfSnapshot": {
+    "params": {
+      "file": "example"
+    }
+  },
   "session.notice.mcpNotStarted": {
     "params": {}
   },

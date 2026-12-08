@@ -424,6 +424,7 @@
   "text.session.notice.actionsNotRun": "This project's actions did not run: projects.json {path} {problem}.",
   "text.session.notice.agentSwitched": "The agent changed from {from} to {to}. {to} goes on from a selection of the messages above and can read the rest; reasoning and tool results did not carry over.",
   "text.session.notice.conversationLost": "The agent could not find this conversation, so this is a new one in the same folder: it does not remember what is above.",
+  "text.session.notice.leftOutOfSnapshot": "{file} is untracked and over 10 MB, so a fork of this session will not have it.",
   "text.session.notice.mcpNotStarted": "Carrier's own tools are not available in this session: the host could not start them.",
   "text.session.notice.mcpNotUsed": "The agent could not use Carrier's own tools ({problem}), so it works without them.",
   "text.session.notice.projectNotAdded": "{folder} was not added to your projects: {reason}.",

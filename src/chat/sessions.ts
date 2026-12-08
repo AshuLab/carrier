@@ -27,6 +27,7 @@ import type { TextParams } from '../orchestration/text-params.ts';
 import { ChatRefused, refusedFor, type Reason, type BackgroundTask, type ChatChoice, type ChatCommand, type ChatConversation, type ChatEvent, type ChatOption, type ChatQuestion, type ChatRunner } from './runner.ts';
 import { clean } from '../execution/events.ts';
 import { chatEvents, chatTurns, sessions } from './schema.ts';
+import { deleteSnapshots, takeSnapshot } from './snapshot.ts';
 import { noTextGenerator, TEXT_GENERATOR_LIMIT_MS, TextGeneratorFailed, type TextGenerator } from './text-generator.ts';
 import { titleSystemMessage, titleText } from './title-prompt.ts';
 import { boundEvent, chatCaps, previewOf, titleOf } from './transcript.ts';
@@ -544,9 +545,35 @@ export function createSessions({ db, agents, clock, runners, env, git, shell = r
     armIdle(sessionId, live);
     notifyWaiters();
   };
+  /** Stores what was said or done and answers the event's id, or nothing for one that is not kept. */
   const store = (sessionId: string, event: ChatEvent | StepEvent) => {
     const data = boundEvent(event);
-    if (data !== undefined) db.insert(chatEvents).values({ sessionId, at: clock.now(), kind: event.kind, data }).run();
+    return data === undefined ? undefined : db.insert(chatEvents).values({ sessionId, at: clock.now(), kind: event.kind, data }).returning({ id: chatEvents.id }).get().id;
+  };
+
+  // The snapshot of each session that is being taken, one at a time per session: a delete and the host's stop wait for it.
+  const snapshotting = new Map<string, Promise<void>>();
+  /** Tells, once in a session, of a file its snapshots leave out. */
+  const tellLeftOut = (sessionId: string, path: string) => {
+    const file = clean(path, chatCaps.arg);
+    const said = db.select({ id: chatEvents.id }).from(chatEvents).where(and(eq(chatEvents.sessionId, sessionId), eq(chatEvents.kind, 'notice'), sql`json_extract(${chatEvents.data}, '$.code') = 'session.notice.leftOutOfSnapshot'`, sql`json_extract(${chatEvents.data}, '$.params.file') = ${file}`)).get();
+    if (said === undefined) store(sessionId, { kind: 'notice', text: `${file} is untracked and over 10 MB, so a fork of this session will not have it.`, code: 'session.notice.leftOutOfSnapshot', params: { file } });
+  };
+  /** Keeps the folder as a turn that ended `ok` left it (ADR 0068). The turn has ended and is stored whatever comes of this: a failure is logged. */
+  // ponytail: runs beside what comes next, so a message sent in the fraction of a second it takes could reach the files first; hold the send until it ends if that is seen.
+  const keepSnapshot = (sessionId: string, folder: string, turn: number) => {
+    const done: Promise<void> = (snapshotting.get(sessionId) ?? Promise.resolve())
+      .then(async () => {
+        const taken = await takeSnapshot(git, folder, sessionId, turn);
+        if (taken === null) return;
+        db.update(chatTurns).set({ snapshot: taken.ref }).where(eq(chatTurns.id, turn)).run();
+        for (const path of taken.leftOut) tellLeftOut(sessionId, path);
+      })
+      .catch((error) => log.error('the snapshot of a turn could not be taken', error, { sessionId }))
+      .finally(() => {
+        if (snapshotting.get(sessionId) === done) snapshotting.delete(sessionId);
+      });
+    snapshotting.set(sessionId, done);
   };
 
   // Sessions whose steps run in the background and are not live yet: the host is not idle while one does. `abort` stops the running step, `done` ends when the steps stopped.
@@ -623,7 +650,7 @@ export function createSessions({ db, agents, clock, runners, env, git, shell = r
     }
     if (event.kind === 'turn_end' && live.turn === undefined) return; // a turn already recorded (an interrupt, then the adapter's own end)
     if (event.kind === 'assistant' || event.kind === 'turn_end') live.streaming = '';
-    store(sessionId, event);
+    const eventId = store(sessionId, event);
     if (event.kind === 'approval') live.approvals.set(event.approvalId, boundEvent(event) as PendingApproval);
     if (event.kind === 'approval_answered') {
       live.approvals.delete(event.approvalId);
@@ -651,8 +678,9 @@ export function createSessions({ db, agents, clock, runners, env, git, shell = r
     }
     if (event.kind === 'turn_end') {
       const startedAt = live.turn?.startedAt ?? clock.now();
-      const { harness, agent } = row(sessionId);
-      db.insert(chatTurns).values({ sessionId, startedAt, harness, agent, nativeId: live.conversation.nativeId ?? null, model: event.model ?? null, outcome: event.outcome, durationMs: clock.now() - startedAt, toolCalls: live.turn?.toolCalls ?? 0, usage: event.usage ?? null }).run();
+      const { harness, agent, folder } = row(sessionId);
+      const turn = db.insert(chatTurns).values({ sessionId, startedAt, harness, agent, nativeId: live.conversation.nativeId ?? null, model: event.model ?? null, outcome: event.outcome, durationMs: clock.now() - startedAt, toolCalls: live.turn?.toolCalls ?? 0, usage: event.usage ?? null, endEventId: eventId }).returning({ id: chatTurns.id }).get();
+      if (event.outcome === 'ok') keepSnapshot(sessionId, folder, turn.id);
       const ran = live.turn;
       live.turn = undefined;
       // what the turn ran says what to read again; a turn with no record of it reads everything
@@ -790,10 +818,14 @@ export function createSessions({ db, agents, clock, runners, env, git, shell = r
     deleting.add(sessionId);
     try {
       await settle(sessionId, 'delete');
-      const { workspaceKind, worktreeBranch, worktreeFrom, worktreeBase, worktreePath } = row(sessionId);
+      const { folder, workspaceKind, worktreeBranch, worktreeFrom, worktreeBase, worktreePath } = row(sessionId);
+      const family = [...kidsOf(sessionId), sessionId]; // the children first: they reference the parent
+      await Promise.all(family.map((id) => snapshotting.get(id))); // git is not removing a folder another git reads
       // The worktree goes first: one that cannot be removed stops the deletion and the session stays.
       if (workspaceKind === 'worktree') await deleteWorktree(git, { path: worktreePath!, branch: worktreeBranch!, from: worktreeFrom!, base: worktreeBase! });
-      const family = [...kidsOf(sessionId), sessionId]; // the children first: they reference the parent
+      // the refs are the repository's, which outlives a worktree; a session that kept none runs no git
+      const kept = db.selectDistinct({ id: chatTurns.sessionId }).from(chatTurns).where(and(inArray(chatTurns.sessionId, family), isNotNull(chatTurns.snapshot))).all();
+      for (const { id } of kept) await deleteSnapshots(git, worktreeBase ?? folder, id);
       db.transaction((tx) => {
         tx.delete(chatEvents).where(inArray(chatEvents.sessionId, family)).run();
         tx.delete(chatTurns).where(inArray(chatTurns.sessionId, family)).run();
@@ -1981,6 +2013,7 @@ export function createSessions({ db, agents, clock, runners, env, git, shell = r
       // At once: each agent's group has its own grace before the SIGKILL, and a host that ends in a hurry (a crash) must signal them all first.
       await Promise.all([...lives.keys()].map((sessionId) => close({ sessionId })));
       await Promise.all(ending);
+      await Promise.all(snapshotting.values()); // their rows are written before the database closes
     },
   };
 }

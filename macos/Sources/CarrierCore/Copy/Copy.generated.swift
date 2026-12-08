@@ -15872,6 +15872,54 @@ public enum Copy {
         String(localized: "choiceThemeAyu", bundle: bundle ?? carrierResources, locale: locale)
     }
 
+    public static func choiceThemeKanagawa(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "choiceThemeKanagawa", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func choiceThemeFlexoki(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "choiceThemeFlexoki", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func choiceThemeVitesse(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "choiceThemeVitesse", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func choiceThemeSynthwave(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "choiceThemeSynthwave", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func choiceThemeCobalt2(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "choiceThemeCobalt2", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func choiceThemeZenburn(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "choiceThemeZenburn", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func choiceThemeVesper(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "choiceThemeVesper", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func choiceThemeCrimson(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "choiceThemeCrimson", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func choiceThemeObsidian(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "choiceThemeObsidian", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func choiceThemeMatrix(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "choiceThemeMatrix", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func choiceThemeCyberpunk(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "choiceThemeCyberpunk", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func choiceThemeShadesOfPurple(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "choiceThemeShadesOfPurple", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
     public static func choiceAccentBlue(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "choiceAccentBlue", bundle: bundle ?? carrierResources, locale: locale)
     }

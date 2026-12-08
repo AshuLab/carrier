@@ -12424,6 +12424,57 @@
         }
       }
     },
+    "choiceThemeCobalt2": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cobalt2"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cobalt2"
+          }
+        }
+      }
+    },
+    "choiceThemeCrimson": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Crimson"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Carmesí"
+          }
+        }
+      }
+    },
+    "choiceThemeCyberpunk": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cyberpunk"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cyberpunk"
+          }
+        }
+      }
+    },
     "choiceThemeDracula": {
       "extractionState": "manual",
       "localizations": {
@@ -12454,6 +12505,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Everforest"
+          }
+        }
+      }
+    },
+    "choiceThemeFlexoki": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Flexoki"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Flexoki"
           }
         }
       }
@@ -12509,6 +12577,23 @@
         }
       }
     },
+    "choiceThemeKanagawa": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kanagawa"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kanagawa"
+          }
+        }
+      }
+    },
     "choiceThemeLavender": {
       "extractionState": "manual",
       "localizations": {
@@ -12522,6 +12607,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Lavanda"
+          }
+        }
+      }
+    },
+    "choiceThemeMatrix": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Matrix"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Matrix"
           }
         }
       }
@@ -12573,6 +12675,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Nord"
+          }
+        }
+      }
+    },
+    "choiceThemeObsidian": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Obsidian"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Obsidiana"
           }
         }
       }
@@ -12662,6 +12781,23 @@
         }
       }
     },
+    "choiceThemeShadesOfPurple": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Shades of Purple"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Shades of Purple"
+          }
+        }
+      }
+    },
     "choiceThemeSolarized": {
       "extractionState": "manual",
       "localizations": {
@@ -12696,6 +12832,23 @@
         }
       }
     },
+    "choiceThemeSynthwave": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Synthwave '84"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Synthwave '84"
+          }
+        }
+      }
+    },
     "choiceThemeTokyoNight": {
       "extractionState": "manual",
       "localizations": {
@@ -12709,6 +12862,57 @@
           "stringUnit": {
             "state": "translated",
             "value": "Tokyo Night"
+          }
+        }
+      }
+    },
+    "choiceThemeVesper": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vesper"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vesper"
+          }
+        }
+      }
+    },
+    "choiceThemeVitesse": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vitesse"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vitesse"
+          }
+        }
+      }
+    },
+    "choiceThemeZenburn": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zenburn"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zenburn"
           }
         }
       }

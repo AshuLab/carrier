@@ -6,6 +6,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Added
+
+- Twelve more themes, for 32: Kanagawa, Flexoki, Vitesse, Synthwave '84, Cobalt2, Zenburn, Vesper, Shades of Purple and four of Carrier's own, Crimson, Obsidian, Matrix and Cyberpunk.
+
 ### Changed
 
 - The theme gallery (Settings > Appearance and Terminal) reaches the edges of its card, so themes are cut there instead of short of it, and its arrows are larger glass circles.

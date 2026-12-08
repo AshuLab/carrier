@@ -15,6 +15,7 @@ struct SessionHeaderCluster: View {
     var moves: Bool?
     @State fileprivate var subagentsOpen = false
     @State fileprivate var processesOpen = false
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     /// Whether the view has anything for the capsule: the window leaves the item out when not.
     static func shows(_ shell: WindowShell, subagent: SubagentHeader? = nil) -> Bool {
@@ -29,6 +30,7 @@ struct SessionHeaderCluster: View {
             if let subagent { SubagentStateSegment(header: subagent) }
             if counts.isVisible {
                 BackgroundSegment(icon: .robot, counts: counts, spoken: list.buttonSpoken(), open: subagentsOpen) { subagentsOpen.toggle() }
+                    .transition(segmentTransition)
                     .popover(isPresented: $subagentsOpen, arrowEdge: .bottom) {
                         SubagentsListPopover(
                             list: list,
@@ -44,6 +46,7 @@ struct SessionHeaderCluster: View {
             }
             if let card {
                 BackgroundSegment(icon: .terminal, counts: card.counts, spoken: card.spoken(), open: processesOpen) { processesOpen.toggle() }
+                    .transition(segmentTransition)
                     .popover(isPresented: $processesOpen, arrowEdge: .bottom) {
                         ProcessesListPopover(
                             card: card,
@@ -55,6 +58,8 @@ struct SessionHeaderCluster: View {
             }
             if let subagent, subagent.canStop { SubagentStopSegment { shell.perform(.conversation(.stopSubagent)) } }
         }
+        .animation(reduceMotion ? nil : .smooth(duration: 0.25), value: counts.isVisible)
+        .animation(reduceMotion ? nil : .smooth(duration: 0.25), value: card == nil)
         .glassSurface(in: .capsule)
         .overlay { if counts.isRunning || subagent?.state == .running { RunningGlow(moves: moves) } }
         .onChange(of: shell.selection) { closeLists() }
@@ -65,6 +70,16 @@ struct SessionHeaderCluster: View {
 }
 
 extension SessionHeaderCluster {
+    /// How a segment comes in when the first subagent or process shows up (and goes when the last is cleared): it grows from its centre as it fades in; Reduce Motion only fades.
+    fileprivate var segmentTransition: AnyTransition {
+        reduceMotion ? .opacity : .scale(scale: 0.6).combined(with: .opacity)
+    }
+
+    /// How the whole capsule comes into the header the first time something shows for the view.
+    static func entrance(reduceMotion: Bool) -> AnyTransition {
+        reduceMotion ? .opacity : .scale(scale: 0.8, anchor: .trailing).combined(with: .opacity)
+    }
+
     fileprivate func closeLists() {
         subagentsOpen = false
         processesOpen = false

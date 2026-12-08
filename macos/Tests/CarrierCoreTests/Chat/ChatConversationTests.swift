@@ -487,20 +487,12 @@ private func call(_ id: Int, _ tool: String, _ arg: String = "", output: [String
     #expect(try decode(#"{"state":"working"}"#).turn == nil && (try decode(#"{"state":"working","turn":"yes"}"#)).turn == nil)
 }
 
-@Test func aBackgroundTaskKnowsWhenItBeganAndTheCardsLineTakesTheTasksInTurn() throws {
+@Test func aBackgroundTaskKnowsWhenItBeganAndWhatNamesIt() throws {
     let task = try JSONDecoder().decode(BackgroundTask.self, from: Data(#"{"id":"b","kind":"local_bash","description":"pnpm build","startedAt":1792000000000}"#.utf8))
     #expect(task.startedAt == Date(timeIntervalSince1970: 1_792_000_000) && task.name == "pnpm build")
     // a host that does not say when, and a task the agent did not describe
     let bare = try JSONDecoder().decode(BackgroundTask.self, from: Data(#"{"id":"c","kind":"monitor","description":""}"#.utf8))
     #expect(bare.startedAt == nil && bare.name == "monitor")
-
-    let tasks = [BackgroundTask(id: "a", kind: "local_bash", description: "pnpm build"), BackgroundTask(id: "b", kind: "local_bash", description: "pnpm test"), BackgroundTask(id: "c", kind: "local_agent", description: "review the diff")]
-    #expect(backgroundWords([], tick: 0) == nil && backgroundCount([]) == nil && backgroundCount([tasks[0]]) == nil)
-    #expect(backgroundWords([tasks[0]], tick: 7) == "Waiting on pnpm build")
-    // they take their turn each tick, round and round, whatever the tick is
-    #expect((0..<4).map { backgroundWords(tasks, tick: $0) } == ["Waiting on pnpm build", "Waiting on pnpm test", "Waiting on review the diff", "Waiting on pnpm build"])
-    #expect(backgroundWords(tasks, tick: -1) == "Waiting on pnpm test")
-    #expect(backgroundCount(tasks) == "· 3 tasks")
 }
 
 @MainActor @Test func aTaskCanBeStoppedByItselfAndAnInterruptWithNoTurnStopsThemAll() async throws {
@@ -928,17 +920,17 @@ private let review = BackgroundTask(id: "a1", kind: "local_agent", description: 
     host.background = [build, watch]
     await model.poll()
     #expect(model.processesCard?.running.count == 2 && model.processesCard?.stopAllHelp(bundle: english.bundle, locale: english.locale) == "Stop all the processes")
-    // agent work is the cyan card's: with a subagent too each card has its own tasks, and with only a subagent there is no grey card
+    // a subagent is no process: with one too the grey card lists only the process, and with only a subagent there is no grey card
     host.background = [build, review]
     await model.poll()
-    #expect(model.processesCard?.running.map(\.id) == ["p1"] && model.agentWork.map(\.id) == ["a1"])
+    #expect(model.processesCard?.running.map(\.id) == ["p1"])
     host.background = [review]
     await model.poll()
-    #expect(model.processesCard == nil && model.agentWork.map(\.id) == ["a1"])
-    // gone with the last process, and the cyan card is given nothing but agent work
+    #expect(model.processesCard == nil)
+    // gone with the last process
     host.background = []
     await model.poll()
-    #expect(model.processesCard == nil && model.agentWork.isEmpty)
+    #expect(model.processesCard == nil)
 }
 
 /// A turn of the main agent with a subagent s1 (taskId t-s1, running) that launched the subagent n1; two processes ended (one the main agent's, one s1's).

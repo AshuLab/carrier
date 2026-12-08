@@ -356,8 +356,6 @@ private func group(_ events: [ChatEvent]) -> ToolGroup {
 }
 
 @Test func theKeysViewsCallDirectlyAreSpanishInEveryPluralBranch() {
-    #expect(Copy.chatBackgroundSpoken(count: 1, names: "npm test", bundle: es.bundle, locale: es.locale) == "Esperando una tarea en segundo plano, npm test")
-    #expect(Copy.chatBackgroundSpoken(count: 3, names: "a, b, c", bundle: es.bundle, locale: es.locale) == "Esperando 3 tareas en segundo plano, a, b, c")
     #expect(Copy.chatToolFailedCount(count: 1, bundle: es.bundle, locale: es.locale) == "1 falló" && Copy.chatToolFailedCount(count: 2, bundle: es.bundle, locale: es.locale) == "2 fallaron")
     #expect(Copy.chatToolEarlierSteps(count: 1, bundle: es.bundle, locale: es.locale) == "1 paso anterior")
     #expect(Copy.chatToolEarlierSteps(count: 5, bundle: es.bundle, locale: es.locale) == "5 pasos anteriores")

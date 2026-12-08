@@ -115,9 +115,9 @@ private func ended(_ id: String, _ state: String) -> EndedProcess {
     return (CGSize(width: size.width.rounded(), height: size.height.rounded()), bytes)
 }
 
-// A segment with something running is tinted and has its icon in the accent; with nothing running it is grey; the finished count is a check and a number
+// A segment with something running has its icon in the accent and no background of its own; with nothing running it is grey; the finished count is a check and a number
 // beside it, so a segment that finished things is wider than one that has none, and the red mark is what a failure adds.
-@MainActor @Test func aSegmentIsTintedWhileSomethingRunsAndQuietWhenNothingDoesAndShowsHowManyFinished() throws {
+@MainActor @Test func aSegmentHasTheAccentIconWhileSomethingRunsAndQuietWhenNothingDoesAndShowsHowManyFinished() throws {
     for dark in [false, true] {
         let running = try segment(BackgroundCounts(running: 1, finished: 0), dark: dark)
         let runningWithDone = try segment(BackgroundCounts(running: 1, finished: 3), dark: dark)
@@ -141,7 +141,7 @@ private func ended(_ id: String, _ state: String) -> EndedProcess {
         let processEnded = WindowShell()
         processEnded.processes = ProcessesCard([], ended: [ended("e1", "completed")], canStop: true)
         let processQuiet = try render(processEnded, dark: dark)
-        // a running process is tinted, but the capsule's edge is the same: the glow is the subagents'
+        // a running process has its icon in the accent, but the capsule's edge is the same: the glow is the subagents'
         #expect(processRunning.size.height == processQuiet.size.height)
         #expect(processRunning.bytes != processQuiet.bytes)
     }

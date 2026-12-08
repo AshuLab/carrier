@@ -44,12 +44,16 @@ extension PanelView {
         }
         if let session = openSession {
             let drawerOpen = shell.isTerminalDrawerOpen(for: .session(session.id))
-            if let open = shell.subagentHeader {
-                // a subagent view wears the window's header: its title and one capsule: its state, the Subagents and Processes counts and, while it runs, Stop
-                SessionHeaderCluster(shell: shell, subagent: open)
-            } else if SessionHeaderCluster.shows(shell) {
-                SessionHeaderCluster(shell: shell)
+            // the capsule grows in when the first subagent or process shows up, instead of appearing at once
+            Group {
+                if let open = shell.subagentHeader {
+                    // a subagent view wears the window's header: its title and one capsule: its state, the Subagents and Processes counts and, while it runs, Stop
+                    SessionHeaderCluster(shell: shell, subagent: open).transition(SessionHeaderCluster.entrance(reduceMotion: reduceMotion))
+                } else if SessionHeaderCluster.shows(shell) {
+                    SessionHeaderCluster(shell: shell).transition(SessionHeaderCluster.entrance(reduceMotion: reduceMotion))
+                }
             }
+            .animation(reduceMotion ? nil : .smooth(duration: 0.25), value: SessionHeaderCluster.shows(shell, subagent: shell.subagentHeader))
             ToolbarGlassIconButton(icon: .squareTerminal, active: drawerOpen, tall: true, name: drawerOpen ? Copy.epicsToolbarHideTerminal() : Copy.epicsToolbarOpenTerminal(path: abbreviatedTerminalPath(session.folder))) {
                 toggleSessionTerminal(for: session)
             }

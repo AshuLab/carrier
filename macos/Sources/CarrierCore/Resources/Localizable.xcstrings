@@ -5206,135 +5206,6 @@
         }
       }
     },
-    "chatBackgroundHintHide": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Hides the tasks"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Oculta las tareas"
-          }
-        }
-      }
-    },
-    "chatBackgroundHintShow": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Shows the tasks"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Muestra las tareas"
-          }
-        }
-      }
-    },
-    "chatBackgroundSpoken %lld %@": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%#@count@"
-          },
-          "substitutions": {
-            "count": {
-              "argNum": 1,
-              "formatSpecifier": "lld",
-              "variations": {
-                "plural": {
-                  "one": {
-                    "stringUnit": {
-                      "state": "translated",
-                      "value": "Waiting on a background task, %2$@"
-                    }
-                  },
-                  "other": {
-                    "stringUnit": {
-                      "state": "translated",
-                      "value": "Waiting on %arg background tasks, %2$@"
-                    }
-                  }
-                }
-              }
-            }
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%#@count@"
-          },
-          "substitutions": {
-            "count": {
-              "argNum": 1,
-              "formatSpecifier": "lld",
-              "variations": {
-                "plural": {
-                  "one": {
-                    "stringUnit": {
-                      "state": "translated",
-                      "value": "Esperando una tarea en segundo plano, %2$@"
-                    }
-                  },
-                  "other": {
-                    "stringUnit": {
-                      "state": "translated",
-                      "value": "Esperando %arg tareas en segundo plano, %2$@"
-                    }
-                  }
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "chatBackgroundStopHelp": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Stop what the agent waits for"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Detener lo que espera el agente"
-          }
-        }
-      }
-    },
-    "chatBackgroundStopLabel": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Stop the background tasks"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Detener las tareas en segundo plano"
-          }
-        }
-      }
-    },
     "chatBreakdownCacheRead %lld": {
       "extractionState": "manual",
       "localizations": {
@@ -35989,23 +35860,6 @@
         }
       }
     },
-    "noticesGalleryCaptionBackground": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Work the agent waits for in the background"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Trabajo que el agente espera en segundo plano"
-          }
-        }
-      }
-    },
     "noticesGalleryCaptionDictationFailed": {
       "extractionState": "manual",
       "localizations": {
@@ -36767,23 +36621,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Esta sesión espera una aprobación; interrúmpela o espera, y luego cambia su agente"
-          }
-        }
-      }
-    },
-    "noticesGallerySampleTaskDeploy": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Watching the deploy of the staging branch"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Vigilando el despliegue de la rama de staging"
           }
         }
       }
@@ -54971,67 +54808,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Archivada"
-          }
-        }
-      }
-    },
-    "sessionBackgroundCount %lld": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%#@count@"
-          },
-          "substitutions": {
-            "count": {
-              "argNum": 1,
-              "formatSpecifier": "lld",
-              "variations": {
-                "plural": {
-                  "one": {
-                    "stringUnit": {
-                      "state": "translated",
-                      "value": "· %arg task"
-                    }
-                  },
-                  "other": {
-                    "stringUnit": {
-                      "state": "translated",
-                      "value": "· %arg tasks"
-                    }
-                  }
-                }
-              }
-            }
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%#@count@"
-          },
-          "substitutions": {
-            "count": {
-              "argNum": 1,
-              "formatSpecifier": "lld",
-              "variations": {
-                "plural": {
-                  "one": {
-                    "stringUnit": {
-                      "state": "translated",
-                      "value": "· %arg tarea"
-                    }
-                  },
-                  "other": {
-                    "stringUnit": {
-                      "state": "translated",
-                      "value": "· %arg tareas"
-                    }
-                  }
-                }
-              }
-            }
           }
         }
       }

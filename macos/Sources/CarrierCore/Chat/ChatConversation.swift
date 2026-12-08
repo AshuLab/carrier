@@ -91,12 +91,10 @@ import Observation
     static let settle: TimeInterval = 1
     /// Whether the session is in the archive: its transcript is read only and the box gives way to a notice with Resume.
     public internal(set) var archived = false
-    /// What the agent waits for after its turn ended, from the summary of the host's `events` (its list, for an older host): the card over the box says it.
+    /// What the agent waits for after its turn ended, from the summary of the host's `events` (its list, for an older host): the header's Subagents and Processes buttons say it.
     public internal(set) var background: [BackgroundTask] = []
     /// Whether the host can stop one of those tasks by itself (it lists `stopTask`): read from its hello once.
     public internal(set) var canStopTask = false
-    /// The tasks that are the model's own work (a subagent, a workflow): the cyan card over the box is given these alone.
-    public var agentWork: [BackgroundTask] { background.filter(\.agentWork) }
     /// The processes the open view launched, for the header's Processes button (the main agent's in the conversation, a subagent's in its view): the ones that run,
     /// from the session's tasks, and the ones that ended, from the `process` events, less what Clear hid; nil when there is none.
     public var processesCard: ProcessesCard? {

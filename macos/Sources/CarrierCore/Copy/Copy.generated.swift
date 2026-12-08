@@ -1198,10 +1198,6 @@ public enum Copy {
         String(localized: "sessionWaitingOnMore \(name) \(count)", bundle: bundle ?? carrierResources, locale: locale)
     }
 
-    public static func sessionBackgroundCount(count: Int, bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "sessionBackgroundCount \(count)", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
     public static func sessionProcessesSpoken(count: Int, bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "sessionProcessesSpoken \(count)", bundle: bundle ?? carrierResources, locale: locale)
     }
@@ -2876,26 +2872,6 @@ public enum Copy {
 
     public static func chatAudioUnreadable(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "chatAudioUnreadable", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
-    public static func chatBackgroundHintHide(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "chatBackgroundHintHide", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
-    public static func chatBackgroundHintShow(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "chatBackgroundHintShow", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
-    public static func chatBackgroundStopHelp(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "chatBackgroundStopHelp", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
-    public static func chatBackgroundStopLabel(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "chatBackgroundStopLabel", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
-    public static func chatBackgroundSpoken(count: Int, names: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "chatBackgroundSpoken \(count) \(names)", bundle: bundle ?? carrierResources, locale: locale)
     }
 
     public static func chatProcessesStopHelp(count: Int, bundle: Bundle? = nil, locale: Locale = .current) -> String {
@@ -14945,10 +14921,6 @@ public enum Copy {
         String(localized: "noticesGalleryCaptionApproval", bundle: bundle ?? carrierResources, locale: locale)
     }
 
-    public static func noticesGalleryCaptionBackground(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "noticesGalleryCaptionBackground", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
     public static func noticesGalleryCaptionUncommitted(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "noticesGalleryCaptionUncommitted", bundle: bundle ?? carrierResources, locale: locale)
     }
@@ -15055,10 +15027,6 @@ public enum Copy {
 
     public static func noticesGallerySampleChoiceNo(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "noticesGallerySampleChoiceNo", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
-    public static func noticesGallerySampleTaskDeploy(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "noticesGallerySampleTaskDeploy", bundle: bundle ?? carrierResources, locale: locale)
     }
 
     public static func noticesGallerySampleUncommittedTitle(bundle: Bundle? = nil, locale: Locale = .current) -> String {

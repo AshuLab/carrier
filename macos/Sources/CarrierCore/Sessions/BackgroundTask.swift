@@ -35,17 +35,6 @@ public struct BackgroundTask: Equatable, Decodable, Sendable {
     public var name: String { description.isEmpty ? kind : description }
 }
 
-/// The tasks the card's line names, one at a time: they take their turn each `tick` (the line rolls from one to the next), and none is no line.
-public func backgroundWords(_ tasks: [BackgroundTask], tick: Int, bundle: Bundle? = nil, locale: Locale = .current) -> String? {
-    guard tasks.isEmpty == false else { return nil }
-    return Copy.sessionWaitingOn(name: tasks[abs(tick) % tasks.count].name, bundle: bundle, locale: locale)
-}
-
-/// How many they are, after the words, when there is more than one: "· 3 tasks".
-public func backgroundCount(_ tasks: [BackgroundTask], bundle: Bundle? = nil, locale: Locale = .current) -> String? {
-    tasks.count > 1 ? Copy.sessionBackgroundCount(count: tasks.count, bundle: bundle, locale: locale) : nil
-}
-
 /// What a session whose turn ended waits for, in a line: "Waiting on pnpm build", "Waiting on pnpm build and 2 more"; nil when it waits for nothing.
 public func waitingOnText(_ tasks: [BackgroundTask], bundle: Bundle? = nil, locale: Locale = .current) -> String? {
     guard let first = tasks.first else { return nil }

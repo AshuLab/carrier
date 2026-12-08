@@ -37056,6 +37056,74 @@
         }
       }
     },
+    "notificationSessionsDoneBody": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The agents finished their turn. Open Carrier to see which."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Los agentes terminaron su turno. Abre Carrier para ver cuáles."
+          }
+        }
+      }
+    },
+    "notificationSessionsDoneTitle %@ %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ sessions on %2$@ are done"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ sesiones en %2$@ terminaron"
+          }
+        }
+      }
+    },
+    "notificationSessionsNeedAttentionBody": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "They wait for an approval. Open Carrier to see which."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Esperan una aprobación. Abre Carrier para ver cuáles."
+          }
+        }
+      }
+    },
+    "notificationSessionsNeedAttentionTitle %@ %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ sessions on %2$@ need attention"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ sesiones en %2$@ requieren atención"
+          }
+        }
+      }
+    },
     "notificationStoppedBody": {
       "extractionState": "manual",
       "localizations": {

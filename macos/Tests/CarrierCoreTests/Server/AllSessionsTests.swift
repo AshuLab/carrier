@@ -224,3 +224,14 @@ private func hostsRegistry(folder: String = "/tmp/cc-all-sessions") -> ServerReg
     #expect(hosts.client(for: mine) != nil)
     #expect(hosts.thisMac.key(for: "s") == SessionKey(thisMac: "s"))
 }
+
+@MainActor @Test func aHostGivenANewAddressStartsItsListOverAndSaysWhichAddressTheRowsWereReadAt() async throws {
+    let rig = try Rig()
+    defer { rig.stop() }
+    #expect(await until { rig.all.host(rig.oneId)?.read == true })
+    #expect(rig.all.host(rig.oneId)?.epoch == 0)
+    _ = try #require(try rig.servers.update(rig.first, name: "One", address: rig.two.url, token: "", icon: .cloud))
+    #expect(await until { rig.all.host(rig.oneId).map { $0.read && ids($0.rows) == ["dup", "b"] } ?? false })
+    #expect(rig.all.host(rig.oneId)?.epoch == 1, "what was read at the old address is not this list")
+    #expect(rig.all.host(rig.twoId)?.epoch == 0, "and no other host is told")
+}

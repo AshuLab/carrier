@@ -37,7 +37,7 @@ The sidebar's Sessions row gets the button and the chips; a host with nothing th
 Search also matches the host's name.
 
 Keep-awake is fed by This Mac's sessions alone, whichever server is in use: it is the app's, per Mac, and a session working on another host never holds this Mac awake.
-Notifications, the Dock badge and reminders stay with the server in use, as do New session and its "+": starting a session on a host, and the notices of the others, are later steps.
+New session and its "+" stay with the server in use: starting a session on a host is a later step. Notifications, the Dock badge and the reminders now take every host, each on its own memory (a stale host counts toward nothing, its first list seeds and more than three notices of one host in one update are one banner that names it); the host's name on a single banner, a mute for each host and a mark on the menu-bar icon are still to come.
 
 ## Alternatives considered
 
@@ -61,5 +61,5 @@ The group "+" is shown only on the rows of the server in use, since it would sta
 The shortcuts to the next and the previous session walk every host's rows, hidden hosts included.
 A host's color is not in `servers.json`, so it is not shared between the machines that connect to the same host, and a host removed leaves its color in the preference until it is overwritten (an unknown host id is ignored).
 Whole host is drawn by each line of the flat sessions list behind itself and not by a container, so the rows keep their identity as they slide between groups; the lines carry the gap under them, which is why that list has no space between its lines.
-Next, in order: notifications, the Dock badge and reminders for every host, with a memory of what each host said, and keep-awake fed only by This Mac's work; settings and the health of the server for each host; attachments uploaded to the host; then a `+` in each host's header and a host picker in New session, which the person deferred on purpose, after which the server in use goes. Detail and what is not checked: [the hand-off](../../specs/server-front-door.md#what-is-left-in-order).
+Next, in order: what is left of the attention of every host (the host's name on a single banner and the click of a host that is gone, a mute for each host, a mark on the menu-bar icon; the rest is done); settings and the health of the server for each host; attachments uploaded to the host; then a `+` in each host's header and a host picker in New session, which the person deferred on purpose, after which the server in use goes. Detail and what is not checked: [the hand-off](../../specs/server-front-door.md#what-is-left-in-order).
 It extends [0075](0075-the-app-keeps-a-connection-to-every-host-at-once.md) and [0077](0077-a-session-is-named-by-its-host-and-its-id.md), which are not edited but for their sentences about the next steps.

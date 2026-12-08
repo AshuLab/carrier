@@ -167,6 +167,9 @@ public struct SessionRow: Equatable {
     /// Whether the lists show it as a session of the list: not archived and not put off for later.
     public var listed: Bool { archived == false && snoozedUntil == nil }
 
+    /// Listed, waiting for an approval and not the last row of a host that does not answer: the one rule of the waiting counts, the Dock badge and the reminders.
+    public var needsPerson: Bool { state == .waiting && listed && stale == false }
+
     /// What the lists order and bucket the session by.
     public var sortedAt: Date { orderedAt ?? updatedAt }
 
@@ -302,7 +305,7 @@ public struct Sessions: Equatable {
     public func openLabel(bundle: Bundle? = nil, locale: Locale = .current) -> String { Copy.sessionOpenLabel(count: open, bundle: bundle, locale: locale) }
 
     /// How many listed sessions wait for the person: archived and snoozed ones are not counted, nor the rows of a host that does not answer, whose last state is no news.
-    public var waiting: Int { rows.filter { $0.state == .waiting && $0.listed && $0.stale == false }.count }
+    public var waiting: Int { rows.filter(\.needsPerson).count }
 }
 
 /// How the Sessions list is ordered. `host` is a section for each host (`sidebarSessions`) and is only offered, and only taken, while there is more than one host (`effectiveSessionSort`).

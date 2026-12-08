@@ -386,6 +386,10 @@ private func session(_ id: String, _ state: SessionState, archived: Bool = false
 
 private let chatDoneOn = NotificationKinds(chatDone: true)
 
+/// This Mac's list as the app's loop hands it to the watcher.
+private let hereLabels = [HostLabel(id: ServerChoice.thisMacID, name: "This Mac")]
+private func here(_ rows: [SessionRow]) -> HostSessions { HostSessions(host: ServerChoice.thisMacID, read: true, active: rows) }
+
 @Test func aSessionThatGoesFromWorkingToWaitingNeedsAttentionAndOpensOnItself() {
     let due = englishChatNotifications(from: [session("1", .working)], to: [session("1", .waiting)])
     #expect(due == [EpicNotification(title: "Session 1 needs attention", body: "It waits for an approval", session: SessionKey(thisMac: "1"))])
@@ -434,14 +438,14 @@ private let chatDoneOn = NotificationKinds(chatDone: true)
     let centre = FakeCentre()
     var sound = true
     let watcher = NotificationWatcher(centre: centre, sound: { sound }, bundle: english.bundle, locale: english.locale)
-    watcher.react(toSessions: [session("1", .working)])
+    watcher.react(toSessions: here([session("1", .working)]), hosts: hereLabels)
     #expect(centre.posted.isEmpty)
-    watcher.react(toSessions: [session("1", .waiting)])
-    watcher.react(toSessions: [session("1", .waiting)])
+    watcher.react(toSessions: here([session("1", .waiting)]), hosts: hereLabels)
+    watcher.react(toSessions: here([session("1", .waiting)]), hosts: hereLabels)
     #expect(centre.posted == [["Session 1 needs attention"]])
     sound = false
-    watcher.react(toSessions: [session("1", .working)])
-    watcher.react(toSessions: [session("1", .waiting)])
+    watcher.react(toSessions: here([session("1", .working)]), hosts: hereLabels)
+    watcher.react(toSessions: here([session("1", .waiting)]), hosts: hereLabels)
     #expect(centre.posted.count == 2)
     #expect(centre.sounds == [true, false])
 }
@@ -469,7 +473,7 @@ private let chatDoneOn = NotificationKinds(chatDone: true)
     let watcher = NotificationWatcher(centre: FakeCentre(), showsBadge: { shown }, setBadge: { badge = $0 }, bundle: english.bundle, locale: english.locale)
     watcher.react(to: running(snapshot([epic(1, .needsHuman)])))
     #expect(badge == 1)
-    watcher.react(toSessions: [session("1", .waiting)])
+    watcher.react(toSessions: here([session("1", .waiting)]), hosts: hereLabels)
     #expect(badge == 2)
     shown = false
     watcher.refreshBadge()
@@ -479,7 +483,7 @@ private let chatDoneOn = NotificationKinds(chatDone: true)
     #expect(badge == 2)
     watcher.react(to: .stopped)
     #expect(badge == 1)
-    watcher.react(toSessions: [session("1", .idle)])
+    watcher.react(toSessions: here([session("1", .idle)]), hosts: hereLabels)
     #expect(badge == 0)
 }
 
@@ -521,9 +525,9 @@ private func after(_ minutes: Double) -> Date { start.addingTimeInterval(minutes
     var clock = start
     let watcher = NotificationWatcher(centre: centre, reminder: { .quarterHour }, now: { clock }, bundle: english.bundle, locale: english.locale)
     watcher.react(to: running(snapshot([epic(1, .needsHuman)], done: [ready(3)])))
-    watcher.react(toSessions: [session("1", .working)])
+    watcher.react(toSessions: here([session("1", .working)]), hosts: hereLabels)
     clock = after(10)
-    watcher.react(toSessions: [session("1", .waiting)])
+    watcher.react(toSessions: here([session("1", .waiting)]), hosts: hereLabels)
     #expect(centre.posted == [["Session 1 needs attention"]])
 
     clock = after(15)

@@ -132,10 +132,54 @@ public func chatNotifications(
     }
 }
 
-/// What the Dock icon counts: the epics that need a person plus the live chat sessions waiting for an approval. No snapshot (Carrier
+/// How many session banners of one host in one go are too many: more than this become one banner.
+private let sessionBannersBeforeGrouping = 3
+
+private enum SessionBanner { case needsAttention, done }
+
+/// The host's name for a banner: its label's, or its id for a host the labels do not list.
+private func hostName(_ host: String, in labels: [HostLabel]) -> String { labels.first { $0.id == host }?.name ?? host }
+
+/// Replaces the session banners of a host that has more than three in `notifications` with one that names the host and says how many; the others (a host's one to three, an epic's) are left as they are.
+private func grouped(_ notifications: [EpicNotification], as kind: SessionBanner, hosts: [HostLabel], bundle: Bundle?, locale: Locale) -> [EpicNotification] {
+    let counts = Dictionary(grouping: notifications.compactMap { $0.session?.host }, by: { $0 }).mapValues(\.count)
+    var made: Set<String> = []
+    return notifications.compactMap { notification in
+        guard let host = notification.session?.host, counts[host, default: 0] > sessionBannersBeforeGrouping else { return notification }
+        guard made.insert(host).inserted else { return nil }
+        let (count, name) = (String(counts[host, default: 0]), hostName(host, in: hosts))
+        switch kind {
+        case .needsAttention:
+            return EpicNotification(
+                title: Copy.notificationSessionsNeedAttentionTitle(count: count, host: name, bundle: bundle, locale: locale),
+                body: Copy.notificationSessionsNeedAttentionBody(bundle: bundle, locale: locale)
+            )
+        case .done:
+            return EpicNotification(
+                title: Copy.notificationSessionsDoneTitle(count: count, host: name, bundle: bundle, locale: locale),
+                body: Copy.notificationSessionsDoneBody(bundle: bundle, locale: locale)
+            )
+        }
+    }
+}
+
+/// What a host's sessions earn at one update, as banners: `chatNotifications`, with more than three of a kind from one host said once ("3 sessions on Mac Studio need you" and its name) so a host that comes back after
+/// a long outage does not flood the screen. One to three keep their own banner.
+public func chatBanners(
+    from previous: [SessionRow]?, to new: [SessionRow], hosts: [HostLabel], kinds: NotificationKinds = NotificationKinds(), bundle: Bundle? = nil, locale: Locale = .current
+) -> [EpicNotification] {
+    var attention = kinds
+    attention.chatDone = false
+    var done = kinds
+    done.chatNeedsAttention = false
+    return grouped(chatNotifications(from: previous, to: new, kinds: attention, bundle: bundle, locale: locale), as: .needsAttention, hosts: hosts, bundle: bundle, locale: locale)
+        + grouped(chatNotifications(from: previous, to: new, kinds: done, bundle: bundle, locale: locale), as: .done, hosts: hosts, bundle: bundle, locale: locale)
+}
+
+/// What the Dock icon counts: the epics that need a person plus the chat sessions that wait for one (`SessionRow.needsPerson`), of any host the caller gives (the ones that answer). No snapshot (Carrier
 /// not running) counts no epics.
 public func dockBadgeCount(snapshot: PanelSnapshot?, sessions: [SessionRow]) -> Int {
-    (snapshot?.epics.filter { $0.status == .needsHuman }.count ?? 0) + sessions.filter { $0.state == .waiting && $0.archived == false }.count
+    (snapshot?.epics.filter { $0.status == .needsHuman }.count ?? 0) + sessions.filter(\.needsPerson).count
 }
 
 /// The notifications that `new` earns against `previous`: an epic that needs a person now and did not in `previous`, and one
@@ -173,8 +217,17 @@ private struct EpicKey: Hashable {
     var issue: Int
 }
 
+/// What the watcher keeps of one host's sessions: the last good rows (the ones a later list is compared to) and whether the host answered at its last read.
+private struct HostMemory {
+    var rows: [SessionRow]
+    var stale: Bool
+    /// `HostSessions.epoch` the rows were read at.
+    var epoch: Int
+}
+
 /// Turns the stream of states into notifications for a centre. It remembers the last snapshot; any state that is not a
 /// running Carrier forgets it, so the first snapshot after Carrier was stopped and started again seeds like the first ever.
+/// The chat sessions of every host are remembered each by its own host (docs/adr/server/0078): a "Needs you" on any host notifies, counts in the Dock badge and is reminded.
 public final class NotificationWatcher {
     private let centre: NotificationCentre
     private let now: () -> Date
@@ -191,9 +244,10 @@ public final class NotificationWatcher {
     private let bundle: Bundle?
     private let locale: Locale
     private var previous: PanelSnapshot?
-    private var previousSessions: [SessionRow]?
-    /// The host that `previousSessions` are of.
-    private var previousHost: String?
+    /// The last good rows of each host that has been read, by host id: a host that does not answer keeps them (marked stale) and counts toward nothing meanwhile.
+    private var hostMemory: [String: HostMemory] = [:]
+    /// How each host stands now, as the last update said: the names a grouped banner uses.
+    private var hostLabels: [HostLabel] = []
     /// When each item that needs attention (by key) last notified, or was first seen needing it.
     private var lastNotified: [String: Date] = [:]
 
@@ -225,7 +279,7 @@ public final class NotificationWatcher {
 
     /// The Dock badge: the count of what the two last states hold, or none while the switch is off. Also called when the switch changes.
     public func refreshBadge() {
-        setBadge(showsBadge() ? dockBadgeCount(snapshot: previous, sessions: previousSessions ?? []) : 0)
+        setBadge(showsBadge() ? dockBadgeCount(snapshot: previous, sessions: answeringRows) : 0)
     }
 
     /// The app is about to stop Carrier itself: the stop that follows is not a problem. It lapses after `seconds`, so a stop
@@ -234,11 +288,26 @@ public final class NotificationWatcher {
         expectedStopUntil = now().addingTimeInterval(seconds)
     }
 
-    /// The chat sessions the host lists now, whether or not the window is open. The first list only seeds, and so does the first one of another host (the one in use changed).
-    public func react(toSessions sessions: [SessionRow], host: String = ServerChoice.thisMacID) {
-        let due = chatNotifications(from: previousHost == host ? previousSessions : nil, to: sessions, kinds: kinds(), bundle: bundle, locale: locale)
-        previousSessions = sessions
-        previousHost = host
+    /// The rows of the hosts that answered at their last read: the ones whose waiting sessions are news now. A host that does not answer counts nothing, as the status menu does.
+    private var answeringRows: [SessionRow] { hostMemory.values.filter { $0.stale == false }.flatMap(\.rows) }
+
+    /// One host's sessions as it changed, whether or not the window is open; `hosts` is how every host stands now. A host not read yet says nothing. The first list of a host only seeds (the app opened, a host was added, or its address
+    /// changed: nothing it held before is its list now), and so does a host the labels no longer list, which is forgotten. A list that is stale keeps the last good rows and marks the host; the next fresh list is compared to those, so
+    /// what was already waiting does not notify again and a long outage says what happened meanwhile, grouped when it is more than three.
+    public func react(toSessions change: HostSessions, hosts: [HostLabel]) {
+        hostLabels = hosts
+        let present = Set(hosts.map(\.id))
+        hostMemory = hostMemory.filter { present.contains($0.key) }
+        var due: [EpicNotification] = []
+        if change.read, present.contains(change.host) {
+            if hostMemory[change.host]?.epoch != change.epoch { hostMemory[change.host] = nil }
+            if change.stale {
+                hostMemory[change.host]?.stale = true
+            } else {
+                due = chatBanners(from: hostMemory[change.host]?.rows, to: change.active, hosts: hosts, kinds: kinds(), bundle: bundle, locale: locale)
+                hostMemory[change.host] = HostMemory(rows: change.active, stale: false, epoch: change.epoch)
+            }
+        }
         refreshBadge()
         if due.isEmpty == false { post(due) }
         track()
@@ -252,7 +321,7 @@ public final class NotificationWatcher {
             for epic in previous?.epics ?? [] where epic.status == .needsHuman { found["epic \(epic.repo)#\(epic.issue)"] = needsAttention(epic, bundle: bundle, locale: locale) }
         }
         if kinds.chatNeedsAttention {
-            for row in previousSessions ?? [] where row.state == .waiting && row.archived == false { found["session \(row.key.stored)"] = needsAttention(row, bundle: bundle, locale: locale) }
+            for row in answeringRows where row.needsPerson { found["session \(row.key.stored)"] = needsAttention(row, bundle: bundle, locale: locale) }
         }
         return found
     }
@@ -261,11 +330,9 @@ public final class NotificationWatcher {
     /// one, is posted in the same call.
     private func track() {
         let needing = needing()
-        // a session of another host than the one listed is not known to need nothing: its own host's list says so
-        let other = previousHost.map { "session \($0)/" }
-        lastNotified = lastNotified.filter { entry in
-            needing[entry.key] != nil || (entry.key.hasPrefix("session ") && other.map { entry.key.hasPrefix($0) == false } ?? false)
-        }
+        // a host that does not answer is not known to need nothing: its sessions keep their clock until it says so; those of a host that is gone are forgotten with it
+        let silent = hostMemory.filter { $0.value.stale }.map { "session \($0.key)/" }
+        lastNotified = lastNotified.filter { entry in needing[entry.key] != nil || silent.contains { entry.key.hasPrefix($0) } }
         for key in needing.keys where lastNotified[key] == nil { lastNotified[key] = now() }
     }
 
@@ -276,7 +343,8 @@ public final class NotificationWatcher {
         let due = remindersDue(needing: Set(needing.keys), lastNotified: lastNotified, every: reminder(), now: now())
         guard due.isEmpty == false else { return }
         for key in due { lastNotified[key] = now() }
-        post(due.compactMap { needing[$0] })
+        // a host that comes back with many waiting has all their clocks begin together: its reminders are said once too
+        post(grouped(due.compactMap { needing[$0] }, as: .needsAttention, hosts: hostLabels, bundle: bundle, locale: locale))
     }
 
     public func react(to state: ConnectionState) {

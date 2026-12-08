@@ -18,13 +18,16 @@ public struct HostSessions: Equatable {
     public var archived: [SessionRow]
     /// When the rows were last read from the host; nil while none was.
     public var answeredAt: Date?
+    /// Which address of the host the rows were read at (`HostConnection.addressEpoch`): a change says that what was kept of the host before is not its list now.
+    public var epoch: Int
 
     public init(
         host: String, reach: HostReach = .reading, read: Bool = false, stale: Bool = false, authoritative: Bool = false, active: [SessionRow] = [], archived: [SessionRow] = [],
-        answeredAt: Date? = nil
+        answeredAt: Date? = nil, epoch: Int = 0
     ) {
         (self.host, self.reach, self.read, self.stale, self.authoritative, self.active, self.archived) = (host, reach, read, stale, authoritative, active, archived)
         self.answeredAt = answeredAt
+        self.epoch = epoch
     }
 
     /// Active, then archived.
@@ -47,6 +50,7 @@ public struct HostSessions: Equatable {
         var stale: Bool
         var authoritative: Bool
         var answeredAt: Date?
+        var epoch = 0
     }
 
     @ObservationIgnored private let connections: HostConnections
@@ -109,7 +113,7 @@ public struct HostSessions: Equatable {
         let kept = connection.sessions == nil ? nil : held[connection.id]
         return HostSessions(
             host: connection.id, reach: connection.reach, read: kept?.read ?? false, stale: kept?.stale ?? false, authoritative: kept?.authoritative ?? false,
-            active: kept?.active ?? [], archived: kept?.archived ?? [], answeredAt: kept?.answeredAt
+            active: kept?.active ?? [], archived: kept?.archived ?? [], answeredAt: kept?.answeredAt, epoch: connection.addressEpoch
         )
     }
 
@@ -168,13 +172,16 @@ public struct HostSessions: Equatable {
     }
 
     private func apply(_ update: SessionsUpdate, host id: String) {
+        // an update at a new address starts the host's list over: nothing read at the old one is kept, so a stale answer does not pass for a good list
+        if let connection = connections.connection(for: id), held[id]?.epoch != connection.addressEpoch { held[id] = nil }
         var rows = sessionRows(update.active + update.archived, host: id)
         // the rows of a host that did not answer are the last good ones, and say so
         for index in rows.indices { rows[index].stale = update.stale }
         let known = held[id]?.read ?? false
         held[id] = Held(
             active: Array(rows.prefix(update.active.count)), archived: Array(rows.dropFirst(update.active.count)), read: known || update.stale == false, stale: update.stale,
-            authoritative: update.authoritative && update.stale == false, answeredAt: update.stale ? held[id]?.answeredAt : update.readAt
+            authoritative: update.authoritative && update.stale == false, answeredAt: update.stale ? held[id]?.answeredAt : update.readAt,
+            epoch: connections.connection(for: id)?.addressEpoch ?? 0
         )
         if let connection = connections.connection(for: id) { publish(state(of: connection)) }
     }

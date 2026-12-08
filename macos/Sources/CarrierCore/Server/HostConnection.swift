@@ -34,6 +34,8 @@ final class HostAddress: Sendable {
     public private(set) var sessions: SessionsUpdate?
     /// The `serverId` of the host's `GET /info`, read when it connects; nil for This Mac and while it is not said.
     public private(set) var serverId: String?
+    /// How many times the host was given a new address or token: what was read before a change is not this host's list at its new address.
+    public private(set) var addressEpoch = 0
     /// What the host says it offers: its chat agents and its accounts with the name and look each has (docs/adr/server/0079). Asked when the host connects, when it says they changed and on a slow safety read;
     /// the last answer stays while the host does not answer, and it is nil until it has. It is what the app draws a session of this host from, never the server in use's.
     public private(set) var offers: HostOffers?
@@ -149,6 +151,7 @@ final class HostAddress: Sendable {
         if self.choice != choice { self.choice = choice }
         guard let remote, remote != address.current else { return }
         address.set(remote: remote)
+        addressEpoch += 1
         reach = .reading
         sessions = nil
         serverId = nil

@@ -50,7 +50,7 @@ import CarrierCore
         let snoozed = activeSnoozes(SidebarStore().snoozed, rows: rows, now: Date())
         for index in rows.indices { rows[index].snoozedUntil = snoozed[rows[index].key] }
         // what a host that does not answer last said is no news
-        let waiting = rows.filter { $0.state == .waiting && $0.archived == false && $0.stale == false }.count
+        let waiting = rows.filter(\.needsPerson).count
         let (shown, more) = menuSessions(rows)
         var items = [NSMenuItem.sectionHeader(title: Copy.statusSessionsHeader(waiting: waiting, bundle: bundle, locale: locale))]
         items += shown.map(sessionItem)

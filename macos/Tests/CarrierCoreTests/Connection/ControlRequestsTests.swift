@@ -178,3 +178,15 @@ func aRepoThatIsNotOwnerSlashNameIsRefusedBeforeItIsSent(repo: String) throws {
     defer { older.stop() }
     #expect(reloadEngine(socketPath: older.path) == .unsupported && older.commands.isEmpty)
 }
+
+@Test func theForkRequestGoesOnlyWhileTheHelloListsIt() throws {
+    let listing = FixtureEngine(capabilities: ["fork"], replies: ["fork": "{\"session\":{\"id\":\"a\"}}"])
+    defer { listing.stop() }
+    #expect(try connect(listing).request("fork", requires: .fork, fields: ",\"eventId\":1") != nil)
+    #expect(listing.commands == ["fork"])
+
+    let older = FixtureEngine(capabilities: ["epic"])
+    defer { older.stop() }
+    #expect(try connect(older).request("fork", requires: .fork) == nil)
+    #expect(older.commands.isEmpty)
+}

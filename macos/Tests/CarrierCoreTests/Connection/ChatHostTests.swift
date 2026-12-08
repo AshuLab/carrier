@@ -28,12 +28,12 @@ private func hello(_ capabilities: String = "\"agents\",\"list\"", protocol vers
     #expect(AgentAccounts.harness(of: "nobody") == "nobody")
 
     let active = try await host.list(archived: false)
-    // the fifth is a session whose turn ended while a build runs; the thirteen after it fill the sidebar's other states (unread, a single task, plain, pinned, a turn with a process (the long branch), two processes before the providers, a worktree preparing, a long title, every component of a conversation, every tool...), and the last two are the subagent sessions
-    #expect(active.map(\.state) == [.working, .waitingApproval, .idle, .idle, .idle, .idle, .idle, .working, .idle, .working, .idle, .preparing, .idle, .waitingApproval, .working, .idle, .idle, .idle, .working])
-    #expect(active.map(\.live) == [true, true, false, false, true, true, true, true, true, true, true, true, false, true, true, true, true, false, true])
+    // the fifth is a session whose turn ended while a build runs; the thirteen after it fill the sidebar's other states (unread, a single task, plain, pinned, a turn with a process (the long branch), two processes before the providers, a worktree preparing, a long title, every component of a conversation, every tool...), then come the two subagent sessions and the last four are the fork ones (a source, a fork preparing, one without files, one by handoff)
+    #expect(active.map(\.state) == [.working, .waitingApproval, .idle, .idle, .idle, .idle, .idle, .working, .idle, .working, .idle, .preparing, .idle, .waitingApproval, .working, .idle, .idle, .idle, .working, .idle, .preparing, .idle, .idle])
+    #expect(active.map(\.live) == [true, true, false, false, true, true, true, true, true, true, true, true, false, true, true, true, true, false, true, false, true, false, false])
     let worktree = "/Users/dev/work/web"
-    #expect(active.map { $0.workspace?.base } == [nil, nil, nil, worktree, nil, nil, nil, nil, nil, worktree, worktree, worktree, nil, nil, nil, nil, nil, nil, nil])
-    #expect(active.map(\.background.count) == [0, 0, 0, 0, 3, 0, 2, 0, 0, 1, 0, 0, 0, 0, 0, 0, 8, 0, 2])
+    #expect(active.map { $0.workspace?.base } == [nil, nil, nil, worktree, nil, nil, nil, nil, nil, worktree, worktree, worktree, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, "/Users/dev/web"])
+    #expect(active.map(\.background.count) == [0, 0, 0, 0, 3, 0, 2, 0, 0, 1, 0, 0, 0, 0, 0, 0, 8, 0, 2, 0, 0, 0, 0])
     #expect(active.compactMap(\.pullRequest).map(\.number) == [983, 979, 412, 88, 1051, 1060, 431, 398, 77] && active.compactMap(\.diff).count == 10)
     #expect(try await host.list(archived: true).map(\.archived) == [true, true])
     // the parent carries its children and none of the other sessions has a parent or children
@@ -65,7 +65,10 @@ private func hello(_ capabilities: String = "\"agents\",\"list\"", protocol vers
     defer { server.stop() }
     let active = try await SocketChatHost(socketPath: { server.chatSocketPath }).list(archived: false)
     let source = ChatSession.ForkedFrom(id: "5d1f7c3a-0b6e-4a52-9a1d-3c7e8b2f4a01", title: "Add a retry to the sync worker")
-    #expect(active.map(\.forkedFrom) == active.indices.map { $0 == 1 ? source : nil })
+    #expect(active[1].forkedFrom == source)
+    #expect(active.indices.filter { active[$0].forkedFrom != nil } == [1, 20, 21, 22])
+    // a fork's title is a title like any other
+    #expect(active[20].title == "Fork: Rename the sync worker flags")
     // the reply of `fork` has the session as the host summarizes it
     struct Reply: Decodable { struct Session: Decodable { let forkedFrom: ChatSession.ForkedFrom }; let session: Session }
     #expect(try JSONDecoder().decode(Reply.self, from: Data(contentsOf: URL(fileURLWithPath: fixtures + "/chat-fork.json"))).session.forkedFrom == source)
@@ -828,4 +831,30 @@ private func eventsReply(_ id: Int, rev: String, lists: String) -> String {
     defer { older.stop() }
     await #expect(throws: ControlError.remote(.hostLacks("regenerateTitles"))) { _ = try await SocketChatHost(socketPath: { older.path }).regenerateTitles() }
     #expect(askedOlder == false)
+}
+
+@Test func forkSendsTheSessionAndTheEventAndAnswersTheNewSessionsIdAndAHostThatDoesNotListItIsNotAsked() async throws {
+    var line = ""
+    let reply = try String(contentsOf: URL(fileURLWithPath: fixtures + "/chat-fork.json"), encoding: .utf8)
+        .split(whereSeparator: \.isNewline).joined()
+    let server = TestServer { connection in
+        connection.send(hello("\"fork\""))
+        guard let read = connection.readLine(), let id = (try? JSONSerialization.jsonObject(with: Data(read.utf8)) as? [String: Any])?["id"] as? Int else { return }
+        line = read
+        connection.send("{\"id\":\(id),\"ok\":true,\"data\":\(reply)}\n")
+    }
+    defer { server.stop() }
+    let session = "c3d4e5f6-2a1b-4c8d-9e0f-1a2b3c4d5e03"
+    #expect(try await SocketChatHost(socketPath: { server.path }).fork(session, at: 11) == "7b8c9d0e-1f2a-4b3c-8d4e-5f6a7b8c9d0e")
+    let sent = try #require(try JSONSerialization.jsonObject(with: Data(line.utf8)) as? [String: Any])
+    #expect(sent["cmd"] as? String == "fork" && sent["sessionId"] as? String == session && sent["eventId"] as? Int == 11 && sent.keys.sorted() == ["cmd", "eventId", "id", "sessionId"])
+
+    var asked = false
+    let older = TestServer { connection in
+        connection.send(hello("\"plan\""))
+        asked = connection.readRequestId() != nil
+    }
+    defer { older.stop() }
+    await #expect(throws: ControlError.remote(.hostLacks("fork"))) { _ = try await SocketChatHost(socketPath: { older.path }).fork(session, at: 11) }
+    #expect(asked == false)
 }

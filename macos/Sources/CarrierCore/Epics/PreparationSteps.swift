@@ -65,6 +65,7 @@ private func stepLine(_ step: String, _ status: StepRow.Status, action: String?,
     case "fetch": (Copy.epicsStepFetchRunning(bundle: b, locale: l), Copy.epicsStepFetchDone(bundle: b, locale: l), Copy.epicsStepFetchFailed(bundle: b, locale: l))
     case "project": (Copy.epicsStepProjectRunning(bundle: b, locale: l), Copy.epicsStepProjectDone(bundle: b, locale: l), Copy.epicsStepProjectFailed(bundle: b, locale: l))
     case "worktree": (Copy.epicsStepWorktreeRunning(bundle: b, locale: l), Copy.epicsStepWorktreeDone(bundle: b, locale: l), Copy.epicsStepWorktreeFailed(bundle: b, locale: l))
+    case "restore": (Copy.epicsStepRestoreRunning(bundle: b, locale: l), Copy.epicsStepRestoreDone(bundle: b, locale: l), Copy.epicsStepRestoreFailed(bundle: b, locale: l))
     case "checkout": (Copy.epicsStepCheckoutRunning(bundle: b, locale: l), Copy.epicsStepCheckoutDone(bundle: b, locale: l), Copy.epicsStepCheckoutFailed(bundle: b, locale: l))
     case "action":
         if let action {
@@ -100,13 +101,13 @@ public struct OutlineItem: Equatable, Identifiable {
 }
 
 /// The steps the host recorded and, after them, the two every preparation ends with (the agent starts, the message is sent) while they
-/// have not started, so the list shows where it is going and not only where it is. ponytail: a worktree that has not started is not
+/// have not started, so the list shows where it is going and not only where it is. A fork sends no message (`sendsMessage`). ponytail: a worktree that has not started is not
 /// known to be coming, so it joins the list when it does.
-public func preparationOutline(_ rows: [StepRow], bundle: Bundle? = nil, locale: Locale = .current) -> [OutlineItem] {
+public func preparationOutline(_ rows: [StepRow], sendsMessage: Bool = true, bundle: Bundle? = nil, locale: Locale = .current) -> [OutlineItem] {
     var items = rows.map { OutlineItem(step: $0.step, status: $0.status, line: $0.line, reason: $0.reason, progress: $0.progress, icon: $0.icon, id: $0.id) }
     let sent = rows.contains { $0.step == "message" }
     for (step, line) in [("agent", Copy.epicsStepAgentNext(bundle: bundle, locale: locale)), ("message", Copy.epicsStepMessageNext(bundle: bundle, locale: locale))] where rows.contains(where: { $0.step == step }) == false {
-        if step == "agent" && sent { continue }
+        if step == "agent" && sent || step == "message" && sendsMessage == false { continue }
         items.append(OutlineItem(step: step, status: nil, line: line, reason: nil, progress: nil))
     }
     return items

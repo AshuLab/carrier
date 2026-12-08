@@ -3278,6 +3278,10 @@ public enum Copy {
         String(localized: "chatCopyMessage", bundle: bundle ?? carrierResources, locale: locale)
     }
 
+    public static func chatForkFromHere(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "chatForkFromHere", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
     public static func chatCopy(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "chatCopy", bundle: bundle ?? carrierResources, locale: locale)
     }
@@ -4354,6 +4358,18 @@ public enum Copy {
 
     public static func epicsStepCheckoutFailed(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "epicsStepCheckoutFailed", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func epicsStepRestoreRunning(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "epicsStepRestoreRunning", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func epicsStepRestoreDone(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "epicsStepRestoreDone", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func epicsStepRestoreFailed(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "epicsStepRestoreFailed", bundle: bundle ?? carrierResources, locale: locale)
     }
 
     public static func epicsStepActionRunning(name: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {

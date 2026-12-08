@@ -176,6 +176,12 @@ extension FixtureServer {
         case "switchAgent":
             guard let session = request?["sessionId"] as? String, let agent = request?["agent"] as? String else { break }
             return switchAgent(id, session, to: agent)
+        case "fork":
+            guard let session = request?["sessionId"] as? String, let event = request?["eventId"] as? Int else { break }
+            return fork(id, session, at: event)
+        case "cancelPreparation":
+            guard let session = request?["sessionId"] as? String else { break }
+            return cancelFork(id, session)
         case "send":
             guard let session = request?["sessionId"] as? String, let text = request?["text"] as? String else { break }
             // a session whose list entry says `fixtureRefuseSend` refuses every send with those words (a provider that is not signed in)

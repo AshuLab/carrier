@@ -15,8 +15,9 @@ public enum FeedRow: Equatable, Identifiable {
     case approval(id: String, ApprovalCard)
     /// An approval that was answered: one line, green when the choice allowed and red when it did not.
     case decided(id: String, text: String, allow: Bool)
-    /// An approval that is not waiting any more and was not answered (its turn ended): one plain line.
-    case line(id: String, text: String)
+    /// A plain line: an approval that is not waiting any more and was not answered (its turn ended), or what the host said. It is cut at two lines unless
+    /// it is `whole`: a fork's notices say where the session came from and what it lacks, which must not be cut.
+    case line(id: String, text: String, whole: Bool = false)
     /// The point where the session changed agent: who it was and who it is, drawn as a divider with both agents and a line of what carried over.
     case switched(id: String, ChatEvent.Switched)
     /// The same divider while the host is still changing the agent (`ConversationModel.outgoing`): a spinner stands where the arrow will be.
@@ -34,7 +35,7 @@ public enum FeedRow: Equatable, Identifiable {
     public var id: String {
         switch self {
         case .user(let id, _), .agent(let id, _, _), .turnEnd(let id, _), .tools(let id, _), .approval(let id, _), .decided(let id, _, _),
-            .line(let id, _), .switched(let id, _), .switching(let id, _), .error(let id, _), .stopped(let id), .cleared(let id, _), .compacted(let id, _): id
+            .line(let id, _, _), .switched(let id, _), .switching(let id, _), .error(let id, _), .stopped(let id), .cleared(let id, _), .compacted(let id, _): id
         }
     }
 }

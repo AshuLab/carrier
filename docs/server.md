@@ -84,5 +84,5 @@ A server that is its own device of the tailnet, with tags and ACLs, is not built
 
 ## What is not here yet
 
-Several servers at once (a merged sessions list, and starting a session on a server that is not the one in use), pairing or a code for a device that is not yours, a token per client that can be revoked, a terminal service, restoring the sessions that were working when the server stopped (stopping it ends them; their history is kept), starting at boot rather than at login, and a server that is its own tailnet device.
+The app already keeps a connection to every host you added and shows their sessions together in the sidebar. Not yet: starting a session on a server that is not the one in use, notifications and the Dock badge for a session of another host (they follow the server in use), Settings for each host, files attached to a message sent to another host (they stay on this Mac), pairing or a code for a device that is not yours, a token per client that can be revoked, a terminal service, restoring the sessions that were working when the server stopped (stopping it ends them; their history is kept), starting at boot rather than at login, and a server that is its own tailnet device.
 The next steps are in [the hand-off](specs/server-front-door.md).

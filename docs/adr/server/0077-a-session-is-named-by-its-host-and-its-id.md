@@ -41,7 +41,8 @@ A call that forgets the host goes to a default that nobody chose, which is what 
 
 Every place that held a session id holds a key, and what is stored in user defaults is rewritten once.
 The command palette's rows are `session.<host>/<id>`, so the "recent" entries written with a bare id stop matching and drop out of the list once.
-Nothing a person sees changes with this decision: the windows still show the server in use.
+Nothing a person sees changes with this decision alone: the windows still showed the server in use until [0078](0078-the-sidebar-shows-the-sessions-of-every-host.md), which shows every host.
 
-The next steps, in order: the sidebar shows every host ([0078](0078-the-sidebar-shows-the-sessions-of-every-host.md)) and New session works without switching host; then settings become per host; then attachments are uploaded to the host and notifications cover every host.
+Built since: every session action and conversation goes to the host of its key, the sidebar shows every host ([0078](0078-the-sidebar-shows-the-sessions-of-every-host.md)) and each host says its own offers ([0079](0079-a-host-says-its-own-models-and-accounts.md)).
+Next, in order: notifications, the Dock badge and reminders for every host, with a memory of what each host said, and keep-awake fed only by This Mac's work; settings and the health of the server for each host; attachments uploaded to the host; then a `+` in each host's header and a host picker in New session, which the person deferred on purpose, after which the server in use goes. Detail and what is not checked: [the hand-off](../../specs/server-front-door.md#what-is-left-in-order).
 It extends [0075](0075-the-app-keeps-a-connection-to-every-host-at-once.md), which is not edited.

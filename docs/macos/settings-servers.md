@@ -1,7 +1,7 @@
 # Settings: the Remote Hosts page
 
 The System group of [Settings](settings.md) has a Remote Hosts page (it was called Servers), before Engine, where a person adds the server of another Mac, sees whether it answers, and views, edits or removes it ([ADR 0069](../adr/server/0069-the-app-reaches-a-server-through-an-async-transport-and-a-connection-that-does-not-know-which-one.md)).
-A server is a `carrier server` running on another Mac. The page is only the connection flow: This Mac is not in it (it is the [Server page](settings-server.md)'s), and nothing on it changes which server the app uses; a connected host is used wherever the app lists servers, like the project sheet ([projects](projects.md)).
+A server is a `carrier server` running on another Mac. The page is only the connection flow: This Mac is not in it (it is the [Server page](settings-server.md)'s), and nothing on it chooses a host for the app: every host that was added is connected and its sessions are in the sidebar ([sessions](sessions.md#the-host-connections)), and a connected host is used wherever the app lists servers, like the project sheet ([projects](projects.md)). The server in use, which New session and Settings still follow, is changed in the project sheet's host select.
 
 ## What the page does
 
@@ -34,7 +34,7 @@ A server is a `carrier server` running on another Mac. The page is only the conn
   Add first checks the server: it opens its sessions service with the token and reads its hello (`RemoteHostsModel.verify`), and only a server that answered is kept.
   What is wrong is one orange line (`ProblemLine`) under the card, in words: a name that is too long, an address that does not read, a plain `ws://` address that is not Tailscale or loopback (`serverAddProblem`), the server's own refusal (a wrong token), a server that cannot be reached (`serverCheckProblem`), or the Keychain refusing the token (the server is then not added).
   The line goes away when a field changes.
-  A server that was added is not made the one in use: the person chooses it in the host select of the project sheet, which has the same Add Remote Host… ([projects](projects.md), `AddProjectHost.swift`).
+  A server that was added is not made the server in use, but it is connected at once and its sessions show in the sidebar; the person makes it the one in use in the host select of the project sheet, which has the same Add Remote Host… ([projects](projects.md), `AddProjectHost.swift`).
 - The Settings search finds the page and its group (`SettingsIndex`: `servers.hosts`).
 
 The registry is `ServerRegistry.shared`, which the app points at `servers.json` and the Keychain at launch; under `--fixture` and `--selftest` it stays in memory, so the page works there and keeps nothing.
@@ -46,4 +46,4 @@ The registry is `ServerRegistry.shared`, which the app points at `servers.json` 
 - `Carrier/Features/Settings/ServersTab.swift`: the page, thin; `AddRemoteHostSheet.swift` and `HostSheet.swift`: the Add and View sheets; `RemoteHostsModel.swift`: whether each server answers and its id, from the host connections (`CarrierCore/Server/HostConnection.swift`, `HostConnections.swift`); `ServerTile.swift`: the mark and dot of a row; `SettingsPage.servers` (`CarrierCore/Settings/SettingsPage.swift`, the sidebar tile in `SettingsSidebar.swift`, the dispatch in `SettingsPages.swift`).
 - Its words are the `servers*` copy keys and `settingsPageServers*`.
 
-Seeing the sessions of every host together, each tagged with its host, is the next step (the page no longer chooses one), with a client per host, a host picker in New session and the project sheet grouped by host ([the hand-off](../specs/server-front-door.md)).
+The sessions of every host are in the sidebar, grouped by host ([sessions](sessions.md), [ADR 0078](../adr/server/0078-the-sidebar-shows-the-sessions-of-every-host.md)); a host's icon here is the one its header shows, and its color is chosen there. What is left (a host picker in New session, Settings per host, notifications of every host) is in [the hand-off](../specs/server-front-door.md).

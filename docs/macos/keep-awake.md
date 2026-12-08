@@ -34,6 +34,9 @@ Why it was built and what was left out: the [spec](../specs/keep-awake.md).
   A keep awake by hand wins over the agents: it shows its own time.
 - Nothing is on when Carrier opens: a keep awake by hand is not kept across a relaunch, so nobody spends the battery without knowing.
   The switch "While agents work" is kept, and is off by default.
+- **Whose work.** Keep awake is the app's, per Mac: it holds this Mac, and only this Mac's own work should hold it.
+  Today the epics are This Mac's engine's, and the chat sessions counted are those of the server in use (`watchSessions` feeds the controller from that host alone; zero when it does not answer), so with a remote host in use its working sessions hold this Mac and This Mac's own sessions do not.
+  Planned, not done: feed it from This Mac's sessions only, whatever host is in use, and never from another host's ([the hand-off](../specs/server-front-door.md#what-is-left-in-order)).
 - **Battery**: on battery, Stop below 20 % (the default; 30, 10, never, or only while plugged in).
   Paused is not off: it goes on by itself when the Mac is plugged in or charged again.
   A Mac with no battery is never on battery.
@@ -53,7 +56,7 @@ One power assertion for the system (`PreventUserIdleSystemSleep`) and one for th
 They are the system's own: they go when the app quits or dies, with no child process and no password.
 
 - The decision, the time left and the words are pure functions in `CarrierCore/KeepAwake/KeepAwake.swift` (`awakeDecision`, `awakeStatus`, `awakeRemaining`, `awakeToggleTitle`, `nextAwakeChange`, `awakeMenuKey`, the notices), tested in `KeepAwakeTests`.
-- The controller feeds them the epics running (from the engine's snapshot, in `AppDelegate.watchCarrier`), the chat sessions working (from the host's list, in `watchSessions`; zero when the host does not answer: a stale update), the battery (`KeepAwakeAssertion.watchPower`, `IOPSNotificationCreateRunLoopSource` in the adapter) and the settings, and a timer wakes it at the end of a length or of the grace.
+- The controller feeds them the epics running (from the engine's snapshot, in `AppDelegate.watchCarrier`), the chat sessions working (from the list of the server in use, in `watchSessions`; zero when that host does not answer: a stale update), the battery (`KeepAwakeAssertion.watchPower`, `IOPSNotificationCreateRunLoopSource` in the adapter) and the settings, and a timer wakes it at the end of a length or of the grace.
   It is started on the shared instance only, and not under a self-test or a smoke run.
 - `KeepAwakeControllerTests` give the controller a fake `KeepAwakeAssertion` and `GlobalShortcut`, a clock, a battery and a notification of their own; `SystemKeepAwakeAssertionTests` ask the system itself (`IOPMCopyAssertionsByProcess`) what the process holds, so an assertion never let go is seen.
   Their fake shortcut refuses the same keys twice, as the system does.

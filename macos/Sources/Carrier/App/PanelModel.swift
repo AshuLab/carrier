@@ -188,8 +188,9 @@ import SwiftUI
     let newSession = MainActor.assumeIsolated { PanelModel.makeNewSession() }
 
     /// A draft built the way the app's one is. The palette sends through one of its own: sending blanks a draft, which would wipe a message being written.
+    /// The draft is for the server in use, as ever (docs/adr/server/0079): its client and the id its offers are kept under are both the server in use's.
     @MainActor static func makeNewSession() -> NewSessionModel {
-        NewSessionModel(host: SessionsClient(), health: AppHealth.store, offers: .shared, ensureHost: {
+        NewSessionModel(host: SessionsClient(), hostId: { HostConnections.shared.inUseId }, health: AppHealth.store, offers: .shared, ensureHost: {
             await withCheckedContinuation { continuation in SessionsHostStarter.shared.ensureRunning { continuation.resume(returning: $0) } }
         }, projects: .shared)
     }

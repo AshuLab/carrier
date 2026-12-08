@@ -162,7 +162,7 @@ private func cleanRepo(_ folder: String) -> WorkspaceInfo {
 @MainActor private func draft(
     _ host: FakeChat, hostStarts: Bool = true, offers: AgentOfferStore? = nil, log: @escaping (String) -> Void = { _ in }
 ) async -> NewSessionModel {
-    let model = NewSessionModel(host: host, offers: offers, ensureHost: { hostStarts }, log: log, sleep: { _ in }, bundle: english.bundle, locale: english.locale)
+    let model = NewSessionModel(host: host, hostId: { ServerChoice.thisMacID }, offers: offers, ensureHost: { hostStarts }, log: log, sleep: { _ in }, bundle: english.bundle, locale: english.locale)
     await model.load()
     return model
 }
@@ -411,7 +411,7 @@ private func cleanRepo(_ folder: String) -> WorkspaceInfo {
     let host = FakeChat()
     host.taken["fix-login"] = NameCheck(valid: true, free: false, reason: "A branch called carrier/fix-login already exists")
     var waits: [Duration] = []
-    let model = NewSessionModel(host: host, sleep: { waits.append($0) }, bundle: english.bundle, locale: english.locale)
+    let model = NewSessionModel(host: host, hostId: { ServerChoice.thisMacID }, sleep: { waits.append($0) }, bundle: english.bundle, locale: english.locale)
     await model.load()
     await model.choose(folder: "/w/api")
     await model.useWorktree(true)
@@ -433,7 +433,7 @@ private func cleanRepo(_ folder: String) -> WorkspaceInfo {
     let host = FakeChat()
     host.taken["one"] = NameCheck(valid: true, free: false, reason: "taken")
     var typeOver: (() -> Void)?
-    let model = NewSessionModel(host: host, sleep: { _ in typeOver?() }, bundle: english.bundle, locale: english.locale)
+    let model = NewSessionModel(host: host, hostId: { ServerChoice.thisMacID }, sleep: { _ in typeOver?() }, bundle: english.bundle, locale: english.locale)
     await model.load()
     await model.choose(folder: "/w/api")
     await model.useWorktree(true)
@@ -693,7 +693,7 @@ private func projectsRoot(_ names: [String]) throws -> String {
 
 @MainActor private func chosenDraft(_ host: FakeChat, projects: String = "/nowhere") async -> NewSessionModel {
     host.projectsFolder = projects
-    let model = NewSessionModel(host: host, ensureHost: { true }, log: { _ in }, sleep: { _ in }, bundle: english.bundle, locale: english.locale)
+    let model = NewSessionModel(host: host, hostId: { ServerChoice.thisMacID }, ensureHost: { true }, log: { _ in }, sleep: { _ in }, bundle: english.bundle, locale: english.locale)
     await model.load()
     await model.openPicker()
     return model
@@ -776,7 +776,7 @@ private func projectsRoot(_ names: [String]) throws -> String {
     }
     let file = ProjectsFile(folder: carrier)
     let host = FakeChat()
-    let model = NewSessionModel(host: host, ensureHost: { true }, log: { _ in }, sleep: { _ in }, projects: projectsModel(CloneHost(writing: carrier), repo: { _ in nil }), bundle: english.bundle, locale: english.locale)
+    let model = NewSessionModel(host: host, hostId: { ServerChoice.thisMacID }, ensureHost: { true }, log: { _ in }, sleep: { _ in }, projects: projectsModel(CloneHost(writing: carrier), repo: { _ in nil }), bundle: english.bundle, locale: english.locale)
     await model.choose(folder: folder)
     // the folder is the plan's: no entry yet (the host writes it when the first message is prepared), and nothing to press to add it
     #expect(model.folder == folder && model.workspaceProblem == nil)
@@ -800,7 +800,7 @@ private func projectsRoot(_ names: [String]) throws -> String {
     host.workspaces[work + "/copy"] = WorkspaceInfo(folder: work + "/copy", repo: .init(owner: "acme", name: "web"))
     let projects = projectsModel(CloneHost(writing: carrier), repo: remote)
     await projects.refresh()
-    let model = NewSessionModel(host: host, ensureHost: { true }, log: { _ in }, sleep: { _ in }, projects: projects, bundle: english.bundle, locale: english.locale)
+    let model = NewSessionModel(host: host, hostId: { ServerChoice.thisMacID }, ensureHost: { true }, log: { _ in }, sleep: { _ in }, projects: projects, bundle: english.bundle, locale: english.locale)
     await model.choose(folder: work + "/copy")
     #expect(model.folder == work + "/mine" && model.workspaceProblem == nil)
     #expect(try Data(contentsOf: file.url) == before)
@@ -819,7 +819,7 @@ private func projectsRoot(_ names: [String]) throws -> String {
     try Data(#"{"projects":[{"path":"\#(work)/a/app","origin":"added"}]}"#.utf8).write(to: file.url)
     let projects = projectsModel(CloneHost(writing: carrier), repo: { _ in nil })
     await projects.refresh()
-    let model = NewSessionModel(host: FakeChat(), ensureHost: { true }, log: { _ in }, sleep: { _ in }, projects: projects, bundle: english.bundle, locale: english.locale)
+    let model = NewSessionModel(host: FakeChat(), hostId: { ServerChoice.thisMacID }, ensureHost: { true }, log: { _ in }, sleep: { _ in }, projects: projects, bundle: english.bundle, locale: english.locale)
     await model.choose(folder: work + "/b/app")
     #expect(model.workspaceProblem == "The worktrees of app already use the folder local/app; two projects cannot share it" && model.workspace == nil)
     // a folder that is a project already is used as it is, and another with a free name is chosen
@@ -1015,13 +1015,13 @@ private final class LateChat: SessionsHost, @unchecked Sendable {
 
 @MainActor @Test func openingTheDraftStartsAHostThatIsNotThereAndOffersItsAgents() async {
     let host = LateChat()
-    let model = NewSessionModel(host: host, ensureHost: { host.up = true; return true }, log: { _ in }, sleep: { _ in }, bundle: english.bundle, locale: english.locale)
+    let model = NewSessionModel(host: host, hostId: { ServerChoice.thisMacID }, ensureHost: { host.up = true; return true }, log: { _ in }, sleep: { _ in }, bundle: english.bundle, locale: english.locale)
     await model.load()
     #expect(host.agentCalls == 2 && model.agents.map(\.name) == ["claude"] && model.agent == "claude")
 
     // one that does not come up is asked once, says nothing and leaves the draft empty
     let dead = LateChat()
-    let none = NewSessionModel(host: dead, ensureHost: { false }, log: { _ in }, sleep: { _ in }, bundle: english.bundle, locale: english.locale)
+    let none = NewSessionModel(host: dead, hostId: { ServerChoice.thisMacID }, ensureHost: { false }, log: { _ in }, sleep: { _ in }, bundle: english.bundle, locale: english.locale)
     await none.load()
     #expect(dead.agentCalls == 1 && none.agents.isEmpty)
 }
@@ -1119,7 +1119,7 @@ private func agentHealth(_ states: [String: ToolState]) -> HostHealth {
     host.healthReply = HostHealth(git: .ready, gh: .signedOut, agents: [])
     host.capabilities.insert(.health)
     let store = HealthStore(host: host)
-    let model = NewSessionModel(host: host, health: store, log: { _ in }, sleep: { _ in }, bundle: english.bundle, locale: english.locale)
+    let model = NewSessionModel(host: host, hostId: { ServerChoice.thisMacID }, health: store, log: { _ in }, sleep: { _ in }, bundle: english.bundle, locale: english.locale)
     #expect(model.ghState == nil)
     await store.check(.open)
     #expect(model.ghState == .signedOut)
@@ -1146,7 +1146,7 @@ private func agentHealth(_ states: [String: ToolState]) -> HostHealth {
     let store = HealthStore(host: host)
     host.capabilities.insert(.health)
     await store.check(.open)
-    let model = NewSessionModel(host: host, health: store, log: { _ in }, sleep: { _ in }, bundle: english.bundle, locale: english.locale)
+    let model = NewSessionModel(host: host, hostId: { ServerChoice.thisMacID }, health: store, log: { _ in }, sleep: { _ in }, bundle: english.bundle, locale: english.locale)
     await model.load()
     #expect(model.agents.map { $0.note(bundle: english.bundle, locale: english.locale) } == ["signed out", nil])
     #expect(model.agent == "codex")
@@ -1158,7 +1158,7 @@ private func agentHealth(_ states: [String: ToolState]) -> HostHealth {
     host.agents = [ChatAgent(name: "claude", harness: "claude", found: true), ChatAgent(name: "codex", harness: "codex", found: true)]
     host.capabilities.insert(.health)
     let store = HealthStore(host: host)
-    let model = NewSessionModel(host: host, health: store, log: { _ in }, sleep: { _ in }, bundle: english.bundle, locale: english.locale)
+    let model = NewSessionModel(host: host, hostId: { ServerChoice.thisMacID }, health: store, log: { _ in }, sleep: { _ in }, bundle: english.bundle, locale: english.locale)
     await model.load()
     await model.choose(folder: "/w/api")
     model.text = "hello"
@@ -1177,7 +1177,7 @@ private func agentHealth(_ states: [String: ToolState]) -> HostHealth {
     host.capabilities.insert(.health)
     let store = HealthStore(host: host)
     await store.check(.open)
-    let model = NewSessionModel(host: host, health: store, log: { _ in }, sleep: { _ in }, bundle: english.bundle, locale: english.locale)
+    let model = NewSessionModel(host: host, hostId: { ServerChoice.thisMacID }, health: store, log: { _ in }, sleep: { _ in }, bundle: english.bundle, locale: english.locale)
     await model.load()
     await model.choose(folder: "/w/api")
     model.text = "hello"
@@ -1192,7 +1192,7 @@ private func agentHealth(_ states: [String: ToolState]) -> HostHealth {
     let store = HealthStore(host: host)
     for moment in HealthMoment.allCases { await store.check(moment) }
     #expect(host.healthAsks.isEmpty && store.latest == nil)
-    let model = NewSessionModel(host: host, health: store, log: { _ in }, sleep: { _ in }, bundle: english.bundle, locale: english.locale)
+    let model = NewSessionModel(host: host, hostId: { ServerChoice.thisMacID }, health: store, log: { _ in }, sleep: { _ in }, bundle: english.bundle, locale: english.locale)
     await model.load()
     #expect(model.agents == [AgentChoice(name: "codex", harness: "codex", state: .missing), AgentChoice(name: "claude", harness: "claude", state: .ready)] && model.agent == "claude")
 }
@@ -1245,7 +1245,7 @@ private func gitHealth(_ git: ToolState) -> HostHealth { HostHealth(git: git, gh
         store = HealthStore(host: host)
         await store?.check(.open)
     }
-    let model = NewSessionModel(host: host, health: store, log: { _ in }, sleep: { _ in }, bundle: english.bundle, locale: english.locale)
+    let model = NewSessionModel(host: host, hostId: { ServerChoice.thisMacID }, health: store, log: { _ in }, sleep: { _ in }, bundle: english.bundle, locale: english.locale)
     await model.load()
     await model.choose(folder: folder)
     return model
@@ -1275,7 +1275,7 @@ private func gitHealth(_ git: ToolState) -> HostHealth { HostHealth(git: git, gh
     host.capabilities.insert(.health)
     let store = HealthStore(host: host)
     await store.check(.open)
-    let model = NewSessionModel(host: host, health: store, log: { _ in }, sleep: { _ in }, bundle: english.bundle, locale: english.locale)
+    let model = NewSessionModel(host: host, hostId: { ServerChoice.thisMacID }, health: store, log: { _ in }, sleep: { _ in }, bundle: english.bundle, locale: english.locale)
     await model.load()
     #expect(model.ghState == .signedOut && model.hostCreates)
     // a folder and a new project never depend on gh
@@ -1341,36 +1341,40 @@ private func tempFile() -> URL { FileManager.default.temporaryDirectory.appendin
     let file = tempFile()
     let host = FakeChat()
     host.offered["claude"] = offer("sonnet").options
-    let first = AgentOfferStore(file: file, fingerprint: { "a" })
-    #expect(first.offer("claude") == nil)
-    try await first.refresh("claude", host: host)
+    let first = AgentOfferStore(file: file)
+    first.told(host: "this-mac", rev: "a")
+    #expect(first.offer("claude", host: "this-mac") == nil)
+    try await first.refresh("claude", host: "this-mac", client: host)
     // a new store, as after a launch: no request was made and the file has it
-    let second = AgentOfferStore(file: file, fingerprint: { "a" })
-    #expect(second.offer("claude") == offer("sonnet") && host.optionAsks == ["claude"])
+    let second = AgentOfferStore(file: file)
+    #expect(second.offer("claude", host: "this-mac") == offer("sonnet") && host.optionAsks == ["claude"])
+    // the host says the same revision: what was kept stays
+    second.told(host: "this-mac", rev: "a")
+    #expect(second.offer("claude", host: "this-mac") == offer("sonnet"))
 }
 
-@MainActor @Test func whatWasKeptIsDroppedWhenTheAccountsChange() async throws {
+@MainActor @Test func whatWasKeptIsDroppedWhenTheHostsRevisionChanges() async throws {
     let file = tempFile()
     let host = FakeChat()
     host.offered["claude"] = offer("sonnet").options
-    var fingerprint = "a"
-    let store = AgentOfferStore(file: file, fingerprint: { fingerprint })
-    try await store.refresh("claude", host: host)
-    #expect(store.offer("claude") != nil)
-    fingerprint = "b"
-    #expect(store.offer("claude") == nil)
-    // and so does a store opened after the change
-    #expect(AgentOfferStore(file: file, fingerprint: { "b" }).offer("claude") == nil)
+    let store = AgentOfferStore(file: file)
+    store.told(host: "this-mac", rev: "a")
+    try await store.refresh("claude", host: "this-mac", client: host)
+    #expect(store.offer("claude", host: "this-mac") != nil)
+    store.told(host: "this-mac", rev: "b")
+    #expect(store.offer("claude", host: "this-mac") == nil)
+    // and so does a store opened after the change, and the file says the new revision
+    #expect(AgentOfferStore(file: file).offer("claude", host: "this-mac") == nil)
 }
 
 @MainActor @Test func aFailedAskLeavesWhatWasKept() async throws {
     let host = FakeChat()
     host.offered["claude"] = offer("sonnet").options
     let store = AgentOfferStore()
-    try await store.refresh("claude", host: host)
+    try await store.refresh("claude", host: "this-mac", client: host)
     host.offered = [:]
-    await #expect(throws: (any Error).self) { try await store.refresh("claude", host: host) }
-    #expect(store.offer("claude") == offer("sonnet"))
+    await #expect(throws: (any Error).self) { try await store.refresh("claude", host: "this-mac", client: host) }
+    #expect(store.offer("claude", host: "this-mac") == offer("sonnet"))
 }
 
 @MainActor @Test func warmingAsksEveryAgentWithABinaryAndSkipsTheOthers() async {
@@ -1378,9 +1382,9 @@ private func tempFile() -> URL { FileManager.default.temporaryDirectory.appendin
     host.offered = ["claude": offer("sonnet").options, "codex": offer("gpt").options]
     host.agents = [ChatAgent(name: "claude", harness: "claude", found: true), ChatAgent(name: "codex", harness: "codex", found: true), ChatAgent(name: "gone", harness: "x", found: false)]
     let store = AgentOfferStore()
-    await store.warm(host: host)
+    await store.warm(host: "this-mac", client: host, offers: HostOffers(rev: "a", agents: host.agents))
     // one at a time, in the host's order: a draft's three agents are not three launches at once
-    #expect(host.optionAsks == ["claude", "codex"] && host.mostAsksOpen == 1 && store.offer("codex") == offer("gpt") && store.offer("gone") == nil)
+    #expect(host.optionAsks == ["claude", "codex"] && host.mostAsksOpen == 1 && store.offer("codex", host: "this-mac") == offer("gpt") && store.offer("gone", host: "this-mac") == nil)
 }
 
 @MainActor @Test func warmingSkipsAnAgentWhoseOfferWasKept() async throws {
@@ -1388,21 +1392,22 @@ private func tempFile() -> URL { FileManager.default.temporaryDirectory.appendin
     host.offered = ["claude": offer("sonnet").options, "codex": offer("gpt").options]
     host.agents = [ChatAgent(name: "claude", harness: "claude", found: true), ChatAgent(name: "codex", harness: "codex", found: true)]
     let store = AgentOfferStore()
-    try await store.refresh("claude", host: host)
+    let said = HostOffers(rev: "a", agents: host.agents)
+    store.told(host: "this-mac", rev: "a")
+    try await store.refresh("claude", host: "this-mac", client: host)
     host.optionAsks = []
-    await store.warm(host: host)
-    #expect(host.optionAsks == ["codex"] && store.offer("claude") == offer("sonnet"))
+    await store.warm(host: "this-mac", client: host, offers: said)
+    #expect(host.optionAsks == ["codex"] && store.offer("claude", host: "this-mac") == offer("sonnet"))
     // everything kept: nothing is launched when the app opens
     host.optionAsks = []
-    await store.warm(host: host)
+    await store.warm(host: "this-mac", client: host, offers: said)
     #expect(host.optionAsks.isEmpty)
 }
-
 
 // MARK: what Settings > Sessions says a new session opens with
 
 @MainActor private func draft(_ host: FakeChat, starting start: NewSessionStart) async -> NewSessionModel {
-    let model = NewSessionModel(host: host, ensureHost: { true }, log: { _ in }, sleep: { _ in }, start: { start }, bundle: english.bundle, locale: english.locale)
+    let model = NewSessionModel(host: host, hostId: { ServerChoice.thisMacID }, ensureHost: { true }, log: { _ in }, sleep: { _ in }, start: { start }, bundle: english.bundle, locale: english.locale)
     await model.load()
     return model
 }
@@ -1456,7 +1461,7 @@ private let accessOptions = claudeOptions + [
 // MARK: what Settings > Sessions says a new session opens in
 
 @MainActor private func draft(_ host: FakeChat, workIn: WorkIn) async -> NewSessionModel {
-    let model = NewSessionModel(host: host, ensureHost: { true }, log: { _ in }, sleep: { _ in }, workIn: { workIn }, bundle: english.bundle, locale: english.locale)
+    let model = NewSessionModel(host: host, hostId: { ServerChoice.thisMacID }, ensureHost: { true }, log: { _ in }, sleep: { _ in }, workIn: { workIn }, bundle: english.bundle, locale: english.locale)
     await model.load()
     return model
 }
@@ -1615,7 +1620,7 @@ private let startSides = WorkspaceInfo(
     host.workspaces["/w/api"] = startSides
     if listing { host.capabilities.insert(.worktreeStart) }
     let file = setting.map { Data("{\"worktreeStart\":\"\($0)\"}".utf8) }
-    let model = NewSessionModel(host: host, ensureHost: { true }, log: { _ in }, sleep: { _ in }, readSessionsConfig: { file }, bundle: english.bundle, locale: english.locale)
+    let model = NewSessionModel(host: host, hostId: { ServerChoice.thisMacID }, ensureHost: { true }, log: { _ in }, sleep: { _ in }, readSessionsConfig: { file }, bundle: english.bundle, locale: english.locale)
     await model.load()
     await model.choose(folder: "/w/api")
     await model.useWorktree(true)
@@ -1641,7 +1646,7 @@ private let startSides = WorkspaceInfo(
     let host = FakeChat()
     host.workspaces["/w/api"] = startSides
     host.capabilities.insert(.worktreeStart)
-    let model = NewSessionModel(host: host, ensureHost: { true }, log: { _ in }, sleep: { _ in }, readSessionsConfig: { nil }, bundle: english.bundle, locale: english.locale)
+    let model = NewSessionModel(host: host, hostId: { ServerChoice.thisMacID }, ensureHost: { true }, log: { _ in }, sleep: { _ in }, readSessionsConfig: { nil }, bundle: english.bundle, locale: english.locale)
     await model.load()
     await model.choose(folder: "/w/api")
     await model.useWorktree(true)
@@ -1871,7 +1876,7 @@ private let freshInfo = WorkspaceInfo(
     )
     let projects = projectsModel(CloneHost(writing: carrier), repo: { _ in nil })
     await projects.refresh()
-    let model = NewSessionModel(host: host, health: health, ensureHost: { true }, log: { _ in }, sleep: { _ in }, workIn: { settings }, projects: projects, bundle: english.bundle, locale: english.locale)
+    let model = NewSessionModel(host: host, hostId: { ServerChoice.thisMacID }, health: health, ensureHost: { true }, log: { _ in }, sleep: { _ in }, workIn: { settings }, projects: projects, bundle: english.bundle, locale: english.locale)
     if loaded { await model.load() }
     return model
 }
@@ -2040,7 +2045,7 @@ private let paletteDefaults = #"{"agent":"claude","model":"haiku","workIn":"work
 @MainActor private func spanishDraft(_ host: FakeChat, health: HealthStore? = nil, projects: String = "/nowhere") async -> NewSessionModel {
     host.projectsFolder = projects
     let model = NewSessionModel(
-        host: host, health: health, ensureHost: { true }, log: { _ in }, sleep: { _ in }, readSessionsConfig: { nil },
+        host: host, hostId: { ServerChoice.thisMacID }, health: health, ensureHost: { true }, log: { _ in }, sleep: { _ in }, readSessionsConfig: { nil },
         bundle: spanish.bundle, locale: spanish.locale)
     await model.load()
     await model.openPicker()
@@ -2116,4 +2121,49 @@ private let paletteDefaults = #"{"agent":"claude","model":"haiku","workIn":"work
     await model.choose(repo: "AshuLab/carrier")
     #expect(model.sendSteps.map(\.title) == ["Actualizar el repositorio"])
     #expect(model.sendSteps.first?.parts == [.text("Antes actualiza "), .code("AshuLab/carrier"), .text(" desde GitHub")])
+}
+
+@MainActor @Test func theSameAgentNameOfTwoHostsKeepsTwoOffersAndOneHostsRevisionDropsOnlyItsOwn() async throws {
+    let file = tempFile()
+    let mac = FakeChat(), studio = FakeChat()
+    mac.offered["claude"] = offer("sonnet").options
+    studio.offered["claude"] = offer("opus").options
+    let store = AgentOfferStore(file: file)
+    store.told(host: "this-mac", rev: "a")
+    store.told(host: "studio", rev: "b")
+    try await store.refresh("claude", host: "this-mac", client: mac)
+    try await store.refresh("claude", host: "studio", client: studio)
+    #expect(store.offer("claude", host: "this-mac") == offer("sonnet") && store.offer("claude", host: "studio") == offer("opus"))
+    // the studio's accounts changed: its offers go and This Mac's stay, in memory and on disk
+    store.told(host: "studio", rev: "c")
+    #expect(store.offer("claude", host: "studio") == nil && store.offer("claude", host: "this-mac") == offer("sonnet"))
+    let launched = AgentOfferStore(file: file)
+    #expect(launched.offer("claude", host: "studio") == nil && launched.offer("claude", host: "this-mac") == offer("sonnet"))
+    // a host that left the registry is forgotten
+    launched.keep(hosts: ["studio"])
+    #expect(launched.offer("claude", host: "this-mac") == nil && AgentOfferStore(file: file).offer("claude", host: "this-mac") == nil)
+}
+
+@MainActor @Test func aHostWithoutARevisionIsKeptInMemoryAndNeverWritten() async throws {
+    let file = tempFile()
+    let old = FakeChat()
+    old.offered["claude"] = offer("sonnet").options
+    let store = AgentOfferStore(file: file)
+    store.told(host: "old", rev: nil)
+    try await store.refresh("claude", host: "old", client: old)
+    #expect(store.offer("claude", host: "old") == offer("sonnet"))
+    #expect(AgentOfferStore(file: file).offer("claude", host: "old") == nil)
+}
+
+@MainActor @Test func anAnswerThatArrivesAfterTheHostsRevisionChangedIsGivenAndNotKept() async throws {
+    let host = FakeChat()
+    host.offered["claude"] = offer("sonnet").options
+    let store = AgentOfferStore()
+    store.told(host: "studio", rev: "a")
+    // the host answers after 20 milliseconds: its offers change before that
+    let asking = Task { try await store.refresh("claude", host: "studio", client: host) }
+    try await Task.sleep(for: .milliseconds(5))
+    store.told(host: "studio", rev: "b")
+    let answered = try await asking.value
+    #expect(answered == offer("sonnet") && store.offer("claude", host: "studio") == nil)
 }

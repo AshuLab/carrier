@@ -1,3 +1,4 @@
+import CryptoKit
 import Foundation
 import Network
 
@@ -8,7 +9,7 @@ public final class FixtureHosts: @unchecked Sendable {
     /// Where the fixture hosts' words are: `hosts.json` in the fixtures folder.
     public struct Plan {
         public let thisMac: [[String: Any]]
-        let hosts: [(name: String, icon: HostIcon, color: HostColor?, sessions: [[String: Any]])]
+        let hosts: [(name: String, icon: HostIcon, color: HostColor?, sessions: [[String: Any]], offers: [String: Any]?, harnessModels: [String: Any]?)]
 
         public init(fixtures: String) throws {
             let path = fixtures + "/hosts.json"
@@ -19,7 +20,7 @@ public final class FixtureHosts: @unchecked Sendable {
             self.hosts = hosts.compactMap { host in
                 guard let name = host["name"] as? String else { return nil }
                 let sessions = (host["sessions"] as? [[String: Any]] ?? []).map { FixtureServer.relativeTimes($0, nowMs: now) }
-                return (name, HostIcon(rawValue: host["icon"] as? String ?? "") ?? .carrier, (host["color"] as? String).flatMap(HostColor.init(rawValue:)), sessions)
+                return (name, HostIcon(rawValue: host["icon"] as? String ?? "") ?? .carrier, (host["color"] as? String).flatMap(HostColor.init(rawValue:)), sessions, host["offers"] as? [String: Any], host["harnessModels"] as? [String: Any])
             }
         }
     }
@@ -37,7 +38,7 @@ public final class FixtureHosts: @unchecked Sendable {
     public init(plan: Plan, registry: ServerRegistry, down: Bool, reading: Bool) throws {
         var servers: [FixtureHostServer] = []
         for (index, host) in plan.hosts.enumerated() {
-            let server = try FixtureHostServer(sessions: host.sessions, helloDelay: reading && index == 1 ? 4 : 0)
+            let server = try FixtureHostServer(sessions: host.sessions, offers: host.offers, harnessModels: host.harnessModels, helloDelay: reading && index == 1 ? 4 : 0)
             servers.append(server)
             let record = try registry.add(name: host.name, address: server.url, token: "", icon: host.icon)
             if let color = host.color { colors[record.id.uuidString] = color }
@@ -67,11 +68,20 @@ private final class FixtureHostServer: @unchecked Sendable {
     private let lock = NSLock()
     private var connections: [NWConnection] = []
     private let sessions: [[String: Any]]
+    /// What the host says of its agents and accounts (`hosts.json`'s `offers`), with the revision it works out; nil is a host that does not say, which the app knows by its agents alone.
+    private let offers: [String: Any]?
+    /// The models its CLI lists for a harness no chat serves (`hosts.json`'s `harnessModels`, by harness); nil is a host that does not answer `harnessModels`.
+    private let harnessModels: [String: Any]?
     private let helloDelay: TimeInterval
     var url: String { "ws://127.0.0.1:\(listener.port?.rawValue ?? 0)" }
 
-    init(sessions: [[String: Any]], helloDelay: TimeInterval) throws {
+    init(sessions: [[String: Any]], offers: [String: Any]?, harnessModels: [String: Any]?, helloDelay: TimeInterval) throws {
         self.sessions = sessions
+        self.harnessModels = offers == nil ? nil : harnessModels
+        self.offers = offers.map { offers in
+            let body = (try? JSONSerialization.data(withJSONObject: offers, options: .sortedKeys)) ?? Data()
+            return offers.merging(["rev": SHA256.hash(data: body).prefix(8).map { String(format: "%02x", $0) }.joined()]) { _, rev in rev }
+        }
         self.helloDelay = helloDelay
         let options = NWProtocolWebSocket.Options()
         options.autoReplyPing = true
@@ -83,7 +93,7 @@ private final class FixtureHostServer: @unchecked Sendable {
             lock.withLock { connections.append(connection) }
             connection.start(queue: queue)
             queue.asyncAfter(deadline: .now() + helloDelay) { [self] in
-                say(connection, #"{"event":"hello","protocol":1,"version":"fixture","capabilities":["list","events"]}"#)
+                say(connection, #"{"event":"hello","protocol":1,"version":"fixture","capabilities":["list","events"\#(offers == nil ? "" : ",\"offers\"")\#(harnessModels == nil ? "" : ",\"harnessModels\"")]}"#)
                 receive(connection)
             }
         }
@@ -114,6 +124,17 @@ private final class FixtureHostServer: @unchecked Sendable {
                     let rows = sessions.filter { ($0["archived"] as? Bool ?? false) == archived }
                     let body = (try? JSONSerialization.data(withJSONObject: ["sessions": rows], options: .sortedKeys)).map { String(decoding: $0, as: UTF8.self) } ?? #"{"sessions":[]}"#
                     say(connection, #"{"id":\#(id),"ok":true,"data":\#(body)}"#)
+                case "offers" where offers != nil:
+                    let body = (try? JSONSerialization.data(withJSONObject: offers ?? [:], options: .sortedKeys)).map { String(decoding: $0, as: UTF8.self) } ?? "{}"
+                    say(connection, #"{"id":\#(id),"ok":true,"data":\#(body)}"#)
+                case "harnessModels" where harnessModels != nil:
+                    let harness = request["harness"] as? String ?? ""
+                    if let models = harnessModels?[harness] {
+                        let body = (try? JSONSerialization.data(withJSONObject: ["harness": harness, "models": models], options: .sortedKeys)).map { String(decoding: $0, as: UTF8.self) } ?? "{}"
+                        say(connection, #"{"id":\#(id),"ok":true,"data":\#(body)}"#)
+                    } else {
+                        say(connection, #"{"id":\#(id),"ok":false,"error":"No account of \#(harness) on this host has its program","code":"models.noAccount","params":{"harness":"\#(harness)"}}"#)
+                    }
                 case "events":
                     say(connection, #"{"id":\#(id),"ok":true,"data":{"events":[],"cursor":0,"streaming":"","session":{"state":"idle","live":true,"agent":"claude","archived":false}}}"#)
                 default:

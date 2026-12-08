@@ -44,7 +44,7 @@ public func pickerAccounts(_ reply: HostProviders?, declared: [String], icons: [
 }
 
 /// A model a provider offers, as a row of the list.
-public struct ModelOption: Equatable, Identifiable {
+public struct ModelOption: Equatable, Identifiable, Codable {
     public var id: String
     public var label: String
     /// what the provider says about it, else its exact name when that says more than the label
@@ -66,22 +66,12 @@ public func modelOptions(_ offer: AgentOffer?, bundle: Bundle? = nil, locale: Lo
     }
 }
 
-/// The models `agy models` prints (the sessions service has no adapter for Antigravity, so it lists none): a first line "Fetching available models...", then
-/// `id<TAB>label` for each. A line with no tab is not a model.
-public func parseAgyModels(_ output: String) -> [ModelOption] {
-    output.split(separator: "\n").compactMap { line in
-        let parts = line.split(separator: "\t", maxSplits: 1).map { $0.trimmingCharacters(in: .whitespaces) }
-        guard parts.count == 2, parts[0].isEmpty == false, parts[0].contains(" ") == false else { return nil }
-        return ModelOption(id: parts[0], label: parts[1], detail: nil)
-    }
-}
-
-/// An Antigravity model family: `agy models` lists each family once per level of reasoning (`gemini-4-argon-low`, `-medium`, `-high`), and the level is
+/// An Antigravity model family: the host lists each family once per level of reasoning (`gemini-4-argon-low`, `-medium`, `-high`), and the level is
 /// part of the model's id. The picker lists the family and lets the slider choose the level, so what is written is still the full id.
 public struct AgyFamily: Equatable, Identifiable {
     public var id: String
     public var label: String
-    /// the levels the family has, lowest to highest (`agy models` prints them in any order, and the slider reads left to right)
+    /// the levels the family has, lowest to highest (the host lists them in any order, and the slider reads left to right)
     public var levels: [String]
 }
 
@@ -91,7 +81,7 @@ public func splitAgyID(_ id: String) -> (family: String, level: String?) {
     return (id, nil)
 }
 
-/// The families of the models `parseAgyModels` read, in the order they first appear, each with its levels from low to high.
+/// The families of the models the host listed for Antigravity, in the order they first appear, each with its levels from low to high.
 public func agyFamilies(_ models: [ModelOption]) -> [AgyFamily] {
     var families: [AgyFamily] = []
     for model in models {
@@ -105,7 +95,7 @@ public func agyFamilies(_ models: [ModelOption]) -> [AgyFamily] {
             families.append(AgyFamily(id: family, label: label, levels: level.map { [$0] } ?? []))
         }
     }
-    // the slider runs low to high whatever order `agy models` printed them in
+    // the slider runs low to high whatever order the host listed them in
     return families.map { family in
         var sorted = family
         sorted.levels.sort { (roleEfforts.firstIndex(of: $0) ?? 0) < (roleEfforts.firstIndex(of: $1) ?? 0) }

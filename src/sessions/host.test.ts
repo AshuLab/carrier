@@ -1,4 +1,5 @@
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync, statSync, utimesSync, writeFileSync } from 'node:fs';
+import { connect } from 'node:net';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import Database from 'better-sqlite3';
@@ -1080,4 +1081,52 @@ test('a host whose MCP cannot bind keeps running: sessions open without it and s
   const { events } = (await client.request('events', { sessionId: session.id, limit: 50 })) as any;
   expect(events.map((e: any) => e.kind)).toEqual(['notice']);
   client.close();
+});
+
+/** A raw line client of the sessions socket: what it is sent, in order, notices and replies alike. */
+async function lines() {
+  const socket = connect(join(root, 'sessions', 'state', 'sessions.sock'));
+  socket.setEncoding('utf8');
+  const got: any[] = [];
+  let buffer = '';
+  socket.on('data', (chunk: string) => {
+    buffer += chunk;
+    for (let at = buffer.indexOf('\n'); at >= 0; at = buffer.indexOf('\n')) {
+      got.push(JSON.parse(buffer.slice(0, at)));
+      buffer = buffer.slice(at + 1);
+    }
+  });
+  stops.push(async () => void socket.destroy());
+  await vi.waitFor(() => expect(got[0]).toMatchObject({ event: 'hello' }));
+  const ask = async (request: object) => {
+    const before = got.length;
+    socket.write(`${JSON.stringify(request)}\n`);
+    await vi.waitFor(() => expect(got.length).toBeGreaterThan(before));
+    return got.slice(before).find((line) => 'id' in line);
+  };
+  return { got, ask, hello: got[0] };
+}
+
+test('offers answers from providers.json as it is now, and an edit through the host moves its revision and says so to a connection subscribed to the offers, once', async () => {
+  writeFileSync(join(root, 'providers.json'), JSON.stringify({ providers: { claude: { harness: 'claude' } } }));
+  await host();
+  const c = await lines();
+  expect(c.hello.capabilities).toContain('offers');
+  const first = (await c.ask({ id: 1, cmd: 'offers' })).data;
+  expect(first.accounts).toEqual([{ name: 'claude', harness: 'claude', found: true }]);
+  expect(first.agents).toEqual([{ name: 'claude', harness: 'claude', account: 'claude', found: true }]);
+  await c.ask({ id: 2, cmd: 'subscribe', offers: true });
+  // the same file written again says nothing
+  await c.ask({ id: 3, cmd: 'editAccount', name: 'claude', changes: {} });
+  // a new look says it, with the revision the next `offers` answers
+  await c.ask({ id: 4, cmd: 'editAccount', name: 'claude', changes: { color: 'indigo', label: 'Mine' } });
+  await vi.waitFor(() => expect(c.got.filter((line) => line.topic === 'offers')).toHaveLength(1));
+  const notice = c.got.find((line) => line.topic === 'offers');
+  const second = (await c.ask({ id: 5, cmd: 'offers' })).data;
+  expect(notice).toEqual({ event: 'changed', topic: 'offers', rev: second.rev });
+  expect(second.rev).not.toBe(first.rev);
+  expect(second.accounts).toEqual([{ name: 'claude', harness: 'claude', found: true, label: 'Mine', color: 'indigo' }]);
+  // back to what it was: the revision is the first one again
+  await c.ask({ id: 6, cmd: 'editAccount', name: 'claude', changes: { color: null, label: null } });
+  expect((await c.ask({ id: 7, cmd: 'offers' })).data.rev).toBe(first.rev);
 });

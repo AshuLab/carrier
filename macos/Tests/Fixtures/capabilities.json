@@ -67,6 +67,8 @@
     "projectIcons",
     "deleteProjectFolder",
     "projectsV2",
-    "liveUpdates"
+    "liveUpdates",
+    "offers",
+    "harnessModels"
   ]
 }

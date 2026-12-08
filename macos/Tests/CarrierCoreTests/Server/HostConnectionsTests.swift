@@ -378,3 +378,238 @@ private func until(_ done: @escaping @MainActor () -> Bool) async -> Bool {
 private extension HostReach {
     var version: String? { if case .connected(let said) = self { said } else { nil } }
 }
+
+// What each host offers (capability `offers`, docs/adr/server/0079): kept by host, read from the host itself, and dropped host by host.
+
+private func agentsJSON(account: String) -> String { #"[{"name":"claude","harness":"claude","account":"\#(account)","found":true}]"# }
+private func accountsJSON(_ name: String, label: String, icon: String, color: String) -> String {
+    #"[{"name":"\#(name)","harness":"claude","displayName":"\#(name) account","label":"\#(label)","icon":"\#(icon)","color":"\#(color)"}]"#
+}
+
+/// Hosts with a store of their own in a scratch file, so what a host's connection keeps is seen and a launch after it can be played.
+@MainActor private func offering(_ registry: ServerRegistry, _ store: AgentOfferStore, safety: TimeInterval = 20) -> HostConnections {
+    HostConnections(registry: registry, links: { Readers(safety: safety).link(for: $0) }, offerStore: store, offersSafety: { _ in safety })
+}
+
+@MainActor @Test func everyHostSaysItsOwnAccountsAndASessionIsDrawnFromTheOffersOfItsHost() async throws {
+    let local = try FixtureServer(fixtures: fixtures, announcesLiveUpdates: true, announcesOffers: true)
+    local.changeProviders(["claude": ["harness": "claude", "label": "Mac", "icon": "bolt", "color": "red"]])
+    let one = try RemoteHostServer(.serving(version: "0.27.0"), sessions: ["one-a"], live: true, can: ["agentOptions"], offers: true)
+    let two = try RemoteHostServer(.serving(version: "0.27.0"), sessions: ["two-a"], live: true, can: ["agentOptions"], offers: true)
+    one.setOffers(agents: agentsJSON(account: "work"), accounts: accountsJSON("work", label: "W", icon: "briefcase", color: "blue"))
+    two.setOffers(agents: agentsJSON(account: "home"), accounts: accountsJSON("home", label: "H", icon: "house", color: "green"))
+    defer { [one, two].forEach { $0.stop() }; local.stop() }
+    let registry = registry(folder: local.home)
+    let store = AgentOfferStore()
+    let hosts = offering(registry, store)
+    let first = try add(registry, one, name: "One"), second = try add(registry, two, name: "Two")
+    hosts.start()
+    defer { hosts.stop() }
+    let (a, b) = (try #require(hosts.connection(for: first.id.uuidString)), try #require(hosts.connection(for: second.id.uuidString)))
+    #expect(await until { a.offers != nil && b.offers != nil && hosts.thisMac.offers != nil })
+    // the same agent name, three hosts, three accounts: each is the one its own host says
+    #expect(hosts.offers(of: a.id)?.identity(of: "claude").label == "W" && hosts.offers(of: a.id)?.account(of: "claude") == "work")
+    #expect(hosts.offers(of: b.id)?.identity(of: "claude").label == "H" && hosts.offers(of: b.id)?.account(of: "claude") == "home")
+    #expect(hosts.offers(of: hosts.thisMac.id)?.identity(of: "claude").label == "Mac" && hosts.offers(of: hosts.thisMac.id)?.account(of: "claude") == "claude")
+    #expect(hosts.offers(of: a.id)?.shortName(of: "claude") == "W" && hosts.offers(of: b.id)?.shortName(of: "claude") == "H")
+    #expect(hosts.offers(of: "nobody") == nil)
+    // the offers of each host are asked of each host once, on its own connection
+    #expect(one.asks("offers") == 1 && two.asks("offers") == 1 && local.sessionsRequests["offers"] == 1)
+    #expect(await until { one.offerListening == 1 && two.offerListening == 1 && local.subscriptionsNow.contains { $0.offers } })
+    // what each agent offers is kept under its host and warmed from it
+    #expect(await until { store.offer("claude", host: a.id) != nil && store.offer("claude", host: b.id) != nil })
+}
+
+@MainActor @Test func changingOneHostsAccountsChangesItsRevisionAndDropsItsOffersAloneAndTheOthersAreNotAskedAgain() async throws {
+    let local = try FixtureServer(fixtures: fixtures, announcesLiveUpdates: true, announcesOffers: true)
+    local.changeProviders(["claude": ["harness": "claude", "label": "Mac"]])
+    let one = try RemoteHostServer(.serving(version: "0.27.0"), sessions: ["one-a"], live: true, can: ["agentOptions"], offers: true)
+    let two = try RemoteHostServer(.serving(version: "0.27.0"), sessions: ["two-a"], live: true, can: ["agentOptions"], offers: true)
+    one.setOffers(agents: agentsJSON(account: "work"), accounts: accountsJSON("work", label: "W", icon: "briefcase", color: "blue"))
+    two.setOffers(agents: agentsJSON(account: "home"), accounts: accountsJSON("home", label: "H", icon: "house", color: "green"))
+    defer { [one, two].forEach { $0.stop() }; local.stop() }
+    let registry = registry(folder: local.home)
+    let store = AgentOfferStore()
+    let hosts = offering(registry, store)
+    let first = try add(registry, one, name: "One"), second = try add(registry, two, name: "Two")
+    hosts.start()
+    defer { hosts.stop() }
+    let (a, b) = (try #require(hosts.connection(for: first.id.uuidString)), try #require(hosts.connection(for: second.id.uuidString)))
+    #expect(await until { store.offer("claude", host: a.id) != nil && store.offer("claude", host: b.id) != nil })
+    #expect(await until { one.offerListening == 1 && two.offerListening == 1 })
+    let (revA, revB, revMac) = (a.offers?.rev, b.offers?.rev, hosts.thisMac.offers?.rev)
+    #expect(revA != nil && revB != nil && revMac != nil && Set([revA, revB, revMac]).count == 3)
+    let before = (one.asks("agentOptions"), two.asks("agentOptions"), local.sessionsRequests["agentOptions"] ?? 0, two.asks("offers"), local.sessionsRequests["offers"] ?? 0)
+    // host One's account changes: only its revision does, only its offers are dropped (and asked again from it), and nobody else is asked anything
+    one.setOffers(agents: agentsJSON(account: "work"), accounts: accountsJSON("work", label: "W2", icon: "star", color: "blue"))
+    one.notifyOffers()
+    #expect(await until { a.offers?.identity(of: "claude").label == "W2" })
+    #expect(a.offers?.rev != revA && a.offers?.rev == one.offersRev && b.offers?.rev == revB && hosts.thisMac.offers?.rev == revMac)
+    #expect(await until { one.asks("agentOptions") == before.0 + 1 })
+    try await Task.sleep(for: .milliseconds(200))
+    #expect(two.asks("agentOptions") == before.1 && (local.sessionsRequests["agentOptions"] ?? 0) == before.2)
+    #expect(two.asks("offers") == before.3 && (local.sessionsRequests["offers"] ?? 0) == before.4)
+    #expect(hosts.offers(of: b.id)?.identity(of: "claude").label == "H" && hosts.offers(of: hosts.thisMac.id)?.identity(of: "claude").label == "Mac")
+    // This Mac's own file changes (the fixture says so as the real service does after an edit through it): its revision changes and the remote ones do not
+    local.changeProviders(["claude": ["harness": "claude", "label": "Mac2"]])
+    #expect(await until { hosts.thisMac.offers?.identity(of: "claude").label == "Mac2" })
+    #expect(hosts.thisMac.offers?.rev != revMac && a.offers?.rev == one.offersRev && b.offers?.rev == revB)
+    // a notice for the revision already held reads nothing
+    let asked = two.asks("offers")
+    two.notifyOffers()
+    try await Task.sleep(for: .milliseconds(200))
+    #expect(two.asks("offers") == asked)
+}
+
+@MainActor @Test func aHostWithNoRevisionIsKnownByItsAgentsAloneKeptInMemoryAndNeverWarmedOrWritten() async throws {
+    let old = try RemoteHostServer(.serving(version: "0.26.0"), sessions: ["old-a"], can: ["agentOptions"])
+    defer { old.stop() }
+    let registry = registry()
+    let file = URL(fileURLWithPath: NSTemporaryDirectory() + "carrier-offers-\(UUID().uuidString)/agent-offers.json")
+    let store = AgentOfferStore(file: file)
+    let hosts = offering(registry, store)
+    let record = try add(registry, old, name: "Old")
+    hosts.start()
+    defer { hosts.stop() }
+    let host = try #require(hosts.connection(for: record.id.uuidString))
+    #expect(await until { host.offers != nil })
+    // the agents as the host lists them, no accounts, no revision: no account identity, and the name of the agent as its short name
+    #expect(host.offers?.rev == nil && host.offers?.agents.map(\.name) == ["claude"] && host.offers?.accounts.isEmpty == true)
+    #expect(host.offers?.identity(of: "claude") == ProviderIdentity.none && host.offers?.shortName(of: "claude") == "claude" && host.offers?.account(of: "claude") == "claude")
+    #expect(old.asks("offers") == 0 && old.asks("agents") >= 1)
+    // nothing is warmed (it would be asked again at every launch) and nothing is written
+    try await Task.sleep(for: .milliseconds(300))
+    #expect(old.asks("agentOptions") == 0 && store.offer("claude", host: host.id) == nil)
+    let later = AgentOfferStore(file: file)
+    #expect(later.offer("claude", host: host.id) == nil)
+    // an answer asked for by a draft is kept for this run
+    try await store.refresh("claude", host: host.id, client: host.client)
+    #expect(store.offer("claude", host: host.id) != nil && AgentOfferStore(file: file).offer("claude", host: host.id) == nil)
+}
+
+@MainActor @Test func aHostAddedAfterOthersAndOneRemovedKeepOffersOnlyForTheHostsThereAre() async throws {
+    let one = try RemoteHostServer(.serving(version: "0.27.0"), sessions: ["one-a"], live: true, can: ["agentOptions"], offers: true)
+    let two = try RemoteHostServer(.serving(version: "0.27.0"), sessions: ["two-a"], live: true, can: ["agentOptions"], offers: true)
+    one.setOffers(agents: agentsJSON(account: "work"), accounts: accountsJSON("work", label: "W", icon: "briefcase", color: "blue"))
+    two.setOffers(agents: agentsJSON(account: "home"), accounts: accountsJSON("home", label: "H", icon: "house", color: "green"))
+    defer { [one, two].forEach { $0.stop() } }
+    let registry = registry()
+    let store = AgentOfferStore()
+    let hosts = offering(registry, store)
+    hosts.start()
+    defer { hosts.stop() }
+    let first = try add(registry, one, name: "One")
+    let a = try #require(hosts.connection(for: first.id.uuidString))
+    #expect(await until { store.offer("claude", host: a.id) != nil })
+    let second = try add(registry, two, name: "Two")
+    let b = try #require(hosts.connection(for: second.id.uuidString))
+    #expect(await until { store.offer("claude", host: b.id) != nil && b.offers?.identity(of: "claude").label == "H" })
+    registry.remove(first)
+    #expect(await until { hosts.connection(for: first.id.uuidString) == nil })
+    #expect(store.offer("claude", host: first.id.uuidString) == nil && store.offer("claude", host: second.id.uuidString) != nil)
+    #expect(hosts.offers(of: first.id.uuidString) == nil && hosts.offers(of: second.id.uuidString)?.identity(of: "claude").label == "H")
+}
+
+@MainActor @Test func aHostThatOnlyLetsAHandEditBeNoticedIsReadAgainOnTheSafetyRead() async throws {
+    let one = try RemoteHostServer(.serving(version: "0.27.0"), sessions: ["one-a"], live: true, can: ["agentOptions"], offers: true)
+    one.setOffers(agents: agentsJSON(account: "work"), accounts: accountsJSON("work", label: "W", icon: "briefcase", color: "blue"))
+    defer { one.stop() }
+    let registry = registry()
+    let hosts = offering(registry, AgentOfferStore(), safety: 0.3)
+    let record = try add(registry, one, name: "One")
+    hosts.start()
+    defer { hosts.stop() }
+    let host = try #require(hosts.connection(for: record.id.uuidString))
+    #expect(await until { host.offers?.identity(of: "claude").label == "W" })
+    // the file was edited by hand: the host says nothing, and the next safety read finds it
+    one.setOffers(agents: agentsJSON(account: "work"), accounts: accountsJSON("work", label: "Hand", icon: "briefcase", color: "blue"))
+    #expect(await until { host.offers?.identity(of: "claude").label == "Hand" })
+}
+
+// The models of Antigravity: the host runs its own CLI and says them (docs/adr/server/0079, `harnessModels`); the app runs nothing and keeps them by host.
+
+private func modelsJSON(_ ids: [String]) -> String { "[" + ids.map { #"{"id":"\#($0)","label":"Label of \#($0)"}"# }.joined(separator: ",") + "]" }
+private func accountsWithAgy(label: String, agyFound: Bool = true) -> String {
+    #"[{"name":"work","harness":"claude","found":true,"label":"\#(label)"},{"name":"antigravity","harness":"agy","found":\#(agyFound)}]"#
+}
+
+@MainActor @Test func everyHostListsTheModelsOfItsOwnAgyCLIOnceAndAnOldHostHasNoneAndOneHostsAccountChangeDropsOnlyItsModels() async throws {
+    let local = try FixtureServer(fixtures: fixtures, announcesLiveUpdates: true, announcesOffers: true)
+    local.changeProviders(["claude": ["harness": "claude"], "antigravity": ["harness": "agy"]])
+    let one = try RemoteHostServer(.serving(version: "0.27.0"), sessions: ["one-a"], live: true, can: ["agentOptions"], offers: true, harnessModels: true)
+    let two = try RemoteHostServer(.serving(version: "0.27.0"), sessions: ["two-a"], live: true, can: ["agentOptions"], offers: true, harnessModels: true)
+    let old = try RemoteHostServer(.serving(version: "0.26.0"), sessions: ["old-a"], can: ["agentOptions"])
+    one.setOffers(agents: agentsJSON(account: "work"), accounts: accountsWithAgy(label: "One"))
+    two.setOffers(agents: agentsJSON(account: "work"), accounts: accountsWithAgy(label: "Two"))
+    one.setModels(modelsJSON(["one-low", "one-high"]))
+    two.setModels(modelsJSON(["two-medium"]))
+    defer { [one, two, old].forEach { $0.stop() }; local.stop() }
+    let registry = registry(folder: local.home)
+    let file = URL(fileURLWithPath: NSTemporaryDirectory() + "carrier-models-\(UUID().uuidString)/agent-offers.json")
+    let store = AgentOfferStore(file: file)
+    let hosts = offering(registry, store)
+    let first = try add(registry, one, name: "One"), second = try add(registry, two, name: "Two"), third = try add(registry, old, name: "Old")
+    hosts.start()
+    defer { hosts.stop() }
+    let (a, b, c) = (try #require(hosts.connection(for: first.id.uuidString)), try #require(hosts.connection(for: second.id.uuidString)), try #require(hosts.connection(for: third.id.uuidString)))
+    #expect(await until { store.harnessModels("agy", host: a.id) != nil && store.harnessModels("agy", host: b.id) != nil && store.harnessModels("agy", host: hosts.thisMac.id) != nil && c.offers != nil })
+    // each host says the models of its own CLI: the same harness, other lists
+    #expect(store.harnessModels("agy", host: a.id)?.map(\.id) == ["one-low", "one-high"] && store.harnessModels("agy", host: b.id)?.map(\.id) == ["two-medium"])
+    // This Mac is a host like the others: its own service says them (the fixture answers from its golden)
+    #expect(store.harnessModels("agy", host: hosts.thisMac.id)?.first?.id == "gemini-4-argon-low" && local.sessionsRequests["harnessModels"] == 1)
+    // an old host does not list the request: no models, nothing asked of it, and not an error
+    try await Task.sleep(for: .milliseconds(200))
+    #expect(store.harnessModels("agy", host: c.id) == nil && old.asks("harnessModels") == 0 && c.offers?.rev == nil)
+    #expect(one.asks("harnessModels") == 1 && two.asks("harnessModels") == 1)
+    // asked again by the picker while they are kept: the host's answer is the same and the host is asked, but nothing is dropped or doubled
+    let kept = store.harnessModels("agy", host: a.id)
+    #expect(try await store.refreshHarnessModels("agy", host: a.id, client: a.client) == kept)
+    // written for the hosts that say a revision, never for the old one, and read by the next launch
+    let later = AgentOfferStore(file: file)
+    #expect(later.harnessModels("agy", host: a.id) == kept && later.harnessModels("agy", host: b.id)?.map(\.id) == ["two-medium"] && later.harnessModels("agy", host: c.id) == nil)
+
+    // host One's account changes (and its CLI now lists another model): only its models are dropped and asked again, nobody else is asked anything
+    let before = (two.asks("harnessModels"), local.sessionsRequests["harnessModels"] ?? 0)
+    one.setModels(modelsJSON(["one-new"]))
+    one.setOffers(agents: agentsJSON(account: "work"), accounts: accountsWithAgy(label: "One2"))
+    one.notifyOffers()
+    #expect(await until { store.harnessModels("agy", host: a.id)?.map(\.id) == ["one-new"] })
+    try await Task.sleep(for: .milliseconds(200))
+    #expect(store.harnessModels("agy", host: b.id)?.map(\.id) == ["two-medium"] && two.asks("harnessModels") == before.0 && (local.sessionsRequests["harnessModels"] ?? 0) == before.1)
+
+    // a host that leaves the registry takes its models with it
+    registry.remove(first)
+    #expect(await until { hosts.connection(for: first.id.uuidString) == nil })
+    #expect(store.harnessModels("agy", host: first.id.uuidString) == nil && store.harnessModels("agy", host: second.id.uuidString) != nil)
+}
+
+@MainActor @Test func aHostWithNoAgyAccountFoundIsNotAskedAndOneWhoseCLIFailsIsNotAskedAgainInTheBackgroundUnderTheSameRevision() async throws {
+    let missing = try RemoteHostServer(.serving(version: "0.27.0"), sessions: ["m-a"], live: true, can: ["agentOptions"], offers: true, harnessModels: true)
+    let failing = try RemoteHostServer(.serving(version: "0.27.0"), sessions: ["f-a"], live: true, can: ["agentOptions"], offers: true, harnessModels: true)
+    missing.setOffers(agents: agentsJSON(account: "work"), accounts: accountsWithAgy(label: "M", agyFound: false))
+    failing.setOffers(agents: agentsJSON(account: "work"), accounts: accountsWithAgy(label: "F"))
+    failing.setModels("[]", fail: true)
+    defer { [missing, failing].forEach { $0.stop() } }
+    let registry = registry()
+    let store = AgentOfferStore()
+    let hosts = offering(registry, store)
+    let first = try add(registry, missing, name: "Missing"), second = try add(registry, failing, name: "Failing")
+    hosts.start()
+    defer { hosts.stop() }
+    let (m, f) = (try #require(hosts.connection(for: first.id.uuidString)), try #require(hosts.connection(for: second.id.uuidString)))
+    #expect(await until { failing.asks("harnessModels") == 1 && m.offers != nil })
+    // the offers are read again (a safety read, a Check again): the revision is the same, so the CLI is not run again by the background
+    f.refreshOffers()
+    #expect(await until { failing.asks("offers") >= 2 })
+    try await Task.sleep(for: .milliseconds(200))
+    #expect(failing.asks("harnessModels") == 1 && missing.asks("harnessModels") == 0)
+    #expect(store.harnessModels("agy", host: f.id) == nil && store.harnessModels("agy", host: m.id) == nil)
+    // a person who opens the picker asks it, and the refusal is theirs to see
+    await #expect(throws: ControlError.self) { try await store.refreshHarnessModels("agy", host: f.id, client: f.client) }
+    #expect(failing.asks("harnessModels") == 2)
+    // the host's CLI works now and its offers change: the new revision is asked once and kept
+    failing.setModels(modelsJSON(["fixed"]))
+    failing.setOffers(agents: agentsJSON(account: "work"), accounts: accountsWithAgy(label: "F2"))
+    failing.notifyOffers()
+    #expect(await until { store.harnessModels("agy", host: f.id)?.map(\.id) == ["fixed"] })
+}

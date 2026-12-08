@@ -7,6 +7,8 @@ enum HostNotice: Equatable, Sendable {
     case sessions(rev: Int)
     /// A session the connection subscribed to has new events; `cursor` is its latest event cursor, the number `events` answers as `cursor`.
     case session(id: String, cursor: Int)
+    /// The host's agents or accounts changed (capability `offers`); `rev` is the revision of its offers now, so a client that holds it has nothing to read.
+    case offers(rev: String)
 
     /// The notice a line says; nil for an event this app does not know (a newer service may say more), and for a line that does not say what it should.
     init?(line: Data) {
@@ -18,6 +20,9 @@ enum HostNotice: Equatable, Sendable {
         case "session":
             guard let id = object["sessionId"] as? String, let cursor = object["cursor"] as? Int else { return nil }
             self = .session(id: id, cursor: cursor)
+        case "offers":
+            guard let rev = object["rev"] as? String else { return nil }
+            self = .offers(rev: rev)
         default:
             return nil
         }

@@ -1,0 +1,66 @@
+import Foundation
+import Testing
+@testable import CarrierCore
+
+private func golden() throws -> [String: Any] {
+    let url = testPaths().fixtures.appendingPathComponent("chat-offers.json")
+    return try #require(JSONSerialization.jsonObject(with: Data(contentsOf: url)) as? [String: Any])
+}
+
+private func data(_ value: Any?) throws -> Data { try JSONSerialization.data(withJSONObject: try #require(value)) }
+
+// The wire shape the Node service's own test checks (src/sessions/server.test.ts), read here by the app.
+
+@Test func theGoldenReplyOfOffersIsWhatTheAppReadsAsTheOffersOfAHost() throws {
+    let reply = try JSONDecoder().decode(OffersReply.self, from: try data((try golden()["reply"] as? [String: Any])?["data"]))
+    let offers = reply.offers
+    #expect(offers.rev == "9f3c1a07be42d815" && offers.agents.map(\.name) == ["claude", "work", "codex"])
+    // the agent `work` runs on the account `claude-work`, which has the look the host gave it
+    #expect(offers.account(of: "work") == "claude-work" && offers.harness(of: "work") == "claude")
+    #expect(offers.identity(of: "work") == ProviderIdentity(icon: .briefcase, color: .indigo, label: "Work"))
+    #expect(offers.shortName(of: "work") == "Work" && offers.shortName(of: "claude") == "claude")
+    #expect(offers.accounts["claude-work"]?.displayName == "Claude at work")
+    #expect(offers.identity(of: "codex") == ProviderIdentity(icon: nil, color: .teal, label: nil))
+}
+
+@Test func theGoldenNoticeOfOffersIsReadAndTheSubscribeNamesThem() throws {
+    let notice = try #require(try golden()["notice"] as? [String: Any])
+    #expect(HostNotice(line: try data(notice)) == .offers(rev: "b04e7d92c1a38f56"))
+    #expect((try golden()["subscribe"] as? [String: Any])?["offers"] as? Bool == true)
+    // a notice with no revision says nothing the app can use
+    #expect(HostNotice(line: Data(#"{"event":"changed","topic":"offers"}"#.utf8)) == nil)
+}
+
+@Test func anAgentThatIsNotInTheOffersIsNamedAsItsAccountAndHasNoLook() {
+    let offers = HostOffers(rev: "a", agents: [], accounts: [:])
+    #expect(offers.account(of: "gemini") == "gemini" && offers.harness(of: "gemini") == "gemini")
+    #expect(offers.identity(of: "gemini") == ProviderIdentity.none && offers.shortName(of: "gemini") == "gemini")
+}
+
+@Test func theGoldenAccountsSayWhetherTheHostFoundTheirProgramAndAnAgyOneFoundIsWhatAsksForTheModels() throws {
+    let offers = try JSONDecoder().decode(OffersReply.self, from: try data((try golden()["reply"] as? [String: Any])?["data"])).offers
+    #expect(offers.accounts["codex"]?.found == false && offers.accounts["claude-work"]?.found == true && offers.accounts["antigravity"]?.found == true)
+    #expect(offers.hasFoundAccount(ofHarness: "agy") && offers.hasFoundAccount(ofHarness: "claude") && offers.hasFoundAccount(ofHarness: "codex") == false)
+    // a host that does not say it (an account with no `found`) is not asked for models
+    let silent = try JSONDecoder().decode(OffersReply.self, from: Data(#"{"rev":"r","agents":[],"accounts":[{"name":"ag","harness":"agy"}]}"#.utf8)).offers
+    #expect(silent.hasFoundAccount(ofHarness: "agy") == false)
+}
+
+private func harnessGolden() throws -> [String: Any] {
+    let url = testPaths().fixtures.appendingPathComponent("chat-harness-models.json")
+    return try #require(JSONSerialization.jsonObject(with: Data(contentsOf: url)) as? [String: Any])
+}
+
+@Test func theGoldenReplyOfHarnessModelsIsWhatTheAppReadsAsTheModelsOfAHarness() throws {
+    let reply = try JSONDecoder().decode(HarnessModelsReply.self, from: try data((try harnessGolden()["reply"] as? [String: Any])?["data"]))
+    #expect(reply.harness == "agy" && reply.options.map(\.id) == ["gemini-4-argon-low", "gemini-4-argon-high", "gpt-oss-120b-medium"])
+    #expect(reply.options.first == ModelOption(id: "gemini-4-argon-low", label: "Gemini 4 Argon (Low)"))
+    // what the picker draws from them: the families, with the levels the host listed
+    #expect(agyFamilies(reply.options).map(\.id) == ["gemini-4-argon", "gpt-oss-120b"] && agyFamilies(reply.options)[0].levels == ["low", "high"])
+}
+
+@Test func theGoldenRefusalsOfHarnessModelsCarryTheCodesTheServiceThrows() throws {
+    let refusals = try #require(try harnessGolden()["refusals"] as? [[String: Any]])
+    #expect(refusals.compactMap { $0["code"] as? String } == ["models.noAccount", "models.failed", "models.timedOut"])
+    #expect((try harnessGolden()["request"] as? [String: Any])?["harness"] as? String == "agy")
+}

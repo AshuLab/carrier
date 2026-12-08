@@ -153,8 +153,8 @@ private struct AccountBlock: View {
         VStack(alignment: .leading, spacing: Tokens.Space.s14) {
             if showsHeader {
                 HStack(spacing: Tokens.Space.s8) {
-                    // a local server's pool is not an account of providers.json: it has no icon or color to wear
-                    if harness != "local" { AccountMark(account: account.id, icon: harness, size: 14).help(account.title).accessibilityHidden(true) }
+                    // a local server's pool is not an account of providers.json: it has no icon or color to wear; the usage is the server in use's, so its accounts are
+                    if harness != "local" { AccountMark(account: account.id, host: HostConnections.shared.inUseId, icon: harness, size: 14).help(account.title).accessibilityHidden(true) }
                     Text(account.title).scaledFont(12, weight: .semibold)
                     Text(account.status).scaledFont(11).foregroundStyle(.secondary)
                     if account.stale { StatusChip(text: Copy.usageStale(), tint: .orange) }

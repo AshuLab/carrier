@@ -17,6 +17,8 @@ struct FeedRowView: View, Equatable {
     @Binding var flipped: Set<String>
     let flippedHere: Set<String>
     let agent: String
+    /// The host that owns the session the row is drawn for: the account `agent` runs on is that host's (docs/adr/server/0079).
+    let host: String
     /// What the session lists, to show the commands a message names as pills.
     let commands: [ChatCommand]
     /// Whether this is the stopped or failed turn the person can still act on: Continue and Try again show only there.
@@ -29,15 +31,15 @@ struct FeedRowView: View, Equatable {
     @State private var copied = false
     @State private var overCopy = false
 
-    init(row: FeedRow, time: Int?, summary: TurnSummary?, pinned: Bool, flipped: Binding<Set<String>>, agent: String, commands: [ChatCommand], offersWayOut: Bool, work: WorkState) {
-        (self.row, self.time, self.summary, self.pinned, self.agent, self.commands, self.offersWayOut, self.work) = (row, time, summary, pinned, agent, commands, offersWayOut, work)
+    init(row: FeedRow, time: Int?, summary: TurnSummary?, pinned: Bool, flipped: Binding<Set<String>>, agent: String, host: String, commands: [ChatCommand], offersWayOut: Bool, work: WorkState) {
+        (self.row, self.time, self.summary, self.pinned, self.agent, self.host, self.commands, self.offersWayOut, self.work) = (row, time, summary, pinned, agent, host, commands, offersWayOut, work)
         _flipped = flipped
         flippedHere = flippedKeys(of: row.id, in: flipped.wrappedValue)
     }
 
     // everything the body draws from; `actions`, `messageTimes` and the other states and defaults of the row invalidate it by themselves
     static func == (a: Self, b: Self) -> Bool {
-        a.row == b.row && a.time == b.time && a.summary == b.summary && a.pinned == b.pinned && a.flippedHere == b.flippedHere && a.agent == b.agent
+        a.row == b.row && a.time == b.time && a.summary == b.summary && a.pinned == b.pinned && a.flippedHere == b.flippedHere && a.agent == b.agent && a.host == b.host
             && a.commands == b.commands && a.offersWayOut == b.offersWayOut && a.work == b.work
     }
 
@@ -87,14 +89,14 @@ struct FeedRowView: View, Equatable {
             Text(text).codeFont(12).foregroundStyle(.secondary).lineLimit(2).textSelection(.enabled)
         case .switched(_, let switched), .switching(_, let switched):
             // one branch for both: the divider that was working is the same view when the host has recorded it, so its spinner turns into the arrow in place
-            AgentSwitchDivider(switched: switched, working: { if case .switching = row { true } else { false } }())
+            AgentSwitchDivider(switched: switched, host: host, working: { if case .switching = row { true } else { false } }())
         case .cleared(_, let freed):
-            ContextCutDivider(glyph: .brush, title: Copy.chatClearedTitle(), notes: [clearedFreedText(freed)].compactMap { $0 }, detail: clearedDetail(agent: ProviderIdentityStore.shared.shortName(of: agent)))
+            ContextCutDivider(glyph: .brush, title: Copy.chatClearedTitle(), notes: [clearedFreedText(freed)].compactMap { $0 }, detail: clearedDetail(agent: ProviderIdentityStore.shared.shortName(of: agent, host: host)))
         case .compacted(_, let cut):
             ContextCutDivider(glyph: cut.error == nil ? .arrowsMinimize : .warning, title: cut.title(), notes: [cut.sizes(), cut.saved].compactMap { $0 },
-                              detail: cut.detail(agent: ProviderIdentityStore.shared.shortName(of: agent)), failed: cut.error != nil)
+                              detail: cut.detail(agent: ProviderIdentityStore.shared.shortName(of: agent, host: host)), failed: cut.error != nil)
         case .error(_, let text):
-            FailureBannerView(banner: failedTurnBanner(agent: ProviderIdentityStore.shared.shortName(of: agent), error: text), agent: agent, copyDetails: true, retry: offersWayOut ? actions.retry : nil)
+            FailureBannerView(banner: failedTurnBanner(agent: ProviderIdentityStore.shared.shortName(of: agent, host: host), error: text), agent: agent, host: host, copyDetails: true, retry: offersWayOut ? actions.retry : nil)
         case .stopped:
             HStack(spacing: Tokens.Space.s6) {
                 Text(Copy.chatStoppedTurn()).foregroundStyle(.secondary)
@@ -127,10 +129,10 @@ extension FeedRowView {
         return HStack(spacing: Tokens.Space.s10) {
             if let model = summary.shortModel {
                 // an account that was given an icon, a color or a label says so here; one with none shows the model alone, as it always did
-                let identity = ProviderIdentityStore.shared.identity(of: agent)
+                let identity = ProviderIdentityStore.shared.identity(of: agent, host: host)
                 HStack(spacing: Tokens.Space.s5) {
                     if identity != .none {
-                        AccountMark(account: agent, size: 11)
+                        AccountMark(account: agent, host: host, size: 11)
                         if let label = identity.label {
                             Text(label).fontWeight(.semibold)
                             Text("·")

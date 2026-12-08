@@ -132,7 +132,7 @@ struct ConversationView: View {
                     let began = feed.last(where: { if case .user = $0 { true } else { false } }).flatMap { model.times[$0.id] }
                     ForEach(feed) { row in
                         FeedRowView(
-                            row: row, time: model.times[row.id], summary: closing[row.id], pinned: row.id == pinnedAnswer, flipped: $flipped, agent: model.agent, commands: model.shownCommands, offersWayOut: row.id == open && model.refusedText == nil,
+                            row: row, time: model.times[row.id], summary: closing[row.id], pinned: row.id == pinnedAnswer, flipped: $flipped, agent: model.agent, host: model.key.host, commands: model.shownCommands, offersWayOut: row.id == open && model.refusedText == nil,
                             work: WorkState(live: row.id == working, waiting: waiting, since: began)
                         )
                         .equatable()

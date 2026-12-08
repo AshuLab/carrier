@@ -3,20 +3,20 @@ import CarrierUI
 import SwiftUI
 
 /// The models each provider offers, for the Roles page's picker: asked of the sessions service (the same list the message box shows) and kept in the
-/// app's offer store, so the picker has them as soon as it opens.
+/// app's offer store, so the picker has them as soon as it opens. Everything here is the server in use's (docs/adr/server/0079): its client, and the id its offers are kept under.
 @MainActor @Observable final class ModelCatalog {
     static let shared = ModelCatalog()
 
     private(set) var agents: [ChatAgent] = []
     private(set) var offers: [String: [ModelOption]] = [:]
     private(set) var loading = false
-    /// The models of a harness the sessions service does not serve, read from its own CLI (Antigravity's `agy models`).
-    private(set) var cliModels: [String: [ModelOption]] = [:]
+    /// The models of Antigravity that each host announced (`harnessModels`: the sessions service has no chat adapter for it, so the host runs its own CLI), by host id; the picker shows those of the server in use.
+    private(set) var agyModels: [String: [ModelOption]] = [:]
 
     /// What the provider with this harness offers; nil while nothing says (no host, or none asked yet).
     func models(forHarness harness: String) -> [ModelOption]? {
         if harness == "agy" {
-            return cliModels["agy"].map { models in
+            return agyModels[HostConnections.shared.inUseId].map { models in
                 agyFamilies(models).map { ModelOption(id: $0.id, label: $0.label, detail: $0.levels.isEmpty ? nil : Copy.chatPickerLevels(levels: $0.levels.map(levelLabel).joined(separator: ", "))) }
             }
         }
@@ -27,31 +27,31 @@ import SwiftUI
         guard loading == false else { return }
         loading = true
         defer { loading = false }
-        await loadAgyModels()
-        let host = SessionsClient()
+        let inUse = HostConnections.shared.inUse
+        await loadAgyModels(of: inUse)
+        let host = inUse.client
         guard let found = try? await host.agents() else { return }
         agents = found
         for agent in found where agent.found {
-            if let kept = AgentOfferStore.shared.offer(agent.name) { offers[agent.name] = modelOptions(kept) }
+            if let kept = AgentOfferStore.shared.offer(agent.name, host: inUse.id) { offers[agent.name] = modelOptions(kept) }
         }
         for agent in found where agent.found {
-            if let offer = try? await AgentOfferStore.shared.refresh(agent.name, host: host) { offers[agent.name] = modelOptions(offer) }
+            if let offer = try? await AgentOfferStore.shared.refresh(agent.name, host: inUse.id, client: host) { offers[agent.name] = modelOptions(offer) }
         }
     }
 }
 
 extension ModelCatalog {
-    /// Antigravity's families with their levels, for the slider.
-    var agyFamilyList: [AgyFamily] { agyFamilies(cliModels["agy"] ?? []) }
+    /// Antigravity's families with their levels, for the slider: those of the server in use.
+    var agyFamilyList: [AgyFamily] { agyFamilies(agyModels[HostConnections.shared.inUseId] ?? []) }
 
-    /// Antigravity's models: the sessions service has no adapter for it, so its own CLI is asked, once, with the binary the Providers page found.
-    fileprivate func loadAgyModels() async {
-        guard cliModels["agy"] == nil else { return }
-        if case .reply = AppHealth.providers.outcome {} else { await AppHealth.providers.load() }
-        guard case .reply(let reply) = AppHealth.providers.outcome,
-              let path = reply.accounts.first(where: { $0.harness == "agy" && $0.found })?.path else { return }
-        let models = await AgyModels(runner: SystemProcessRunner()).load(binary: path, environment: ProcessInfo.processInfo.environment)
-        if models.isEmpty == false { cliModels["agy"] = models }
+    /// What the host announced for Antigravity: what the app kept for it shows first, and the host is asked again only when its offers say an Antigravity account was found (it runs its own CLI; the app runs nothing). A host that
+    /// does not answer the request, or has no such account, leaves the picker with no Antigravity families.
+    fileprivate func loadAgyModels(of host: HostConnection) async {
+        let store = AgentOfferStore.shared
+        agyModels[host.id] = store.harnessModels("agy", host: host.id)
+        guard host.offers?.hasFoundAccount(ofHarness: "agy") == true else { return }
+        if let models = try? await store.refreshHarnessModels("agy", host: host.id, client: host.client) { agyModels[host.id] = models }
     }
 }
 
@@ -96,6 +96,8 @@ struct ModelPickerButton: View {
     /// With `showsAccess` off: the access options of the provider (the chat's sliders), by their option id, and what moving one asks for.
     var accessScales: [OptionScale] = []
     var chooseAccess: (String, String) -> Void = { _, _ in }
+    /// The picker lists the providers of the server in use (`ModelCatalog` asks it, docs/adr/server/0079), so its marks and names are that host's.
+    private var host: String { HostConnections.shared.inUseId }
     /// A role that may name no effort (a failover step, a repo's role): the first level of the slider says what it then does.
     var effortFallback: (label: String, detail: String)?
     /// Set for a repo's role: the first row of the list is "Same as everywhere", and the pill shows what that is.
@@ -158,7 +160,7 @@ struct ModelPickerButton: View {
 
     private var pill: some View {
         HStack(spacing: Tokens.Space.s8) {
-            if let current { AccountMark(account: current.name, icon: current.icon, size: 14) }
+            if let current { AccountMark(account: current.name, host: host, icon: current.icon, size: 14) }
             HStack(spacing: Tokens.Space.s5) {
                 if followsAll {
                     Text(Copy.chatPickerSameEverywhere()).lineLimit(1)
@@ -243,8 +245,8 @@ struct ModelPickerButton: View {
                     let on = account.name == shownName
                     Button { viewing = account.name; query = "" } label: {
                         VStack(spacing: Tokens.Space.s3) {
-                            AccountMark(account: account.name, icon: account.icon, size: 18)
-                            Text(ProviderIdentityStore.shared.shortName(of: account.name)).scaledFont(10, weight: .medium).lineLimit(1)
+                            AccountMark(account: account.name, host: host, icon: account.icon, size: 18)
+                            Text(ProviderIdentityStore.shared.shortName(of: account.name, host: host)).scaledFont(10, weight: .medium).lineLimit(1)
                         }
                         .frame(minWidth: 54).padding(.horizontal, Tokens.Space.s6).padding(.vertical, Tokens.Space.s6)
                         .overlay(alignment: .bottom) { if on { Capsule().fill(.primary).frame(height: 2).padding(.horizontal, Tokens.Space.s8) } }

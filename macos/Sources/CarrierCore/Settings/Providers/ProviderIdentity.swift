@@ -104,7 +104,7 @@ public enum AccountIcon: String, CaseIterable {
     }
 }
 
-/// An account's icon, color and label as `providers.json` has them. Every part is optional; a value the schema would refuse reads as absent.
+/// An account's icon, color and label as its host's `providers.json` has them. Every part is optional; a value the schema would refuse reads as absent.
 public struct ProviderIdentity: Equatable {
     public var icon: AccountIcon?
     public var color: AccountColor?
@@ -120,44 +120,17 @@ public struct ProviderIdentity: Equatable {
         self.label = label
     }
 
-    /// From an account object of the file.
+    /// From the names a host said (`offers`): a name the app does not know reads as none, and a label that is empty or too long as absent.
+    public init(icon: String?, color: String?, label: String?) {
+        self.icon = icon.flatMap(AccountIcon.init(rawValue:))
+        self.color = color.flatMap(AccountColor.init(rawValue:))
+        self.label = label.map { $0.trimmingCharacters(in: .whitespaces) }.flatMap { $0.isEmpty || $0.count > Self.labelLimit ? nil : $0 }
+    }
+
+    /// From an account object of a `providers.json` the app reads to edit it (the Providers page's editor: the server in use's file).
     public init(account: [String: Any]) {
-        icon = (account["icon"] as? String).flatMap(AccountIcon.init(rawValue:))
-        color = (account["color"] as? String).flatMap(AccountColor.init(rawValue:))
-        label = (account["label"] as? String).map { $0.trimmingCharacters(in: .whitespaces) }.flatMap { $0.isEmpty || $0.count > Self.labelLimit ? nil : $0 }
+        self.init(icon: account["icon"] as? String, color: account["color"] as? String, label: account["label"] as? String)
     }
-}
-
-/// The display name of each account of `providers.json` that has one, by account name: what the app calls the account where there is room,
-/// and where there is little the short name falls back to it when the account has no label.
-public func providerDisplayNames(providersJSON: Data?) -> [String: String] {
-    guard let providersJSON, let file = (try? JSONSerialization.jsonObject(with: providersJSON)) as? [String: Any],
-          let declared = file["providers"] as? [String: Any]
-    else { return [:] }
-    return declared.reduce(into: [:]) { names, entry in
-        guard let account = entry.value as? [String: Any], let name = (account["displayName"] as? String)?.trimmingCharacters(in: .whitespaces), name.isEmpty == false
-        else { return }
-        names[entry.key] = name
-    }
-}
-
-/// The identity of each account of `providers.json`, by account name; an account with none is not in the result.
-public func providerIdentities(providersJSON: Data?) -> [String: ProviderIdentity] {
-    guard let providersJSON, let file = (try? JSONSerialization.jsonObject(with: providersJSON)) as? [String: Any],
-          let declared = file["providers"] as? [String: Any]
-    else { return [:] }
-    return declared.reduce(into: [:]) { identities, entry in
-        guard let account = entry.value as? [String: Any] else { return }
-        let identity = ProviderIdentity(account: account)
-        if identity != .none { identities[entry.key] = identity }
-    }
-}
-
-/// The short name of an account where there is little room: its label, else its display name, else the name it has always had. `agent` is an
-/// account or a chat agent that runs on one.
-public func providerShortName(of agent: String, identities: [String: ProviderIdentity], displayNames: [String: String]) -> String {
-    let account = AgentAccounts.account(of: agent)
-    return (identities[account] ?? .none).label ?? displayNames[account] ?? agent
 }
 
 /// What an account's mark is drawn from: the SF Symbol of its glyph, or the letter it was given (`initials`, the first of the name it is shown
@@ -169,10 +142,16 @@ public struct AccountMarkLook: Equatable {
     public var color: AccountColor?
 }
 
-/// The look of the mark of `account` (an account or a chat agent that runs on one) given its identity. `icon` is what the tool's mark is looked up
-/// by when the account has no icon of its own; the harness of the agent when not given.
-public func accountMarkLook(of account: String, identity: ProviderIdentity, icon: String? = nil) -> AccountMarkLook {
-    let tool = icon ?? AgentAccounts.harness(of: account)
+extension HostOffers {
+    /// The look of the mark of `account` (an account or a chat agent that runs on one) as this host says it. `icon` is what the tool's mark is looked up by when the account has no icon of its own; the harness
+    /// of the agent when not given.
+    public func markLook(of account: String, icon: String? = nil) -> AccountMarkLook {
+        accountMarkLook(of: account, identity: identity(of: account), tool: icon ?? harness(of: account))
+    }
+}
+
+/// The look of the mark of `account` given its identity and the tool whose mark stands for it when the account has no icon of its own.
+public func accountMarkLook(of account: String, identity: ProviderIdentity, tool: String) -> AccountMarkLook {
     let initials = identity.icon == .letter ? String(account.prefix(1)).uppercased() : ""
     return AccountMarkLook(symbol: identity.icon?.symbol, initials: initials, tool: tool, color: identity.color)
 }

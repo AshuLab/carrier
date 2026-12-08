@@ -212,7 +212,7 @@ struct SessionsTabView: View {
     _ = catalog.offers  // the offers are kept in the store; this is what refreshes the view when they arrive
     let chosen = NewSessionStart.access(fromJSON: json)
     let agent = named.isEmpty ? catalog.agents.first { $0.found }?.name : named
-    let options = agent.flatMap { AgentOfferStore.shared.offer($0)?.options } ?? []
+    let options = agent.flatMap { AgentOfferStore.shared.offer($0, host: HostConnections.shared.inUseId)?.options } ?? []
     return composerMenu(options.map { option in
         guard let value = chosen[option.id], option.values.contains(where: { $0.id == value }) else { return option }
         return ChatOption(id: option.id, label: option.label, values: option.values, current: value)

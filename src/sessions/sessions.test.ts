@@ -16,6 +16,7 @@ import { capabilities } from './mcp/capabilities.ts';
 import { McpSessionRegistry } from './mcp.ts';
 import { titleSystemMessage } from './title-prompt.ts';
 import type { ChangeNotice } from './changes.ts';
+import { chmodSync } from 'node:fs';
 import { createSessions, FOLLOW_UP_MS, IDLE_CLOSE_MS, type LiveSettings } from './sessions.ts';
 
 let dir: string;
@@ -346,6 +347,73 @@ test('setOption changes an option of a live session: the adapter applies it, an 
   expect(rows('sessions')[0].options).toBe(JSON.stringify({ mode: 'default' })); // the session records the options it runs with
 });
 
+/** A fake `agy`: counts its runs in `<script>.runs`, refuses any argument but `models` and lists the models its own `$SOME` names, so a list says which binary and which environment ran. */
+function fakeAgy(name: string, body = 'printf "Fetching available models...\\nfam-$SOME-low\\tFam $SOME (Low)\\nfam-$SOME-high\\tFam $SOME (High)\\nnot a model\\n"') {
+  const script = join(dir, name);
+  writeFileSync(script, `#!/bin/sh\necho run >> "${script}.runs"\n[ "$1" = models ] || exit 3\n${body}\n`);
+  chmodSync(script, 0o755);
+  return { script, runs: () => (existsSync(`${script}.runs`) ? readFileSync(`${script}.runs`, 'utf8').trim().split('\n').length : 0) };
+}
+
+test('harnessModels runs the CLI of the account with its command and the environment of the host, parses what it prints, and answers again from what it kept until the revision changes', async () => {
+  const agy = fakeAgy('agy-one');
+  writeProviders({ claude: { harness: 'claude' }, ag: { harness: 'agy', command: agy.script } });
+  const { sessions, clock } = setup(undefined, { binaryFound: () => true });
+  const reply = await sessions.harnessModels({ harness: 'agy' });
+  expect(reply).toEqual({ harness: 'agy', models: [{ id: 'fam-env-low', label: 'Fam env (Low)' }, { id: 'fam-env-high', label: 'Fam env (High)' }] }); // `$SOME` is the environment of the host
+  expect(await sessions.harnessModels({ harness: 'agy' })).toEqual(reply);
+  expect(agy.runs()).toBe(1); // asking twice is one run
+  writeProviders({ claude: { harness: 'claude' }, ag: { harness: 'agy', command: agy.script, label: 'Mine' } }); // an account change moves the revision
+  await sessions.harnessModels({ harness: 'agy' });
+  expect(agy.runs()).toBe(2);
+  await sessions.harnessModels({ harness: 'agy' });
+  expect(agy.runs()).toBe(2);
+  clock.time += 11 * 60_000; // and the binary may have been updated: ten minutes at most
+  await sessions.harnessModels({ harness: 'agy' });
+  expect(agy.runs()).toBe(3);
+});
+
+test('harnessModels runs the first account of the harness whose binary is found, and a different command is a different answer', async () => {
+  const missing = fakeAgy('agy-missing');
+  const present = fakeAgy('agy-present', 'printf "only\\tOnly one\\n"');
+  writeProviders({ first: { harness: 'agy', command: missing.script }, second: { harness: 'agy', command: present.script } });
+  const { sessions } = setup(undefined, { binaryFound: (command) => command !== missing.script });
+  expect((await sessions.harnessModels({ harness: 'agy' })).models).toEqual([{ id: 'only', label: 'Only one' }]);
+  expect(missing.runs()).toBe(0);
+});
+
+test('harnessModels refuses with a code and runs nothing when no account of the harness has its binary, when the CLI fails, prints no model or does not answer in time, and a failure is not kept', async () => {
+  const none = setup(undefined, { binaryFound: () => true });
+  writeProviders({ claude: { harness: 'claude' } });
+  await expect(none.sessions.harnessModels({ harness: 'agy' })).rejects.toMatchObject({ code: 'models.noAccount', params: { harness: 'agy' } });
+  const failing = fakeAgy('agy-fails', 'exit 1');
+  writeProviders({ ag: { harness: 'agy', command: failing.script } });
+  const { sessions } = setup(undefined, { binaryFound: () => true, modelsTimeoutMs: 300 });
+  await expect(sessions.harnessModels({ harness: 'agy' })).rejects.toMatchObject({ code: 'models.failed' });
+  await expect(sessions.harnessModels({ harness: 'agy' })).rejects.toMatchObject({ code: 'models.failed' });
+  expect(failing.runs()).toBe(2); // the refusal is not kept: asking again asks the CLI
+  const empty = fakeAgy('agy-empty', 'echo "Fetching available models..."');
+  writeProviders({ ag: { harness: 'agy', command: empty.script } });
+  await expect(sessions.harnessModels({ harness: 'agy' })).rejects.toMatchObject({ code: 'models.failed' });
+  const hangs = fakeAgy('agy-hangs', 'sleep 30 & wait');
+  writeProviders({ ag: { harness: 'agy', command: hangs.script } });
+  const started = Date.now();
+  await expect(sessions.harnessModels({ harness: 'agy' })).rejects.toMatchObject({ code: 'models.timedOut' });
+  expect(Date.now() - started).toBeLessThan(5_000); // the answer does not wait for the child the CLI left holding the pipe
+});
+
+test('the revision of the offers moves when an account binary appears, and an account says whether it is found', () => {
+  writeProviders({ ag: { harness: 'agy', command: '/opt/agy' } });
+  let there = false;
+  const { sessions } = setup(undefined, { binaryFound: () => there });
+  const before = sessions.offers();
+  expect(before.accounts).toEqual([{ name: 'ag', harness: 'agy', found: false }]);
+  there = true;
+  const after = sessions.offers();
+  expect(after.accounts).toEqual([{ name: 'ag', harness: 'agy', found: true }]);
+  expect(after.rev).not.toBe(before.rev);
+});
+
 test('agentOptions starts the agent, reads what it offers, ends it, and asks again only after ten minutes', async () => {
   const { sessions, claude, clock } = setup();
   claude.setup = offering(['model', ['haiku', 'opus'], 'haiku']);
@@ -360,6 +428,64 @@ test('agentOptions starts the agent, reads what it offers, ends it, and asks aga
   await sessions.agentOptions({ agent: 'claude' });
   expect(claude.opened.length).toBe(2);
   await expect(sessions.agentOptions({ agent: 'nope' })).rejects.toThrow('no chat agent named "nope"');
+});
+
+test('offers answers the agents and the accounts with the name and look each has, launches no agent, and is refused as agents is for a providers.json that does not match', async () => {
+  writeProviders({ claude: { harness: 'claude' }, 'claude-work': { harness: 'claude', displayName: 'Claude at work', label: 'Work', icon: 'briefcase', color: 'indigo', configDir: '/logins/work', launchArgs: ['--chrome'] } });
+  const { sessions, claude } = setup({ agents: { claude: { account: 'claude' }, work: { account: 'claude-work' } } });
+  const reply = sessions.offers();
+  expect(reply.agents).toEqual(sessions.agents());
+  expect(reply.accounts).toEqual([{ name: 'claude', harness: 'claude', found: true }, { name: 'claude-work', harness: 'claude', found: true, displayName: 'Claude at work', label: 'Work', icon: 'briefcase', color: 'indigo' }]); // how each is named and drawn, never what it runs with
+  expect(reply.rev).toMatch(/^[0-9a-f]{16}$/);
+  expect(claude.opened).toEqual([]);
+  writeProviders({ claude: { harness: 'claude', colour: 'red' } });
+  expect(() => sessions.offers()).toThrow(/providers\.claude/);
+});
+
+test('the revision of the offers moves with the agents and the accounts and with nothing else: the look of an account, the launch of an agent, whether its binary is found; not an unrelated key', () => {
+  const revision = (chat?: Parameters<typeof setup>[0], extra?: Parameters<typeof setup>[1]) => setup(chat, extra).sessions.offers().rev;
+  writeProviders({ claude: { harness: 'claude' } });
+  const first = revision();
+  expect(revision()).toBe(first); // same content, same revision, also from another service
+  writeProviders({ claude: { harness: 'claude', color: 'red' } });
+  const colored = revision();
+  writeProviders({ claude: { harness: 'claude', launchArgs: ['--chrome'] } });
+  const launched = revision();
+  writeProviders({ claude: { harness: 'claude' } });
+  expect(revision()).toBe(first); // back to what it was
+  expect(new Set([first, colored, launched]).size).toBe(3);
+  expect(revision({ agents: { claude: { account: 'claude', model: 'haiku' } } })).not.toBe(revision({ agents: { claude: { account: 'claude' } } }));
+  expect(revision(undefined, { binaryFound: () => false })).not.toBe(first);
+  const file = join(dir, 'home', 'providers.json');
+  writeFileSync(file, JSON.stringify({ textGenerators: {}, providers: { claude: { harness: 'claude' } } }, null, 4)); // the same accounts written another way
+  expect(revision()).toBe(first);
+});
+
+test('the revision of a providers.json that does not match is its own and the fix changes it; the hub that asks for it never throws', () => {
+  writeProviders({ claude: { harness: 'claude' } });
+  const { sessions } = setup();
+  const good = sessions.offers().rev;
+  const connection = sessions.changes.connect(() => {});
+  connection.replace({ sessions: false, sessionIds: [], offers: true });
+  writeProviders({ claude: { harness: 'claude', colour: 'red' } });
+  expect(() => sessions.changes.offersChanged()).not.toThrow();
+  writeProviders({ claude: { harness: 'claude' } });
+  expect(sessions.offers().rev).toBe(good);
+  connection.close();
+});
+
+test('an agent that was asked is asked again when the revision of the offers changed, and not before, ten minutes or not', async () => {
+  writeProviders({ claude: { harness: 'claude' } });
+  const { sessions, claude } = setup();
+  claude.setup = offering(['model', ['haiku', 'opus'], 'haiku']);
+  await sessions.agentOptions({ agent: 'claude' });
+  await sessions.agentOptions({ agent: 'claude' });
+  expect(claude.opened.length).toBe(1);
+  writeProviders({ claude: { harness: 'claude', configDir: '/logins/other' } }); // another login lists other models
+  await sessions.agentOptions({ agent: 'claude' });
+  expect(claude.opened.length).toBe(2);
+  await sessions.agentOptions({ agent: 'claude' });
+  expect(claude.opened.length).toBe(2);
 });
 
 test('mcpView gives an agent\'s configured options and the options its probe lists, and refuses an agent that is not configured', async () => {

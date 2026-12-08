@@ -10,7 +10,9 @@ extension CardFactsGrid.Fact {
             case .text: .text
             case .path: .path
             case .branch: .branch
-            case .agent: .account(mark: AccountMark(account: fact.value, size: 12), name: ProviderIdentityStore.shared.shortName(of: fact.value))
+            case .agent:
+                // an epic is the server in use's engine's, and so is the account it ran on (docs/adr/server/0079)
+                .account(mark: AccountMark(account: fact.value, host: HostConnections.shared.inUseId, size: 12), name: ProviderIdentityStore.shared.shortName(of: fact.value, host: HostConnections.shared.inUseId))
             }
         self.init(label: fact.label, value: fact.value, kind: kind, detail: fact.detail)
     }

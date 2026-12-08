@@ -833,3 +833,27 @@ private struct ScratchEngine {
         #expect(refusal.code == "folder.insideCarrier")
     }
 }
+
+// `harnessModels` (docs/adr/server/0079): the fixture host lists the golden models for an Antigravity account in its home and refuses with the code the service throws when it has none;
+// `--fixture-older-host` (`announcesOffers: false`) leaves the capability out, as a host older than the app.
+@Test func theFixtureHostListsTheGoldenAgyModelsOnlyWithAnAgyAccountAndAnOlderHostDoesNotAnnounceIt() throws {
+    let server = try FixtureServer(fixtures: fixtures, announcesOffers: true)
+    defer { server.stop() }
+    let client = try #require(ControlClient.connect(path: server.sessionsSocketPath))
+    #expect(try client.hello().capabilities.contains(.harnessModels))
+    // the fixture home has no Antigravity account: refused with a code, nothing listed
+    #expect(throws: ControlError.self) { _ = try client.request("harnessModels", fields: ",\"harness\":\"agy\"") }
+    server.changeProviders(["claude": ["harness": "claude"], "antigravity": ["harness": "agy"]])
+    let reply = try JSONDecoder().decode(HarnessModelsReply.self, from: client.request("harnessModels", fields: ",\"harness\":\"agy\""))
+    #expect(reply.options.map(\.id) == ["gemini-4-argon-low", "gemini-4-argon-high", "gpt-oss-120b-medium"])
+    // the offers say that account found, which is what asks for the models
+    let offers = try JSONDecoder().decode(OffersReply.self, from: client.request("offers")).offers
+    #expect(offers.hasFoundAccount(ofHarness: "agy"))
+
+    let older = try FixtureServer(fixtures: fixtures, announcesOffers: false)
+    defer { older.stop() }
+    let olderClient = try #require(ControlClient.connect(path: older.sessionsSocketPath))
+    let capabilities = try olderClient.hello().capabilities
+    #expect(capabilities.contains(.harnessModels) == false && capabilities.contains(.offers) == false)
+    #expect(try olderClient.request("harnessModels", requires: .harnessModels, fields: ",\"harness\":\"agy\"") == nil)
+}

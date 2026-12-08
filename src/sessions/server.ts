@@ -10,6 +10,7 @@ import { refused, type Hello, type Reply } from '../protocol/messages.ts';
 import { version } from '../protocol/version.ts';
 import { addExtraReviewerRequest, createSkillRequest, editBehaviorRequest, editFailoverRequest, editPersonaRequest, editRepoRoleRequest, editRoleRequest, editSkillsRequest, listSkillsRequest, listWatchedReposRequest, removeExtraReviewerRequest, setLeadReviewerRequest, setOrchestratorProfileRequest, setRepoExtraReviewersRequest, setWatchedReposRequest, unwatchProjectRequest, watchProjectRequest } from './engine-config-schemas.ts';
 import { MAX_SUBSCRIBED_SESSIONS, type ChangeHub, type Subscription } from './changes.ts';
+import { harnessModelsHarnesses } from './harness-models.ts';
 import { plan } from './plan.ts';
 import { MAX_ICON_BASE64 } from './project-icons.ts';
 import { projectNamePattern } from './projects.ts';
@@ -21,8 +22,8 @@ const log = createScopedLogger('sessions');
 const MAX_LINE_BYTES = 1024 * 1024;
 
 /** The requests a sessions service answers; each slice that adds one adds its name here. */
-export type ChatCapability = 'agents' | 'list' | 'open' | 'resume' | 'send' | 'answer' | 'interrupt' | 'setOption' | 'agentOptions' | 'events' | 'close' | 'archive' | 'delete' | 'workspace' | 'fetch' | 'suggestName' | 'checkName' | 'deletePreview' | 'githubRepos' | 'repoBranches' | 'health' | 'providers' | 'plan' | 'stop' | 'reasoning' | 'rename' | 'usage' | 'usageOverride' | 'accountIdentity' | 'accountPalette' | 'switchAgent' | 'stopTask' | 'worktreeStart' | 'fetchIfStale' | 'listsRev' | 'projects' | 'worktreeIntegration' | 'textGenerators' | 'regenerateTitle' | 'regenerateTitles' | 'config' | 'engineConfig' | 'extraReviewers' | 'skills' | 'skillList' | 'skillCreate' | 'hostInfo' | 'listProjects' | 'listDirectory' | 'projectIcons' | 'deleteProjectFolder' | 'projectsV2' | 'liveUpdates';
-export const capabilities: ChatCapability[] = ['agents', 'list', 'open', 'resume', 'send', 'answer', 'interrupt', 'setOption', 'agentOptions', 'events', 'close', 'archive', 'delete', 'workspace', 'fetch', 'suggestName', 'checkName', 'deletePreview', 'githubRepos', 'repoBranches', 'health', 'providers', 'plan', 'stop', 'reasoning', 'rename', 'usage', 'usageOverride', 'accountIdentity', 'accountPalette', 'switchAgent', 'stopTask', 'worktreeStart', 'fetchIfStale', 'listsRev', 'projects', 'worktreeIntegration', 'textGenerators', 'regenerateTitle', 'regenerateTitles', 'config', 'engineConfig', 'extraReviewers', 'skills', 'skillList', 'skillCreate', 'hostInfo', 'listProjects', 'listDirectory', 'projectIcons', 'deleteProjectFolder', 'projectsV2', 'liveUpdates'];
+export type ChatCapability = 'agents' | 'list' | 'open' | 'resume' | 'send' | 'answer' | 'interrupt' | 'setOption' | 'agentOptions' | 'events' | 'close' | 'archive' | 'delete' | 'workspace' | 'fetch' | 'suggestName' | 'checkName' | 'deletePreview' | 'githubRepos' | 'repoBranches' | 'health' | 'providers' | 'plan' | 'stop' | 'reasoning' | 'rename' | 'usage' | 'usageOverride' | 'accountIdentity' | 'accountPalette' | 'switchAgent' | 'stopTask' | 'worktreeStart' | 'fetchIfStale' | 'listsRev' | 'projects' | 'worktreeIntegration' | 'textGenerators' | 'regenerateTitle' | 'regenerateTitles' | 'config' | 'engineConfig' | 'extraReviewers' | 'skills' | 'skillList' | 'skillCreate' | 'hostInfo' | 'listProjects' | 'listDirectory' | 'projectIcons' | 'deleteProjectFolder' | 'projectsV2' | 'liveUpdates' | 'offers' | 'harnessModels';
+export const capabilities: ChatCapability[] = ['agents', 'list', 'open', 'resume', 'send', 'answer', 'interrupt', 'setOption', 'agentOptions', 'events', 'close', 'archive', 'delete', 'workspace', 'fetch', 'suggestName', 'checkName', 'deletePreview', 'githubRepos', 'repoBranches', 'health', 'providers', 'plan', 'stop', 'reasoning', 'rename', 'usage', 'usageOverride', 'accountIdentity', 'accountPalette', 'switchAgent', 'stopTask', 'worktreeStart', 'fetchIfStale', 'listsRev', 'projects', 'worktreeIntegration', 'textGenerators', 'regenerateTitle', 'regenerateTitles', 'config', 'engineConfig', 'extraReviewers', 'skills', 'skillList', 'skillCreate', 'hostInfo', 'listProjects', 'listDirectory', 'projectIcons', 'deleteProjectFolder', 'projectsV2', 'liveUpdates', 'offers', 'harnessModels'];
 
 const id = z.number().int().positive();
 const sessionId = z.uuid();
@@ -103,6 +104,10 @@ export const usageRequest = z.strictObject({
 // An allowlist, strict like the engine's: any other command, field or type is rejected before anything acts on it.
 export const sessionsRequest = z.union([
   z.strictObject({ id, cmd: z.literal('agents') }),
+  // the `offers` capability: the agents and the accounts of the host with the revision of both, which launches no agent (ADR 0079)
+  z.strictObject({ id, cmd: z.literal('offers') }),
+  // the `harnessModels` capability: the models of a harness no chat serves, listed by its own CLI on the host (ADR 0079)
+  z.strictObject({ id, cmd: z.literal('harnessModels'), harness: z.enum(harnessModelsHarnesses) }),
   z.strictObject({ id, cmd: z.literal('list'), archived: z.boolean().optional() }),
   z.strictObject({ id, cmd: z.literal('open'), agent: z.string().min(1), folder: z.string().min(1), options: z.record(z.string(), z.string()).optional(), worktree: z.strictObject({ from: z.string().min(1).max(1000), name: z.string().max(1000).optional() }).optional() }),
   z.strictObject({ id, cmd: z.literal('open'), plan }),
@@ -180,7 +185,8 @@ export const sessionsRequest = z.union([
   listSkillsRequest,
   createSkillRequest,
   // the `liveUpdates` capability: what this connection is told changed (ADR 0076). It replaces every subscription the connection had; a field left out is off.
-  z.strictObject({ id, cmd: z.literal('subscribe'), sessions: z.boolean().optional(), sessionIds: z.array(sessionId).max(MAX_SUBSCRIBED_SESSIONS).optional() }).refine((r) => r.sessions !== undefined || r.sessionIds !== undefined),
+  // `offers` (the `offers` capability) subscribes to the notices of a change of the host's agents and accounts, with the same rules: left out, it is off.
+  z.strictObject({ id, cmd: z.literal('subscribe'), sessions: z.boolean().optional(), sessionIds: z.array(sessionId).max(MAX_SUBSCRIBED_SESSIONS).optional(), offers: z.boolean().optional() }).refine((r) => r.sessions !== undefined || r.sessionIds !== undefined || r.offers !== undefined),
   z.strictObject({ id, cmd: z.literal('stop') }),
 ]);
 type Request = z.infer<typeof sessionsRequest>;
@@ -190,6 +196,10 @@ type OpenPlan = Extract<Request, { cmd: 'open'; plan: unknown }>;
 /** What the socket does for the client. A `ChatRefused` thrown here reaches the client with its message; any other error is "internal error". */
 export type ChatControls = {
   agents(): unknown;
+  /** The agents as `agents` answers them, the accounts with the name and look each has, and the revision of both (`OffersReply`); launches no agent, and is refused as `agents` is for a `providers.json` that does not match. */
+  offers(): unknown;
+  /** The models of a harness no chat serves, from its own CLI run on the host (`HarnessModelsReply`), kept for the revision of the offers; refused with a code when it cannot (`models.noAccount`, `models.failed`, `models.timedOut`). */
+  harnessModels(args: Args<'harnessModels'>): Promise<unknown>;
   list(args: Args<'list'>): unknown;
   open(args: Omit<Extract<Request, { cmd: 'open'; folder: string }>, 'id' | 'cmd'>): Promise<unknown>;
   /** Answers at once with the session, `preparing`; the steps run in the background. */
@@ -308,6 +318,10 @@ async function run(request: Exclude<Request, { cmd: 'stop' | 'subscribe' }>, con
   switch (request.cmd) {
     case 'agents':
       return controls.agents();
+    case 'offers':
+      return controls.offers();
+    case 'harnessModels':
+      return controls.harnessModels({ harness: request.harness });
     case 'list':
       return controls.list({ archived: request.archived });
     case 'open':
@@ -482,7 +496,7 @@ async function answer(line: string, controls: ChatControls, stopAfterReply: () =
     stopAfterReply();
     return { id: parsed.data.id, ok: true };
   }
-  if (parsed.data.cmd === 'subscribe') return { id: parsed.data.id, ok: true, data: subscription.replace({ sessions: parsed.data.sessions ?? false, sessionIds: parsed.data.sessionIds ?? [] }) };
+  if (parsed.data.cmd === 'subscribe') return { id: parsed.data.id, ok: true, data: subscription.replace({ sessions: parsed.data.sessions ?? false, sessionIds: parsed.data.sessionIds ?? [], offers: parsed.data.offers ?? false }) };
   try {
     return { id: parsed.data.id, ok: true, data: await run(parsed.data, controls) };
   } catch (error) {

@@ -77,10 +77,10 @@ extension ConversationModel {
         pendingRefresh = nil
         guard let target = pendingAgent else { return pendingOffer = [] }
         // what the app kept of the agent shows at once; the host is asked meanwhile, since the accounts may offer other models by now
-        pendingOffer = offers.offer(target)?.options ?? []
+        pendingOffer = offers.offer(target, host: key.host)?.options ?? []
         pendingRefresh = Task {
             do {
-                let fresh = try await offers.refresh(target, host: owner())
+                let fresh = try await offers.refresh(target, host: key.host, client: owner())
                 if pendingAgent == target { pendingOffer = fresh.options }
             } catch is CancellationError {
             } catch {

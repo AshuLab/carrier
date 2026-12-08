@@ -12,11 +12,12 @@ export const MAX_SUBSCRIBED_SESSIONS = 50;
  * What the service says unprompted (no `id`, like the hello): something changed, pull it. A notice carries no data, nothing a `list` or `events` would not say to this client.
  * `rev` is the sessions list's revision, `cursor` the session's latest event cursor (the number `events` answers as `cursor`). A `session` notice can repeat a cursor: a state, an approval or
  * the streaming text changed, which `events` also answers, so a client reads on every notice and does not compare cursors.
+ * An `offers` notice (ADR 0079) says that the chat agents or the accounts of this host changed: `rev` is the revision `offers` answers now, so a client that holds that one has nothing to read.
  */
-export type ChangeNotice = { event: 'changed'; topic: 'sessions'; rev: number } | { event: 'changed'; topic: 'session'; sessionId: string; cursor: number };
+export type ChangeNotice = { event: 'changed'; topic: 'sessions'; rev: number } | { event: 'changed'; topic: 'session'; sessionId: string; cursor: number } | { event: 'changed'; topic: 'offers'; rev: string };
 
 /** What a connection subscribes to; it replaces everything the connection had. */
-export type Subscribed = { sessions: boolean; sessionIds: string[] };
+export type Subscribed = { sessions: boolean; sessionIds: string[]; offers?: boolean };
 /** The reply of `subscribe`: the revision of the list now, and the event cursor now of each subscribed session that exists. */
 export type SubscribeReply = { rev: number; cursors: Record<string, number> };
 
@@ -66,9 +67,15 @@ type Gate = ReturnType<typeof gate>;
  * The one place that says the sessions changed. The writers call `sessionsChanged` after a change to what `list` shows and `sessionChanged` after one to what `events` shows;
  * the hub tells each connection that subscribed, coalesced. It reads the state only to say a cursor (`cursorOf`, undefined for a session that is not there) and sends nothing for a session that is gone.
  * `watchedChanged` is told which sessions gained or lost a watcher: a watched session is named for as long as a connection is subscribed to it, so it is not closed for being idle.
+ * `offersChanged` is called after a write to what `offers` shows (`providers.json`): the hub asks `offersRev` for the revision and tells the connections that subscribed to the offers only when it differs from the last it
+ * knew, so a write that changes nothing the client keeps says nothing. `offersRev` never throws.
  */
-export function createChangeHub({ clock, cursorOf, watchedChanged }: { clock: Clock; cursorOf: (sessionId: string) => number | undefined; watchedChanged: (sessionIds: string[]) => void }) {
+export function createChangeHub({ clock, cursorOf, watchedChanged, offersRev }: { clock: Clock; cursorOf: (sessionId: string) => number | undefined; watchedChanged: (sessionIds: string[]) => void; offersRev: () => string }) {
   let rev = 0;
+  /** The revision of the offers the last time anyone was told or asked; undefined until the first subscriber. */
+  let offersSeen: string | undefined;
+  /** The connections that subscribed to the offers. */
+  const offerWatchers = new Set<{ gate: Gate }>();
   /** The connections that subscribed to the list. */
   const listWatchers = new Set<{ gate: Gate }>();
   /** For each watched session, the gate of each connection that subscribed to it. */
@@ -98,12 +105,31 @@ export function createChangeHub({ clock, cursorOf, watchedChanged }: { clock: Cl
 
     watched: (sessionId: string) => sessionWatchers.has(sessionId),
 
+    /** What `offers` shows may have changed: the connections that subscribed hear of it when the revision is not the one they were last told. */
+    offersChanged() {
+      const now = offersRev();
+      if (now === offersSeen) return;
+      offersSeen = now;
+      for (const watcher of offerWatchers) watcher.gate.mark();
+    },
+
     /** `send` writes one notice to the connection, and says nothing once it is gone. */
     connect(send: (notice: ChangeNotice) => void): Subscription {
       const listing = { gate: gate(clock, guarded('sessions', () => send({ event: 'changed', topic: 'sessions', rev }))) };
+      const offering = { gate: gate(clock, guarded('offers', () => send({ event: 'changed', topic: 'offers', rev: offersRev() }))) };
       const mine = new Map<string, Gate>();
       let onList = false;
-      const replace = ({ sessions, sessionIds }: Subscribed): SubscribeReply => {
+      let onOffers = false;
+      const replace = ({ sessions, sessionIds, offers = false }: Subscribed): SubscribeReply => {
+        if (offers && onOffers === false) {
+          offersSeen ??= offersRev();
+          offerWatchers.add(offering);
+        }
+        if (offers === false) {
+          offerWatchers.delete(offering);
+          offering.gate.stop();
+        }
+        onOffers = offers;
         if (sessions && onList === false) listWatchers.add(listing);
         if (sessions === false) {
           listWatchers.delete(listing);

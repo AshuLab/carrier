@@ -44,6 +44,11 @@ const harness = () => createSkills({ home: userHome(), folder: home(), now: () =
 const noClients = { joined: () => {}, left: () => {} };
 const controls = (): ChatControls => ({
   agents: () => [],
+  offers: () => ({ rev: offersRevNow, agents: [], accounts: [] }),
+  harnessModels: async ({ harness }) => {
+    if (harness === 'agy' && modelsRefusal) throw new ChatRefused(modelsRefusal, 'The models of agy could not be listed', { harness });
+    return { harness, models: [{ id: 'fam-low', label: 'Fam (Low)' }] };
+  },
   list: () => ({ sessions: [] }),
   open: async () => {
     throw new ChatRefused('folder.notFound', 'That folder does not exist');
@@ -148,6 +153,10 @@ const controls = (): ChatControls => ({
   setProjectsFolder: (args) => projectEdits.setProjectsFolder(args, home()),
 });
 let refuseBulkTitles = false;
+// the revision the fake `offers` answers and the change hub says now
+let offersRevNow = 'r1';
+// the refusal the fake `harnessModels` throws, when set
+let modelsRefusal: string | undefined;
 // what the change hub says a session's cursor is (undefined: it is not there) and which sessions gained or lost a watcher
 let cursors: Record<string, number>;
 let watchedChanges: string[][];
@@ -156,7 +165,9 @@ async function open({ stop = async () => {}, clients = noClients } = {}) {
   refuseBulkTitles = false;
   const ofThis = { cursors: {} as Record<string, number>, watched: [] as string[][] }; // a connection of the last test that closes late says so to its own hub
   [cursors, watchedChanges] = [ofThis.cursors, ofThis.watched];
-  hub = createChangeHub({ clock: realClock, cursorOf: (sessionId) => ofThis.cursors[sessionId], watchedChanged: (sessionIds) => ofThis.watched.push(sessionIds) });
+  offersRevNow = 'r1';
+  modelsRefusal = undefined;
+  hub = createChangeHub({ clock: realClock, cursorOf: (sessionId) => ofThis.cursors[sessionId], watchedChanged: (sessionIds) => ofThis.watched.push(sessionIds), offersRev: () => offersRevNow });
   const server = await startSessionsServer({ stateDir: dir, startedAt: 1234, controls: controls(), changes: hub, stop, clients });
   closers.push(server.close);
 }
@@ -190,7 +201,7 @@ test('the socket is 0600, and a client gets a hello and the empty list', async (
   await open();
   expect(statSync(join(dir, 'sessions.sock')).mode & 0o777).toBe(0o600);
   const c = await client();
-  expect(c.hello).toMatchObject({ event: 'hello', protocol: 1, pid: process.pid, startedAt: 1234, capabilities: ['agents', 'list', 'open', 'resume', 'send', 'answer', 'interrupt', 'setOption', 'agentOptions', 'events', 'close', 'archive', 'delete', 'workspace', 'fetch', 'suggestName', 'checkName', 'deletePreview', 'githubRepos', 'repoBranches', 'health', 'providers', 'plan', 'stop', 'reasoning', 'rename', 'usage', 'usageOverride', 'accountIdentity', 'accountPalette', 'switchAgent', 'stopTask', 'worktreeStart', 'fetchIfStale', 'listsRev', 'projects', 'worktreeIntegration', 'textGenerators', 'regenerateTitle', 'regenerateTitles', 'config', 'engineConfig', 'extraReviewers', 'skills', 'skillList', 'skillCreate', 'hostInfo', 'listProjects', 'listDirectory', 'projectIcons', 'deleteProjectFolder', 'projectsV2', 'liveUpdates'] });
+  expect(c.hello).toMatchObject({ event: 'hello', protocol: 1, pid: process.pid, startedAt: 1234, capabilities: ['agents', 'list', 'open', 'resume', 'send', 'answer', 'interrupt', 'setOption', 'agentOptions', 'events', 'close', 'archive', 'delete', 'workspace', 'fetch', 'suggestName', 'checkName', 'deletePreview', 'githubRepos', 'repoBranches', 'health', 'providers', 'plan', 'stop', 'reasoning', 'rename', 'usage', 'usageOverride', 'accountIdentity', 'accountPalette', 'switchAgent', 'stopTask', 'worktreeStart', 'fetchIfStale', 'listsRev', 'projects', 'worktreeIntegration', 'textGenerators', 'regenerateTitle', 'regenerateTitles', 'config', 'engineConfig', 'extraReviewers', 'skills', 'skillList', 'skillCreate', 'hostInfo', 'listProjects', 'listDirectory', 'projectIcons', 'deleteProjectFolder', 'projectsV2', 'liveUpdates', 'offers', 'harnessModels'] });
   expect(typeof c.hello.version).toBe('string');
   expect(await c.ask('{"id":1,"cmd":"list"}')).toEqual({ id: 1, ok: true, data: { sessions: [] } });
 });
@@ -231,6 +242,11 @@ test.each([
   ['a subscribe with an extra field', '{"id":61,"cmd":"subscribe","sessions":true,"topic":"all"}', 61],
   ['a subscribe with a sessions that is not a boolean', '{"id":62,"cmd":"subscribe","sessions":"yes"}', 62],
   ['a subscribe with a session id that is not one', '{"id":63,"cmd":"subscribe","sessionIds":["../x"]}', 63],
+  ['a subscribe with offers that is not a boolean', '{"id":66,"cmd":"subscribe","offers":"yes"}', 66],
+  ['an offers with an extra field', '{"id":67,"cmd":"offers","agent":"claude"}', 67],
+  ['a harnessModels without a harness', '{"id":68,"cmd":"harnessModels"}', 68],
+  ['a harnessModels for a harness a chat serves', '{"id":69,"cmd":"harnessModels","harness":"claude"}', 69],
+  ['a harnessModels with a command to run', '{"id":70,"cmd":"harnessModels","harness":"agy","command":"/bin/sh"}', 70],
   ['a subscribe with sessionIds that is not a list', `{"id":64,"cmd":"subscribe","sessionIds":"${uuid}"}`, 64],
   ['a subscribe with fifty-one sessions', `{"id":65,"cmd":"subscribe","sessionIds":${JSON.stringify(Array.from({ length: 51 }, (_, at) => `3f2b6a52-8f5e-4a63-9d5b-${String(at).padStart(12, '0')}`))}}`, 65],
   ['a missing id', '{"cmd":"list"}', null],
@@ -1398,6 +1414,49 @@ describe('subscribe and the notices (ADR 0076)', () => {
     } finally {
       client.terminate();
     }
+  });
+
+  test('offers answers what the controls say, and a subscribe to the offers is told of a change of the revision with a line of its own', async () => {
+    await open();
+    const c = await client();
+    expect(await c.ask('{"id":1,"cmd":"offers"}')).toEqual({ id: 1, ok: true, data: { rev: 'r1', agents: [], accounts: [] } });
+    expect(await c.ask('{"id":2,"cmd":"subscribe","offers":true}')).toEqual({ id: 2, ok: true, data: { rev: 0, cursors: {} } });
+    offersRevNow = 'r2';
+    hub.offersChanged();
+    expect(await c.next()).toEqual({ event: 'changed', topic: 'offers', rev: 'r2' });
+    // the next subscribe names no offers: off
+    await c.ask('{"id":3,"cmd":"subscribe","sessions":true}');
+    await new Promise((resolve) => setTimeout(resolve, 150));
+    offersRevNow = 'r3';
+    hub.offersChanged();
+    expect(await c.ask('{"id":4,"cmd":"list"}')).toMatchObject({ id: 4, ok: true }); // nothing was sent before this reply
+  });
+
+  test('macos/Tests/Fixtures/chat-offers.json is what the service says: the request is valid, the reply has the keys of OffersReply and the notice the shape of the types', async () => {
+    const fixture = JSON.parse(readFileSync(fileURLToPath(new URL('../../macos/Tests/Fixtures/chat-offers.json', import.meta.url)), 'utf8'));
+    expect(sessionsRequest.safeParse(fixture.request).success).toBe(true);
+    expect(sessionsRequest.safeParse(fixture.subscribe).success).toBe(true);
+    expect(Object.keys(fixture.reply.data).sort()).toEqual(['accounts', 'agents', 'rev']);
+    expect(typeof fixture.reply.data.rev).toBe('string');
+    for (const agent of fixture.reply.data.agents) expect(Object.keys(agent).every((key) => ['name', 'harness', 'account', 'model', 'found'].includes(key))).toBe(true);
+    for (const account of fixture.reply.data.accounts) expect(Object.keys(account).every((key) => ['name', 'harness', 'found', 'displayName', 'label', 'icon', 'color'].includes(key))).toBe(true);
+    expect(Object.keys(fixture.notice).sort()).toEqual(['event', 'rev', 'topic']);
+  });
+
+  test('harnessModels answers what the controls say and a refusal reaches the client with its code', async () => {
+    await open();
+    const c = await client();
+    expect(await c.ask('{"id":1,"cmd":"harnessModels","harness":"agy"}')).toEqual({ id: 1, ok: true, data: { harness: 'agy', models: [{ id: 'fam-low', label: 'Fam (Low)' }] } });
+    modelsRefusal = 'models.timedOut';
+    expect(await c.ask('{"id":2,"cmd":"harnessModels","harness":"agy"}')).toMatchObject({ id: 2, ok: false, code: 'models.timedOut', params: { harness: 'agy' } });
+  });
+
+  test('macos/Tests/Fixtures/chat-harness-models.json is what the service says: the request is valid and the reply and the refusals have the keys the app reads', async () => {
+    const fixture = JSON.parse(readFileSync(fileURLToPath(new URL('../../macos/Tests/Fixtures/chat-harness-models.json', import.meta.url)), 'utf8'));
+    expect(sessionsRequest.safeParse(fixture.request).success).toBe(true);
+    expect(Object.keys(fixture.reply.data).sort()).toEqual(['harness', 'models']);
+    for (const model of fixture.reply.data.models) expect(Object.keys(model).sort()).toEqual(['id', 'label']);
+    for (const refusal of fixture.refusals) expect(Object.keys(refusal).sort()).toEqual(['code', 'error', 'id', 'ok', 'params']);
   });
 
   test('macos/Tests/Fixtures/chat-live-updates.json is what the service says: its requests are valid and its replies and notices have the shapes of the types', async () => {

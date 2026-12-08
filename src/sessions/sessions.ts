@@ -8,6 +8,7 @@ import { createScopedLogger } from '@ashulab/universal-logger';
 import { carrierHome, enginePlacesOf, expandHome } from '../config/places.ts';
 import { updateProjectsFile, readProjectsFile } from '../config/projects.ts';
 import { type ChatAgents, chatAccount, readAccounts } from './account.ts';
+import { readProvidersFile, type Providers } from '../config/providers.ts';
 import { claimAttachments, releaseAttachments, sessionFolder } from './attachments.ts';
 import type { ChatAgent, SessionsSettings, WorktreeCleanup } from './config.ts';
 import { resolveBinary } from '../harnesses/common.ts';
@@ -37,6 +38,9 @@ import { projectEdits } from './project-edits.ts';
 import { createProject, projectFolder, type createProjects } from './projects.ts';
 import type { PullRequests } from './pull-requests.ts';
 import { createChangeHub } from './changes.ts';
+import { accountsOffered, offersRevision, type OffersReply } from './offers.ts';
+import { MODELS_LIMIT_MS, ModelsRunFailed, parseAgyModels, runModels, type HarnessModelsHarness, type HarnessModelsReply } from './harness-models.ts';
+import { resolveAgentBinary } from './group.ts';
 import { createSessionData } from './session-data.ts';
 import { githubWorkOf } from './shell-effects.ts';
 import { clearWorktree, createWorktree, deleteWorktree, detachedUnpushed, folderBytes, headDetached, hiddenWork, isAncestor, isWorktreeFolder, listWorktrees, previewMain, previewWorktree, REMOVE_TIMEOUT_MS, removeWorktree, restoreWorktree } from './worktree.ts';
@@ -167,6 +171,8 @@ export type LiveSessionsDeps = {
   probes?: HealthProbes;
   /** What the `providers` request asks of the machine; the real one unless a test replaces it. */
   machine?: Machine;
+  /** How long a CLI that lists models (`harnessModels`) has before it is ended and the request refused. */
+  modelsTimeoutMs?: number;
   /** Where a session's pull request is read from; without it a row has none unless it was found before. */
   pulls?: PullRequests;
   /** The lifecycle's ages now: `list` says from them when the clock will delete each archived session. */
@@ -208,7 +214,7 @@ export function binaryFound(command: string): boolean {
 }
 
 /** The sessions of the sessions service: what the socket's requests do, over `sessions.db` and the runners. */
-export function createSessions({ db, agents, clock, runners, env, git, shell = realShell, projects, binaryFound, probes = realProbes, machine = realMachine, ages, idleCloseMs = () => IDLE_CLOSE_MS, onLiveChange, mcp, pulls = noPullRequests, textGenerator = noTextGenerator }: LiveSessionsDeps) {
+export function createSessions({ db, agents, clock, runners, env, git, shell = realShell, projects, binaryFound, probes = realProbes, machine = realMachine, ages, idleCloseMs = () => IDLE_CLOSE_MS, onLiveChange, mcp, pulls = noPullRequests, textGenerator = noTextGenerator, modelsTimeoutMs = MODELS_LIMIT_MS }: LiveSessionsDeps) {
   const data = createSessionData({ db, git, pulls, clock, changed: (sessionId) => rowChanged(sessionId) });
   const listed = () => (typeof agents === 'function' ? agents() : agents);
   const health = createHealth({ agents, clock, binaryFound, probes });
@@ -589,6 +595,7 @@ export function createSessions({ db, agents, clock, runners, env, git, shell = r
     clock,
     cursorOf: (sessionId) => (exists(sessionId) ? (db.select({ id: chatEvents.id }).from(chatEvents).where(eq(chatEvents.sessionId, sessionId)).orderBy(desc(chatEvents.id)).limit(1).get()?.id ?? 0) : undefined),
     watchedChanged: (sessionIds) => sessionIds.forEach(renew),
+    offersRev: () => offersRev(),
   });
   /** A session's row, or what `list` and `events` say beside it (live, background, preparation), changed. The parent shows its children's states, so it hears too. */
   function rowChanged(sessionId: string) {
@@ -1195,8 +1202,8 @@ export function createSessions({ db, agents, clock, runners, env, git, shell = r
     running.done = prepare(sessionId, launch, folder, plan, running.abort.signal);
   };
 
-  /** What each agent offered when it was last asked (a draft lists the models before a session exists), kept ten minutes. */
-  const offered = new Map<string, { at: number; offer: Promise<{ options: ChatOption[]; commands: ChatCommand[] }> }>();
+  /** What each agent offered when it was last asked (a draft lists the models before a session exists), kept ten minutes, and only while the revision of the offers is the one it was asked under. */
+  const offered = new Map<string, { at: number; rev: string; offer: Promise<{ options: ChatOption[]; commands: ChatCommand[] }> }>();
 
   /**
    * The options and the commands an agent offers, with the values it would start with, before any session exists: it starts the agent in a folder of
@@ -1207,7 +1214,8 @@ export function createSessions({ db, agents, clock, runners, env, git, shell = r
     if (chosen === undefined) throw new ChatRefused('agent.unknown', `There is no chat agent named "${agent}"`, { agent });
     const launch = launchOf(chosen);
     const known = offered.get(agent);
-    if (known !== undefined && clock.now() - known.at < 10 * 60_000) return await known.offer;
+    const rev = offersRev();
+    if (known !== undefined && known.rev === rev && clock.now() - known.at < 10 * 60_000) return await known.offer;
     const offer = (async () => {
       const conversation = await openConversation(launch, { folder: tmpdir(), options: { ...(chosen.model && { model: chosen.model }), ...chosen.options } });
       try {
@@ -1216,7 +1224,7 @@ export function createSessions({ db, agents, clock, runners, env, git, shell = r
         await conversation.close().catch((error) => log.error('closing the agent that listed its options failed', error));
       }
     })();
-    offered.set(agent, { at: clock.now(), offer });
+    offered.set(agent, { at: clock.now(), rev, offer });
     try {
       return await offer;
     } catch (error) {
@@ -1241,8 +1249,7 @@ export function createSessions({ db, agents, clock, runners, env, git, shell = r
   };
 
   /** Each agent with its account's harness and whether that account's binary is found; one whose account is missing or Antigravity's is not found, and `unknown` for its harness when it has none. */
-  const listAgents = () => {
-    const providers = readAccounts();
+  const listAgents = (providers: Providers = readAccounts()) => {
     return listed().map((chosen) => {
       try {
         const { harness, command } = chatAccount(providers, chosen);
@@ -1252,6 +1259,68 @@ export function createSessions({ db, agents, clock, runners, env, git, shell = r
         return { name: chosen.name, harness: providers[chosen.account]?.harness ?? 'unknown', account: chosen.account, model: chosen.model, found: false };
       }
     });
+  };
+
+  /**
+   * What the host offers now, for a client to keep (`offers`, [ADR 0079](../../docs/adr/server/0079-a-host-says-its-own-models-and-accounts.md)): the agents as `agents` answers them, the accounts with the name and look each has, and the revision of both.
+   * It launches no agent. A `providers.json` that does not match is refused as `agents` refuses it.
+   */
+  const offers = (): OffersReply => {
+    const accounts = readAccounts();
+    return { rev: digestOf(accounts), agents: listAgents(accounts), accounts: accountsOffered(accounts, accountFound) };
+  };
+
+  /** Whether an account's binary is there: its own `command`, else its harness's on the PATH. */
+  const accountFound = ({ command, harness }: Providers[string]) => binaryFound(command ?? harness);
+
+  /** What decides the offers, digested: the agents the host chose, the accounts whole and whether each binary is found. */
+  const digestOf = (providers: Providers) => offersRevision({ chosen: listed(), accounts: providers, agents: listAgents(providers), found: Object.fromEntries(Object.entries(providers).map(([name, account]) => [name, accountFound(account)])) });
+
+  /** The revision `offers` answers, and one for a wrong `providers.json` (why it is wrong), so fixing the file changes it. Never throws: the change hub asks it after a write. */
+  const offersRev = (): string => {
+    const read = readProvidersFile();
+    if (read.ok === false) return offersRevision({ invalid: read.errors });
+    try {
+      return digestOf(read.providers);
+    } catch (error) {
+      log.error('the revision of the offers could not be worked out', error);
+      return offersRevision({ unreadable: error instanceof Error ? error.message : String(error) });
+    }
+  };
+
+  /** The models each harness without a chat adapter listed when it was last asked, kept ten minutes and only while the revision of the offers is the one it was asked under; a failure is not kept. */
+  const modelsKept = new Map<HarnessModelsHarness, { at: number; rev: string; models: Promise<HarnessModelsReply> }>();
+
+  /**
+   * The models of a harness no chat serves (`harnessModels`, [ADR 0079](../../docs/adr/server/0079-a-host-says-its-own-models-and-accounts.md)), from its own CLI run here with the binary of the first account of that harness whose binary is found and the
+   * environment the host runs chats with. Answers from what it kept for this revision; refuses with a code when no account can run, the CLI fails or does not answer in time, or it lists no model.
+   */
+  const harnessModels = async ({ harness }: { harness: HarnessModelsHarness }): Promise<HarnessModelsReply> => {
+    const providers = readAccounts();
+    const rev = digestOf(providers);
+    const known = modelsKept.get(harness);
+    if (known !== undefined && known.rev === rev && clock.now() - known.at < 10 * 60_000) return await known.models;
+    const account = Object.values(providers).find((candidate) => candidate.harness === harness && accountFound(candidate));
+    if (account === undefined) throw new ChatRefused('models.noAccount', `No account of ${harness} on this host has its program`, { harness });
+    const models = (async () => {
+      try {
+        const listed = parseAgyModels(await runModels(resolveAgentBinary(harness, account.command, env), env, modelsTimeoutMs));
+        if (listed.length === 0) throw new ModelsRunFailed('failed', 'the CLI listed no model');
+        return { harness, models: listed };
+      } catch (error) {
+        if (error instanceof ModelsRunFailed) log.warn(`listing the models of ${harness} failed`, { reason: error.message });
+        else log.error(`listing the models of ${harness} failed`, error);
+        const timedOut = error instanceof ModelsRunFailed && error.reason === 'timeout';
+        throw new ChatRefused(timedOut ? 'models.timedOut' : 'models.failed', `The models of ${harness} could not be listed${timedOut ? ': its program did not answer in time' : ''}`, { harness });
+      }
+    })();
+    modelsKept.set(harness, { at: clock.now(), rev, models });
+    try {
+      return await models;
+    } catch (error) {
+      if (modelsKept.get(harness)?.models === models) modelsKept.delete(harness);
+      throw error;
+    }
   };
 
   /** Takes a child that never ran out: its events, its turns and its row. */
@@ -1495,7 +1564,10 @@ export function createSessions({ db, agents, clock, runners, env, git, shell = r
     /** What tells the connections that subscribed that the sessions changed (`subscribe`). */
     changes,
 
-    agents: listAgents,
+    agents: () => listAgents(),
+
+    offers,
+    harnessModels,
 
     health,
     providers,
@@ -1509,7 +1581,7 @@ export function createSessions({ db, agents, clock, runners, env, git, shell = r
         const options = optionsOf(sessionId, stored);
         return { id, agent, harness, folder, model: options.model ?? null, options };
       },
-      agents: listAgents,
+      agents: () => listAgents(),
       delegationRefusal: delegationRefusalOf,
       startChild,
       waitChildren,

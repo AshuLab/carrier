@@ -31,10 +31,18 @@ public struct SessionsClient: SessionsHost {
 
     public func agents() async throws -> [ChatAgent] {
         let target = address()
-        let agents: [ChatAgent] = try await sessionsRequest(target, "agents", requires: .agents)
-        AgentAccounts.remember(agents)
-        return agents
+        return try await sessionsRequest(target, "agents", requires: .agents)
     }
+
+    /// From the kept connection: it launches no agent and runs no probe, so it is cheap to ask whenever a host connects.
+    public func offers() async throws -> HostOffers {
+        // the kept connection says what the host can do, so an older host is read on it too and costs no connection of its own
+        guard try await link.capabilities().contains(.offers) else { return HostOffers(agents: try await link.read("agents", requires: .agents)) }
+        let reply: OffersReply = try await link.read("offers", requires: .offers)
+        return reply.offers
+    }
+
+    public func offerNotices() async -> AsyncStream<String>? { await link.offerNotices() }
 
     public func list(archived: Bool) async throws -> [SessionRecord] { try await link.list(archived: archived) }
 
@@ -73,6 +81,14 @@ public struct SessionsClient: SessionsHost {
         return try await sessionsRequest(target, "agentOptions", requires: .agentOptions, fields: fields, timeout: 30)
     }
 
+    /// The host runs its own CLI (a few seconds, up to its twenty), so the wait is longer than the 5 of the other requests.
+    public func harnessModels(_ harness: String) async throws -> [ModelOption] {
+        let fields = ",\"harness\":\(jsonString(harness))"
+        let target = address()
+        let reply: HarnessModelsReply = try await sessionsRequest(target, "harnessModels", requires: .harnessModels, fields: fields, timeout: 30)
+        return reply.options
+    }
+
     public func workspace(_ folder: String) async throws -> WorkspaceInfo {
         let fields = ",\"folder\":\(jsonString(folder))"
         let target = address()
@@ -99,6 +115,9 @@ public struct SessionsClient: SessionsHost {
         return try await sessionsRequest(target, "checkName", requires: .checkName, fields: fields)
     }
 
+    /// `carrier config` writes this Mac's own files, so it stands in only for the service of This Mac: a remote host that cannot take the request (older, or not answering) is refused, never written for on this machine (docs/adr/server/0079).
+    private func launcher(for target: ServiceAddress) -> CarrierConfigLauncher? { target.isLocal ? configLauncher : nil }
+
     /// To the socket when the host's hello lists `config`; otherwise (an older host, or none running) `carrier config` takes it and writes the file with the same code.
     public func editSessionsSettings(_ changes: SessionsSettingChanges) async throws -> SessionsSettingsSaved {
         let fields = ",\"changes\":\(changes.json)"
@@ -106,7 +125,7 @@ public struct SessionsClient: SessionsHost {
         if (try? await capabilities())?.contains(.config) == true {
             return try await sessionsRequest(target, "editSessionsSettings", requires: .config, fields: fields)
         }
-        guard let configLauncher else { throw ControlError.remote(.hostLacks("editSessionsSettings")) }
+        guard let configLauncher = launcher(for: target) else { throw ControlError.remote(.hostLacks("editSessionsSettings")) }
         return try await configLauncher.run(changes.request, as: SessionsSettingsSaved.self)
     }
 
@@ -116,7 +135,7 @@ public struct SessionsClient: SessionsHost {
         if (try? await capabilities())?.contains(.config) == true {
             return try await sessionsRequest(target, request.command, requires: .config, fields: request.fields, timeout: 15)
         }
-        guard let configLauncher else { throw ControlError.remote(.hostLacks(request.command)) }
+        guard let configLauncher = launcher(for: target) else { throw ControlError.remote(.hostLacks(request.command)) }
         return try await configLauncher.run(request.request, as: ProvidersSaved.self)
     }
 
@@ -125,7 +144,7 @@ public struct SessionsClient: SessionsHost {
         if (try? await capabilities())?.contains(.projectsV2) == true {
             return try await sessionsRequest(target, change.cmd, requires: .projectsV2, fields: change.fields)
         }
-        guard let configLauncher else { throw ControlError.remote(.hostLacks(change.cmd)) }
+        guard let configLauncher = launcher(for: target) else { throw ControlError.remote(.hostLacks(change.cmd)) }
         return try await configLauncher.run(change.request, as: ProjectsChanged.self)
     }
 

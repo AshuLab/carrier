@@ -521,6 +521,21 @@
   "history.noSession": {
     "params": {}
   },
+  "models.failed": {
+    "params": {
+      "harness": "example"
+    }
+  },
+  "models.noAccount": {
+    "params": {
+      "harness": "example"
+    }
+  },
+  "models.timedOut": {
+    "params": {
+      "harness": "example"
+    }
+  },
   "project.cancelled": {
     "params": {
       "step": "clone"

@@ -16,6 +16,8 @@ struct ProviderTab: Identifiable {
 /// the careful default). It opens the panel: the providers as tabs, that provider's models, and a slider each for the reasoning and the access.
 struct ComposerMenuButton: View {
     @Environment(\.pieceTheme) private var theme
+    /// The host whose agents the panel lists: the session's host, or the server in use for the draft of a new session (docs/adr/server/0079).
+    let host: String
     let providers: [ProviderTab]
     let agent: String
     /// The provider cannot change now (a session that is answering, or one whose host cannot switch): the other tabs are off.
@@ -33,9 +35,9 @@ struct ComposerMenuButton: View {
     @State private var pendingModel: String?
 
     private var menu: ComposerMenu { composerMenu(options) }
-    private var icon: String { providers.first { $0.name == agent }?.icon ?? AgentAccounts.harness(of: agent) }
+    private var icon: String { providers.first { $0.name == agent }?.icon ?? ProviderIdentityStore.shared.harness(of: agent, host: host) }
     /// The account's label, said before the model in the pill.
-    private var label: String? { ProviderIdentityStore.shared.identity(of: agent).label }
+    private var label: String? { ProviderIdentityStore.shared.identity(of: agent, host: host).label }
 
     var body: some View {
         Button { open.toggle() } label: { pill }
@@ -50,7 +52,7 @@ struct ComposerMenuButton: View {
 
     private var pill: some View {
         HStack(spacing: Tokens.Space.s8) {
-            AccountMark(account: agent, icon: icon)
+            AccountMark(account: agent, host: host, icon: icon)
             // the dot is its own element so it sits the same distance from the word on each side
             HStack(spacing: Tokens.Space.s5) {
                 if let label {
@@ -118,8 +120,8 @@ struct ComposerMenuButton: View {
                     let enabled = provider.available && (locked == false || on)
                     Button { if on == false { chooseAgent(provider.name) } } label: {
                         VStack(spacing: Tokens.Space.s3) {
-                            AccountMark(account: provider.name, icon: provider.icon, size: 18)
-                            Text(ProviderIdentityStore.shared.shortName(of: provider.name)).scaledFont(10, weight: .medium).lineLimit(1)
+                            AccountMark(account: provider.name, host: host, icon: provider.icon, size: 18)
+                            Text(ProviderIdentityStore.shared.shortName(of: provider.name, host: host)).scaledFont(10, weight: .medium).lineLimit(1)
                         }
                         .frame(minWidth: 54).padding(.horizontal, Tokens.Space.s6).padding(.vertical, Tokens.Space.s6)
                         .overlay(alignment: .bottom) { if on { Capsule().fill(.primary).frame(height: 2).padding(.horizontal, Tokens.Space.s8) } }

@@ -198,7 +198,7 @@ struct SessionHomeRow: View {
                             spoken: Copy.sessionProcessesSpoken(count: row.processes.count)
                         )
                     }
-                    ProviderMarks(names: row.providers)
+                    ProviderMarks(names: row.providers, host: row.host)
                 }
             }
             .opacity(active ? 0 : 1)

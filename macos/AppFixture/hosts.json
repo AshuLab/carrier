@@ -121,6 +121,25 @@
    "name": "Mac Studio",
    "icon": "desktop",
    "color": "purple",
+   "offers": {
+    "agents": [
+     { "name": "claude", "harness": "claude", "account": "studio-work", "found": true },
+     { "name": "codex", "harness": "codex", "account": "codex", "found": true }
+    ],
+    "accounts": [
+     { "name": "studio-work", "harness": "claude", "found": true, "displayName": "Studio work", "label": "SW", "icon": "briefcase", "color": "purple" },
+     { "name": "codex", "harness": "codex", "found": true },
+     { "name": "antigravity", "harness": "agy", "found": true }
+    ]
+   },
+   "harnessModels": {
+    "agy": [
+     { "id": "gemini-4-argon-low", "label": "Gemini 4 Argon (Low)" },
+     { "id": "gemini-4-argon-medium", "label": "Gemini 4 Argon (Medium)" },
+     { "id": "gemini-4-argon-high", "label": "Gemini 4 Argon (High)" },
+     { "id": "gpt-oss-120b-medium", "label": "GPT-OSS 120B (Medium)" }
+    ]
+   },
    "sessions": [
     {
      "id": "c2000000-0000-4000-8000-000000000001",

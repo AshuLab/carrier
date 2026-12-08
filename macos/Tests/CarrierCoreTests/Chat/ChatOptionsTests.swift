@@ -362,7 +362,7 @@ private func keptKeys(_ defaults: UserDefaults, for session: SessionKey) -> Set<
     host.targets = [ChatAgent(name: "claude", harness: "claude", found: true), ChatAgent(name: "codex", harness: "codex", found: true)]
     host.offers = ["claude": claude, "codex": codex]
     let store = AgentOfferStore()
-    for agent in kept { try await store.refresh(agent, host: host) }
+    for agent in kept { try await store.refresh(agent, host: ServerChoice.thisMacID, client: host) }
     host.asked = []
     let model = ConversationModel(hosts: { _ in host }, key: SessionKey(thisMac: "s"), log: { _ in }, offers: store)
     await model.poll()

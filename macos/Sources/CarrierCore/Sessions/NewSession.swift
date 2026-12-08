@@ -116,6 +116,8 @@ public func agentChoices(_ agents: [ChatAgent], health: HostHealth? = nil) -> [A
     public internal(set) var home = ""
 
     @ObservationIgnored let host: SessionsHost
+    /// The host `host` talks to, by its id in the registry: what the offers it lists are kept under.
+    @ObservationIgnored public let hostId: @MainActor () -> String
     /// The projects the app keeps, which a chosen folder is matched against; nil in a draft with none.
     @ObservationIgnored let projects: ProjectsModel?
     @ObservationIgnored let health: HealthStore?
@@ -143,10 +145,11 @@ public func agentChoices(_ agents: [ChatAgent], health: HostHealth? = nil) -> [A
     /// Counts the asks for a folder, so the open draft loads again for the new one.
     public internal(set) var starts = 0
 
+    /// `hostId` is the id of the host `host` talks to (`ServerChoice.id`): what the draft's offers are kept under. The app's draft is for the server in use, so it says so (`HostConnections.shared.inUseId`).
     /// `ensureHost` starts the sessions service when it is not running (#503) and says whether it answers now.
     /// `bundle` and `locale` say the language of the draft's sentences. `sleep` is the wait before a typed name is checked. `readSessionsConfig` is the `sessions.json` the worktree's start tab is read from.
     public init(
-        host: SessionsHost, health: HealthStore? = nil, offers: AgentOfferStore? = nil, ensureHost: @escaping @MainActor () async -> Bool = { true },
+        host: SessionsHost, hostId: @escaping @MainActor () -> String, health: HealthStore? = nil, offers: AgentOfferStore? = nil, ensureHost: @escaping @MainActor () async -> Bool = { true },
         log: @escaping (String) -> Void = { FileHandle.standardError.write(Data("carrier: \($0)\n".utf8)) },
         sleep: @escaping (Duration) async throws -> Void = { try await Task.sleep(for: $0) },
         readSessionsConfig: @escaping () throws -> Data? = currentSessionsConfig,
@@ -161,6 +164,7 @@ public func agentChoices(_ agents: [ChatAgent], health: HostHealth? = nil) -> [A
         self.start = start
         self.workIn = workIn
         self.host = host
+        self.hostId = hostId
         self.projects = projects
         self.health = health
         self.offers = offers ?? AgentOfferStore()

@@ -144,13 +144,13 @@ extension NewSessionModel {
             let own = wanted.agent == name ? ["model": wanted.model, "effort": wanted.effort].filter { $0.value.isEmpty == false } : [:]
             restoredOptions = wanted.access.merging(own) { _, own in own }
         }
-        let known = offers.offer(name)
+        let known = offers.offer(name, host: hostId())
         agentOptions = known?.options ?? []
         agentCommands = known?.commands ?? []
         loadingOptions = known == nil
         takeRestoredOptions()
         do {
-            let listed = try await offers.refresh(name, host: host)
+            let listed = try await offers.refresh(name, host: hostId(), client: host)
             guard optionsAgent == name else { return }
             agentOptions = listed.options
             agentCommands = listed.commands

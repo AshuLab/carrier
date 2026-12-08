@@ -82018,6 +82018,57 @@
         }
       }
     },
+    "text.models.failed %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The models of %1$@ could not be listed"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No se pudieron listar los modelos de %1$@"
+          }
+        }
+      }
+    },
+    "text.models.noAccount %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No account of %1$@ on this host has its program"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ninguna cuenta de %1$@ en este host tiene su programa"
+          }
+        }
+      }
+    },
+    "text.models.timedOut %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The models of %1$@ could not be listed: its program did not answer in time"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No se pudieron listar los modelos de %1$@: su programa no respondió a tiempo"
+          }
+        }
+      }
+    },
     "text.project.cancelled.clone": {
       "extractionState": "manual",
       "localizations": {

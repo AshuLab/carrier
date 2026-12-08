@@ -12,6 +12,12 @@ public typealias SessionHosts = @MainActor (SessionKey) -> SessionsHost?
 /// What the app needs from the sessions service's socket; the real one speaks to the socket, tests use a fake.
 public protocol SessionsHost {
     func agents() async throws -> [ChatAgent]
+    /// What the host offers: its chat agents, its accounts with the name and look each has, and the revision of both (docs/adr/server/0079). It launches no agent, so it is asked when a host connects and when it
+    /// says it changed. From a host whose hello lists `offers`; any other answers the agents alone, with no accounts and no revision.
+    func offers() async throws -> HostOffers
+    /// One element (the revision the host now has) each time the host says its offers changed, for as long as the stream is iterated; the caller asks `offers` when it is not the revision it holds. nil for a host that does not
+    /// push them (its hello lacks `offers` or `liveUpdates`) or cannot be asked now: the caller reads on a timer. The stream ends when the host stops pushing.
+    func offerNotices() async -> AsyncStream<String>?
     func list(archived: Bool) async throws -> [SessionRecord]
     /// The sessions as the host reports them, one update at each read and the last one at once: the active list, the archived one, and whether
     /// the host answered (`SessionsUpdate`). The reads are shared by everyone who asks and end with the task that iterates.
@@ -30,6 +36,9 @@ public protocol SessionsHost {
     /// What an agent offers (its options with the values it would start with, and the commands to invoke) before a session exists; the host
     /// starts the agent to know, and keeps the answer.
     func agentOptions(_ agent: String) async throws -> AgentOffer
+    /// The models the host's own CLI lists for a harness no chat serves (Antigravity's: `agy`), as the host parsed them (docs/adr/server/0079). The host runs that CLI with the account's own program and keeps the answer for the revision of its
+    /// offers; the app runs nothing. Refused with a code when the host has no account that can run, its CLI fails, or it does not answer in time. Only for a host whose hello lists `harnessModels`.
+    func harnessModels(_ harness: String) async throws -> [ModelOption]
     /// What a folder is as a git repository (`WorkspaceInfo.git` is false for a plain folder); refused for a folder the host will not open.
     func workspace(_ folder: String) async throws -> WorkspaceInfo
     /// Fetches the folder's `origin` and answers what the folder is after it; a fetch that fails or takes too long is refused in words.
@@ -185,11 +194,18 @@ extension SessionsHost {
 
     /// A host that is not the socket's does not push.
     public func liveEvents(of id: String) async -> AsyncStream<Int>? { nil }
+    public func offerNotices() async -> AsyncStream<String>? { nil }
+
+    /// A host that does not say its offers lists its agents and nothing else.
+    public func offers() async throws -> HostOffers { HostOffers(agents: try await agents()) }
 
     /// An answer that is only a choice, the one every approval but a question has.
     public func answer(_ id: String, approval: String, choice: String) async throws {
         try await answer(id, approval: approval, choice: choice, answers: nil)
     }
+
+    /// A host that does not list `harnessModels` knows no models for such a harness.
+    public func harnessModels(_ harness: String) async throws -> [ModelOption] { throw ControlError.remote(.hostLacks("harnessModels")) }
 
     /// A host that cannot stop a subagent refuses; the app only asks one that lists `stopTask`.
     public func stopTask(_ id: String, task: String) async throws { throw ControlError.remote(.hostLacks("stopTask")) }

@@ -7,6 +7,8 @@ final class NoticeBoard: Sendable {
     private struct State {
         var followers: [String: [Int: AsyncStream<Int>.Continuation]] = [:]
         var tokens = 0
+        /// Who is told the revision of the host's offers each time a notice says it changed.
+        var offerWatchers: [Int: AsyncStream<String>.Continuation] = [:]
         /// The sessions loop sleeps in the long wait of a host that pushes notices: only then does the end of the connection cut it short (a read that fails by itself backs off).
         var idleLive = false
     }
@@ -23,6 +25,8 @@ final class NoticeBoard: Sendable {
             nap.wake()
         case .session(let id, let cursor):
             for follower in state.withLock({ state in state.followers[id].map { Array($0.values) } ?? [] }) { follower.yield(cursor) }
+        case .offers(let rev):
+            for watcher in state.withLock({ Array($0.offerWatchers.values) }) { watcher.yield(rev) }
         }
     }
 
@@ -50,6 +54,20 @@ final class NoticeBoard: Sendable {
         }
     }
 
+    /// Registers `continuation` to be told the revision of the host's offers; the token takes it off again.
+    func watchOffers(_ continuation: AsyncStream<String>.Continuation) -> Int {
+        state.withLock { state in
+            state.tokens += 1
+            state.offerWatchers[state.tokens] = continuation
+            return state.tokens
+        }
+    }
+
+    func unwatchOffers(_ token: Int) { state.withLock { $0.offerWatchers[token] = nil } }
+
+    /// Whether anyone wants the host's offers pushed.
+    var watchesOffers: Bool { state.withLock { $0.offerWatchers.isEmpty == false } }
+
     /// The ids followed now, in a fixed order.
     var ids: [String] { state.withLock { $0.followers.keys.sorted() } }
 
@@ -58,13 +76,17 @@ final class NoticeBoard: Sendable {
         for (id, cursor) in cursors { route(.session(id: id, cursor: cursor)) }
     }
 
-    /// The host no longer pushes: every follower's stream ends, and its conversation reads on a timer again.
+    /// The host no longer pushes: every follower's stream ends, and its conversation reads on a timer again, and so do the watchers of the offers.
     func finishAll() {
-        let all = state.withLock { state in
-            defer { state.followers = [:] }
-            return state.followers.values.flatMap(\.values)
+        let (followers, watchers) = state.withLock { state in
+            defer {
+                state.followers = [:]
+                state.offerWatchers = [:]
+            }
+            return (state.followers.values.flatMap(\.values), Array(state.offerWatchers.values))
         }
-        all.forEach { $0.finish() }
+        followers.forEach { $0.finish() }
+        watchers.forEach { $0.finish() }
     }
 }
 

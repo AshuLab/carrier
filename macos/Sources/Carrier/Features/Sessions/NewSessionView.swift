@@ -41,7 +41,7 @@ struct NewSessionView: View {
                 if model.sendSteps.isEmpty == false { sendSteps }
                 if let refusal = model.refusal {
                     // the same banner the conversation shows for a refused send, with the line that says where to sign in when that is why
-                    FailureBannerView(banner: refusalBanner(agent: ProviderIdentityStore.shared.shortName(of: model.agent ?? ""), reason: refusal), agent: model.agent, copyDetails: false, retry: nil)
+                    FailureBannerView(banner: refusalBanner(agent: ProviderIdentityStore.shared.shortName(of: model.agent ?? "", host: model.hostId()), reason: refusal), agent: model.agent, host: model.hostId(), copyDetails: false, retry: nil)
                 }
             }
             // never narrower than 320: the window asks for its smallest size with no width, and the notes under the sentence would be a word a line
@@ -220,6 +220,7 @@ struct NewSessionView: View {
             focus: $boxFocused, commands: model.agentCommands, dictationOwner: "new-session", dictateRequest: dictations, history: { NewSessionPrompts.standard.recent }, send: send
         ) {
             ComposerMenuButton(
+                host: model.hostId(),
                 providers: model.agents.map { ProviderTab(name: $0.name, icon: $0.harness, available: $0.available, note: $0.note()) }, agent: model.agent ?? "",
                 options: model.shownOptions,
                 emptyNote: model.loadingOptions ? Copy.newSessionReadingOptions() : Copy.newSessionEmptyOptions(),

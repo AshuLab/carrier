@@ -50,6 +50,14 @@ extension FixtureServer {
             if let answer = skillListReply(id, request ?? [:]) { return answer }
         case "createSkill":
             if let answer = skillCreateReply(id, request ?? [:]) { return answer }
+        case "offers" where announcesOffers:
+            return Self.answer(id, offersReply())
+        case "harnessModels" where announcesOffers:
+            // as the real host: an account of the harness with its program found runs the CLI and lists its models; none refuses with a code
+            guard request?["harness"] as? String == "agy", (offersReply()["accounts"] as? [[String: Any]] ?? []).contains(where: { $0["harness"] as? String == "agy" }) else {
+                return Self.refused(id, "models.noAccount", "No account of agy on this host has its program", ["harness": .string("agy")])
+            }
+            return Self.answer(id, harnessModelsGolden)
         case "agents":
             return Self.line("{\"id\":\(id),\"ok\":true,\"data\":" + String(decoding: chatAgents, as: UTF8.self) + "}")
         case "list":

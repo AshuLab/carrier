@@ -34,6 +34,9 @@ final class HostAddress: Sendable {
     public private(set) var sessions: SessionsUpdate?
     /// The `serverId` of the host's `GET /info`, read when it connects; nil for This Mac and while it is not said.
     public private(set) var serverId: String?
+    /// What the host says it offers: its chat agents and its accounts with the name and look each has (docs/adr/server/0079). Asked when the host connects, when it says they changed and on a slow safety read;
+    /// the last answer stays while the host does not answer, and it is nil until it has. It is what the app draws a session of this host from, never the server in use's.
+    public private(set) var offers: HostOffers?
     /// The client of this host's sessions service: it talks to this host whichever server is in use.
     @ObservationIgnored public let client: SessionsClient
 
@@ -43,11 +46,25 @@ final class HostAddress: Sendable {
     @ObservationIgnored private var started = false
     @ObservationIgnored private var listeners: [Int: AsyncStream<SessionsUpdate>.Continuation] = [:]
     @ObservationIgnored private var listenerCount = 0
+    /// Where the offers of every host are kept by host and agent; this host's are dropped when its revision changes.
+    @ObservationIgnored private let offerStore: AgentOfferStore
+    /// The wait between two safety reads of the offers, as the sessions' own (a notice is at most once, and a host that does not push is never told).
+    @ObservationIgnored private let offersSafety: @Sendable (Bool) -> TimeInterval
+    @ObservationIgnored private var offersTask: Task<Void, Never>?
+    @ObservationIgnored private var offersAgain = false
+    @ObservationIgnored private var offerWatch: Task<Void, Never>?
+    @ObservationIgnored private var warming: Task<Void, Never>?
+    @ObservationIgnored private var offersReadAt: Date?
 
-    init(choice: ServerChoice, address: HostAddress, links: @escaping @Sendable (ServiceAddress) -> SessionsLink) {
+    init(
+        choice: ServerChoice, address: HostAddress, links: @escaping @Sendable (ServiceAddress) -> SessionsLink, offerStore: AgentOfferStore,
+        offersSafety: @escaping @Sendable (Bool) -> TimeInterval
+    ) {
         id = choice.id
         self.choice = choice
         self.address = address
+        self.offerStore = offerStore
+        self.offersSafety = offersSafety
         client = SessionsClient(address: { address.current }, links: links)
     }
 
@@ -96,6 +113,12 @@ final class HostAddress: Sendable {
         reading = nil
         asking?.cancel()
         asking = nil
+        offersTask?.cancel()
+        offersTask = nil
+        offerWatch?.cancel()
+        offerWatch = nil
+        warming?.cancel()
+        warming = nil
     }
 
     /// Looks at the host again now, showing it as being read meanwhile: what Check again asks. The host answers a list, so this is a real round trip and not the hello kept from before.
@@ -105,7 +128,10 @@ final class HostAddress: Sendable {
         let answer = await look()
         guard target == address.current else { return }
         reach = answer
-        if case .connected = answer { readServerId() }
+        if case .connected = answer {
+            readServerId()
+            askOffers()
+        }
         client.refreshSessions(archived: false)
     }
 
@@ -126,6 +152,8 @@ final class HostAddress: Sendable {
         reach = .reading
         sessions = nil
         serverId = nil
+        offers = nil
+        offersReadAt = nil
         if started {
             stop()
             start()
@@ -149,7 +177,13 @@ final class HostAddress: Sendable {
             if case .connected(let known) = before { version = known }
             do { version = try await client.hostVersion() } catch { /* the hello said it once; the next read says it again */ }
             reach = .connected(version: version)
-            if case .connected = before {} else { readServerId() }
+            if case .connected = before {
+                // a host that says nothing is read again on the slow safety read, as the sessions are
+                if offersDue() { askOffers() }
+            } else {
+                readServerId()
+                askOffers()
+            }
         }
         for listener in listeners.values { listener.yield(update) }
     }
@@ -163,6 +197,66 @@ final class HostAddress: Sendable {
             let said = await fetchServerId(of: target, url: record.url)
             guard let self, Task.isCancelled == false, target == address.current else { return }
             serverId = said
+        }
+    }
+}
+
+// What the host says it offers (docs/adr/server/0079): read when the host connects, when it says it changed, and on a slow safety read; this host's own connection does it, so This Mac is no special case.
+extension HostConnection {
+    /// The safety read is due: the last answer is older than the wait between two reads of a host that pushes.
+    fileprivate func offersDue() -> Bool {
+        guard let readAt = offersReadAt else { return true }
+        return Date().timeIntervalSince(readAt) >= offersSafety(PollPace.shared.looking)
+    }
+
+    /// Reads the host's offers now: what the Providers page asks after it saved an account, for a host that does not say it changed. Asks made while one is under way make exactly one more read after it, so a notice that
+    /// comes during a read is never lost.
+    public func refreshOffers() { askOffers() }
+
+    fileprivate func askOffers() {
+        offersAgain = true
+        guard offersTask == nil else { return }
+        offersTask = Task { [weak self] in
+            while let self, self.offersAgain, Task.isCancelled == false {
+                self.offersAgain = false
+                await self.readOffers()
+            }
+            self?.offersTask = nil
+        }
+    }
+
+    private func readOffers() async {
+        let target = address.current
+        do {
+            let read = try await client.offers()
+            guard target == address.current, Task.isCancelled == false else { return }
+            offersReadAt = Date()
+            if offers != read { offers = read }
+            offerStore.told(host: id, rev: read.rev)
+            warming?.cancel()
+            let (store, client, id) = (offerStore, client, id)
+            warming = Task { await store.warm(host: id, client: client, offers: read) }
+            if read.rev != nil { watchOffers() }
+        } catch ControlError.remote(let reason) {
+            // the host answered and refused (a providers.json that does not match): what it said before stays, and it is read again when the host says it changed
+            NSLog("Carrier: the host %@ refused to say what it offers: %@", id, "\(reason)")
+        } catch {
+            // the host did not answer: the sessions' own read says so, and the next connect reads again
+        }
+    }
+
+    /// Listens for the host's notices of a change of its offers, on the connection the sessions are read on; a notice for a revision other than the one held reads them again.
+    private func watchOffers() {
+        guard offerWatch == nil else { return }
+        let client = client
+        offerWatch = Task { [weak self] in
+            if let notices = await client.offerNotices() {
+                for await rev in notices {
+                    guard let self, Task.isCancelled == false else { return }
+                    if rev != offers?.rev { askOffers() }
+                }
+            }
+            self?.offerWatch = nil
         }
     }
 }

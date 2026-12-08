@@ -151,3 +151,13 @@ private func launcher(_ runner: FakeRunner, command: ProcessCommand? = launched)
     #expect(carrierConfigCommand(settings: SetupSettings(), carrier: "/src/main.ts", environment: [:]) == nil)
     #expect(carrierConfigCommand(settings: settings, carrier: nil, environment: [:]) == nil)
 }
+
+@Test func aRemoteHostThatCannotTakeAConfigRequestIsRefusedAndNeverWrittenForOnThisMac() async throws {
+    // `carrier config` writes the files of This Mac: a remote host that does not answer (or is older) must not have its edit land there
+    let runner = FakeRunner(.success(ProcessResult(output: #"{"id":1,"ok":true,"data":{"saved":{}}}"# + "\n", status: 0)))
+    let remote = ServiceAddress.webSocket(url: URL(string: "ws://127.0.0.1:1/sessions")!, token: "")
+    let client = SessionsClient(address: { remote }, configLauncher: launcher(runner))
+    await #expect(throws: ControlError.remote(.hostLacks("editSessionsSettings"))) { _ = try await client.editSessionsSettings(.worktreeStart(.local)) }
+    await #expect(throws: ControlError.remote(.hostLacks("removeAccount"))) { _ = try await client.changeProviders(.removeAccount(name: "a")) }
+    #expect(runner.ran.isEmpty)
+}

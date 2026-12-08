@@ -274,11 +274,16 @@ public actor SessionsLink {
     struct Subscription: Equatable {
         var sessions: Bool
         var ids: [String]
+        /// The host's offers (capability `offers`): left out of the request, which a host that lacks the capability would refuse, unless wanted.
+        var offers = false
 
-        var fields: String { ",\"sessions\":\(sessions),\"sessionIds\":[" + ids.map(jsonString).joined(separator: ",") + "]" }
+        var fields: String { ",\"sessions\":\(sessions),\"sessionIds\":[" + ids.map(jsonString).joined(separator: ",") + "]" + (offers ? ",\"offers\":true" : "") }
     }
 
-    private var wanted: Subscription { Subscription(sessions: loop != nil, ids: board.ids) }
+    private func wanted(on connection: ServiceConnection) async -> Subscription {
+        let pushesOffers = await connection.capabilities.contains(.offers)
+        return Subscription(sessions: loop != nil, ids: board.ids, offers: board.watchesOffers && pushesOffers)
+    }
 
     /// Whether the host pushes on the connection in use (the one it was told what to push on, still open), and, with `sessions`, pushes the sessions list's changes.
     private func isLive(sessions: Bool) async -> Bool {
@@ -298,11 +303,11 @@ public actor SessionsLink {
     }
 
     private func subscribe(on connection: ServiceConnection) async throws {
-        let wanted = wanted
+        let wanted = await wanted(on: connection)
         let sent = live?.connection === connection ? live?.sent : nil
         guard sent != wanted, connection !== refused else { return }
         // a connection nobody asked anything of has nothing to push
-        if sent == nil, wanted.sessions == false, wanted.ids.isEmpty { return }
+        if sent == nil, wanted.sessions == false, wanted.ids.isEmpty, wanted.offers == false { return }
         if sent == nil {
             await connection.observe(notice: { [board] in board.route($0) }, ended: { [board] in board.connectionEnded() })
         }
@@ -347,6 +352,29 @@ public actor SessionsLink {
 
     private func unfollow(_ id: String, _ token: Int) async {
         board.remove(id, token)
+        await resubscribe()
+    }
+
+    /// One element (the revision the host's offers now have) each time the host says its agents or accounts changed, for as long as the stream is iterated: the host is told on this connection, as for the sessions.
+    /// nil for a host that does not push them, one that refuses, or one that cannot be asked now; the caller then reads `offers` on a timer. The stream ends when the host stops pushing.
+    public func offerNotices() async -> AsyncStream<String>? {
+        guard let capabilities = try? await capabilities(), capabilities.contains(.liveUpdates), capabilities.contains(.offers) else { return nil }
+        let (stream, continuation) = AsyncStream.makeStream(of: String.self, bufferingPolicy: .bufferingNewest(1))
+        let token = board.watchOffers(continuation)
+        continuation.onTermination = { [weak self] _ in Task { await self?.unwatchOffers(token) } }
+        do { try await connection.perform(address) { try await self.prepare($0) } } catch {
+            continuation.finish()
+            return nil
+        }
+        guard await isLive(sessions: false), live?.sent.offers == true else {
+            continuation.finish()
+            return nil
+        }
+        return stream
+    }
+
+    private func unwatchOffers(_ token: Int) async {
+        board.unwatchOffers(token)
         await resubscribe()
     }
 }

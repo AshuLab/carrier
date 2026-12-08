@@ -156,7 +156,7 @@ private struct ArchiveRow: View {
             VStack(alignment: .trailing, spacing: Tokens.Space.s6) {
                 Text(timeText(row.updatedAt, now: Date(), format: timeChanges.format)).font(.caption.monospacedDigit()).foregroundStyle(.secondary)
                     .accessibilityLabel(spokenAge(row.updatedAt, now: Date()))
-                ProviderMarks(names: row.providers)
+                ProviderMarks(names: row.providers, host: row.host)
             }
             .opacity(active ? 0 : 1)
         }

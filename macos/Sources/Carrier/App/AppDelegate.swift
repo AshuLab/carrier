@@ -116,8 +116,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             // once the host answers (or was just started), ask how the machine is
             SessionsHostStarter.shared.checkAtOpen { answers in
                 WindowController.shared.sessionsHostChecked()
-                // what each provider offers is read and kept now, so the first draft lists it at once
-                if answers { Task { @MainActor in await AgentOfferStore.shared.warm(host: SessionsClient()) } }
+                // what each provider offers is read and kept by each host's own connection when the host connects (HostConnection.offers), so the first draft lists it at once
                 Task { @MainActor in
                     await AppHealth.store.check(.open)
                     await AppHealth.providers.createFileIfMissing()

@@ -140,6 +140,9 @@ github.unavailable||=
 github.unreachable||=
 history.noItem||=
 history.noSession||=
+models.failed||=harness:s
+models.noAccount||=harness:s
+models.timedOut||=harness:s
 project.cancelled|step|clone=|fetch=|other=
 project.clone.fileInvalid||=repo:s folder:s path:s problem:s
 project.clone.folderFailed||=repo:s

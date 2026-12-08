@@ -1,3 +1,4 @@
+import CryptoKit
 import Foundation
 import Network
 @testable import CarrierCore
@@ -24,15 +25,26 @@ final class RemoteHostServer: @unchecked Sendable {
     private var received: [(cmd: String, ids: [String])] = []
     private let live: Bool
     private let can: [String]
+    private let says: Bool
+    private let listsModels: Bool
+    /// The models its Antigravity CLI lists, as the JSON of the `models` member, and whether the CLI fails.
+    private var models = "[]"
+    private var modelsFail = false
+    /// What the host says it offers, as the JSON of `agents` and `accounts`, and who listens for a change of it.
+    private var offered = #""agents":[],"accounts":[]"#
+    private var offerListeners: Set<ObjectIdentifier> = []
     var port: UInt16 { listener.port?.rawValue ?? 0 }
     var url: String { "ws://127.0.0.1:\(port)" }
 
     /// `live`: the hello lists `liveUpdates`, `subscribe` is answered (what each connection subscribed to is kept) and `notifySessions` pushes; `events` answers a session with nothing yet.
     /// `can`: more requests the hello lists (`archive`, `send`...); each is answered with an empty reply, and `deletePreview` with no previews. `requests` says what was asked of the session ids.
-    init(_ answer: RemoteHostAnswer, sessions: [String] = [], live: Bool = false, can: [String] = []) throws {
+    /// `offers`: the hello lists `offers` and the host answers it with what `setOffers` was given, its revision a digest of it; `subscribe` with `offers` is kept and `notifyOffers` pushes.
+    init(_ answer: RemoteHostAnswer, sessions: [String] = [], live: Bool = false, can: [String] = [], offers: Bool = false, harnessModels: Bool = false) throws {
         activeIds = sessions
         self.live = live
         self.can = can
+        says = offers
+        listsModels = harnessModels
         let parameters: NWParameters
         switch answer {
         case .serving:
@@ -50,7 +62,7 @@ final class RemoteHostServer: @unchecked Sendable {
             connection.start(queue: queue)
             switch answer {
             case .serving(let version):
-                say(connection, #"{"event":"hello","protocol":1,"version":"\#(version)","capabilities":["agents","list","events"\#(live ? ",\"liveUpdates\"" : "")\#(can.map { ",\"\($0)\"" }.joined())]}"#)
+                say(connection, #"{"event":"hello","protocol":1,"version":"\#(version)","capabilities":["agents","list","events"\#(live ? ",\"liveUpdates\"" : "")\#(offers ? ",\"offers\"" : "")\#(harnessModels ? ",\"harnessModels\"" : "")\#(can.map { ",\"\($0)\"" }.joined())]}"#)
                 receive(connection)
             case .status(let code):
                 connection.receive(minimumIncompleteLength: 1, maximumLength: 4096) { _, _, _, _ in
@@ -66,6 +78,24 @@ final class RemoteHostServer: @unchecked Sendable {
     }
 
     func set(sessions: [String]) { lock.withLock { activeIds = sessions } }
+
+    /// What the host offers from now on: the JSON of the `agents` and `accounts` members of the reply. Its revision is a digest of it, so the same words are the same revision.
+    func setOffers(agents: String, accounts: String) { lock.withLock { offered = #""agents":\#(agents),"accounts":\#(accounts)"# } }
+    /// What the host's Antigravity CLI lists from now on, as the JSON array of `{id, label}`; `fail` is a CLI that fails (`models.failed`).
+    func setModels(_ json: String, fail: Bool = false) { lock.withLock { (models, modelsFail) = (json, fail) } }
+    /// The revision of what is offered now.
+    var offersRev: String { lock.withLock { digest(offered) } }
+    private func digest(_ text: String) -> String { SHA256.hash(data: Data(text.utf8)).prefix(8).map { String(format: "%02x", $0) }.joined() }
+    /// How many connections listen for a change of the offers.
+    var offerListening: Int { lock.withLock { offerListeners.count } }
+
+    /// The offers changed: a notice to each connection that subscribed to them.
+    func notifyOffers() {
+        let (rev, targets) = lock.withLock { () -> (String, [NWConnection]) in
+            (digest(offered), connections.filter { offerListeners.contains(ObjectIdentifier($0)) })
+        }
+        targets.forEach { say($0, #"{"event":"changed","topic":"offers","rev":"\#(rev)"}"#) }
+    }
     /// What each connection last subscribed to, as `(sessions, ids)`.
     var subscribed: [(sessions: Bool, ids: [String])] { lock.withLock { Array(subscriptions.values) } }
 
@@ -107,8 +137,33 @@ final class RemoteHostServer: @unchecked Sendable {
                     if named.isEmpty == false, command != "subscribe" { received.append((command, named)) }
                 }
                 if command == "subscribe" {
-                    lock.withLock { subscriptions[ObjectIdentifier(connection)] = (request["sessions"] as? Bool ?? false, request["sessionIds"] as? [String] ?? []) }
+                    lock.withLock {
+                        subscriptions[ObjectIdentifier(connection)] = (request["sessions"] as? Bool ?? false, request["sessionIds"] as? [String] ?? [])
+                        if request["offers"] as? Bool == true { offerListeners.insert(ObjectIdentifier(connection)) } else { offerListeners.remove(ObjectIdentifier(connection)) }
+                    }
                     say(connection, ok(id, #"{"rev":1,"cursors":{}}"#))
+                    receive(connection)
+                    return
+                }
+                if command == "offers", says {
+                    let (body, rev) = lock.withLock { (offered, digest(offered)) }
+                    say(connection, ok(id, #"{"rev":"\#(rev)",\#(body)}"#))
+                    receive(connection)
+                    return
+                }
+                if command == "harnessModels", listsModels {
+                    let (body, fail) = lock.withLock { (models, modelsFail) }
+                    say(connection, fail ? #"{"id":\#(id),"ok":false,"error":"The models of agy could not be listed","code":"models.failed","params":{"harness":"agy"}}"# : ok(id, #"{"harness":"agy","models":\#(body)}"#))
+                    receive(connection)
+                    return
+                }
+                if command == "agents" {
+                    say(connection, ok(id, #"[{"name":"claude","harness":"claude","found":true}]"#))
+                    receive(connection)
+                    return
+                }
+                if command == "agentOptions" {
+                    say(connection, ok(id, #"{"options":[],"commands":[]}"#))
                     receive(connection)
                     return
                 }

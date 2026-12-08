@@ -1,3 +1,4 @@
+import CryptoKit
 import Foundation
 
 /// What the fixture's sessions socket keeps for `liveUpdates` (`announcesLiveUpdates`): which connection subscribed to what, the list's revision, and every set a `subscribe` replaced.
@@ -5,6 +6,7 @@ final class FixtureLive: @unchecked Sendable {
     struct Subscription: Equatable {
         var sessions = false
         var ids: Set<String> = []
+        var offers = false
     }
 
     private let lock = NSLock()
@@ -33,6 +35,7 @@ final class FixtureLive: @unchecked Sendable {
 
     var all: [Int32] { lock.withLock { Array(subscribers.keys) } }
     var listeningToSessions: [Int32] { lock.withLock { subscribers.filter(\.value.sessions).map(\.key) } }
+    var listeningToOffers: [Int32] { lock.withLock { subscribers.filter(\.value.offers).map(\.key) } }
     func listeners(of id: String) -> [Int32] { lock.withLock { subscribers.filter { $0.value.ids.contains(id) }.map(\.key) } }
     var history: [Subscription] { lock.withLock { sets } }
     var current: [Subscription] { lock.withLock { Array(subscribers.values) } }
@@ -50,8 +53,9 @@ extension FixtureServer {
     /// revision and the latest event cursor of each of those sessions that exists.
     func subscribeReply(_ id: Int, _ request: [String: Any], on fd: Int32) -> Data {
         let wanted = request["sessionIds"] as? [String] ?? []
-        guard request["sessions"] is Bool || request["sessionIds"] != nil, wanted.count <= 50 else { return Self.refused(id, "request.invalid", "invalid request") }
-        let rev = live.subscribe(fd, FixtureLive.Subscription(sessions: request["sessions"] as? Bool ?? false, ids: Set(wanted)))
+        guard request["sessions"] is Bool || request["sessionIds"] != nil || (announcesOffers && request["offers"] is Bool), wanted.count <= 50 else { return Self.refused(id, "request.invalid", "invalid request") }
+        let offers = announcesOffers && request["offers"] as? Bool == true
+        let rev = live.subscribe(fd, FixtureLive.Subscription(sessions: request["sessions"] as? Bool ?? false, ids: Set(wanted), offers: offers))
         let cursors = locked { wanted.reduce(into: [String: Int]()) { cursors, session in
             if chatSessions.contains(where: { $0["id"] as? String == session }) { cursors[session] = chatConversations[session]?.events.last?["id"] as? Int ?? 0 }
         } }
@@ -94,6 +98,35 @@ extension FixtureServer {
         }
         announceEvents(of: session)
         return cursor
+    }
+
+    /// Writes `providers.json` of the host's home as the test says and tells the connections subscribed to the offers, as the real service does after an edit through it: the revision is a digest of what `offers` answers, so a file that
+    /// changes nothing the app keeps says nothing.
+    func changeProviders(_ providers: [String: Any]) {
+        let before = offersReply()["rev"] as? String
+        if let data = try? JSONSerialization.data(withJSONObject: ["providers": providers], options: .sortedKeys) { try? data.write(to: URL(fileURLWithPath: CarrierPlaces(folder: home).providers)) }
+        guard let now = offersReply()["rev"] as? String, now != before else { return }
+        announceOffersChanged(rev: now)
+    }
+
+    /// The offers changed: an `offers` notice with the revision now, to every connection subscribed to them.
+    func announceOffersChanged(rev: String) {
+        notify(live.listeningToOffers, #"{"event":"changed","topic":"offers","rev":"\#(rev)"}"#)
+    }
+
+    /// What `offers` answers: the golden agents (each running on the account of its own name) and the accounts of the home's `providers.json`, with a digest of both as the revision.
+    func offersReply() -> [String: Any] {
+        let agents = (try? JSONSerialization.jsonObject(with: chatAgents)) as? [[String: Any]] ?? []
+        let file = (try? ProvidersFile(folder: home).read()).flatMap { $0 }.flatMap { (try? JSONSerialization.jsonObject(with: $0)) as? [String: Any] }
+        let declared = file?["providers"] as? [String: [String: Any]] ?? [:]
+        let accounts = declared.keys.sorted().map { name -> [String: Any] in
+            var account: [String: Any] = ["name": name, "harness": declared[name]?["harness"] ?? "", "found": true]
+            for key in ["displayName", "label", "icon", "color"] { account[key] = declared[name]?[key] }
+            return account
+        }
+        let body = (try? JSONSerialization.data(withJSONObject: ["agents": agents, "accounts": accounts], options: .sortedKeys)) ?? Data()
+        let rev = SHA256.hash(data: body).prefix(8).map { String(format: "%02x", $0) }.joined()
+        return ["rev": rev, "agents": agents.map { $0.merging(["account": $0["name"] ?? ""]) { own, _ in own } }, "accounts": accounts]
     }
 
     /// Says a line that is not a notice of the service's kind, or one it does not know, to every connection that subscribed to anything.

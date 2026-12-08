@@ -98,6 +98,42 @@ A client that cannot subscribe polls `events` by cursor, as the terminal client 
 { event: 'changed'; topic: 'session'; sessionId: string; cursor: number }
 ```
 
+### Offers
+
+What a host offers is its own, and the client asks it, never a file of the machine it runs on ([ADR 0079](../adr/server/0079-a-host-says-its-own-models-and-accounts.md)).
+`offers` is behind the `offers` capability; it launches no agent and runs no probe.
+
+```ts
+{ cmd: 'offers' }
+// reply data
+{ rev: string; agents: ChatAgent[] /* as `agents` */; accounts: { name: string; harness: string; found: boolean /* the host found its program */; displayName?: string; label?: string; icon?: string; color?: string }[] }
+{ cmd: 'subscribe'; offers?: boolean; ... }                       // off when left out, like the other fields; alone it is enough
+{ event: 'changed'; topic: 'offers'; rev: string }                // no data: a client that holds `rev` reads nothing
+```
+
+`rev` is 16 hex characters of a sha256 of the chat agents (and whether each binary is found), the accounts of `providers.json` whole with whether each binary is found and, when the file is wrong, its errors.
+It is a digest of content, so it survives a restart of the host when nothing changed.
+The notice is sent after `setAccounts`, `addAccount`, `editAccount`, `removeAccount` and `setTextGenerator` write the file, coalesced like the other notices; a hand edit is found by the client's safety read.
+A host whose `providers.json` is invalid refuses `offers` as it refuses `agents`.
+The golden is `macos/Tests/Fixtures/chat-offers.json`.
+
+#### Models of a harness with no chat adapter
+
+Antigravity has no chat adapter, so `agentOptions` cannot list its models; the host runs its own CLI and says them (capability `harnessModels`, [ADR 0079](../adr/server/0079-a-host-says-its-own-models-and-accounts.md#models-of-a-harness-with-no-chat-adapter)).
+
+```ts
+{ cmd: 'harnessModels'; harness: 'agy' }      // any other harness is `request.invalid`: a chat serves it
+// reply data
+{ harness: 'agy'; models: { id: string; label: string }[] }   // the lines `agy models` prints as `id<TAB>label`, in its order
+// refusals (codes, each with { harness })
+'models.noAccount' | 'models.failed' | 'models.timedOut'
+```
+
+It runs `models` of the first `agy` account of `providers.json` whose program the host found (the account's `command`, else the `agy` of its `PATH`), with the host's environment, no shell and no stdin, in a process group of its own, for 20 s at most (`src/sessions/harness-models.ts`).
+A CLI that hangs is killed with its children and the request refused at once; a failure is not kept.
+The answer is kept for the revision of the offers it was asked under and ten minutes at most, so an edit of an account is never answered with the models before it.
+The golden is `macos/Tests/Fixtures/chat-harness-models.json`.
+
 - `subscribe` replaces the whole set of the connection (what is left out is off), so it is idempotent and the client sends it again whenever what it shows changes; `{ sessions: false, sessionIds: [] }` unsubscribes everything. An id of a session that does not exist is left out of `cursors` and is not an error.
 - `rev` is the list's revision: a counter of the service, from 0 at start, that increases at each change of what `list` shows (a session made, deleted, archived or restored, renamed or retitled, its state, its `children` and their `needsPerson`, its live and background marks, its last activity, its pull request and its lines). `cursors` has the latest event cursor of each subscribed session that exists (the number `events` answers as `cursor`, with every kind of event counted).
 - A `sessions` notice goes to a connection that subscribed to the list. A `session` notice goes only to the connections subscribed to that session, when it has a new event, its state or its summary changes (a child's state too), an approval is asked or answered or its streaming text moves. So a `session` notice can repeat a cursor: read `events` on every notice, do not compare cursors. A session that was deleted says nothing of its own; the list's notice says it.

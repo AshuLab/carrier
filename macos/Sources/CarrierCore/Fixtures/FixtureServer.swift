@@ -84,6 +84,10 @@ public final class FixtureServer {
     let announcesConfig: Bool
     /// The hello lists `liveUpdates`: the sessions socket answers `subscribe` and announces what changes (`FixtureServer+LiveUpdates.swift`).
     let announcesLiveUpdates: Bool
+    /// The hello lists `offers` and `harnessModels`: the host says its agents and accounts, and the models its Antigravity CLI lists (`chat-harness-models.json`), from the accounts of the home's `providers.json`.
+    let announcesOffers: Bool
+    /// What `harnessModels` answers for Antigravity: the golden models (`chat-harness-models.json`).
+    let harnessModelsGolden: [String: Any]
     let live = FixtureLive()
     let chatAgents: Data
     /// The golden replies of the worktree requests, and which of the suggested names `suggestName` answers next.
@@ -162,10 +166,12 @@ public final class FixtureServer {
     /// It also decides `skillCreate`: `createSkill` is answered from `reply-skill-created.json`; false has neither entry.
     /// `announcesConfig`: the hello lists `engineConfig` and `extraReviewers` and the host writes Watching, Behavior, Roles and the extra reviewers; false is an older host, which the app refuses in the words that say to restart it.
     /// `announcesLiveUpdates`: the hello lists `liveUpdates`, `subscribe` is answered and each change is announced (as the real service does); false is a host that does not push, which the app reads on a timer.
+    /// `announcesOffers`: the hello lists `offers` and `harnessModels`, the host answers `offers` from the golden agents and the accounts of the home's `providers.json`, `harnessModels` with the golden models for an Antigravity account there, and a `subscribe` with `offers` is told of a change of them (`changeProviders`); false is a host older than the app, whose agents are all the app knows of it.
     /// `engineRunning`: false is Carrier stopped: nothing listens on the engine's socket, and the host answers alone, as it does (`setWatchedRepos` and `editBehavior` write the file and say `notRunning`).
-    public init(fixtures: String, longTranscript: Bool = false, announcesSkills: Bool = true, announcesSkillList: Bool = true, announcesConfig: Bool = true, announcesLiveUpdates: Bool = false, engineRunning: Bool = true, thisMacSessions: [[String: Any]] = []) throws {
+    public init(fixtures: String, longTranscript: Bool = false, announcesSkills: Bool = true, announcesSkillList: Bool = true, announcesConfig: Bool = true, announcesLiveUpdates: Bool = false, announcesOffers: Bool = false, engineRunning: Bool = true, thisMacSessions: [[String: Any]] = []) throws {
         self.engineRunning = engineRunning
         self.announcesLiveUpdates = announcesLiveUpdates
+        self.announcesOffers = announcesOffers
         self.announcesSkills = announcesSkills
         self.announcesSkillList = announcesSkillList
         self.announcesConfig = announcesConfig
@@ -224,6 +230,7 @@ public final class FixtureServer {
         chatProjectCleanup = try golden("chat-project-cleanup.json", as: [String: [String: Any]].self)
         chatClones = (try? golden("chat-project-clones.json", as: [String: Any].self))?["clones"] as? [[String: Any]] ?? []
         chatProviders = try golden("chat-providers.json", as: [String: Any].self)
+        harnessModelsGolden = ((try golden("chat-harness-models.json", as: [String: Any].self))["reply"] as? [String: Any])?["data"] as? [String: Any] ?? [:]
         chatDirectories = try golden("chat-directories.json", as: [String: [String: Any]].self)
         chatNames = try golden("chat-names.json", as: [String: Any].self)
         chatUsage = try golden("chat-usage.json", as: [String: Any].self)
@@ -256,6 +263,7 @@ public final class FixtureServer {
         if announcesSkills { chatCapabilities.append("skills") }
         if announcesSkillList { chatCapabilities += ["skillList", "skillCreate"] }
         if announcesLiveUpdates { chatCapabilities.append("liveUpdates") }
+        if announcesOffers { chatCapabilities += ["offers", "harnessModels"] }
         let chatNames = chatCapabilities.map { "\"\($0)\"" }.joined(separator: ",")
         sessionsHello = Data("{\"event\":\"hello\",\"protocol\":1,\"pid\":0,\"startedAt\":0,\"version\":\"fixture\",\"capabilities\":[\(chatNames)]}\n".utf8)
 

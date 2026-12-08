@@ -47,9 +47,10 @@ struct ConversationBox: View {
                 send: { Task { await model.submit(whileWorking: whileWorking) } }, stop: { Task { await model.stop() } }
             ) {
                 ComposerMenuButton(
+                    host: model.key.host,
                     // the agents the host can switch the session to; with none listed (an older host) the panel shows the session's own
                     providers: model.switchTargets.isEmpty
-                        ? (model.agent.isEmpty ? [] : [ProviderTab(name: model.agent, icon: AgentAccounts.harness(of: model.agent))])
+                        ? (model.agent.isEmpty ? [] : [ProviderTab(name: model.agent, icon: ProviderIdentityStore.shared.harness(of: model.agent, host: model.key.host))])
                         : model.switchTargets.map { ProviderTab(name: $0.name, icon: $0.harness, available: $0.available, note: $0.note()) },
                     agent: model.pendingAgent ?? model.agent, locked: model.canSwitchNow == false,
                     options: model.shownOptions,
@@ -64,7 +65,7 @@ struct ConversationBox: View {
                 if model.refusedText == nil {
                     ProblemNotice(text: refusal.shown())
                 } else {
-                    FailureBannerView(banner: refusalBanner(agent: ProviderIdentityStore.shared.shortName(of: model.agent), reason: refusal), agent: model.agent, copyDetails: false, retry: { Task { await model.retry() } })
+                    FailureBannerView(banner: refusalBanner(agent: ProviderIdentityStore.shared.shortName(of: model.agent, host: model.key.host), reason: refusal), agent: model.agent, host: model.key.host, copyDetails: false, retry: { Task { await model.retry() } })
                 }
             }
         }

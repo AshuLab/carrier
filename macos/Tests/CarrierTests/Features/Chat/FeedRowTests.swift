@@ -8,10 +8,10 @@ import Testing
 
 @MainActor private func row(
     _ row: FeedRow = .agent(id: "e2", text: "Hello", inProgress: false), time: Int? = 1_000, summary: TurnSummary? = nil, pinned: Bool = false,
-    flipped: Set<String> = [], agent: String = "claude", commands: [ChatCommand] = [], offersWayOut: Bool = false,
+    flipped: Set<String> = [], agent: String = "claude", host: String = ServerChoice.thisMacID, commands: [ChatCommand] = [], offersWayOut: Bool = false,
     work: WorkState = WorkState(live: false, waiting: false, since: nil)
 ) -> FeedRowView {
-    FeedRowView(row: row, time: time, summary: summary, pinned: pinned, flipped: .constant(flipped), agent: agent, commands: commands, offersWayOut: offersWayOut, work: work)
+    FeedRowView(row: row, time: time, summary: summary, pinned: pinned, flipped: .constant(flipped), agent: agent, host: host, commands: commands, offersWayOut: offersWayOut, work: work)
 }
 
 @MainActor @Test func aRowMadeAgainFromTheSameInputsIsTheSameRow() {
@@ -29,6 +29,8 @@ import Testing
     #expect(base != row(summary: TurnSummary(duration: "12s")))
     #expect(base != row(pinned: true))
     #expect(base != row(agent: "codex"))
+    // the same agent of another host is another account: its icon, color and label are that host's
+    #expect(base != row(host: "0b3c7a4e-5d6f-4a1b-8c9d-0e1f2a3b4c5d"))
     #expect(base != row(commands: [command]))
     #expect(base != row(offersWayOut: true))
     #expect(base != row(work: WorkState(live: true, waiting: false, since: nil)))
@@ -58,7 +60,7 @@ import Testing
 // A new stored property of the row has to be placed in one of the two lists below: in `compared` once `==` reads it (and the test above that
 // changes it), or in `notCompared` with the reason it does not need to. A property that is in neither makes this test fail, so it cannot be forgotten.
 @MainActor @Test func everyStoredPropertyOfARowIsComparedOrDeliberatelyLeftOut() {
-    let compared: Set<String> = ["row", "time", "summary", "pinned", "flippedHere", "agent", "commands", "offersWayOut", "work"]
+    let compared: Set<String> = ["row", "time", "summary", "pinned", "flippedHere", "agent", "host", "commands", "offersWayOut", "work"]
     // `flipped` is only written to, `flippedHere` is what is compared; the environment, the defaults and the states invalidate the row by themselves
     let notCompared: Set<String> = ["flipped", "actions", "messageTimes", "hovering", "copied", "overCopy", "theme"]
     // a property wrapper shows as `_name` (`__name` for a `@State`), so the underscores are dropped

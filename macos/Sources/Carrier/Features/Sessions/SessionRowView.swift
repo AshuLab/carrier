@@ -174,14 +174,14 @@ struct SessionRowView: View {
                     Spacer(minLength: 4)
                     // the still mark of the background processes is always here, before the providers; with a third line the providers go down to it
                     if content.processes > 0 { SessionProcessMark(count: content.processes) }
-                    if third == false { ProviderMarks(names: content.providers) }
+                    if third == false { ProviderMarks(names: content.providers, host: row.host) }
                 }
                 .frame(height: Self.detailLine)
                 if third {
                     HStack(spacing: Tokens.Space.s8) {
                         SessionWorkPill(pr: content.pullRequest, diff: content.diff)
                         Spacer(minLength: 4)
-                        ProviderMarks(names: content.providers)
+                        ProviderMarks(names: content.providers, host: row.host)
                     }
                     .frame(height: Self.metaLine)
                 }
@@ -270,12 +270,14 @@ struct SessionTimeLabel: View {
 /// The providers a session has worked with, as their marks (three at most, then "+n"): the provider's letter where there is no mark.
 struct ProviderMarks: View {
     let names: [String]
+    /// The host that owns the session: its accounts are the ones the marks are drawn from (docs/adr/server/0079).
+    let host: String
     private static let shown = 3
 
     var body: some View {
         HStack(spacing: Tokens.Space.s3) {
             ForEach(names.prefix(Self.shown), id: \.self) { name in
-                AccountMark(account: name, size: 12).help(ProviderIdentityStore.shared.shortName(of: name))
+                AccountMark(account: name, host: host, size: 12).help(ProviderIdentityStore.shared.shortName(of: name, host: host))
             }
             if names.count > Self.shown { Text("+\(names.count - Self.shown)").scaledFont(10, weight: .semibold) }
         }

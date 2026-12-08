@@ -16,19 +16,29 @@ import Observation
 
     @ObservationIgnored private let registry: ServerRegistry
     @ObservationIgnored private let links: @Sendable (ServiceAddress) -> SessionsLink
+    @ObservationIgnored private let offerStore: AgentOfferStore
+    @ObservationIgnored private let offersSafety: @Sendable (Bool) -> TimeInterval
     @ObservationIgnored private var observation: RegistryObservation?
     @ObservationIgnored private var started = false
 
     public convenience init(registry: ServerRegistry = .shared) {
-        self.init(registry: registry, links: { SessionsLink.link(for: $0) })
+        self.init(registry: registry, links: { SessionsLink.link(for: $0) }, offerStore: .shared)
     }
 
-    /// `links` gives the reader of an address: the tests bring their own, with the wait between two reads in their hands.
-    init(registry: ServerRegistry, links: @escaping @Sendable (ServiceAddress) -> SessionsLink) {
+    /// `links` gives the reader of an address: the tests bring their own, with the wait between two reads in their hands. `offerStore` keeps what each host's agents offered, by host (a store of its own, in memory, when none is given); `offersSafety` is the wait between two safety reads
+    /// of a host's offers.
+    init(
+        registry: ServerRegistry, links: @escaping @Sendable (ServiceAddress) -> SessionsLink, offerStore: AgentOfferStore? = nil,
+        offersSafety: @escaping @Sendable (Bool) -> TimeInterval = { PollPace.safetySeconds(looking: $0) }
+    ) {
         self.registry = registry
         self.links = links
+        let offerStore = offerStore ?? AgentOfferStore()
+        self.offerStore = offerStore
+        self.offersSafety = offersSafety
         thisMac = HostConnection(
-            choice: .thisMac, address: HostAddress(remote: nil, local: { registry.address(of: .thisMac, for: .sessions) }), links: links)
+            choice: .thisMac, address: HostAddress(remote: nil, local: { registry.address(of: .thisMac, for: .sessions) }), links: links, offerStore: offerStore,
+            offersSafety: offersSafety)
         inUseId = registry.active.id
         connections = [thisMac]
         sync()
@@ -42,6 +52,9 @@ import Observation
 
     /// The default host for what has no host of its own yet: the registry's active server.
     public var inUse: HostConnection { connection(for: inUseId) ?? thisMac }
+
+    /// What the host `id` says it offers (its chat agents and accounts), nil while it has not said or when the host is gone: what a session of that host is drawn from, never the server in use's (docs/adr/server/0079).
+    public func offers(of id: String) -> HostOffers? { connection(for: id)?.offers }
 
     /// The client of the host `id`, bound to that host and never to the server in use: what a session action, a chat or a New session of a later step is given for its host.
     public func host(for id: String) -> SessionsClient? { connection(for: id)?.client }
@@ -80,7 +93,8 @@ import Observation
                 known.update(choice, remote: remote)
                 next.append(known)
             } else if case .remote = choice, let remote {
-                let made = HostConnection(choice: choice, address: HostAddress(remote: remote, local: { remote }), links: links)
+                let made = HostConnection(
+                    choice: choice, address: HostAddress(remote: remote, local: { remote }), links: links, offerStore: offerStore, offersSafety: offersSafety)
                 if started { made.start() }
                 next.append(made)
             }
@@ -88,6 +102,8 @@ import Observation
         let kept = Set(next.map(\.id))
         connections.filter { kept.contains($0.id) == false }.forEach { $0.finish() }
         if connections.map(\.id) != next.map(\.id) { connections = next }
+        // what was kept of the agents of a host that was removed goes with it
+        offerStore.keep(hosts: kept)
         let active = registry.active.id
         if inUseId != active { inUseId = active }
     }

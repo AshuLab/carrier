@@ -124,7 +124,8 @@ struct RoleAvatar: View {
 
     private func corner(_ account: String) -> some View {
         let diameter = max(14, size * 0.42)
-        return AccountMark(account: account, icon: icon, size: diameter * 0.58)
+        // the roles are the server in use's (docs/adr/server/0079), and so are the accounts they run on
+        return AccountMark(account: account, host: HostConnections.shared.inUseId, icon: icon, size: diameter * 0.58)
             .foregroundStyle(.primary)
             .frame(width: diameter, height: diameter)
             .avatarCornerDisc()

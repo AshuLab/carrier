@@ -7,6 +7,8 @@ import SwiftUI
 /// conversation (`handoffDetail`). It splits the conversation at the exact message the change came with.
 struct AgentSwitchDivider: View {
     let switched: ChatEvent.Switched
+    /// The host that owns the session: the accounts the two agents ran on are its (docs/adr/server/0079).
+    let host: String
     /// The host is still changing the agent: a spinner stands where the arrow will be, and what carried over is not said yet. When it ends the row is this
     /// same one (it keeps its id), so the spinner gives way to the arrow, the new agent's model fills in and the line appears, all in one easing.
     var working = false
@@ -17,8 +19,9 @@ struct AgentSwitchDivider: View {
     @State private var linesIn: Bool
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
-    init(switched: ChatEvent.Switched, working: Bool = false) {
+    init(switched: ChatEvent.Switched, host: String, working: Bool = false) {
         self.switched = switched
+        self.host = host
         self.working = working
         _capsuleIn = State(initialValue: working == false)
         _linesIn = State(initialValue: working == false)
@@ -43,7 +46,7 @@ struct AgentSwitchDivider: View {
                 line(grows: .leading)
             }
             if working == false {
-                Text(handoffDetail(to: store.shortName(of: switched.to))).scaledFont(11.5).foregroundStyle(.secondary).multilineTextAlignment(.center)
+                Text(handoffDetail(to: store.shortName(of: switched.to, host: host))).scaledFont(11.5).foregroundStyle(.secondary).multilineTextAlignment(.center)
                     .fixedSize(horizontal: false, vertical: true).textSelection(.enabled).padding(.horizontal, Tokens.Space.s24)
                     .transition(.opacity.combined(with: .move(edge: .top)))
             }
@@ -62,7 +65,7 @@ struct AgentSwitchDivider: View {
         }
         .animation(.smooth(duration: 0.35), value: switched.toModel)
         .accessibilityElement(children: .combine)
-        .accessibilityLabel(working ? Copy.chatSwitchWorking(from: spoken(switched.from, switched.fromModel), to: spoken(switched.to, switched.toModel)) : Copy.chatSwitchSpoken(from: spoken(switched.from, switched.fromModel), to: spoken(switched.to, switched.toModel), detail: handoffDetail(to: store.shortName(of: switched.to))))
+        .accessibilityLabel(working ? Copy.chatSwitchWorking(from: spoken(switched.from, switched.fromModel), to: spoken(switched.to, switched.toModel)) : Copy.chatSwitchSpoken(from: spoken(switched.from, switched.fromModel), to: spoken(switched.to, switched.toModel), detail: handoffDetail(to: store.shortName(of: switched.to, host: host))))
     }
 
     /// A fine line that grows from the capsule outward: it is anchored at the capsule's side and stretches to the edge.
@@ -72,15 +75,15 @@ struct AgentSwitchDivider: View {
 
     /// An agent as its account says it: the mark in its color, its label in the same color, and the model beside it, quiet.
     private func side(_ agent: String, model: String?) -> some View {
-        let color = store.identity(of: agent).color?.color
+        let color = store.identity(of: agent, host: host).color?.color
         return HStack(spacing: Tokens.Space.s6) {
-            AccountMark(account: agent, size: 13).accessibilityHidden(true)
-            Text(store.shortName(of: agent)).scaledFont(12, weight: .semibold).foregroundStyle(color.map { AnyShapeStyle($0) } ?? AnyShapeStyle(.primary)).lineLimit(1)
+            AccountMark(account: agent, host: host, size: 13).accessibilityHidden(true)
+            Text(store.shortName(of: agent, host: host)).scaledFont(12, weight: .semibold).foregroundStyle(color.map { AnyShapeStyle($0) } ?? AnyShapeStyle(.primary)).lineLimit(1)
             if let name = modelName(model) { Text(name).scaledFont(11.5).foregroundStyle(.secondary).lineLimit(1) }
         }
     }
 
     private func modelName(_ model: String?) -> String? { TurnSummary(model: model).shortModel }
 
-    private func spoken(_ agent: String, _ model: String?) -> String { [store.shortName(of: agent), modelName(model)].compactMap { $0 }.joined(separator: ", ") }
+    private func spoken(_ agent: String, _ model: String?) -> String { [store.shortName(of: agent, host: host), modelName(model)].compactMap { $0 }.joined(separator: ", ") }
 }

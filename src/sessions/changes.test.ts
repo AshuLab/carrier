@@ -9,12 +9,13 @@ function setup() {
   const clock = new FakeClock();
   const cursors: Record<string, number> = { [a]: 7, [b]: 0 };
   const watchedChanges: string[][] = [];
-  const hub = createChangeHub({ clock, cursorOf: (sessionId) => cursors[sessionId], watchedChanged: (ids) => watchedChanges.push(ids) });
+  const offers = { rev: 'r1' };
+  const hub = createChangeHub({ clock, cursorOf: (sessionId) => cursors[sessionId], watchedChanged: (ids) => watchedChanges.push(ids), offersRev: () => offers.rev });
   const connection = () => {
     const notices: ChangeNotice[] = [];
     return { notices, subscription: hub.connect((notice) => notices.push(notice)) };
   };
-  return { clock, cursors, watchedChanges, hub, connection };
+  return { clock, cursors, watchedChanges, offers, hub, connection };
 }
 
 test('subscribe answers the revision of the list and the cursor of each subscribed session that exists; an unknown one is left out', () => {
@@ -180,4 +181,40 @@ test('a notice carries no title and no content: its keys are the topic, the revi
   s.hub.sessionsChanged();
   s.hub.sessionChanged(a);
   expect(c.notices.map((notice) => Object.keys(notice).sort())).toEqual([['event', 'rev', 'topic'], ['cursor', 'event', 'sessionId', 'topic']]);
+});
+
+test('a change of the offers is a notice with the revision now, once, and none when the revision is the one the connection was told', async () => {
+  const s = setup();
+  const c = s.connection();
+  const idle = s.connection();
+  c.subscription.replace({ sessions: false, sessionIds: [], offers: true });
+  idle.subscription.replace({ sessions: true, sessionIds: [] });
+  s.hub.offersChanged(); // a write that changed nothing the client keeps
+  expect(c.notices).toEqual([]);
+  s.offers.rev = 'r2';
+  s.hub.offersChanged();
+  expect(c.notices).toEqual([{ event: 'changed', topic: 'offers', rev: 'r2' }]);
+  s.hub.offersChanged(); // the same revision again
+  await s.clock.advance(10 * COALESCE_MS);
+  expect(c.notices).toHaveLength(1);
+  expect(idle.notices).toEqual([]); // it did not subscribe to the offers
+  expect(Object.keys(c.notices[0]!).sort()).toEqual(['event', 'rev', 'topic']);
+});
+
+test('offers notices coalesce like the others: the last revision of a window follows, and a subscribe without offers turns them off', async () => {
+  const s = setup();
+  const c = s.connection();
+  c.subscription.replace({ sessions: false, sessionIds: [], offers: true });
+  for (const rev of ['a', 'b', 'c', 'd']) {
+    s.offers.rev = rev;
+    s.hub.offersChanged();
+  }
+  expect(c.notices).toEqual([{ event: 'changed', topic: 'offers', rev: 'a' }]);
+  await s.clock.advance(COALESCE_MS);
+  expect(c.notices.slice(1)).toEqual([{ event: 'changed', topic: 'offers', rev: 'd' }]);
+  await s.clock.advance(10 * COALESCE_MS);
+  c.subscription.replace({ sessions: true, sessionIds: [] }); // a field left out is off
+  s.offers.rev = 'e';
+  s.hub.offersChanged();
+  expect(c.notices).toHaveLength(2);
 });

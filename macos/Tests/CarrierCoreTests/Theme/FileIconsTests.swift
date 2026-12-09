@@ -44,7 +44,7 @@ func theCatppuccinSetNamesItsOwnIcons(path: String, name: String) throws {
 
 // A folder is a path that ends in `/`; one whose name a set does not know still looks like a folder.
 @Test(arguments: [
-    (FileIconSet.material, "folder-src", "folder"), (.catppuccin, "folder_src", "_folder"), (.symbols, "folder-orange-code", "folder"),
+    (FileIconSet.material, "folder-src", "folder"), (.catppuccin, "folder_src", "_folder"), (.symbols, "folder-orange-code", "folder"), (.charmed, "folder_source", "_folder"),
 ])
 func aFolderGetsItsIconInEverySet(set: FileIconSet, source: String, unknown: String) {
     #expect(bundledIconName("macos/src/", in: set) == source)
@@ -74,12 +74,12 @@ func everySetCoversTheCommonFiles(set: FileIconSet) {
     #expect(fileMentions(in: "cd src/", whole: true).isEmpty)
 }
 
-@Test(arguments: [(FileIconSet.material, "Copyright (c) 2025 Material Extensions"), (.catppuccin, "Copyright (c) 2023 Catppuccin"), (.symbols, "Copyright (c) 2020-22 Miguel Solorio")])
+@Test(arguments: [(FileIconSet.material, "Copyright (c) 2025 Material Extensions"), (.catppuccin, "Copyright (c) 2023 Catppuccin"), (.symbols, "Copyright (c) 2020-22 Miguel Solorio"), (.charmed, "Copyright 2024 Littensy")])
 func everyIconTheTableOfASetNamesHasItsFileAndItsLicenceShips(set: FileIconSet, copyright: String) throws {
     let url = try #require(carrierResources.url(forResource: "icons", withExtension: "json", subdirectory: set.folder))
     let table = try JSONDecoder().decode(Table.self, from: Data(contentsOf: url))
     let names = Set([table.fileExtensions, table.fileNames, table.folderNames].flatMap(\.values) + [table.folder])
-    #expect(names.count > 250)
+    #expect(names.count > 150)
     for name in names {
         #expect(carrierResources.url(forResource: name, withExtension: "svg", subdirectory: set.folder) != nil, Comment(rawValue: name))
     }

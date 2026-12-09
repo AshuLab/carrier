@@ -91,7 +91,7 @@ Blur (`appearance.background.blur`, 0 to 40 pt), Veil (`.veil`, 0 to 90 %, 35 %)
 `BackgroundLegibility` measures the picture once (`BackgroundPicture.load`, off the main thread, the last one kept): a picture with much fine detail asks for a blur of at least 10 pt, and the least veil that keeps the primary text at 4.5 to 1 over the worst part of the picture in the scheme showing now is the Veil slider's minimum, with `min N % · legibility` in the row's line (and `min 10 pt · legibility` in Blur's).
 The stored values are the person's own and are never overwritten by those minimums, so a lighter picture, or the other scheme, gives the chosen value back.
 The window draws the picture (`PanelBackground`, `BackgroundImageLayer`) scaled to fill, blurred, at the saturation, under a veil of the window's color; with the system's Reduce Transparency on it is not drawn and the group's footer says so.
-The rest follows in three groups: Interface (Text size, Density), Icons (Interface icons, Icon weight, File icons (Material, Catppuccin or Symbols) and a sample of both) and Accessibility (Tell states apart by shape and the sample of states), and then Code and output.
+The rest follows in three groups: Interface (Text size, Density), Icons (Interface icons, Icon weight, File icons (Material, Catppuccin, Symbols or Charmed) and a sample of both) and Accessibility (Tell states apart by shape and the sample of states), and then Code and output.
 
 ## Notifications
 

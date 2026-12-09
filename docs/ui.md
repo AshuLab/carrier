@@ -425,7 +425,7 @@ Use for: the image of an icon where a view cannot go: an attachment, a layer, an
 ### FileIconImages
 Kind: Icons · File: `macos/Sources/CarrierUI/Icons/FileIconImages.swift` · Web: the file icon theme's own image lookup
 Takes: `image(_:)` with the URL `fileIcon(_:in:)` gives; a view reads the set from `pieceTheme.fileIconSet`.
-States: each file icon set (Material, Catppuccin, Symbols), files and folders, in its own colours, with its light variant on a light appearance where the set has one.
+States: each file icon set (Material, Catppuccin, Symbols, Charmed), files and folders, in its own colours, with its light variant on a light appearance where the set has one.
 Use for: the icon of a file's type or of a folder. Not for: an icon of the interface (that is `Glyph`).
 
 ### AccountMark
@@ -925,7 +925,7 @@ That is the window's toolbar (⋯ and the like), the items of any menu (the stat
 The item of a menu and the native button of the window's toolbar are `Label("Reveal", systemIcon: .folder)`.
 The system draws their images, so they take the icon's SF Symbol, and a `Label(icon:)` there would lose its image.
 The glass pills of the toolbar (`ToolbarPillButton`, `ToolbarGlassIconButton`) are ours and use `AppIcon`.
-Provider marks (LobeHub) are their own set, and so are file and folder icons: Material Icon Theme, Catppuccin or Symbols, as chosen in Appearance › File icons (`FileIconSet`, `FileIcons.swift`).
+Provider marks (LobeHub) are their own set, and so are file and folder icons: Material Icon Theme, Catppuccin, Symbols or Charmed, as chosen in Appearance › File icons (`FileIconSet`, `FileIcons.swift`).
 Another file icon set is an entry in `scripts/update-file-icons.mjs`, the folder it writes and a case of `FileIconSet`.
 The icons of an account (`AccountIcon.symbol`) are SF Symbols, since the host offers them by name.
 

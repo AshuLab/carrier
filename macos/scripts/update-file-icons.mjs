@@ -5,6 +5,7 @@
 // Usage: node scripts/update-file-icons.mjs material <unpacked>/package
 //        node scripts/update-file-icons.mjs catppuccin <unpacked>/extension
 //        node scripts/update-file-icons.mjs symbols <unpacked>/vscode-symbols-<commit>
+//        node scripts/update-file-icons.mjs charmed <unpacked>/extension
 import { copyFileSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve, sep } from "node:path";
 
@@ -15,6 +16,8 @@ const sets = {
   catppuccin: { folder: "CatppuccinIcons", licence: "LICENSE.txt", dark: "dist/mocha/theme.json", light: "dist/latte/theme.json" },
   // one flavour, on any background
   symbols: { folder: "SymbolsIcons", licence: "LICENSE", dark: "src/symbol-icon-theme.json" },
+  // like Catppuccin, a manifest per flavour; its Soft and Warm ones are left out
+  charmed: { folder: "CharmedIcons", licence: "LICENSE.md", dark: "dist/themes/base/theme.json", light: "dist/themes/light/theme.json" },
 };
 // A theme leaves some files to the editor's language detection (`languageIds`). The app has none, so these are the
 // extensions and names VS Code gives each language; what a theme says of an extension or a name wins.

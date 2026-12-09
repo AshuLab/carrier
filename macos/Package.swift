@@ -12,7 +12,7 @@ let package = Package(
         .package(path: "terminal"),
     ],
     targets: [
-        .target(name: "CarrierCore", resources: [.copy("Resources/FileIcons"), .copy("Resources/CatppuccinIcons"), .copy("Resources/SymbolsIcons"), .copy("Resources/ProviderIcons"), .copy("Resources/TablerIcons"), .copy("Resources/LucideIcons"), .copy("Resources/Brand"), .copy("Resources/BackgroundPresets"), .process("Resources/Localizable.xcstrings")]),
+        .target(name: "CarrierCore", resources: [.copy("Resources/FileIcons"), .copy("Resources/CatppuccinIcons"), .copy("Resources/SymbolsIcons"), .copy("Resources/CharmedIcons"), .copy("Resources/ProviderIcons"), .copy("Resources/TablerIcons"), .copy("Resources/LucideIcons"), .copy("Resources/Brand"), .copy("Resources/BackgroundPresets"), .process("Resources/Localizable.xcstrings")]),
         .target(name: "CarrierUI", dependencies: ["CarrierCore"]),
         .executableTarget(name: "Carrier", dependencies: [
             "CarrierCore",

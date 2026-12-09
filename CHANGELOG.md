@@ -11,7 +11,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - Codex sessions can edit files with Carrier's default permissions: a file change is asked about (Allow, Deny, for the session) and shown as an edit with its diff, where it used to be refused and invisible. The agent's questions, its requests for more permissions, an MCP server's approvals, web searches, images, plans and compactions are shown as well.
 - A Codex agent is woken when a subagent or a background command it started ends after its turn did, with the result as the input of a turn, as Claude's is.
 - Codex sessions show their running subagents and background processes in the window header, as Claude's do: a subagent's work is drawn inside its run line, a command that outlives its turn is listed under Processes, and Stop ends either one. The host asks Codex for its experimental API to read them, and expects Codex 0.175.0.
-- Settings > Appearance > File icons: files wear the icons of Material Icon Theme, Catppuccin or Symbols. The row for the app's own icons is now called Interface icons.
+- Settings > Appearance > File icons: files wear the icons of Material Icon Theme, Catppuccin, Symbols or Charmed. The row for the app's own icons is now called Interface icons.
 - A folder a conversation writes as code (`src/`) has its folder icon before it.
 
 ### Changed

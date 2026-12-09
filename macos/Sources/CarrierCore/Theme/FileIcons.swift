@@ -6,7 +6,7 @@ import Foundation
 // the view only draws what it returns.
 
 public enum FileIconSet: String, CaseIterable, Sendable {
-    case material, catppuccin, symbols
+    case material, catppuccin, symbols, charmed
 
     public static let defaultSet = Preference.appearanceFileIconSet.defaultValue
 
@@ -15,6 +15,7 @@ public enum FileIconSet: String, CaseIterable, Sendable {
         case .material: Copy.choiceFileIconSetMaterial(bundle: bundle, locale: locale)
         case .catppuccin: Copy.choiceFileIconSetCatppuccin(bundle: bundle, locale: locale)
         case .symbols: Copy.choiceFileIconSetSymbols(bundle: bundle, locale: locale)
+        case .charmed: Copy.choiceFileIconSetCharmed(bundle: bundle, locale: locale)
         }
     }
 
@@ -28,6 +29,7 @@ public enum FileIconSet: String, CaseIterable, Sendable {
         case .material: "FileIcons"
         case .catppuccin: "CatppuccinIcons"
         case .symbols: "SymbolsIcons"
+        case .charmed: "CharmedIcons"
         }
     }
 

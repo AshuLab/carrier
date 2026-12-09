@@ -27,7 +27,7 @@ struct PiecesGalleryIcons: View {
             }
             GalleryEntry("FileIconImages") {
                 GalleryState(.sets) {
-                    // folders and files in each set: Material's pnpm and toml have a light variant, every Catppuccin icon does and no Symbols one
+                    // folders and files in each set: Material's pnpm and toml have a light variant, every Catppuccin and Charmed icon does and no Symbols one
                     VStack(alignment: .leading, spacing: Tokens.Space.s10) {
                         ForEach(FileIconSet.allCases, id: \.self) { set in
                             HStack(spacing: Tokens.Space.s10) {

@@ -11853,6 +11853,23 @@
         }
       }
     },
+    "choiceFileIconSetCharmed": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Charmed"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Charmed"
+          }
+        }
+      }
+    },
     "choiceFileIconSetMaterial": {
       "extractionState": "manual",
       "localizations": {
@@ -59162,13 +59179,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Material, Catppuccin or Symbols for the icons of files and folders"
+            "value": "Material, Catppuccin, Symbols or Charmed for the icons of files and folders"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Material, Catppuccin o Symbols para los iconos de archivos y carpetas"
+            "value": "Material, Catppuccin, Symbols o Charmed para los iconos de archivos y carpetas"
           }
         }
       }

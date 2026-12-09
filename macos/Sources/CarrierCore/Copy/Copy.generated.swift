@@ -15908,6 +15908,10 @@ public enum Copy {
         String(localized: "choiceFileIconSetSymbols", bundle: bundle ?? carrierResources, locale: locale)
     }
 
+    public static func choiceFileIconSetCharmed(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "choiceFileIconSetCharmed", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
     public static func choiceThemeCarrier(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "choiceThemeCarrier", bundle: bundle ?? carrierResources, locale: locale)
     }

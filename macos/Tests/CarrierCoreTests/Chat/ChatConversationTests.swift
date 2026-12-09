@@ -299,6 +299,18 @@ private func call(_ id: Int, _ tool: String, _ arg: String = "", output: [String
     #expect(openOutcome(rows) == nil)
 }
 
+@Test func aRowKeepsTheAgentItHappenedWithAfterTheSessionChangesAgent() {
+    let rows: [FeedRow] = [
+        .error(id: "first", text: "out of tokens"),
+        .switched(id: "s1", .init(from: "claude", to: "codex")),
+        .error(id: "second", text: "out of tokens"),
+        .switched(id: "s2", .init(from: "codex", to: "work")),
+        .agent(id: "last", text: "hi", inProgress: false),
+    ]
+    let agents = rowAgents(rows, now: "work")
+    #expect(["first", "second", "last"].map { agents[$0] } == ["claude", "codex", "work"])
+}
+
 @Test func aNoticeWithACodeTheAppKnowsIsItsOwnRowAndAnyOtherCodeStaysALine() throws {
     func row(_ code: String) throws -> FeedRow? {
         let event = try JSONDecoder().decode(ChatEvent.self, from: Data(#"{"id":1,"at":0,"kind":"notice","text":"words","code":"session.notice.\#(code)"}"#.utf8))

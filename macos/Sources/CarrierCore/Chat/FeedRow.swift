@@ -144,6 +144,21 @@ public struct Compaction: Equatable {
 /// Whether a message of the person is the `/clear` command: the whole text, with no argument.
 public func isClearCommand(_ text: String) -> Bool { text.trimmingCharacters(in: .whitespacesAndNewlines) == "/clear" }
 
+/// The agent each row happened with, by row id: the session's agent now, and before a change of agent the one it was then. What a row says of its agent (the
+/// error that stopped it, whose answer it is) stays as it was when the session changes agent.
+public func rowAgents(_ rows: [FeedRow], now: String) -> [String: String] {
+    var agent = now
+    var agents: [String: String] = [:]
+    for row in rows.reversed() {
+        agents[row.id] = agent
+        switch row {
+        case .switched(_, let switched), .switching(_, let switched): agent = switched.from
+        default: break
+        }
+    }
+    return agents
+}
+
 /// The row of the mark or banner that offers a way out (Continue, Try again): the last stopped or failed turn, and only while the
 /// person has not written since. Earlier ones are only a record.
 public func openOutcome(_ rows: [FeedRow]) -> String? {

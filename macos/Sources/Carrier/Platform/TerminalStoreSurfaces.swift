@@ -150,7 +150,7 @@ extension CarrierTerminalStore {
         }
     }
 
-    /// The keys of the focused pane that the menu would otherwise take: Return closes a held pane, ⌘K clears, ⌘F opens find, ⌘G / ⇧⌘G step through the matches
+    /// The keys of the focused pane that the menu would otherwise take: Return closes a held pane, ⌘W closes the pane (or its tab, when it is the only one) and not the window, ⌘K clears, ⌘F opens find, ⌘G / ⇧⌘G step through the matches
     /// and ⌘= is Bigger Text (the menu has ⌘+, which is ⇧⌘= on most keyboards).
     /// Returns nil when the event is used, else the event.
     func handleKeyDownEvent(_ event: NSEvent) -> NSEvent? {
@@ -167,6 +167,8 @@ extension CarrierTerminalStore {
         case ([], "\r"), ([], "\u{3}"):
             guard held[paneId] != nil else { return event }
             forceClosePane(id: paneId)
+        case (.command, "w"):
+            Task { @MainActor in await closePaneOrTab(paneId: paneId) }
         case (.command, "k"):
             session.clearScreen()
         case (.command, "f"):

@@ -604,6 +604,28 @@ struct CarrierTerminalStoreTests {
         #expect(session.isFindOpen == false)
     }
 
+    @Test func commandWClosesTheFocusedPaneAndNotTheWindow() async throws {
+        let (prefs, cleanup) = makeIsolatedPreferences()
+        defer { cleanup() }
+
+        let store = makeCommandStore(prefs)
+        defer { store.teardownAll() }
+        var settings = prefs.terminal
+        settings.confirmCloseRunningProcess = false
+        prefs.terminal = settings
+        let (paneId, _) = try startCommandPane(store, #"/bin/sh -c "sleep 30""#)
+
+        // with no terminal focused ⌘W is the menu's: it closes the window
+        let close = try keyEvent("w", .command, keyCode: 13)
+        #expect(store.handleKeyDownEvent(close) === close)
+        #expect(store.pane(id: paneId) != nil)
+
+        // with a pane focused it is the pane's, and the only pane of a tab takes the tab with it
+        store.focusedPaneResolverForTests = { paneId }
+        #expect(store.handleKeyDownEvent(close) == nil)
+        #expect(await waitUntil { store.pane(id: paneId) == nil })
+    }
+
     /// With the person's own shell (zsh, hooks written under a throwaway folder): a typed command is a block and the row hears how it ended.
     @Test(.enabled(if: ProcessInfo.processInfo.environment["CARRIER_IT_TERMINAL"] != nil))
     func liveShellReportsABlockAndTellsTheRowWhenACommandEnded() async throws {

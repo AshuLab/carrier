@@ -187,14 +187,7 @@ final class TerminalMenuControls: NSObject, NSMenuItemValidation {
 
     @MainActor @objc func closePane() {
         guard let target = resolveTarget() else { return }
-        let isSplit = target.tab.panes.count > 1
-        Task { @MainActor in
-            if isSplit {
-                _ = await target.store.closePane(id: target.paneId)
-            } else {
-                _ = await target.store.closeTab(id: target.tab.id)
-            }
-        }
+        Task { @MainActor in await target.store.closePaneOrTab(paneId: target.paneId) }
     }
 
     func validateMenuItem(_ item: NSMenuItem) -> Bool {

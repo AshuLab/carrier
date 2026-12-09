@@ -15,6 +15,7 @@ agent.launchArg.notFlag||=entry:s
 agent.modelUnknown||=model:s agent:s offers:s
 agent.modelsUnlisted||=agent:s model:s
 agent.noRunner||=harness:s
+agent.none||=
 agent.notFound||=agent:s
 agent.notInstalled|agent|Claude=|Codex=|other=
 agent.notLoggedIn|agent|Claude=|Codex=|other=

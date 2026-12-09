@@ -407,26 +407,6 @@ private let idle = PanelSnapshot(
     #expect(AppPreferences(defaults: defaults).confirmDelete)
 }
 
-@Test func whatANewSessionStartsWithIsReadFromTheSameKeysAsBeforeAndEachPageResetsItsOwn() {
-    let defaults = UserDefaults(suiteName: "start-\(UUID().uuidString)")!
-    #expect(AppPreferences.newSessionAgentKey == "chat.newSession.agent" && AppPreferences.newSessionModelKey == "chat.newSession.model")
-    #expect(AppPreferences.newSessionEffortKey == "chat.newSession.effort" && AppPreferences.newSessionAccessKey == "chat.newSession.access")
-    #expect(AppPreferences.confirmDeleteKey == "chat.confirmDelete")
-    defaults.set("codex", forKey: "chat.newSession.agent")
-    defaults.set("gpt-5", forKey: "chat.newSession.model")
-    defaults.set("high", forKey: "chat.newSession.effort")
-    defaults.set(NewSessionStart.json(fromAccess: ["sandbox": "read-only"]), forKey: "chat.newSession.access")
-    let store = AppPreferences(defaults: defaults)
-    store.sendKey = .commandReturn
-    let chosen = NewSessionStart(agent: "codex", model: "gpt-5", effort: "high", access: ["sandbox": "read-only"])
-    #expect(store.newSessionStart == chosen)
-    store.reset(.chat)
-    #expect(store.newSessionStart == chosen && store.sendKey == .return)
-    store.sendKey = .commandReturn
-    store.reset(.sessions)
-    #expect(store.newSessionStart == NewSessionStart() && store.sendKey == .commandReturn)
-}
-
 @Test func showReasoningIsOnByDefaultSurvivesARelaunchFallsBackAndResetsWithChat() {
     let name = "prefs-\(UUID().uuidString)"
     let first = AppPreferences(defaults: UserDefaults(suiteName: name)!)
@@ -657,21 +637,6 @@ private func speechModel(_ id: String, _ recognizer: RecognizerID) -> SpeechMode
     #expect(store.dictationKeepReady && store.dictationReleaseAfter == 15)
 }
 
-@Test func workInIsTheBaseFolderByDefaultSurvivesARelaunchFallsBackAndResetsWithSessionsOnly() {
-    let name = "workin-\(UUID().uuidString)"
-    let first = AppPreferences(defaults: UserDefaults(suiteName: name)!)
-    #expect(first.workIn == .baseFolder && AppPreferences.workInKey == "chat.newSession.workIn")
-    first.workIn = .newWorktree
-    #expect(AppPreferences(defaults: UserDefaults(suiteName: name)!).workIn == .newWorktree)
-    first.reset(.chat)
-    #expect(first.workIn == .newWorktree)
-    first.reset(.sessions)
-    #expect(first.workIn == .baseFolder)
-    let defaults = UserDefaults(suiteName: "workin-\(UUID().uuidString)")!
-    defaults.set("somewhere", forKey: AppPreferences.workInKey)
-    #expect(AppPreferences(defaults: defaults).workIn == .baseFolder)
-}
-
 @Test func theLookOfTheWindowHasItsDefaultsKeepsWhatWasChosenAndResetsWithAppearance() {
     let name = "layout-\(UUID().uuidString)"
     let defaults = UserDefaults(suiteName: name)!
@@ -855,11 +820,6 @@ private let todaysKeys: [KeyRow] = [
     row(Preference.chatOutputLength, "chat.outputLength", 20, .chat),
     row(Preference.chatShowReasoning, "chat.showReasoning", true, .chat),
     row(Preference.chatConfirmDelete, "chat.confirmDelete", true, .chat),
-    row(Preference.chatNewSessionAgent, "chat.newSession.agent", "", .sessions),
-    row(Preference.chatNewSessionModel, "chat.newSession.model", "", .sessions),
-    row(Preference.chatNewSessionEffort, "chat.newSession.effort", "", .sessions),
-    row(Preference.chatNewSessionAccess, "chat.newSession.access", "", .sessions),
-    row(Preference.chatNewSessionWorkIn, "chat.newSession.workIn", WorkIn(rawValue: "baseFolder")!, .sessions),
     row(Preference.notifyNeedsYou, "notify.needsYou", true, .notifications),
     row(Preference.notifyReadyForTest, "notify.readyForTest", true, .notifications),
     row(Preference.notifyProblem, "notify.problem", false, .notifications),
@@ -909,6 +869,7 @@ private let todaysKeys: [KeyRow] = [
     row(Preference.awakeNotify, "awake.notify", true, .keepAwake),
     optionalRow(Preference.awakeShortcut, "awake.shortcut", .keepAwake, sample: "sample"),
     row(Preference.updatesDelayDays, "updates.delayDays", 0, nil),
+    row(Preference.serverStartOnOpen, "server.startOnOpen", true, nil),
     row(Preference.engineStartOnOpen, "engine.startOnOpen", false, nil),
     row(Preference.engineCarrier, "engine.carrier", "", nil),
     mapRow(Preference.shellSetup, "shellSetup", nil),

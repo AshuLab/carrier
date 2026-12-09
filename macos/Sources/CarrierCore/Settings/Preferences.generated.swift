@@ -37,7 +37,6 @@ extension WhileWorking: PreferenceValue {}
 extension MessageTimes: PreferenceValue {}
 extension ToolOutputMode: PreferenceValue {}
 extension DiffStyle: PreferenceValue {}
-extension WorkIn: PreferenceValue {}
 extension CleanupServer: PreferenceValue {}
 extension DictationActivation: PreferenceValue {}
 extension DictationWidgetStyle: PreferenceValue {}
@@ -109,11 +108,6 @@ public enum Preference {
     public static let chatOutputLength = PreferenceKey<Int>("chat.outputLength", default: 20)
     public static let chatShowReasoning = PreferenceKey<Bool>("chat.showReasoning", default: true)
     public static let chatConfirmDelete = PreferenceKey<Bool>("chat.confirmDelete", default: true)
-    public static let chatNewSessionAgent = PreferenceKey<String>("chat.newSession.agent", default: "")
-    public static let chatNewSessionModel = PreferenceKey<String>("chat.newSession.model", default: "")
-    public static let chatNewSessionEffort = PreferenceKey<String>("chat.newSession.effort", default: "")
-    public static let chatNewSessionAccess = PreferenceKey<String>("chat.newSession.access", default: "")
-    public static let chatNewSessionWorkIn = PreferenceKey<WorkIn>("chat.newSession.workIn", default: WorkIn(rawValue: "baseFolder")!)
     public static let newSessionLastHost = PreferenceKey<String>("newSession.lastHost", default: "")
     public static let notifyNeedsYou = PreferenceKey<Bool>("notify.needsYou", default: true)
     public static let notifyReadyForTest = PreferenceKey<Bool>("notify.readyForTest", default: true)
@@ -164,6 +158,7 @@ public enum Preference {
     public static let awakeNotify = PreferenceKey<Bool>("awake.notify", default: true)
     public static let awakeShortcut = OptionalPreferenceKey<String>("awake.shortcut")
     public static let updatesDelayDays = PreferenceKey<Int>("updates.delayDays", default: 0)
+    public static let serverStartOnOpen = PreferenceKey<Bool>("server.startOnOpen", default: true)
     public static let engineStartOnOpen = PreferenceKey<Bool>("engine.startOnOpen", default: false)
     public static let engineCarrier = PreferenceKey<String>("engine.carrier", default: "")
     public static let shellSetup = PreferenceKey<[String: String]>("shellSetup", default: [:])
@@ -390,11 +385,6 @@ public enum Preference {
         "chat.outputLength": 20,
         "chat.showReasoning": true,
         "chat.confirmDelete": true,
-        "chat.newSession.agent": "",
-        "chat.newSession.model": "",
-        "chat.newSession.effort": "",
-        "chat.newSession.access": "",
-        "chat.newSession.workIn": "baseFolder",
         "newSession.lastHost": "",
         "notify.needsYou": true,
         "notify.readyForTest": true,
@@ -438,6 +428,7 @@ public enum Preference {
         "awake.battery": "below20",
         "awake.notify": true,
         "updates.delayDays": 0,
+        "server.startOnOpen": true,
         "engine.startOnOpen": false,
         "engine.carrier": "",
         "terminal.style": "carrier",
@@ -585,7 +576,6 @@ public enum Preference {
         .dictation: [dictationEnabled.name, dictationCleanupEnabled.name, dictationCleanupServer.name, dictationCleanupModel.name, dictationCleanupPrompt.name, dictationModel.name, dictationLanguage.name, dictationModelKeepReady.name, dictationModelReleaseAfter.name, dictationGlobal.name, dictationHistoryKeepText.name, dictationHistoryKeepAudio.name, dictationHistoryDeleteAudioAfter.name, dictationStatisticsWpm.name, dictationShortcut.name, dictationActivation.name, dictationWidgetStyle.name, dictationWidgetPosition.name, dictationWidgetTheme.name, dictationWidgetPreview.name, dictationWidgetSpot.name, dictationSoundStartOn.name, dictationSoundStart.name, dictationSoundEndOn.name, dictationSoundEnd.name, dictationSoundVolume.name],
         .keepAwake: [awakeScreen.name, awakeMinutes.name, awakeAgents.name, awakeGrace.name, awakeBattery.name, awakeNotify.name, awakeShortcut.name],
         .chat: [appearanceMessageWidth.name, chatTextSize.name, chatLineSpacing.name, chatMessageSpacing.name, chatSendKey.name, chatWhileWorking.name, chatWritingTools.name, chatCheckSpelling.name, chatCorrectSpelling.name, chatShowsContextUsage.name, chatFollowOutput.name, chatMessageTimes.name, chatToolOutput.name, chatOpensFailedCalls.name, chatDiffStyle.name, chatOutputLength.name, chatShowReasoning.name, chatConfirmDelete.name],
-        .sessions: [chatNewSessionAgent.name, chatNewSessionModel.name, chatNewSessionEffort.name, chatNewSessionAccess.name, chatNewSessionWorkIn.name],
         .sidebar: [terminalListSize.name, sidebarGroupBy.name, sidebarSessionSort.name, sidebarArchiveSort.name, sidebarArchiveListSort.name, sidebarHostStyle.name, sidebarRowIcon.name, sidebarRowBranch.name, sidebarRowProviders.name, sidebarRowAge.name, sidebarRowPullRequest.name, sidebarRowDiff.name, sidebarWidth.name],
         .terminal: [terminalStyle.name, terminalTheme.name, terminalFontFamily.name, terminalFontSize.name, terminalFontLigatures.name, terminalFontThicken.name, terminalFontFaintOpacity.name, terminalFontUnderlineThickness.name, terminalFontStrikethroughThickness.name, terminalFontLineHeight.name, terminalCursorStyle.name, terminalCursorBlink.name, terminalCursorBlinkInterval.name, terminalCursorThickness.name, terminalCursorUnfocusedStroke.name, terminalFontFallbacks.name, terminalPaddingX.name, terminalPaddingY.name, terminalMinimumContrast.name, terminalColorsForeground.name, terminalColorsBackground.name, terminalColorsCursor.name, terminalColorsCursorText.name, terminalColorsBold.name, terminalColorsSelection.name, terminalColorsSelectionText.name, terminalColorsSearchMatch.name, terminalColorsSearchCurrent.name, terminalColorsPalette0.name, terminalColorsPalette1.name, terminalColorsPalette2.name, terminalColorsPalette3.name, terminalColorsPalette4.name, terminalColorsPalette5.name, terminalColorsPalette6.name, terminalColorsPalette7.name, terminalColorsPalette8.name, terminalColorsPalette9.name, terminalColorsPalette10.name, terminalColorsPalette11.name, terminalColorsPalette12.name, terminalColorsPalette13.name, terminalColorsPalette14.name, terminalColorsPalette15.name, terminalColorsSearchMatchTint.name, terminalColorsSearchTextContrast.name, terminalColorsBoldAsBright.name, terminalPanesDimInactive.name, terminalPanesFocusFollowsMouse.name, terminalInputOptionAsAlt.name, terminalInputCopyOnSelect.name, terminalScrollbackLimit.name, terminalShellPath.name, terminalShellStartFolder.name, terminalShellEnvironment.name, terminalShellUnsetEnvironment.name, terminalShellIntegration.name, terminalOpacity.name, terminalConfirmCloseRunningProcess.name, terminalDrawerHeight.name, terminalGroupStyle.name, terminalBlocksSpacing.name, terminalBlocksShowDividers.name, terminalBlocksDividerOpacity.name, terminalBlocksStatusBarsSucceeded.name, terminalBlocksStatusBarsFailed.name, terminalBlocksStatusBarsRunning.name, terminalBlocksStatusBarWidth.name, terminalBlocksColorsSucceeded.name, terminalBlocksColorsFailed.name, terminalBlocksColorsRunning.name, terminalBlocksHoverColor.name, terminalBlocksHoverBorder.name, terminalBlocksHoverMargin.name, terminalBlocksHoverCornerRadius.name, terminalBlocksTintFailures.name, terminalBlocksShowDuration.name, terminalBlocksPinCommand.name, terminalBlocksShowBar.name, terminalBlocksActionsCopyCommand.name, terminalBlocksActionsCopyOutput.name, terminalBlocksActionsSelectOutput.name, terminalBlocksActionsRunAgain.name, terminalBlocksFailureTintOpacity.name, terminalBlocksDividerThickness.name, terminalBlocksStatusBarGap.name, terminalBlocksStatusBarInset.name, terminalBlocksHeaderFontStep.name, terminalBlocksHeaderGap.name, terminalBlocksHeaderOpacity.name, terminalBlocksRunningRevealDelay.name, terminalBlocksPinnedInset.name, terminalBlocksFoldedTabWidth.name, terminalBlocksFoldedTabHeight.name, terminalBlocksFoldedTabCornerRadius.name, terminalBlocksFoldedTabBorderWidth.name, terminalBlocksChevronWidth.name, terminalBlocksHoverTint.name, terminalBlocksHoverBorderDarkening.name, terminalInputChips.name, terminalInputHistorySize.name, terminalInputAutosuggestions.name, terminalInputCompletions.name, terminalInputShowStop.name, terminalInputSuggestionOpacity.name, terminalInputInactiveOpacity.name, terminalInputHistoryMenuMatches.name, terminalInputCompletionLimit.name, terminalInputMenuRows.name, terminalInputHistoryFileMaxBytes.name, terminalInputScrollSpeed.name, terminalInputProgramsUseMouse.name, terminalInputWordSeparators.name, terminalInputChipGap.name, terminalInputChipIconGap.name, terminalInputChipFontStep.name, terminalInputChipWeight.name, terminalInputChipPaddingX.name, terminalInputChipPaddingY.name, terminalInputChipBackgroundOpacity.name, terminalInputChipCornerRadius.name, terminalInputChipBorderOpacity.name, terminalInputChipDimmedOpacity.name, terminalInputMenuRowExtra.name, terminalInputMenuRowGap.name, terminalInputMenuRowCornerRadius.name, terminalInputMenuPaddingX.name, terminalInputMenuIconGap.name, terminalInputMenuIconWidth.name, terminalInputMenuIconOpacity.name, terminalInputMenuIconFontStep.name, terminalInputMenuTextOpacity.name, terminalInputMenuEmptyOpacity.name, terminalInputMenuFooterOpacity.name, terminalInputMenuFooterFontStep.name, terminalInputEditorMaxLines.name, terminalFindMaterial.name, terminalFindPadding.name, terminalFindCornerRadius.name, terminalFindMargin.name, terminalFindSpacing.name, terminalFindFieldMinWidth.name, terminalFindFieldMaxWidth.name, terminalFindCountMinWidth.name, terminalBehaviorBell.name, terminalBehaviorConfirmUnsafePaste.name, terminalBehaviorClipboardWrite.name, terminalBehaviorSecureKeyboardEntry.name, terminalBehaviorBellFlashOpacity.name, terminalBehaviorBellFlashDuration.name, terminalBehaviorBellMinInterval.name],
     ]

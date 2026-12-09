@@ -44,7 +44,7 @@ extension NewSessionModel {
     /// What a new session starts with: the project's agent with its model, reasoning and access when it names an agent (its access over the one
     /// of Settings > Sessions, which any provider that lists those options takes), else what Settings > Sessions says.
     func startForNewSession() -> NewSessionStart {
-        let global = start()
+        let global = start
         guard let agent = projectDefaults.agent else { return global }
         return NewSessionStart(
             agent: agent, model: projectDefaults.model ?? "", effort: projectDefaults.effort ?? "",
@@ -62,7 +62,7 @@ extension NewSessionModel {
             await loadOptions()
         }
         if let base = projectDefaults.baseBranch, workspace?.branches.contains(where: { $0.name == base || $0.name == "origin/" + base }) == true { picked = base }
-        if (projectDefaults.workIn ?? workIn()) == .newWorktree { await useWorktree(true) }
+        if (projectDefaults.workIn ?? workIn) == .newWorktree { await useWorktree(true) }
     }
 
     /// Waits for the fetch that choosing a project started in the background, if one is running.
@@ -90,8 +90,6 @@ extension NewSessionModel {
         verifiedName = nil
         nameState = .suggesting
         chosenStart = nil
-        // `sessions.json` read here is This Mac's: a host that is not This Mac's has no request to read its own yet (step 4 moves the setting into the server), so its draft starts from the documented default
-        settingStart = hostId == ServerChoice.thisMacID ? worktreeStart(sessionsJSON: (try? readSessionsConfig()) ?? nil) : defaultWorktreeStart
     }
 
     /// The branch the worktree starts from, nil when none is known and the person is asked.

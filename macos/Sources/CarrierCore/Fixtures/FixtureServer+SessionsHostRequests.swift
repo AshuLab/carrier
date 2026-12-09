@@ -2,6 +2,45 @@ import CoreGraphics
 import Foundation
 
 extension FixtureServer {
+    /// What a new session opens with, in a `newSession` object: each field with the values the host's schema takes (`src/sessions/config.ts`); a wrong one is nil. `access` is an object of text.
+    private static func newSessionFields(_ object: [String: Any]) -> (valid: [String: Any], wrong: [String]) {
+        var valid: [String: Any] = [:], wrong: [String] = []
+        for (key, value) in object {
+            switch key {
+            case "agent", "model", "effort":
+                if let text = value as? String, (1...200).contains(text.count) { valid[key] = text } else { wrong.append(key) }
+            case "access":
+                if let access = value as? [String: String], access.allSatisfy({ (1...200).contains($0.key.count) && (1...200).contains($0.value.count) }) { valid[key] = access } else { wrong.append(key) }
+            case "workIn":
+                if let text = value as? String, ["baseFolder", "newWorktree"].contains(text) { valid[key] = text } else { wrong.append(key) }
+            default: wrong.append(key)
+            }
+        }
+        return (valid, wrong.sorted())
+    }
+
+    /// `getSessionsSettings` as the host answers it: the scratch `sessions.json` as the host reads it, the defaults in; a wrong value of `newSession` is its built-in default and a file that is not a JSON object is refused.
+    func getSessionsSettings(_ id: Int) -> Data {
+        var file: [String: Any] = [:]
+        if let data = try? Data(contentsOf: URL(fileURLWithPath: CarrierPlaces(folder: home).sessionsConfig)) {
+            guard let object = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any] else {
+                return Self.refused(id, "config.problem", "sessions.json is not a JSON object", ["path": "(file)", "problem": "invalid"])
+            }
+            file = object
+        }
+        func age(_ key: String, _ fallback: Int) -> Any { (file[key] as? Int).flatMap { $0 > 0 ? $0 : nil } ?? (file[key] as? String == "never" ? "never" : fallback) }
+        let given = (file["newSession"] as? [String: Any]).map(Self.newSessionFields) ?? (valid: [:], wrong: [])
+        // an object with a field the schema does not know is all defaults
+        let known = given.wrong.contains { ["agent", "model", "effort", "access", "workIn"].contains($0) == false } ? [:] : given.valid
+        var newSession: [String: Any] = ["agent": "", "model": "", "effort": "", "access": [String: String](), "workIn": "baseFolder"]
+        for (key, value) in known { newSession[key] = value }
+        return Self.answer(id, ["settings": [
+            "archiveAfterDays": age("archiveAfterDays", 15), "deleteAfterDays": age("deleteAfterDays", 30),
+            "worktreeStart": ["remote", "local"].contains(file["worktreeStart"] as? String ?? "") ? file["worktreeStart"]! : "remote",
+            "idleCloseMinutes": [10, 30, 60].contains(file["idleCloseMinutes"] as? Int ?? 0) ? file["idleCloseMinutes"]! : 10, "newSession": newSession,
+        ]])
+    }
+
     /// `editSessionsSettings` as the host answers it: the scratch `sessions.json` read again, each key set (null removes it), the four keys checked as the host's schema does, and written only when
     /// all hold; the reply is the keys as the file now has them. A file that is not a JSON object is refused and left as it was.
     func editSessionsSettings(_ id: Int, _ changes: [String: Any]) -> Data {
@@ -26,6 +65,10 @@ extension FixtureServer {
         let (archive, delete) = (age("archiveAfterDays"), age("deleteAfterDays"))
         guard archive.valid else { return refusal("archiveAfterDays", "too_small", "Too small: expected number to be >0") }
         guard delete.valid else { return refusal("deleteAfterDays", "too_small", "Too small: expected number to be >0") }
+        // an edit of `newSession` is checked field by field, as the host does, though a read only ignores a wrong one
+        if let new = changes["newSession"] as? [String: Any], let wrong = Self.newSessionFields(new).wrong.first {
+            return refusal("newSession" + (["agent", "model", "effort", "access", "workIn"].contains(wrong) ? ".\(wrong)" : ""), "invalid_value", "Invalid value")
+        }
         if let start = file["worktreeStart"], ["remote", "local"].contains(start as? String ?? "") == false { return refusal("worktreeStart", "invalid_value", "Invalid option: expected one of \"remote\"|\"local\"") }
         if let idle = file["idleCloseMinutes"], [10, 30, 60].contains(idle as? Int ?? 0) == false { return refusal("idleCloseMinutes", "invalid_union", "must be 10, 30 or 60 (minutes)") }
         if let archive = archive.days, let delete = delete.days, delete <= archive { return refusal("deleteAfterDays", "custom", "must be greater than archiveAfterDays") }

@@ -125,6 +125,8 @@ public struct SessionsClient: SessionsHost {
         return await link.answers() ? nil : configLauncher
     }
 
+    public func sessionsSettings() async throws -> SessionsSettingsRead { try await link.read("getSessionsSettings") }
+
     /// To the socket when the host answers; with none running, `carrier config` takes it and writes the file with the same code.
     public func editSessionsSettings(_ changes: SessionsSettingChanges) async throws -> SessionsSettingsSaved {
         let fields = ",\"changes\":\(changes.json)"

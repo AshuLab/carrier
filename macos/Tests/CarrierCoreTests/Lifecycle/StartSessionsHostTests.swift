@@ -53,10 +53,13 @@ private let homebrew = homebrewCarrier
 }
 
 @Test func opening_startsTheHostOnlyWhenNothingAnswersOrRunsAndCarrierIsKnown() {
-    func decide(answers: Bool = false, running: Bool = false, fixture: Bool = false, carrier: String? = homebrew) -> SessionsHostAtOpen {
-        sessionsHostAtOpen(settings: complete, carrier: carrier, hostAnswers: answers, startRunning: running, fixture: fixture)
+    func decide(answers: Bool = false, running: Bool = false, fixture: Bool = false, carrier: String? = homebrew, allowed: Bool = true) -> SessionsHostAtOpen {
+        sessionsHostAtOpen(settings: complete, carrier: carrier, hostAnswers: answers, startRunning: running, fixture: fixture, startAllowed: allowed)
     }
     #expect(decide() == .start)
+    // "Start this Mac's server when the app opens" off: opening only asks, and says nothing of what is missing either
+    #expect(decide(allowed: false) == .leave)
+    #expect(decide(carrier: nil, allowed: false) == .leave)
     #expect(decide(answers: true) == .leave)
     #expect(decide(running: true) == .leave)
     #expect(decide(fixture: true) == .leave)
@@ -64,8 +67,8 @@ private let homebrew = homebrewCarrier
 }
 
 @Test func opening_saysNothingAboutWhatIsMissingWhenThereIsNothingToStart() {
-    #expect(sessionsHostAtOpen(settings: complete, carrier: nil, hostAnswers: true, startRunning: false, fixture: false) == .leave)
-    #expect(sessionsHostAtOpen(settings: complete, carrier: nil, hostAnswers: false, startRunning: false, fixture: true) == .leave)
+    #expect(sessionsHostAtOpen(settings: complete, carrier: nil, hostAnswers: true, startRunning: false, fixture: false, startAllowed: true) == .leave)
+    #expect(sessionsHostAtOpen(settings: complete, carrier: nil, hostAnswers: false, startRunning: false, fixture: true, startAllowed: true) == .leave)
 }
 
 @Test func theFailureTextNamesTheHost() {

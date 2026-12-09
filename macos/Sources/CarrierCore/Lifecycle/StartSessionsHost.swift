@@ -20,14 +20,14 @@ public func startSessionsHostCommand(settings: SetupSettings, carrier: String?, 
 }
 
 /// What the app does about the sessions service when it opens, and when a session is being started: nothing (it answers, a start is
-/// running, or the app is under `--fixture`, whose fake host answers and a real one must never start there), start it, or
-/// say what the settings lack.
+/// running, the app is under `--fixture`, whose fake host answers and a real one must never start there, or the app was asked not to start it: `startAllowed` is false when it only opens
+/// and the person turned off `server.startOnOpen`, and true when a session or the Server page asks for it), start it, or say what the settings lack.
 public enum SessionsHostAtOpen: Equatable {
     case leave, start, missing([String])
 }
 
-public func sessionsHostAtOpen(settings: SetupSettings, carrier: String?, hostAnswers: Bool, startRunning: Bool, fixture: Bool) -> SessionsHostAtOpen {
-    guard hostAnswers == false, startRunning == false, fixture == false else { return .leave }
+public func sessionsHostAtOpen(settings: SetupSettings, carrier: String?, hostAnswers: Bool, startRunning: Bool, fixture: Bool, startAllowed: Bool) -> SessionsHostAtOpen {
+    guard hostAnswers == false, startRunning == false, fixture == false, startAllowed else { return .leave }
     let missing = startMissing(settings, carrier: carrier)
     return missing.isEmpty ? .start : .missing(missing)
 }

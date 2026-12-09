@@ -37,7 +37,7 @@ It is done in steps, in this order:
 1. Pin Settings and everything that configures or starts to This Mac, and take the in-use markers out of Remote Hosts. Editing or removing a host touches only its own connection. Done.
 2. Take the server in use out of New session, Add project, the `+` of the sidebar, `ProjectsModel.shared`, Usage, the model pickers and attachments, and delete `ServerRegistry.active`, `HostConnections.inUse` and the default address of `SessionsClient`. Done (below).
 3. Reorganize the Settings screens by owner (the app's, and This Mac's server's). Done (below).
-4. Move "Starts with" and "Work in" (`chat.newSession.*`) into the server's own `sessions.json`, so a host that starts a session without an app has its defaults, and add the app preference `server.startOnOpen`, which makes the app start This Mac's service only when it is on (on by default). Pending.
+4. Move "Starts with" and "Work in" (`chat.newSession.*`) into the server's own `sessions.json`, so a host that starts a session without an app has its defaults, and add the app preference `server.startOnOpen`, which makes the app start This Mac's service only when it is on (on by default). Done (below).
 
 ### What step 2 did
 
@@ -94,6 +94,28 @@ The readiness banner and the badge that say what Carrier is missing moved with t
 **"Ask before deleting a session" (`chat.confirmDelete`) is on the Chat page,** in a Sessions group, since the question is the app's; the Reset of Chat puts it back and the Reset of Sessions no longer does.
 
 **A host's mute, hiding, color and icon stay where they are** (Remote Hosts and the host header of the sidebar): they are the app's choices about a host and are never sent to it.
+
+### What step 4 did
+
+**"Starts with" and "Work in" are the `newSession` object of the host's `sessions.json`:** `agent`, `model`, `effort`, `access` (option ids and values) and `workIn` (`baseFolder` or `newWorktree`).
+"Start from" is `worktreeStart`, which was already there.
+The five `chat.newSession.*` app preferences are deleted, with their readers and the app's copy of the file's text (`sessionAges(sessionsJSON:)`, `worktreeStart(sessionsJSON:)`, `idleClose(sessionsJSON:)`); nothing was migrated, so a person who had chosen a provider chooses it again.
+
+**The read is a small request of its own, `getSessionsSettings`,** named as ADR 0074 names reads.
+It answers the settings of `sessions.json` as the host reads them, a wrong value as its built-in default, and refuses with `config.problem` when the file is not valid at all.
+It is not in `offers` because the defaults are not what a host offers: they are a choice of the person, read when a draft opens or the Sessions page shows, and no notice or revision was added since nothing keeps a copy that must be told to change.
+The write is the existing `editSessionsSettings`, which now takes `newSession` (replaced whole, every field checked, a refusal that names `newSession.<field>`).
+
+**The host applies them.**
+A session started with no agent (`open`, a plan, or `carrier chat --workspace` without `--agent`) opens with the agent the file names, when it lists it and finds its program, else the first one found, and with its model, reasoning and access only when that agent offers them; a stale value is dropped, never refused, and what the client asked for wins.
+The host does not apply `workIn` itself: a plan that names no worktree already says "the base folder", so the draft reads `workIn` and puts the worktree in the plan.
+
+**A draft on another host reads that host's settings** (`SessionsDefaultsStore`, one entry per host), instead of This Mac's app preferences or a documented fallback, and so does the command palette's plan.
+The Sessions page of Settings edits This Mac's through `editSessionsSettings` and reads it back through `getSessionsSettings`; its rows are off while that read fails.
+
+**`server.startOnOpen` is a different thing from `engine.startOnOpen`:** the first starts the sessions service of This Mac when the app opens (on by default), the second starts the engine (off by default).
+Both stay, in Starting and stopping on the Server page.
+With the first off, the app only looks at the socket when it opens, and the service starts when a session is started on This Mac or Start is pressed.
 
 ## Alternatives considered
 

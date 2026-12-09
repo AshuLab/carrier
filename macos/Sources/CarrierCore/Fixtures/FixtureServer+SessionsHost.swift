@@ -262,6 +262,8 @@ extension FixtureServer {
                 }
                 return Self.answer(id, ["started": started])
             }
+        case "getSessionsSettings":
+            return getSessionsSettings(id)
         case "editSessionsSettings":
             guard let changes = request?["changes"] as? [String: Any] else { break }
             return editSessionsSettings(id, changes)

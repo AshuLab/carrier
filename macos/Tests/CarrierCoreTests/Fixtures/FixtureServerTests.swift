@@ -327,6 +327,52 @@ private func listed(_ host: SessionsClient, _ folder: String) async throws -> Pr
     #expect(try Data(contentsOf: URL(fileURLWithPath: file)) == Data("[1]".utf8))
 }
 
+@MainActor @Test func theFixtureSessionsHostReadsItsSettingsBackLikeTheRealOneAndTheStoreKeepsWhatItReads() async throws {
+    let server = try FixtureServer(fixtures: testPaths().fixtures.path)
+    defer { server.stop() }
+    let host = SessionsClient(socketPath: { server.sessionsSocketPath })
+    let file = CarrierPlaces(folder: server.home).sessionsConfig
+    // nothing set: the defaults are in, and the Sessions page and a draft start from them
+    let first = try await host.sessionsSettings()
+    #expect(first.defaults == SessionsDefaults() && first.ages == SessionAges() && first.idleClose == .tenMinutes)
+    // what the app writes is what it reads back, and the file's other keys stay
+    let start = NewSessionStart(agent: "claude", model: "opus", effort: "high", access: ["permissionMode": "plan"])
+    _ = try await host.editSessionsSettings(.newSession(start, workIn: .newWorktree))
+    _ = try await host.editSessionsSettings(.worktreeStart(.local))
+    let store = SessionsDefaultsStore()
+    #expect(await store.refresh(host: "mac", client: host) != nil)
+    #expect(store.defaults(host: "mac") == SessionsDefaults(start: start, workIn: .newWorktree, worktreeStart: .local))
+    #expect(store.defaults(host: "another") == SessionsDefaults())
+    let kept = try #require(JSONSerialization.jsonObject(with: Data(contentsOf: URL(fileURLWithPath: file))) as? [String: Any])
+    #expect(kept["agents"] != nil && kept["worktreeStart"] as? String == "local")
+    // all of it back to the built-in defaults takes the key out
+    _ = try await host.editSessionsSettings(.newSession(NewSessionStart(), workIn: .baseFolder))
+    #expect(try await host.sessionsSettings().defaults == SessionsDefaults(worktreeStart: .local))
+    #expect((try #require(JSONSerialization.jsonObject(with: Data(contentsOf: URL(fileURLWithPath: file))) as? [String: Any]))["newSession"] == nil)
+    // a wrong field of the file is its default on a read and is not written back; a write of a wrong one is refused naming it
+    try Data(#"{"newSession":{"agent":"codex","workIn":"somewhere"},"deleteAfterDays":60}"#.utf8).write(to: URL(fileURLWithPath: file))
+    let wrong = try await host.sessionsSettings()
+    #expect(wrong.defaults.start.agent == "codex" && wrong.defaults.workIn == .baseFolder && wrong.ages.delete == .days(60))
+    let before = try Data(contentsOf: URL(fileURLWithPath: file))
+    do {
+        _ = try await host.editSessionsSettings(SessionsSettingChanges(["newSession": .record(["workIn": .text("elsewhere")])]))
+        Issue.record("a wrong workIn was saved")
+    } catch ControlError.remote(let refusal) {
+        #expect(refusal.code == "config.problem" && refusal.params["path"] == .string("newSession.workIn"))
+    }
+    #expect(try Data(contentsOf: URL(fileURLWithPath: file)) == before)
+    // a file that is not an object is refused on a read, and the store keeps what it knew
+    try Data("[1]".utf8).write(to: URL(fileURLWithPath: file))
+    do {
+        _ = try await host.sessionsSettings()
+        Issue.record("a file that is not an object was read")
+    } catch ControlError.remote(let refusal) {
+        #expect(refusal.code == "config.problem")
+    }
+    #expect(await store.refresh(host: "mac", client: host) == nil)
+    #expect(store.defaults(host: "mac").start.agent == "claude")
+}
+
 @Test func theFixtureHostAnswersSetWatchedReposAndEditBehaviorLikeTheRealHostAgainstItsScratchFolder() async throws {
     let server = try FixtureServer(fixtures: testPaths().fixtures.path)
     defer { server.stop() }

@@ -41,9 +41,7 @@ struct CommandPaletteView: View {
         input.carrier = PaletteApp.carrier
         input.projects = paletteProjects(listed)
         input.lastTerminalGroup = UUID(uuidString: lastTerminalGroup)
-        let preferences = AppPreferences()
-        input.defaultAgent = preferences.newSessionStart.agent
-        input.defaultWorkIn = preferences.workIn
+        input.sessionDefaults = SessionsDefaultsStore.shared.byHost
         return input
     }
 
@@ -215,6 +213,14 @@ struct CommandPaletteView: View {
         }
         .onAppear { focused = true }
         .onDisappear { startTask?.cancel() }
+        // what each host says a new session opens with, for the plan a project's row shows
+        .task {
+            await withTaskGroup(of: Void.self) { group in
+                for connection in HostConnections.shared.connections where connection.reach.answers {
+                    group.addTask { await SessionsDefaultsStore.shared.refresh(host: connection.id, client: connection.client) }
+                }
+            }
+        }
     }
 
     @ViewBuilder private var list: some View {

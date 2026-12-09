@@ -31,11 +31,15 @@ export const usageOverrideRequest = z
   .refine((r) => (r.action === 'alias' ? r.aliasTo !== undefined : r.action === 'custom' ? r.inputPerMillionUsd !== undefined && r.outputPerMillionUsd !== undefined : true));
 // The `config` requests: the requests that change a file of the Carrier folder through the sessions service (ADR 0053). A value the file's schema refuses is refused there, with its key path and kind.
 const settingValue = z.union([z.string().max(100), z.number().finite(), z.boolean(), z.null()]);
+// `newSession` is the whole object of what a new session opens with, or null to take it out; the file's schema refuses a wrong field with its key path and kind
+const newSessionChange = z.union([z.record(z.string().max(100), z.union([z.string().max(200), z.record(z.string().max(200), z.string().max(200))])), z.null()]);
 export const editSessionsSettingsRequest = z.strictObject({
   id,
   cmd: z.literal('editSessionsSettings'),
-  changes: z.strictObject({ archiveAfterDays: settingValue.optional(), deleteAfterDays: settingValue.optional(), worktreeStart: settingValue.optional(), idleCloseMinutes: settingValue.optional() }),
+  changes: z.strictObject({ archiveAfterDays: settingValue.optional(), deleteAfterDays: settingValue.optional(), worktreeStart: settingValue.optional(), idleCloseMinutes: settingValue.optional(), newSession: newSessionChange.optional() }),
 });
+// the `getSessionsSettings` request: the settings of `sessions.json` as the host reads them now, defaults in (what the Sessions page shows and a new session's draft starts from)
+export const getSessionsSettingsRequest = z.strictObject({ id, cmd: z.literal('getSessionsSettings') });
 const accountName = z.string().min(1).max(100);
 const accountText = z.string().max(4096).nullable().optional();
 export const setAccountsRequest = z.strictObject({ id, cmd: z.literal('setAccounts'), accounts: z.array(z.strictObject({ name: accountName, harness: z.enum(harnessNames) })).min(1).max(20) });
@@ -105,7 +109,7 @@ export const sessionsRequest = z.union([
   // the `harnessModels` request: the models of a harness no chat serves, listed by its own CLI on the host (ADR 0079)
   z.strictObject({ id, cmd: z.literal('harnessModels'), harness: z.enum(harnessModelsHarnesses) }),
   z.strictObject({ id, cmd: z.literal('list'), archived: z.boolean().optional() }),
-  z.strictObject({ id, cmd: z.literal('open'), agent: z.string().min(1), folder: z.string().min(1), options: z.record(z.string(), z.string()).optional(), worktree: z.strictObject({ from: z.string().min(1).max(1000), name: z.string().max(1000).optional() }).optional() }),
+  z.strictObject({ id, cmd: z.literal('open'), agent: z.string().min(1).optional(), folder: z.string().min(1), options: z.record(z.string(), z.string()).optional(), worktree: z.strictObject({ from: z.string().min(1).max(1000), name: z.string().max(1000).optional() }).optional() }),
   z.strictObject({ id, cmd: z.literal('open'), plan }),
   z.strictObject({ id, cmd: z.literal('retryPreparation'), sessionId }),
   z.strictObject({ id, cmd: z.literal('cancelPreparation'), sessionId }),
@@ -154,6 +158,7 @@ export const sessionsRequest = z.union([
   usageRequest,
   usageOverrideRequest,
   editSessionsSettingsRequest,
+  getSessionsSettingsRequest,
   setAccountsRequest,
   addAccountRequest,
   editAccountRequest,
@@ -270,6 +275,8 @@ export type ChatControls = {
   usage(args: Args<'usage'>): Promise<unknown>;
   /** Sets or clears the price of a model; refused in words for a price that cannot be saved. */
   usageOverride(args: Args<'usageOverride'>): unknown;
+  /** `{ settings }`: the ages, `worktreeStart`, `idleCloseMinutes` and `newSession` of `sessions.json` as the host reads them now, the defaults in; refused with `config.problem` for a file that does not match its schema. */
+  getSessionsSettings(): unknown;
   /** Changes keys of `sessions.json` and answers `{ saved }`; refused with `config.problem` for a file or a result the file's schema refuses. */
   editSessionsSettings(args: Args<'editSessionsSettings'>): unknown;
   /** Each changes `providers.json` and answers `{ saved, engine }`: the part of the file it changed, and what the running engine did with the file; refused with a code for a file or a result the file's schema refuses. */
@@ -409,6 +416,8 @@ async function run(request: Exclude<Request, { cmd: 'stop' | 'subscribe' }>, con
       return controls.usage({ refresh: request.refresh, days: request.days, provider: request.provider, source: request.source, search: request.search, account: request.account });
     case 'usageOverride':
       return controls.usageOverride({ model: request.model, action: request.action, aliasTo: request.aliasTo, inputPerMillionUsd: request.inputPerMillionUsd, cachedInputPerMillionUsd: request.cachedInputPerMillionUsd, cacheWritePerMillionUsd: request.cacheWritePerMillionUsd, outputPerMillionUsd: request.outputPerMillionUsd });
+    case 'getSessionsSettings':
+      return controls.getSessionsSettings();
     case 'editSessionsSettings':
       return controls.editSessionsSettings({ changes: request.changes });
     case 'setAccounts':

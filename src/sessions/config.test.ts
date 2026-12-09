@@ -1,9 +1,10 @@
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { homedir, tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { sessionsConfigPathOf } from '../config/places.ts';
-import { sessionsConfigProblem, loadSessionsConfig, readSessionsConfig } from './config.ts';
+import { ChatRefused } from './runner.ts';
+import { editSessionsSettings, getSessionsSettings, sessionsConfigProblem, loadSessionsConfig, readSessionsConfig } from './config.ts';
 
 let folder: string;
 beforeEach(() => {
@@ -33,6 +34,7 @@ test('without the file, or with an empty one, every setting has its default', ()
     worktreeStart: 'remote',
     idleCloseMinutes: 10,
     worktreeCleanup: { afterPrMerged: true, afterInactiveDays: 14 },
+    newSession: { agent: '', model: '', effort: '', access: {}, workIn: 'baseFolder' },
   };
   expect(readSessionsConfig()).toEqual({ ok: true, settings: defaults });
   write('{}');
@@ -41,10 +43,10 @@ test('without the file, or with an empty one, every setting has its default', ()
 
 test('a key that is set replaces its default, agents in the order written and `~/` expanded', () => {
   const agents = { zed: { account: 'codex' }, work: { account: 'claude-work', model: 'opus', options: { permissionMode: 'plan' } } };
-  write(JSON.stringify({ agents, projectsFolder: '~/Projects', githubCallTimeoutSeconds: 5, logLevel: 'debug', archiveAfterDays: 7, deleteAfterDays: 'never', worktreeStart: 'local', idleCloseMinutes: 30, worktreeCleanup: { afterPrMerged: true, afterInactiveDays: 3 } }));
+  write(JSON.stringify({ agents, projectsFolder: '~/Projects', githubCallTimeoutSeconds: 5, logLevel: 'debug', archiveAfterDays: 7, deleteAfterDays: 'never', worktreeStart: 'local', idleCloseMinutes: 30, worktreeCleanup: { afterPrMerged: true, afterInactiveDays: 3 }, newSession: { agent: 'work', model: 'opus', effort: 'high', access: { permissionMode: 'plan' }, workIn: 'newWorktree' } }));
   expect(readSessionsConfig()).toEqual({
     ok: true,
-    settings: { agents: [{ name: 'zed', account: 'codex' }, { name: 'work', ...agents.work }], projectsFolder: join(homedir(), 'Projects'), githubCallTimeoutSeconds: 5, logLevel: 'debug', archiveAfterDays: 7, deleteAfterDays: 'never', worktreeStart: 'local', idleCloseMinutes: 30, worktreeCleanup: { afterPrMerged: true, afterInactiveDays: 3 } },
+    settings: { agents: [{ name: 'zed', account: 'codex' }, { name: 'work', ...agents.work }], projectsFolder: join(homedir(), 'Projects'), githubCallTimeoutSeconds: 5, logLevel: 'debug', archiveAfterDays: 7, deleteAfterDays: 'never', worktreeStart: 'local', idleCloseMinutes: 30, worktreeCleanup: { afterPrMerged: true, afterInactiveDays: 3 }, newSession: { agent: 'work', model: 'opus', effort: 'high', access: { permissionMode: 'plan' }, workIn: 'newWorktree' } },
   });
   expect(loadSessionsConfig({ worktreeCleanup: { afterPrMerged: false } }, folder)).toMatchObject({ ok: true, settings: { worktreeCleanup: { afterPrMerged: false, afterInactiveDays: 14 } } });
   expect(loadSessionsConfig({ worktreeCleanup: { afterInactiveDays: 'never' } }, folder)).toMatchObject({ ok: true, settings: { worktreeCleanup: { afterPrMerged: true, afterInactiveDays: 'never' } } });
@@ -107,4 +109,51 @@ test('a file that is not JSON is an error that says so, and the message names th
   const bad = readSessionsConfig();
   if (bad.ok) throw new Error('expected errors');
   expect(sessionsConfigProblem(folder, bad.errors)).toContain(`${join(folder, 'sessions.json')}:\n  githubCallTimeoutSeconds:`);
+});
+
+// `newSession`: what a new session opens with (ADR 0080, step 4). A value that is wrong is the built-in default, so a host never fails to start for it, and a write never puts the default back.
+const builtIn = { agent: '', model: '', effort: '', access: {}, workIn: 'baseFolder' };
+const newSessionOf = (user: unknown) => {
+  const result = loadSessionsConfig(user, folder);
+  if (result.ok === false) throw new Error('expected settings');
+  return result.settings.newSession;
+};
+
+test('a wrong value of newSession is its built-in default and the others are kept, an object that is not one is all of them', () => {
+  expect(newSessionOf({ newSession: { agent: 'work', workIn: 'somewhere', model: 5, effort: '', access: { permissionMode: 'plan', bad: 1 } } })).toEqual({ ...builtIn, agent: 'work' });
+  expect(newSessionOf({ newSession: { agent: 'work', workIn: 'newWorktree' } })).toEqual({ ...builtIn, agent: 'work', workIn: 'newWorktree' });
+  for (const newSession of ['work', 5, null, [1], { agnet: 'work' }, { agent: 'work', extra: true }]) expect(newSessionOf({ newSession })).toEqual(builtIn);
+  expect(newSessionOf({ newSession: { access: { permissionMode: 'x'.repeat(201) } } })).toEqual(builtIn);
+});
+
+test('editing keeps the keys of the file, replaces newSession whole, and refuses a wrong field naming it, leaving the file as it was', () => {
+  write(JSON.stringify({ projectsFolder: '/where', newSession: { agent: 'old', model: 'x' }, worktreeStart: 'local' }));
+  expect(editSessionsSettings({ newSession: { agent: 'work', access: { permissionMode: 'plan' }, workIn: 'newWorktree' } }, folder)).toEqual({ saved: { newSession: { agent: 'work', access: { permissionMode: 'plan' }, workIn: 'newWorktree' } } });
+  expect(JSON.parse(readFileSync(sessionsConfigPathOf(), 'utf8'))).toEqual({ projectsFolder: '/where', worktreeStart: 'local', newSession: { agent: 'work', access: { permissionMode: 'plan' }, workIn: 'newWorktree' } });
+  const text = readFileSync(sessionsConfigPathOf(), 'utf8');
+  for (const [newSession, path] of [[{ workIn: 'elsewhere' }, 'newSession.workIn'], [{ agent: '' }, 'newSession.agent'], [{ access: { permissionMode: 1 } }, 'newSession.access.permissionMode'], [{ agnet: 'x' }, 'newSession']] as const) {
+    expect(() => editSessionsSettings({ newSession }, folder)).toThrow(expect.objectContaining({ code: 'config.problem', params: expect.objectContaining({ path }) }));
+  }
+  expect(readFileSync(sessionsConfigPathOf(), 'utf8')).toBe(text);
+  expect(editSessionsSettings({ newSession: null }, folder)).toEqual({ saved: {} });
+  expect(JSON.parse(readFileSync(sessionsConfigPathOf(), 'utf8'))).toEqual({ projectsFolder: '/where', worktreeStart: 'local' });
+});
+
+test('a bad newSession in the file is not written back when another key is edited, and a file that is not an object is never overwritten', () => {
+  write(JSON.stringify({ newSession: { workIn: 'somewhere', agent: 'work' } }));
+  editSessionsSettings({ archiveAfterDays: 7 }, folder);
+  expect(JSON.parse(readFileSync(sessionsConfigPathOf(), 'utf8'))).toEqual({ newSession: { workIn: 'somewhere', agent: 'work' }, archiveAfterDays: 7 });
+  write('[1]');
+  expect(() => editSessionsSettings({ newSession: { agent: 'work' } }, folder)).toThrow(ChatRefused);
+  expect(readFileSync(sessionsConfigPathOf(), 'utf8')).toBe('[1]');
+});
+
+test('getSessionsSettings says the settings with the defaults in, and refuses a file that does not match as the host would not start on it', () => {
+  expect(getSessionsSettings(folder)).toEqual({ settings: { archiveAfterDays: 15, deleteAfterDays: 30, worktreeStart: 'remote', idleCloseMinutes: 10, newSession: builtIn } });
+  write(JSON.stringify({ deleteAfterDays: 'never', newSession: { agent: 'work', workIn: 'nope' } }));
+  expect(getSessionsSettings(folder)).toEqual({ settings: { archiveAfterDays: 15, deleteAfterDays: 'never', worktreeStart: 'remote', idleCloseMinutes: 10, newSession: { ...builtIn, agent: 'work' } } });
+  write('{ nope');
+  expect(() => getSessionsSettings(folder)).toThrow(expect.objectContaining({ code: 'config.problem', params: { path: '(file)', problem: 'invalid' } }));
+  write(JSON.stringify({ worktreeStart: 'origin' }));
+  expect(() => getSessionsSettings(folder)).toThrow(expect.objectContaining({ code: 'config.problem', params: { path: 'worktreeStart', problem: 'invalid' } }));
 });

@@ -140,6 +140,10 @@
      { "id": "gpt-oss-120b-medium", "label": "GPT-OSS 120B (Medium)" }
     ]
    },
+   "sessionsSettings": {
+    "worktreeStart": "local",
+    "newSession": { "agent": "codex", "effort": "high", "workIn": "newWorktree" }
+   },
    "sessions": [
     {
      "id": "c2000000-0000-4000-8000-000000000001",

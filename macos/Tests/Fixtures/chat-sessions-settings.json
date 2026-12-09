@@ -1,0 +1,25 @@
+{
+  "request": {
+    "cmd": "getSessionsSettings"
+  },
+  "reply": {
+    "ok": true,
+    "data": {
+      "settings": {
+        "archiveAfterDays": 15,
+        "deleteAfterDays": 60,
+        "worktreeStart": "remote",
+        "idleCloseMinutes": 10,
+        "newSession": {
+          "agent": "claude",
+          "model": "opus",
+          "effort": "high",
+          "access": {
+            "permissionMode": "plan"
+          },
+          "workIn": "newWorktree"
+        }
+      }
+    }
+  }
+}

@@ -63,6 +63,9 @@ import Observation
     /// Whether the host of this model is this Mac's (its local socket, not a remote address): a folder from Finder, a folder panel and the Trash are the host's only then.
     public var hostIsHere: Bool { isLocal() }
 
+    /// What this host says a new session opens with, read into `store` under the host's id: what a project left on "Same as everywhere" follows.
+    public func readSessionsDefaults(host id: String, into store: SessionsDefaultsStore = .shared) async { await store.refresh(host: id, client: host) }
+
     /// The server's name as the person knows it (This Mac, or what they called a remote one): what a question about its disk says.
     public var hostName: String { name() }
 

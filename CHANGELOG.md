@@ -8,6 +8,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Added
 
+- Settings › Server has "Start this Mac's server when the app opens", on by default: turned off, the app starts the server of this Mac only when you start a session on it or press Start.
+- A server's `sessions.json` has a `newSession` object (provider, model, reasoning, access and where a session works), and a session started without naming a provider (`carrier chat --workspace` with no `--agent`, a plan with none) opens with it; `carrier config` and the new `getSessionsSettings` request edit and read it.
+
 - A new session starts on the host of what you selected: a session gives its host, and the + of a sidebar group or a project's New session here gives that project's host. With nothing selected it starts on the last host you started a session on, and if that host does not answer, on This Mac, or on the first connected host when This Mac does not answer either; with no host answering, the New session view says so and cannot send. The sheet that chooses where to work changes the host of that draft only, and the draft starts over for the new host.
 - The + of a host group in the sidebar shows for any host that answers and starts the new session on it.
 - A host's notifications can be muted, a switch apart from hiding it: "Mute notifications" in the host header's ⋯ menu in the sidebar and "Notify me about this host" in Settings › Remote Hosts › View (This Mac cannot be muted). A muted host posts no banner or reminder, counts in no Dock badge or menu bar dot and is left out of the status menu's "Sessions · N need you", while its sessions stay in the sidebar and the menu's list and its header shows a small crossed bell; turning it back on says nothing about what it held meanwhile. Hiding a host in the sidebar still does not mute it. [ADR 0078](docs/adr/server/0078-the-sidebar-shows-the-sessions-of-every-host.md).
@@ -72,6 +75,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Removed
 
+- The app preferences `chat.newSession.agent`, `model`, `effort`, `access` and `workIn`: Settings › Sessions "Starts with" and "Work in" are now the server's own (`newSession` in its `sessions.json`), so a new session on another host starts with that host's, not This Mac's. The old values are not carried over: choose them again.
 - The app's "server in use": New session, Add project, the sidebar's + and the pickers name their own host, and `ServerRegistry.active`, `HostConnections.inUse` and the default address of `SessionsClient` are gone.
 - The `cloneRepo` and `createProject` requests of the sessions service and their capabilities: a clone is `cloneProject` and a new project is `newProject`.
 

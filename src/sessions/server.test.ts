@@ -7,7 +7,7 @@ import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { WebSocket } from 'ws';
 import { sessionsConfigPathOf, sessionsPlacesOf, engineConfigPathOf, projectsPathOf, providersPathOf } from '../config/places.ts';
 import { validEngineFile, validEngineRepos, addProjects } from '../config/testing.ts';
-import { editSessionsSettings } from './config.ts';
+import { editSessionsSettings, getSessionsSettings } from './config.ts';
 import { engineRequests } from './engine-requests.ts';
 import { skillRequests } from './skill-requests.ts';
 import { createSkills } from '../harnesses/skills.ts';
@@ -137,6 +137,7 @@ const controls = (): ChatControls => ({
     return { args };
   },
   // the real writing code, over a scratch Carrier folder
+  getSessionsSettings: () => getSessionsSettings(home()),
   editSessionsSettings: ({ changes }) => editSessionsSettings(changes, home()),
   ...providersRequests(home()),
   ...engineRequests(home()),
@@ -743,6 +744,7 @@ test.each([
   [{ deleteAfterDays: 10 }, 'deleteAfterDays', 'custom'],
   [{ archiveAfterDays: 0 }, 'archiveAfterDays', 'too_small'],
   [{ worktreeStart: 'origin' }, 'worktreeStart', 'invalid_value'],
+  [{ newSession: { workIn: 'elsewhere' } }, 'newSession.workIn', 'invalid_value'],
 ])('editSessionsSettings refuses %o with the key path and kind, and leaves the file as it was', async (changes, path, problem) => {
   const text = '{ "agents": {},\n  "archiveAfterDays": 20 }\n';
   seed(text);
@@ -758,19 +760,37 @@ test.each([['[1, 2]', 'notAnObject'], ['"text"', 'notAnObject'], ['{ not json', 
   expect(readFileSync(settingsFile(), 'utf8')).toBe(text);
 });
 
-test('editSessionsSettings takes only the four settings, and its request and reply are the golden files', async () => {
+test('editSessionsSettings takes only the settings it lists, and its request and reply are the golden files', async () => {
   await open();
   const c = await client();
   expect(await c.ask('{"id":1,"cmd":"editSessionsSettings","changes":{"projectsFolder":"/x"}}')).toMatchObject({ ok: false, code: 'request.invalid' });
   expect(await c.ask('{"id":2,"cmd":"editSessionsSettings"}')).toMatchObject({ ok: false, code: 'request.invalid' });
   // what the app sends and the host answers (macos/Tests/CarrierCoreTests/Connection/SessionsHostTests.swift); UPDATE_FIXTURES=1 rewrites it
-  const request = { cmd: 'editSessionsSettings', changes: { archiveAfterDays: 7, deleteAfterDays: 'never', worktreeStart: 'local', idleCloseMinutes: null } };
+  const request = { cmd: 'editSessionsSettings', changes: { archiveAfterDays: 7, deleteAfterDays: 'never', worktreeStart: 'local', idleCloseMinutes: null, newSession: { agent: 'claude', model: 'opus', effort: 'high', access: { permissionMode: 'plan' }, workIn: 'newWorktree' } } };
   const { id, ...reply } = await c.ask(JSON.stringify({ id: 3, ...request }));
   const json = `${JSON.stringify({ request, reply }, null, 2)}\n`;
   const file = fileURLToPath(new URL('../../macos/Tests/Fixtures/chat-edit-settings.json', import.meta.url));
   if (process.env.UPDATE_FIXTURES === '1') writeFileSync(file, json);
   expect(json).toBe(readFileSync(file, 'utf8'));
   expect(id).toBe(3);
+});
+
+test('getSessionsSettings answers the settings the host reads, defaults in, and its reply is the golden file', async () => {
+  await open();
+  const c = await client();
+  expect(await c.ask('{"id":1,"cmd":"getSessionsSettings","extra":1}')).toMatchObject({ ok: false, code: 'request.invalid' });
+  seed(JSON.stringify({ agents: {}, deleteAfterDays: 60, newSession: { agent: 'claude', model: 'opus', effort: 'high', access: { permissionMode: 'plan' }, workIn: 'newWorktree' } }));
+  const request = { cmd: 'getSessionsSettings' };
+  const { id, ...reply } = await c.ask(JSON.stringify({ id: 2, ...request }));
+  expect(reply.data.settings).toMatchObject({ deleteAfterDays: 60, newSession: { agent: 'claude', workIn: 'newWorktree' } });
+  // what the app decodes (macos/Tests/CarrierCoreTests/Sessions/SessionsDefaultsTests.swift); UPDATE_FIXTURES=1 rewrites it
+  const json = `${JSON.stringify({ request, reply }, null, 2)}\n`;
+  const file = fileURLToPath(new URL('../../macos/Tests/Fixtures/chat-sessions-settings.json', import.meta.url));
+  if (process.env.UPDATE_FIXTURES === '1') writeFileSync(file, json);
+  expect(json).toBe(readFileSync(file, 'utf8'));
+  expect(id).toBe(2);
+  writeFileSync(settingsFile(), '[1]');
+  expect(await c.ask('{"id":3,"cmd":"getSessionsSettings"}')).toMatchObject({ ok: false, code: 'config.problem' });
 });
 
 // providers.json (ADR 0053): the five requests of the `config` requests that write it

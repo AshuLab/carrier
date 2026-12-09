@@ -21,6 +21,8 @@ private final class FakeChat: SessionsHost, @unchecked Sendable {
     var archived: [SessionRecord] = []
     var calls: [String] = []
     var refuse: [String: Error] = [:]
+    /// What `sessionsSettings` says the host's `sessions.json` holds: what a new session opens with, where it works and where a worktree is cut.
+    var settings = SessionsSettingsRead()
     /// What `workspace` says of each folder; one not listed is a clean git folder on main.
     var workspaces: [String: WorkspaceInfo] = [:]
     var fetched: WorkspaceInfo?
@@ -54,6 +56,10 @@ private final class FakeChat: SessionsHost, @unchecked Sendable {
     var projects: () -> String = { "/projects" }
 
     func agents() async throws -> [ChatAgent] { agents }
+    func sessionsSettings() async throws -> SessionsSettingsRead {
+        if let error = refuse["sessionsSettings"] { throw error }
+        return settings
+    }
     func list(archived wanted: Bool) async throws -> [SessionRecord] { wanted ? archived : active }
     /// What a test gives `sessionUpdates` by hand, in place of the list every few milliseconds.
     var given: AsyncStream<SessionsUpdate>?
@@ -1356,7 +1362,8 @@ private func tempFile() -> URL { FileManager.default.temporaryDirectory.appendin
 // MARK: what Settings > Sessions says a new session opens with
 
 @MainActor private func draft(_ host: FakeChat, starting start: NewSessionStart) async -> NewSessionModel {
-    let model = NewSessionModel(host: host, hostId: ServerChoice.thisMacID, ensureHost: { true }, log: { _ in }, sleep: { _ in }, start: { start }, bundle: english.bundle, locale: english.locale)
+    host.settings.defaults.start = start
+    let model = NewSessionModel(host: host, hostId: ServerChoice.thisMacID, ensureHost: { true }, log: { _ in }, sleep: { _ in }, bundle: english.bundle, locale: english.locale)
     await model.load()
     return model
 }
@@ -1401,16 +1408,11 @@ private let accessOptions = claudeOptions + [
     #expect(both.chosenOptions == ["model": "haiku", "permissionMode": "acceptEdits"])
 }
 
-@Test func theAccessIsKeptAsJSONAndABadOneReadsAsNone() {
-    let access = ["permissionMode": "acceptEdits", "sandbox": "read-only"]
-    #expect(NewSessionStart.access(fromJSON: NewSessionStart.json(fromAccess: access)) == access)
-    #expect(NewSessionStart.access(fromJSON: "").isEmpty && NewSessionStart.access(fromJSON: "[1]").isEmpty)
-}
-
 // MARK: what Settings > Sessions says a new session opens in
 
 @MainActor private func draft(_ host: FakeChat, workIn: WorkIn) async -> NewSessionModel {
-    let model = NewSessionModel(host: host, hostId: ServerChoice.thisMacID, ensureHost: { true }, log: { _ in }, sleep: { _ in }, workIn: { workIn }, bundle: english.bundle, locale: english.locale)
+    host.settings.defaults.workIn = workIn
+    let model = NewSessionModel(host: host, hostId: ServerChoice.thisMacID, ensureHost: { true }, log: { _ in }, sleep: { _ in }, bundle: english.bundle, locale: english.locale)
     await model.load()
     return model
 }
@@ -1567,8 +1569,8 @@ private let startSides = WorkspaceInfo(
 /// A draft on `/w/api` (main on both sides, `local-only` never pushed) whose `sessions.json` says `setting`, in a new worktree.
 @MainActor private func startDraft(_ host: FakeChat, setting: String? = nil) async -> NewSessionModel {
     host.workspaces["/w/api"] = startSides
-    let file = setting.map { Data("{\"worktreeStart\":\"\($0)\"}".utf8) }
-    let model = NewSessionModel(host: host, hostId: ServerChoice.thisMacID, ensureHost: { true }, log: { _ in }, sleep: { _ in }, readSessionsConfig: { file }, bundle: english.bundle, locale: english.locale)
+    if let setting { host.settings = sessionsSettingsRead(#"{"worktreeStart":"\#(setting)"}"#) }
+    let model = NewSessionModel(host: host, hostId: ServerChoice.thisMacID, ensureHost: { true }, log: { _ in }, sleep: { _ in }, bundle: english.bundle, locale: english.locale)
     await model.load()
     await model.choose(folder: "/w/api")
     await model.useWorktree(true)
@@ -1593,7 +1595,7 @@ private let startSides = WorkspaceInfo(
 @MainActor @Test func theTabLeftOnIsTheSessionsChoiceAndIsSentAsStartFromWithTheBareName() async {
     let host = FakeChat()
     host.workspaces["/w/api"] = startSides
-    let model = NewSessionModel(host: host, hostId: ServerChoice.thisMacID, ensureHost: { true }, log: { _ in }, sleep: { _ in }, readSessionsConfig: { nil }, bundle: english.bundle, locale: english.locale)
+    let model = NewSessionModel(host: host, hostId: ServerChoice.thisMacID, ensureHost: { true }, log: { _ in }, sleep: { _ in }, bundle: english.bundle, locale: english.locale)
     await model.load()
     await model.choose(folder: "/w/api")
     await model.useWorktree(true)
@@ -1792,9 +1794,10 @@ private let freshInfo = WorkspaceInfo(
         folder: "/work/web", branch: "main", defaultBranch: "main",
         branches: [.init(name: "main", remote: false), .init(name: "develop", remote: false), .init(name: "origin/release", remote: true)]
     )
+    host.settings.defaults.workIn = settings
     let projects = projectsModel(CloneHost(writing: carrier), repo: { _ in nil })
     await projects.refresh()
-    let model = NewSessionModel(host: host, hostId: ServerChoice.thisMacID, health: health, ensureHost: { true }, log: { _ in }, sleep: { _ in }, workIn: { settings }, projects: projects, bundle: english.bundle, locale: english.locale)
+    let model = NewSessionModel(host: host, hostId: ServerChoice.thisMacID, health: health, ensureHost: { true }, log: { _ in }, sleep: { _ in }, projects: projects, bundle: english.bundle, locale: english.locale)
     if loaded { await model.load() }
     return model
 }
@@ -1956,7 +1959,7 @@ private let paletteDefaults = #"{"agent":"claude","model":"haiku","workIn":"work
 @MainActor private func spanishDraft(_ host: FakeChat, health: HealthStore? = nil, projects: String = "/nowhere") async -> NewSessionModel {
     host.projectsFolder = projects
     let model = NewSessionModel(
-        host: host, hostId: ServerChoice.thisMacID, health: health, ensureHost: { true }, log: { _ in }, sleep: { _ in }, readSessionsConfig: { nil },
+        host: host, hostId: ServerChoice.thisMacID, health: health, ensureHost: { true }, log: { _ in }, sleep: { _ in },
         bundle: spanish.bundle, locale: spanish.locale)
     await model.load()
     await model.openPicker()
@@ -2117,9 +2120,9 @@ private func hostOptions(_ answering: [String], silent: [String] = []) -> [Draft
     }
 
     func draft(sessionsJSON: String? = nil) -> NewSessionModel {
-        let file = sessionsJSON.map { Data($0.utf8) }
+        if let sessionsJSON { chats[thisMac]!.settings = sessionsSettingsRead(sessionsJSON) }
         return NewSessionModel(
-            host: chats[thisMac]!, hostId: thisMac, hosts: hosts, ensureHost: { true }, log: { _ in }, sleep: { _ in }, readSessionsConfig: { file }, bundle: english.bundle, locale: english.locale)
+            host: chats[thisMac]!, hostId: thisMac, hosts: hosts, ensureHost: { true }, log: { _ in }, sleep: { _ in }, bundle: english.bundle, locale: english.locale)
     }
 }
 
@@ -2183,8 +2186,9 @@ private func hostOptions(_ answering: [String], silent: [String] = []) -> [Draft
     #expect(rig.remembered == ["c"] && rig.chats["c"]?.plans.count == 1 && rig.chats[thisMac]?.plans.isEmpty == true)
 }
 
-@MainActor @Test func aDraftOnAnotherHostStartsOverAndReadsNothingOfThisMacsSessionsFile() async {
+@MainActor @Test func aDraftOnAnotherHostStartsOverAndReadsItsOwnSessionsSettings() async {
     let rig = HostRig()
+    rig.chats["b"]?.settings = sessionsSettingsRead(#"{"worktreeStart":"remote","newSession":{"agent":"codex","effort":"high","workIn":"newWorktree"}}"#)
     for id in [thisMac, "b"] {
         rig.chats[id]?.workspaces["/w/api"] = startSides
     }
@@ -2200,6 +2204,8 @@ private func hostOptions(_ answering: [String], silent: [String] = []) -> [Draft
     await draft.choose(folder: "/w/api")
     await draft.useWorktree(true)
     #expect(draft.startTab == .remote && draft.hostId == "b")
+    // the defaults are the ones of that host, not This Mac's
+    #expect(draft.defaults.workIn == .newWorktree && draft.defaults.start.agent == "codex" && draft.defaults.start.effort == "high")
 }
 
 @MainActor @Test func aFileOfThisMacCannotBeAttachedToASessionOnAnotherHostAndIsDroppedWhenTheHostChanges() {

@@ -27,10 +27,10 @@ private func page(
 @Test func theEnginePageSaysItsGroupsAndTheStartingRowsInSpanish() {
     let groups = page(configured: true)
     #expect(groups.map(\.title) == ["Inicio y detención", "Programas", "Identidad en GitHub", "Archivos"])
-    #expect(groups[0].rows.map(\.title) == ["Iniciar Carrier al abrir la app", "Preguntar antes de detener Carrier"])
-    #expect(groups[0].rows[0].detail == "Carrier empieza a trabajar en los epics listos en cuanto se abre la app")
-    #expect(groups[0].rows[1].detail == "Solo cuando detenerlo interrumpiría epics en marcha")
-    #expect(page(configured: false)[0].rows[0].detail == "No hace nada hasta que el motor esté configurado")
+    #expect(groups[0].rows.map(\.title) == ["Iniciar el servidor de este Mac al abrir la app", "Iniciar Carrier al abrir la app", "Preguntar antes de detener Carrier"])
+    #expect(groups[0].rows[1].detail == "Carrier empieza a trabajar en los epics listos en cuanto se abre la app")
+    #expect(groups[0].rows[2].detail == "Solo cuando detenerlo interrumpiría epics en marcha")
+    #expect(page(configured: false)[0].rows[1].detail == "No hace nada hasta que el motor esté configurado")
 }
 
 @Test func theProgramsSayTheirVersionsAndWhatIsMissingInSpanish() {

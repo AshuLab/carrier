@@ -13,11 +13,14 @@ const workspace = z.discriminatedUnion('kind', [
   z.strictObject({ kind: z.literal(newProjectKind), name: z.string().regex(projectNamePattern) }),
 ]);
 
-/** What a new session is before it exists: where it works, which agent, and the first message. The host prepares it when it is sent. */
+/**
+ * What a new session is before it exists: where it works, which agent, and the first message. The host prepares it when it is sent.
+ * A plan that names no `agent` starts with the host's own (`newSession` of `sessions.json`, ADR 0080): its agent, model, reasoning and access, under the `options` the plan gives.
+ */
 export const plan = z
   .strictObject({
     workspace,
-    agent: z.string().min(1),
+    agent: z.string().min(1).optional(),
     options: z.record(z.string(), z.string()).optional(),
     text: z.string().min(1),
     branch: branch.optional(),
@@ -25,7 +28,10 @@ export const plan = z
   })
   .refine((p) => p.workspace.kind !== newProjectKind || (p.branch === undefined && p.worktree === undefined)); // a new project has no commits
 
-export type Plan = z.infer<typeof plan>;
+/** A plan as the client sent it. */
+export type PlanRequest = z.infer<typeof plan>;
+/** A plan as the host runs and stores it: the agent is always named (`openPlan` takes the host's own when the client named none). */
+export type Plan = PlanRequest & { agent: string };
 
 export type Step = 'clone' | 'fetch' | 'project' | 'worktree' | 'checkout' | 'action' | 'agent' | 'message';
 /** The moments a project's actions run at (ADR 0039). */

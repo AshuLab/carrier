@@ -22,7 +22,7 @@ import { childOptions, delegationRefusal, isScaleHarness, type Level, levelOf } 
 import type { ChildReport, McpSessionRegistry } from './mcp.ts';
 import { createProviders } from './providers.ts';
 import type { Git } from './git.ts';
-import { type ActionWhen, newProjectKind, type Plan, type Step, type StepEvent } from './plan.ts';
+import { type ActionWhen, newProjectKind, type Plan, type PlanRequest, type Step, type StepEvent } from './plan.ts';
 import { realShell, type Shell } from './shell.ts';
 import { redact } from '../logging/redact.ts';
 import type { CodedText, TextParams } from '../orchestration/text-params.ts';
@@ -73,7 +73,7 @@ export const FOLLOW_UP_MS = 3_000;
 
 const DAY = 86_400_000;
 /** The lifecycle's ages (ADR 0019) and where a new worktree starts (ADR 0037), as `sessions.json` gives them. */
-export type LiveSettings = Pick<SessionsSettings, 'archiveAfterDays' | 'deleteAfterDays'> & Partial<Pick<SessionsSettings, 'worktreeCleanup' | 'worktreeStart' | 'idleCloseMinutes'>>;
+export type LiveSettings = Pick<SessionsSettings, 'archiveAfterDays' | 'deleteAfterDays'> & Partial<Pick<SessionsSettings, 'worktreeCleanup' | 'worktreeStart' | 'idleCloseMinutes' | 'newSession'>>;
 const idleFor = (row: { state: State; lastActiveAt: number }, live: boolean, now: number, days: number | 'never') => days !== 'never' && row.state === 'idle' && !live && now - row.lastActiveAt >= days * DAY;
 
 type Harness = (typeof sessions.$inferSelect)['harness'];
@@ -1196,6 +1196,34 @@ export function createSessions({ db, agents, clock, runners, env, git, shell = r
     }
   }
 
+  /**
+   * What a start that names no agent opens with (ADR 0080, step 4): the agent `newSession` of `sessions.json` names when this host lists it and its program is found, else the first agent whose program is found, else the first;
+   * its model and reasoning when it is the agent the file names, and the access options for any agent; each only when the agent lists that value (a stale default is dropped, never refused), under what the client gave.
+   * A start that names an agent is as the client asked and takes nothing from the file.
+   */
+  const startingWith = async (named: string | undefined, given: Record<string, string> | undefined): Promise<{ agent: string; options: Record<string, string> | undefined }> => {
+    if (named !== undefined) return { agent: named, options: given };
+    const defaults = ages().newSession;
+    const known = listAgents();
+    const agent = (known.find((candidate) => candidate.name === defaults?.agent && candidate.found) ?? known.find((candidate) => candidate.found) ?? known[0])?.name;
+    if (agent === undefined) throw new ChatRefused('agent.none', 'This host has no chat agents, so a session that names none cannot start');
+    const wanted: Record<string, string> = { ...defaults?.access, ...(defaults?.agent === agent && { model: defaults.model, effort: defaults.effort }) };
+    for (const [id, value] of Object.entries(wanted)) if (value === '') delete wanted[id];
+    let offered: ChatOption[] = [];
+    if (Object.keys(wanted).length > 0) {
+      try {
+        offered = (await offerOf({ agent })).options;
+      } catch (error) {
+        log.error(`listing what the agent ${agent} offers failed, so the defaults for a new session are left out`, error);
+      }
+    }
+    const lists = (id: string, value: string) => offered.find((option) => option.id === id)?.values.some((candidate) => candidate.id === value) === true;
+    // a model's own reasoning levels, when it lists them, are the ones its effort is checked against
+    const levels = (value: string) => offered.find((option) => option.id === 'model')?.values.find((candidate) => candidate.id === wanted.model)?.efforts?.includes(value);
+    const options = Object.fromEntries(Object.entries(wanted).filter(([id, value]) => (id === 'effort' ? (levels(value) ?? lists(id, value)) : lists(id, value))));
+    return { agent, options: { ...options, ...given } };
+  };
+
   /** What a plan needs to run, refusing in words one that cannot. A project's or a repository's folder is the one it will be made or cloned at. */
   const targetOf = (plan: Plan) => {
     const chosen = listed().find((candidate) => candidate.name === plan.agent);
@@ -1639,7 +1667,8 @@ export function createSessions({ db, agents, clock, runners, env, git, shell = r
       };
     },
 
-    async open({ agent, folder, options, worktree }: { agent: string; folder: string; options?: Record<string, string>; worktree?: { from: string; name?: string } }) {
+    async open({ agent: named, folder, options: given, worktree }: { agent?: string; folder: string; options?: Record<string, string>; worktree?: { from: string; name?: string } }) {
+      const { agent, options } = await startingWith(named, given);
       const chosen = listed().find((candidate) => candidate.name === agent);
       if (chosen === undefined) throw new ChatRefused('agent.unknown', `There is no chat agent named "${agent}"`, { agent });
       const real = checkFolder(folder, carrierHome());
@@ -1683,8 +1712,10 @@ export function createSessions({ db, agents, clock, runners, env, git, shell = r
     /**
      * Opens a session from a plan: it exists at once as `preparing`, and the steps run in the background and record their events.
      */
-    async openPlan({ plan: asked }: { plan: Plan }) {
-      if (asked.text.length > chatCaps.message) throw new ChatRefused('session.message.tooLong', `That message has ${asked.text.length} characters; the most a message can have is ${chatCaps.message}`, { length: asked.text.length, max: chatCaps.message });
+    async openPlan({ plan: requested }: { plan: PlanRequest }) {
+      if (requested.text.length > chatCaps.message) throw new ChatRefused('session.message.tooLong', `That message has ${requested.text.length} characters; the most a message can have is ${chatCaps.message}`, { length: requested.text.length, max: chatCaps.message });
+      const { agent, options } = await startingWith(requested.agent, requested.options);
+      const asked: Plan = { ...requested, agent, ...(options !== undefined && { options }) };
       const target = targetOf(asked);
       const now = clock.now();
       const id = randomUUID();

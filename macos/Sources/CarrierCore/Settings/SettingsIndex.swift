@@ -295,6 +295,7 @@ struct IndexBuilder {
                 + page(.server, "version", "serverGroupVersion", [("installed", "serverInstalledTitle", "serverInstalledDetail"), ("compatibility", "serverCompatibilityTitle", "serverCompatibilityDetail")])
                 // the app's own choices about starting This Mac's server and the programs it runs (ADR 0080)
                 + page(.server, "starting", "engineGroupStarting", [
+                    ("serverStartOnOpen", "engineServerStartOnOpenTitle", "engineServerStartOnOpenDetail"),
                     ("startOnOpen", "engineStartOnOpenTitle", "engineStartOnOpenDetail"),
                     ("confirmStop", "engineConfirmStopTitle", "engineConfirmStopDetail"),
                 ]) + page(.server, "programs", "engineGroupPrograms", [

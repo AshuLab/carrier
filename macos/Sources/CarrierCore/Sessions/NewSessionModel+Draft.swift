@@ -109,7 +109,7 @@ extension NewSessionModel {
     /// that can; none when none can.
     public func pickAvailableAgent() {
         guard agents.contains(where: { $0.name == agent && $0.available }) == false else { return }
-        let wanted = start().agent
+        let wanted = start.agent
         agent = agents.first(where: { $0.name == wanted && $0.available })?.name ?? agents.first(where: \.available)?.name
     }
 
@@ -125,6 +125,8 @@ extension NewSessionModel {
     func read() async throws {
         let asked = hostId
         let client = host
+        // what the host says a new session opens with, before its agents are listed: a host that does not answer leaves what was known, else the built-in defaults
+        await defaultsStore.refresh(host: asked, client: client)
         let agents = try await client.agents()
         // the person may have picked another host while this one was asked
         guard asked == hostId else { return }

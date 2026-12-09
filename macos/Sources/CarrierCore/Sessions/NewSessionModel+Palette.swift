@@ -13,7 +13,7 @@ extension NewSessionModel {
     public var startBlocker: String? {
         if noHostAnswers { return noHostNotice }
         if let reason = noAgentReason { return reason }
-        if gitMissing, workspace?.offersWorktree == true, (projectDefaults.workIn ?? workIn()) == .newWorktree { return gitMissingReason(bundle: bundle, locale: locale) }
+        if gitMissing, workspace?.offersWorktree == true, (projectDefaults.workIn ?? workIn) == .newWorktree { return gitMissingReason(bundle: bundle, locale: locale) }
         return canSend ? nil : Copy.newSessionSendHelp(bundle: bundle, locale: locale)
     }
 

@@ -4,7 +4,7 @@ import Foundation
 // The host reads the file at each plan, so a save is used with no restart.
 
 /// `worktreeStart` of `sessions.json`: `remote` is `origin/<branch>` as of the last fetch, `local` is the local branch.
-public enum WorktreeStart: String, CaseIterable, Equatable {
+public enum WorktreeStart: String, CaseIterable, Equatable, Sendable {
     case remote, local
 
     public func title(bundle: Bundle? = nil, locale: Locale = .current) -> String {
@@ -19,14 +19,6 @@ public enum WorktreeStart: String, CaseIterable, Equatable {
 
 /// The host's default (src/sessions/config.ts); a value equal to it is left out of the file.
 public let defaultWorktreeStart = WorktreeStart.remote
-
-private let worktreeStartKey = "worktreeStart"
-
-/// The start `sessions.json` says; `remote` when the key is missing or is not one of the two values (the host refuses any other). nil `sessionsJSON` is no file yet.
-public func worktreeStart(sessionsJSON: Data?) -> WorktreeStart {
-    let object = sessionsJSON.flatMap { try? JSONSerialization.jsonObject(with: $0) } as? [String: Any]
-    return (object?[worktreeStartKey] as? String).flatMap(WorktreeStart.init(rawValue:)) ?? defaultWorktreeStart
-}
 
 /// Why the row is off, in words; nil when it is on. A start only means something for a new worktree.
 public func worktreeStartOffReason(workIn: WorkIn, bundle: Bundle? = nil, locale: Locale = .current) -> String? {

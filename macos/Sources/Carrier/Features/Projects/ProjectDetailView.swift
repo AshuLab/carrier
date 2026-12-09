@@ -51,11 +51,11 @@ struct ProjectDetailView: View {
     @State var branches: [WorkspaceInfo.Branch] = []
     /// The providers and models of the project's own host, for the picker of what a new session here starts with.
     var catalog: ModelCatalog { ModelCatalog.catalog(forHost: host.server.id) }
-    /// What Settings > Sessions starts a new session with, which a project left on "Same as everywhere" follows.
-    @AppStorage(Preference.chatNewSessionAgent) var everywhereAgent
-    @AppStorage(Preference.chatNewSessionModel) var everywhereModel
-    @AppStorage(Preference.chatNewSessionEffort) var everywhereEffort
-    @AppStorage(Preference.chatNewSessionAccess) var everywhereAccess
+    /// What the project's own host starts a new session with (its `sessions.json`), which a project left on "Same as everywhere" follows.
+    var everywhere: NewSessionStart { SessionsDefaultsStore.shared.defaults(host: host.server.id).start }
+    var everywhereAgent: String { everywhere.agent }
+    var everywhereModel: String { everywhere.model }
+    var everywhereEffort: String { everywhere.effort }
     /// The question asked before the Carrier switch goes off.
     @State var confirmingStop = false
     /// The folder browser of a server that is not this Mac, which Locate… opens in place of the folder panel.

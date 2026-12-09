@@ -4,13 +4,13 @@ import Foundation
 // changed through `editSessionsSettings` (ConfigRequests.swift), which Node writes into the sessions service's own `sessions.json` (ADR 0034, ADR 0019, ADR 0053). The host reads the file each pass, so a save is used with no restart.
 
 /// An age of the session clock: a whole number of days, or `never` (that part of the clock is off).
-public enum SessionAge: Equatable {
+public enum SessionAge: Equatable, Sendable {
     case days(Int)
     case never
 }
 
 /// `archiveAfterDays` and `deleteAfterDays` of `sessions.json`.
-public struct SessionAges: Equatable {
+public struct SessionAges: Equatable, Sendable {
     public var archive: SessionAge
     public var delete: SessionAge
     public init(archive: SessionAge = .days(defaultArchiveAfterDays), delete: SessionAge = .days(defaultDeleteAfterDays)) {
@@ -24,20 +24,6 @@ public let defaultArchiveAfterDays = 15
 public let defaultDeleteAfterDays = 30
 
 public enum SessionAgeField { case archive, delete }
-
-private let archiveKey = "archiveAfterDays"
-private let deleteKey = "deleteAfterDays"
-
-/// The ages `sessions.json` holds; a key that is missing or that the host would refuse reads as its default. nil `sessionsJSON` is no file yet.
-public func sessionAges(sessionsJSON: Data?) -> SessionAges {
-    let object = sessionsJSON.flatMap { try? JSONSerialization.jsonObject(with: $0) } as? [String: Any]
-    func age(_ key: String, _ fallback: Int) -> SessionAge {
-        if object?[key] as? String == "never" { return .never }
-        if let days = object?[key] as? Int, days > 0 { return .days(days) }
-        return .days(fallback)
-    }
-    return SessionAges(archive: age(archiveKey, defaultArchiveAfterDays), delete: age(deleteKey, defaultDeleteAfterDays))
-}
 
 /// What the fields say is wrong, in words, by field: a number under one day, and (on delete) a delete age that is not greater than the
 /// archive age. The host's own rule: with `never` on either side there is no comparison.

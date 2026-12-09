@@ -5,7 +5,16 @@
       "archiveAfterDays": 7,
       "deleteAfterDays": "never",
       "worktreeStart": "local",
-      "idleCloseMinutes": null
+      "idleCloseMinutes": null,
+      "newSession": {
+        "agent": "claude",
+        "model": "opus",
+        "effort": "high",
+        "access": {
+          "permissionMode": "plan"
+        },
+        "workIn": "newWorktree"
+      }
     }
   },
   "reply": {
@@ -14,7 +23,16 @@
       "saved": {
         "archiveAfterDays": 7,
         "deleteAfterDays": "never",
-        "worktreeStart": "local"
+        "worktreeStart": "local",
+        "newSession": {
+          "agent": "claude",
+          "model": "opus",
+          "effort": "high",
+          "access": {
+            "permissionMode": "plan"
+          },
+          "workIn": "newWorktree"
+        }
       }
     }
   }

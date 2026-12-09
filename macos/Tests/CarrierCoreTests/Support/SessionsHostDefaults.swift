@@ -54,6 +54,7 @@ extension SessionsHost {
     func hostInfo() async throws -> HostInfo { throw NotFaked(request: "hostInfo") }
     func listProjects() async throws -> [HostProject] { throw NotFaked(request: "listProjects") }
     func listDirectory(_ path: String) async throws -> DirectoryListing { throw NotFaked(request: "listDirectory") }
+    func sessionsSettings() async throws -> SessionsSettingsRead { throw NotFaked(request: "getSessionsSettings") }
     func editSessionsSettings(_ changes: SessionsSettingChanges) async throws -> SessionsSettingsSaved { throw NotFaked(request: "editSessionsSettings") }
     func changeProjects(_ change: ProjectsChange) async throws -> ProjectsChanged { throw NotFaked(request: "changeProjects") }
     func changeProviders(_ request: ProvidersRequest) async throws -> ProvidersSaved { throw NotFaked(request: "changeProviders") }

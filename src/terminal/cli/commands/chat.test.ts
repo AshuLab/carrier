@@ -121,16 +121,22 @@ test('--workspace starts the host when none answers', async () => {
   expect(start).toHaveBeenCalledTimes(1);
 });
 
-test('--workspace without --agent picks the first agent sessions.json lists, and says so when it lists none', async () => {
+test('--workspace without --agent starts with what the host says (the agent its sessions.json names, else the first it lists), and the host says when it lists none', async () => {
   mkdirSync(join(root, 'sessions'), { recursive: true });
   writeFileSync(join(root, 'sessions.json'), JSON.stringify({ agents: { mine: { account: 'claude' }, claude: { account: 'claude' } } }));
   const { stop } = await startSessionsHost({ installLogging: () => {}, clock: new FakeClock(), exit: vi.fn(), signals: false, runners: { claude }, binaryFound: () => true });
   expect(await chatCommand({ workspace: root }, { input: typed('/quit') })).toBe(0);
   expect(written.join('')).toContain(" with mine in ");
   await stop();
+  writeFileSync(join(root, 'sessions.json'), JSON.stringify({ agents: { mine: { account: 'claude' }, claude: { account: 'claude' } }, newSession: { agent: 'claude' } }));
+  const again = await startSessionsHost({ installLogging: () => {}, clock: new FakeClock(), exit: vi.fn(), signals: false, runners: { claude }, binaryFound: () => true });
+  written.length = 0;
+  expect(await chatCommand({ workspace: root }, { input: typed('/quit') })).toBe(0);
+  expect(written.join('')).toContain(' with claude in ');
+  await again.stop();
   writeFileSync(join(root, 'sessions.json'), JSON.stringify({ agents: {} }));
   await host();
-  await expect(chatCommand({ workspace: root }, { input: typed('/quit') })).rejects.toMatchObject({ code: 1, lines: [expect.stringContaining('lists no agents')] });
+  await expect(chatCommand({ workspace: root }, { input: typed('/quit') })).rejects.toMatchObject({ code: 1, lines: [expect.stringContaining('no chat agents')] });
 });
 
 const nativeReply = (conversation: FakeConversation) => {

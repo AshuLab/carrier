@@ -17,8 +17,7 @@ private let projects = [
 private func input(_ language: Language = english) -> PaletteInput {
     var input = PaletteInput(bundle: language.bundle, locale: language.locale)
     input.projects = projects
-    input.defaultAgent = "claude"
-    input.defaultWorkIn = .baseFolder
+    input.sessionDefaults = [ServerChoice.thisMacID: SessionsDefaults(start: NewSessionStart(agent: "claude"), workIn: .baseFolder)]
     return input
 }
 
@@ -50,7 +49,7 @@ private func projectRows(_ language: Language = english) -> [PaletteRow] {
 @Test func withNoAgentChosenAnywhereThePlanSaysTheFirstThatCanWorkAsSettingsDoes() {
     func agent(_ language: Language) -> String? {
         var bare = input(language)
-        bare.defaultAgent = ""
+        bare.sessionDefaults = [:]
         let row = paletteRows("", input: bare, sources: [newSessionSource])[0]
         guard case .list(let rows)? = row.step?.content, case .message(let message)? = rows.first(where: { $0.title == "docs-site" })?.step?.content else { return nil }
         return message.plan.first { $0.label == Copy.paletteLineAgent(bundle: language.bundle, locale: language.locale) }?.value
@@ -69,6 +68,20 @@ private func projectRows(_ language: Language = english) -> [PaletteRow] {
     // a folder that is not a repository has no worktree
     #expect(plan("notes").last == "Works in: The base folder")
     #expect(plan("carrier", spanish).first == "Proyecto: carrier")
+}
+
+@Test func aProjectOfAnotherHostStartsWithThatHostsDefaultsAndNotThisMacs() {
+    var other = input()
+    other.projects = [PaletteProject(host: "studio", hostName: "Studio", path: "/srv/api", name: "api", sessions: 0), PaletteProject(host: "build", hostName: "Build", path: "/srv/web", name: "web", sessions: 0)]
+    other.sessionDefaults["studio"] = SessionsDefaults(start: NewSessionStart(agent: "codex"), workIn: .newWorktree)
+    guard case .list(let rows)? = paletteRows("", input: other, sources: [newSessionSource])[0].step?.content else { Issue.record("no projects"); return }
+    func plan(_ title: String) -> [String] {
+        guard case .message(let message)? = rows.first(where: { $0.title == title })?.step?.content else { return [] }
+        return message.plan.dropFirst().map { "\($0.label): \($0.value)" }
+    }
+    #expect(plan("api") == ["Agent: codex", "Works in: A new worktree"])
+    // a host the palette has not read yet has the built-in defaults, not another host's
+    #expect(plan("web") == ["Agent: First that can work", "Works in: The base folder"])
 }
 
 @Test func theFirstMessageStepOpensTheDraftWithTheProjectChosen() {

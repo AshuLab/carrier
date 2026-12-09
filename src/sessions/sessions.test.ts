@@ -2652,6 +2652,69 @@ test('openPlan answers at once with the session preparing, and the steps run to 
   expect(rows('chat_turns')).toHaveLength(1);
 });
 
+// A start that names no agent opens with the host's own "Starts with" (`newSession` of sessions.json, ADR 0080, step 4); one that names an agent takes nothing from the file.
+const withDefaults = (newSession: object) => ({ ages: () => ({ archiveAfterDays: 15, deleteAfterDays: 30, newSession: { agent: '', model: '', effort: '', access: {}, workIn: 'baseFolder' as const, ...newSession } }) });
+const listsOptions = (s: ReturnType<typeof setup>) =>
+  (s.claude.setup = (conversation) =>
+    void (conversation.options = [
+      { id: 'model', label: 'Model', values: [{ id: 'opus', label: 'Opus', efforts: ['low', 'high'] }, { id: 'haiku', label: 'Haiku' }], current: 'haiku' },
+      { id: 'effort', label: 'Reasoning', values: [{ id: 'low', label: 'Low' }, { id: 'high', label: 'High' }], current: 'low' },
+      { id: 'permissionMode', label: 'Access', values: [{ id: 'default', label: 'Ask' }, { id: 'plan', label: 'Plan' }], current: 'default' },
+    ]));
+const noAgent = () => ({ workspace: { kind: 'folder' as const, folder: work }, text: 'build it' });
+const lastOptions = (s: ReturnType<typeof setup>) => s.claude.opened.at(-1)!.options;
+
+test('a plan that names no agent opens with the agent, model, reasoning and access of the host, and the plan is stored with them', async () => {
+  const s = setup({ agents: { claude: { account: 'claude' }, other: { account: 'claude' } } }, withDefaults({ agent: 'other', model: 'opus', effort: 'high', access: { permissionMode: 'plan' } }));
+  listsOptions(s);
+  const { session } = await s.sessions.openPlan({ plan: noAgent() });
+  expect(session).toMatchObject({ agent: 'other' });
+  await vi.waitFor(() => expect(stepsOf(s, session.id)).toContain('agent:done'));
+  expect(lastOptions(s)).toEqual({ model: 'opus', effort: 'high', permissionMode: 'plan' });
+  expect(JSON.parse(rows('sessions')[0].plan)).toMatchObject({ agent: 'other', options: { model: 'opus', effort: 'high', permissionMode: 'plan' } });
+});
+
+test('what the plan gives wins over the host, and a default the agent does not list is left out and never refused', async () => {
+  const s = setup(undefined, withDefaults({ agent: 'claude', model: 'gone', effort: 'high', access: { permissionMode: 'plan', unknownOption: 'x', other: 'y' } }));
+  listsOptions(s);
+  const { session } = await s.sessions.openPlan({ plan: { ...noAgent(), options: { permissionMode: 'default' } } });
+  await vi.waitFor(() => expect(stepsOf(s, session.id)).toContain('agent:done'));
+  // `gone` is no model of the agent, so the reasoning that goes with it has no levels to be checked against and the agent's own list decides: `high` is there
+  expect(lastOptions(s)).toEqual({ effort: 'high', permissionMode: 'default' });
+});
+
+test('an agent of the host that is not found is passed over for the first that is, and its model and reasoning stay behind but the access goes', async () => {
+  const s = setup(undefined, withDefaults({ agent: 'codex', model: 'opus', effort: 'high', access: { permissionMode: 'plan' } }));
+  listsOptions(s);
+  const { session } = await s.sessions.openPlan({ plan: noAgent() });
+  expect(session).toMatchObject({ agent: 'claude' });
+  await vi.waitFor(() => expect(stepsOf(s, session.id)).toContain('agent:done'));
+  expect(lastOptions(s)).toEqual({ permissionMode: 'plan' });
+});
+
+test('a plan that names an agent takes nothing from the host\'s defaults, and the file with none starts on the first agent as it is', async () => {
+  const named = setup(undefined, withDefaults({ model: 'opus', access: { permissionMode: 'plan' } }));
+  listsOptions(named);
+  await named.sessions.openPlan({ plan: planFor() });
+  await vi.waitFor(() => expect(named.claude.opened).toHaveLength(1));
+  expect(lastOptions(named)).toEqual({});
+  const bare = setup(undefined, withDefaults({}));
+  const { session } = await bare.sessions.openPlan({ plan: noAgent() });
+  expect(session).toMatchObject({ agent: 'claude' });
+  await vi.waitFor(() => expect(stepsOf(bare, session.id)).toContain('agent:done'));
+  expect(lastOptions(bare)).toEqual({});
+});
+
+test('open with no agent takes the host\'s too, and a host with no agents refuses a start that names none', async () => {
+  const s = setup({ agents: { claude: { account: 'claude' }, other: { account: 'claude' } } }, withDefaults({ agent: 'other', model: 'opus' }));
+  listsOptions(s);
+  expect(await s.sessions.open({ folder: work })).toMatchObject({ session: { agent: 'other' } });
+  expect(lastOptions(s)).toEqual({ model: 'opus' });
+  const none = setup({ agents: {} }, withDefaults({}));
+  await expect(none.sessions.openPlan({ plan: noAgent() })).rejects.toMatchObject({ code: 'agent.none' });
+  await expect(none.sessions.open({ folder: work })).rejects.toMatchObject({ code: 'agent.none' });
+});
+
 test('a file attached to the first message of a plan moves into the new session before the agent gets it', async () => {
   const s = setup();
   s.claude.setup = (conversation) => void (conversation.reply = () => {});

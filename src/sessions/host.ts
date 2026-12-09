@@ -8,7 +8,7 @@ import { chatAgentsOf } from './account.ts';
 import { sweepPending } from './attachments.ts';
 import { claudeChatRunner } from './claude.ts';
 import { codexChatRunner } from './codex.ts';
-import { sessionsConfigProblem, editSessionsSettings, readSessionsConfig, type SessionsSettings } from './config.ts';
+import { sessionsConfigProblem, editSessionsSettings, getSessionsSettings, readSessionsConfig, type SessionsSettings } from './config.ts';
 import { getProjectIconImage, hostInfo, listDirectory, listProjects } from './browse.ts';
 import { projectEdits } from './project-edits.ts';
 import { createDisk, measureWithDu, type Measure } from './disk.ts';
@@ -192,7 +192,7 @@ export async function startSessionsHost(overrides: Partial<SessionsHostDeps> = {
       joined: () => void idle?.joined(),
       left: () => void idle?.left(),
     };
-    closeServer = (await startSessionsServer({ stateDir, startedAt: deps.clock.now(), changes: sessions.changes, controls: { ...sessions, ...usage, listProjectDisk: disk.listProjectDisk, hostInfo, listProjects: () => listProjects(deps.git), listDirectory, getProjectIconImage, cloneProject: projects.cloneProject, listProjectClones: projects.listProjectClones, dismissClone: projects.dismissClone, newProject: projects.newProject, githubRepos: projects.githubRepos, repoBranches: projects.repoBranches, editSessionsSettings: ({ changes }) => editSessionsSettings(changes), ...providersRequests(carrierHome(), () => sessions.changes.offersChanged()), ...engineRequests(), ...skillRequests(), ...notifyingEdits }, stop, clients })).close;
+    closeServer = (await startSessionsServer({ stateDir, startedAt: deps.clock.now(), changes: sessions.changes, controls: { ...sessions, ...usage, listProjectDisk: disk.listProjectDisk, hostInfo, listProjects: () => listProjects(deps.git), listDirectory, getProjectIconImage, cloneProject: projects.cloneProject, listProjectClones: projects.listProjectClones, dismissClone: projects.dismissClone, newProject: projects.newProject, githubRepos: projects.githubRepos, repoBranches: projects.repoBranches, getSessionsSettings: () => getSessionsSettings(), editSessionsSettings: ({ changes }) => editSessionsSettings(changes), ...providersRequests(carrierHome(), () => sessions.changes.offersChanged()), ...engineRequests(), ...skillRequests(), ...notifyingEdits }, stop, clients })).close;
   } catch (error) {
     close();
     throw error;

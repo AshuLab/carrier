@@ -54,10 +54,12 @@ public func agentChoices(_ agents: [ChatAgent], health: HostHealth? = nil) -> [A
     @ObservationIgnored var optionsAgent: String?
     /// What each agent offered when last asked, kept between drafts and launches.
     @ObservationIgnored let offers: AgentOfferStore
-    /// What Settings > Sessions says a new session opens with, read each time it is needed so a change shows in the next draft.
-    @ObservationIgnored let start: () -> NewSessionStart
-    /// What Settings > Sessions says a new session opens in, read when the workspace answers.
-    @ObservationIgnored let workIn: () -> WorkIn
+    /// What each host says a new session opens with and where it works (its `sessions.json`, ADR 0080), read when the draft loads for a host.
+    @ObservationIgnored let defaultsStore: SessionsDefaultsStore
+    /// What the draft's host says a new session opens with, where it works and where a worktree is cut; the built-in defaults until the host has answered.
+    @ObservationIgnored var defaults: SessionsDefaults { defaultsStore.defaults(host: hostId) }
+    @ObservationIgnored var start: NewSessionStart { defaults.start }
+    @ObservationIgnored var workIn: WorkIn { defaults.workIn }
     public var text = ""
     /// The long texts pasted into the box and the files dropped on it: kept, with the text, until the message is sent (see `reopen`).
     public var pastes: [PastedEntry] = []
@@ -79,8 +81,8 @@ public func agentChoices(_ agents: [ChatAgent], health: HostHealth? = nil) -> [A
     /// The side of the branch the person left the picker's tab on: the session's own choice, which is sent as `startFrom` and never written
     /// to the setting. Nil until a tab or a row of it is chosen; then the setting decides.
     public internal(set) var chosenStart: WorktreeStart?
-    /// `worktreeStart` of `sessions.json`, read when the workspace is chosen.
-    @ObservationIgnored var settingStart = defaultWorktreeStart
+    /// `worktreeStart` of the host's `sessions.json`.
+    @ObservationIgnored var settingStart: WorktreeStart { defaults.worktreeStart }
     /// Whether a fetch of `origin` is running: Fetch now, or the one that choosing a project starts in the background.
     public internal(set) var fetching = false
     /// Whether the fetch that choosing a project started could not reach `origin`: the picker's footer says so, with when the branches were
@@ -125,7 +127,6 @@ public func agentChoices(_ agents: [ChatAgent], health: HostHealth? = nil) -> [A
     @ObservationIgnored var hostRequest: String?
     /// The host of what was selected when the draft opened, kept so a change in which hosts answer applies the same rule again.
     @ObservationIgnored var selectedHostId: String?
-    @ObservationIgnored let readSessionsConfig: () throws -> Data?
     /// Counts the fetches (and the times the workspace was chosen), so the answer of one that was left behind is dropped.
     @ObservationIgnored var fetchRuns = 0
     /// The fetch that choosing a project runs behind the branches, for `refreshed()`.
@@ -152,26 +153,22 @@ public func agentChoices(_ agents: [ChatAgent], health: HostHealth? = nil) -> [A
 
     /// `host` and `hostId` (`ServerChoice.id`) are the host the draft starts on until `hosts` says another; `hosts` is how the app chooses it and gives what a host needs (nil in a draft that keeps one).
     /// `ensureHost` starts This Mac's sessions service when it is not running (#503) and says whether the host answers now.
-    /// `bundle` and `locale` say the language of the draft's sentences. `sleep` is the wait before a typed name is checked. `readSessionsConfig` is the `sessions.json` the worktree's start tab is read from.
+    /// `bundle` and `locale` say the language of the draft's sentences. `sleep` is the wait before a typed name is checked. `defaults` keeps what each host says a new session opens with.
     public init(
         host: SessionsHost, hostId: String, hosts: DraftHosts? = nil, health: HealthStore? = nil, offers: AgentOfferStore? = nil, ensureHost: @escaping @MainActor () async -> Bool = { true },
         log: @escaping (String) -> Void = { FileHandle.standardError.write(Data("carrier: \($0)\n".utf8)) },
         sleep: @escaping (Duration) async throws -> Void = { try await Task.sleep(for: $0) },
-        readSessionsConfig: @escaping () throws -> Data? = currentSessionsConfig,
-        start: @escaping () -> NewSessionStart = { AppPreferences().newSessionStart },
-        workIn: @escaping () -> WorkIn = { AppPreferences().workIn },
+        defaults: SessionsDefaultsStore? = nil,
         projects: ProjectsModel? = nil,
         bundle: Bundle? = nil,
         locale: Locale = .current
     ) {
         self.bundle = bundle
         self.locale = locale
-        self.start = start
-        self.workIn = workIn
+        defaultsStore = defaults ?? SessionsDefaultsStore()
         draftHost = DraftHost(id: hostId, client: host, projects: projects, health: health, ensure: ensureHost)
         self.hosts = hosts
         self.offers = offers ?? AgentOfferStore()
-        self.readSessionsConfig = readSessionsConfig
         self.log = log
         self.sleep = sleep
     }

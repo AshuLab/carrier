@@ -200,7 +200,7 @@ import SwiftUI
             remember: { AppPreferences().lastNewSessionHost = $0 })
         return NewSessionModel(
             host: thisMac.client, hostId: thisMac.id, hosts: hosts, health: AppHealth.store, offers: .shared, ensureHost: { await ensureHostRuns(thisMac.id) },
-            projects: .thisMac)
+            defaults: .shared, projects: .thisMac)
     }
 
     /// What a draft needs of the host `id`; nil when the app no longer holds it.

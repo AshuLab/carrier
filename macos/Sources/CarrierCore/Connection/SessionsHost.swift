@@ -146,6 +146,8 @@ public protocol SessionsHost {
     func regenerateTitles() async throws -> Int
     /// What deleting these sessions would discard, one entry per id in the order asked; the host refuses the whole request when an id is unknown.
     func deletePreview(_ ids: [String]) async throws -> [SessionDeletePreview]
+    /// The settings of the host's `sessions.json` as the host reads them, defaults in (ADR 0080, step 4): the ages, where a worktree is cut, when an idle session sleeps and what a new session opens with. Refused with `config.problem` for a file that does not match its schema.
+    func sessionsSettings() async throws -> SessionsSettingsRead
     /// Changes keys of `sessions.json` and answers the keys as the file now has them; refused with a code and the key path and kind for a value the file's schema
     /// refuses, the file left as it was. Over the socket, through `carrier config` when This Mac's host does not answer.
     func editSessionsSettings(_ changes: SessionsSettingChanges) async throws -> SessionsSettingsSaved

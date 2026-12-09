@@ -61,6 +61,9 @@
       "harness": "example"
     }
   },
+  "agent.none": {
+    "params": {}
+  },
   "agent.notFound": {
     "params": {
       "agent": "example"

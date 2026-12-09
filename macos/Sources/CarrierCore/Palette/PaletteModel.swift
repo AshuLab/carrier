@@ -101,9 +101,8 @@ public struct PaletteInput {
     public var projects: [PaletteProject] = []
     /// What the engine is doing, for the Carrier controls.
     public var carrier = PaletteCarrier.stopped
-    /// What a new session starts with where the project says nothing, from Settings > Sessions: its agent and where it works.
-    public var defaultAgent = ""
-    public var defaultWorkIn = WorkIn.baseFolder
+    /// What a new session starts with where the project says nothing: what the project's own host says (its `sessions.json`), by host id; a host not listed has the built-in defaults.
+    public var sessionDefaults: [String: SessionsDefaults] = [:]
     /// The sessions the sidebar lists and the sections of its Terminal list, as the window holds them now.
     public let sessions: [SessionRow]
     public let terminals: [TerminalSidebarSection]

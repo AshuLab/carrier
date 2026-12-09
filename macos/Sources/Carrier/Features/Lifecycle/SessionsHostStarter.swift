@@ -20,21 +20,21 @@ import Observation
     /// The installed `carrier` is asked its version once per launch, and its Homebrew file is not run again while it is the same one.
     private var versionChecked = false
 
-    /// At open, and again when the Settings window closes: starts This Mac's host if it does not answer, whichever host the app is looking at. With `node` or `carrier`
-    /// missing there is no alert, only `missing`; a start that fails keeps the alert.
-    func checkAtOpen(done: @escaping (Bool) -> Void = { _ in }) { run(alertWhenMissing: false, done: done) }
+    /// At open, and again when the Settings window closes: starts This Mac's host if it does not answer, whichever host the app is looking at, and only while "Start this Mac's server when the app opens" (`server.startOnOpen`) is on;
+    /// with it off the host is only asked. With `node` or `carrier` missing there is no alert, only `missing`; a start that fails keeps the alert.
+    func checkAtOpen(done: @escaping (Bool) -> Void = { _ in }) { run(alertWhenMissing: false, startAllowed: AppPreferences().value(Preference.serverStartOnOpen), done: done) }
 
     /// A session is being started on the host `host`: `done` is called on the main thread with whether that host answers, so the session can go on. This Mac's service is started when it does not run (false after the alert
     /// when `carrier` or `node` is missing); a draft for another host only asks its connection whether it answers, and nothing of that host is started.
     func ensureRunning(host: String, done: @escaping (Bool) -> Void) {
         guard host == ServerChoice.thisMacID else { return checkRemote(host, done: done) }
-        run(alertWhenMissing: true, done: done)
+        run(alertWhenMissing: true, startAllowed: true, done: done)
     }
 
     /// The Server page's Start: This Mac's server, with the alert if it cannot be started.
-    func startThisMac(done: @escaping (Bool) -> Void) { run(alertWhenMissing: true, done: done) }
+    func startThisMac(done: @escaping (Bool) -> Void) { run(alertWhenMissing: true, startAllowed: true, done: done) }
 
-    private func run(alertWhenMissing: Bool, done: @escaping (Bool) -> Void) {
+    private func run(alertWhenMissing: Bool, startAllowed: Bool, done: @escaping (Bool) -> Void) {
         let settings = SetupController.shared.settings, carrier = SetupController.shared.carrier
         let command = startSessionsHostCommand(settings: settings, carrier: carrier, environment: ProcessInfo.processInfo.environment)
         // the socket asked here and the one the start waits on are the same: the Carrier folder decides both
@@ -45,7 +45,7 @@ import Observation
             let answers = ControlClient.connect(path: socket) != nil
             DispatchQueue.main.async {
                 let decision = sessionsHostAtOpen(
-                    settings: settings, carrier: carrier, hostAnswers: answers, startRunning: self.starting, fixture: fixture
+                    settings: settings, carrier: carrier, hostAnswers: answers, startRunning: self.starting, fixture: fixture, startAllowed: startAllowed
                 )
                 self.missing = if case .missing(let names) = decision { names } else { [] }
                 if answers == false { self.restartAdvised = false }

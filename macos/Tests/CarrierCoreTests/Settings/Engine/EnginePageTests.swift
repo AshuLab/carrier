@@ -2,10 +2,13 @@ import Foundation
 import Testing
 @testable import CarrierCore
 
-@Test func startingHoldsTheTwoSwitchesAboutStartingAndStoppingCarrier() {
+@Test func startingHoldsTheThreeSwitchesAboutStartingAndStoppingCarrier() {
     let groups = page(configured: true)
     #expect(groups.map(\.title) == ["Starting and stopping", "Programs", "GitHub identity", "Files"])
     #expect(groups[0].rows == [
+        EngineRow(
+            id: .serverStartOnOpen, title: "Start this Mac's server when the app opens",
+            detail: "The app starts the sessions service of this Mac as it opens. Turn it off and it starts when you start a session or press Start on this page"),
         EngineRow(id: .startOnOpen, title: "Start Carrier when the app opens", detail: "Carrier starts working on ready epics as soon as the app opens"),
         EngineRow(id: .confirmStop, title: "Ask before stopping Carrier", detail: "Only when stopping would interrupt epics that are running"),
     ])
@@ -13,8 +16,8 @@ import Testing
 
 @Test func withoutAConfigTheStartRowSaysItDoesNothingYetAndTheOtherIsTheSame() {
     let rows = page(configured: false)[0].rows
-    #expect(rows[0].detail == "Does nothing until the engine is configured")
-    #expect(rows[1] == page(configured: true)[0].rows[1])
+    #expect(rows[1].detail == "Does nothing until the engine is configured")
+    #expect(rows[0] == page(configured: true)[0].rows[0] && rows[2] == page(configured: true)[0].rows[2])
 }
 
 /// The page as the view asks for it; the path of every Files row exists unless `exists` says otherwise.

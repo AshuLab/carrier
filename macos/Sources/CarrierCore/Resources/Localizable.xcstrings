@@ -22076,6 +22076,40 @@
         }
       }
     },
+    "engineServerStartOnOpenDetail": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The app starts the sessions service of this Mac as it opens. Turn it off and it starts when you start a session or press Start on this page"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La app inicia el servicio de sesiones de este Mac al abrirse. Si lo desactivas, se inicia cuando empiezas una sesión o pulsas Iniciar en esta página"
+          }
+        }
+      }
+    },
+    "engineServerStartOnOpenTitle": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Start this Mac's server when the app opens"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Iniciar el servidor de este Mac al abrir la app"
+          }
+        }
+      }
+    },
     "engineStartLogDetail": {
       "extractionState": "manual",
       "localizations": {
@@ -61638,13 +61672,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "A new worktree is offered only for a git repository. The message box and the new session screen still change these for that one session. Remote fetches the branch first and falls back to the local one when it cannot be reached."
+            "value": "These are kept by this Mac's server, so a session started without the app uses them too. A new worktree is offered only for a git repository. The message box and the new session screen still change these for that one session. Remote fetches the branch first and falls back to the local one when it cannot be reached."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Un worktree nuevo solo se ofrece para un repositorio git. El cuadro de mensaje y la pantalla de nueva sesión siguen cambiando esto para esa sesión. Remoto trae primero la rama y recurre a la local cuando no se puede llegar a él."
+            "value": "Los guarda el servidor de este Mac, así que una sesión iniciada sin la app también los usa. Un worktree nuevo solo se ofrece para un repositorio git. El cuadro de mensaje y la pantalla de nueva sesión siguen cambiando esto para esa sesión. Remoto trae primero la rama y recurre a la local cuando no se puede llegar a él."
           }
         }
       }
@@ -61791,13 +61825,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "sessions.json could not be read: %1$@"
+            "value": "The settings of the server of this Mac could not be read: %1$@"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "No se pudo leer sessions.json: %1$@"
+            "value": "No se pudieron leer los ajustes del servidor de este Mac: %1$@"
           }
         }
       }
@@ -79400,6 +79434,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Este host no tiene un ejecutor de chat para %1$@"
+          }
+        }
+      }
+    },
+    "text.agent.none": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This host has no chat agents, so a session that names none cannot start"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Este host no tiene agentes de chat, así que no se puede iniciar una sesión que no nombra ninguno"
           }
         }
       }

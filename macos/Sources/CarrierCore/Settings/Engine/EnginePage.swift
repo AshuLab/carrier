@@ -7,7 +7,7 @@ import Foundation
 /// and the button that looks for the tools again; `orchestratorProfile` is a choice written to `engine.json`, the Files rows a button over a path.
 /// The raw value is what the row is known by in Settings (its anchor), whatever its title says.
 public enum EngineRowID: String, CaseIterable, Equatable {
-    case startOnOpen, confirmStop
+    case serverStartOnOpen, startOnOpen, confirmStop
     case carrier, node, path, lookAgain
     case orchestratorProfile, carrierFolder, logs, startLog
 }
@@ -89,6 +89,7 @@ public func engineGroups(
     let places = ["CARRIER_HOME": folder]
     return [
         EngineGroup(id: "starting", title: Copy.engineGroupStarting(bundle: bundle, locale: locale), rows: [
+            EngineRow(id: .serverStartOnOpen, title: Copy.engineServerStartOnOpenTitle(bundle: bundle, locale: locale), detail: Copy.engineServerStartOnOpenDetail(bundle: bundle, locale: locale)),
             EngineRow(
                 id: .startOnOpen, title: Copy.engineStartOnOpenTitle(bundle: bundle, locale: locale),
                 detail: configured ? Copy.engineStartOnOpenDetail(bundle: bundle, locale: locale) : Copy.engineStartOnOpenNotConfigured(bundle: bundle, locale: locale)

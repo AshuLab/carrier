@@ -11210,6 +11210,14 @@ public enum Copy {
         String(localized: "engineGroupStarting", bundle: bundle ?? carrierResources, locale: locale)
     }
 
+    public static func engineServerStartOnOpenTitle(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "engineServerStartOnOpenTitle", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func engineServerStartOnOpenDetail(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "engineServerStartOnOpenDetail", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
     public static func engineStartOnOpenTitle(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "engineStartOnOpenTitle", bundle: bundle ?? carrierResources, locale: locale)
     }

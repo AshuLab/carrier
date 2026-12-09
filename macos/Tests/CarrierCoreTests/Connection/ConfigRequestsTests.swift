@@ -21,7 +21,8 @@ private func golden() throws -> (request: [String: Any], reply: [String: Any]) {
 /// What the golden request's changes are, as the Sessions page builds them: ages 7 and Never, a local start, and the default idle time (removed).
 let goldenChatSettings = SessionsSettingChanges(
     SessionsSettingChanges.ages(SessionAges(archive: .days(7), delete: .never)).values
-        .merging(SessionsSettingChanges.worktreeStart(.local).values) { $1 }.merging(SessionsSettingChanges.idleClose(.tenMinutes).values) { $1 })
+        .merging(SessionsSettingChanges.worktreeStart(.local).values) { $1 }.merging(SessionsSettingChanges.idleClose(.tenMinutes).values) { $1 }
+        .merging(SessionsSettingChanges.newSession(NewSessionStart(agent: "claude", model: "opus", effort: "high", access: ["permissionMode": "plan"]), workIn: .newWorktree).values) { $1 })
 
 private func object(_ text: String) throws -> NSDictionary {
     try #require(JSONSerialization.jsonObject(with: Data(text.utf8)) as? NSDictionary)

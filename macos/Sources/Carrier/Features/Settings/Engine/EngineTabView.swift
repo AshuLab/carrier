@@ -11,6 +11,7 @@ struct EngineTabView: View {
     /// Draws the app's groups (Starting and stopping, Programs) and not the page's.
     var theApps = false
     @ObservedObject private var start = StartController.shared
+    @AppStorage(Preference.serverStartOnOpen) private var serverStartOnOpen
     @AppStorage(Preference.engineStartOnOpen) private var startOnOpen
     @AppStorage(Preference.stopConfirm) private var confirmStop
     @StateObject private var github = EngineIdentityStore()
@@ -50,6 +51,7 @@ struct EngineTabView: View {
                 ForEach(Array(group.rows.enumerated()), id: \.element.title) { index, row in
                     SettingsTabRow(id: row.id.rawValue, title: row.title, detail: row.detail, first: index == 0, note: row.note ?? row.file?.shown, problem: row.problem) {
                         switch row.id {
+                        case .serverStartOnOpen: Toggle(row.title, isOn: $serverStartOnOpen).labelsHidden().toggleStyle(.switch)
                         case .startOnOpen: Toggle(row.title, isOn: $startOnOpen).labelsHidden().toggleStyle(.switch).disabled(notConfigured != nil)
                         case .confirmStop: Toggle(row.title, isOn: $confirmStop).labelsHidden().toggleStyle(.switch)
                         case .carrier: CarrierChoice(setup: setup, offersHomebrew: row.offersHomebrew)

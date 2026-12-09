@@ -104,3 +104,4 @@ The clock at the right is the time the epic started on the first step and how lo
 ## File icons
 
 `fileIcon(path)` (`CarrierCore/Theme/FileIcons.swift`) is the one place that picks a file's icon: a bundled SVG from Material Icon Theme (MIT) for the languages in `bundledIconName`, else the category's SF Symbol.
+The Files changed tab draws it beside each file, and the text of a conversation before a file it names ([chat](chat.md)).

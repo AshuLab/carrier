@@ -4,7 +4,7 @@ import SwiftUI
 
 /// Where the conversation was cut, in the feed: a fine line across and on it a glass capsule with what happened and, after it, what that came to (tokens freed, the sizes
 /// before and after) or the way out (Continue, Try again); under it, quieter, what that means. The agent's context cut (`/clear`, `/compact`), a turn the person stopped, a
-/// turn that failed and a lost conversation are all this, and it reads like `AgentSwitchDivider`.
+/// turn that failed, a lost conversation and the start of a fork are all this, and it reads like `AgentSwitchDivider`.
 struct ContextCutDivider: View {
     @Environment(\.pieceTheme) private var theme
     @Environment(\.accessibilityReduceMotion) private var reduceMotion

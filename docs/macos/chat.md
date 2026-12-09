@@ -84,13 +84,12 @@ The conversation's header is the window's: the title (`conversationTitle`, "New 
 
 Markdown: `markdownBlocks` (`CarrierCore/Sessions/MarkdownBlocks.swift`, the reader the epics' Agent output uses too; `MarkdownBlocksTests`) reads the blocks: headings of three sizes, lists (`-`, `*`, `+`, numbered, with boxes, with what goes on under an item), quotes and GitHub's alerts (read again as blocks), fenced code (``` or ~~~, an open fence runs to the end, as in a message being written) and indented code, tables with or without the outer pipes, rules, `<details>` (closed until opened), formulas on lines of their own and footnotes.
 Inside a line, SwiftUI's `AttributedString` reads bold, italics, struck, code and links, and `MarkdownInline` adds reference links, footnote marks, `<br>`, `<kbd>`, emoji by name and `$…$` formulas; other HTML stays as written, and Mermaid is shown as its code.
+`CodeBlockView` draws fenced code with its language and a Copy button (`CopyButton`, the one of the console blocks).
 A formula on lines of its own sits on a blackboard (the glass of the code blocks, tinted dark in either scheme); a formula is written with Unicode signs, not typeset, and only what has a command, a power or a braced index is taken for one, so a price or `$HOME` stays as written.
 Only `http` and `https` links open; a link to a file is its name drawn as code, and an image is never loaded (the agent wrote the address): it is a link with its host, to open.
 The text of paragraphs, headings and lists is one `MarkdownText` (`Carrier/Platform/MarkdownTextView.swift`, an `NSTextView`), so a drag selects across them, a line of a list that wraps hangs under its text and inline code, links and keys sit on boxes with round corners.
 A file that the text names has its type's icon before it (`fileMentions` and `fileIcon` in `CarrierCore/Theme/FileIcons.swift`), in loose words and in inline code that is a file name and nothing else; tables and code blocks have none.
 A copy of a selection leaves out what is only drawn: the icons, the air of the boxes and a link's arrow.
-`CodeBlockView` draws it with the language and a Copy button (`CopyButton`, the one of the console blocks).
-Numbered lists and tables are not read as blocks: a numbered item shows as a line with its number.
 
 ### Changing the agent
 

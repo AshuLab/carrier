@@ -294,7 +294,7 @@ Use for: the facts of a card that opens on a row: a path or branch cut in the mi
 Kind: Cards · File: `macos/Sources/CarrierUI/Cards/CodeBlockView.swift` · Web: `<CodeBlockView>`
 Takes: `name`, `file`, `code`, `copyText`, `isDiff`, `runs`, `diffLines`, `monospace`, `foldAfter`, `spare`.
 States: normal; a diff; folded (a long block under Show more lines); hover (Copy shows, live).
-Use for: a fenced block of an agent's message, coloured by what each piece of code is. Not for: a line of output (that is `MonoLines`).
+Use for: a fenced block of an agent's message, coloured by what each piece of code is, and the raw text of a tool or of a failed turn. Not for: a line of output (that is `MonoLines`).
 
 ### HoverCard
 Kind: Cards · File: `macos/Sources/CarrierUI/Cards/HoverCard.swift` · Web: `<HoverCard>` around a row
@@ -844,7 +844,7 @@ Work the agent did (calls, thoughts, messages, an error) is drawn with the chat'
 - **A row that opens or links is one click target as a whole**: a 4 % fill under the pointer, and no lone small icon as the only way in.
   A `Button` or a `Link`, never only `.onTapGesture`: a tap gesture is not reachable with the keyboard.
 - **An arrow that says "this opens GitHub" shows under the pointer**, not all the time.
-- **A notice about an account wears its mark before the title** (`NoticeCard(account:)`, which takes an `AccountMark`; the failed turn's banner), only when the account has an icon, a color or a label; one with none shows the title alone, as the footer of an answer does.
+- **A notice about an account wears its mark before the title** (`NoticeCard(account:)`, which takes an `AccountMark`; the refused send's banner), only when the account has an icon, a color or a label; one with none shows the title alone, as the footer of an answer does.
 - **Say a kind in a word, not in a dot** (`BLOCKER`, `SUGGESTION`): a colour alone is not read by everyone.
 - **Open and fold a card with `flipCard`**: smooth, and none with Reduce Motion.
 - **One thing, one card**: what a card's rows were checked by is its foot (a line under a divider), not a second card under it.
@@ -869,12 +869,13 @@ A feed that is a column of the window (the Agent output of an epic) is not made 
 - **Nothing is pinned over a feed that has no background**: the rows would scroll under its text.
 - **The column is as wide as the chat's message width** (`appearance.messageWidth`), never a fixed one.
 - **The text of a message (the agent's answer, the person's bubble) takes `.chatText()`, not `.scaledFont`**: its size and line spacing are the chat's own, which the app's text size does not multiply (the person's bubble and a subagent's brief pass `bubble: true`: they add no room between lines at Normal), and the gap between messages is `MessageSpacing.gap`, not the density. A font outside `ScaledFont.swift` still cannot be built from a number: use `Font.chat` / `NSFont.chat`.
-- **What ends a feed (a stop that needs a person) is a `NoticeCard` as its last element**, never pinned: orange for what needs a person and red for what failed.
+- **What ends the feed of an epic (a stop that needs a person) is a `NoticeCard` as its last element**, never pinned: orange for what needs a person and red for what failed.
 - **A row of a session's feed (`FeedRowView`) is `Equatable` and its `==` lists everything it draws**: a new input goes into `==`, or its change is not drawn.
   What a row asks of the conversation (Continue, Try again) comes from `\.feedActions`, a value that is equal at every pass, never from a closure made in the parent's body: a different closure each pass draws every row again.
 - **Every `NoticeCard` is glass filled with its own colour** (the closed-session notice's look) and nothing else: no edge, no neutral dark variant; the colour and the badge say what it is (red for what failed, orange for what needs a person, grey for what is only held or kept). It goes through `glassSurface`, so Flat draws it as a quiet fill.
-- **A problem the person is told of in a session or in a new one is `ProblemNotice`** (orange for what is theirs to solve: a refusal of the host, a name that cannot be used, no provider ready, a host older than the app (also over every page of Settings); red for what failed: a session that could not be read, a dictation, a folder), or `BannerView` for a refused send or a failed turn (it adds Try again and the line that says where to sign in); never a plain coloured line under the box.
-  Every message of the conversation that is not a message is one `NoticeCard`. `splitNotice` breaks a sentence into title and detail. `--fixture` has the session "Notices" (`NoticesGalleryView`) with all of them at once, to look at a change to one beside the rest.
+- **A problem the person is told of in a session or in a new one is `ProblemNotice`** (orange for what is theirs to solve: a refusal of the host, a name that cannot be used, no provider ready, a host older than the app (also over every page of Settings); red for what failed: a session that could not be read, a dictation, a folder), or `BannerView` for a refused send (it adds Try again and the line that says where to sign in); never a plain coloured line under the box.
+  Something that happened to the conversation (a context cut, a stopped turn, a failed one, a lost conversation) is a cut, `ContextCutDivider`: a line across with a glass capsule, its way out (Continue, Try again) inside the capsule; every other message of the conversation that is not a message is one `NoticeCard`.
+  A cut that happens while it is watched comes in with `CutEntrance` (as the switch of agent does), never one of the history, and not with Reduce Motion. `splitNotice` breaks a sentence into title and detail. `--fixture` has the session "Notices" (`NoticesGalleryView`) with all of them at once, to look at a change to one beside the rest.
   What is left as a line on purpose: Settings' `ProblemLine`, the dictation widget's own notices, the sidebar's blocks (a narrow column) and the text inside a row of a list.
 - **Background processes are a segment in the window header and a list under it (`BackgroundSegment`, `ProcessesListPopover`)**, never a card over the message box: the segment after the Subagents one in the header's capsule (`SessionHeaderCluster`, 36 pt, one glass capsule for both, a hairline between them), with the prompt glyph (`Glyph(.terminal, size: 12)`), the number running and the check and number ended, drawn while the view has a process that runs or ended and counting only the processes that view launched.
   It follows the Subagents segment's rules (accent while any runs, grey otherwise, the red dot after a failure) except that it never moves the arc, even with Reduce Motion off, so nothing in it reads as the model working; its tooltip and VoiceOver say "Processes, 1 running, 2 ended".

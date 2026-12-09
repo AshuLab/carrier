@@ -3262,6 +3262,34 @@ public enum Copy {
         String(localized: "chatStoppedTurn", bundle: bundle ?? carrierResources, locale: locale)
     }
 
+    public static func chatErrorDetails(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "chatErrorDetails", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func chatNoticeConversationLost(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "chatNoticeConversationLost", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func chatNoticeToolsUnavailable(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "chatNoticeToolsUnavailable", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func chatNoticeOlderStart(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "chatNoticeOlderStart", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func chatNoticeProjectNotAdded(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "chatNoticeProjectNotAdded", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func chatNoticeActionsNotRun(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "chatNoticeActionsNotRun", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func chatNoticeActionWentOn(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "chatNoticeActionWentOn", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
     public static func chatContinue(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "chatContinue", bundle: bundle ?? carrierResources, locale: locale)
     }

@@ -17,6 +17,8 @@ public enum FeedRow: Equatable, Identifiable {
     case decided(id: String, text: String, allow: Bool)
     /// An approval that is not waiting any more and was not answered (its turn ended): one plain line.
     case line(id: String, text: String)
+    /// Something the host says about the session: a lost conversation is a cut, the rest are cards with the whole text.
+    case notice(id: String, HostNotice, text: String)
     /// The point where the session changed agent: who it was and who it is, drawn as a divider with both agents and a line of what carried over.
     case switched(id: String, ChatEvent.Switched)
     /// The same divider while the host is still changing the agent (`ConversationModel.outgoing`): a spinner stands where the arrow will be.
@@ -34,7 +36,35 @@ public enum FeedRow: Equatable, Identifiable {
     public var id: String {
         switch self {
         case .user(let id, _), .agent(let id, _, _), .turnEnd(let id, _), .tools(let id, _), .approval(let id, _), .decided(let id, _, _),
-            .line(let id, _), .switched(let id, _), .switching(let id, _), .error(let id, _), .stopped(let id), .cleared(let id, _), .compacted(let id, _): id
+            .line(let id, _), .notice(let id, _, _), .switched(let id, _), .switching(let id, _), .error(let id, _), .stopped(let id), .cleared(let id, _), .compacted(let id, _): id
+        }
+    }
+}
+
+/// The notices of the host the app knows by their code; any other, and one stored before the codes, stays a plain line.
+public enum HostNotice: Equatable {
+    case conversationLost, toolsUnavailable, olderStart, projectNotAdded, actionsNotRun, actionWentOn
+
+    public init?(code: String?) {
+        switch code {
+        case "session.notice.conversationLost": self = .conversationLost
+        case "session.notice.mcpNotStarted", "session.notice.mcpNotUsed": self = .toolsUnavailable
+        case "session.notice.startedFromFetched", "session.notice.startedFromLocal": self = .olderStart
+        case "session.notice.projectNotAdded": self = .projectNotAdded
+        case "session.notice.actionsNotRun": self = .actionsNotRun
+        case "session.notice.actionWentOn": self = .actionWentOn
+        default: return nil
+        }
+    }
+
+    public func title(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        switch self {
+        case .conversationLost: Copy.chatNoticeConversationLost(bundle: bundle, locale: locale)
+        case .toolsUnavailable: Copy.chatNoticeToolsUnavailable(bundle: bundle, locale: locale)
+        case .olderStart: Copy.chatNoticeOlderStart(bundle: bundle, locale: locale)
+        case .projectNotAdded: Copy.chatNoticeProjectNotAdded(bundle: bundle, locale: locale)
+        case .actionsNotRun: Copy.chatNoticeActionsNotRun(bundle: bundle, locale: locale)
+        case .actionWentOn: Copy.chatNoticeActionWentOn(bundle: bundle, locale: locale)
         }
     }
 }

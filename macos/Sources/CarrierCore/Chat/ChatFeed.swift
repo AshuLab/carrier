@@ -122,10 +122,12 @@ public func chatFeed(
             // what it left is the context now (a failed one changed nothing)
             if event.error == nil { lastContext = event.after }
         case "notice":
-            // said by the host (a resume that began a new conversation): a plain line, never the banner of a failed turn; a change of agent is its own row
+            // said by the host (a resume that began a new conversation): a notice, never the banner of a failed turn; a change of agent is its own row
             release()
             if let switched = event.switched { rows.append(.switched(id: id, switched)) }
-            else if let text = event.shown(event.text, bundle: bundle, locale: locale) { rows.append(.line(id: id, text: text)) }
+            else if let text = event.shown(event.text, bundle: bundle, locale: locale) {
+                rows.append(HostNotice(code: event.code).map { .notice(id: id, $0, text: text) } ?? .line(id: id, text: text))
+            }
         default:
             continue
         }

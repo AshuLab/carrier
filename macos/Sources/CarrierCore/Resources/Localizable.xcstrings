@@ -6948,6 +6948,23 @@
         }
       }
     },
+    "chatErrorDetails": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Error details"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Detalles del error"
+          }
+        }
+      }
+    },
     "chatErrorGeneric": {
       "extractionState": "manual",
       "localizations": {
@@ -7318,6 +7335,108 @@
           "stringUnit": {
             "state": "translated",
             "value": "El agente no ha iniciado sesión"
+          }
+        }
+      }
+    },
+    "chatNoticeActionWentOn": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A project action failed"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Falló una acción del proyecto"
+          }
+        }
+      }
+    },
+    "chatNoticeActionsNotRun": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Project actions did not run"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Las acciones del proyecto no corrieron"
+          }
+        }
+      }
+    },
+    "chatNoticeConversationLost": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "New conversation"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Conversación nueva"
+          }
+        }
+      }
+    },
+    "chatNoticeOlderStart": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Worktree started from an older copy"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El worktree salió de una copia anterior"
+          }
+        }
+      }
+    },
+    "chatNoticeProjectNotAdded": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Project not added"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Proyecto no agregado"
+          }
+        }
+      }
+    },
+    "chatNoticeToolsUnavailable": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Carrier tools unavailable"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Herramientas de Carrier no disponibles"
           }
         }
       }
@@ -9930,13 +10049,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "■ You stopped this turn"
+            "value": "You stopped this turn"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "■ Detuviste este turno"
+            "value": "Detuviste este turno"
           }
         }
       }

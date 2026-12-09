@@ -16,6 +16,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Changed
 
+- A stopped turn, a failed turn and a lost conversation are cuts across the conversation, like a compaction: Continue and Try again are inside the capsule and turn into a spinner while a light runs out along the lines, a failed turn's error opens from an arrow in the capsule, in a code block with its Copy, and every cut that happens while you watch comes in the way a change of agent does.
+- The host's notices (Carrier's tools unavailable, a worktree started from an older copy, a project not added, project actions that did not run) are orange cards with the whole text instead of a line cut at two.
 - The theme gallery (Settings > Appearance and Terminal) reaches the edges of its card, so themes are cut there instead of short of it, and its arrows are larger glass circles.
 - Hiding the sidebar no longer slides it out of the window: it stays in place, fades, shrinks and blurs while the content grows over it, and comes back the same way (Reduce Motion: at once).
 - Settings' back and forward are the same glass capsule as the main window's: a round fill under the pointer that stays inside it, and the line between the two fades while the pointer is over either.

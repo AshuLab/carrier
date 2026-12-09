@@ -1,0 +1,217 @@
+{
+  "sessionId": "b4000000-0000-4000-8000-000000000006",
+  "events": [
+    {
+      "kind": "notice",
+      "code": "session.notice.mcpNotStarted",
+      "text": "Carrier's own tools are not available in this session: the host could not start them.",
+      "params": {},
+      "id": 1,
+      "ago": 1740000
+    },
+    {
+      "kind": "notice",
+      "code": "session.notice.startedFromFetched",
+      "text": "The fetch of origin failed, so this worktree started from the copy of origin/main the last fetch left.",
+      "params": {
+        "reason": "The fetch of origin failed",
+        "remote": "origin/main"
+      },
+      "id": 2,
+      "ago": 1680000
+    },
+    {
+      "kind": "notice",
+      "code": "session.notice.projectNotAdded",
+      "text": "/Users/dev/scratch was not added to your projects: it is not a git repository.",
+      "params": {
+        "folder": "/Users/dev/scratch",
+        "reason": "it is not a git repository"
+      },
+      "id": 3,
+      "ago": 1620000
+    },
+    {
+      "kind": "notice",
+      "code": "session.notice.actionsNotRun",
+      "text": "This project's actions did not run: projects.json projects.0.actions is not a list.",
+      "params": {
+        "path": "projects.0.actions",
+        "problem": "is not a list"
+      },
+      "id": 4,
+      "ago": 1560000
+    },
+    {
+      "kind": "notice",
+      "code": "session.notice.actionWentOn",
+      "text": "Install ended with code 1. The session went on without it.",
+      "params": {
+        "reason": "Install ended with code 1",
+        "reasonCode": ""
+      },
+      "id": 5,
+      "ago": 1500000
+    },
+    {
+      "kind": "user",
+      "text": "Rename the preference.",
+      "id": 6,
+      "ago": 1440000
+    },
+    {
+      "kind": "assistant",
+      "text": "Looking for every use of it.",
+      "id": 7,
+      "ago": 1380000
+    },
+    {
+      "kind": "turn_end",
+      "outcome": "interrupted",
+      "model": "claude-sonnet-5-5",
+      "usage": {},
+      "id": 8,
+      "ago": 1320000
+    },
+    {
+      "kind": "user",
+      "text": "Go on, but keep the old key readable.",
+      "id": 9,
+      "ago": 1260000
+    },
+    {
+      "kind": "assistant",
+      "text": "Done.",
+      "id": 10,
+      "ago": 1200000
+    },
+    {
+      "kind": "turn_end",
+      "outcome": "completed",
+      "model": "claude-sonnet-5-5",
+      "usage": {},
+      "id": 11,
+      "ago": 1140000
+    },
+    {
+      "kind": "user",
+      "text": "Run the tests.",
+      "id": 12,
+      "ago": 1080000
+    },
+    {
+      "kind": "error",
+      "text": "API Error: 529 {\"type\":\"error\",\"error\":{\"type\":\"overloaded_error\",\"message\":\"Overloaded. The service could not take this request right now.\"},\"request_id\":\"req_011CfixtureOverloaded\"}\nThe turn was not completed. Files already edited stay as they are.\nRetries: 3 of 3.\nSee the status page before trying again.",
+      "id": 13,
+      "ago": 1020000
+    },
+    {
+      "kind": "user",
+      "text": "Try once more.",
+      "id": 14,
+      "ago": 960000
+    },
+    {
+      "kind": "assistant",
+      "text": "All green.",
+      "id": 15,
+      "ago": 900000
+    },
+    {
+      "kind": "turn_end",
+      "outcome": "completed",
+      "model": "claude-sonnet-5-5",
+      "usage": {},
+      "id": 16,
+      "ago": 840000
+    },
+    {
+      "kind": "user",
+      "text": "/compact",
+      "id": 17,
+      "ago": 780000
+    },
+    {
+      "kind": "compact",
+      "trigger": "manual",
+      "before": 142300,
+      "after": 18400,
+      "ms": 14000,
+      "id": 18,
+      "ago": 720000
+    },
+    {
+      "kind": "turn_end",
+      "outcome": "completed",
+      "model": "claude-sonnet-5-5",
+      "usage": {},
+      "id": 19,
+      "ago": 660000
+    },
+    {
+      "kind": "user",
+      "text": "/compact",
+      "id": 20,
+      "ago": 600000
+    },
+    {
+      "kind": "compact",
+      "trigger": "manual",
+      "error": "The summary request timed out",
+      "id": 21,
+      "ago": 540000
+    },
+    {
+      "kind": "turn_end",
+      "outcome": "completed",
+      "model": "claude-sonnet-5-5",
+      "usage": {},
+      "id": 22,
+      "ago": 480000
+    },
+    {
+      "kind": "user",
+      "text": "/clear",
+      "id": 23,
+      "ago": 420000
+    },
+    {
+      "kind": "turn_end",
+      "outcome": "completed",
+      "model": "claude-sonnet-5-5",
+      "usage": {},
+      "id": 24,
+      "ago": 360000
+    },
+    {
+      "kind": "notice",
+      "code": "session.notice.conversationLost",
+      "text": "The agent could not find this conversation, so this is a new one in the same folder: it does not remember what is above.",
+      "params": {},
+      "id": 25,
+      "ago": 300000
+    },
+    {
+      "kind": "user",
+      "text": "Where were we?",
+      "id": 26,
+      "ago": 240000
+    },
+    {
+      "kind": "assistant",
+      "text": "This is a new conversation, so tell me what you were working on.",
+      "id": 27,
+      "ago": 180000
+    },
+    {
+      "kind": "turn_end",
+      "outcome": "completed",
+      "model": "claude-sonnet-5-5",
+      "usage": {},
+      "id": 28,
+      "ago": 120000
+    }
+  ],
+  "cursor": 28,
+  "streaming": ""
+}

@@ -74,6 +74,130 @@
           "startedAgo": 95000
         }
       ]
+    },
+    {
+      "id": "b4000000-0000-4000-8000-000000000004",
+      "agent": "claude",
+      "harness": "claude",
+      "folder": "/Users/dev/carrier",
+      "workspace": {
+        "kind": "folder"
+      },
+      "title": "Stopped turn (Continue)",
+      "nativeId": "n-cut4",
+      "state": "idle",
+      "createdAgo": 2400000,
+      "lastActiveAgo": 120000,
+      "archived": false,
+      "live": true,
+      "fixtureWorksOnSend": true
+    },
+    {
+      "id": "b4000000-0000-4000-8000-000000000005",
+      "agent": "claude",
+      "harness": "claude",
+      "folder": "/Users/dev/carrier",
+      "workspace": {
+        "kind": "folder"
+      },
+      "title": "Failed turn (Try again)",
+      "nativeId": "n-cut5",
+      "state": "idle",
+      "createdAgo": 2400000,
+      "lastActiveAgo": 120000,
+      "archived": false,
+      "live": true,
+      "fixtureWorksOnSend": true
+    },
+    {
+      "id": "b4000000-0000-4000-8000-000000000006",
+      "agent": "claude",
+      "harness": "claude",
+      "folder": "/Users/dev/carrier",
+      "workspace": {
+        "kind": "folder"
+      },
+      "title": "Cuts and notices (history)",
+      "nativeId": "n-cut6",
+      "state": "idle",
+      "createdAgo": 2400000,
+      "lastActiveAgo": 120000,
+      "archived": false,
+      "live": true
+    },
+    {
+      "id": "b4000000-0000-4000-8000-000000000007",
+      "agent": "claude",
+      "harness": "claude",
+      "folder": "/Users/dev/carrier",
+      "workspace": {
+        "kind": "folder"
+      },
+      "title": "Live: type stop, error, compact…",
+      "nativeId": "n-cut7",
+      "state": "idle",
+      "createdAgo": 2400000,
+      "lastActiveAgo": 120000,
+      "archived": false,
+      "live": true,
+      "fixtureReplies": {
+        "stop": [
+          {
+            "kind": "assistant",
+            "text": "Reading the files first…"
+          },
+          {
+            "kind": "turn_end",
+            "outcome": "interrupted",
+            "model": "claude-sonnet-5-5",
+            "usage": {}
+          }
+        ],
+        "error": [
+          {
+            "kind": "error",
+            "text": "API Error: 529 {\"type\":\"error\",\"error\":{\"type\":\"overloaded_error\",\"message\":\"Overloaded. The service could not take this request right now.\"},\"request_id\":\"req_011CfixtureOverloaded\"}\nThe turn was not completed. Files already edited stay as they are.\nRetries: 3 of 3.\nSee the status page before trying again."
+          }
+        ],
+        "compact": [
+          {
+            "kind": "compact",
+            "trigger": "manual",
+            "before": 142300,
+            "after": 18400,
+            "ms": 14000,
+            "id": 18,
+            "ago": 720000
+          }
+        ],
+        "compactfail": [
+          {
+            "kind": "compact",
+            "trigger": "manual",
+            "error": "The summary request timed out",
+            "id": 21,
+            "ago": 540000
+          }
+        ],
+        "lost": [
+          {
+            "kind": "notice",
+            "code": "session.notice.conversationLost",
+            "text": "The agent could not find this conversation, so this is a new one in the same folder: it does not remember what is above.",
+            "params": {},
+            "id": 25,
+            "ago": 300000
+          }
+        ],
+        "notice": [
+          {
+            "kind": "notice",
+            "code": "session.notice.mcpNotStarted",
+            "text": "Carrier's own tools are not available in this session: the host could not start them.",
+            "params": {}
+          }
+        ]
+      }
     }
   ]
 }

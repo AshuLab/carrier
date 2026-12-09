@@ -102,7 +102,14 @@ extension ConversationModel {
             ended = endedProcesses(in: events)
             subagentTasks = Set(events.compactMap { $0.kind == "task" ? $0.taskId : nil })
             rebuildSubagents()
-            times = Dictionary(events.filter { $0.kind == "user" || $0.kind == "assistant" }.map { ("e\($0.id)", $0.at) }) { $1 }
+            // a stopped turn's cut is the second row of its `turn_end`
+            times = Dictionary(events.compactMap { event -> (String, Int)? in
+                switch event.kind {
+                case "user", "assistant", "error", "compact", "notice": ("e\(event.id)", event.at)
+                case "turn_end": (event.outcome == "interrupted" ? "e\(event.id)-stopped" : "e\(event.id)", event.at)
+                default: nil
+                }
+            }) { $1 }
             if followsOutput && atEnd { scrolls += 1 }
         }
         // a round that ends after its view went away (its task is cancelled) leaves the held message to the model of the session's next view,

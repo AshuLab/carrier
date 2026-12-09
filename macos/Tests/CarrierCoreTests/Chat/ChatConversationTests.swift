@@ -20,6 +20,7 @@ private func texts(_ rows: [FeedRow]) -> [String] {
         case .approval(_, let card): "card: \(card.question) | \(card.arg ?? "") | \(card.choices.map(\.label).joined(separator: " / "))"
         case .decided(_, let text, let allow): "\(allow ? "allowed" : "declined"): \(text)"
         case .line(_, let text): "line: \(text)"
+        case .notice(_, let notice, let text): "notice \(notice): \(text)"
         case .switched(_, let switched): "switched: \(switched.from) -> \(switched.to)"
         case .switching(_, let switched): "switching: \(switched.from) -> \(switched.to)"
         case .error(_, let text): "error: \(text)"
@@ -296,6 +297,22 @@ private func call(_ id: Int, _ tool: String, _ arg: String = "", output: [String
     ], bundle: english.bundle, locale: english.locale)
     #expect(rows.last == .line(id: "e2", text: "The agent could not find this conversation"))
     #expect(openOutcome(rows) == nil)
+}
+
+@Test func aNoticeWithACodeTheAppKnowsIsItsOwnRowAndAnyOtherCodeStaysALine() throws {
+    func row(_ code: String) throws -> FeedRow? {
+        let event = try JSONDecoder().decode(ChatEvent.self, from: Data(#"{"id":1,"at":0,"kind":"notice","text":"words","code":"session.notice.\#(code)"}"#.utf8))
+        return chatFeed([event], bundle: english.bundle, locale: english.locale).last
+    }
+    let known: [(String, HostNotice)] = [
+        ("conversationLost", .conversationLost), ("mcpNotStarted", .toolsUnavailable), ("mcpNotUsed", .toolsUnavailable), ("startedFromFetched", .olderStart),
+        ("startedFromLocal", .olderStart), ("projectNotAdded", .projectNotAdded), ("actionsNotRun", .actionsNotRun), ("actionWentOn", .actionWentOn),
+    ]
+    for (code, notice) in known {
+        guard case .notice(_, let shown, _)? = try row(code) else { Issue.record("no notice for \(code)"); continue }
+        #expect(shown == notice)
+    }
+    guard case .line? = try row("somethingNewer") else { Issue.record("an unknown code is a line"); return }
 }
 
 @Test func aChangeOfAgentIsItsOwnRowWithBothAgentsAndWordsOfWhatCarriedOver() {
@@ -1343,7 +1360,7 @@ private func actionStep(_ id: Int, _ name: String, _ when: String, _ status: Str
     host.streaming = "more"
     let model = ConversationModel(host: host, sessionId: "s", log: { _ in })
     await model.poll()
-    #expect(model.times == ["e1": 1_000, "e2": 2_000])
+    #expect(model.times == ["e1": 1_000, "e2": 2_000, "e3": 3_000])  // a turn that ended has its time too: a `/clear`'s cut is its row
     #expect(model.times["streaming"] == nil)
 }
 

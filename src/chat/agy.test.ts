@@ -330,3 +330,27 @@ test('a refusal is told as it is, with no limit claimed', async () => {
   await until(() => events.some((e) => e.kind === 'turn_end'));
   expect(events.find((e) => e.kind === 'error')).not.toHaveProperty('reason');
 });
+
+test('a conversation closed while Stop waits for the cancel says nothing more', async () => {
+  const script = server({ after: { 'session/prompt': (_p, say) => update(say, { sessionUpdate: 'agent_message_chunk', content: { type: 'text', text: 'a' } }) } });
+  const conversation = await open(script, {}, { cancelLimitMs: 100 });
+  const events = collect(conversation);
+  let ended = 0;
+  conversation.onEnd(() => ended++);
+  conversation.send('go');
+  await until(() => events.some((e) => e.kind === 'delta'));
+  const stopping = conversation.interrupt();
+  await until(() => script.written.some((m) => m.method === 'session/cancel'));
+  await conversation.close();
+  await stopping;
+  await new Promise((resolve) => setTimeout(resolve, 200)); // past the limit the cancel had
+  expect(events.some((e) => e.kind === 'turn_end' || e.kind === 'error')).toBe(false);
+  expect(ended).toBe(0);
+});
+
+test('an agy that does not answer the first option is given up on too', async () => {
+  const script = server();
+  const write = script.transport.write;
+  script.transport.write = (line) => (JSON.parse(line).method === 'session/set_config_option' ? undefined : write(line));
+  await expect(open(script, { options: { model: 'claude-sonnet-5-5' } }, { startLimitMs: 30 })).rejects.toMatchObject({ code: 'agent.startFailed' });
+});

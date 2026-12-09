@@ -752,3 +752,10 @@ test('the Antigravity login is asked of the account\'s own agy, and a probe that
   expect(await agyLogin({ startAgy: slow }, { timeoutMs: 20 })).toBe('unknown');
   expect(started.kill).toHaveBeenCalled();
 });
+
+test('the doctor asks the Antigravity login of the account\'s own agy', async () => {
+  const asked: (string | undefined)[] = [];
+  const withCommand = { ...onlyAgy, providers: { agy: { harness: 'agy', command: '/opt/agy' } } };
+  await doctor(config(withCommand), deps({ commandRuns: async () => true, startAgy: (command) => (asked.push(command), fakeAgy({ stderr: 'Authentication required\n' })) }));
+  expect(asked).toEqual(['/opt/agy']);
+});

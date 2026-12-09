@@ -20,7 +20,7 @@ const MODE_WIRE = Object.fromEntries(Object.entries(MODE_NAMES).map(([wire, name
 const LEVEL_ORDER = ['none', 'low', 'medium', 'high', 'xhigh', 'max'];
 /** What agy itself does, as opposed to a skill: the rest of its commands are the person's or a plugin's. */
 const BUILTIN_COMMANDS = new Set(['goal', 'compact', 'schedule', 'browser', 'plan', 'grill-me', 'teamwork', 'learn', 'boost', 'clear']);
-/** How long a cancel waits for the first sign of the turn before it goes, and how long the end of the turn after it. Measured with agy 1.5.27: a cancel sent at once is taken and the turn ends in under two seconds, so these only guard a hung agy. */
+/** How long the end of a turn may take after the cancel, before the process is ended (a turn that has said nothing yet gets two seconds before the cancel goes). Measured with agy 1.5.27: a cancel sent at once is taken and the turn ends in under two seconds, so these only guard a hung agy. */
 const CANCEL_SETTLE_MS = 15_000;
 /** How long agy has to start and open or resume a conversation: it answers in a second or two, and a hung one would hold `open` (and the options probe, which keeps its promise) for ever. */
 const START_LIMIT_MS = 45_000;
@@ -203,7 +203,7 @@ class AgyConversation implements ChatConversation {
       if (value === undefined || value === '') continue;
       // an effort stored for a model that has levels, kept after the person moved to one that has none, no longer applies: it is not a mistake
       if (id === 'effort' && !this.options.some((option) => option.id === 'effort')) continue;
-      await this.setOption(id, value);
+      await this.within(limit, this.setOption(id, value));
     }
   }
 
@@ -275,10 +275,11 @@ class AgyConversation implements ChatConversation {
     this.denyPending();
     // agy takes a cancel sent at once, but a turn that has said nothing yet gets a moment to be there
     for (let waited = 0; !this.prompted && this.turning && waited < 2_000; waited += 50) await new Promise((resolve) => setTimeout(resolve, 50));
-    if (!this.turning) return;
+    if (!this.turning || this.closing) return;
     this.notify('session/cancel', { sessionId: this.nativeId });
-    for (let waited = 0; this.turning && waited < this.cancelLimitMs; waited += 50) await new Promise((resolve) => setTimeout(resolve, 50));
-    if (!this.turning) return;
+    for (let waited = 0; this.turning && !this.closing && waited < this.cancelLimitMs; waited += 50) await new Promise((resolve) => setTimeout(resolve, 50));
+    // a conversation closed meanwhile has said what it had to: the close ended its process
+    if (!this.turning || this.closing) return;
     // it did not end the turn: the process goes, which is the end of it, and the person is told why the session closes
     log.warn('agy did not end a cancelled turn in time');
     this.turning = false;
@@ -508,7 +509,7 @@ class AgyConversation implements ChatConversation {
     if (this.context.size !== undefined) usage.contextWindow = this.context.size;
     const events: ChatEvent[] = [];
     // `refusal` is agy's word for a turn it will not run; T3 Code reads it as a quota that ran out, which was not seen here, so no reset or limit is claimed
-    if (reason === 'refusal') events.push({ kind: 'error', text: 'Antigravity refused the turn (it does so when the account is out of quota, and when the model declines)' });
+    if (reason === 'refusal') events.push({ kind: 'error', text: 'Antigravity refused the turn' });
     else if (reason !== 'end_turn' && reason !== 'cancelled') events.push({ kind: 'error', text: `The turn ended with "${reason ?? 'no reason'}"` });
     const outcome = reason === 'end_turn' ? 'ok' : reason === 'cancelled' ? 'interrupted' : 'error';
     this.turning = false;

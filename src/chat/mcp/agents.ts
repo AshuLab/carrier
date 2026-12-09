@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { childOptions, isScaleHarness, levelOf } from '../levels.ts';
+import { childOptions, harnessLabel, isScaleHarness, levelOf } from '../levels.ts';
 import { defineTool } from '../mcp.ts';
 import { createScopedLogger } from '@ashulab/universal-logger';
 
@@ -10,7 +10,7 @@ export const agents = defineTool({
   name: 'agents',
   description:
     'Lists the configured chat agents: each one\'s name, harness, whether it is found, its state, and childLevel, the permission level (0 reads only, 1 changes and asks before each change, 2 edits without asking, 3 acts with no check, the auto mode of Claude only) it would run at as a child of this session. ' +
-    'When this session may not delegate (its options are off the permission scale, or its harness is too old), notOffered says why and there is no childLevel. ' +
+    'When this session may not delegate (its options are off the permission scale, or its harness is too old), or an agent runs on a harness with no permission levels (Antigravity), notOffered says why and there is no childLevel. ' +
     'Pass models: true to also get each agent\'s models and reasoning efforts; it starts each agent briefly, so it is slower.',
   access: 'readsAsSession',
   input: z.strictObject({ models: z.boolean().optional() }),
@@ -24,7 +24,7 @@ export const agents = defineTool({
         sessions.agents().map(async ({ name, harness, found }) => {
           const level = callerLevel !== undefined && isScaleHarness(harness) ? childOptions(harness, sessions.agentOptions(name), callerLevel).level : undefined;
           const offered = models ? await listModels(sessions.offer, name, found) : {};
-          return { name, harness, found, state: health.agents.find((verdict) => verdict.name === name)?.state ?? 'unknown', ...(level !== undefined && { childLevel: level }), ...(notOffered !== undefined && { notOffered }), ...offered };
+          return { name, harness, found, state: health.agents.find((verdict) => verdict.name === name)?.state ?? 'unknown', ...(level !== undefined && { childLevel: level }), ...(notOffered !== undefined && { notOffered }), ...(notOffered === undefined && !isScaleHarness(harness) && { notOffered: `Sessions on ${harnessLabel(harness)} cannot delegate` }), ...offered };
         }),
       ),
     };

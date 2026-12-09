@@ -16,7 +16,7 @@ import { checkFolder, checkProjectFolder } from './folder.ts';
 import { buildHandoff } from './handoff.ts';
 import { realMachine, type Machine } from '../doctor/detect.ts';
 import { createHealth, realProbes, type HealthProbes } from './health.ts';
-import { childOptions, delegationRefusal, isScaleHarness, type Level, levelOf } from './levels.ts';
+import { childOptions, delegationRefusal, harnessLabel, isScaleHarness, type Level, levelOf } from './levels.ts';
 import type { ChildReport, McpSessionRegistry } from './mcp.ts';
 import { createProviders } from './providers.ts';
 import type { Git } from './git.ts';
@@ -1382,7 +1382,7 @@ export function createSessions({ db, agents, clock, runners, env, git, shell = r
     if (listAgents().find((candidate) => candidate.name === agent)?.found !== true) throw new ChatRefused('agent.notFound', `The agent "${agent}" is not found on this machine`, { agent });
     const launch = launchOf(chosen);
     // the child's level is its harness's own scale: said before anything is spent on starting or probing it
-    if (!isScaleHarness(launch.harness)) throw new ChatRefused('session.delegation.targetOffScale', `The agent "${agent}" runs on ${launch.harness}, which has no permission levels, so a session cannot delegate to it`, { agent, harness: launch.harness });
+    if (!isScaleHarness(launch.harness)) throw new ChatRefused('session.delegation.targetOffScale', `The agent "${agent}" runs on ${harnessLabel(launch.harness)}, which has no permission levels, so a session cannot delegate to it`, { agent, harness: harnessLabel(launch.harness) });
     const folder = await folderOf(parent);
     const verdict = (await health({})).agents.find((candidate) => candidate.name === agent)?.state;
     if (verdict === 'signedOut') throw new ChatRefused('agent.signedOut', `The agent "${agent}" is signed out`, { agent });

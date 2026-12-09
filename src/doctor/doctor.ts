@@ -259,7 +259,7 @@ export async function runDoctor(config: Config, folder: string, overrides: Parti
       const name = `agy provider ${provider} is logged in`;
       onStart(name);
       try {
-        const login = await agyLogin(deps);
+        const login = await agyLogin(deps, { command });
         if (login === 'in') report({ name, status: 'ok' });
         else if (login === 'out') report({ name, status: roleProviders.has(provider) ? 'fail' : 'warn', ...said({ code: 'doctor.loginMissing', text: 'not logged in', params: {} }), ...remedy(fixes.login('agy', undefined)) });
         else report({ name, status: 'warn', ...said({ code: 'doctor.agyLoginUnknown', text: 'could not tell whether agy is logged in (it neither answered nor asked for a login in time)', params: {} }) });

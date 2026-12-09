@@ -13,3 +13,11 @@ import Testing
     view.layoutManager!.ensureLayout(for: view.textContainer!)
     #expect(size.height >= view.layoutManager!.usedRect(for: view.textContainer!).height)
 }
+
+@MainActor @Test func aCopyOfAMessageHasTheWordsAndNoneOfWhatIsOnlyDrawn() {
+    let style = MarkdownStyle(size: 13, lineSpacing: 4, accent: .systemBlue, dark: true)
+    let view = MarkdownTextView.make()
+    view.show(style.paragraphs(markdownBlocks("Run `build.sh` on src/a.ts, see [docs](https://example.com)")))
+    view.selectAll(nil)
+    #expect(view.selectedWords == "Run build.sh on src/a.ts, see docs")
+}

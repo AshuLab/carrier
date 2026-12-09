@@ -18,6 +18,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Changed
 
+- A file named in a conversation has the icon of its type before it, in the text and in inline code; copying it gives only the words.
 - Markdown in the conversation draws much more of what agents write: headings of three sizes, boxes for task lists, bullets that wrap under their text, GitHub's alerts, `<details>`, `<kbd>` and `<br>`, footnotes, formulas (written with Unicode signs, the ones on their own lines on a blackboard), emoji by name, images as a link to open, and inline code and links on boxes with round corners. Code blocks inside code blocks, `~~~`, `+` lists, tables without outer pipes and lists or code inside quotes no longer show as raw text.
 - A link whose words look like an address opens its own address, not the words'.
 - A stopped turn, a failed turn and a lost conversation are cuts across the conversation, like a compaction: Continue and Try again are inside the capsule and turn into a spinner while a light runs out along the lines, a failed turn's error opens from an arrow in the capsule, in a code block with its Copy, and every cut that happens while you watch comes in the way a change of agent does.

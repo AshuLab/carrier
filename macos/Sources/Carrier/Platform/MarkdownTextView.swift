@@ -7,6 +7,8 @@ extension NSAttributedString.Key {
     static let chipFill = NSAttributedString.Key("carrier.chipFill")
     /// The box's edge, for a key of the keyboard.
     static let chipStroke = NSAttributedString.Key("carrier.chipStroke")
+    /// Drawn and not written by the agent (an icon, the air of a box): a copy leaves it out.
+    static let ornament = NSAttributedString.Key("carrier.ornament")
 }
 
 /// Selectable text that draws its chips with round corners and keeps the indentation of its lists: what `Text` does neither of for text that can be selected.
@@ -74,6 +76,20 @@ final class MarkdownTextView: NSTextView {
         let size = CGSize(width: width ?? ceil(used.width) + 1, height: ceil(used.height) + hang)
         measured = (width, size)
         return size
+    }
+
+    /// The selection as the agent wrote it: a path pasted into a terminal must be only the path.
+    var selectedWords: String {
+        guard let storage else { return "" }
+        var words = ""
+        storage.enumerateAttribute(.ornament, in: selectedRange()) { ornament, range, _ in
+            if ornament == nil { words += (storage.string as NSString).substring(with: range) }
+        }
+        return words.replacingOccurrences(of: "\u{2028}", with: "\n")
+    }
+
+    override func writeSelection(to pboard: NSPasteboard, type: NSPasteboard.PasteboardType) -> Bool {
+        type == .string || type.rawValue == "NSStringPboardType" ? pboard.setString(selectedWords, forType: type) : super.writeSelection(to: pboard, type: type)
     }
 
     /// Only a web address opens: the agent wrote it.

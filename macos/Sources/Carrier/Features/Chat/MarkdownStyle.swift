@@ -12,13 +12,15 @@ import CarrierUI
     /// The whole text quieter: a quote, a note under a report.
     var dim = false
 
+    private static let leaves = "\u{202F}\u{2197}\u{FE0E}"
     private var color: NSColor { dim ? .secondaryLabelColor : .labelColor }
     private func points(_ atThirteen: CGFloat) -> CGFloat { size * atThirteen / 13 }
     /// How far each level of a list is from the one before it.
     var step: CGFloat { points(18) }
 
     /// Bold, italics, struck, code, keys and links. Code and links sit on a box of the accent, with a little air at both ends.
-    func inline(_ text: AttributedString, points: CGFloat? = nil, weight: NSFont.Weight = .regular, color: NSColor? = nil) -> NSMutableAttributedString {
+    /// With `files`, a file the text names has its type's icon before it.
+    func inline(_ text: AttributedString, points: CGFloat? = nil, weight: NSFont.Weight = .regular, color: NSColor? = nil, files: Bool = true) -> NSMutableAttributedString {
         let points = points ?? size
         // kept low on purpose: a message full of names and links is a lot of colour, so the tint is faint and the text only a little lighter than the accent
         let ink = accent.usingColorSpace(.sRGB)?.blended(withFraction: 0.12, of: dark ? .white : .black) ?? accent
@@ -39,7 +41,7 @@ import CarrierUI
             if intent.contains(.strikethrough) { attributes[.strikethroughStyle] = NSUnderlineStyle.single.rawValue }
             if let link = run.link {
                 // an arrow says it leaves the app; a bare address is shown whole
-                piece = "\(piece)\u{202F}\u{2197}\u{FE0E}"
+                piece = "\(piece)\(Self.leaves)"
                 attributes[.link] = link
                 attributes[.foregroundColor] = ink
                 attributes[.chipFill] = tint
@@ -53,15 +55,29 @@ import CarrierUI
                 attributes[.chipFill] = tint
             }
             guard attributes[.chipFill] != nil else {
-                out.append(NSAttributedString(string: piece, attributes: attributes))
+                var from = piece.startIndex
+                for mention in files && key == false ? fileMentions(in: piece) : [] {
+                    out.append(NSAttributedString(string: String(piece[from..<mention.range.lowerBound]), attributes: attributes))
+                    out.append(FileMark.string(mention.path, size: points, attributes: attributes))
+                    from = mention.range.lowerBound
+                }
+                out.append(NSAttributedString(string: String(piece[from...]), attributes: attributes))
                 continue
+            }
+            if files, run.link == nil, key == false, let named = fileMentions(in: piece, whole: true).first {
+                out.append(FileMark.string(named.path, size: points, attributes: [.font: NSFont.chat(points)]))
             }
             // the air at both ends of a box, in the text's font: in the code's, where every character is as wide, it is a whole letter
             var pad = attributes
             pad[.font] = NSFont.chat(points * 0.8)
+            pad[.ornament] = true
             let air = NSAttributedString(string: "\u{00A0}", attributes: pad)
             out.append(air)
             out.append(NSAttributedString(string: piece, attributes: attributes))
+            if run.link != nil {
+                let arrow = Self.leaves.utf16.count
+                out.addAttribute(.ornament, value: true, range: NSRange(location: out.length - arrow, length: arrow))
+            }
             out.append(air)
         }
         return out
@@ -112,7 +128,7 @@ import CarrierUI
     /// A table's cell, aligned as its column is.
     func cell(_ text: AttributedString, header: Bool, align: MarkdownTable.Align) -> NSAttributedString {
         // 12.5 of the 13 a message has, so a table keeps its place beside the text at any size
-        let out = inline(text, points: points(12.5), weight: header ? .semibold : .regular)
+        let out = inline(text, points: points(12.5), weight: header ? .semibold : .regular, files: false)
         let style = NSMutableParagraphStyle()
         style.lineSpacing = points(2)
         style.alignment = switch align {
@@ -157,7 +173,7 @@ import CarrierUI
         let key = "\(done) \(size) \(accent)"
         let attachment = made[key] ?? draw(done: done, side: size, accent: accent)
         made[key] = attachment
-        return NSAttributedString(attachment: attachment)
+        return NSAttributedString(string: "\u{FFFC}", attributes: [.attachment: attachment, .ornament: true])
     }
 
     private static func draw(done: Bool, side: CGFloat, accent: NSColor) -> NSTextAttachment {
@@ -183,6 +199,43 @@ import CarrierUI
         let attachment = NSTextAttachment()
         attachment.image = image
         attachment.bounds = NSRect(x: 0, y: -side * 0.17, width: side, height: side)
+        return attachment
+    }
+}
+
+/// The icon of a file's type and the space that holds it to its name. One of each is kept, as with the task boxes.
+@MainActor private enum FileMark {
+    private static var made: [String: NSTextAttachment] = [:]
+
+    static func string(_ path: String, size: CGFloat, attributes: [NSAttributedString.Key: Any]) -> NSAttributedString {
+        let icon = fileIcon(path)
+        let key = "\(icon) \(size)"
+        guard let attachment = made[key] ?? draw(icon, size: size) else { return NSAttributedString() }
+        made[key] = attachment
+        let out = NSMutableAttributedString(attachment: attachment)
+        out.append(NSAttributedString(string: "\u{202F}"))
+        out.addAttributes(attributes.merging([.ornament: true]) { _, new in new }, range: NSRange(location: 0, length: out.length))
+        return out
+    }
+
+    private static func draw(_ icon: FileIcon, size: CGFloat) -> NSTextAttachment? {
+        let image: NSImage? = switch icon {
+        case .bundled(_, let url): NSImage(contentsOf: url)
+        case .symbol(let name):
+            if case .symbol(let symbol) = iconAsset(name, in: .sfSymbols) {
+                NSImage(systemSymbolName: symbol, accessibilityDescription: nil)?
+                    .withSymbolConfiguration(.init(pointSize: size, weight: .regular).applying(.init(paletteColors: [.secondaryLabelColor])))
+            } else {
+                nil
+            }
+        }
+        guard let image, image.size.height > 0 else { return nil }
+        // as tall as the letters with a little over, centred on the capitals
+        let width = image.size.width >= image.size.height ? size : size * image.size.width / image.size.height
+        let height = width * image.size.height / image.size.width
+        let attachment = NSTextAttachment()
+        attachment.image = image
+        attachment.bounds = NSRect(x: 0, y: (NSFont.chat(size).capHeight - height) / 2, width: width, height: height)
         return attachment
     }
 }

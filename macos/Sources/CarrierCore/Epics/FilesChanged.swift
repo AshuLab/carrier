@@ -38,6 +38,8 @@ private let categoryByExtension: [String: FileCategory] = {
     return Dictionary(uniqueKeysWithValues: table.flatMap { category, extensions in extensions.map { ($0, category) } })
 }()
 
+func isFileExtension(_ ending: String) -> Bool { categoryByExtension[ending] != nil }
+
 /// Files without an extension, and dotfiles, by their whole (lower-case) name.
 private let categoryByName: [String: FileCategory] = [
     "dockerfile": .data, "makefile": .shell,

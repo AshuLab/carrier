@@ -45,30 +45,11 @@ private func sameJSON(_ a: Data, _ b: Data) throws -> Bool {
     }
 }
 
-// the older host: it does not announce `skills`, so the app refuses a role's skills in the words that say to restart it
-@Test func theOlderHostFixtureDoesNotAnnounceSkills() throws {
-    let server = try FixtureServer(fixtures: fixtures, announcesSkills: false)
-    defer { server.stop() }
-    let client = try #require(ControlClient.connect(path: server.sessionsSocketPath))
-    let hello = try client.hello()
-    #expect(hello.capabilities.contains(.skills) == false && hello.capabilities.contains(.engineConfig) && hello.capabilities.contains(.extraReviewers))
-}
-
-// what `--fixture-older-host` passes: the hello lists none of what a host older than the app lacks, so every save is refused in the words that say to restart it
-@Test func theOlderHostFixtureDoesNotAnnounceTheConfigWritesEither() throws {
-    let server = try FixtureServer(fixtures: fixtures, announcesSkills: false, announcesSkillList: false, announcesConfig: false)
-    defer { server.stop() }
-    let client = try #require(ControlClient.connect(path: server.sessionsSocketPath))
-    let capabilities = try client.hello().capabilities
-    #expect([Capability.engineConfig, .extraReviewers, .skills, .skillList, .skillCreate].allSatisfy { capabilities.contains($0) == false })
-    #expect(capabilities.contains(.providers))
-}
-
 @Test func theFixtureSessionsHostAnswersProvidersFromItsGoldenFile() throws {
     let server = try FixtureServer(fixtures: fixtures)
     defer { server.stop() }
     let client = try #require(ControlClient.connect(path: server.sessionsSocketPath))
-    #expect(try client.hello().capabilities.contains(.providers))
+    _ = try client.hello()
     #expect(try sameJSON(client.request("providers"), golden("chat-providers.json")))
 }
 
@@ -87,8 +68,7 @@ private func sameJSON(_ a: Data, _ b: Data) throws -> Bool {
     let server = try FixtureServer(fixtures: fixtures)
     defer { server.stop() }
     let client = try #require(ControlClient.connect(path: server.sessionsSocketPath))
-    let capabilities = try client.hello().capabilities
-    #expect(capabilities.contains(.usage) && capabilities.contains(.usageOverride))
+    _ = try client.hello()
     #expect(try sameJSON(client.request("usage"), golden("chat-usage.json")))
     _ = try client.request("usageOverride", fields: ",\"model\":\"m\",\"action\":\"clear\"")
 }
@@ -183,8 +163,6 @@ private func sameJSON(_ a: Data, _ b: Data) throws -> Bool {
     let server = try FixtureServer(fixtures: fixtures)
     defer { server.stop() }
     let host = SessionsClient(socketPath: { server.sessionsSocketPath })
-    let announced = try await host.capabilities()
-    #expect(announced.isSuperset(of: [.hostInfo, .listProjects, .listDirectory]))
     let info = try await host.hostInfo()
     #expect(info == HostInfo(home: "/Users/demo", projectsFolder: server.home + "/projects", carrierFolder: server.home, hostname: "fixture-mac"))
     // `~` is the made-up home; the listing is sorted without regard to case, with the dot folders marked and the repositories flagged
@@ -308,7 +286,6 @@ private func listed(_ host: SessionsClient, _ folder: String) async throws -> Pr
     let server = try FixtureServer(fixtures: testPaths().fixtures.path)
     defer { server.stop() }
     let host = SessionsClient(socketPath: { server.sessionsSocketPath })
-    #expect(try await host.capabilities().contains(.config))
     let file = CarrierPlaces(folder: server.home).sessionsConfig
     func written() throws -> NSDictionary { try #require(JSONSerialization.jsonObject(with: Data(contentsOf: URL(fileURLWithPath: file))) as? NSDictionary) }
 
@@ -834,13 +811,12 @@ private struct ScratchEngine {
     }
 }
 
-// `harnessModels` (docs/adr/server/0079): the fixture host lists the golden models for an Antigravity account in its home and refuses with the code the service throws when it has none;
-// `--fixture-older-host` (`announcesOffers: false`) leaves the capability out, as a host older than the app.
-@Test func theFixtureHostListsTheGoldenAgyModelsOnlyWithAnAgyAccountAndAnOlderHostDoesNotAnnounceIt() throws {
-    let server = try FixtureServer(fixtures: fixtures, announcesOffers: true)
+// `harnessModels` (docs/adr/server/0079): the fixture host lists the golden models for an Antigravity account in its home and refuses with the code the service throws when it has none.
+@Test func theFixtureHostListsTheGoldenAgyModelsOnlyWithAnAgyAccount() throws {
+    let server = try FixtureServer(fixtures: fixtures)
     defer { server.stop() }
     let client = try #require(ControlClient.connect(path: server.sessionsSocketPath))
-    #expect(try client.hello().capabilities.contains(.harnessModels))
+    _ = try client.hello()
     // the fixture home has no Antigravity account: refused with a code, nothing listed
     #expect(throws: ControlError.self) { _ = try client.request("harnessModels", fields: ",\"harness\":\"agy\"") }
     server.changeProviders(["claude": ["harness": "claude"], "antigravity": ["harness": "agy"]])
@@ -849,13 +825,6 @@ private struct ScratchEngine {
     // the offers say that account found, which is what asks for the models
     let offers = try JSONDecoder().decode(OffersReply.self, from: client.request("offers")).offers
     #expect(offers.hasFoundAccount(ofHarness: "agy"))
-
-    let older = try FixtureServer(fixtures: fixtures, announcesOffers: false)
-    defer { older.stop() }
-    let olderClient = try #require(ControlClient.connect(path: older.sessionsSocketPath))
-    let capabilities = try olderClient.hello().capabilities
-    #expect(capabilities.contains(.harnessModels) == false && capabilities.contains(.offers) == false)
-    #expect(try olderClient.request("harnessModels", requires: .harnessModels, fields: ",\"harness\":\"agy\"") == nil)
 }
 
 @Test func theFixtureHostSaysWhetherATurnIsOpenAndOneSessionRunsASubagentWithNoTurn() async throws {

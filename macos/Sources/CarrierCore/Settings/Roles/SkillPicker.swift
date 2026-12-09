@@ -72,8 +72,6 @@ public struct SkillPickerMenu: Equatable {
             if listed.isEmpty { note = Copy.rolesPickerEmpty(bundle: bundle, locale: locale) }
         case .failed:
             note = Copy.rolesPickerFailed(bundle: bundle, locale: locale)
-        case .needsNewerHost:
-            note = Copy.rolesPickerNeedsNewerHost(bundle: bundle, locale: locale)
         case .reading:
             note = Copy.rolesSkillListReading(bundle: bundle, locale: locale)
         case nil:

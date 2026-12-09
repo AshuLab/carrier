@@ -1046,7 +1046,7 @@ export function createSessions({ db, agents, clock, runners, env, git, shell = r
 
   /**
    * The `clone` step of a plan for a repository, or `fetch` when it is already in the projects folder; answers the folder, or undefined once the step failed and was recorded.
-   * A repository that is a project already, at whatever folder (added after the plan was made, or sent by an older client), is fetched there and not cloned a second time (ADR 0063).
+   * A repository that is a project already, at whatever folder (added after the plan was made), is fetched there and not cloned a second time (ADR 0063).
    * A clone or a fetch already done by an earlier try is reused.
    */
   async function bring(sessionId: string, repo: string, signal: AbortSignal): Promise<string | undefined> {

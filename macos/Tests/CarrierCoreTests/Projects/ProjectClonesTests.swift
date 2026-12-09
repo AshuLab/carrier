@@ -20,7 +20,7 @@ final class CloneHost: SessionsHost, @unchecked Sendable {
         self.clones = clones
         writes = nil
     }
-    /// The Carrier folder the project requests write, as the fixture host does (`applyProjectsChange`); with none, `changeProjects` is refused as an older host does.
+    /// The Carrier folder the project requests write, as the fixture host does (`applyProjectsChange`); with none, `changeProjects` is refused.
     private let writes: String?
     /// The project requests the model sent, in order.
     private(set) var changes: [ProjectsChange] = []
@@ -31,7 +31,7 @@ final class CloneHost: SessionsHost, @unchecked Sendable {
     func changeProjects(_ change: ProjectsChange) async throws -> ProjectsChanged {
         lock.withLock { changes.append(change) }
         if let failure { throw failure }
-        guard let writes else { throw ControlError.remote(.hostLacks(change.cmd)) }
+        guard let writes else { throw ControlError.closed }
         let (data, refusal) = applyProjectsChange(change, home: writes)
         if let refusal { throw ControlError.remote(refusal) }
         return try JSONDecoder().decode(ProjectsChanged.self, from: JSONSerialization.data(withJSONObject: data ?? [:]))
@@ -41,7 +41,7 @@ final class CloneHost: SessionsHost, @unchecked Sendable {
     func setProjectIconImage(path: String, image: ProjectIconImage) async throws {
         lock.withLock { images.append((path, image)) }
         if let failure { throw failure }
-        guard let writes else { throw ControlError.remote(.projectsNeedNewerHost) }
+        guard let writes else { throw ControlError.closed }
         try fixtureEditProjects(home: writes) { projects in
             guard let at = projects.firstIndex(where: { $0["path"] as? String == path }) else { return }
             projects[at]["icon"] = ["image": UUID().uuidString.lowercased() + (image.mime == .png ? ".png" : ".jpg")]
@@ -131,7 +131,7 @@ final class CloneHost: SessionsHost, @unchecked Sendable {
         return current
     }
 
-    /// What the host says of itself (`hostInfo`); `carrierFolder` is the folder it writes when it has one. nil refuses as an older host does.
+    /// What the host says of itself (`hostInfo`); `carrierFolder` is the folder it writes when it has one. nil refuses.
     var info: HostInfo?
     /// The GitHub `owner/name` the host reads from a folder's origin: by default the `.git/config` of the folder, as the fixture host does.
     var repoOf: (String) -> String? = { fixtureOriginRepo(ofFolder: $0) }
@@ -145,7 +145,7 @@ final class CloneHost: SessionsHost, @unchecked Sendable {
     func hostInfo() async throws -> HostInfo {
         if let failure { throw failure }
         if let info { return info }
-        guard let writes else { throw ControlError.remote(.hostLacks("hostInfo")) }
+        guard let writes else { throw ControlError.closed }
         let sessions = try? Data(contentsOf: URL(fileURLWithPath: CarrierPlaces(folder: writes).sessionsConfig))
         return HostInfo(home: "/Users/x", projectsFolder: projectsFolder(sessionsJSON: sessions, carrierFolder: writes, home: "/Users/x"), carrierFolder: writes, hostname: "mac")
     }
@@ -155,7 +155,7 @@ final class CloneHost: SessionsHost, @unchecked Sendable {
         lock.withLock { listed += 1 }
         if let failure { throw failure }
         if let listFailure { throw listFailure }
-        guard let writes else { throw ControlError.remote(.hostLacks("listProjects")) }
+        guard let writes else { throw ControlError.closed }
         let entries: [ProjectEntry]
         do { entries = try ProjectsFile(folder: writes).read(bundle: english.bundle, locale: english.locale) } catch ProjectsFileError.invalid(let found) {
             let first = found[0]
@@ -180,7 +180,6 @@ final class CloneHost: SessionsHost, @unchecked Sendable {
         return listing
     }
 
-    func capabilities() async throws -> Set<Capability> { [.projects] }
     func agents() async throws -> [ChatAgent] { [] }
     func open(plan: SessionPlan) async throws -> String { "" }
     /// A folder that is there, as the host reads it: its origin's repository, whether it is a git repository and whether it is a worktree linked to another project (its `.git` is a file). The refusals are

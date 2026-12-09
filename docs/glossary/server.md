@@ -36,12 +36,12 @@ _Avoid_: server in use, default host, current host.
 _Avoid_: session id (that is the host's half of it), composite id.
 
 **Offers** - What a host says it can run, which is the host's own and not the app's: its chat agents and its accounts with their name, display name, label, icon, color and whether its program was found, and the models of a harness no chat serves (`harnessModels`, today Antigravity), with a revision, a digest of what decides the answer, so the app drops one host's offers only when that host's revision changes ([0079](../adr/server/0079-a-host-says-its-own-models-and-accounts.md)). Asking launches nothing. A session is drawn with the offers of its own host.
-_Avoid_: capabilities (those are what requests the host answers, in its hello), catalog.
+_Avoid_: capabilities (a host lists none: it answers all of its requests), catalog.
 
 **Host color** - One of the 15 fixed named colors (`HostColor`) the person gives a host in the sidebar, kept by this app by host id and not in `servers.json`; with it the host's header is tinted and its glyph takes the color, and Settings › Sidebar › Host color can tint the whole host. The host's icon is the one Remote Hosts edits ([0078](../adr/server/0078-the-sidebar-shows-the-sessions-of-every-host.md)).
 _Avoid_: account color (that is `AccountColor`, the vocabulary of `providers.json`, which hosts do not extend), theme.
 
-**Host problem card** - What the sheet that chooses where to work shows under the heading of a host whose projects could not be read, instead of its list: "Needs a newer Carrier" for a host older than the app, "Can't reach host" for one that does not answer and "Couldn't read projects" with the host's own words for any other refusal, each with one sentence and one button (`HostReadProblem`, `HostProblemCard`).
+**Host problem card** - What the sheet that chooses where to work shows under the heading of a host whose projects could not be read, instead of its list: the one state of a host that runs a different Carrier version than the app, "Can't reach host" for one that does not answer and "Couldn't read projects" with the host's own words for any other refusal, each with one sentence and one button (`HostReadProblem`, `HostProblemCard`).
 _Avoid_: error banner, warning line.
 
 **This Mac** - The server on the Mac the app runs on, always in the list of servers and reached by the local connection, with no token. Only for a server on this Mac, and never for a remote host, does the app offer what is of the Mac by nature: a folder dragged from Finder, a project's icon image, the Trash and Reveal in Finder.

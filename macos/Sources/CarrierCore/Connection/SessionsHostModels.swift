@@ -80,10 +80,6 @@ public struct ProjectClone: Decodable, Equatable, Identifiable, Sendable {
 struct ProjectClonesReply: Decodable { let clones: [ProjectClone] }
 struct NewProjectReply: Decodable { let folder: String }
 
-/// What a person is told when the sessions service that is running is older than the app and has no projects requests: the app replaces an older host when
-/// no session is working, so the way out is to finish the work and restart the host.
-public let projectsNeedNewerHost = "The sessions service that is running is older than this app and cannot manage projects. Restart the sessions service (when no session is working) to use it."
-
 /// The reply of `repoBranches`: the default branch of a repository that need not be on disk and its branches (the first hundred, as GitHub lists
 /// them), and whether there are more, with whether the repository is private and its description when the host says (the sheet's result card).
 public struct RepoBranches: Decodable, Equatable {

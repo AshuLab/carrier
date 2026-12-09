@@ -17,7 +17,7 @@ The service pushes **change notices** over the connection the client already kee
 A notice is one short JSON line with no `id`, like the hello, and carries no data: `{ "event": "changed", "topic": "sessions", "rev": N }` says that what `list` shows changed and `rev` is the list's revision (a counter of the service that increases at every such change), and `{ "event": "changed", "topic": "session", "sessionId": "...", "cursor": N }` says that a session the connection subscribed to has news and `cursor` is its latest event cursor.
 A notice says no more than `list` or `events` would say to that client: no title and no content.
 
-The request `subscribe { sessions?, sessionIds? }` (capability `liveUpdates`) replaces the connection's whole set of subscriptions: the list, and up to 50 sessions.
+The request `subscribe { sessions?, sessionIds? }` replaces the connection's whole set of subscriptions: the list, and up to 50 sessions.
 It is idempotent, so the client sends the set again whenever what it shows changes, and an empty set unsubscribes everything.
 Its reply is the list's revision now and the event cursor now of each subscribed session that exists, which is the client's first state.
 A connection that closes drops its subscriptions.
@@ -62,4 +62,5 @@ Sending a notice is a write like a reply, and a closed connection is skipped.
 A change that happens without a write is not noticed: the times that `list` derives (`deleteAt` and `kept` move with the clock and the settings) are read when the list is read.
 
 If streaming feels late, an inline payload for the conversation in focus can be added later, the stored events after the cursor in the notice itself, without changing the shape.
+There is no path for a host that does not push: every host runs the same version as the app, so every client subscribes and none polls the list or a conversation's events on a timer; the slow safety read above is the only timed read.
 It extends [0069](0069-the-app-reaches-a-server-through-an-async-transport-and-a-connection-that-does-not-know-which-one.md) and [0075](0075-the-app-keeps-a-connection-to-every-host-at-once.md), which are not edited.

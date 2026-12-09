@@ -3,7 +3,7 @@ import type { accountColors, accountIcons, Providers } from '../config/providers
 import type { HarnessName } from '../harnesses/names.ts';
 
 /**
- * What the host says it offers, which a client keeps for it (the `offers` capability, [ADR 0079](../../docs/adr/server/0079-a-host-says-its-own-models-and-accounts.md)): the chat agents as `agents` answers them,
+ * What the host says it offers, which a client keeps for it ([ADR 0079](../../docs/adr/server/0079-a-host-says-its-own-models-and-accounts.md)): the chat agents as `agents` answers them,
  * the accounts with how each is named and drawn, and the revision of both. It launches no agent and runs no probe, so asking it is cheap.
  */
 export type OffersReply = {

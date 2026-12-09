@@ -150,7 +150,6 @@ private func rows(_ menu: SkillPickerMenu) -> [SkillPickerMenu.Row] { menu.secti
     let typed = menu(nil, publish, .publish, query: "my-post")
     #expect(try #require(typed.choosable.first { $0.kind == .use }).detail == "It is written as you typed it")
     #expect(try #require(menu(list([]), publish, .publish, query: "my-post").choosable.first { $0.kind == .use }).detail == "Not on the list. It is written as you typed it")
-    #expect(menu(.needsNewerHost, publish, .publish).note?.contains("older than this app") == true)
     #expect(menu(.failed, publish, .publish).note == "The skill list could not be read. You can still type a name.")
     #expect(menu(list([]), publish, .publish).note == "This account has no skills.")
     for state in [SkillListState.reading, .failed, list([])] {

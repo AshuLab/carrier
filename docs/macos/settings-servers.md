@@ -12,10 +12,10 @@ A server is a `carrier server` running on another Mac. The page is only the conn
   - **Checking…**: until the server has answered or timed out.
   - **Cannot reach it** (red): it did not answer (asleep, not running, Tailscale down on one side).
   - **Did not accept this Mac** (orange): the gateway answered 401: this Mac is not an own device of the server's Tailscale account and has no token, or a wrong one.
-  - **Connected, older than the app** (orange): its version is lower than the app's (`serverCompatibility`).
+  - **Connected, a different Carrier version** (orange): its hello says a protocol or a version that is not the app's. It is the one state for any such host, whatever it lacks; the app checks it once, from the hello, and never request by request.
   - **Connected, sessions service not running** (orange): the gateway answered 503 for the sessions service.
   A state that needs doing is drawn as the row's orange line and has an ⓘ beside the name that says what to do (`serversHelp*`).
-  The page asks nothing itself: what each server answered is its host connection's (`HostConnections`, [ADR 0075](../adr/server/0075-the-app-keeps-a-connection-to-every-host-at-once.md)), which reads the server's sessions all the time (when the server says something changed, with a slow safety read, or at the app's pace for a server that does not push), with the server id from `GET /info` read each time it connects (`RemoteHostsModel` only gathers them for the page); a server that does not answer is a state of its row, not an error.
+  The page asks nothing itself: what each server answered is its host connection's (`HostConnections`, [ADR 0075](../adr/server/0075-the-app-keeps-a-connection-to-every-host-at-once.md)), which reads the server's sessions all the time (when the server says something changed, with a slow safety read), with the server id from `GET /info` read each time it connects (`RemoteHostsModel` only gathers them for the page); a server that does not answer is a state of its row, not an error.
   With no server added the group is an empty state: a globe on a tile, "No remote hosts yet", what the page is for (a host of your own Tailscale account needs only its address, no token; without Tailscale, an SSH tunnel and the token), the Add Remote Host… button and an ⓘ with the three steps on the other Mac.
 - **Add Remote Host…** (Primary, below the list; in the empty state, inside it).
 - **View** opens a sheet like the Add one (580 pt, `HostSheet`):

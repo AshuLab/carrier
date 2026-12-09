@@ -26,10 +26,6 @@ final class RemoteHostServer: @unchecked Sendable {
     private var subscriptions: [ObjectIdentifier: (sessions: Bool, ids: [String])] = [:]
     private var revision = 1
     private var received: [(cmd: String, ids: [String])] = []
-    private let live: Bool
-    private let can: [String]
-    private let says: Bool
-    private let listsModels: Bool
     /// The models its Antigravity CLI lists, as the JSON of the `models` member, and whether the CLI fails.
     private var models = "[]"
     private var modelsFail = false
@@ -39,15 +35,10 @@ final class RemoteHostServer: @unchecked Sendable {
     var port: UInt16 { listener.port?.rawValue ?? 0 }
     var url: String { "ws://127.0.0.1:\(port)" }
 
-    /// `live`: the hello lists `liveUpdates`, `subscribe` is answered (what each connection subscribed to is kept) and `notifySessions` pushes; `events` answers a session with nothing yet.
-    /// `can`: more requests the hello lists (`archive`, `send`...); each is answered with an empty reply, and `deletePreview` with no previews. `requests` says what was asked of the session ids.
-    /// `offers`: the hello lists `offers` and the host answers it with what `setOffers` was given, its revision a digest of it; `subscribe` with `offers` is kept and `notifyOffers` pushes.
-    init(_ answer: RemoteHostAnswer, sessions: [String] = [], live: Bool = false, can: [String] = [], offers: Bool = false, harnessModels: Bool = false) throws {
+    /// `subscribe` is answered (what each connection subscribed to is kept) and `notifySessions` pushes; `events` answers a session with nothing yet. Any other request is answered with an empty reply, and `deletePreview` with no previews;
+    /// `requests` says what was asked of the session ids. `offers` is answered with what `setOffers` was given, its revision a digest of it; `subscribe` with `offers` is kept and `notifyOffers` pushes.
+    init(_ answer: RemoteHostAnswer, sessions: [String] = []) throws {
         activeIds = sessions
-        self.live = live
-        self.can = can
-        says = offers
-        listsModels = harnessModels
         let parameters: NWParameters
         switch answer {
         case .serving:
@@ -65,7 +56,7 @@ final class RemoteHostServer: @unchecked Sendable {
             connection.start(queue: queue)
             switch answer {
             case .serving(let version):
-                say(connection, #"{"event":"hello","protocol":1,"version":"\#(version)","capabilities":["agents","list","events"\#(live ? ",\"liveUpdates\"" : "")\#(offers ? ",\"offers\"" : "")\#(harnessModels ? ",\"harnessModels\"" : "")\#(can.map { ",\"\($0)\"" }.joined())]}"#)
+                say(connection, #"{"event":"hello","protocol":1,"version":"\#(version)"}"#)
                 receive(connection)
             case .status(let code):
                 connection.receive(minimumIncompleteLength: 1, maximumLength: 4096) { _, _, _, _ in
@@ -80,19 +71,26 @@ final class RemoteHostServer: @unchecked Sendable {
         guard ready.wait(timeout: .now() + 5) == .success else { throw ControlError.timeout }
     }
 
-    func set(sessions: [String]) { lock.withLock { activeIds = sessions } }
+    func set(sessions: [String]) {
+        lock.withLock { activeIds = sessions }
+        notifySessions()
+    }
 
-    /// The sessions listed from now on, each in its state (`working`, `waiting_approval`, `idle`), and whether `list` fails: the app reads that as a host that does not answer.
+    /// The sessions listed from now on (a change of the list says so to who subscribed), each in its state (`working`, `waiting_approval`, `idle`), and whether `list` fails: the app reads that as a host that does not answer.
     func set(sessions: [String: String], listFails: Bool = false) {
         lock.withLock {
             activeIds = sessions.keys.sorted()
             states = sessions
             self.listFails = listFails
         }
+        notifySessions()
     }
 
     /// `list` fails from now on (`true`) or answers again (`false`), the sessions it holds unchanged.
-    func failList(_ fails: Bool) { lock.withLock { listFails = fails } }
+    func failList(_ fails: Bool) {
+        lock.withLock { listFails = fails }
+        notifySessions()
+    }
 
     /// What the host offers from now on: the JSON of the `agents` and `accounts` members of the reply. Its revision is a digest of it, so the same words are the same revision.
     func setOffers(agents: String, accounts: String) { lock.withLock { offered = #""agents":\#(agents),"accounts":\#(accounts)"# } }
@@ -160,13 +158,13 @@ final class RemoteHostServer: @unchecked Sendable {
                     receive(connection)
                     return
                 }
-                if command == "offers", says {
+                if command == "offers" {
                     let (body, rev) = lock.withLock { (offered, digest(offered)) }
                     say(connection, ok(id, #"{"rev":"\#(rev)",\#(body)}"#))
                     receive(connection)
                     return
                 }
-                if command == "harnessModels", listsModels {
+                if command == "harnessModels" {
                     let (body, fail) = lock.withLock { (models, modelsFail) }
                     say(connection, fail ? #"{"id":\#(id),"ok":false,"error":"The models of agy could not be listed","code":"models.failed","params":{"harness":"agy"}}"# : ok(id, #"{"harness":"agy","models":\#(body)}"#))
                     receive(connection)

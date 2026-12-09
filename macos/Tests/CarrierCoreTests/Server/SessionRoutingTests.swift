@@ -30,8 +30,6 @@ private final class Readers: @unchecked Sendable {
     }
 }
 
-private let everyAction = ["archive", "delete", "deletePreview", "send", "interrupt", "rename", "close", "regenerateTitle", "resume", "setOption"]
-
 /// Two live remote hosts that each list a session with the same id, as the app connects to them.
 @MainActor private struct Pair {
     let one: RemoteHostServer
@@ -41,9 +39,9 @@ private let everyAction = ["archive", "delete", "deletePreview", "send", "interr
     let first: ServerRecord
     let second: ServerRecord
 
-    init(live: Bool = false) throws {
-        one = try RemoteHostServer(.serving(version: "0.27.0"), sessions: [shared], live: live, can: everyAction)
-        two = try RemoteHostServer(.serving(version: "0.27.0"), sessions: [shared], live: live, can: everyAction)
+    init() throws {
+        one = try RemoteHostServer(.serving(version: "0.27.0"), sessions: [shared])
+        two = try RemoteHostServer(.serving(version: "0.27.0"), sessions: [shared])
         registry = ServerRegistry(
             file: StateFile(fileURL: URL(fileURLWithPath: NSTemporaryDirectory() + "carrier-routing-\(UUID().uuidString)/servers.json"), label: "servers"), tokens: MemoryTokenStore(),
             places: { CarrierPlaces(folder: "/tmp/cc-routing") })
@@ -142,17 +140,6 @@ private let everyAction = ["archive", "delete", "deletePreview", "send", "interr
     #expect(Refusal.sessionHostGone.shown(bundle: spanish.bundle, locale: spanish.locale).hasPrefix("El host de esta sesión"))
 }
 
-@MainActor @Test func whatTheMenuOffersIsReadFromTheHostOfTheSession() async throws {
-    let pair = try Pair()
-    defer { pair.stop() }
-    let actions = actions(pair)
-    await actions.learnHost(of: pair.a)
-    #expect(actions.canRegenerateTitle(host: pair.a.host) && actions.canRegenerateTitle(host: pair.b.host) == false, "only the host asked is learned")
-    pair.registry.remove(pair.first)
-    await actions.learnHost(of: pair.a)
-    #expect(actions.canRegenerateTitle(host: pair.a.host) == false, "a host that is gone offers nothing")
-}
-
 // Conversations
 
 @MainActor private func conversation(_ pair: Pair, _ key: SessionKey) -> ConversationModel {
@@ -191,7 +178,7 @@ private let everyAction = ["archive", "delete", "deletePreview", "send", "interr
 }
 
 @MainActor @Test func aConversationFollowsItsSessionOnItsOwnHostAndTheOtherHostIsNotAskedToPush() async throws {
-    let pair = try Pair(live: true)
+    let pair = try Pair()
     defer { pair.stop() }
     let model = ConversationModel(hosts: pair.resolver, key: pair.a, safety: { _ in 0.05 }, log: { _ in })
     let running = Task { await model.run() }

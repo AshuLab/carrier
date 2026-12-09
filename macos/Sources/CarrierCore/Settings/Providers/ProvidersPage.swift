@@ -262,8 +262,6 @@ public enum ProvidersOutcome: Equatable {
     case unasked
     /// No sessions service is running.
     case noHost
-    /// The host's hello does not list `providers`.
-    case tooOld
     case failed(String)
     case reply(HostProviders)
 
@@ -273,7 +271,6 @@ public enum ProvidersOutcome: Equatable {
         switch self {
         case .unasked: Copy.providersLooking(bundle: bundle, locale: locale)
         case .noHost: Copy.providersNoHost(bundle: bundle, locale: locale)
-        case .tooOld: Copy.providersTooOld(bundle: bundle, locale: locale)
         case .failed(let reason): Copy.providersFailed(reason: reason, bundle: bundle, locale: locale)
         case .reply(let reply): reply.problem.map { Copy.providersMismatch(problem: $0.shown(bundle: bundle, locale: locale), bundle: bundle, locale: locale) }
         }

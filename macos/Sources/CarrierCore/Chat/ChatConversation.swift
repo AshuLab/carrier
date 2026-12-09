@@ -45,9 +45,7 @@ import Observation
     /// The long texts pasted into the box and the files dropped on it, which go with the next message; kept like the draft.
     public var pastes: [PastedEntry] = [] { didSet { if pastes != oldValue { keepUnsent() } } }
     public var files: [AttachedFile] = [] { didSet { if files != oldValue { keepUnsent() } } }
-    /// Whether the host can switch the session to another agent (its hello lists `switchAgent`), the agents it could switch to, and whether a switch is
-    /// under way. The panel of the message box lists the agents and changes one with `switchAgent`.
-    public internal(set) var canSwitchAgent = false
+    /// The agents the session could switch to, and whether a switch is under way. The panel of the message box lists the agents and changes one with `switchAgent`.
     public internal(set) var switchTargets: [AgentChoice] = []
     public internal(set) var switching = false
     /// The agent the person picked in the panel: the session changes to it when the next message is sent (`deliver`), not when it is picked, so
@@ -94,15 +92,13 @@ import Observation
     static let settle: TimeInterval = 1
     /// Whether the session is in the archive: its transcript is read only and the box gives way to a notice with Resume.
     public internal(set) var archived = false
-    /// What the agent waits for after its turn ended, from the summary of the host's `events` (its list, for an older host): the header's Subagents and Processes buttons say it.
+    /// What the agent waits for after its turn ended, from the summary of the host's `events`: the header's Subagents and Processes buttons say it.
     public internal(set) var background: [BackgroundTask] = []
-    /// Whether the host can stop one of those tasks by itself (it lists `stopTask`): read from its hello once.
-    public internal(set) var canStopTask = false
     /// The processes the open view launched, for the header's Processes button (the main agent's in the conversation, a subagent's in its view): the ones that run,
     /// from the session's tasks, and the ones that ended, from the `process` events, less what Clear hid; nil when there is none.
     public var processesCard: ProcessesCard? {
         guard scopeKnown else { return nil }
-        return ProcessesCard(background, ended: ended, scope: scopeTask, subagents: subagentTasks, cleared: cleared, canStop: canStopTask)
+        return ProcessesCard(background, ended: ended, scope: scopeTask, subagents: subagentTasks, cleared: cleared)
     }
     /// Whose things the view lists: the main agent's (nil) in the conversation, the `taskId` of the subagent while its view is open.
     var scopeTask: String? { openCall == nil ? nil : openSubagent?.header.taskId }
@@ -160,8 +156,8 @@ import Observation
     /// The session's subagent launches and button state, rebuilt with the feed.
     public internal(set) var subagents: SubagentsList = .empty
     @ObservationIgnored var openCall: String?
-    /// Whether the host lists `stopTask`, read from its hello once; false until then and for an older host.
-    @ObservationIgnored var hostStops: Bool?
+    /// Whether the agents the session could switch to were asked: once, after the first round that worked.
+    @ObservationIgnored var switchTargetsAsked = false
     /// Counts the sends, so a poll that began before one does not tell the model the agent is idle when it is not.
     @ObservationIgnored var sends = 0
 
@@ -228,9 +224,9 @@ import Observation
 
     private func keepUnsent() { memory.saveUnsent(key, Unsent(pastes: pastes.map(\.text), files: files, queued: queued)) }
 
-    /// Polls until the task is cancelled or `sleep` throws, as often as who is looking and what the agent is doing call for.
-    /// A host that pushes (`liveEvents`) is read when it announces new events and on the slow safety wait only; the subscription is what keeps the session awake there.
-    /// Otherwise these `events` are what keeps the session awake in the host, which closes an idle one that no request names for ten minutes: the wait must stay well under half of that.
+    /// Reads until the task is cancelled or `sleep` throws. The host pushes (`liveEvents`): it is read when it announces new events and on the slow safety wait only; the subscription is what keeps the session awake there.
+    /// Until the subscription holds (the first rounds, a host that dropped or did not answer) these `events` are what keeps the session awake in the host, which closes an idle one that no request names for ten minutes:
+    /// the wait is then as often as who is looking and what the agent is doing call for, and must stay well under half of that.
     public func run() async {
         running = true
         defer {
@@ -246,8 +242,8 @@ import Observation
         } while await rest()
     }
 
-    /// After a round that worked, asks a host that is not followed yet to push this session's events: only a host that answered, so that a host that is down costs no wait here, and again at each round
-    /// while it does not (it may list the capability after a restart, or have lost the subscription).
+    /// After a round that worked, asks the host to push this session's events when it is not followed yet: only a host that answered, so that a host that is down costs no wait here, and again at each round
+    /// while it is not (the connection may have dropped and the subscription with it).
     private func follow() async {
         guard pushed == false, failures == 0, loaded, Task.isCancelled == false, let host = try? owner(), let cursors = await host.liveEvents(of: sessionId) else { return }
         pushed = true

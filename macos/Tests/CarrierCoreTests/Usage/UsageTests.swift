@@ -84,7 +84,6 @@ private let none = #"{"tokens":{"input":0,"cachedInput":0,"cacheWrite":0,"output
 // MARK: the store, through a fake host
 
 final class UsageHost: SessionsHost, @unchecked Sendable {
-    var capabilitiesAnswer: Set<Capability> = [.usage, .usageOverride]
     var snapshot: UsageSnapshot
     var failure: Error?
     /// Asked from several tasks at once (an appear and a look again run side by side), so the list is kept under a lock: an append that was lost
@@ -96,7 +95,6 @@ final class UsageHost: SessionsHost, @unchecked Sendable {
 
     init(_ snapshot: UsageSnapshot) { self.snapshot = snapshot }
 
-    func capabilities() async throws -> Set<Capability> { capabilitiesAnswer }
     func usage(_ query: UsageQuery) async throws -> UsageSnapshot {
         lock.withLock { asked.append(query) }
         if let failure { throw failure }
@@ -152,32 +150,9 @@ func host() throws -> UsageHost { UsageHost(try JSONDecoder().decode(UsageSnapsh
     #expect(store.error == nil)
 }
 
-@MainActor @Test func anOlderHostIsToldWhatToDoAndIsNeverAsked() async throws {
-    let host = try host()
-    host.capabilitiesAnswer = [.providers]
-    let store = UsageStore(host: host)
-    await store.load()
-    #expect(store.error == .usageNeedsNewerHost && store.snapshot == nil && host.queries.isEmpty && store.isLoading == false)
-    #expect(await store.override(UsageOverride(model: "m", action: .local)) == usageNeedsNewerHost)
-    #expect(host.overrides.isEmpty)
-}
-
-/// The page says it quietly when the refusal's code is the older host's, whatever its words are.
-@MainActor @Test func theOlderHostIsKnownByTheCodeOfItsRefusalAndNotByItsWords() async throws {
-    let host = try host()
-    host.failure = ControlError.remote(Refusal(code: Refusal.usageNeedsNewerHost.code, text: "Another sentence altogether"))
-    let store = UsageStore(host: host)
-    await store.load()
-    #expect(store.error?.code == Refusal.usageNeedsNewerHost.code && store.error?.text == "Another sentence altogether")
-    host.failure = ControlError.remote(.words(usageNeedsNewerHost))
-    await store.load()
-    #expect(store.error?.code != Refusal.usageNeedsNewerHost.code)
-}
-
-@MainActor @Test func aHostThatDoesNotAnswerIsNotTheOlderHost() async throws {
+@MainActor @Test func aHostThatDoesNotAnswerSaysSo() async throws {
     let host = try host()
     host.failure = ControlError.closed
-    host.capabilitiesAnswer = [.usage]
     let store = UsageStore(host: host)
     await store.load()
     #expect(store.error?.text == "The sessions service is not answering")

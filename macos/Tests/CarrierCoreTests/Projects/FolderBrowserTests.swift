@@ -142,11 +142,6 @@ private func browser(_ listing: DirectoryListing = homeListing, showHidden: Bool
     // a host that did not answer, in time or at all
     #expect(words(ControlError.timeout, english) == "The sessions service is not answering")
     #expect(words(ControlError.closed, spanish) == "El servicio de sesiones no responde")
-    // an older host is told to restart, with the words the projects use for it
-    let older = ControlError.remote(.hostLacks("listDirectory"))
-    #expect(words(older, english) == Refusal.projectsNeedNewerHost.shown(bundle: english.bundle, locale: english.locale))
-    #expect(words(older, english).contains("Restart the sessions service"))
-    #expect(words(older, spanish).contains("Reinicia el servicio de sesiones"))
 }
 
 @Test func theSecondLineSaysWhoseDiskItIsOnlyForAServerThatIsNotThisMac() {
@@ -189,7 +184,6 @@ private final class BrowseHost: SessionsHost, @unchecked Sendable {
     func fetch(_ folder: String, ifStale: Bool) async throws -> WorkspaceInfo { WorkspaceInfo(folder: folder, git: false) }
     func suggestName(_ folder: String) async throws -> String { "" }
     func checkName(_ folder: String, _ name: String) async throws -> NameCheck { NameCheck(valid: true, free: true) }
-    func capabilities() async throws -> Set<Capability> { [.listDirectory] }
     func list(archived: Bool) async throws -> [SessionRecord] { [] }
     func resume(_ id: String) async throws {}
     func send(_ id: String, _ text: String) async throws {}
@@ -244,19 +238,12 @@ private func listing(_ path: String, _ names: [String]) -> DirectoryListing {
     #expect(browsing.phase == .ready && browsing.state?.entries.map(\.name) == ["a"] && host.asked == ["/Users/ana/locked", "/Users/ana/locked"])
 }
 
-@MainActor @Test func aHostThatDoesNotAnswerAndAnOlderHostFailWithTheirOwnWords() async {
+@MainActor @Test func aHostThatDoesNotAnswerFailsWithItsOwnWords() async {
     let host = BrowseHost()
     host.answers["/a"] = .failure(.timeout)
-    host.answers["/b"] = .failure(.remote(.hostLacks("listDirectory")))
     let browsing = model(host)
     await browsing.load("/a")
     #expect(browsing.phase == .failed(path: "/a", words: "The sessions service is not answering"))
-    await browsing.load("/b")
-    guard case .failed(_, let words) = browsing.phase else {
-        Issue.record("expected a failure")
-        return
-    }
-    #expect(words.contains("Restart the sessions service"))
 }
 
 @MainActor @Test func anAnswerForAFolderThePersonAlreadyLeftIsDropped() async {

@@ -4,9 +4,7 @@ import Testing
 
 private let fixtures = testPaths().fixtures.path
 
-private func hello(_ capabilities: String = "\"agents\",\"list\",\"events\"") -> String {
-    "{\"event\":\"hello\",\"protocol\":1,\"pid\":42,\"startedAt\":1000,\"version\":\"x\",\"capabilities\":[\(capabilities)]}\n"
-}
+private let hello = "{\"event\":\"hello\",\"protocol\":1,\"pid\":42,\"startedAt\":1000,\"version\":\"x\"}\n"
 
 private func row(_ id: String, archived: Bool = false) -> String {
     "{\"id\":\"\(id)\",\"agent\":\"claude\",\"harness\":\"claude\",\"folder\":\"/w\",\"title\":\"t\",\"state\":\"idle\",\"createdAt\":1,\"lastActiveAt\":2,\"archived\":\(archived),\"live\":true}"
@@ -21,12 +19,9 @@ private final class ScriptHost: @unchecked Sendable {
     private var archivedIds: [String] = []
     private var gate: DispatchSemaphore?
     private var open: [ServerConnection] = []
-    private var capabilities: String
     private(set) var server: TestServer!
 
-    init(path: String? = nil, capabilities: String = "\"agents\",\"list\",\"events\"") {
-        self.capabilities = capabilities
-        let hello = hello(capabilities)
+    init(path: String? = nil) {
         server = TestServer(path: path) { [self] connection in
             locked { connected += 1; open.append(connection) }
             // what is shut down later must still be open: the server closes the descriptor after this returns, and another test may be given its number
@@ -38,6 +33,10 @@ private final class ScriptHost: @unchecked Sendable {
                 let wait = locked { () -> DispatchSemaphore? in
                     asked[command, default: 0] += 1
                     return command == "list" ? gate : nil
+                }
+                if command == "subscribe" {
+                    connection.send("{\"id\":\(id),\"ok\":true,\"data\":{\"rev\":1,\"cursors\":{}}}\n")
+                    continue
                 }
                 // the answer is what the host held when it was asked, however long it is held
                 let wanted = request?["archived"] as? Bool ?? false
@@ -122,18 +121,16 @@ private func ids(_ update: SessionsUpdate) -> [String] { (update.active + update
     defer { server.stop() }
     let link = SessionsLink(address: .unix(path: server.sessionsSocketPath))
     for _ in 0..<20 { _ = try await link.list(archived: false) }
-    _ = try await link.capabilities()
     #expect(server.sessionsConnections == 1)
     #expect(server.sessionsRequests["list"] == 20)
 }
 
-@Test func theSocketHostReadsListEventsAndCapabilitiesOnOneConnectionAndAnActionKeepsItsOwn() async throws {
+@Test func theSocketHostReadsListAndEventsOnOneConnectionAndAnActionKeepsItsOwn() async throws {
     let server = try FixtureServer(fixtures: fixtures)
     defer { server.stop() }
     let host = SessionsClient(socketPath: { server.sessionsSocketPath })
     let session = try #require(try await host.list(archived: false).first).id
     for _ in 0..<5 { _ = try await host.events(session, after: 0, limit: 50) }
-    _ = try await host.capabilities()
     _ = try await host.list(archived: true)
     #expect(server.sessionsConnections == 1 && server.sessionsRequests["events"] == 5)
     // an action is one connection of its own: the kept one is not held up by it
@@ -141,14 +138,6 @@ private func ids(_ update: SessionsUpdate) -> [String] { (update.active + update
     #expect(server.sessionsConnections == 2)
     _ = try await host.list(archived: false)
     #expect(server.sessionsConnections == 2)
-}
-
-@Test func theCapabilitiesComeFromTheHelloAndAskTheHostNothing() async throws {
-    let host = ScriptHost(capabilities: "\"agents\",\"list\",\"stopTask\"")
-    defer { host.stop() }
-    let link = SessionsLink(address: .unix(path: host.path))
-    for _ in 0..<5 { #expect(try await link.capabilities() == [.agents, .list, .stopTask]) }
-    #expect(host.connections == 1 && host.asks("list") == 0)
 }
 
 @Test func twoListsAtTheSameTimeShareOneRequestAndTheNextIsAnother() async throws {
@@ -177,7 +166,7 @@ private func ids(_ update: SessionsUpdate) -> [String] { (update.active + update
     host.set(active: [], archived: ["old"])
     host.hold()
     let link = SessionsLink(address: .unix(path: host.path))
-    // a read of the archived list under way (an older host's fallback, the new-session screen's) ...
+    // a read of the archived list under way (the new-session screen's) ...
     let before = Task { try await link.list(archived: true) }
     #expect(await until { host.asks("list") == 1 })
     // ... the app archives a session and says so
@@ -206,27 +195,9 @@ private func ids(_ update: SessionsUpdate) -> [String] { (update.active + update
     #expect(host.connections == 2)
 }
 
-@Test func aHostReplacedByAnotherWithOtherCapabilitiesIsHelloedAgain() async throws {
-    let old = ScriptHost(capabilities: "\"agents\",\"list\"")
-    let link = SessionsLink(address: .unix(path: old.path))
-    #expect(try await link.capabilities() == [.agents, .list])
-    old.stop()
-    let replacement = ScriptHost(path: old.path, capabilities: "\"agents\",\"list\",\"events\",\"stopTask\"")
-    defer { replacement.stop() }
-    #expect(try await link.capabilities() == [.agents, .list, .events, .stopTask])
-    #expect(replacement.connections == 1)
-}
-
-@Test func aHostThatIsNotThereIsClosedAndAnErrorReplyKeepsTheConnection() async throws {
+@Test func aHostThatIsNotThereIsClosed() async throws {
     let link = SessionsLink(address: .unix(path: "/tmp/cc-missing-\(UUID().uuidString.prefix(8)).sock"))
     await #expect(throws: ControlError.closed) { _ = try await link.list(archived: false) }
-    // a host that lists nothing refuses in words, and the connection stays for the next ask
-    let host = ScriptHost(capabilities: "\"agents\"")
-    defer { host.stop() }
-    let refusing = SessionsLink(address: .unix(path: host.path))
-    await #expect(throws: ControlError.remote(.hostLacks("list"))) { _ = try await refusing.list(archived: false) }
-    await #expect(throws: ControlError.remote(.hostLacks("list"))) { _ = try await refusing.list(archived: false) }
-    #expect(host.connections == 1)
 }
 
 // The sessions every listener shares.
@@ -402,11 +373,11 @@ private final class Collected: @unchecked Sendable {
     #expect(await until { collected.updates.count == 2 })
     let stale = collected.updates[1]
     #expect(stale.stale && ids(stale) == ["a", "x"] && stale.authoritative == false)
-    // the misses that follow say nothing more, and the wait doubles with each, up to half a minute
+    // the misses that follow say nothing more, and the wait doubles with each, up to half a minute (the first wait is the safety wait of a host that answered)
     for _ in 0..<5 { await rig.ticker.release() }
     #expect(await until { await rig.ticker.waits.count >= 7 })
     let waits = await rig.ticker.waits
-    #expect(waits == [2, 4, 8, 16, 30, 30, 30])
+    #expect(waits == [PollPace.safetyAwaySeconds, 4, 8, 16, 30, 30, 30])
     #expect(collected.updates.count == 2)
     // the host comes back at the same place
     let back = ScriptHost(path: path)
@@ -433,7 +404,7 @@ private final class Collected: @unchecked Sendable {
         #expect(await until { await rig.ticker.waits.count == count })
     }
     // a host restarted by hand is seen within 10 seconds, as the window's own poll did
-    #expect(await rig.ticker.waits == [2, 4, 8, 10, 10, 10])
+    #expect(await rig.ticker.waits == [PollPace.safetyLookingSeconds, 4, 8, 10, 10, 10])
 }
 
 @Test func aHostThatWasNeverThereGivesOneStaleUpdateWithNoSessions() async throws {
@@ -521,7 +492,7 @@ private final class Attempts: @unchecked Sendable {
     let host = ScriptHost()
     defer { host.stop() }
     let connection = KeptConnection()
-    _ = try await connection.perform(.unix(path: host.path)) { await $0.capabilities }
+    _ = try await connection.perform(.unix(path: host.path)) { _ in 0 }
     // the connection looked open to the check made before the request and closed under it: it is made again, once
     let flaky = Attempts()
     let value = try await connection.perform(.unix(path: host.path)) { _ -> Int in
@@ -554,15 +525,15 @@ private final class Attempts: @unchecked Sendable {
 }
 
 @Test func aRequestForAnotherPathIsMadeOnAnotherConnectionWithItsOwnHello() async throws {
-    let one = ScriptHost(capabilities: "\"agents\",\"list\"")
-    let two = ScriptHost(capabilities: "\"agents\",\"list\",\"events\"")
+    let one = ScriptHost()
+    let two = ScriptHost()
     defer { one.stop(); two.stop() }
     let connection = KeptConnection()
-    #expect(try await connection.perform(.unix(path: one.path)) { await $0.capabilities } == [.agents, .list])
-    #expect(try await connection.perform(.unix(path: two.path)) { await $0.capabilities } == [.agents, .list, .events])
+    _ = try await connection.perform(.unix(path: one.path)) { _ in 0 }
+    _ = try await connection.perform(.unix(path: two.path)) { _ in 0 }
     #expect(one.connections == 1 && two.connections == 1)
     // and back: the kept one is for the path it was opened for
-    #expect(try await connection.perform(.unix(path: one.path)) { await $0.capabilities } == [.agents, .list])
+    _ = try await connection.perform(.unix(path: one.path)) { _ in 0 }
     #expect(one.connections == 2)
 }
 
@@ -605,9 +576,9 @@ private final class Attempts: @unchecked Sendable {
     back.stop()
     await rig.ticker.release()
     #expect(await until { await rig.ticker.waits.count == 5 })
-    // the pace while it answered, then the first doubling of the next miss, not the fourth
+    // the safety wait while it answered, then the first doubling of the next miss, not the fourth
     let waits = await rig.ticker.waits
-    #expect(waits == [2, 4, 8, 2, 4])
+    #expect(waits == [PollPace.safetyAwaySeconds, 4, 8, PollPace.safetyAwaySeconds, 4])
 }
 
 /// A link that waits as it does in the app (the nap `refresh` cuts), and what it was told.

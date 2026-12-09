@@ -7,15 +7,10 @@ extension AddProjectSheet {
     /// ponytail: five pages of thirty are read, the newest pushes; a person with more types the address or searches for it, which the check below handles.
     private static let listedPages = 5
 
-    /// The person's repositories, page by page, and what the host can do; the host's own words when it cannot list them.
+    /// The person's repositories, page by page; the host's own words when it cannot list them.
     func loadRepositories(_ host: SessionsClient) async {
         loadingRepos = true
         defer { loadingRepos = false }
-        let found = (try? await host.capabilities()) ?? []
-        capabilities = found
-        // a host that did not answer is not one that is older: the clone itself says so
-        if found.isEmpty == false { github.canClone = found.contains(newSession == nil ? .projects : .repoBranches) }
-        guard found.contains(.githubRepos) else { return }
         for page in 1...Self.listedPages {
             do {
                 let loaded = try await host.githubRepos(page: page)
@@ -34,7 +29,7 @@ extension AddProjectSheet {
     /// before Clone is pressed.
     func checkPastedRepository() {
         checkTask?.cancel()
-        guard let repo = repoReference(query), capabilities.contains(.repoBranches),
+        guard let repo = repoReference(query),
             github.repos.contains(where: { $0.name.lowercased() == repo.lowercased() }) == false
         else { return }
         let key = repo.lowercased()

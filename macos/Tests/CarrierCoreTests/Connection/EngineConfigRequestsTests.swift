@@ -2,8 +2,8 @@ import Foundation
 import Testing
 @testable import CarrierCore
 
-// `setWatchedRepos`, `editBehavior`, the role requests and the engine's `config` capability (docs/specs/macos-app-as-the-base-for-a-web-front-end.md, section 6): each request is what its golden file says
-// (written by `UPDATE_FIXTURES=1 pnpm test`, where Node's schema accepts it), it goes to the host's socket when the hello lists its capability, is refused in the words that say to restart the host when the hello does not, and goes to `carrier config` (through a `ProcessRunner`) when no host answers.
+// `setWatchedRepos`, `editBehavior`, the role requests (docs/specs/macos-app-as-the-base-for-a-web-front-end.md, section 6): each request is what its golden file says
+// (written by `UPDATE_FIXTURES=1 pnpm test`, where Node's schema accepts it), it goes to the host's socket, and goes to `carrier config` (through a `ProcessRunner`) when no host answers.
 
 private let fixtures = testPaths().fixtures
 
@@ -12,8 +12,8 @@ private func golden(_ name: String) throws -> (request: [String: Any], reply: [S
     return (try #require(file["request"] as? [String: Any]), try #require(file["reply"] as? [String: Any]))
 }
 
-private func hello(_ capabilities: String) -> String {
-    "{\"event\":\"hello\",\"protocol\":1,\"pid\":42,\"startedAt\":1000,\"version\":\"x\",\"capabilities\":[\(capabilities)]}\n"
+private func hello() -> String {
+    "{\"event\":\"hello\",\"protocol\":1,\"pid\":42,\"startedAt\":1000,\"version\":\"x\"}\n"
 }
 
 private func object(_ data: Data) throws -> NSDictionary { try #require(JSONSerialization.jsonObject(with: data) as? NSDictionary) }
@@ -109,24 +109,6 @@ private func launcher(_ runner: FakeRunner) -> CarrierConfigLauncher { CarrierCo
     // the host asked the engine to reload and it was there and did not answer
     let silent = try decode(#"{"saved":{},"engine":"refused","reason":{"code":"providers.engineNoAnswer","params":{},"error":"The engine did not answer, so it may not have applied the change"}}"#)
     #expect(silent.outcome == .noAnswer)
-}
-
-@Test func theWatchedReposBehaviorAndTheRolesRequestsAreTheHostsToAnswerUnderEngineConfig() throws {
-    let hostAnswers: [EngineConfigChange] = [
-        goldenRepos, .behavior(EngineConfig()), .role(.author, [.model("m")]), .repoRole(repo: "a/b", role: .reviewer, fields: nil), .persona(role: .author, name: nil, prompt: nil),
-        .failover(role: .author, first: nil, second: nil), .leadReviewer(nil), .orchestratorProfile(nil),
-    ]
-    for change in hostAnswers { #expect(change.capability == .engineConfig, Comment(rawValue: change.command)) }
-    #expect(EngineConfigChange.skills(role: .author, [:]).capability == .skills)
-}
-
-@Test func theExtraReviewersRequestsAreTheHostsToAnswerWhateverScreenSendsThemAndTheirCapabilityIsExtraReviewers() {
-    let extras = goldenRoleChanges.map(\.1).filter { $0.capability == .extraReviewers }
-    #expect(extras.map(\.command) == ["addExtraReviewer", "editRole", "editPersona", "editFailover", "removeExtraReviewer", "setRepoExtraReviewers", "setRepoExtraReviewers", "setRepoExtraReviewers"])
-    // the persona and steps of the reviewer being added go to the host as well, one request each, and so do its skills, under `skills` as a fixed role's do
-    #expect(EngineConfigChange.extraReviewerSkills(key: "docs", [:]).capability == .skills)
-    // a fixed role's persona and failover are announced by `engineConfig`, not by the extra reviewers' capability
-    #expect(EngineConfigChange.persona(role: .author, name: nil, prompt: nil).capability == .engineConfig && EngineConfigChange.skills(role: .author, [:]).capability == .skills)
 }
 
 @Test func theBehaviorValuesAreAllSentAndNodeTakesOutTheDefaults() throws {
@@ -229,11 +211,11 @@ private func launcher(_ runner: FakeRunner) -> CarrierConfigLauncher { CarrierCo
     #expect(built == [[], ["a"]] && file.read == ["a", "b"])
 }
 
-@Test func theHostGetsTheGoldenRequestWithAnIdWhenItsHelloListsEngineConfig() async throws {
+@Test func theHostGetsTheGoldenRequestWithAnId() async throws {
     let (request, reply) = try golden("engine-set-watched-repos.json")
     let asked = Asked()
     let server = TestServer { connection in
-        connection.send(hello("\"config\",\"engineConfig\""))
+        connection.send(hello())
         guard let line = connection.readLine(), let id = (try? JSONSerialization.jsonObject(with: Data(line.utf8)) as? [String: Any])?["id"] as? Int else { return }
         asked.add(line)
         var answer = reply
@@ -250,22 +232,6 @@ private func launcher(_ runner: FakeRunner) -> CarrierConfigLauncher { CarrierCo
     #expect(answer.outcome == .applied && runner.ran.isEmpty)
 }
 
-@Test func aHostThatDoesNotListEngineConfigIsNotSentTheRequestAndIsRefusedInTheWordsThatSayToRestartIt() async throws {
-    var asked = false
-    let older = TestServer { connection in
-        connection.send(hello("\"config\""))
-        asked = connection.readRequestId() != nil
-    }
-    defer { older.stop() }
-    let runner = FakeRunner(.success(ProcessResult(output: "", status: 0)))
-    await #expect(throws: ControlError.remote(.configNeedsNewerHost)) {
-        _ = try await EngineConfigSender(hostAddress: { .unix(path: older.path) }, launcher: launcher(runner)).send(.behavior(goldenBehavior()))
-    }
-    // nothing was sent to the host and `carrier config` was not run in its place
-    #expect(asked == false && runner.ran.isEmpty)
-    #expect(Refusal.configNeedsNewerHost.shown(bundle: english.bundle, locale: english.locale).contains("Restart the sessions service"))
-}
-
 @Test func withNoHostAnsweringCarrierConfigGetsTheRequestAndItsNotRunningIsNobodyToAsk() async throws {
     let runner = FakeRunner(.success(ProcessResult(output: "{\"ok\":true,\"data\":{\"saved\":{\"repos\":[]},\"engine\":\"notRunning\"}}\n", status: 0)))
     let sender = EngineConfigSender(hostAddress: { .unix(path: "/tmp/cc-none-\(UUID().uuidString.prefix(8)).sock") }, launcher: launcher(runner))
@@ -277,7 +243,7 @@ private func launcher(_ runner: FakeRunner) -> CarrierConfigLauncher { CarrierCo
     let words = "nope must be owner/name"
     let refusal = Refusal(code: "config.problem", params: ["path": "repos[1]", "problem": "notARepo"], text: words)
     let server = TestServer { connection in
-        connection.send(hello("\"engineConfig\""))
+        connection.send(hello())
         guard let id = connection.readRequestId() else { return }
         connection.send("{\"id\":\(id),\"ok\":false,\"error\":\"\(words)\",\"code\":\"config.problem\",\"params\":{\"path\":\"repos[1]\",\"problem\":\"notARepo\"}}\n")
     }
@@ -308,12 +274,12 @@ private func launcher(_ runner: FakeRunner) -> CarrierConfigLauncher { CarrierCo
     #expect(status.outcome == .nobody)
 }
 
-@Test func aRoleRequestGoesToTheHostAsItsGoldenSaysAndAnOlderHostIsRefusedInTheWordsThatSayToRestartIt() async throws {
+@Test func aRoleRequestGoesToTheHostAsItsGoldenSays() async throws {
     let (request, reply) = try golden("engine-edit-role.json")
     let change = try #require(goldenRoleChanges.first { $0.0 == "engine-edit-role.json" }?.1)
     let asked = Asked()
     let server = TestServer { connection in
-        connection.send(hello("\"config\",\"engineConfig\""))
+        connection.send(hello())
         guard let line = connection.readLine(), let id = (try? JSONSerialization.jsonObject(with: Data(line.utf8)) as? [String: Any])?["id"] as? Int else { return }
         asked.add(line)
         var answer = reply
@@ -326,12 +292,6 @@ private func launcher(_ runner: FakeRunner) -> CarrierConfigLauncher { CarrierCo
     let line = try #require(asked.all.first)
     var sent = try #require(JSONSerialization.jsonObject(with: Data(line.utf8)) as? [String: Any])
     #expect(sent.removeValue(forKey: "id") != nil && sent as NSDictionary == request as NSDictionary)
-
-    let older = TestServer { $0.send(hello("\"config\"")) }
-    defer { older.stop() }
-    let runner2 = FakeRunner(.success(ProcessResult(output: "", status: 0)))
-    await #expect(throws: ControlError.remote(.configNeedsNewerHost)) { _ = try await EngineConfigSender(hostAddress: { .unix(path: older.path) }, launcher: launcher(runner2)).send(change) }
-    #expect(runner2.ran.isEmpty)
 }
 
 @Test func aChangePendingAtQuitGoesThroughCarrierConfigOnlyWhenNoHostAnswers() throws {
@@ -342,10 +302,10 @@ private func launcher(_ runner: FakeRunner) -> CarrierConfigLauncher { CarrierCo
     let command = try #require(EngineConfigSender(hostAddress: none, launcher: launcher(runner)).commandBeforeQuit(change))
     #expect(command.program == launched.program && command.input == change.request)
 
-    // a host that is older than the app answers: nothing is written through `carrier config` beside it
-    let older = TestServer { $0.send(hello("\"config\"")) }
-    defer { older.stop() }
-    #expect(EngineConfigSender(hostAddress: { .unix(path: older.path) }, launcher: launcher(runner)).commandBeforeQuit(change) == nil)
+    // a host answers: nothing is written through `carrier config` beside it
+    let running = TestServer { $0.send(hello()) }
+    defer { running.stop() }
+    #expect(EngineConfigSender(hostAddress: { .unix(path: running.path) }, launcher: launcher(runner)).commandBeforeQuit(change) == nil)
     #expect(runner.ran.isEmpty)
 }
 
@@ -369,12 +329,12 @@ private let silentRemote = { ServiceAddress.webSocket(url: URL(string: "ws://127
     #expect(runner.ran.isEmpty)
 }
 
-@Test func anExtraReviewerRequestGoesToTheHostAsItsGoldenSaysAndAHostThatDoesNotListExtraReviewersIsRefusedInTheWordsThatSayToRestartIt() async throws {
-    for (name, change) in goldenRoleChanges where change.capability == .extraReviewers {
+@Test func everyRoleRequestGoesToTheHostAsItsGoldenSays() async throws {
+    for (name, change) in goldenRoleChanges {
         let (request, reply) = try golden(name)
         let asked = Asked()
         let host = TestServer { connection in
-            connection.send(hello("\"config\",\"extraReviewers\""))
+            connection.send(hello())
             guard let line = connection.readLine(), let id = (try? JSONSerialization.jsonObject(with: Data(line.utf8)) as? [String: Any])?["id"] as? Int else { return }
             asked.add(line)
             var answer = reply
@@ -388,12 +348,6 @@ private let silentRemote = { ServiceAddress.webSocket(url: URL(string: "ws://127
         let line = try #require(asked.all.first)
         var sent = try #require(JSONSerialization.jsonObject(with: Data(line.utf8)) as? [String: Any])
         #expect(sent.removeValue(forKey: "id") != nil && sent as NSDictionary == request as NSDictionary, Comment(rawValue: name))
-
-        let older = TestServer { $0.send(hello("\"config\",\"engineConfig\"")) }
-        defer { older.stop() }
-        let runner2 = FakeRunner(.success(ProcessResult(output: "", status: 0)))
-        await #expect(throws: ControlError.remote(.configNeedsNewerHost), Comment(rawValue: name)) { _ = try await EngineConfigSender(hostAddress: { .unix(path: older.path) }, launcher: launcher(runner2)).send(change) }
-        #expect(runner2.ran.isEmpty, Comment(rawValue: name))
     }
 }
 

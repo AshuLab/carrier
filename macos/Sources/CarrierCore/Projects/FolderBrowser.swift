@@ -170,10 +170,9 @@ public struct FolderBrowserState: Equatable, Sendable {
 }
 
 /// What the browser says when a folder could not be listed, in the language of `bundle` and `locale`: the words of the host's refusal (`folder.missing`, `folder.notDirectory`,
-/// `folder.unreadable`, `folder.notAbsolute`), that the host is older than the app and has to be restarted, or that it did not answer.
+/// `folder.unreadable`, `folder.notAbsolute`), or that it did not answer.
 public func folderBrowserFailure(_ error: Error, bundle: Bundle? = nil, locale: Locale = .current) -> String {
     guard case ControlError.remote(let refusal) = error else { return Refusal.hostNotAnswering.shown(bundle: bundle, locale: locale) }
-    if refusal.isHostLacking("listDirectory") || refusal.isHostLacking("hostInfo") { return Refusal.projectsNeedNewerHost.shown(bundle: bundle, locale: locale) }
     return refusal.shown(bundle: bundle, locale: locale)
 }
 

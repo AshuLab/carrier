@@ -29,14 +29,6 @@ import Testing
     #expect(sessionsHostRestartNotice(bundle: spanish.bundle, locale: spanish.locale).line.hasPrefix("Hay una sesión trabajando, así que la app lo dejó en marcha."))
 }
 
-@Test func whatAnOlderHostCannotAnswerIsRefusedInWordsThatSayToRestartItLikeTheNoticeDoes() {
-    #expect(Refusal.configNeedsNewerHost.shown(bundle: english.bundle, locale: english.locale).hasPrefix("The sessions service that is running is older than this app"))
-    #expect(Refusal.configNeedsNewerHost.shown(bundle: spanish.bundle, locale: spanish.locale).hasPrefix("El servicio de sesiones que se está ejecutando es más antiguo que esta app"))
-    // the notice and the refusal both name the sessions service and say to restart it
-    #expect(sessionsHostRestartNotice(bundle: english.bundle, locale: english.locale).line.contains("Restart the sessions service"))
-    #expect(sessionsHostRestartNotice(bundle: spanish.bundle, locale: spanish.locale).line.contains("Reinicia el servicio de sesiones"))
-}
-
 @Test func settingsShowsTheOlderHostNoticeWhileARestartIsAdvisedAndNotOtherwise() {
     #expect(settingsRestartNotice(restartAdvised: true, bundle: english.bundle, locale: english.locale) == sessionsHostRestartNotice(bundle: english.bundle, locale: english.locale))
     #expect(settingsRestartNotice(restartAdvised: false, bundle: english.bundle, locale: english.locale) == nil)

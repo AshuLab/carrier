@@ -4,8 +4,6 @@ import Foundation
 /// one card for each host that has it (`HostProblemCard`): the kind says the icon, the title, the sentence and the button; `text` is the long message the other screens still show.
 public struct HostReadProblem: Equatable, Sendable {
     public enum Kind: Equatable, Sendable {
-        /// The host is running a sessions service older than the app: it lacks `listProjects` or `hostInfo`.
-        case needsNewerHost
         /// The host did not answer (its connection is down or closed).
         case notAnswering
         /// The host answered with a refusal of its own.
@@ -13,17 +11,14 @@ public struct HostReadProblem: Equatable, Sendable {
     }
 
     public let kind: Kind
-    /// The long words: the app's message for an older host or one that does not answer, the host's own for a refusal.
+    /// The long words: the app's message for a host that does not answer, the host's own for a refusal.
     public let text: String
 
     public init(kind: Kind, text: String) { (self.kind, self.text) = (kind, text) }
 
-    /// What a failed `listProjects` or `hostInfo` of a host says: older than the app, a refusal in the host's words, or no answer (any error that is not a refusal).
+    /// What a failed `listProjects` or `hostInfo` of a host says: a refusal in the host's words, or no answer (any error that is not a refusal).
     public static func reading(_ error: Error, bundle: Bundle? = nil, locale: Locale = .current) -> HostReadProblem {
         if case ControlError.remote(let refusal) = error {
-            if refusal.isHostLacking("listProjects") || refusal.isHostLacking("hostInfo") {
-                return HostReadProblem(kind: .needsNewerHost, text: Refusal.projectsNeedNewerHost.shown(bundle: bundle, locale: locale))
-            }
             if refusal.has(Refusal.hostNotAnswering.code ?? "") {
                 return HostReadProblem(kind: .notAnswering, text: refusal.shown(bundle: bundle, locale: locale))
             }
@@ -35,10 +30,9 @@ public struct HostReadProblem: Equatable, Sendable {
     /// A host the host menu already says cannot be reached (its row's `tone` is `.bad`): `detail` is the reason that row gives, and it is not asked.
     public static func unreachable(detail: String) -> HostReadProblem { HostReadProblem(kind: .notAnswering, text: detail) }
 
-    /// The symbol of the card's tile: an arrow up for a host to update, a plug for one that does not answer, a warning for anything else.
+    /// The symbol of the card's tile: a plug for one that does not answer, a warning for anything else.
     public var icon: AppIcon {
         switch kind {
-        case .needsNewerHost: .arrowUp
         case .notAnswering: .plug
         case .refused: .warning
         }
@@ -47,7 +41,6 @@ public struct HostReadProblem: Equatable, Sendable {
     /// The card's short title.
     public func title(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         switch kind {
-        case .needsNewerHost: Copy.projectsHostProblemNeedsNewerTitle(bundle: bundle, locale: locale)
         case .notAnswering: Copy.projectsHostProblemUnreachableTitle(bundle: bundle, locale: locale)
         case .refused: Copy.projectsHostProblemRefusedTitle(bundle: bundle, locale: locale)
         }
@@ -56,7 +49,6 @@ public struct HostReadProblem: Equatable, Sendable {
     /// The card's sentence: what to do, naming `host`; for a refusal, the host's own words.
     public func line(host: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
         switch kind {
-        case .needsNewerHost: Copy.projectsHostProblemNeedsNewerLine(host: host, bundle: bundle, locale: locale)
         case .notAnswering: Copy.projectsHostProblemUnreachableLine(host: host, bundle: bundle, locale: locale)
         case .refused: text
         }
@@ -66,7 +58,7 @@ public struct HostReadProblem: Equatable, Sendable {
     public func actionTitle(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         switch kind {
         case .notAnswering: Copy.hostReconnect(bundle: bundle, locale: locale)
-        case .needsNewerHost, .refused: Copy.projectsHostProblemTryAgain(bundle: bundle, locale: locale)
+        case .refused: Copy.projectsHostProblemTryAgain(bundle: bundle, locale: locale)
         }
     }
 

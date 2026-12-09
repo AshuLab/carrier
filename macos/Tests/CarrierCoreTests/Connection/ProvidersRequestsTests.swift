@@ -7,8 +7,8 @@ import Testing
 
 private let fixtures = testPaths().fixtures
 
-private func hello(_ capabilities: String) -> String {
-    "{\"event\":\"hello\",\"protocol\":1,\"pid\":42,\"startedAt\":1000,\"version\":\"x\",\"capabilities\":[\(capabilities)]}\n"
+private func hello() -> String {
+    "{\"event\":\"hello\",\"protocol\":1,\"pid\":42,\"startedAt\":1000,\"version\":\"x\"}\n"
 }
 
 private func golden(_ name: String) throws -> (request: [String: Any], reply: [String: Any]) {
@@ -76,12 +76,12 @@ private func launcher(_ runner: FakeRunner) -> CarrierConfigLauncher { CarrierCo
     }
 }
 
-@Test func theSocketGetsEachRequestWhenTheHelloListsConfigAndTheReplyTellsWhatTheEngineDid() async throws {
+@Test func theSocketGetsEachRequestAndTheReplyTellsWhatTheEngineDid() async throws {
     for row in providersGoldenTable {
         let (request, reply) = try golden(row.golden)
         let asked = Asked()
         let server = TestServer { connection in
-            connection.send(hello("\"config\""))
+            connection.send(hello())
             guard let line = connection.readLine(), let id = (try? JSONSerialization.jsonObject(with: Data(line.utf8)) as? [String: Any])?["id"] as? Int else { return }
             asked.add(line)
             var answer = reply
@@ -101,19 +101,12 @@ private func launcher(_ runner: FakeRunner) -> CarrierConfigLauncher { CarrierCo
     }
 }
 
-@Test func aHostThatDoesNotListConfigIsNotAskedAndCarrierConfigGetsTheRequestOnStandardInput() async throws {
+@Test func withNoHostCarrierConfigGetsEachProvidersRequestOnStandardInput() async throws {
     for row in providersGoldenTable {
         let (request, reply) = try golden(row.golden)
-        var asked = false
-        let older = TestServer { connection in
-            connection.send(hello("\"projects\""))
-            asked = connection.readRequestId() != nil
-        }
-        defer { older.stop() }
         let output = String(decoding: try JSONSerialization.data(withJSONObject: reply), as: UTF8.self) + "\n"
         let runner = FakeRunner(.success(ProcessResult(output: output, status: 0)))
-        let saved = try await SessionsClient(socketPath: { older.path }, configLauncher: launcher(runner)).changeProviders(row.request)
-        #expect(asked == false)
+        let saved = try await SessionsClient(socketPath: { "/tmp/cc-none-\(UUID().uuidString.prefix(8)).sock" }, configLauncher: launcher(runner)).changeProviders(row.request)
         let command = try #require(runner.ran.first)
         #expect(runner.ran.count == 1 && command.program == launched.program && command.arguments == ["config"] && command.environment == launched.environment)
         let input = try #require(command.input)
@@ -132,7 +125,7 @@ private func launcher(_ runner: FakeRunner) -> CarrierConfigLauncher { CarrierCo
     let words = "claude is used by Author, Chat agent claude, so it stays. Point those at another account first."
     let refusal = Refusal(code: "account.inUse", params: ["name": "claude", "uses": "Author, Chat agent claude"], text: words)
     let server = TestServer { connection in
-        connection.send(hello("\"config\""))
+        connection.send(hello())
         guard let id = connection.readRequestId() else { return }
         connection.send("{\"id\":\(id),\"ok\":false,\"error\":\"\(words)\",\"code\":\"account.inUse\",\"params\":{\"name\":\"claude\",\"uses\":\"Author, Chat agent claude\"}}\n")
     }
@@ -144,7 +137,7 @@ private func launcher(_ runner: FakeRunner) -> CarrierConfigLauncher { CarrierCo
         _ = try await SessionsClient(socketPath: { "/tmp/cc-none-\(UUID().uuidString.prefix(8)).sock" }, configLauncher: launcher(runner)).changeProviders(.removeAccount(name: "claude"))
     }
     // no carrier to run and no host: said in words, never written
-    await #expect(throws: ControlError.remote(.hostLacks("removeAccount"))) {
+    await #expect(throws: ControlError.closed) {
         _ = try await SessionsClient(socketPath: { "/tmp/cc-none-\(UUID().uuidString.prefix(8)).sock" }).changeProviders(.removeAccount(name: "claude"))
     }
 }

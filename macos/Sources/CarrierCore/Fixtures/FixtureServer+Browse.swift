@@ -1,3 +1,4 @@
+import CryptoKit
 import Foundation
 
 // What the fixture host answers for `hostInfo`, `listProjects` and `listDirectory`: where it is (a made-up Mac), the entries of the scratch home's `projects.json` with what it finds
@@ -15,16 +16,11 @@ extension FixtureServer {
         ])
     }
 
-    /// `listProjects`: each entry of the scratch `projects.json` as the file has it, with `status`, `isGit` and `repo` read from its folder; a file that does not match is refused as `config.problem`.
-    func listProjects(_ id: Int) -> Data {
-        let entries: [ProjectEntry]
-        do { entries = try ProjectsFile(folder: home).read(bundle: Copy.bundle("en"), locale: Locale(identifier: "en_US")) } catch ProjectsFileError.invalid(let found) {
-            let first = found.first ?? ProjectsProblem(path: "(file)", message: "does not match")
-            return Self.refused(id, "config.problem", "projects.json: \(first.path) \(first.message)", ["path": .string(first.path), "problem": "custom"])
-        } catch {
-            return Self.refused(id, "config.problem", "projects.json cannot be read", ["path": "(file)", "problem": "unreadable"])
-        }
-        return Self.answer(id, ["projects": entries.map { entry -> [String: Any] in
+    /// What `listProjects` lists: each entry of the scratch `projects.json` as the file has it, with `status`, `isGit` and `repo` read from its folder, and a digest of them as the revision, as the real host gives one; nil when the file does not match
+    /// or cannot be read.
+    func projectsListing() -> (projects: [[String: Any]], rev: String)? {
+        guard let entries = try? ProjectsFile(folder: home).read(bundle: Copy.bundle("en"), locale: Locale(identifier: "en_US")) else { return nil }
+        let projects = entries.map { entry -> [String: Any] in
             let folder = (entry.path as NSString).expandingTildeInPath
             var isFolder: ObjCBool = false
             let there = FileManager.default.fileExists(atPath: folder, isDirectory: &isFolder) && isFolder.boolValue
@@ -33,7 +29,21 @@ extension FixtureServer {
             listed["isGit"] = FileManager.default.fileExists(atPath: folder + "/.git")
             listed["repo"] = fixtureOriginRepo(ofFolder: folder) ?? NSNull()
             return listed
-        }])
+        }
+        let body = (try? JSONSerialization.data(withJSONObject: projects, options: .sortedKeys)) ?? Data()
+        return (projects, SHA256.hash(data: body).prefix(8).map { String(format: "%02x", $0) }.joined())
+    }
+
+    /// `listProjects`: the listing with its revision; a file that does not match is refused as `config.problem`.
+    func listProjects(_ id: Int) -> Data {
+        do { _ = try ProjectsFile(folder: home).read(bundle: Copy.bundle("en"), locale: Locale(identifier: "en_US")) } catch ProjectsFileError.invalid(let found) {
+            let first = found.first ?? ProjectsProblem(path: "(file)", message: "does not match")
+            return Self.refused(id, "config.problem", "projects.json: \(first.path) \(first.message)", ["path": .string(first.path), "problem": "custom"])
+        } catch {
+            return Self.refused(id, "config.problem", "projects.json cannot be read", ["path": "(file)", "problem": "unreadable"])
+        }
+        guard let listing = projectsListing() else { return Self.refused(id, "config.problem", "projects.json cannot be read", ["path": "(file)", "problem": "unreadable"]) }
+        return Self.answer(id, ["rev": listing.rev, "projects": listing.projects])
     }
 
     /// `listDirectory`: the golden tree (`chat-directories.json`, the folders by their absolute path, with a hidden one, a repository, a nested level, an empty folder and one that cannot be read) and, inside the scratch home, the real folders; any other path is a folder that does not exist.

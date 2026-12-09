@@ -59,7 +59,7 @@ private struct SshAliasFixture: Decodable {
 }
 
 @Test func aRowIsNamedAfterItsFolderAndSaysItsRepositoryOrElseItsPath() throws {
-    let listed = try JSONDecoder().decode(ProjectsListReply.self, from: Data(#"{"projects":[{"path":"/a/web","origin":"added","status":"ok","isGit":true,"repo":null},{"path":"~/b","name":"Bee","origin":"cloned","status":"ok","isGit":true,"repo":"ana/bee"}]}"#.utf8))
+    let listed = try JSONDecoder().decode(ProjectsListReply.self, from: Data(#"{"rev":"r1","projects":[{"path":"/a/web","origin":"added","status":"ok","isGit":true,"repo":null},{"path":"~/b","name":"Bee","origin":"cloned","status":"ok","isGit":true,"repo":"ana/bee"}]}"#.utf8))
     let rows = projectRows(listed.projects)
     #expect(rows.map(\.name) == ["web", "Bee"])
     #expect(rows.map { $0.line(bundle: english.bundle, locale: english.locale) } == ["/a/web", "ana/bee"])
@@ -625,7 +625,7 @@ private func session(_ base: String, _ ago: TimeInterval, now: Date) -> SessionR
 @Test func aProjectTheHostFindsGoneIsNotFoundAndOneItFindsIsReadyWithWhatItReadAndNothingIsReadHere() throws {
     // the host says whether each folder is there, is a repository and which repository its origin is: the row only carries it (the paths are not on this Mac)
     let listed = try JSONDecoder().decode(ProjectsListReply.self, from: Data(#"""
-    {"projects":[
+    {"rev":"r1","projects":[
       {"path":"/srv/a","origin":"added","status":"ok","isGit":true,"repo":"acme/a"},
       {"path":"/srv/gone","origin":"added","status":"notFound","isGit":false,"repo":null},
       {"path":"~/notes","origin":"added","status":"ok","isGit":false,"repo":null}

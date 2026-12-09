@@ -2,8 +2,8 @@ import Foundation
 import Testing
 @testable import CarrierCore
 
-// How the app reads a host that pushes (capability `liveUpdates`): it is subscribed after each connect, waits for a notice instead of a pace, reads in full when one comes, and reads
-// on a slow safety wait when none does. A host that does not list the capability is read at the pace as before.
+// How the app reads a host that pushes: it is subscribed after each connect, waits for a notice instead of a pace, reads in full when one comes, and reads
+// on a slow safety wait when none does.
 
 /// The updates of a link's `sessions()` as they come, taken one at a time with a limit on the wait.
 private actor Feed {
@@ -173,18 +173,6 @@ private final class Waits: @unchecked Sendable {
     #expect(PollPace.safetySeconds(looking: true) == 20 && PollPace.safetySeconds(looking: false) == 60)
 }
 
-@Test func aHostWithoutTheCapabilityIsReadAtThePaceAndIsNeverSubscribed() async throws {
-    let host = LiveHost(capabilities: "\"agents\",\"list\",\"events\"")
-    defer { host.stop() }
-    host.set(active: ["a"])
-    let link = link(host, safety: 60, pace: 0.02)
-    let feed = Feed(await link.sessions())
-    for _ in 0..<6 { #expect(ids(await next(feed, within: 1)) == ["a"]) }
-    #expect(host.asks("subscribe") == 0 && host.asks("list") >= 6)
-    // and it keeps no conversation's stream: a conversation of this host reads on its timer
-    #expect(await link.follow(UUID().uuidString.lowercased()) == nil)
-}
-
 // A host that goes away, or comes back
 
 @Test func aHostThatClosesTheConnectionIsToldAtOnceNotAtTheEndOfTheSafetyWaitAndIsSubscribedAgainWhenItComesBack() async throws {
@@ -303,20 +291,4 @@ private final class Waits: @unchecked Sendable {
     // a second conversation of a session that is already followed shares its place
     #expect(host.subscribeSets.count == 50)
     withExtendedLifetime(streams) {}
-}
-
-@Test func aHostThatLosesTheCapabilityEndsTheStreamsSoTheConversationsReadOnATimerAgain() async throws {
-    let old = LiveHost()
-    let link = link(old)
-    let session = UUID().uuidString.lowercased()
-    var cursors = try #require(await link.follow(session)).makeAsyncIterator()
-    let path = old.path
-    old.stop()
-    // an older service takes the socket over: its hello says it cannot push
-    let replacement = LiveHost(path: path, capabilities: "\"agents\",\"list\",\"events\"")
-    defer { replacement.stop() }
-    _ = try? await link.list(archived: false)
-    _ = try await link.list(archived: false)
-    #expect(await cursors.next() == nil)
-    #expect(replacement.asks("subscribe") == 0)
 }

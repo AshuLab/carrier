@@ -440,10 +440,6 @@ public enum Copy {
         String(localized: "healthHostNotRunning", bundle: bundle ?? carrierResources, locale: locale)
     }
 
-    public static func healthHostTooOld(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "healthHostTooOld", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
     public static func healthMacNotChecked(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "healthMacNotChecked", bundle: bundle ?? carrierResources, locale: locale)
     }
@@ -5718,10 +5714,6 @@ public enum Copy {
 
     public static func newSessionNoProvider(reasons: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "newSessionNoProvider \(reasons)", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
-    public static func newSessionOlderHost(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "newSessionOlderHost", bundle: bundle ?? carrierResources, locale: locale)
     }
 
     public static func newSessionBranchChangeWarning(count: Int, bundle: Bundle? = nil, locale: Locale = .current) -> String {
@@ -12145,10 +12137,6 @@ public enum Copy {
         String(localized: "rolesSkillListFailed", bundle: bundle ?? carrierResources, locale: locale)
     }
 
-    public static func rolesSkillListNeedsNewerHost(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "rolesSkillListNeedsNewerHost", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
     public static func rolesSkillListNow(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "rolesSkillListNow", bundle: bundle ?? carrierResources, locale: locale)
     }
@@ -12209,10 +12197,6 @@ public enum Copy {
 
     public static func rolesPickerFailed(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "rolesPickerFailed", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
-    public static func rolesPickerNeedsNewerHost(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "rolesPickerNeedsNewerHost", bundle: bundle ?? carrierResources, locale: locale)
     }
 
     public enum RolesPickerRowSpoken: Sendable { case on; case off }
@@ -12422,10 +12406,6 @@ public enum Copy {
 
     public static func rolesNewFailed(reason: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "rolesNewFailed \(reason)", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
-    public static func rolesNewUnsupported(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "rolesNewUnsupported", bundle: bundle ?? carrierResources, locale: locale)
     }
 
     public static func rolesPickerCreate(name: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
@@ -12956,10 +12936,6 @@ public enum Copy {
         String(localized: "providersNoHost", bundle: bundle ?? carrierResources, locale: locale)
     }
 
-    public static func providersTooOld(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "providersTooOld", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
     public static func providersFailed(reason: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "providersFailed \(reason)", bundle: bundle ?? carrierResources, locale: locale)
     }
@@ -13063,10 +13039,6 @@ public enum Copy {
 
     public static func providersSharedFolder(name: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "providersSharedFolder \(name)", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
-    public static func providersNoGenerators(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "providersNoGenerators", bundle: bundle ?? carrierResources, locale: locale)
     }
 
     public static func providersEdit(account: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
@@ -13245,14 +13217,6 @@ public enum Copy {
         String(localized: "providersChooseModel", bundle: bundle ?? carrierResources, locale: locale)
     }
 
-    public static func providersChoosingUnavailable(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "providersChoosingUnavailable", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
-    public static func providersChoosingUnavailableDetail(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "providersChoosingUnavailableDetail", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
     public static func providersModelOf(server: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "providersModelOf \(server)", bundle: bundle ?? carrierResources, locale: locale)
     }
@@ -13319,14 +13283,6 @@ public enum Copy {
 
     public static func providersColorDetail(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "providersColorDetail", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
-    public static func providersIdentityTitle(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "providersIdentityTitle", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
-    public static func providersIdentityOld(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "providersIdentityOld", bundle: bundle ?? carrierResources, locale: locale)
     }
 
     public static func providersGroupRuns(bundle: Bundle? = nil, locale: Locale = .current) -> String {
@@ -15577,10 +15533,6 @@ public enum Copy {
         String(localized: "noticesGalleryCaptionNoProvider", bundle: bundle ?? carrierResources, locale: locale)
     }
 
-    public static func noticesGalleryCaptionOlderHost(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "noticesGalleryCaptionOlderHost", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
     public static func noticesGalleryCaptionNotSignedIn(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "noticesGalleryCaptionNotSignedIn", bundle: bundle ?? carrierResources, locale: locale)
     }
@@ -16922,14 +16874,6 @@ public enum Copy {
 
     public static func projectsHostProblemTitle(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "projectsHostProblemTitle", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
-    public static func projectsHostProblemNeedsNewerTitle(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "projectsHostProblemNeedsNewerTitle", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
-    public static func projectsHostProblemNeedsNewerLine(host: String, bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "projectsHostProblemNeedsNewerLine \(host)", bundle: bundle ?? carrierResources, locale: locale)
     }
 
     public static func projectsHostProblemUnreachableTitle(bundle: Bundle? = nil, locale: Locale = .current) -> String {

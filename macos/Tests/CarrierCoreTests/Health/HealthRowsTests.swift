@@ -8,7 +8,7 @@ private func sections(host: HostHealth?, facts: CarrierFacts, doctor: DoctorStat
     healthSections(host: host, facts: facts, doctor: doctor, bundle: english.bundle, locale: english.locale)
 }
 
-private let allWell = CarrierFacts(carrierFound: true, installedVersion: "1.4.0", hostRunning: true, hostVersion: "1.4.0", hostReportsHealth: true, configExists: true, engineRunning: true)
+private let allWell = CarrierFacts(carrierFound: true, installedVersion: "1.4.0", hostRunning: true, hostVersion: "1.4.0", configExists: true, engineRunning: true)
 
 private func health(git: ToolState = .ready, gh: ToolState = .ready, claude: ToolState = .ready, codex: ToolState = .ready) -> HostHealth {
     HostHealth(git: git, gh: gh, agents: [
@@ -37,15 +37,10 @@ private func health(git: ToolState = .ready, gh: ToolState = .ready, claude: Too
 }
 
 @Test func withoutHealthTheMacSaysWhyAndCarrierIsStillThere() {
-    var tooOld = allWell
-    tooOld.hostReportsHealth = false
-    let old = sections(host: nil, facts: tooOld)
-    #expect(old[0].rows.isEmpty && old[0].note?.contains("too old") == true)
-    #expect(old[1].title == "Carrier" && old[1].rows.count == 3)
-
-    // a host that lists `health` but has not answered (in flight, or the request failed) is not called old
-    let pending = sections(host: nil, facts: allWell)[0]
-    #expect(pending.rows.isEmpty && pending.note?.contains("too old") == false && pending.note?.contains("Check again") == true)
+    // a host that has not answered (in flight, or the request failed)
+    let pending = sections(host: nil, facts: allWell)
+    #expect(pending[0].rows.isEmpty && pending[0].note?.contains("Check again") == true)
+    #expect(pending[1].title == "Carrier" && pending[1].rows.count == 3)
 
     var stopped = allWell
     stopped.hostRunning = false
@@ -166,9 +161,6 @@ private func health(git: ToolState = .ready, gh: ToolState = .ready, claude: Too
     var stopped = allWell
     stopped.hostRunning = false
     #expect(spanishSections(host: nil, facts: stopped)[0].note == "El servicio de sesiones no se está ejecutando, así que no se comprobó este Mac.")
-    var tooOld = allWell
-    tooOld.hostReportsHealth = false
-    #expect(spanishSections(host: nil, facts: tooOld)[0].note == "El servicio de sesiones es demasiado antiguo para comprobar este Mac. Reinícialo para usar el Carrier instalado.")
     #expect(spanishSections(host: nil, facts: allWell)[0].note == "Este Mac aún no se ha comprobado, o la comprobación falló. Pulsa Comprobar de nuevo.")
 
     let carrier = spanishSections(host: nil, facts: allWell)[1]

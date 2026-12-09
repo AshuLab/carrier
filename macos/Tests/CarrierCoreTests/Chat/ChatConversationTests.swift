@@ -500,10 +500,9 @@ private func call(_ id: Int, _ tool: String, _ arg: String = "", output: [String
     defer { server.stop() }
     let host = SessionsClient(socketPath: { server.sessionsSocketPath })
     let session = "9b8c7d6e-5f4a-4b3c-8d2e-1f0a9b8c7d07"
-    #expect(try await host.capabilities().contains(.stopTask))
     let model = ConversationModel(hosts: { _ in host }, key: SessionKey(thisMac: session))
     await model.poll()
-    #expect(model.canStopTask && model.background.count == 3)
+    #expect(model.background.count == 3)
     await model.stopTask("b2")
     await model.poll()
     #expect(model.background.map(\.id) == ["b1", "b3"] && model.refusal == nil)
@@ -540,8 +539,6 @@ private final class ScriptedHost: SessionsHost, @unchecked Sendable {
     var cancelled = 0
     var refusePreparation: ControlError?
     var cancelPlan: SessionPlan? = SessionPlan(agent: "claude", folder: "/x", text: "hello")
-    /// What the hello of the host lists; a host that predates `stopTask` leaves it out.
-    var capabilities: Set<Capability> = [.stopTask]
     var stopped: [String] = []
     var refusingStopTask: ControlError?
     /// The tasks `stopTask` refuses, by id, when the others stop.
@@ -597,7 +594,6 @@ private final class ScriptedHost: SessionsHost, @unchecked Sendable {
     func setOption(_ id: String, option: String, value: String) async throws {}
     func archive(_ id: String, _ archived: Bool) async throws {}
     func delete(_ id: String) async throws {}
-    func capabilities() async throws -> Set<Capability> { capabilities }
     func stopTask(_ id: String, task: String) async throws {
         stopped.append("\(id) \(task)")
         if let refusingStopTask { throw refusingStopTask }
@@ -914,7 +910,7 @@ private let review = BackgroundTask(id: "a1", kind: "local_agent", description: 
     await model.poll()
     // one process: it runs, and each row has its Stop
     let one = model.processesCard
-    #expect(one?.running.map(\.id) == ["p1"] && one?.canStop == true && one?.counts == BackgroundCounts(running: 1, finished: 0))
+    #expect(one?.running.map(\.id) == ["p1"] && one?.counts == BackgroundCounts(running: 1, finished: 0))
     #expect(one?.spoken(bundle: english.bundle, locale: english.locale) == "Processes, 1 running, 0 ended")
     // several: the line has Stop all
     host.background = [build, watch]
@@ -1017,20 +1013,9 @@ private let strayProcess = BackgroundTask(id: "b3", kind: "local_bash", descript
     host.state = .working
     let model = ConversationModel(hosts: { _ in host }, key: SessionKey(thisMac: "s"), log: { _ in })
     await model.poll()
-    #expect(model.subagents.hostStops)
     await model.stopSubagents()
     // the main agent's two, not the one s1 launched, and no interrupt
     #expect(host.stopped == ["s t-s1", "s t-s2"] && host.interrupts == 0)
-}
-
-@MainActor @Test func aHostWithoutStopTaskGetsTheProcessesCardWithNoStop() async {
-    let host = ScriptedHost()
-    host.capabilities = []
-    host.events = [ChatEvent(id: 1, at: 1, kind: "user", text: "hi")]
-    host.background = [build, watch]
-    let model = ConversationModel(hosts: { _ in host }, key: SessionKey(thisMac: "s"), log: { _ in })
-    await model.poll()
-    #expect(model.processesCard?.canStop == false && model.processesCard?.running.count == 2)
 }
 
 @MainActor @Test func stopOnARowStopsThatProcessAndStopAllStopsEachOfThemWithoutAnInterrupt() async {
@@ -1580,12 +1565,11 @@ private final class Asked: @unchecked Sendable {
     }
 }
 
-/// The `events` request a host that lists `capabilities` got.
-private func eventsRequest(capabilities: [String]) async throws -> String {
+/// The `events` request a host got.
+private func eventsRequest() async throws -> String {
     let asked = Asked()
-    let listed = capabilities.map { "\"\($0)\"" }.joined(separator: ",")
     let server = TestServer { connection in
-        connection.send("{\"event\":\"hello\",\"protocol\":1,\"pid\":0,\"startedAt\":0,\"capabilities\":[\(listed)]}\n")
+        connection.send("{\"event\":\"hello\",\"protocol\":1,\"pid\":0,\"startedAt\":0}\n")
         guard let line = connection.readLine() else { return }
         asked.value = line
         connection.send("{\"id\":1,\"ok\":true,\"data\":{\"events\":[],\"cursor\":0,\"streaming\":\"\"}}\n")
@@ -1596,9 +1580,8 @@ private func eventsRequest(capabilities: [String]) async throws -> String {
     return asked.value
 }
 
-@Test func theAppAsksForReasoningOnlyOfAHostThatListsIt() async throws {
-    #expect(try await eventsRequest(capabilities: ["events", "reasoning"]).contains("\"reasoning\":true"))
-    #expect(try await eventsRequest(capabilities: ["events"]).contains("reasoning") == false)
+@Test func theAppAsksForReasoning() async throws {
+    #expect(try await eventsRequest().contains("\"reasoning\":true"))
 }
 
 @Test func hiddenShowsNoToolRowsAndTheOthersStay() {
@@ -2145,14 +2128,14 @@ private func flow(_ work: SubagentWork?) -> [String] {
 
 // MARK: stopping a subagent
 
-@Test func aRunningSubagentsHeaderOffersStopOnlyWhileItRunsAndOnlyAHostThatListsItAndATaskToStopIt() {
-    func header(_ state: SubagentStatus, task: String? = "t1", host: Bool = true, epic: String? = nil) -> SubagentHeader {
-        SubagentHeader(title: "T", type: "Explore", state: state, startedAt: 0, durationMs: nil, epic: epic, taskId: task, hostStops: host)
+@Test func aRunningSubagentsHeaderOffersStopOnlyWhileItRunsAndATaskToStopIt() {
+    func header(_ state: SubagentStatus, task: String? = "t1", epic: String? = nil) -> SubagentHeader {
+        SubagentHeader(title: "T", type: "Explore", state: state, startedAt: 0, durationMs: nil, epic: epic, taskId: task)
     }
     #expect(header(.running).canStop)
     #expect(header(.running, epic: "Epic").canStop == false)
     for ended in [SubagentStatus.completed, .failed, .stopped] { #expect(header(ended).canStop == false) }
-    #expect(header(.running, host: false).canStop == false && header(.running, task: nil).canStop == false)
+    #expect(header(.running, task: nil).canStop == false)
     #expect(subagentWork(in: subagentTurn, call: "c1", bundle: english.bundle, locale: english.locale)?.header.taskId == "t1")
 }
 
@@ -2177,19 +2160,6 @@ private func flow(_ work: SubagentWork?) -> [String] {
     #expect(host.stopped == ["s t1"], "an ended subagent is not asked to stop again")
 }
 
-@MainActor @Test func aHostThatDoesNotListStopTaskGetsNoStopAndNoRequest() async {
-    let host = ScriptedHost()
-    host.state = .working
-    host.capabilities = [.interrupt, .send, .events]
-    host.events = Array(subagentTurn[..<6])
-    let model = ConversationModel(hosts: { _ in host }, key: SessionKey(thisMac: "s"), log: { _ in })
-    await model.poll()
-    model.show(subagent: "c1")
-    #expect(model.openSubagent?.header.state == .running && model.openSubagent?.header.canStop == false)
-    await model.stopOpenSubagent()
-    #expect(host.stopped.isEmpty)
-}
-
 @MainActor @Test func aRefusedStopLeavesTheViewAsItWasAndTheNextPollTellsHowItStands() async {
     let host = ScriptedHost()
     host.state = .working
@@ -2202,12 +2172,11 @@ private func flow(_ work: SubagentWork?) -> [String] {
     #expect(host.stopped == ["s t1"] && model.openSubagent?.header.state == .running && model.refusal == nil)
 }
 
-@Test func theFixtureHostListsStopTaskAndStopsARunningSubagentOnlyOnce() async throws {
+@Test func theFixtureHostStopsARunningSubagentOnlyOnce() async throws {
     let server = try FixtureServer(fixtures: fixtures)
     defer { server.stop() }
     let host = SessionsClient(socketPath: { server.sessionsSocketPath })
     let id = "a7b8c9d0-6e5f-4a21-9c4d-5e6f7a8b9c07"
-    #expect(try await host.capabilities().contains(.stopTask))
     await #expect(throws: ControlError.remote(Refusal(code: "session.task.notRunning", text: "That task is not running"))) { try await host.stopTask(id, task: "t2") } // finished
     await #expect(throws: ControlError.remote(Refusal(code: "session.task.notRunning", text: "That task is not running"))) { try await host.stopTask(id, task: "nope") }
     try await host.stopTask(id, task: "t3")
@@ -2314,17 +2283,7 @@ private func launched(_ call: String, at: Int, id: Int) -> [ChatEvent] {
     await model.poll()
     await model.stop()
     #expect(host.interrupts == 1)
-    #expect(host.stopped == ["s t-a1", "s t-a2"])
-    // a host that cannot stop a subagent only gets the interrupt
-    let older = ScriptedHost()
-    older.capabilities = [.interrupt, .send, .events]
-    older.state = .working
-    older.events = launched("a1", at: 10, id: 1)
-    let other = ConversationModel(hosts: { _ in older }, key: SessionKey(thisMac: "s"), log: { _ in })
-    await other.poll()
-    await other.stop()
-    #expect(older.interrupts == 1 && older.stopped.isEmpty)
-}
+    #expect(host.stopped == ["s t-a1", "s t-a2"])}
 
 @Test func theEverythingGoldenHasEveryKindOfRowAndTheQuestionGoldenAsksTwoQuestions() throws {
     let all = try golden("everything")
@@ -2448,7 +2407,7 @@ private final class Flag: @unchecked Sendable { var raised = false }
     // an idle claude session: the panel lists the host's agents (the one not found is listed, off)
     let idle = ConversationModel(hosts: { _ in host }, key: SessionKey(thisMac: "c3d4e5f6-2a1b-4c8d-9e0f-1a2b3c4d5e03"))
     await idle.poll()
-    #expect(idle.canSwitchAgent && idle.canSwitchNow)
+    #expect(idle.canSwitchNow)
     #expect(idle.switchTargets.map(\.name) == ["claude", "codex", "claude-beta"] && idle.switchTargets.map(\.available) == [true, true, false])
     // its own agent is no pick; another is only picked: the session keeps its agent, and the panel does not list options it cannot know yet
     idle.chooseAgent("claude")

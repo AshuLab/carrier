@@ -51,12 +51,7 @@ public enum HealthMoment: CaseIterable {
     public var refreshes: Bool { self != .open }
 }
 
-/// Whether to ask at that moment: only of a host that lists `health`, so an older one is left as before.
-public func shouldAskHealth(_ moment: HealthMoment, capabilities: Set<Capability>) -> Bool {
-    capabilities.contains(.health)
-}
-
-/// The last health the host answered; nil until it did, and again for a host that does not list `health`.
+/// The last health the host answered; nil until it did.
 @MainActor @Observable public final class HealthStore {
     public private(set) var latest: HostHealth?
 
@@ -69,14 +64,9 @@ public func shouldAskHealth(_ moment: HealthMoment, capabilities: Set<Capability
     }
 
     public func check(_ moment: HealthMoment) async {
-        let capabilities: Set<Capability>
-        // a host that is not running is the usual case before it starts: nothing to ask, and the last answer stands
-        do { capabilities = try await host.capabilities() } catch { return }
-        guard shouldAskHealth(moment, capabilities: capabilities) else {
-            latest = nil
-            return
-        }
         do { latest = try await host.health(refresh: moment.refreshes) } catch {
+            // a host that is not running is the usual case before it starts: the last answer stands
+            if case ControlError.closed = error { return }
             log("health: \(ConversationModel.refusal(error).text)")
         }
     }

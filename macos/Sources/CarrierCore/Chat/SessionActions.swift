@@ -22,10 +22,6 @@ public enum SessionRemovalKind: Sendable {
     /// row goes when it is asked and not when the host has ended its agent and the next read arrives.
     @ObservationIgnored private let leaving = Mutex<Set<SessionKey>>([])
     public var archiving: Set<SessionKey> { leaving.withLock { $0 } }
-    /// The hosts whose hello lists `regenerateTitle`, as `learnHost` last read it; the menu is built at once and cannot wait for the hello.
-    @ObservationIgnored private let titlesRegenerable = Mutex<Set<String>>([])
-    /// Whether the host `id` (`SessionKey.host`) can write a title again.
-    public func canRegenerateTitle(host id: String) -> Bool { titlesRegenerable.withLock { $0.contains(id) } }
     @ObservationIgnored public var confirmSessionRemoval: @MainActor (SessionRemovalKind, [SessionKey]) async -> Bool = { _, _ in true }
     @ObservationIgnored public var didRemoveSession: @MainActor (SessionKey) -> Void = { _ in }
     /// Only after a delete the host accepted: `didRemoveSession` also runs on archive, and an archived session can be restored.
@@ -80,13 +76,6 @@ public enum SessionRemovalKind: Sendable {
     public func sleep(_ key: SessionKey) async -> String? { await run("send to sleep", key) { try await $0.close(key.id) } }
 
     public func rename(_ key: SessionKey, _ title: String) async -> String? { await run("rename", key) { try await $0.rename(key.id, title) } }
-
-    /// Reads what the host of `key` can do (its hello is kept by the link, so this is cheap) for the menus drawn after it. A host that is gone, or that does not answer, lists nothing.
-    public func learnHost(of key: SessionKey) async {
-        let host = await hosts(key)
-        let listed = (try? await host?.capabilities())?.contains(.regenerateTitle) ?? false
-        titlesRegenerable.withLock { if listed { $0.insert(key.host) } else { $0.remove(key.host) } }
-    }
 
     public func regenerateTitle(_ key: SessionKey) async -> String? { await run("regenerate the title", key) { _ = try await $0.regenerateTitle(key.id) } }
 

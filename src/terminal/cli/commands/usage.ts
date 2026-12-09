@@ -74,11 +74,6 @@ export async function usageCommand(
   const provider = oneOf('provider', flags.provider, PROVIDERS);
   const source = oneOf('source', flags.source, SOURCES);
   const client = await hostClient(sessionsPlacesOf().socket, start, USAGE_TIMEOUT_MS);
-  // an older host would only answer "invalid request"
-  if (client.hello.capabilities.includes('usage') === false) {
-    client.close();
-    throw new CliError(1, 'The sessions service that is running is older than this command and does not have usage. Stop it with `carrier chat --stop` (when no session is working); the next `carrier usage` starts a new one.');
-  }
   let reply: Reply;
   try {
     reply = (await client.request('usage', { days: Number(days), ...(flags.refresh && { refresh: true }), ...(provider !== undefined && { provider }), ...(source !== undefined && { source }) })) as Reply;

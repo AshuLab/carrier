@@ -240,6 +240,17 @@
   {
    "name": "build-box",
    "icon": "server",
+   "offers": {
+    "agents": [
+     { "name": "claude", "harness": "claude", "account": "claude", "found": true },
+     { "name": "gemini", "harness": "claude", "account": "gemini", "found": true }
+    ],
+    "accounts": [
+     { "name": "claude", "harness": "claude", "found": true },
+     { "name": "gemini", "harness": "claude", "found": true }
+    ]
+   },
+   "harnessModels": {},
    "sessions": [
     {
      "id": "c3000000-0000-4000-8000-000000000001",

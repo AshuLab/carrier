@@ -28,7 +28,7 @@ private final class WebSocketServer: @unchecked Sendable {
         listener.newConnectionHandler = { [self] connection in
             lock.withLock { connections.append(connection) }
             connection.start(queue: queue)
-            say(connection, #"{"event":"hello","protocol":1,"capabilities":["list"]}"#)
+            say(connection, #"{"event":"hello","protocol":1}"#)
             receive(connection)
         }
         let ready = DispatchSemaphore(value: 0)

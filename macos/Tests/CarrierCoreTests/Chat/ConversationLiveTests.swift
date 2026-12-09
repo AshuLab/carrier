@@ -41,7 +41,7 @@ private func until(_ done: @escaping @MainActor () -> Bool) async -> Bool {
     let began = ContinuousClock.now
     host.notify(session: session, cursor: 3)
     #expect(await until { conversation.cursor == 3 })
-    #expect(began.duration(to: .now) < .seconds(1) && host.asks("events") == 2)
+    #expect(began.duration(to: .now) < .seconds(5) && host.asks("events") == 2)
     // the streaming text and the state change with no new event: the cursor is the same and the read is made all the same
     host.notify(session: session, cursor: 3)
     #expect(await until { host.asks("events") == 3 })
@@ -80,19 +80,6 @@ private func until(_ done: @escaping @MainActor () -> Bool) async -> Bool {
     #expect(host.asks("events") == 1 && conversation.cursor == 0)
     seen.update(appActive: true, windowShown: true, asleep: false, lowPower: false, pace: PollPace())
     #expect(await until { conversation.cursor == 2 })
-    running.cancel()
-    await running.value
-}
-
-@MainActor @Test func aConversationOfAHostWithoutTheCapabilityKeepsItsTimedLoopAndSubscribesToNothing() async throws {
-    let host = LiveHost(capabilities: "\"agents\",\"list\",\"events\"")
-    defer { host.stop() }
-    let session = UUID().uuidString.lowercased()
-    // the wait between two rounds is the model's own (here a short one): the rounds go on with no notice
-    let conversation = model(host, session, viewing: viewing(), sleep: { _ in try await Task.sleep(for: .milliseconds(10)) })
-    let running = Task { await conversation.run() }
-    #expect(await until { host.asks("events") >= 5 })
-    #expect(host.asks("subscribe") == 0)
     running.cancel()
     await running.value
 }

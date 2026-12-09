@@ -126,14 +126,9 @@ extension NewSessionModel {
         let asked = hostId
         let client = host
         let agents = try await client.agents()
-        let capabilities = try await client.capabilities()
         // the person may have picked another host while this one was asked
         guard asked == hostId else { return }
         listed = agents
-        hostOlder = capabilities.contains(.plan) == false
-        hostCreates = capabilities.contains(.projects)
-        hostStarts = capabilities.contains(.worktreeStart)
-        hostFetchesIfStale = capabilities.contains(.fetchIfStale)
     }
 
     /// Lists what the chosen agent offers: what was kept for it shows at once and the host is asked again in the background, so the list

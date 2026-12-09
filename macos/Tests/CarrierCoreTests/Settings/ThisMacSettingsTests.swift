@@ -20,7 +20,7 @@ private final class Readers: @unchecked Sendable {
     }
 }
 
-/// What This Mac's sessions service was asked, and what it answers to each request: a Unix socket that lists the capabilities of a current host.
+/// What This Mac's sessions service was asked, and what it answers to each request: a Unix socket.
 private final class ThisMacService: @unchecked Sendable {
     private let lock = NSLock()
     private var asked: [String] = []
@@ -36,7 +36,7 @@ private final class ThisMacService: @unchecked Sendable {
     init(path: String) {
         let log = Log()
         server = TestServer(path: path) { connection in
-            connection.send(#"{"event":"hello","protocol":1,"version":"x","capabilities":["list","config","engineConfig","skills","providers","health"]}"# + "\n")
+            connection.send(#"{"event":"hello","protocol":1,"version":"x"}"# + "\n")
             while let line = connection.readLine() {
                 guard let request = (try? JSONSerialization.jsonObject(with: Data(line.utf8))) as? [String: Any], let id = request["id"] as? Int, let command = request["cmd"] as? String else { continue }
                 log.add(command)
@@ -88,8 +88,8 @@ private final class FakeRunner: ProcessRunner, @unchecked Sendable {
         registry = ServerRegistry(file: StateFile(fileURL: URL(fileURLWithPath: folder + "/servers.json"), label: "servers"), tokens: MemoryTokenStore(), places: { places })
         let readers = Readers()
         connections = HostConnections(registry: registry, links: { readers.link(for: $0) })
-        // the remote host lists every capability a write here needs, so a request that went to it would be answered and counted
-        remote = try RemoteHostServer(.serving(version: "0.27.0"), can: ["config", "engineConfig", "skills", "providers", "health"])
+        // the remote host answers every request, so one that went to it would be counted
+        remote = try RemoteHostServer(.serving(version: "0.27.0"))
         record = try registry.add(name: "Studio", address: remote.url, token: "")
         thisMac = thisMacAnswers ? ThisMacService(path: places.sessionsSocket) : nil
     }
@@ -171,7 +171,7 @@ private final class FakeRunner: ProcessRunner, @unchecked Sendable {
     for change in [EngineConfigChange.role(.author, [.model("m")]), .watchedRepos(["acme/web"]), .behavior(EngineConfig()), .orchestratorProfile(nil)] {
         await #expect(throws: ControlError.remote(.configNotRun), Comment(rawValue: change.command)) { _ = try await sender.send(change) }
     }
-    await #expect(throws: ControlError.remote(.hostLacks("editSessionsSettings"))) { _ = try await rig.thisMacClient.launching(config: nil).editSessionsSettings(.ages(SessionAges())) }
+    await #expect(throws: ControlError.closed) { _ = try await rig.thisMacClient.launching(config: nil).editSessionsSettings(.ages(SessionAges())) }
 
     let health = HealthStore(host: rig.thisMacClient, log: { _ in })
     await health.check(.refresh)

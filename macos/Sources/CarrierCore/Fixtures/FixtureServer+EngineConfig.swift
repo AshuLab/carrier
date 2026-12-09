@@ -176,7 +176,7 @@ extension FixtureServer {
                 }
             }
         case "editSkills":
-            guard announcesSkills, let stages = request["skills"] as? [String: Any] else { return nil }
+            guard let stages = request["skills"] as? [String: Any] else { return nil }
             if let extra {
                 refusal = edit { Self.applySkills(stages, slot: .extra(key: extra), called: "An extra reviewer", to: &$0) }
             } else {

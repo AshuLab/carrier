@@ -62,8 +62,7 @@ private final class OptionsHost: SessionsHost, @unchecked Sendable {
     var commands: [ChatCommand] = []
     var sent: [(text: String, command: String?)] = []
 
-    /// What the hello lists, the agents the panel offers, what each offers before a session and what a switch does: for the panel of a session that changes agent.
-    var listed: Set<Capability> = []
+    /// The agents the panel offers, what each offers before a session and what a switch does: for the panel of a session that changes agent.
     var targets: [ChatAgent] = []
     var offers: [String: [ChatOption]] = [:]
     var refuseSwitch: Error?
@@ -99,7 +98,6 @@ private final class OptionsHost: SessionsHost, @unchecked Sendable {
     func interrupt(_ id: String) async throws {}
     func archive(_ id: String, _ archived: Bool) async throws {}
     func delete(_ id: String) async throws {}
-    func capabilities() async throws -> Set<Capability> { listed }
     func githubRepos(page: Int) async throws -> GithubReposPage { throw ControlError.closed }
     func deletePreview(_ ids: [String]) async throws -> [SessionDeletePreview] { [] }
     func answer(_ id: String, approval: String, choice: String, answers: [String: String]?) async throws {}
@@ -358,10 +356,10 @@ private func keptKeys(_ defaults: UserDefaults, for session: SessionKey) -> Set<
 // MARK: the panel of a session that changes agent
 
 @MainActor private func switching(_ host: OptionsHost, kept: [String] = []) async throws -> (ConversationModel, AgentOfferStore) {
-    host.listed = [.switchAgent]
     host.targets = [ChatAgent(name: "claude", harness: "claude", found: true), ChatAgent(name: "codex", harness: "codex", found: true)]
     host.offers = ["claude": claude, "codex": codex]
     let store = AgentOfferStore()
+    store.told(host: ServerChoice.thisMacID, rev: "a")
     for agent in kept { try await store.refresh(agent, host: ServerChoice.thisMacID, client: host) }
     host.asked = []
     let model = ConversationModel(hosts: { _ in host }, key: SessionKey(thisMac: "s"), log: { _ in }, offers: store)

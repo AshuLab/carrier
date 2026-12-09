@@ -60,24 +60,24 @@ import Testing
     let all = [mine, theirs, stray, agent]
     let ended = [end("e1", nil), end("e2", "t1"), end("e3", "t-gone")]
 
-    let main = ProcessesCard(all, ended: ended, subagents: ["t1"], canStop: true)
+    let main = ProcessesCard(all, ended: ended, subagents: ["t1"])
     #expect(main?.running.map(\.id) == ["b1", "b3"] && main?.ended.map(\.id) == ["e1", "e3"])
-    let inside = ProcessesCard(all, ended: ended, scope: "t1", subagents: ["t1"], canStop: true)
+    let inside = ProcessesCard(all, ended: ended, scope: "t1", subagents: ["t1"])
     #expect(inside?.running.map(\.id) == ["b2"] && inside?.ended.map(\.id) == ["e2"])
     // a subagent that launched nothing has no card, and the agent work is never a process
-    #expect(ProcessesCard(all, ended: ended, scope: "t2", subagents: ["t1", "t2"], canStop: true) == nil)
-    #expect(ProcessesCard([agent], canStop: true) == nil)
+    #expect(ProcessesCard(all, ended: ended, scope: "t2", subagents: ["t1", "t2"]) == nil)
+    #expect(ProcessesCard([agent]) == nil)
     // Clear hides ended ones by id and never a running one
-    let cleared = ProcessesCard(all, ended: ended, subagents: ["t1"], cleared: ["e1", "b1"], canStop: true)
+    let cleared = ProcessesCard(all, ended: ended, subagents: ["t1"], cleared: ["e1", "b1"])
     #expect(cleared?.running.map(\.id) == ["b1", "b3"] && cleared?.ended.map(\.id) == ["e3"])
-    #expect(ProcessesCard([], ended: ended, subagents: ["t1"], cleared: ["e1", "e3"], canStop: true) == nil)
+    #expect(ProcessesCard([], ended: ended, subagents: ["t1"], cleared: ["e1", "e3"]) == nil)
     // counts and the failure mark
     #expect(main?.counts == BackgroundCounts(running: 2, finished: 2))
 }
 
 @Test func theCapsuleCountsOfProcessesFollowTheRulesOfTheSegment() {
     let failed = EndedProcess(ChatEvent(id: 1, at: 1, kind: "process", text: "x", taskId: "e", state: "failed", ms: 1, taskType: "local_bash"))!
-    let quiet = ProcessesCard([], ended: [failed], canStop: true)
+    let quiet = ProcessesCard([], ended: [failed])
     #expect(quiet?.counts == BackgroundCounts(running: 0, finished: 1, failed: 1))
     #expect(quiet?.counts.isVisible == true && quiet?.counts.showsFailure == true)
     #expect(quiet?.spoken(bundle: english.bundle, locale: english.locale) == "Processes, 0 running, 1 ended, 1 failed")

@@ -21,15 +21,11 @@ public struct SkillCreatedReply: Decodable, Equatable, Sendable {
 }
 
 extension SessionsClient {
-    /// Asks this client's host to write the skill. A host that does not list `skillCreate` is older than the app: it is sent nothing and refused in the words that say to restart it; a name or text it refuses, or a place that is taken, throws `.remote` with the host's words and nothing is written.
+    /// Asks this client's host to write the skill. A name or text it refuses, or a place that is taken, throws `.remote` with the host's words and nothing is written.
     public func createSkill(name: String, description: String, instructions: String) async throws -> SkillCreatedReply {
-        do {
-            return try await sessionsRequest(
-                address(), "createSkill", requires: .skillCreate,
-                fields: ",\"name\":\(jsonString(name)),\"description\":\(jsonString(description)),\"instructions\":\(jsonString(instructions))", timeout: 30)
-        } catch ControlError.remote(let reason) where reason.isHostLacking("createSkill") {
-            throw ControlError.remote(.configNeedsNewerHost)
-        }
+        try await sessionsRequest(
+            address(), "createSkill",
+            fields: ",\"name\":\(jsonString(name)),\"description\":\(jsonString(description)),\"instructions\":\(jsonString(instructions))", timeout: 30)
     }
 }
 
@@ -93,7 +89,7 @@ public struct SkillHint: Equatable, Identifiable, Sendable {
         case working
         /// the engine refused the name or the text, in its words; the person is back on the second step with what was typed and nothing was written
         case refused(String)
-        /// the host could not be asked, did not answer or is older than the app (the words say to restart it)
+        /// the host could not be asked or did not answer
         case failed(String)
         /// the skill was written, and the account's list does not hold it: which links failed, and nothing was chosen
         case notListed(path: String, failedLinks: [SkillCreatedReply.Link])
@@ -104,15 +100,15 @@ public struct SkillHint: Equatable, Identifiable, Sendable {
     }
 
     public struct Actions {
-        /// writes the skill (`createSkill`); nil when the host does not announce it (a host older than the app)
-        public var create: @Sendable (_ name: String, _ description: String, _ instructions: String) async throws -> SkillCreatedReply?
+        /// writes the skill (`createSkill`)
+        public var create: @Sendable (_ name: String, _ description: String, _ instructions: String) async throws -> SkillCreatedReply
         /// asks for a fresh list of the role's account and says what it holds
         public var list: @MainActor () async -> SkillListState?
         /// chooses the skill for the stage, as a typed name is written
         public var choose: @MainActor (_ name: String) async -> RoleSave
 
         public init(
-            create: @escaping @Sendable (String, String, String) async throws -> SkillCreatedReply?, list: @escaping @MainActor () async -> SkillListState?,
+            create: @escaping @Sendable (String, String, String) async throws -> SkillCreatedReply, list: @escaping @MainActor () async -> SkillListState?,
             choose: @escaping @MainActor (String) async -> RoleSave
         ) {
             (self.create, self.list, self.choose) = (create, list, choose)
@@ -236,15 +232,8 @@ public struct SkillHint: Equatable, Identifiable, Sendable {
         guard step == .create, canContinue, outcome != .working else { return }
         outcome = .working
         do {
-            guard let reply = try await actions.create(name, description, instructions) else {
-                outcome = .failed(Copy.rolesNewUnsupported())
-                return
-            }
-            created = reply
+            created = try await actions.create(name, description, instructions)
             await settle()
-        } catch ControlError.remote(let refusal) where refusal.code == Refusal.configNeedsNewerHost.code {
-            // the host cannot write skills: nothing typed is wrong, so the person stays on the last step with the words that say to restart it
-            outcome = .failed(refusal.shown())
         } catch ControlError.remote(let refusal) {
             outcome = .refused(refusal.shown())
             step = .write
@@ -279,8 +268,8 @@ public struct SkillHint: Equatable, Identifiable, Sendable {
         }
     }
 
-    /// The app's request: the sessions service of the host `host` gives (the host of the Settings page), one connection for each request; a host older than the app throws `.configNeedsNewerHost`.
-    public static func hostCreate(host: @escaping @Sendable () async -> SessionsClient) -> @Sendable (String, String, String) async throws -> SkillCreatedReply? {
+    /// The app's request: the sessions service of the host `host` gives (the host of the Settings page), one connection for each request.
+    public static func hostCreate(host: @escaping @Sendable () async -> SessionsClient) -> @Sendable (String, String, String) async throws -> SkillCreatedReply {
         { name, description, instructions in try await host().createSkill(name: name, description: description, instructions: instructions) }
     }
 }

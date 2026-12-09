@@ -47,10 +47,7 @@ private let file = Data(#"""
     #expect(draftProblems(draft, harness: "claude")["label"] != nil)
 }
 
-@Test func theLaterIconsAndColorsAreOfferedOnlyToAHostThatKnowsThem() {
-    #expect(AccountIcon.offered(palette: false) == [.bolt, .star, .briefcase, .person, .people, .code, .flask, .leaf, .moon, .heart, .cube, .letter])
-    #expect(AccountColor.offered(palette: false) == [.red, .orange, .yellow, .green, .teal, .blue, .purple, .pink])
-    #expect(AccountIcon.offered(palette: true) == AccountIcon.allCases && AccountColor.offered(palette: true) == AccountColor.allCases)
+@Test func everyGlyphIsASymbolThisSystemHasAndALaterValueTheHostSaysIsRead() {
     // every glyph is a symbol this system has; only the letter has none
     #expect(AccountIcon.allCases.filter { $0.symbol == nil } == [.letter])
     #expect(AccountIcon.allCases.compactMap(\.symbol).allSatisfy { NSImage(systemSymbolName: $0, accessibilityDescription: nil) != nil })
@@ -60,6 +57,7 @@ private let file = Data(#"""
 
 @Test func anAccountIsNamedShortByItsLabelElseItsDisplayNameElseItsOwnName() {
     let offers = HostOffers(
+        rev: "",
         agents: [ChatAgent(name: "claude-pro", harness: "claude", found: true, account: "claude-pro"), ChatAgent(name: "work", harness: "codex", found: true, account: "codex-work")],
         accounts: [
             "claude-pro": HostAccount(harness: "claude", displayName: "Claude Pro account", identity: ProviderIdentity(label: "Pro")),
@@ -73,6 +71,7 @@ private let file = Data(#"""
 
 @Test func theMarkOfAnAccountIsItsGlyphItsLetterOrItsToolsMarkInItsColor() {
     let offers = HostOffers(
+        rev: "",
         agents: [ChatAgent(name: "claude-pro", harness: "claude", found: true, account: "claude-pro")],
         accounts: ["claude-pro": HostAccount(harness: "claude", identity: ProviderIdentity(icon: .bolt, color: .orange, label: "Pro")), "teams": HostAccount(harness: "claude", identity: ProviderIdentity(icon: .letter, color: .blue))])
     #expect(offers.markLook(of: "claude-pro") == AccountMarkLook(symbol: "bolt", initials: "", tool: "claude", color: .orange))

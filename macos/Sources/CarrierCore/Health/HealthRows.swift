@@ -48,17 +48,14 @@ public struct CarrierFacts: Equatable {
     public var installedVersion: String?
     public var hostRunning: Bool
     public var hostVersion: String?
-    /// Whether the running host's hello lists `health`; false is a host too old to be asked.
-    public var hostReportsHealth: Bool
     public var configExists: Bool
     public var engineRunning: Bool
 
-    public init(carrierFound: Bool, installedVersion: String?, hostRunning: Bool, hostVersion: String?, hostReportsHealth: Bool, configExists: Bool, engineRunning: Bool) {
+    public init(carrierFound: Bool, installedVersion: String?, hostRunning: Bool, hostVersion: String?, configExists: Bool, engineRunning: Bool) {
         self.carrierFound = carrierFound
         self.installedVersion = installedVersion
         self.hostRunning = hostRunning
         self.hostVersion = hostVersion
-        self.hostReportsHealth = hostReportsHealth
         self.configExists = configExists
         self.engineRunning = engineRunning
     }
@@ -73,7 +70,7 @@ private func macRow(_ title: String, _ tool: HealthTool, _ state: ToolState, bun
     }
 }
 
-/// `host` is the last reply of `health`; nil is no reply yet: a host that is not running, one too old to report it, or one whose answer is still on its way or failed. Each says so in place of the rows.
+/// `host` is the last reply of `health`; nil is no reply yet: a host that is not running, or one whose answer is still on its way or failed. Each says so in place of the rows.
 public func healthSections(host: HostHealth?, facts: CarrierFacts, doctor: DoctorState = .idle, bundle: Bundle? = nil, locale: Locale = .current) -> [HealthSection] {
     let mac: HealthSection
     if let host {
@@ -84,8 +81,6 @@ public func healthSections(host: HostHealth?, facts: CarrierFacts, doctor: Docto
     } else {
         let note = if facts.hostRunning == false {
             Copy.healthHostNotRunning(bundle: bundle, locale: locale)
-        } else if facts.hostReportsHealth == false {
-            Copy.healthHostTooOld(bundle: bundle, locale: locale)
         } else {
             Copy.healthMacNotChecked(bundle: bundle, locale: locale)
         }

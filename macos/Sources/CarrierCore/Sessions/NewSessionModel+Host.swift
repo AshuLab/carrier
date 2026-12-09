@@ -61,10 +61,6 @@ extension NewSessionModel {
         chosenOptions = [:]
         optionsAgent = nil
         loadingOptions = false
-        hostOlder = false
-        hostCreates = false
-        hostStarts = false
-        hostFetchesIfStale = false
         projectsPath = ""
         home = ""
         // a file of this Mac is no use to a host that is not this Mac's (docs/adr/server/0080)

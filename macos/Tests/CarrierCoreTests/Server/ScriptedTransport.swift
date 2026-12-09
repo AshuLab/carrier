@@ -38,7 +38,7 @@ final class ScriptedTransport: Transport, @unchecked Sendable {
     }
 }
 
-let helloText = #"{"event":"hello","protocol":1,"version":"9.9.9","capabilities":["list","send"]}"#
+let helloText = #"{"event":"hello","protocol":1,"version":"9.9.9"}"#
 
 func ok(_ id: Int, _ data: String) -> String { #"{"id":\#(id),"ok":true,"data":\#(data)}"# }
 

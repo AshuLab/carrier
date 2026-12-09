@@ -81,10 +81,6 @@ public func agentChoices(_ agents: [ChatAgent], health: HostHealth? = nil) -> [A
     public internal(set) var chosenStart: WorktreeStart?
     /// `worktreeStart` of `sessions.json`, read when the workspace is chosen.
     @ObservationIgnored var settingStart = defaultWorktreeStart
-    /// Whether the host's hello lists `worktreeStart`: only then is `startFrom` sent; an older host is told `origin/<name>` for a remote start.
-    public internal(set) var hostStarts = false
-    /// Whether the host's hello lists `fetchIfStale`: only then does choosing a project fetch it.
-    public internal(set) var hostFetchesIfStale = false
     /// Whether a fetch of `origin` is running: Fetch now, or the one that choosing a project starts in the background.
     public internal(set) var fetching = false
     /// Whether the fetch that choosing a project started could not reach `origin`: the picker's footer says so, with when the branches were
@@ -93,12 +89,6 @@ public func agentChoices(_ agents: [ChatAgent], health: HostHealth? = nil) -> [A
     /// Why the last Fetch now failed, in the host's words; cleared by the next one.
     public internal(set) var fetchProblem: String?
 
-    /// Whether a host answered and its hello does not list `plan`: it cannot take the first message as a plan, so the draft sends nothing.
-    public internal(set) var hostOlder = false
-    /// What the draft says then, and why nothing is sent.
-    public var olderHostNotice: String { Copy.newSessionOlderHost(bundle: bundle, locale: locale) }
-    /// Whether the host can make a new project (its hello lists `projects`): the sheet offers New project… only then.
-    public internal(set) var hostCreates = false
     /// The repository `owner/name` the plan is for, nil when it is for a folder or a new project. Nothing is cloned and nothing is written
     /// when it is chosen: the host clones it (or fetches it when it is in the projects folder) when the message is sent.
     public internal(set) var repo: String?

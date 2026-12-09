@@ -6,7 +6,7 @@ import { checkProjectsFolder, realOfNearest } from './folder.ts';
 import { deleteIcon, iconBytes, storeIcon, type IconMime } from './project-icons.ts';
 import { ChatRefused } from './runner.ts';
 
-// The changes to `projects.json` (and `projectsFolder` of `sessions.json`) the `config` capability answers (ADR 0053): each takes what the Swift function it replaced took,
+// The changes to `projects.json` (and `projectsFolder` of `sessions.json`) the `config` requests answer (ADR 0053): each takes what the Swift function it replaced took,
 // reads the file again now, checks the whole result with the file's schema and writes it through `updateProjectsFile`; nothing is written when it refuses.
 // The sessions service answers them on its socket and `carrier config` runs them when no host answers, so both write the same bytes.
 

@@ -2,7 +2,7 @@ import Foundation
 import Testing
 @testable import CarrierCore
 
-// The two contracts with the engine that fail silently: a capability name the app does not know (the feature never shows)
+// The two contracts with the engine that fail silently: a capability name of the engine the app does not know (the feature never shows)
 // and a config default or rule that differs from the engine's. The TypeScript tests write the files
 // (src/control/capabilities-contract.test.ts, src/config/engine-config-contract.test.ts); UPDATE_FIXTURES=1 rewrites them.
 
@@ -12,22 +12,20 @@ private func golden(_ name: String) throws -> [String: Any] {
     try #require(JSONSerialization.jsonObject(with: Data(contentsOf: fixtures.appendingPathComponent(name))) as? [String: Any])
 }
 
-@Test func everyCapabilityAHostAnnouncesIsACaseTheAppKnows() throws {
+@Test func everyCapabilityTheEngineAnnouncesIsACaseTheAppKnows() throws {
     let file = try golden("capabilities.json")
-    let announced = (file["engine"] as? [String] ?? []) + (file["sessions"] as? [String] ?? [])
+    let announced = file["engine"] as? [String] ?? []
     #expect(announced.isEmpty == false)
     #expect(announced.filter { Capability(rawValue: $0) == nil } == [])
     #expect(Capability.allCases.filter { announced.contains($0.rawValue) == false } == [])
 }
 
-@Test func theFixtureServerAnnouncesOnlyNamesTheAppKnows() throws {
+@Test func theFixtureEngineAnnouncesOnlyNamesTheAppKnows() throws {
     let server = try FixtureServer(fixtures: fixtures.path)
     defer { server.stop() }
-    for hello in [server.hello, server.sessionsHello] {
-        let names = try #require(JSONSerialization.jsonObject(with: hello) as? [String: Any])["capabilities"] as? [String] ?? []
-        #expect(names.isEmpty == false)
-        #expect(names.filter { Capability(rawValue: $0) == nil } == [])
-    }
+    let names = try #require(JSONSerialization.jsonObject(with: server.hello) as? [String: Any])["capabilities"] as? [String] ?? []
+    #expect(names.isEmpty == false)
+    #expect(names.filter { Capability(rawValue: $0) == nil } == [])
 }
 
 @Test func theAppHasTheEnginesConfigDefaults() throws {

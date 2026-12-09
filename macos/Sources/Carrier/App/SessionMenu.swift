@@ -28,7 +28,7 @@ private struct SessionContextMenu: ViewModifier {
         let context = SessionMenuContext(
             marksUnread: inWindow, viewing: WindowController.shared.viewingSession == row.key, startsSessions: inWindow,
             projectKnown: ProjectsHostsModel.shared.rows(ofHost: row.host).contains { $0.path == row.base })
-        let sections = sessionMenu(row, pinned: pinnedKeys(pinnedStored).contains(row.key), canFilter: filterWorkspace != nil, canRegenerateTitle: actions.canRegenerateTitle(host: row.host), context: context)
+        let sections = sessionMenu(row, pinned: pinnedKeys(pinnedStored).contains(row.key), canFilter: filterWorkspace != nil, context: context)
         return sections.map { $0.map(nativeItem) }
     }
 

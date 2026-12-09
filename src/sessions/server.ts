@@ -21,10 +21,6 @@ const log = createScopedLogger('sessions');
 // 1 MiB, not the engine's 16 KiB: a pasted spec is a request.
 const MAX_LINE_BYTES = 1024 * 1024;
 
-/** The requests a sessions service answers; each slice that adds one adds its name here. */
-export type ChatCapability = 'agents' | 'list' | 'open' | 'resume' | 'send' | 'answer' | 'interrupt' | 'setOption' | 'agentOptions' | 'events' | 'close' | 'archive' | 'delete' | 'workspace' | 'fetch' | 'suggestName' | 'checkName' | 'deletePreview' | 'githubRepos' | 'repoBranches' | 'health' | 'providers' | 'plan' | 'stop' | 'reasoning' | 'rename' | 'usage' | 'usageOverride' | 'accountIdentity' | 'accountPalette' | 'switchAgent' | 'stopTask' | 'worktreeStart' | 'fetchIfStale' | 'listsRev' | 'projects' | 'worktreeIntegration' | 'textGenerators' | 'regenerateTitle' | 'regenerateTitles' | 'config' | 'engineConfig' | 'extraReviewers' | 'skills' | 'skillList' | 'skillCreate' | 'hostInfo' | 'listProjects' | 'listDirectory' | 'projectIcons' | 'deleteProjectFolder' | 'projectsV2' | 'liveUpdates' | 'offers' | 'harnessModels' | 'projectsNotices';
-export const capabilities: ChatCapability[] = ['agents', 'list', 'open', 'resume', 'send', 'answer', 'interrupt', 'setOption', 'agentOptions', 'events', 'close', 'archive', 'delete', 'workspace', 'fetch', 'suggestName', 'checkName', 'deletePreview', 'githubRepos', 'repoBranches', 'health', 'providers', 'plan', 'stop', 'reasoning', 'rename', 'usage', 'usageOverride', 'accountIdentity', 'accountPalette', 'switchAgent', 'stopTask', 'worktreeStart', 'fetchIfStale', 'listsRev', 'projects', 'worktreeIntegration', 'textGenerators', 'regenerateTitle', 'regenerateTitles', 'config', 'engineConfig', 'extraReviewers', 'skills', 'skillList', 'skillCreate', 'hostInfo', 'listProjects', 'listDirectory', 'projectIcons', 'deleteProjectFolder', 'projectsV2', 'liveUpdates', 'offers', 'harnessModels', 'projectsNotices'];
-
 const id = z.number().int().positive();
 const sessionId = z.uuid();
 const model = z.string().trim().min(1).max(200);
@@ -33,7 +29,7 @@ const rate = z.number().finite().nonnegative().max(10_000);
 export const usageOverrideRequest = z
   .strictObject({ id, cmd: z.literal('usageOverride'), model, action: z.enum(['local', 'alias', 'custom', 'clear']), aliasTo: model.optional(), inputPerMillionUsd: rate.optional(), cachedInputPerMillionUsd: rate.optional(), cacheWritePerMillionUsd: rate.optional(), outputPerMillionUsd: rate.optional() })
   .refine((r) => (r.action === 'alias' ? r.aliasTo !== undefined : r.action === 'custom' ? r.inputPerMillionUsd !== undefined && r.outputPerMillionUsd !== undefined : true));
-// The `config` capability: the requests that change a file of the Carrier folder through the sessions service (ADR 0053). A value the file's schema refuses is refused there, with its key path and kind.
+// The `config` requests: the requests that change a file of the Carrier folder through the sessions service (ADR 0053). A value the file's schema refuses is refused there, with its key path and kind.
 const settingValue = z.union([z.string().max(100), z.number().finite(), z.boolean(), z.null()]);
 export const editSessionsSettingsRequest = z.strictObject({
   id,
@@ -62,7 +58,7 @@ export const editAccountRequest = z.strictObject({
 });
 export const removeAccountRequest = z.strictObject({ id, cmd: z.literal('removeAccount'), name: accountName });
 export const setTextGeneratorRequest = z.strictObject({ id, cmd: z.literal('setTextGenerator'), choice: z.strictObject({ server: z.string().max(40), model: z.string().max(200) }).nullable() });
-// `projects.json` and `projectsFolder` of `sessions.json` (the same capability). The file's schema refuses a wrong value with its key path and kind; these only bound what a client may send.
+// `projects.json` and `projectsFolder` of `sessions.json` (the same requests). The file's schema refuses a wrong value with its key path and kind; these only bound what a client may send.
 const folderPath = z.string().min(1).max(4096);
 const projectText = z.string().max(4096).nullable();
 const projectAction = z.strictObject({ name: z.string().max(4096), command: z.string().max(65_536), when: z.string().max(100), on: z.boolean().optional(), onFail: z.string().max(100).optional() });
@@ -104,9 +100,9 @@ export const usageRequest = z.strictObject({
 // An allowlist, strict like the engine's: any other command, field or type is rejected before anything acts on it.
 export const sessionsRequest = z.union([
   z.strictObject({ id, cmd: z.literal('agents') }),
-  // the `offers` capability: the agents and the accounts of the host with the revision of both, which launches no agent (ADR 0079)
+  // the `offers` request: the agents and the accounts of the host with the revision of both, which launches no agent (ADR 0079)
   z.strictObject({ id, cmd: z.literal('offers') }),
-  // the `harnessModels` capability: the models of a harness no chat serves, listed by its own CLI on the host (ADR 0079)
+  // the `harnessModels` request: the models of a harness no chat serves, listed by its own CLI on the host (ADR 0079)
   z.strictObject({ id, cmd: z.literal('harnessModels'), harness: z.enum(harnessModelsHarnesses) }),
   z.strictObject({ id, cmd: z.literal('list'), archived: z.boolean().optional() }),
   z.strictObject({ id, cmd: z.literal('open'), agent: z.string().min(1), folder: z.string().min(1), options: z.record(z.string(), z.string()).optional(), worktree: z.strictObject({ from: z.string().min(1).max(1000), name: z.string().max(1000).optional() }).optional() }),
@@ -134,7 +130,7 @@ export const sessionsRequest = z.union([
   z.strictObject({ id, cmd: z.literal('suggestName'), folder: z.string().min(1) }),
   z.strictObject({ id, cmd: z.literal('checkName'), folder: z.string().min(1), name: z.string().max(1000) }),
   z.strictObject({ id, cmd: z.literal('deletePreview'), sessionIds: z.array(sessionId).min(1).max(500) }),
-  // the `projects` capability: what the Projects page asks of the host
+  // the `projects` requests: what the Projects page asks of the host
   z.strictObject({ id, cmd: z.literal('cloneProject'), repo: z.string().regex(repoNamePattern), parent: z.string().min(1).max(4096).optional() }),
   z.strictObject({ id, cmd: z.literal('listProjectClones') }),
   z.strictObject({ id, cmd: z.literal('listProjectWorktrees'), folders: z.array(z.string().min(1).max(4096)).min(1).max(100) }),
@@ -149,11 +145,11 @@ export const sessionsRequest = z.union([
   z.strictObject({ id, cmd: z.literal('repoBranches'), repo: z.string().regex(repoNamePattern) }),
   z.strictObject({ id, cmd: z.literal('health'), refresh: z.boolean().optional() }),
   z.strictObject({ id, cmd: z.literal('providers') }),
-  // the `hostInfo`, `listProjects` and `listDirectory` capabilities: what the app's folder chooser reads from the host's disk
+  // the `hostInfo`, `listProjects` and `listDirectory` requests: what the app's folder chooser reads from the host's disk
   z.strictObject({ id, cmd: z.literal('hostInfo') }),
   z.strictObject({ id, cmd: z.literal('listProjects') }),
   z.strictObject({ id, cmd: z.literal('listDirectory'), path: folderPath }),
-  // the `projectIcons` capability: the image of a project's icon, which the service keeps (written by `setProjectIconImage` above)
+  // the project icon request: the image of a project's icon, which the service keeps (written by `setProjectIconImage` above)
   z.strictObject({ id, cmd: z.literal('getProjectIconImage'), path: folderPath }),
   usageRequest,
   usageOverrideRequest,
@@ -164,7 +160,7 @@ export const sessionsRequest = z.union([
   removeAccountRequest,
   setTextGeneratorRequest,
   ...projectRequests,
-  // the `engineConfig` capability: the requests that write `engine.json`, with the engine's schemas
+  // the `engineConfig` requests: the requests that write `engine.json`, with the engine's schemas
   setWatchedReposRequest,
   watchProjectRequest,
   unwatchProjectRequest,
@@ -176,17 +172,17 @@ export const sessionsRequest = z.union([
   editFailoverRequest,
   setLeadReviewerRequest,
   setOrchestratorProfileRequest,
-  // the `extraReviewers` capability: the requests that add, remove and set the extra reviewers of `engine.json`
+  // the extra reviewers: the requests that add, remove and set the extra reviewers of `engine.json`
   addExtraReviewerRequest,
   removeExtraReviewerRequest,
   setRepoExtraReviewersRequest,
-  // the `skills`, `skillList` and `skillCreate` capabilities: a role's own skills, the list its harness gives and a skill made in the skill home
+  // the skills requests: a role's own skills, the list its harness gives and a skill made in the skill home
   editSkillsRequest,
   listSkillsRequest,
   createSkillRequest,
-  // the `liveUpdates` capability: what this connection is told changed (ADR 0076). It replaces every subscription the connection had; a field left out is off.
-  // `offers` (the `offers` capability) subscribes to the notices of a change of the host's agents and accounts, with the same rules: left out, it is off.
-  // `projects` (the `projectsNotices` capability, ADR 0081) subscribes to the notices of a change of the projects list and puts the revision `listProjects` answers now (`projectsRev`) in the reply; left out, it is off.
+  // `subscribe`: what this connection is told changed (ADR 0076). It replaces every subscription the connection had; a field left out is off.
+  // `offers` subscribes to the notices of a change of the host's agents and accounts, with the same rules: left out, it is off.
+  // `projects` (ADR 0081) subscribes to the notices of a change of the projects list and puts the revision `listProjects` answers now (`projectsRev`) in the reply; left out, it is off.
   z
     .strictObject({ id, cmd: z.literal('subscribe'), sessions: z.boolean().optional(), sessionIds: z.array(sessionId).max(MAX_SUBSCRIBED_SESSIONS).optional(), offers: z.boolean().optional(), projects: z.boolean().optional() })
     .refine((r) => r.sessions !== undefined || r.sessionIds !== undefined || r.offers !== undefined || r.projects !== undefined),
@@ -520,7 +516,7 @@ export async function startSessionsServer({ stateDir, startedAt, controls, chang
   const path = sessionsSocketIn(stateDir);
   const { fits, bytes } = socketPathFits(path);
   if (fits === false) throw new Error(`${path} is ${bytes} bytes, too long for a socket; use a shorter CARRIER_HOME`);
-  const hello: Hello = { event: 'hello', protocol: 1, pid: process.pid, startedAt, version, capabilities };
+  const hello: Hello = { event: 'hello', protocol: 1, pid: process.pid, startedAt, version };
   return openLocalListener({
     path,
     name: 'sessions',

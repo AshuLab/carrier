@@ -34,10 +34,10 @@ struct ProcessesListPopover: View {
                 if card.running.isEmpty == false {
                     BackgroundSectionLine(
                         title: Copy.chatSectionRunning(count: card.running.count), running: true,
-                        action: card.canStop && card.running.count > 1 ? (Copy.chatStopAll(), card.stopAllHelp(), stopAll) : nil
+                        action: card.running.count > 1 ? (Copy.chatStopAll(), card.stopAllHelp(), stopAll) : nil
                     )
                     ForEach(card.running, id: \.id) { process in
-                        RunningProcessRow(process: process, canStop: card.canStop, clock: clock) { stopOne(process.id) }
+                        RunningProcessRow(process: process, clock: clock) { stopOne(process.id) }
                     }
                 }
                 if card.ended.isEmpty == false {
@@ -55,7 +55,6 @@ struct ProcessesListPopover: View {
 
 struct RunningProcessRow: View {
     let process: CarrierCore.BackgroundTask
-    let canStop: Bool
     var clock: Date?
     let stop: () -> Void
     @State private var hovered = false
@@ -71,11 +70,9 @@ struct RunningProcessRow: View {
                 }
                 .fixedSize()
             }
-            if canStop {
-                Button(Copy.chatStop(), action: stop).buttonStyle(NoticeActionStyle(quiet: true))
-                    .help(Copy.chatStopTask(name: process.name)).accessibilityLabel(Copy.chatStopTask(name: process.name))
-                    .opacity(hovered ? 1 : 0)
-            }
+            Button(Copy.chatStop(), action: stop).buttonStyle(NoticeActionStyle(quiet: true))
+                .help(Copy.chatStopTask(name: process.name)).accessibilityLabel(Copy.chatStopTask(name: process.name))
+                .opacity(hovered ? 1 : 0)
         }
         .padding(.horizontal, Tokens.Space.s10)
         .frame(height: 30)

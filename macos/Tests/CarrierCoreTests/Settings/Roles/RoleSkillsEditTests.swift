@@ -13,8 +13,8 @@ private struct Home {
     let places: CarrierPlaces
     var sender: EngineConfigSender { EngineConfigSender(hostAddress: { .unix(path: server.sessionsSocketPath) }) }
 
-    init(announcesSkills: Bool = true) throws {
-        server = try FixtureServer(fixtures: fixtures.path, announcesSkills: announcesSkills)
+    init() throws {
+        server = try FixtureServer(fixtures: fixtures.path)
         places = CarrierPlaces(folder: server.home)
     }
 
@@ -134,25 +134,6 @@ private struct Home {
     #expect(try #require(await home.refusal("//x", .fix, of: .author)).contains("must be a skill name"))
     #expect(try #require(await home.refusal("bad/path", .ship, of: .author)).contains("must be a skill name"))
     #expect(try Data(contentsOf: URL(fileURLWithPath: home.places.engineConfig)) == before)
-}
-
-@MainActor @Test func aHostThatDoesNotAnnounceSkillsIsSentNoSkillRequestAndIsRefusedInTheWordsThatSayToRestartIt() async throws {
-    let home = try Home(announcesSkills: false)
-    defer { home.server.stop() }
-    let client = try #require(ControlClient.connect(path: home.server.sessionsSocketPath, timeout: 5))
-    defer { client.close() }
-    let hello = try client.supportedHello()
-    #expect(hello.capabilities.contains(.skills) == false && hello.capabilities.contains(.engineConfig))
-    // the sender asks the host for `skills` and sends nothing to one without it: the save says to restart the host
-    await #expect(throws: ControlError.remote(.configNeedsNewerHost)) { _ = try await home.sender.send(RoleSlot.author.skill(.ship, typed: "x")) }
-    #expect(home.server.sessionsRequests["editSkills"] == nil)
-    // what the page shows of the save is those words
-    let saved = await saveEngineConfig(RoleSlot.author.skill(.ship, typed: "x"), send: home.sender.send, status: ReloadStatus(reload: { .nobody }), bundle: spanish.bundle, locale: spanish.locale)
-    #expect(saved == .refused(Refusal.configNeedsNewerHost.shown(bundle: spanish.bundle, locale: spanish.locale)) && saved.problem?.contains("Reinicia el servicio de sesiones") == true)
-    // the announcing one takes it
-    let announcing = try Home()
-    defer { announcing.server.stop() }
-    #expect(try announcing.sender.sendToSocket(RoleSlot.author.skill(.ship, typed: "x"))?.engine == .applied)
 }
 
 @Test func withTheEngineStoppedTheHostWritesTheSkillOfAStageAndSaysNobodyWasAsked() async throws {

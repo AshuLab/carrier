@@ -5,7 +5,7 @@ import { projectNamePattern } from './projects.ts';
 
 // Never a leading dash (it would be an option of git) nor whitespace.
 const branch = z.string().min(1).max(1000).regex(/^[^-\s][^\s]*$/);
-/** A new empty project (`git init` in the projects folder). Its `kind` stays `project` on the wire, since an older host refuses another value. */
+/** A new empty project (`git init` in the projects folder). Its `kind` on the wire is `project`. */
 export const newProjectKind = 'project';
 const workspace = z.discriminatedUnion('kind', [
   z.strictObject({ kind: z.literal('folder'), folder: z.string().min(1) }),

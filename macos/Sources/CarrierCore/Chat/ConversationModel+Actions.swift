@@ -63,7 +63,7 @@ extension ConversationModel {
 
     /// Whether the panel offers the other agents: the host can, nothing is answering or being switched, and the session is not archived. The host
     /// says the rest in words (waiting for an approval, preparing, a child).
-    public var canSwitchNow: Bool { canSwitchAgent && busy == false && switching == false && archived == false }
+    public var canSwitchNow: Bool { switchTargets.isEmpty == false && busy == false && switching == false && archived == false }
 
     /// Picks the agent the session changes to with the next message, or the session's own again: nothing is asked of the host here (what was chosen for the
     /// old agent is let go). The host keeps the transcript and folder, and the new agent goes on from a selection of the messages and can read the rest.
@@ -204,8 +204,7 @@ extension ConversationModel {
 
     /// The subagents of the open view: the main agent's in the conversation, those the open subagent launched in its view, less what Clear hid.
     func rebuildSubagents() {
-        var list = scopeKnown ? subagentsList(in: events, working: working, scope: scopeTask).hiding(cleared) : .empty
-        list.hostStops = hostStops == true
+        let list = scopeKnown ? subagentsList(in: events, working: working, scope: scopeTask).hiding(cleared) : .empty
         subagents = list
     }
 
@@ -220,10 +219,9 @@ extension ConversationModel {
         cleared.formUnion(processesCard?.ended.map(\.id) ?? [])
     }
 
-    /// The subagent's view from the events, its header saying whether the host can stop it.
+    /// The subagent's view from the events.
     func work(_ call: String) -> SubagentWork? {
-        var work = subagentWork(in: events, call: call, working: working)
-        work?.header.hostStops = hostStops == true
+        let work = subagentWork(in: events, call: call, working: working)
         return work
     }
 
@@ -268,7 +266,6 @@ extension ConversationModel {
 
     /// The Stop all of the Subagents list: each subagent that runs in the view, through `stopTask`, as the header's Stop does one; a refusal means it ended meanwhile.
     public func stopSubagents() async {
-        guard hostStops == true else { return }
         for task in subagents.running.compactMap(\.taskId) {
             do {
                 try await owner().stopTask(sessionId, task: task)
@@ -293,7 +290,7 @@ extension ConversationModel {
     }
 
     /// The Stop button: ends the turn (with none running, the host stops what the agent waits for in the background), then stops each subagent
-    /// still running (only a host that lists `stopTask` can; a refusal means it ended meanwhile); the queued message, if any, goes when the poll
+    /// still running (a refusal means it ended meanwhile); the queued message, if any, goes when the poll
     /// sees the agent idle.
     public func stop() async {
         do {
@@ -303,7 +300,6 @@ extension ConversationModel {
             refusedText = nil
             refusal = report(error, "stop the turn")
         }
-        guard hostStops == true else { return }
         for task in runningTasks(in: events) {
             do {
                 try await owner().stopTask(sessionId, task: task)

@@ -3,8 +3,11 @@ import type { TextParams } from '../orchestration/text-params.ts';
 // What a service says to a front-end, whatever the connection that carries it ([0068](../../docs/adr/server/0068-the-server-is-layered-into-protocol-connection-and-services-and-a-front-end-reaches-it-locally-or-remotely.md)).
 // Nothing in here knows a service's requests or how a message travels; the engine and the sessions service each add their own requests on top.
 
-/** The first message of a connection: who answers, which version, and the optional requests it takes (a front-end checks them before asking, so an older service still works). */
-export type Hello = { event: 'hello'; protocol: 1; pid: number; startedAt: number; version: string; capabilities: string[] };
+/** The first message of a connection: who answers and which version. A front-end that reads another protocol or version does not talk to it. */
+export type Hello = { event: 'hello'; protocol: 1; pid: number; startedAt: number; version: string };
+
+/** The engine's hello also lists the requests it answers, which its own CLI checks before it asks. The sessions service lists none: it answers all of its requests. */
+export type EngineHello = Hello & { capabilities: string[] };
 
 export type Reply = { id: number; ok: true; data?: unknown } | { id: number | null; ok: false; error: string; code?: string; params?: TextParams };
 

@@ -124,9 +124,9 @@ private func temporaryProjects(_ paths: [String]) throws -> (folder: String, fil
     #expect(host.diskAsked.map(\.refresh) == [.now] && host.diskAsked[0].folders == [path])
     #expect(model.measuring == [path] && model.disk[path]?.parts == [path: 4_000])
 
-    // an older host refuses (the real one says to restart it): nothing is known and nothing is shown but a dash
+    // a host that does not answer: nothing is known and nothing is shown but a dash
     let older = CloneHost()
-    older.failure = ControlError.remote(.projectsNeedNewerHost)
+    older.failure = ControlError.closed
     let dashes = projectsModel(older, repo: { _ in nil })
     await dashes.refresh()
     await dashes.refreshDisk(.stale)

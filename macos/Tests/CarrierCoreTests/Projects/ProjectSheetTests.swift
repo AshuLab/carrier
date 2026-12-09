@@ -207,14 +207,12 @@ private func github(
     _ repos: [AvailableRepo] = [],
     visibility: [String: RepoCheck] = [:],
     chosen: [String: String] = [:],
-    canClone: Bool = true,
     problem: String? = nil
 ) -> ProjectSheetGithub {
     var known = ProjectSheetGithub(defaultParent: "/Users/ana/Carrier/projects")
     known.repos = repos
     known.visibility = visibility
     known.chosenParents = chosen
-    known.canClone = canClone
     known.listingProblem = problem
     known.now = Date(timeIntervalSince1970: 1_800_000_000)
     return known
@@ -337,12 +335,6 @@ private let myRepos = [
     let state = projectSheetState(mode: .settings, query: "acme/secret", projects: [], github: github(visibility: ["acme/secret": .problem(words)], problem: words), home: "/Users/ana", bundle: english.bundle, locale: english.locale)
     #expect(state.firstResult?.problem == words && state.firstResult?.isEnabled == false)
     #expect(state.notice == words)
-}
-
-@Test func aHostWithoutTheProjectsCapabilitySaysItIsOlderAndToRestartIt() {
-    let state = projectSheetState(mode: .settings, query: "acme/new-thing", projects: [], github: github(myRepos, canClone: false), home: "/Users/ana", bundle: english.bundle, locale: english.locale)
-    #expect(state.firstResult?.problem == projectsNeedNewerHost && state.firstResult?.isEnabled == false)
-    #expect(projectSheetState(mode: .settings, query: "acme", projects: [], github: github(myRepos, canClone: false), home: "/Users/ana", bundle: english.bundle, locale: english.locale).items.allSatisfy { $0.isEnabled == false })
 }
 
 @Test func aPathIsNeverTakenForARepositoryAndKeepsItsAddFolderResult() {

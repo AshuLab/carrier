@@ -41,7 +41,6 @@ private final class FakeChat: SessionsHost, @unchecked Sendable {
     var optionAsks: [String] = []
     /// What `agentOptions` lists to invoke.
     var commandsOffered: [String: [ChatCommand]] = [:]
-    var capabilities: Set<Capability> = [.repoBranches, .projects, .githubRepos, .plan]
     /// What `health` answers, and the `refresh` flags it was asked with.
     var healthReply = HostHealth(git: .ready, gh: .ready, agents: [])
     var healthAsks: [Bool] = []
@@ -81,7 +80,7 @@ private final class FakeChat: SessionsHost, @unchecked Sendable {
         asksLock.withLock { optionAsks.append(agent); asksOpen += 1; mostAsksOpen = max(mostAsksOpen, asksOpen) }
         defer { asksLock.withLock { asksOpen -= 1 } }
         try await Task.sleep(for: .milliseconds(20)) // an answer takes time: asks that overlap show
-        guard let listed = offered[agent] else { throw ControlError.remote(.hostLacks("agentOptions")) }
+        guard let listed = offered[agent] else { throw ControlError.closed }
         return AgentOffer(options: listed, commands: commandsOffered[agent] ?? [])
     }
     func open(plan: SessionPlan) async throws -> String {
@@ -124,7 +123,6 @@ private final class FakeChat: SessionsHost, @unchecked Sendable {
     func setOption(_ id: String, option: String, value: String) async throws {}
     func archive(_ id: String, _ archived: Bool) async throws {}
     func delete(_ id: String) async throws {}
-    func capabilities() async throws -> Set<Capability> { capabilities }
     func repoBranches(_ repo: String) async throws -> RepoBranches {
         branchCalls.append(repo)
         if let error = refuse["repoBranches"] { throw error }
@@ -277,28 +275,6 @@ private func cleanRepo(_ folder: String) -> WorkspaceInfo {
     #expect(signInLine(refusal: model.refusal ?? .words(""), bundle: english.bundle, locale: english.locale) != nil)
 }
 
-@MainActor @Test func aHostThatDoesNotListPlanIsSaidToBeOlderAndSendsNothing() async {
-    let host = FakeChat()
-    host.capabilities = [.githubRepos]
-    let model = await draft(host)
-    await model.choose(folder: "/w/api")
-    model.text = "hello"
-    #expect(model.hostOlder && model.canSend == false && model.olderHostNotice.contains("Restart"))
-    #expect(await model.send() == nil)
-    #expect(host.calls.isEmpty && model.text == "hello")
-}
-
-@MainActor @Test func theSendAsksTheHostForPlanAgainSoAHostReplacedByAnOlderOneIsFoundOut() async {
-    let host = FakeChat()
-    let model = await draft(host)
-    await model.choose(folder: "/w/api")
-    model.text = "hello"
-    #expect(model.hostOlder == false && model.canSend)
-    host.capabilities = []
-    #expect(await model.send() == nil)
-    #expect(model.hostOlder && host.calls.isEmpty && model.text == "hello")
-}
-
 @MainActor @Test func aHostThatCannotStartStopsTheSendBeforeOpen() async {
     let host = FakeChat()
     let model = await draft(host, hostStarts: false)
@@ -322,7 +298,7 @@ private func cleanRepo(_ folder: String) -> WorkspaceInfo {
 @Test func theClientOpensWithThePlanInsideJSONStringsAndReadsTheNewId() async throws {
     var lines: [String] = []
     let server = TestServer { connection in
-        connection.send("{\"event\":\"hello\",\"protocol\":1,\"pid\":1,\"startedAt\":0,\"version\":\"x\",\"capabilities\":[\"plan\"]}\n")
+        connection.send("{\"event\":\"hello\",\"protocol\":1,\"pid\":1,\"startedAt\":0,\"version\":\"x\"}\n")
         guard let line = connection.readLine(), let id = (try? JSONSerialization.jsonObject(with: Data(line.utf8)) as? [String: Any])?["id"] as? Int else { return }
         lines.append(line)
         connection.send("{\"id\":\(id),\"ok\":true,\"data\":{\"session\":{\"id\":\"\(opened)\",\"agent\":\"claude\"},\"options\":[]}}\n")
@@ -341,7 +317,7 @@ private func cleanRepo(_ folder: String) -> WorkspaceInfo {
 @Test func aProjectPlanGoesOnTheWireWithItsNameAndNoBranchNorWorktree() async throws {
     var lines: [String] = []
     let server = TestServer { connection in
-        connection.send("{\"event\":\"hello\",\"protocol\":1,\"pid\":1,\"startedAt\":0,\"version\":\"x\",\"capabilities\":[\"plan\"]}\n")
+        connection.send("{\"event\":\"hello\",\"protocol\":1,\"pid\":1,\"startedAt\":0,\"version\":\"x\"}\n")
         guard let line = connection.readLine(), let id = (try? JSONSerialization.jsonObject(with: Data(line.utf8)) as? [String: Any])?["id"] as? Int else { return }
         lines.append(line)
         connection.send("{\"id\":\(id),\"ok\":true,\"data\":{\"session\":{\"id\":\"\(opened)\",\"agent\":\"claude\"},\"options\":[]}}\n")
@@ -469,6 +445,7 @@ private func cleanRepo(_ folder: String) -> WorkspaceInfo {
     #expect(model.picker(query: "")?.remote.map(\.name) == ["origin/main"] && model.picker(query: "")?.fetched == "Never fetched")
     model.choose(startBranch: "origin/main")
     #expect(model.startBranch == "origin/main" && model.sentence.hasSuffix("from origin/main"))
+    await model.refreshed()
     await model.fetchNow()
     #expect(model.picker(query: "")?.remote.map(\.name) == ["origin/main", "origin/new"] && model.fetchProblem == nil)
     #expect(model.startBranch == "origin/main", "a pick survives the fetch")
@@ -501,7 +478,7 @@ private func cleanRepo(_ folder: String) -> WorkspaceInfo {
     model.worktreeName = "my-fix"
     model.text = "two"
     #expect(await model.send() == opened)
-    #expect(host.plans.map(\.worktree) == [nil, WorktreeRequest(from: "origin/main", name: "my-fix")] && host.plans.map(\.text) == ["one", "two"])
+    #expect(host.plans.map(\.worktree) == [nil, WorktreeRequest(from: "main", name: "my-fix", startFrom: .remote)] && host.plans.map(\.text) == ["one", "two"])
     #expect(host.calls == ["open claude /w/api", "open claude /w/api"])
 }
 
@@ -542,13 +519,13 @@ private func cleanRepo(_ folder: String) -> WorkspaceInfo {
     #expect(branchStep(model) == nil && model.warning == nil)
     model.worktreeName = "my-fix"
     #expect(await model.send() == opened)
-    #expect(host.plans.map(\.branch) == [nil] && host.plans.map(\.worktree) == [WorktreeRequest(from: "feat/x", name: "my-fix")])
+    #expect(host.plans.map(\.branch) == [nil] && host.plans.map(\.worktree) == [WorktreeRequest(from: "feat/x", name: "my-fix", startFrom: .local)])
 }
 
 @Test func thePlanPutsTheBranchOnTheWireWithNoWorktree() async throws {
     var lines: [String] = []
     let server = TestServer { connection in
-        connection.send("{\"event\":\"hello\",\"protocol\":1,\"pid\":1,\"startedAt\":0,\"version\":\"x\",\"capabilities\":[\"plan\"]}\n")
+        connection.send("{\"event\":\"hello\",\"protocol\":1,\"pid\":1,\"startedAt\":0,\"version\":\"x\"}\n")
         guard let line = connection.readLine(), let id = (try? JSONSerialization.jsonObject(with: Data(line.utf8)) as? [String: Any])?["id"] as? Int else { return }
         lines.append(line)
         connection.send("{\"id\":\(id),\"ok\":true,\"data\":{\"session\":{\"id\":\"\(opened)\"},\"options\":[]}}\n")
@@ -664,7 +641,7 @@ private func cleanRepo(_ folder: String) -> WorkspaceInfo {
 @Test func theClientPutsTheWorktreeRequestOnTheWireInsideJSONStrings() async throws {
     var lines: [String] = []
     let server = TestServer { connection in
-        connection.send("{\"event\":\"hello\",\"protocol\":1,\"pid\":1,\"startedAt\":0,\"version\":\"x\",\"capabilities\":[\"plan\"]}\n")
+        connection.send("{\"event\":\"hello\",\"protocol\":1,\"pid\":1,\"startedAt\":0,\"version\":\"x\"}\n")
         guard let line = connection.readLine(), let id = (try? JSONSerialization.jsonObject(with: Data(line.utf8)) as? [String: Any])?["id"] as? Int else { return }
         lines.append(line)
         connection.send("{\"id\":\(id),\"ok\":true,\"data\":{\"session\":{\"id\":\"\(opened)\"},\"options\":[]}}\n")
@@ -1008,7 +985,6 @@ private final class LateChat: SessionsHost, @unchecked Sendable {
     func setOption(_ id: String, option: String, value: String) async throws {}
     func archive(_ id: String, _ archived: Bool) async throws {}
     func delete(_ id: String) async throws {}
-    func capabilities() async throws -> Set<Capability> { [.plan] }
     func githubRepos(page: Int) async throws -> GithubReposPage { throw ControlError.closed }
     func deletePreview(_ ids: [String]) async throws -> [SessionDeletePreview] { [] }
 }
@@ -1069,6 +1045,7 @@ private let claudeOptions = [
     let host = FakeChat()
     host.offered["claude"] = claudeOptions
     let offers = AgentOfferStore()
+    offers.told(host: ServerChoice.thisMacID, rev: "a")
     let first = await draft(host, offers: offers)
     await first.loadOptions()
     #expect(host.optionAsks == ["claude"])
@@ -1117,7 +1094,6 @@ private func agentHealth(_ states: [String: ToolState]) -> HostHealth {
 @MainActor @Test func theModelSaysWhatGhIs() async {
     let host = FakeChat()
     host.healthReply = HostHealth(git: .ready, gh: .signedOut, agents: [])
-    host.capabilities.insert(.health)
     let store = HealthStore(host: host)
     let model = NewSessionModel(host: host, hostId: ServerChoice.thisMacID, health: store, log: { _ in }, sleep: { _ in }, bundle: english.bundle, locale: english.locale)
     #expect(model.ghState == nil)
@@ -1144,7 +1120,6 @@ private func agentHealth(_ states: [String: ToolState]) -> HostHealth {
     host.agents = [ChatAgent(name: "claude", harness: "claude", found: true), ChatAgent(name: "codex", harness: "codex", found: true)]
     host.healthReply = agentHealth(["claude": .signedOut, "codex": .ready])
     let store = HealthStore(host: host)
-    host.capabilities.insert(.health)
     await store.check(.open)
     let model = NewSessionModel(host: host, hostId: ServerChoice.thisMacID, health: store, log: { _ in }, sleep: { _ in }, bundle: english.bundle, locale: english.locale)
     await model.load()
@@ -1156,7 +1131,6 @@ private func agentHealth(_ states: [String: ToolState]) -> HostHealth {
 @MainActor @Test func aProviderThatLosesItsLoginAfterTheDraftOpenedIsLeftForAnAvailableOne() async {
     let host = FakeChat()
     host.agents = [ChatAgent(name: "claude", harness: "claude", found: true), ChatAgent(name: "codex", harness: "codex", found: true)]
-    host.capabilities.insert(.health)
     let store = HealthStore(host: host)
     let model = NewSessionModel(host: host, hostId: ServerChoice.thisMacID, health: store, log: { _ in }, sleep: { _ in }, bundle: english.bundle, locale: english.locale)
     await model.load()
@@ -1174,7 +1148,6 @@ private func agentHealth(_ states: [String: ToolState]) -> HostHealth {
     let host = FakeChat()
     host.agents = [ChatAgent(name: "claude", harness: "claude", found: true), ChatAgent(name: "codex", harness: "codex", found: false)]
     host.healthReply = agentHealth(["claude": .signedOut, "codex": .missing])
-    host.capabilities.insert(.health)
     let store = HealthStore(host: host)
     await store.check(.open)
     let model = NewSessionModel(host: host, hostId: ServerChoice.thisMacID, health: store, log: { _ in }, sleep: { _ in }, bundle: english.bundle, locale: english.locale)
@@ -1186,20 +1159,8 @@ private func agentHealth(_ states: [String: ToolState]) -> HostHealth {
     #expect(await model.send() == nil && host.calls.isEmpty)
 }
 
-@MainActor @Test func aHostWithoutTheHealthCapabilityIsNeverAskedAndTheDraftBehavesAsBefore() async {
-    let host = FakeChat()
-    host.healthReply = agentHealth(["claude": .signedOut])
-    let store = HealthStore(host: host)
-    for moment in HealthMoment.allCases { await store.check(moment) }
-    #expect(host.healthAsks.isEmpty && store.latest == nil)
-    let model = NewSessionModel(host: host, hostId: ServerChoice.thisMacID, health: store, log: { _ in }, sleep: { _ in }, bundle: english.bundle, locale: english.locale)
-    await model.load()
-    #expect(model.agents == [AgentChoice(name: "codex", harness: "codex", state: .missing), AgentChoice(name: "claude", harness: "claude", state: .ready)] && model.agent == "claude")
-}
-
 @MainActor @Test func theStoreAsksAfreshWhenTheAppBecomesActiveOrIsAskedToCheckAgainButNotAtOpen() async {
     let host = FakeChat()
-    host.capabilities.insert(.health)
     let store = HealthStore(host: host)
     await store.check(.open)
     await store.check(.active)
@@ -1210,7 +1171,6 @@ private func agentHealth(_ states: [String: ToolState]) -> HostHealth {
 
 @MainActor @Test func aHostThatRefusesTheHealthIsLoggedAndTheLastAnswerStands() async {
     let host = FakeChat()
-    host.capabilities.insert(.health)
     var lines: [String] = []
     let store = HealthStore(host: host, log: { lines.append($0) })
     await store.check(.open)
@@ -1218,17 +1178,6 @@ private func agentHealth(_ states: [String: ToolState]) -> HostHealth {
     host.refuse["health"] = ControlError.remote(.words("boom"))
     await store.check(.refresh)
     #expect(lines == ["health: boom"] && store.latest == answered && answered != nil)
-}
-
-@MainActor @Test func theStoreForgetsItsAnswerWhenTheHostNoLongerListsHealth() async {
-    let host = FakeChat()
-    host.capabilities.insert(.health)
-    let store = HealthStore(host: host)
-    await store.check(.open)
-    #expect(store.latest != nil)
-    host.capabilities.remove(.health)
-    await store.check(.active)
-    #expect(store.latest == nil)
 }
 
 // Without git: the draft turns off New worktree and says why where the branch would be.
@@ -1241,7 +1190,6 @@ private func gitHealth(_ git: ToolState) -> HostHealth { HostHealth(git: git, gh
     var store: HealthStore?
     if let git {
         host.healthReply = gitHealth(git)
-        host.capabilities.insert(.health)
         store = HealthStore(host: host)
         await store?.check(.open)
     }
@@ -1272,12 +1220,11 @@ private func gitHealth(_ git: ToolState) -> HostHealth { HostHealth(git: git, gh
 @MainActor @Test func withGhSignedOutTheSheetKeepsTheFolderAndTheNewProjectOpen() async {
     let host = FakeChat()
     host.healthReply = HostHealth(git: .ready, gh: .signedOut, agents: [])
-    host.capabilities.insert(.health)
     let store = HealthStore(host: host)
     await store.check(.open)
     let model = NewSessionModel(host: host, hostId: ServerChoice.thisMacID, health: store, log: { _ in }, sleep: { _ in }, bundle: english.bundle, locale: english.locale)
     await model.load()
-    #expect(model.ghState == .signedOut && model.hostCreates)
+    #expect(model.ghState == .signedOut)
     // a folder and a new project never depend on gh
     await model.choose(folder: "/w/api")
     #expect(model.folder == "/w/api" && model.workspaceProblem == nil)
@@ -1371,6 +1318,7 @@ private func tempFile() -> URL { FileManager.default.temporaryDirectory.appendin
     let host = FakeChat()
     host.offered["claude"] = offer("sonnet").options
     let store = AgentOfferStore()
+    store.told(host: "this-mac", rev: "a")
     try await store.refresh("claude", host: "this-mac", client: host)
     host.offered = [:]
     await #expect(throws: (any Error).self) { try await store.refresh("claude", host: "this-mac", client: host) }
@@ -1382,6 +1330,7 @@ private func tempFile() -> URL { FileManager.default.temporaryDirectory.appendin
     host.offered = ["claude": offer("sonnet").options, "codex": offer("gpt").options]
     host.agents = [ChatAgent(name: "claude", harness: "claude", found: true), ChatAgent(name: "codex", harness: "codex", found: true), ChatAgent(name: "gone", harness: "x", found: false)]
     let store = AgentOfferStore()
+    store.told(host: "this-mac", rev: "a")
     await store.warm(host: "this-mac", client: host, offers: HostOffers(rev: "a", agents: host.agents))
     // one at a time, in the host's order: a draft's three agents are not three launches at once
     #expect(host.optionAsks == ["claude", "codex"] && host.mostAsksOpen == 1 && store.offer("codex", host: "this-mac") == offer("gpt") && store.offer("gone", host: "this-mac") == nil)
@@ -1616,9 +1565,8 @@ private let startSides = WorkspaceInfo(
 )
 
 /// A draft on `/w/api` (main on both sides, `local-only` never pushed) whose `sessions.json` says `setting`, in a new worktree.
-@MainActor private func startDraft(_ host: FakeChat, setting: String? = nil, listing: Bool = true) async -> NewSessionModel {
+@MainActor private func startDraft(_ host: FakeChat, setting: String? = nil) async -> NewSessionModel {
     host.workspaces["/w/api"] = startSides
-    if listing { host.capabilities.insert(.worktreeStart) }
     let file = setting.map { Data("{\"worktreeStart\":\"\($0)\"}".utf8) }
     let model = NewSessionModel(host: host, hostId: ServerChoice.thisMacID, ensureHost: { true }, log: { _ in }, sleep: { _ in }, readSessionsConfig: { file }, bundle: english.bundle, locale: english.locale)
     await model.load()
@@ -1645,7 +1593,6 @@ private let startSides = WorkspaceInfo(
 @MainActor @Test func theTabLeftOnIsTheSessionsChoiceAndIsSentAsStartFromWithTheBareName() async {
     let host = FakeChat()
     host.workspaces["/w/api"] = startSides
-    host.capabilities.insert(.worktreeStart)
     let model = NewSessionModel(host: host, hostId: ServerChoice.thisMacID, ensureHost: { true }, log: { _ in }, sleep: { _ in }, readSessionsConfig: { nil }, bundle: english.bundle, locale: english.locale)
     await model.load()
     await model.choose(folder: "/w/api")
@@ -1684,23 +1631,8 @@ private let startSides = WorkspaceInfo(
     #expect(model.sendSteps.map(\.title) == ["Create a branch of its own"] && model.sendSteps.first?.parts.contains(.code("main")) == true)
 }
 
-@MainActor @Test func aHostThatDoesNotListWorktreeStartIsToldTheRemoteRefAndNoStartFrom() async {
-    let host = FakeChat()
-    let model = await startDraft(host, listing: false)
-    // the setting is Remote: the app's old way of saying so is the ref itself
-    #expect(model.worktreeRequest == WorktreeRequest(from: "origin/main", name: model.worktreeName))
-    #expect(model.sendSteps.map(\.title) == ["Create a branch of its own"], "an older host does not fetch the folder")
-    model.choose(startTab: .local)
-    #expect(model.worktreeRequest == WorktreeRequest(from: "main", name: model.worktreeName))
-    model.choose(startBranch: "origin/remote-only", on: .remote)
-    #expect(model.worktreeRequest == WorktreeRequest(from: "origin/remote-only", name: model.worktreeName))
-    _ = await model.send()
-    #expect(host.plans.last?.wire.contains("\"branch\":\"origin\\/remote-only\"") == true && host.plans.last?.wire.contains("startFrom") == false)
-}
-
 @MainActor @Test func aRepositoryToCloneHasNoTabsAndNoStartFrom() async {
     let host = FakeChat()
-    host.capabilities.insert(.worktreeStart)
     host.branchesOf["AshuLab/carrier"] = RepoBranches(defaultBranch: "main", branches: ["main", "feat/x"])
     let model = await chosenDraft(host)
     await model.choose(repo: "AshuLab/carrier")
@@ -1735,12 +1667,11 @@ private let freshInfo = WorkspaceInfo(
     branches: [.init(name: "main", remote: false, ahead: 0, behind: 14), .init(name: "origin/main", remote: true)], fetchedAt: 2_000, repo: .init(owner: "a", name: "api")
 )
 
-/// A host that lists `fetchIfStale`, with `/w/api` as it is on disk (`behindInfo`) and as a fetch would leave it (`freshInfo`).
-@MainActor private func fetchingHost(listing: Bool = true) -> FakeChat {
+/// A host with `/w/api` as it is on disk (`behindInfo`) and as a fetch would leave it (`freshInfo`).
+@MainActor private func fetchingHost() -> FakeChat {
     let host = FakeChat()
     host.workspaces["/w/api"] = behindInfo
     host.fetched = freshInfo
-    if listing { host.capabilities.insert(.fetchIfStale) }
     return host
 }
 
@@ -1785,16 +1716,6 @@ private let freshInfo = WorkspaceInfo(
     host.refuse["fetch"] = nil
     await model.fetchNow()
     #expect(model.workspace == freshInfo && model.unreachable == false && model.fetchProblem == nil)
-}
-
-@MainActor @Test func aHostWithoutFetchIfStaleIsNotFetchedOnChoosingAndFetchNowWorksAsItDid() async {
-    let host = fetchingHost(listing: false)
-    let model = await draft(host)
-    await model.choose(folder: "/w/api")
-    await model.refreshed()
-    #expect(host.fetches.isEmpty && model.workspace == behindInfo && model.fetching == false)
-    await model.fetchNow()
-    #expect(host.fetches.map(\.ifStale) == [false] && model.workspace == freshInfo)
 }
 
 @MainActor @Test func onlyAGitRepositoryWithAnOriginIsFetchedOnChoosing() async {
@@ -1845,20 +1766,17 @@ private let freshInfo = WorkspaceInfo(
     #expect(host.fetches.isEmpty && model.folder == "/w/notes" && model.fetching == false)
 }
 
-@Test func theWireOfFetchCarriesIfStaleOnlyToAHostThatListsIt() async throws {
+@Test func theWireOfFetchCarriesIfStale() async throws {
     var lines: [String] = []
-    for listed in [true, false] {
-        let server = TestServer { connection in
-            connection.send(listed ? "{\"event\":\"hello\",\"protocol\":1,\"capabilities\":[\"fetch\",\"fetchIfStale\"]}\n" : "{\"event\":\"hello\",\"protocol\":1,\"capabilities\":[\"fetch\"]}\n")
-            guard let line = connection.readLine(), let id = (try? JSONSerialization.jsonObject(with: Data(line.utf8)) as? [String: Any])?["id"] as? Int else { return }
-            lines.append(line)
-            connection.send("{\"id\":\(id),\"ok\":true,\"data\":{\"folder\":\"/w\",\"git\":false,\"bare\":false,\"linkedWorktree\":false,\"repo\":null,\"branch\":null,\"defaultBranch\":null,\"dirty\":0,\"branches\":[],\"fetchedAt\":null}}\n")
-        }
-        defer { server.stop() }
-        let host = SessionsClient(socketPath: { server.path })
-        _ = try await host.fetch("/w", ifStale: true)
+    let server = TestServer { connection in
+        connection.send("{\"event\":\"hello\",\"protocol\":1}\n")
+        guard let line = connection.readLine(), let id = (try? JSONSerialization.jsonObject(with: Data(line.utf8)) as? [String: Any])?["id"] as? Int else { return }
+        lines.append(line)
+        connection.send("{\"id\":\(id),\"ok\":true,\"data\":{\"folder\":\"/w\",\"git\":false,\"bare\":false,\"linkedWorktree\":false,\"repo\":null,\"branch\":null,\"defaultBranch\":null,\"dirty\":0,\"branches\":[],\"fetchedAt\":null}}\n")
     }
-    #expect(lines.count == 2 && lines[0].contains("\"ifStale\":true") && lines[1].contains("ifStale") == false)
+    defer { server.stop() }
+    _ = try await SessionsClient(socketPath: { server.path }).fetch("/w", ifStale: true)
+    #expect(lines.count == 1 && lines[0].contains("\"ifStale\":true"))
 }
 
 // A project's defaults for a new session (docs/specs/projects.md, Scope 11): they fill the draft when the project is chosen and win over Settings > Sessions.
@@ -1947,7 +1865,6 @@ private let paletteDefaults = #"{"agent":"claude","model":"haiku","workIn":"work
 /// What the host last said: `git` and each agent's state, so the models built on it see the same health.
 @MainActor private func health(_ host: FakeChat, git: ToolState = .ready, agents: [String: ToolState] = [:]) async -> HealthStore {
     host.healthReply = HostHealth(git: git, gh: .ready, agents: agents.sorted { $0.key < $1.key }.map { .init(name: $0.key, harness: $0.key, state: $0.value) })
-    host.capabilities.insert(.health)
     let store = HealthStore(host: host)
     await store.check(.open)
     return store
@@ -1983,12 +1900,6 @@ private let paletteDefaults = #"{"agent":"claude","model":"haiku","workIn":"work
 }
 
 @MainActor @Test func theCommandPaletteRefusesWithTheReasonTheDraftShowsAndSendsNothing() async throws {
-    // a host older than the plan
-    let older = paletteHost()
-    older.capabilities = [.githubRepos]
-    let model = try await draft(defaults: paletteDefaults, host: older, loaded: false)
-    let reason = await model.startSession(in: "/work/web", host: ServerChoice.thisMacID, text: "hello")
-    #expect(reason == .refused(model.olderHostNotice) && model.olderHostNotice.contains("Restart"))
     // no agent can work: signed out
     let host = paletteHost()
     let signedOut = try await draft(defaults: paletteDefaults, host: host, health: await health(host, agents: ["claude": .signedOut, "codex": .missing]), loaded: false)
@@ -1998,9 +1909,9 @@ private let paletteDefaults = #"{"agent":"claude","model":"haiku","workIn":"work
     let gitHost = paletteHost()
     let noGit = try await draft(defaults: paletteDefaults, host: gitHost, health: await health(gitHost, git: .missing), loaded: false)
     #expect(await noGit.startSession(in: "/work/web", host: ServerChoice.thisMacID, text: "hello") == .refused(Copy.newSessionGitMissing(bundle: english.bundle, locale: english.locale)))
-    for refused in [older, host, gitHost] { #expect(refused.plans.isEmpty && refused.calls.contains { $0.hasPrefix("open") } == false) }
+    for refused in [host, gitHost] { #expect(refused.plans.isEmpty && refused.calls.contains { $0.hasPrefix("open") } == false) }
     // the text stays, for the draft
-    #expect(model.text == "hello" && signedOut.text == "hello" && noGit.text == "hello")
+    #expect(signedOut.text == "hello" && noGit.text == "hello")
 }
 
 @MainActor @Test func theCommandPaletteWithGitMissingStartsAProjectThatWorksInTheBaseFolder() async throws {
@@ -2071,7 +1982,6 @@ private let paletteDefaults = #"{"agent":"claude","model":"haiku","workIn":"work
     #expect(model.warning == "1 archivo sin confirmar en la carpeta. Un worktree los mantiene fuera del camino del agente.")
     await model.choose(folder: "/w/plain")
     #expect(model.sentence == "Trabaja en plain en la carpeta (no es un repositorio git: sin worktree)" && model.sentenceRest == "en la carpeta (no es un repositorio git: sin worktree)")
-    #expect(model.olderHostNotice == "El servicio de sesiones es más antiguo que esta app, así que no puede iniciar una sesión. Reinícialo para usar el Carrier instalado.")
 }
 
 @MainActor @Test func theDraftsNewProjectNoteAndNoProviderReasonAreSpanish() async {
@@ -2084,7 +1994,6 @@ private let paletteDefaults = #"{"agent":"claude","model":"haiku","workIn":"work
     let down = FakeChat()
     down.agents = [ChatAgent(name: "claude", harness: "claude", found: true), ChatAgent(name: "codex", harness: "codex", found: false), ChatAgent(name: "pi", harness: "pi", found: true)]
     down.healthReply = agentHealth(["claude": .signedOut, "codex": .missing, "pi": .signedOut])
-    down.capabilities.insert(.health)
     let store = HealthStore(host: down)
     await store.check(.open)
     let none = await spanishDraft(down, health: store)
@@ -2095,7 +2004,6 @@ private let paletteDefaults = #"{"agent":"claude","model":"haiku","workIn":"work
 @MainActor @Test func theSendStepsOfARepositoryAndAWorktreeAreSpanish() async {
     let host = FakeChat()
     host.workspaces["/w/api"] = startSides
-    host.capabilities.insert(.worktreeStart)
     let model = await spanishDraft(host)
     await model.choose(folder: "/w/api")
     await model.useWorktree(true)
@@ -2142,17 +2050,6 @@ private let paletteDefaults = #"{"agent":"claude","model":"haiku","workIn":"work
     // a host that left the registry is forgotten
     launched.keep(hosts: ["studio"])
     #expect(launched.offer("claude", host: "this-mac") == nil && AgentOfferStore(file: file).offer("claude", host: "this-mac") == nil)
-}
-
-@MainActor @Test func aHostWithoutARevisionIsKeptInMemoryAndNeverWritten() async throws {
-    let file = tempFile()
-    let old = FakeChat()
-    old.offered["claude"] = offer("sonnet").options
-    let store = AgentOfferStore(file: file)
-    store.told(host: "old", rev: nil)
-    try await store.refresh("claude", host: "old", client: old)
-    #expect(store.offer("claude", host: "old") == offer("sonnet"))
-    #expect(AgentOfferStore(file: file).offer("claude", host: "old") == nil)
 }
 
 @MainActor @Test func anAnswerThatArrivesAfterTheHostsRevisionChangedIsGivenAndNotKept() async throws {
@@ -2290,7 +2187,6 @@ private func hostOptions(_ answering: [String], silent: [String] = []) -> [Draft
     let rig = HostRig()
     for id in [thisMac, "b"] {
         rig.chats[id]?.workspaces["/w/api"] = startSides
-        rig.chats[id]?.capabilities.insert(.worktreeStart)
     }
     // This Mac's sessions.json says `local`: it is This Mac's setting, not another host's
     let draft = rig.draft(sessionsJSON: #"{"worktreeStart":"local"}"#)

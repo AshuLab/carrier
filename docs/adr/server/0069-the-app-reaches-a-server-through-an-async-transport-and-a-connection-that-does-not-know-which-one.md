@@ -21,7 +21,8 @@ The app's connection code is three layers, and a layer knows only the ones below
   `UnixTransport` keeps the POSIX socket (a missing socket fails at once, a path that does not fit is refused), reading on its own thread and handing messages to the stream.
   `WebSocketTransport` is `URLSessionWebSocketTask` with `Authorization: Bearer`, one message per text frame.
 - **Connection**: an actor over one transport.
-  It reads the hello, refuses a protocol the app does not speak (`protocolMatch` stays the one place that says so), keeps the capabilities, numbers the requests and gives each reply to the call that waits for it by `id`, with a timeout per request and a failure for every pending call when the transport ends.
+  It reads the hello, refuses a protocol the app does not speak (`protocolMatch` stays the one place that says so), keeps the version, numbers the requests and gives each reply to the call that waits for it by `id`, with a timeout per request and a failure for every pending call when the transport ends.
+  There is no list of requests a host announces and no check before one: every host runs the same version as the app, and a host that answers with another protocol or Carrier version is one state, "this host runs a different Carrier version", decided once from the hello.
   The engine answers in order and the chat host serially, and the connection does not depend on either: it correlates by `id`.
 - **Typed clients** (`ChatClient`, `EngineClient`): one method per request, encoding and decoding with `Codable`, over a connection.
   Nothing outside them builds a request.

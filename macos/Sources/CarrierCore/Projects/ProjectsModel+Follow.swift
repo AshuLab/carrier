@@ -1,12 +1,10 @@
 import Foundation
 
-/// What a `ProjectsModel` keeps to follow its host (docs/adr/server/0081): the revision the last read of the list had, whether the host says when its projects change, the task that listens and the
+/// What a `ProjectsModel` keeps to follow its host (docs/adr/server/0081): the revision the last read of the list had, the task that listens to the host's notices and the
 /// one that reads, and the waits of the loops that `follow` runs.
 struct ProjectsFollow {
-    /// The revision the host gave the list last read; nil for a host that gives none, and until it was read.
+    /// The revision the host gave the list last read; nil until it was read.
     var listRev: String?
-    /// Whether the host pushes its projects: nil until it was asked, false for an older host and for one that could not be asked.
-    var pushes: Bool?
     var starting: Task<Void, Never>?
     var listener: Task<Void, Never>?
     var reader: Task<Void, Never>?
@@ -17,20 +15,21 @@ struct ProjectsFollow {
     var tokens = 0
 }
 
-// How the model follows its host. A host that lists `projectsNotices` is read when it says its projects changed (the revision of the notice is not the one held), when the connection is subscribed to them (a reconnect) and on a slow safety read,
-// and nothing else asks it for the list. Any other host is read at a pace, as before. Either way `follow` also asks for the clones and the figures of the disk while one is running or measuring, which no notice covers.
+// How the model follows its host. The host is read when it says its projects changed (the revision of the notice is not the one held), when the connection is subscribed to them (a reconnect) and on a slow safety read,
+// and nothing else asks it for the list. While the model is not listening (the host did not answer, or the connection dropped) it asks again at a pace, which is how it reconnects. `follow` also asks for the clones and the figures of the disk
+// while one is running or measuring, which no notice covers.
 extension ProjectsModel {
-    /// How long to wait between two readings of a host that does not say when its projects change: `local` for a host on this Mac, and never less than 15 seconds for a remote one, which is not asked every second.
+    /// How long to wait between two asks while the model is not listening, or a clone or a measuring runs: `local` for a host on this Mac, and never less than 15 seconds for a remote one, which is not asked every second.
     public nonisolated static func interval(local: Duration, hostIsLocal: Bool) -> Duration { hostIsLocal ? local : max(local, .seconds(15)) }
 
-    /// The wait between two safety reads of a host that says when its projects change: a notice is at most once and may be lost, and a file edited by hand says nothing.
+    /// The wait between two safety reads of the host: a notice is at most once and may be lost, and a file edited by hand says nothing.
     public nonisolated static let safetyWait: Duration = .seconds(60)
 
-    /// Whether the host says when its projects change; nil until `followNotices` asked it.
-    public var pushesNotices: Bool? { follows.pushes }
+    /// Whether the model listens to the host's notices now: it asked and the host answered, and the connection holds.
+    public var isListening: Bool { follows.listener != nil }
 
-    /// Reads now, listens for the host's notices and reads again at each pace, until the task is cancelled. `interval` is the pace for a host on this Mac that does not push, and a remote one is asked less often (`interval(local:hostIsLocal:)`);
-    /// a host that pushes is read on its notices and every `safety`, and its loop here only follows the clones and the figures while any runs. The host is asked for its clones once, and again at each turn only while one is running,
+    /// Reads now, listens for the host's notices and reads again at each pace, until the task is cancelled. `interval` is the pace for a host on this Mac while the model is not listening or something runs, and a remote one is asked less often (`interval(local:hostIsLocal:)`);
+    /// a host that is listened to is read on its notices and every `safety`, and its loop here only follows the clones and the figures while any runs. The host is asked for its clones once, and again at each turn only while one is running,
     /// so a page with none open does not talk to it.
     public func follow(every interval: Duration = .seconds(1), safety: Duration = ProjectsModel.safetyWait) async {
         // the projects first: the figures are asked of their folders, and the revision they came with is what a notice is compared to
@@ -45,10 +44,10 @@ extension ProjectsModel {
         follows.naps[token] = nap
         defer { follows.naps[token] = nil }
         while Task.isCancelled == false {
-            let idle = follows.pushes == true && isBusy == false
+            let idle = isListening && isBusy == false
             await nap.sleep(seconds: seconds(idle ? safety : Self.interval(local: interval, hostIsLocal: isLocal())))
             if Task.isCancelled { return }
-            if follows.pushes != true {
+            if isListening == false {
                 await refresh()
                 await followNotices(safety: safety)
             }
@@ -57,8 +56,8 @@ extension ProjectsModel {
         }
     }
 
-    /// Starts listening for the host's notices, once: the host's `projectNotices` says whether it pushes (`pushesNotices`). From then on the list is read when the host says it changed, when the connection is subscribed again
-    /// and every `safety`. A host that cannot say is read by the caller at a pace, and asked again the next time.
+    /// Starts listening for the host's notices, once. From then on the list is read when the host says it changed, when the connection is subscribed again
+    /// and every `safety`. A host that cannot be asked now is asked again by the caller at its pace.
     public func followNotices(safety: Duration = ProjectsModel.safetyWait) async {
         if let starting = follows.starting {
             await starting.value
@@ -67,11 +66,7 @@ extension ProjectsModel {
         guard follows.listener == nil else { return }
         let start = Task { @MainActor [weak self] in
             guard let self else { return }
-            guard let notices = await host.projectNotices() else {
-                follows.pushes = false
-                return
-            }
-            follows.pushes = true
+            guard let notices = await host.projectNotices() else { return }
             follows.listener = Task { @MainActor [weak self] in
                 await withTaskGroup(of: Void.self) { group in
                     group.addTask { @MainActor [weak self] in
@@ -87,9 +82,8 @@ extension ProjectsModel {
                     await group.next()
                     group.cancelAll()
                 }
-                // the host stopped pushing (or the model stopped listening): the followers read at a pace until it is asked again
+                // the host stopped pushing (or the model stopped listening): the followers ask again at a pace until it is listened to again
                 self?.follows.listener = nil
-                self?.follows.pushes = nil
                 self?.wakeFollowers()
             }
         }

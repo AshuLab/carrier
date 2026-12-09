@@ -78,7 +78,6 @@ struct NewSessionView: View {
     /// What the draft says is wrong before anything is sent: no host answering, the provider, `git`.
     @ViewBuilder private var notices: some View {
         if model.noHostAnswers { ProblemNotice(sentences: model.noHostNotice) }
-        if model.hostOlder { ProblemNotice(sentences: model.olderHostNotice) }
         if model.gitMissing { HealthFixButton(tool: .git, state: .missing) }
     }
 
@@ -228,7 +227,7 @@ struct NewSessionView: View {
     private var box: some View {
         MessageBox(
             text: $model.text, attachments: $model.files, pastes: $model.pastes, placeholder: model.folder == nil ? Copy.newSessionPlaceholderNone() : Copy.newSessionPlaceholderWrite(),
-            canSend: model.canSend, canSendWithText: model.canSendWithText, sendHelp: model.canSend ? Copy.newSessionSend() : model.noHostAnswers ? model.noHostNotice : model.hostOlder ? model.olderHostNotice : model.noAgentReason ?? Copy.newSessionSendHelp(),
+            canSend: model.canSend, canSendWithText: model.canSendWithText, sendHelp: model.canSend ? Copy.newSessionSend() : model.noHostAnswers ? model.noHostNotice : model.noAgentReason ?? Copy.newSessionSendHelp(),
             focus: $boxFocused, commands: model.agentCommands, dictationOwner: "new-session", dictateRequest: dictations, history: { NewSessionPrompts.standard.recent }, attachRefusal: model.attachRefusal, send: send
         ) {
             ComposerMenuButton(

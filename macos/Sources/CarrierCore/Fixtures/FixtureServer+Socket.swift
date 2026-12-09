@@ -62,7 +62,7 @@ extension FixtureServer {
                 // this thread lives as long as the connection, so each request frees what it autoreleases (the JSON of the request)
                 let sent = autoreleasepool { send(sessions ? sessionsReply(to: Data(line), on: fd) : reply(to: Data(line)), to: fd) }
                 guard sent else { return }
-                if sessions, announcesLiveUpdates { announceAfter(Data(line)) }
+                if sessions { announceAfter(Data(line)) }
             }
         }
     }

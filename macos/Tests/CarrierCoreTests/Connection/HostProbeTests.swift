@@ -24,21 +24,9 @@ private func probe(_ hello: HostHello, version: Result<ProcessResult, Error> = .
     #expect(facts.hostRunning == false && facts.hostVersion == nil && facts.installedVersion == "1.4.0")
 }
 
-@Test func aHelloWithoutHealthIsAHostThatDoesNotReportIt() async {
-    let hello = ControlClient.Hello(protocolVersion: 1, version: "1.3.0", capabilities: [.sessions])
-    let facts = await probe(.said(hello)).0.read(command)
-    #expect(facts.hostRunning && facts.hostVersion == "1.3.0" && facts.hostReportsHealth == false)
-}
-
-@Test func aHelloWithHealthIsAHostThatReportsIt() async {
-    let hello = ControlClient.Hello(protocolVersion: 1, version: "1.4.0", capabilities: [.health])
-    let facts = await probe(.said(hello)).0.read(command)
-    #expect(facts.hostRunning && facts.hostReportsHealth)
-}
-
-@Test func aHostThatAnswersButWhoseHelloCannotBeReadIsRunningAndReportsHealthByDefault() async {
+@Test func aHostThatAnswersButWhoseHelloCannotBeReadIsRunning() async {
     let facts = await probe(.unreadable).0.read(command)
-    #expect(facts.hostRunning && facts.hostVersion == nil && facts.hostReportsHealth)
+    #expect(facts.hostRunning && facts.hostVersion == nil)
 }
 
 @Test func withoutACommandThereIsNoInstalledVersionAndNothingIsRun() async {

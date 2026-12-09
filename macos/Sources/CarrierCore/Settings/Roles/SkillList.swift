@@ -50,32 +50,26 @@ public struct SkillListReply: Decodable, Equatable, Sendable {
 }
 
 extension SessionsClient {
-    /// The skills of the account `role` runs on, asked of this client's host; `fresh` skips the 60 seconds the host keeps an answer. A host that does not list `skillList` is older than the app: it is sent nothing and refused in the words that say to restart it.
+    /// The skills of the account `role` runs on, asked of this client's host; `fresh` skips the 60 seconds the host keeps an answer.
     /// A refusal (a role the file does not hold, a provider that is not an account) throws `.remote` and says nothing about the engine. The host waits for the harness up to 20 seconds, so this waits for 30.
     public func listSkills(role: RoleSlot, fresh: Bool = false) async throws -> SkillListReply {
         // the reviewer being added is not in the file yet: there is no list to ask for
         guard role != .draft else { throw ControlError.remote(.rangeInvalid) }
         let target = role.agentRole.map { jsonString($0.rawValue) } ?? "{\"extraReviewer\":\(jsonString(role.name))}"
-        do {
-            return try await sessionsRequest(address(), "listSkills", requires: .skillList, fields: ",\"role\":\(target)" + (fresh ? ",\"fresh\":true" : ""), timeout: 30)
-        } catch ControlError.remote(let reason) where reason.isHostLacking("listSkills") {
-            throw ControlError.remote(.configNeedsNewerHost)
-        }
+        return try await sessionsRequest(address(), "listSkills", fields: ",\"role\":\(target)" + (fresh ? ",\"fresh\":true" : ""), timeout: 30)
     }
 }
 
-/// Where one role's skill list is: being read, read, not readable (refused, or the host did not answer) or not offered by a host older than the app.
+/// Where one role's skill list is: being read, read, or not readable (refused, or the host did not answer).
 public enum SkillListState: Equatable {
     case reading
     case read(SkillListReply)
     case failed
-    /// the host that answers is older than the app and does not list `skillList`: it is said in the words that say to restart it
-    case needsNewerHost
 }
 
 /// What the Skills group's line says. Never blank: reading, failed and read each have words.
 public struct SkillListLine: Equatable {
-    public enum Kind: Equatable { case reading, failed, needsNewerHost, read, approximate }
+    public enum Kind: Equatable { case reading, failed, read, approximate }
 
     public let kind: Kind
     /// the words of the line (the whole sentence for a list that was read)
@@ -92,8 +86,6 @@ public struct SkillListLine: Equatable {
             (kind, text, help) = (.reading, Copy.rolesSkillListReading(bundle: bundle, locale: locale), nil)
         case .failed:
             (kind, text, help) = (.failed, Copy.rolesSkillListFailed(bundle: bundle, locale: locale), nil)
-        case .needsNewerHost:
-            (kind, text, help) = (.needsNewerHost, Copy.rolesSkillListNeedsNewerHost(bundle: bundle, locale: locale), nil)
         case .read(let list):
             let harness = harnessTitle(list.harness)
             let when = Self.when(Date(timeIntervalSince1970: Double(list.at) / 1000), now: now, bundle: bundle, locale: locale)
@@ -155,8 +147,6 @@ func harnessTitle(_ harness: String) -> String { harnesses.first { $0.id == harn
         states[slot] = .reading
         do {
             if let reply = try await fetch(slot, fresh) { states[slot] = .read(reply) } else { states[slot] = .failed }
-        } catch ControlError.remote(let refusal) where refusal.code == Refusal.configNeedsNewerHost.code {
-            states[slot] = .needsNewerHost
         } catch {
             states[slot] = .failed
         }

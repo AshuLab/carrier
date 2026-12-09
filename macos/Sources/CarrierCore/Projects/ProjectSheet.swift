@@ -167,8 +167,6 @@ public struct ProjectSheetGithub: Equatable, Sendable {
     public var visibility: [String: RepoCheck] = [:]
     /// What GitHub says of a pasted repository that is not in `repos` (private or public, its description), by lower-case `owner/name`, once it was looked up.
     public var found: [String: AvailableRepo] = [:]
-    /// Whether the host can clone (its hello lists `projects`); when it cannot, a repository says the host is older and to restart it.
-    public var canClone = true
     public var now: Date = Date()
 
     public init(defaultParent: String) { self.defaultParent = defaultParent }

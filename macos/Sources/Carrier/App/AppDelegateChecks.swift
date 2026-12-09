@@ -27,7 +27,7 @@ extension AppDelegate {
             // `--fixture-hosts` (or `-host-down`, `-host-reading`, which imply it) adds Mac Studio and build-box and gives This Mac sessions of its own to put beside theirs
             let several = ["--fixture-hosts", "--fixture-host-down", "--fixture-host-reading"].contains { CommandLine.arguments.contains($0) }
             let plan = several ? try FixtureHosts.Plan(fixtures: fixtures) : nil
-            let server = try FixtureServer(fixtures: fixtures, longTranscript: CommandLine.arguments.contains("--fixture-long-transcript"), announcesSkills: CommandLine.arguments.contains("--fixture-older-host") == false, announcesSkillList: CommandLine.arguments.contains("--fixture-older-host") == false, announcesConfig: CommandLine.arguments.contains("--fixture-older-host") == false, announcesLiveUpdates: CommandLine.arguments.contains("--fixture-older-host") == false, announcesOffers: CommandLine.arguments.contains("--fixture-older-host") == false, engineRunning: CommandLine.arguments.contains("--fixture-engine-off") == false, thisMacSessions: plan?.thisMac ?? [])
+            let server = try FixtureServer(fixtures: fixtures, longTranscript: CommandLine.arguments.contains("--fixture-long-transcript"), engineRunning: CommandLine.arguments.contains("--fixture-engine-off") == false, thisMacSessions: plan?.thisMac ?? [])
             setenv("CARRIER_HOME", server.home, 1)
             // the Roles page lists the bots of this registry: names and GitHub App ids, never a key (no picture is fetched under --fixture)
             setenv("AGENT_FORGE_CONFIG", server.home + "/agent-forge.json", 1)
@@ -51,7 +51,6 @@ extension AppDelegate {
             if snoozed.isEmpty == false { SidebarStore().snoozed = snoozed }
             // no terminal exists under --fixture: the list starts empty, so none is ever read from the real Carrier folder
             MainActor.assumeIsolated {
-                if CommandLine.arguments.contains("--fixture-older-host") { SessionsHostStarter.shared.adviseRestartForFixture() }
                 CarrierTerminalStore.shared.registry = TerminalRegistry()
                 CarrierTerminalStore.shared.sidebar = TerminalSidebarLayout()
             }

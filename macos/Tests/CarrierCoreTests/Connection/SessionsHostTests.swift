@@ -4,8 +4,8 @@ import Testing
 
 private let fixtures = testPaths().fixtures.path
 
-private func hello(_ capabilities: String = "\"agents\",\"list\"", protocol version: Int = 1) -> String {
-    "{\"event\":\"hello\",\"protocol\":\(version),\"pid\":42,\"startedAt\":1000,\"version\":\"x\",\"capabilities\":[\(capabilities)]}\n"
+private func hello(protocol version: Int = 1) -> String {
+    "{\"event\":\"hello\",\"protocol\":\(version),\"pid\":42,\"startedAt\":1000,\"version\":\"x\"}\n"
 }
 
 @Test func theSessionsSocketIsUnderTheCarrierFolderAndNeverReadsTheConfig() {
@@ -24,7 +24,7 @@ private func hello(_ capabilities: String = "\"agents\",\"list\"", protocol vers
     #expect(agents.map(\.found) == [true, true, false])
     #expect(agents.first?.model == "claude-sonnet-5-5")
     // an agent named by the person still has its tool's mark: the harness is what it is looked up by, and an agent not known is its own name
-    let offers = HostOffers(agents: agents)
+    let offers = HostOffers(rev: "", agents: agents)
     #expect(offers.harness(of: "claude-beta") == "claude" && offers.harness(of: "codex") == "codex")
     #expect(offers.harness(of: "nobody") == "nobody")
 
@@ -103,13 +103,6 @@ private func hello(_ capabilities: String = "\"agents\",\"list\"", protocol vers
     #expect(opened.count >= 3)
 }
 
-@Test func theHelloCarriesTheChatCapabilities() throws {
-    let server = try FixtureServer(fixtures: fixtures)
-    defer { server.stop() }
-    let client = try #require(ControlClient.connect(path: server.sessionsSocketPath))
-    #expect(try client.hello().capabilities == [.agents, .list, .open, .resume, .send, .events, .answer, .setOption, .archive, .delete, .deletePreview, .workspace, .fetch, .suggestName, .checkName, .githubRepos, .repoBranches, .providers, .plan, .usage, .usageOverride, .accountIdentity, .accountPalette, .switchAgent, .interrupt, .stopTask, .worktreeStart, .fetchIfStale, .projects, .worktreeIntegration, .textGenerators, .regenerateTitle, .regenerateTitles, .config, .engineConfig, .extraReviewers, .skills, .skillList, .skillCreate, .hostInfo, .listProjects, .listDirectory, .projectIcons, .deleteProjectFolder, .projectsV2])
-}
-
 @Test func theFixtureHostAnswersAnythingElseWithAnError() throws {
     let server = try FixtureServer(fixtures: fixtures)
     defer { server.stop() }
@@ -141,17 +134,6 @@ private func hello(_ capabilities: String = "\"agents\",\"list\"", protocol vers
     await #expect(throws: ControlError.closed) { try await SessionsClient(socketPath: { "/tmp/cc-missing-\(UUID().uuidString.prefix(8)).sock" }).list(archived: false) }
 }
 
-@Test func aRequestTheHelloDoesNotListIsNotSent() async {
-    var asked = false
-    let server = TestServer { connection in
-        connection.send(hello("\"agents\""))
-        asked = connection.readRequestId() != nil
-    }
-    defer { server.stop() }
-    await #expect(throws: ControlError.remote(.hostLacks("list"))) { try await SessionsClient(socketPath: { server.path }).list(archived: false) }
-    #expect(asked == false)
-}
-
 @Test func aHostOfAnotherProtocolIsNotAskedAndSaysWhichSideToUpdate() async {
     let cases = [
         (0, "carrier is older than this app. Run brew upgrade carrier in Terminal, then restart Carrier."),
@@ -167,7 +149,6 @@ private func hello(_ capabilities: String = "\"agents\",\"list\"", protocol vers
         let host = SessionsClient(socketPath: { server.path })
         let refusal = Refusal(code: version == 0 ? "app.protocol.carrierOlder" : "app.protocol.appOlder", text: sentence)
         await #expect(throws: ControlError.remote(refusal)) { try await host.list(archived: false) }
-        await #expect(throws: ControlError.remote(refusal)) { try await host.capabilities() }
         #expect(asked == false)
     }
 }
@@ -206,7 +187,6 @@ private func hello(_ capabilities: String = "\"agents\",\"list\"", protocol vers
     let server = try FixtureServer(fixtures: fixtures)
     defer { server.stop() }
     let host = SessionsClient(socketPath: { server.sessionsSocketPath })
-    #expect(try await host.capabilities().contains(.githubRepos))
     let first = try await host.githubRepos(page: 1)
     #expect(first.login == "vemec" && first.hasMore && first.repos.count == 6)
     #expect(first.repos[0] == AvailableRepo(name: "AshuLab/carrier", isPrivate: true, pushedAt: "2026-10-28T15:40:00Z"))
@@ -218,20 +198,9 @@ private func hello(_ capabilities: String = "\"agents\",\"list\"", protocol vers
     await #expect(throws: ControlError.remote(Refusal(code: "github.noAnswer", text: "GitHub did not answer; check \"gh auth status\""))) { try await host.githubRepos(page: 3) }
 }
 
-@Test func aHostWithoutTheGithubReposCapabilityIsNotAskedToList() async {
-    var asked = false
-    let server = TestServer { connection in
-        connection.send(hello("\"agents\""))
-        asked = connection.readRequestId() != nil
-    }
-    defer { server.stop() }
-    await #expect(throws: ControlError.remote(.hostLacks("githubRepos"))) { try await SessionsClient(socketPath: { server.path }).githubRepos(page: 1) }
-    #expect(asked == false)
-}
-
 @Test func theHealthReplyIsDecodedAndAStateItDoesNotKnowReadsAsUnknown() async throws {
     let server = TestServer { connection in
-        connection.send(hello("\"health\""))
+        connection.send(hello())
         guard let id = connection.readRequestId() else { return }
         connection.send("{\"id\":\(id),\"ok\":true,\"data\":{\"git\":\"ready\",\"gh\":\"signedOut\",\"agents\":[{\"name\":\"claude\",\"harness\":\"claude\",\"state\":\"missing\"},{\"name\":\"codex\",\"harness\":\"codex\",\"state\":\"asleep\"}]}}\n")
     }
@@ -240,18 +209,7 @@ private func hello(_ capabilities: String = "\"agents\",\"list\"", protocol vers
     #expect(try await host.health(refresh: true) == HostHealth(git: .ready, gh: .signedOut, agents: [.init(name: "claude", harness: "claude", state: .missing), .init(name: "codex", harness: "codex", state: .unknown)]))
 }
 
-@Test func aHostWithoutTheHealthCapabilityIsNotAskedForIt() async {
-    var asked = false
-    let server = TestServer { connection in
-        connection.send(hello("\"agents\""))
-        asked = connection.readRequestId() != nil
-    }
-    defer { server.stop() }
-    await #expect(throws: ControlError.remote(.hostLacks("health"))) { try await SessionsClient(socketPath: { server.path }).health(refresh: false) }
-    #expect(asked == false)
-}
-
-@Test @MainActor func theProvidersStoreHoldsTheReplyOfAHostThatListsProvidersAndSaysWhyOtherwise() async throws {
+@Test @MainActor func theProvidersStoreHoldsTheReplyOfAHostAndSaysWhyOtherwise() async throws {
     let fixtures = testPaths().fixtures.path
     let fixture = try FixtureServer(fixtures: fixtures)
     defer { fixture.stop() }
@@ -261,18 +219,12 @@ private func hello(_ capabilities: String = "\"agents\",\"list\"", protocol vers
     guard case .reply(let reply) = store.outcome else { throw ControlError.closed }
     #expect(reply.accounts.map(\.name) == ["claude", "claude-work", "codex"] && reply.problem == nil)
 
-    let old = TestServer { connection in connection.send(hello("\"agents\"")) }
-    defer { old.stop() }
-    let tooOld = ProvidersStore(host: SessionsClient(socketPath: { old.path }), log: { _ in }, bundle: english.bundle, locale: english.locale)
-    await tooOld.load()
-    #expect(tooOld.outcome == .tooOld)
-
     let absent = ProvidersStore(host: SessionsClient(socketPath: { "/tmp/carrier-no-such-host.sock" }), log: { _ in }, bundle: english.bundle, locale: english.locale)
     await absent.load()
     #expect(absent.outcome == .noHost)
 
     let failing = TestServer { connection in
-        connection.send(hello("\"providers\""))
+        connection.send(hello())
         guard let id = connection.readRequestId() else { return }
         connection.send("{\"id\":\(id),\"ok\":false,\"error\":\"internal error\"}\n")
     }
@@ -334,7 +286,7 @@ private func hello(_ capabilities: String = "\"agents\",\"list\"", protocol vers
 @Test func retryAndCancelOfAPreparationGoOnTheWireBehindPlanAndTheCancelReadsThePlanBack() async throws {
     var lines: [String] = []
     let server = TestServer { connection in
-        connection.send(hello("\"plan\""))
+        connection.send(hello())
         guard let line = connection.readLine(), let id = (try? JSONSerialization.jsonObject(with: Data(line.utf8)) as? [String: Any])?["id"] as? Int else { return }
         lines.append(line)
         if line.contains("retryPreparation") { return connection.send("{\"id\":\(id),\"ok\":true,\"data\":{\"session\":{\"id\":\"x\"}}}\n") }
@@ -350,21 +302,20 @@ private func hello(_ capabilities: String = "\"agents\",\"list\"", protocol vers
     #expect(sent.map { $0["cmd"] as? String } == ["retryPreparation", "cancelPreparation"] && sent.allSatisfy { $0["sessionId"] as? String == sessionId && $0.keys.sorted() == ["cmd", "id", "sessionId"] })
 }
 
-@Test func aPlanForABranchWithNoWorktreeComesBackAsABranchAndAHostWithoutPlanIsNotAsked() async throws {
+@Test func aPlanForABranchWithNoWorktreeComesBackAsABranch() async throws {
     let server = TestServer { connection in
-        connection.send(hello("\"agents\""))
+        connection.send(hello())
         guard let line = connection.readLine(), let id = (try? JSONSerialization.jsonObject(with: Data(line.utf8)) as? [String: Any])?["id"] as? Int else { return }
         connection.send("{\"id\":\(id),\"ok\":true,\"data\":{\"plan\":{\"workspace\":{\"kind\":\"folder\",\"folder\":\"/w/api\"},\"agent\":\"claude\",\"text\":\"hi\",\"branch\":\"feat/x\"}}}\n")
     }
     defer { server.stop() }
-    let host = SessionsClient(socketPath: { server.path })
-    // a host that does not list `plan` is never sent either request
-    await #expect(throws: ControlError.remote(.hostLacks("cancelPreparation"))) { _ = try await host.cancelPreparation("5d1f7c3a-0b6e-4a52-9a1d-3c7e8b2f4a01") }
+    let plan = try await SessionsClient(socketPath: { server.path }).cancelPreparation("5d1f7c3a-0b6e-4a52-9a1d-3c7e8b2f4a01")
+    #expect(plan == SessionPlan(agent: "claude", folder: "/w/api", branch: "feat/x", text: "hi"))
 }
 
 @Test func aCancelledPlanForARepositoryIsReadBackWithItsBranchAndWorktree() async throws {
     let server = TestServer { connection in
-        connection.send(hello("\"plan\""))
+        connection.send(hello())
         guard let line = connection.readLine(), let id = (try? JSONSerialization.jsonObject(with: Data(line.utf8)) as? [String: Any])?["id"] as? Int else { return }
         connection.send("{\"id\":\(id),\"ok\":true,\"data\":{\"plan\":{\"workspace\":{\"kind\":\"repo\",\"repo\":\"a/b\"},\"agent\":\"claude\",\"text\":\"hi\",\"branch\":\"feat/x\",\"worktree\":{}}}}\n")
     }
@@ -375,7 +326,7 @@ private func hello(_ capabilities: String = "\"agents\",\"list\"", protocol vers
 
 @Test func aCancelThatAnswersANullPlanIsASessionThatStaysNotAnError() async throws {
     let server = TestServer { connection in
-        connection.send(hello("\"plan\""))
+        connection.send(hello())
         guard let line = connection.readLine(), let id = (try? JSONSerialization.jsonObject(with: Data(line.utf8)) as? [String: Any])?["id"] as? Int else { return }
         connection.send("{\"id\":\(id),\"ok\":true,\"data\":{\"plan\":null}}\n")
     }
@@ -386,7 +337,7 @@ private func hello(_ capabilities: String = "\"agents\",\"list\"", protocol vers
 
 @Test func aCancelledPlanForANewProjectIsReadBackFromTheKindThatStayedProject() async throws {
     let server = TestServer { connection in
-        connection.send(hello("\"plan\""))
+        connection.send(hello())
         guard let line = connection.readLine(), let id = (try? JSONSerialization.jsonObject(with: Data(line.utf8)) as? [String: Any])?["id"] as? Int else { return }
         connection.send("{\"id\":\(id),\"ok\":true,\"data\":{\"plan\":{\"workspace\":{\"kind\":\"project\",\"name\":\"my-app\"},\"agent\":\"claude\",\"text\":\"hi\"}}}\n")
     }
@@ -397,7 +348,7 @@ private func hello(_ capabilities: String = "\"agents\",\"list\"", protocol vers
 
 @Test func aCancelledPlanWithAWorkspaceThisAppDoesNotKnowIsNotRead() async throws {
     let server = TestServer { connection in
-        connection.send(hello("\"plan\""))
+        connection.send(hello())
         guard let line = connection.readLine(), let id = (try? JSONSerialization.jsonObject(with: Data(line.utf8)) as? [String: Any])?["id"] as? Int else { return }
         connection.send("{\"id\":\(id),\"ok\":true,\"data\":{\"plan\":{\"workspace\":{\"kind\":\"remote\",\"repo\":\"a/b\"},\"agent\":\"claude\",\"text\":\"hi\"}}}\n")
     }
@@ -405,20 +356,19 @@ private func hello(_ capabilities: String = "\"agents\",\"list\"", protocol vers
     await #expect(throws: ControlError.badLine) { _ = try await SessionsClient(socketPath: { server.path }).cancelPreparation("5d1f7c3a-0b6e-4a52-9a1d-3c7e8b2f4a01") }
 }
 
-@Test func theFixtureHostAnswersRepoBranchesFromTheGoldenFileAndRefusesWhatItDoesNotList() async throws {
+@Test func theFixtureHostAnswersRepoBranchesFromTheGoldenFileAndRefusesWhatItDoesNotKnow() async throws {
     let server = try FixtureServer(fixtures: fixtures)
     defer { server.stop() }
     let host = SessionsClient(socketPath: { server.sessionsSocketPath })
-    #expect(try await host.capabilities().contains(.repoBranches))
     #expect(try await host.repoBranches("AshuLab/web") == RepoBranches(defaultBranch: "main", branches: ["main", "feat/x"], hasMore: false, isPrivate: true, about: "The marketing site, with its blog and its docs"))
     #expect(try await host.repoBranches("AshuLab/api") == RepoBranches(defaultBranch: "trunk", branches: ["trunk"], hasMore: true, isPrivate: false))
     await #expect(throws: ControlError.remote(Refusal(code: "github.repoNotFound", params: ["repo": "AshuLab/nope"], text: "AshuLab/nope was not found, or your GitHub login cannot see it"))) { try await host.repoBranches("AshuLab/nope") }
 }
 
-@Test func repoBranchesGoesOnTheWireWithTheRepoAsAJSONStringAndOnlyForAHostThatListsIt() async throws {
+@Test func repoBranchesGoesOnTheWireWithTheRepoAsAJSONString() async throws {
     var wire = ""
     let server = TestServer { connection in
-        connection.send(hello("\"repoBranches\""))
+        connection.send(hello())
         guard let line = connection.readLine(), let id = (try? JSONSerialization.jsonObject(with: Data(line.utf8)) as? [String: Any])?["id"] as? Int else { return }
         wire = line
         connection.send("{\"id\":\(id),\"ok\":true,\"data\":{\"default\":\"main\",\"branches\":[\"main\"],\"hasMore\":false}}\n")
@@ -427,15 +377,6 @@ private func hello(_ capabilities: String = "\"agents\",\"list\"", protocol vers
     _ = try await SessionsClient(socketPath: { server.path }).repoBranches("AshuLab/carrier")
     let sent = try #require(try JSONSerialization.jsonObject(with: Data(wire.utf8)) as? [String: Any])
     #expect(sent["cmd"] as? String == "repoBranches" && sent["repo"] as? String == "AshuLab/carrier" && sent.keys.sorted() == ["cmd", "id", "repo"])
-
-    var asked = false
-    let older = TestServer { connection in
-        connection.send(hello("\"plan\""))
-        asked = connection.readRequestId() != nil
-    }
-    defer { older.stop() }
-    await #expect(throws: ControlError.remote(.hostLacks("repoBranches"))) { _ = try await SessionsClient(socketPath: { older.path }).repoBranches("AshuLab/carrier") }
-    #expect(asked == false)
 }
 
 @Test func switchAgentSendsTheSessionAndTheAgentInsideJSONStringsAndDecodesTheGoldenReply() async throws {
@@ -443,7 +384,7 @@ private func hello(_ capabilities: String = "\"agents\",\"list\"", protocol vers
     let reply = try String(contentsOf: URL(fileURLWithPath: fixtures + "/chat-switch.json"), encoding: .utf8)
         .split(whereSeparator: \.isNewline).joined()
     let server = TestServer { connection in
-        connection.send(hello("\"switchAgent\""))
+        connection.send(hello())
         guard let read = connection.readLine(), let id = (try? JSONSerialization.jsonObject(with: Data(read.utf8)) as? [String: Any])?["id"] as? Int else { return }
         line = read
         connection.send("{\"id\":\(id),\"ok\":true,\"data\":\(reply)}\n")
@@ -456,17 +397,6 @@ private func hello(_ capabilities: String = "\"agents\",\"list\"", protocol vers
     // the session as the host summarizes it has no `live`, and everything it says beyond what is read is ignored
     #expect(switched.session == AgentSwitch.Session(id: session, agent: "codex", harness: "codex", state: .idle))
     #expect(switched.options.map(\.id) == ["model", "sandbox"] && switched.options.map(\.current) == ["gpt-5", "read-only"])
-}
-
-@Test func switchAgentIsNotSentToAHostThatDoesNotListIt() async {
-    var asked = false
-    let server = TestServer { connection in
-        connection.send(hello("\"agents\""))
-        asked = connection.readRequestId() != nil
-    }
-    defer { server.stop() }
-    await #expect(throws: ControlError.self) { try await SessionsClient(socketPath: { server.path }).switchAgent("c3d4e5f6-2a1b-4c8d-9e0f-1a2b3c4d5e03", to: "codex") }
-    #expect(asked == false)
 }
 
 @Test func anErrorThatIsAUsageLimitCarriesItsReasonAndWhenItResetsAndAnyOtherErrorNone() throws {
@@ -512,7 +442,7 @@ private func eventsReply(_ id: Int, rev: String, lists: String) -> String {
         { (id: Int) in eventsReply(id, rev: "cd34", lists: #""listsUnchanged":true"#) },
     ]
     let server = TestServer { connection in
-        connection.send(hello(#""events","listsRev""#))
+        connection.send(hello())
         guard let line = connection.readLine(), let json = try? JSONSerialization.jsonObject(with: Data(line.utf8)) as? [String: Any], let id = json["id"] as? Int else { return }
         asked.add(line)
         connection.send(answers[min(asked.all.count, answers.count) - 1](id))
@@ -534,10 +464,10 @@ private func eventsReply(_ id: Int, rev: String, lists: String) -> String {
     #expect(asked.all[1].contains(#""lists":"ab12""#) && asked.all[2].contains(#""lists":"ab12""#) && asked.all[3].contains(#""lists":"cd34""#))
 }
 
-@Test func aHostThatDoesNotListTheRevisionIsNeverSentOneAndKeepsSendingTheListsWhole() async throws {
+@Test func aHostThatGivesNoRevisionIsNeverSentOneAndKeepsSendingTheListsWhole() async throws {
     let asked = Asked()
     let server = TestServer { connection in
-        connection.send(hello(#""events""#))
+        connection.send(hello())
         guard let line = connection.readLine(), let json = try? JSONSerialization.jsonObject(with: Data(line.utf8)) as? [String: Any], let id = json["id"] as? Int else { return }
         asked.add(line)
         connection.send(#"{"id":\#(id),"ok":true,"data":{"events":[],"cursor":0,"streaming":"","session":{"state":"idle"},"options":[],"commands":\#(someCommands)}}"# + "\n")
@@ -552,7 +482,7 @@ private func eventsReply(_ id: Int, rev: String, lists: String) -> String {
 @Test func aRevisionThatIsNotPlainHexIsNotKeptNorSentBack() async throws {
     let asked = Asked()
     let server = TestServer { connection in
-        connection.send(hello(#""events","listsRev""#))
+        connection.send(hello())
         guard let line = connection.readLine(), let json = try? JSONSerialization.jsonObject(with: Data(line.utf8)) as? [String: Any], let id = json["id"] as? Int else { return }
         asked.add(line)
         connection.send(eventsReply(id, rev: #"a\",\"cmd\":\"stop"#, lists: #""options":[],"commands":[]"#))
@@ -564,13 +494,12 @@ private func eventsReply(_ id: Int, rev: String, lists: String) -> String {
     #expect(asked.all.allSatisfy { $0.contains("\"lists\"") == false && $0.contains("\"cmd\":\"stop\"") == false })
 }
 
-// MARK: the projects capability (docs/specs/projects.md, "What the host answers")
+// MARK: the projects (docs/specs/projects.md, "What the host answers")
 
 @Test func theFixtureHostListsItsClonesAndStartsSharesAndDismissesThem() async throws {
     let server = try FixtureServer(fixtures: fixtures)
     defer { server.stop() }
     let host = SessionsClient(socketPath: { server.sessionsSocketPath })
-    #expect(try await host.capabilities().contains(.projects))
     // the golden reply: one clone running with git's progress line, one failed with its reason
     let listed = try await host.listProjectClones()
     #expect(listed == [
@@ -589,11 +518,11 @@ private func eventsReply(_ id: Int, rev: String, lists: String) -> String {
     #expect(try await host.dismissClone("acme/docs").count == 2)
 }
 
-@Test func theProjectsRequestsGoOnTheWireWithStringsEscapedAndOnlyForAHostThatListsThem() async throws {
+@Test func theProjectsRequestsGoOnTheWireWithStringsEscaped() async throws {
     var wire: [String] = []
     let reply = #"{"repo":"acme/app","folder":"/w/acme/app","state":"cloning"}"#
     let server = TestServer { connection in
-        connection.send(hello("\"projectsV2\""))
+        connection.send(hello())
         for _ in 0..<2 {
             guard let line = connection.readLine(), let id = (try? JSONSerialization.jsonObject(with: Data(line.utf8)) as? [String: Any])?["id"] as? Int else { return }
             wire.append(line)
@@ -612,19 +541,6 @@ private func eventsReply(_ id: Int, rev: String, lists: String) -> String {
     // the host's own limits are checked before anything is sent
     await #expect(throws: ControlError.remote(Refusal(code: "project.repoInvalid", params: ["repo": "../x"], text: "\"../x\" is not a repository; write it as owner/name"))) { _ = try await host.cloneProject("../x", into: nil) }
     await #expect(throws: ControlError.remote(.folderUnusable)) { _ = try await host.cloneProject("acme/app", into: "") }
-
-    // a host without the capability is told it is older, and is sent nothing
-    var asked = false
-    let older = TestServer { connection in
-        connection.send(hello("\"plan\""))
-        asked = connection.readRequestId() != nil
-    }
-    defer { older.stop() }
-    let old = SessionsClient(socketPath: { older.path })
-    await #expect(throws: ControlError.remote(.projectsNeedNewerHost)) { _ = try await old.cloneProject("acme/app", into: nil) }
-    await #expect(throws: ControlError.remote(.projectsNeedNewerHost)) { _ = try await old.listProjectClones() }
-    #expect(asked == false)
-    #expect(projectsNeedNewerHost.contains("older") && projectsNeedNewerHost.contains("Restart"))
 }
 
 @Test func theFixtureHostMakesANewProjectRegistersItWithOriginCreatedAndRefusesWhatTheHostRefuses() async throws {
@@ -653,7 +569,7 @@ private func eventsReply(_ id: Int, rev: String, lists: String) -> String {
     let wire = Asked()
     let golden = try String(contentsOfFile: fixtures + "/chat-new-project.json", encoding: .utf8).trimmingCharacters(in: .whitespacesAndNewlines)
     let server = TestServer { connection in
-        connection.send(hello("\"projectsV2\""))
+        connection.send(hello())
         guard let line = connection.readLine(), let id = (try? JSONSerialization.jsonObject(with: Data(line.utf8)) as? [String: Any])?["id"] as? Int else { return }
         wire.add(line)
         connection.send("{\"id\":\(id),\"ok\":true,\"data\":\(golden)}\n")
@@ -664,22 +580,12 @@ private func eventsReply(_ id: Int, rev: String, lists: String) -> String {
     #expect(folder == "/Users/dev/.carrier/projects/local/my-app")
     let sent = try #require(try JSONSerialization.jsonObject(with: Data(wire.all[0].utf8)) as? [String: Any])
     #expect(sent["cmd"] as? String == "newProject" && sent["name"] as? String == "my-app" && sent["parent"] as? String == "/w \"x\"" && sent.keys.sorted() == ["cmd", "id", "name", "parent"])
-
-    // a host without the capability is told it is older, and is sent nothing
-    var asked = false
-    let older = TestServer { connection in
-        connection.send(hello("\"plan\""))
-        asked = connection.readRequestId() != nil
-    }
-    defer { older.stop() }
-    await #expect(throws: ControlError.remote(.projectsNeedNewerHost)) { _ = try await SessionsClient(socketPath: { older.path }).newProject("my-app", into: nil) }
-    #expect(asked == false)
 }
 
 @Test func theProjectDiskRequestGoesOnTheWireWithTheHostsLimitsAndItsReplyDecodes() async throws {
     let wire = Asked()
     let server = TestServer { connection in
-        connection.send(hello("\"projectsV2\""))
+        connection.send(hello())
         while let line = connection.readLine(), let id = (try? JSONSerialization.jsonObject(with: Data(line.utf8)) as? [String: Any])?["id"] as? Int {
             wire.add(line)
             connection.send("{\"id\":\(id),\"ok\":true,\"data\":{\"projects\":[{\"folder\":\"/w \\\"x\\\"\",\"bytes\":6420000000,\"measuredAt\":1792000000000,\"parts\":{\"/w \\\"x\\\"\":6420000000}},{\"folder\":\"/new\",\"bytes\":null,\"measuredAt\":null,\"parts\":{}}],\"measuring\":[\"/new\"]}}\n")
@@ -698,16 +604,6 @@ private func eventsReply(_ id: Int, rev: String, lists: String) -> String {
     #expect(sent.count == 2)
     #expect(sent[0]["cmd"] as? String == "listProjectDisk" && sent[0]["folders"] as? [String] == ["/w \"x\"", "/new"] && sent[0]["refresh"] as? String == "stale" && sent[0].keys.sorted() == ["cmd", "folders", "id", "refresh"])
     #expect(sent[1]["folders"] as? [String] == ["/a"] && sent[1].keys.sorted() == ["cmd", "folders", "id"])
-
-    // a host without the capability is told it is older, and is sent nothing
-    var asked = false
-    let older = TestServer { connection in
-        connection.send(hello("\"plan\""))
-        asked = connection.readRequestId() != nil
-    }
-    defer { older.stop() }
-    await #expect(throws: ControlError.remote(.projectsNeedNewerHost)) { _ = try await SessionsClient(socketPath: { older.path }).listProjectDisk(["/w"], refresh: .now) }
-    #expect(asked == false)
 }
 
 @Test func theProjectWorktreesRequestGoesOnTheWireWithTheFoldersAndEachFoldersEntryDecodesWithItsOwnFailure() async throws {
@@ -719,7 +615,7 @@ private func eventsReply(_ id: Int, rev: String, lists: String) -> String {
     let gone: [String: Any] = ["folder": "/gone", "error": ["code": "folder.missing", "text": "That folder does not exist", "params": [String: String]()]]
     let reply = String(decoding: try JSONSerialization.data(withJSONObject: ["projects": [entry, gone]]), as: UTF8.self)
     let server = TestServer { connection in
-        connection.send(hello("\"projectsV2\""))
+        connection.send(hello())
         guard let line = connection.readLine(), let id = (try? JSONSerialization.jsonObject(with: Data(line.utf8)) as? [String: Any])?["id"] as? Int else { return }
         wire.add(line)
         connection.send("{\"id\":\(id),\"ok\":true,\"data\":\(reply)}\n")
@@ -742,18 +638,6 @@ private func eventsReply(_ id: Int, rev: String, lists: String) -> String {
     // what the host would refuse never goes out, and with nothing left nothing is asked
     #expect(try await host.listProjectWorktrees([""]).isEmpty)
     #expect(wire.all.count == 1)
-
-    // a host without the capability is told it is older, and is sent nothing; one that has `projects` but not `projectsV2` still has the old command names, so it is not asked either
-    for listed in ["\"plan\"", "\"projects\",\"worktreeIntegration\""] {
-        var asked = false
-        let older = TestServer { connection in
-            connection.send(hello(listed))
-            asked = connection.readRequestId() != nil
-        }
-        defer { older.stop() }
-        await #expect(throws: ControlError.remote(.projectsNeedNewerHost)) { _ = try await SessionsClient(socketPath: { older.path }).listProjectWorktrees(["/w"]) }
-        #expect(asked == false)
-    }
 }
 
 @Test func theRemoveAndCleanUpRequestsGoOnTheWireAndTheGoldenReplyDecodes() async throws {
@@ -762,7 +646,7 @@ private func eventsReply(_ id: Int, rev: String, lists: String) -> String {
     let carrier = try #require(try JSONSerialization.jsonObject(with: Data(golden.utf8)) as? [String: Any])["carrier"] as Any
     let reply = String(decoding: try JSONSerialization.data(withJSONObject: carrier), as: UTF8.self)
     let server = TestServer { connection in
-        connection.send(hello("\"projectsV2\""))
+        connection.send(hello())
         while let line = connection.readLine(), let id = (try? JSONSerialization.jsonObject(with: Data(line.utf8)) as? [String: Any])?["id"] as? Int {
             wire.add(line)
             let cmd = (try? JSONSerialization.jsonObject(with: Data(line.utf8)) as? [String: Any])?["cmd"] as? String
@@ -785,24 +669,12 @@ private func eventsReply(_ id: Int, rev: String, lists: String) -> String {
     #expect(sent[0].keys.sorted() == ["cmd", "folder", "id"] && sent[0]["cmd"] as? String == "previewProjectCleanup")
     #expect(sent[1].keys.sorted() == ["cmd", "folder", "id"] && sent[1]["cmd"] as? String == "cleanProjectWorktrees")
     #expect(sent[2].keys.sorted() == ["cmd", "folder", "id", "path"] && sent[2]["path"] as? String == "/w/a \"x\"" && sent[2]["cmd"] as? String == "removeProjectWorktree")
-
-    // a host without the capability is told it is older, and is sent nothing
-    var asked = false
-    let older = TestServer { connection in
-        connection.send(hello("\"plan\""))
-        asked = connection.readRequestId() != nil
-    }
-    defer { older.stop() }
-    let oldHost = SessionsClient(socketPath: { older.path })
-    await #expect(throws: ControlError.remote(.projectsNeedNewerHost)) { try await oldHost.removeProjectWorktree("/p/app", path: "/w") }
-    await #expect(throws: ControlError.remote(.projectsNeedNewerHost)) { _ = try await oldHost.previewProjectCleanup("/p/app") }
-    #expect(asked == false)
 }
 
-@Test func regenerateTitlesSendsOnlyWhileTheHelloListsItAndDecodesStartedOrRefusal() async throws {
+@Test func regenerateTitlesDecodesStartedOrRefusal() async throws {
     let asked = Asked()
     let server = TestServer { connection in
-        connection.send(hello(#""regenerateTitles""#))
+        connection.send(hello())
         guard let line = connection.readLine(), let json = try? JSONSerialization.jsonObject(with: Data(line.utf8)) as? [String: Any], let id = json["id"] as? Int else { return }
         asked.add(line)
         if asked.all.count == 1 {
@@ -817,13 +689,4 @@ private func eventsReply(_ id: Int, rev: String, lists: String) -> String {
     await #expect(throws: ControlError.remote(.words("Could not write titles: no text generator is chosen; choose one in Providers"))) { _ = try await host.regenerateTitles() }
     let sent = try #require(try JSONSerialization.jsonObject(with: Data(asked.all[0].utf8)) as? [String: Any])
     #expect(sent["cmd"] as? String == "regenerateTitles" && sent.keys.sorted() == ["cmd", "id"])
-
-    var askedOlder = false
-    let older = TestServer { connection in
-        connection.send(hello(#""textGenerators","regenerateTitle""#))
-        askedOlder = connection.readRequestId() != nil
-    }
-    defer { older.stop() }
-    await #expect(throws: ControlError.remote(.hostLacks("regenerateTitles"))) { _ = try await SessionsClient(socketPath: { older.path }).regenerateTitles() }
-    #expect(askedOlder == false)
 }

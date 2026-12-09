@@ -98,20 +98,6 @@ final class NoticeBoard: Sendable {
     func deliver(_ cursors: [String: Int]) {
         for (id, cursor) in cursors { route(.session(id: id, cursor: cursor)) }
     }
-
-    /// The host no longer pushes: every follower's stream ends, and its conversation reads on a timer again, and so do the watchers of the offers and of the projects.
-    func finishAll() {
-        let (followers, watchers) = state.withLock { state in
-            defer {
-                state.followers = [:]
-                state.offerWatchers = [:]
-                state.projectWatchers = [:]
-            }
-            return (state.followers.values.flatMap(\.values), Array(state.offerWatchers.values) + Array(state.projectWatchers.values))
-        }
-        followers.forEach { $0.finish() }
-        watchers.forEach { $0.finish() }
-    }
 }
 
 /// Runs one piece of work at a time, in the order it was asked: a connection takes requests in the order they are sent, and `subscribe` replaces the whole set, so two of them

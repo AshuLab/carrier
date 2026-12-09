@@ -74,8 +74,8 @@ extension NewSessionModel {
             steps.append(SendStep(icon: .exchange, title: Copy.newSessionStepBranchChange(bundle: bundle, locale: locale), parts: parts, help: folder))
         }
         if worktree, let point = startPoint {
-            // a repository from GitHub already has its own step that fetches; an older host does not fetch for a folder
-            if point.side == .remote, hostStarts, repo == nil {
+            // a repository from GitHub already has its own step that fetches
+            if point.side == .remote, repo == nil {
                 let parts = sendParts(["origin"]) { Copy.newSessionStepFetchText(remote: $0[0], bundle: bundle, locale: locale) }
                 steps.append(SendStep(icon: .download, title: Copy.newSessionStepFetch(ref: point.ref, bundle: bundle, locale: locale), parts: parts, help: folder))
             }

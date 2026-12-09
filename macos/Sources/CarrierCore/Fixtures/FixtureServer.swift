@@ -79,13 +79,6 @@ public final class FixtureServer {
     /// The sessions service answers the writes of `engine.json` that moved to it with `notRunning` for the engine when it is off, and `applied` when it runs.
     let engineRunning: Bool
     private let sessionsListener: Int32
-    let announcesSkills: Bool
-    let announcesSkillList: Bool
-    let announcesConfig: Bool
-    /// The hello lists `liveUpdates`: the sessions socket answers `subscribe` and announces what changes (`FixtureServer+LiveUpdates.swift`).
-    let announcesLiveUpdates: Bool
-    /// The hello lists `offers` and `harnessModels`: the host says its agents and accounts, and the models its Antigravity CLI lists (`chat-harness-models.json`), from the accounts of the home's `providers.json`.
-    let announcesOffers: Bool
     /// What `harnessModels` answers for Antigravity: the golden models (`chat-harness-models.json`).
     let harnessModelsGolden: [String: Any]
     let live = FixtureLive()
@@ -131,8 +124,6 @@ public final class FixtureServer {
     var longChat: [[String: Any]]?
     /// Sessions already titled by `regenerateTitle` or `regenerateTitles`, so a second bulk ask sees 0 left.
     var regeneratedSessionIds: Set<String> = []
-    /// What the sessions service's hello lists; `skills`, `skillList` and `skillCreate` follow `announcesSkills` and `announcesSkillList`, and `engineConfig` and `extraReviewers` follow `announcesConfig`.
-    static let chatCapabilities = "agents list open resume send events answer setOption archive delete deletePreview workspace fetch suggestName checkName githubRepos repoBranches providers plan usage usageOverride accountIdentity accountPalette switchAgent interrupt stopTask worktreeStart fetchIfStale projects worktreeIntegration textGenerators regenerateTitle regenerateTitles config engineConfig extraReviewers hostInfo listProjects listDirectory projectIcons deleteProjectFolder projectsV2".split(separator: " ").map(String.init)
     let sessionsHello: Data
     let data: [String: Data]
     let hello: Data
@@ -161,20 +152,9 @@ public final class FixtureServer {
     static let controls: Set<String> = ["pause", "resume", "checkNow", "stop", "resumeEpic", "recoverEpic", "dismissEpic", "reload"]
 
     /// `longTranscript`: `events` answers with a made-up transcript of thousands of events instead of the golden file.
-    /// `announcesSkills`: the hello of the host lists `skills` and the host answers `editSkills`; false is a host older than the app, which is refused in the words that say to restart it.
-    /// `announcesSkillList`: the hello lists `skillList` and the host answers `listSkills` from `reply-skill-lists.json`; false is an older host, refused the same way.
-    /// It also decides `skillCreate`: `createSkill` is answered from `reply-skill-created.json`; false has neither entry.
-    /// `announcesConfig`: the hello lists `engineConfig` and `extraReviewers` and the host writes Watching, Behavior, Roles and the extra reviewers; false is an older host, which the app refuses in the words that say to restart it.
-    /// `announcesLiveUpdates`: the hello lists `liveUpdates`, `subscribe` is answered and each change is announced (as the real service does); false is a host that does not push, which the app reads on a timer.
-    /// `announcesOffers`: the hello lists `offers` and `harnessModels`, the host answers `offers` from the golden agents and the accounts of the home's `providers.json`, `harnessModels` with the golden models for an Antigravity account there, and a `subscribe` with `offers` is told of a change of them (`changeProviders`); false is a host older than the app, whose agents are all the app knows of it.
     /// `engineRunning`: false is Carrier stopped: nothing listens on the engine's socket, and the host answers alone, as it does (`setWatchedRepos` and `editBehavior` write the file and say `notRunning`).
-    public init(fixtures: String, longTranscript: Bool = false, announcesSkills: Bool = true, announcesSkillList: Bool = true, announcesConfig: Bool = true, announcesLiveUpdates: Bool = false, announcesOffers: Bool = false, engineRunning: Bool = true, thisMacSessions: [[String: Any]] = []) throws {
+    public init(fixtures: String, longTranscript: Bool = false, engineRunning: Bool = true, thisMacSessions: [[String: Any]] = []) throws {
         self.engineRunning = engineRunning
-        self.announcesLiveUpdates = announcesLiveUpdates
-        self.announcesOffers = announcesOffers
-        self.announcesSkills = announcesSkills
-        self.announcesSkillList = announcesSkillList
-        self.announcesConfig = announcesConfig
         var data: [String: Data] = [:]
         for (name, file) in Self.files {
             do {
@@ -258,14 +238,7 @@ public final class FixtureServer {
         let announced = ["sessions", "events", "epic", "files", "fileDiff", "availableRepos", "availableReposPaged", "resumeEpic", "resumeFromStage", "resumeReviewerOptions", "recoverEpic", "dismissEpic", "reload"]
         let names = announced.map { "\"\($0)\"" }.joined(separator: ",")
         hello = Data("{\"event\":\"hello\",\"protocol\":1,\"pid\":\(getpid()),\"startedAt\":0,\"version\":\"fixture\",\"capabilities\":[\(names)]}\n".utf8)
-        var chatCapabilities = Self.chatCapabilities
-        if announcesConfig == false { chatCapabilities.removeAll { $0 == "engineConfig" || $0 == "extraReviewers" } }
-        if announcesSkills { chatCapabilities.append("skills") }
-        if announcesSkillList { chatCapabilities += ["skillList", "skillCreate"] }
-        if announcesLiveUpdates { chatCapabilities.append("liveUpdates") }
-        if announcesOffers { chatCapabilities += ["offers", "harnessModels"] }
-        let chatNames = chatCapabilities.map { "\"\($0)\"" }.joined(separator: ",")
-        sessionsHello = Data("{\"event\":\"hello\",\"protocol\":1,\"pid\":0,\"startedAt\":0,\"version\":\"fixture\",\"capabilities\":[\(chatNames)]}\n".utf8)
+        sessionsHello = Data("{\"event\":\"hello\",\"protocol\":1,\"pid\":0,\"startedAt\":0,\"version\":\"fixture\"}\n".utf8)
 
         // /tmp, not the default temp folder: a socket path holds 103 bytes and that folder takes about 70
         var template = Array("/tmp/carrier-fixture-XXXXXX".utf8CString)

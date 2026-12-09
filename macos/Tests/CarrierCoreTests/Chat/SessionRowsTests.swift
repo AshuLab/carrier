@@ -433,8 +433,6 @@ private final class FakeHost: SessionsHost, @unchecked Sendable {
     var worktrees: [String: SessionDeletePreview.Worktree] = [:]
     var previewError: Error?
     var previewed: [[String]] = []
-    var listed: Set<Capability> = []
-    func capabilities() async throws -> Set<Capability> { listed }
     func githubRepos(page: Int) async throws -> GithubReposPage { throw ControlError.closed }
     func deletePreview(_ ids: [String]) async throws -> [SessionDeletePreview] {
         previewed.append(ids)
@@ -873,18 +871,6 @@ private func key(_ id: String) -> SessionKey { SessionKey(thisMac: id) }
     actions.changed = { _ in changed += 1 }
     #expect(await actions.sleep(key("a")) == nil)
     #expect(host.changes == ["sleep a"] && changed == 1)
-}
-
-@MainActor @Test func theMenuOffersRegenerateTitleOnlyAfterTheHostListsIt() async {
-    let host = FakeHost()
-    let actions = SessionActions(hosts: { _ in host }, log: { _ in })
-    let thisMac = ServerChoice.thisMacID
-    #expect(actions.canRegenerateTitle(host: thisMac) == false)
-    await actions.learnHost(of: key("a"))
-    #expect(actions.canRegenerateTitle(host: thisMac) == false)
-    host.listed = [.regenerateTitle]
-    await actions.learnHost(of: key("a"))
-    #expect(actions.canRegenerateTitle(host: thisMac))
 }
 
 @MainActor @Test func sessionActionsRespectTerminalRemovalConfirmationAndCleanUpOnSuccess() async {

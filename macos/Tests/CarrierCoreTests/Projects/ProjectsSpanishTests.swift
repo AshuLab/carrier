@@ -255,9 +255,6 @@ private func temporaryFolder() throws -> String {
     github.visibility["acme/new"] = .notVisible
     let hidden = projectSheetState(mode: .settings, query: "acme/new", projects: [], github: github, home: home, bundle: b, locale: l)
     #expect(hidden.firstResult?.problem == "Tu cuenta de GitHub no ve este repositorio. Revisa el nombre o inicia sesión con otra cuenta.")
-    github.canClone = false
-    let older = projectSheetState(mode: .settings, query: "acme/new", projects: [], github: github, home: home, bundle: b, locale: l)
-    #expect(older.firstResult?.problem?.hasPrefix("El servicio de sesiones que se está ejecutando es más antiguo que esta app") == true)
 }
 
 @Test func whenARepositoryWasPushedIsSaidInSpanish() {

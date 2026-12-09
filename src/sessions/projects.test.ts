@@ -432,7 +432,7 @@ test('a folder that cannot be made is not reported as one that is already there'
   }
 });
 
-// A new project from Settings (the `projects` capability): the host makes the folder, runs git init and registers the entry with origin created.
+// A new project from Settings (the projects requests): the host makes the folder, runs git init and registers the entry with origin created.
 const projectsFile = () => join(root, 'projects.json');
 
 test('newProject makes <projects>/local/<name> with git init and registers it with origin created', async () => {
@@ -490,7 +490,7 @@ test('a newProject whose git init fails leaves nothing behind and no entry', asy
   client.close();
 });
 
-// A clone started from Settings (the `projects` capability): it runs in the background and the folder is registered in projects.json when it ends.
+// A clone started from Settings (the projects requests): it runs in the background and the folder is registered in projects.json when it ends.
 const registered = () => JSON.parse(readFileSync(join(root, 'projects.json'), 'utf8')).projects;
 const held = () => {
   let release!: () => void;

@@ -1,18 +1,21 @@
 import CryptoKit
 import Foundation
 
-/// What the fixture's sessions socket keeps for `liveUpdates` (`announcesLiveUpdates`): which connection subscribed to what, the list's revision, and every set a `subscribe` replaced.
+/// What the fixture's sessions socket keeps for the host's notices: which connection subscribed to what, the list's revision, and every set a `subscribe` replaced.
 final class FixtureLive: @unchecked Sendable {
     struct Subscription: Equatable {
         var sessions = false
         var ids: Set<String> = []
         var offers = false
+        var projects = false
     }
 
     private let lock = NSLock()
     private var subscribers: [Int32: Subscription] = [:]
     private var revision = 1
     private var sets: [Subscription] = []
+    /// The revision of the projects list each connection subscribed to it was last told, in the reply of its `subscribe` or in a notice.
+    private var projectsTold: [Int32: String] = [:]
     /// Writes of replies and of notices to one socket never interleave inside a line.
     let writing = NSLock()
 
@@ -24,7 +27,24 @@ final class FixtureLive: @unchecked Sendable {
         }
     }
 
-    func drop(_ fd: Int32) { lock.withLock { subscribers[fd] = nil } }
+    func drop(_ fd: Int32) {
+        lock.withLock {
+            subscribers[fd] = nil
+            projectsTold[fd] = nil
+        }
+    }
+
+    /// Tells that `fd` now holds the projects' revision `rev`.
+    func told(projects rev: String, to fd: Int32) { lock.withLock { projectsTold[fd] = rev } }
+
+    /// The connections subscribed to the projects that were not told `rev` yet, which are now told it.
+    func listeningToProjects(notToldYet rev: String) -> [Int32] {
+        lock.withLock {
+            let behind = subscribers.filter { $0.value.projects && projectsTold[$0.key] != rev }.map(\.key)
+            for fd in behind { projectsTold[fd] = rev }
+            return behind
+        }
+    }
 
     func bump() -> Int {
         lock.withLock {
@@ -41,7 +61,7 @@ final class FixtureLive: @unchecked Sendable {
     var current: [Subscription] { lock.withLock { Array(subscribers.values) } }
 }
 
-/// What the sessions socket does for the capability `liveUpdates`, as the real service does (docs/specs/server-front-door.md): `subscribe` replaces what the connection is told about,
+/// What the sessions socket does for the notices, as the real service does (docs/specs/server-front-door.md): `subscribe` replaces what the connection is told about,
 /// and a change is announced as one line with an `event` and no `id`. The tests change the fixture's sessions and conversations with these and the notices follow.
 extension FixtureServer {
     /// The commands that change what `list` or a conversation shows: the fixture announces after each, as the real service does when its sessions change.
@@ -53,17 +73,24 @@ extension FixtureServer {
     /// revision and the latest event cursor of each of those sessions that exists.
     func subscribeReply(_ id: Int, _ request: [String: Any], on fd: Int32) -> Data {
         let wanted = request["sessionIds"] as? [String] ?? []
-        guard request["sessions"] is Bool || request["sessionIds"] != nil || (announcesOffers && request["offers"] is Bool), wanted.count <= 50 else { return Self.refused(id, "request.invalid", "invalid request") }
-        let offers = announcesOffers && request["offers"] as? Bool == true
-        let rev = live.subscribe(fd, FixtureLive.Subscription(sessions: request["sessions"] as? Bool ?? false, ids: Set(wanted), offers: offers))
+        guard request["sessions"] is Bool || request["sessionIds"] != nil || request["offers"] is Bool || request["projects"] is Bool, wanted.count <= 50 else { return Self.refused(id, "request.invalid", "invalid request") }
+        let projects = request["projects"] as? Bool == true
+        let rev = live.subscribe(fd, FixtureLive.Subscription(sessions: request["sessions"] as? Bool ?? false, ids: Set(wanted), offers: request["offers"] as? Bool == true, projects: projects))
         let cursors = locked { wanted.reduce(into: [String: Int]()) { cursors, session in
             if chatSessions.contains(where: { $0["id"] as? String == session }) { cursors[session] = chatConversations[session]?.events.last?["id"] as? Int ?? 0 }
         } }
-        return Self.answer(id, ["rev": rev, "cursors": cursors])
+        var reply: [String: Any] = ["rev": rev, "cursors": cursors]
+        if projects, let projectsRev = projectsListing()?.rev {
+            live.told(projects: projectsRev, to: fd)
+            reply["projectsRev"] = projectsRev
+        }
+        return Self.answer(id, reply)
     }
 
     /// After a command of a connection that changed something: the list changed, and so did the conversation the command named.
     func announceAfter(_ request: Data) {
+        // a request may have written `projects.json`: the connections subscribed to the projects that were not told this revision are told it
+        announceProjectsChanged()
         guard let object = (try? JSONSerialization.jsonObject(with: request)) as? [String: Any], let cmd = object["cmd"] as? String, Self.changing.contains(cmd) else { return }
         announceSessionsChanged()
         if let session = object["sessionId"] as? String { announceEvents(of: session) }
@@ -79,6 +106,12 @@ extension FixtureServer {
     func announceEvents(of session: String) {
         let cursor = locked { chatConversations[session]?.events.last?["id"] as? Int ?? 0 }
         notify(live.listeners(of: session), #"{"event":"changed","topic":"session","sessionId":"\#(session)","cursor":\#(cursor)}"#)
+    }
+
+    /// `listProjects` shows something else now: a `projects` notice with the revision now, to each connection subscribed to the projects that does not hold it.
+    func announceProjectsChanged() {
+        guard let rev = projectsListing()?.rev else { return }
+        notify(live.listeningToProjects(notToldYet: rev), #"{"event":"changed","topic":"projects","rev":"\#(rev)"}"#)
     }
 
     /// Changes the listed sessions as the test says and announces it.

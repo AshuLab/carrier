@@ -339,27 +339,6 @@ test('/agent switches the session to the agent named, says so, and the next line
   expect(out).toContain('Usage: /agent <name>\n');
 });
 
-test('/agent against a host that does not announce switchAgent says it is too old and sends nothing', async () => {
-  const requests: string[] = [];
-  const server = createServer((socket) => {
-    socket.write(`${JSON.stringify({ event: 'hello', protocol: 1, pid: 1, startedAt: 1, version: '0.0.0', capabilities: ['agents', 'open', 'send', 'events'] })}\n`);
-    socket.on('data', (chunk) => {
-      for (const line of String(chunk).split('\n').filter(Boolean)) {
-        const request = JSON.parse(line);
-        requests.push(request.cmd);
-        const data = request.cmd === 'open' ? { session: { id: 's1', agent: 'claude', folder: root } } : { events: [], cursor: 0, streaming: '', options: [], approvals: [] };
-        socket.write(`${JSON.stringify({ id: request.id, ok: true, data })}\n`);
-      }
-    });
-  });
-  mkdirSync(dirname(sessionsPlacesOf().socket), { recursive: true });
-  await new Promise<void>((resolve) => server.listen(sessionsPlacesOf().socket, resolve));
-  stops.push(() => new Promise((resolve) => server.close(() => resolve())));
-  expect(await chatCommand({ workspace: root, agent: 'claude' }, { input: typed('/agent other', '/quit'), pollMs: 5 })).toBe(0);
-  expect(written.join('')).toContain('older than this command');
-  expect(requests).toEqual(['open']);
-});
-
 // The fake agent asks before it "touches" a file; it runs the tool only when the person allowed it.
 const asking = (conversation: FakeConversation) => {
   let asked = 0;

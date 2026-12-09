@@ -133,18 +133,3 @@ test('the usage request waits as long as the probes and the first read of the lo
   expect(USAGE_TIMEOUT_MS).toBe(45_000);
   expect(controlClient.connectControl).toHaveBeenCalledWith(join(root, 'sessions', 'state', 'sessions.sock'), { timeoutMs: USAGE_TIMEOUT_MS });
 });
-
-test('an older sessions service whose hello does not list usage is told apart, and no usage request is sent', async () => {
-  const requests: string[] = [];
-  const server = createServer((socket) => {
-    socket.setEncoding('utf8');
-    socket.write(`${JSON.stringify({ event: 'hello', protocol: 1, pid: 1, startedAt: 1, version: '0.0.1', capabilities: ['agents', 'list'] })}\n`);
-    socket.on('data', (chunk: string) => requests.push(...chunk.split('\n').filter(Boolean)));
-  });
-  mkdirSync(join(root, 'sessions', 'state'), { recursive: true });
-  await new Promise<void>((resolve) => server.listen(join(root, 'sessions', 'state', 'sessions.sock'), resolve));
-  stops.push(() => new Promise((resolve) => server.close(() => resolve())));
-  await expect(usageCommand({}, { start: never })).rejects.toMatchObject({ code: 1, lines: [expect.stringContaining('carrier chat --stop')] });
-  expect(requests).toEqual([]);
-  expect(never).not.toHaveBeenCalled();
-});

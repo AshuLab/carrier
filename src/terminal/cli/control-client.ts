@@ -1,6 +1,6 @@
 import { connect } from 'node:net';
 import { socketPathFits } from '../../connection/local/socket-path.ts';
-import type { Hello } from '../../protocol/messages.ts';
+import type { EngineHello, Hello } from '../../protocol/messages.ts';
 import type { TextParams } from '../../orchestration/text-params.ts';
 
 /** Why there is no usable Carrier behind a socket path: nothing listens, it does not answer, or it speaks another protocol. */
@@ -31,9 +31,9 @@ export class ControlRefused extends Error {
   }
 }
 
-export type CarrierClient = {
-  /** Read when connecting: protocol, version, capabilities. */
-  hello: Hello;
+export type CarrierClient<H extends Hello = EngineHello> = {
+  /** Read when connecting: protocol, version (and the capabilities of an engine). */
+  hello: H;
   /** The `data` of the reply that carries this request's id; an `ok: false` reply rejects with a `ControlRefused`. */
   request(cmd: string, fields?: Record<string, unknown>): Promise<unknown>;
   close(): void;
@@ -49,13 +49,13 @@ const refusalOf = (message: { error?: unknown; code?: unknown; params?: unknown 
  * Connects to a running Carrier's control socket and reads its hello. `timeoutMs` bounds the hello and each request.
  * Rejects with a `ControlUnreachable`; the path is never tried when it does not fit the socket limit.
  */
-export function connectControl(path: string, { timeoutMs = 5000 }: { timeoutMs?: number } = {}): Promise<CarrierClient> {
+export function connectControl<H extends Hello = EngineHello>(path: string, { timeoutMs = 5000 }: { timeoutMs?: number } = {}): Promise<CarrierClient<H>> {
   if (socketPathFits(path).fits === false) return Promise.reject(new ControlUnreachable('not-running'));
   return new Promise((resolve, reject) => {
     const socket = connect(path);
     socket.setEncoding('utf8');
     const pending = new Map<number, { resolve: (data: unknown) => void; reject: (error: Error) => void; timer: NodeJS.Timeout }>();
-    let hello: Hello | undefined;
+    let hello: H | undefined;
     let nextId = 1;
     let buffer = '';
 
@@ -83,7 +83,7 @@ export function connectControl(path: string, { timeoutMs = 5000 }: { timeoutMs?:
       if (hello === undefined) {
         if (message?.event !== 'hello' || message.protocol !== 1) return fail('incompatible', message?.event === 'hello' ? message.protocol : undefined);
         clearTimeout(helloTimer);
-        hello = message as Hello;
+        hello = message as H;
         return resolve({ hello, request, close: () => socket.destroy() });
       }
       // the server answers in order, so a reply without an id (a request it could not read) belongs to the oldest one

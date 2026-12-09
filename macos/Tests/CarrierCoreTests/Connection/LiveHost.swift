@@ -1,7 +1,7 @@
 import Foundation
 @testable import CarrierCore
 
-/// A sessions service on a Unix socket that pushes (capability `liveUpdates`) and that the test drives: it answers `list` and `events` from what the test sets, takes `subscribe` (keeping what each connection
+/// A sessions service on a Unix socket that pushes and that the test drives: it answers `list` and `events` from what the test sets, takes `subscribe` (keeping what each connection
 /// subscribed to, as the real service does) and pushes the notices the test asks for. It counts every request by name and keeps them in order.
 final class LiveHost: @unchecked Sendable {
     private let lock = NSLock()
@@ -25,9 +25,8 @@ final class LiveHost: @unchecked Sendable {
     private var before: String?
     private(set) var server: TestServer!
 
-    /// `capabilities` replaces the hello's list; `delay` holds each `list` answer that long.
-    init(path: String? = nil, capabilities: String = "\"agents\",\"list\",\"events\",\"liveUpdates\"") {
-        let hello = "{\"event\":\"hello\",\"protocol\":1,\"pid\":42,\"startedAt\":1000,\"version\":\"x\",\"capabilities\":[\(capabilities)]}\n"
+    init(path: String? = nil) {
+        let hello = "{\"event\":\"hello\",\"protocol\":1,\"pid\":42,\"startedAt\":1000,\"version\":\"x\"}\n"
         server = TestServer(path: path) { [self] connection in
             locked { connected += 1; open.append(connection) }
             defer { locked { open.removeAll { $0.fd == connection.fd }; subscriptions[connection.fd] = nil; projectListeners.remove(connection.fd) } }
@@ -70,6 +69,8 @@ final class LiveHost: @unchecked Sendable {
                     let cursor = locked { cursors[session] ?? 0 }
                     let events = (after < cursor ? Array((after + 1)...cursor) : []).map { "{\"id\":\($0),\"at\":1,\"kind\":\"user\",\"text\":\"e\($0)\"}" }.joined(separator: ",")
                     say(connection, "{\"id\":\(id),\"ok\":true,\"data\":{\"events\":[\(events)],\"cursor\":\(cursor),\"streaming\":\"\",\"session\":{\"state\":\"idle\",\"live\":true,\"agent\":\"claude\",\"archived\":false}}}\n")
+                case "hostInfo":
+                    say(connection, "{\"id\":\(id),\"ok\":true,\"data\":{\"home\":\"/h\",\"projectsFolder\":\"/h/p\",\"carrierFolder\":\"/h/.carrier\",\"hostname\":\"x\"}}\n")
                 default:
                     say(connection, "{\"id\":\(id),\"ok\":true,\"data\":{}}\n")
                 }

@@ -5,14 +5,15 @@ import type { EventEmitter } from 'node:events';
 import type { Readable } from 'node:stream';
 import { sessionsConfigPathOf, sessionsPlacesOf } from '../../../config/places.ts';
 import { CliError } from '../cli-error.ts';
+import type { Hello } from '../../../protocol/messages.ts';
 import { connectControl, ControlUnreachable, type CarrierClient } from '../control-client.ts';
 import { startDetached } from '../detached.ts';
 import { socketGone } from './control.ts';
 
 /** A client on the sessions service's socket; null when no host answers. `timeoutMs` bounds the hello and each request (5 s when left out). */
-async function connectHost(path: string, timeoutMs?: number): Promise<CarrierClient | null> {
+async function connectHost(path: string, timeoutMs?: number): Promise<CarrierClient<Hello> | null> {
   try {
-    return await connectControl(path, { timeoutMs });
+    return await connectControl<Hello>(path, { timeoutMs });
   } catch (error) {
     if (error instanceof ControlUnreachable === false) throw error;
     if (error.reason === 'not-running') return null;
@@ -26,7 +27,7 @@ export const POLL_MS = 200;
 export const KEEP_MS = 20_000;
 
 /** The sessions service's client, started on demand. */
-export async function hostClient(socketPath: string, start: typeof startDetached, timeoutMs?: number): Promise<CarrierClient> {
+export async function hostClient(socketPath: string, start: typeof startDetached, timeoutMs?: number): Promise<CarrierClient<Hello>> {
   const client = await connectHost(socketPath, timeoutMs);
   if (client !== null) return client;
   await start({ label: 'The sessions service', args: ['sessions-host'], socketPath, logPath: join(sessionsPlacesOf().logs, 'start.log') });
@@ -56,7 +57,7 @@ const describeOption = (o: Option) => `${o.label} (${o.id}): ${o.current}\n    o
  * Opens a conversation, or resumes a session, and runs it in plain lines: one line in, the answer out as it streams. `/quit` leaves and the
  * session stays open until the host closes it for being idle. Ctrl+C (`sigint`) while a turn runs interrupts it and returns to the prompt; at the prompt it leaves.
  */
-async function converse(client: CarrierClient, { start, input, pollMs, keepMs, sigint }: { start: { cmd: 'open'; agent: string; folder: string } | { cmd: 'resume'; sessionId: string }; input: Readable; pollMs: number; keepMs: number; sigint: EventEmitter }) {
+async function converse(client: CarrierClient<Hello>, { start, input, pollMs, keepMs, sigint }: { start: { cmd: 'open'; agent: string; folder: string } | { cmd: 'resume'; sessionId: string }; input: Readable; pollMs: number; keepMs: number; sigint: EventEmitter }) {
   const write = (text: string) => void process.stdout.write(text);
   let opened;
   try {
@@ -225,10 +226,6 @@ async function converse(client: CarrierClient, { start, input, pollMs, keepMs, s
         const [name, ...extra] = text.split(/\s+/).slice(1);
         if (name === undefined || extra.length > 0) {
           write('Usage: /agent <name>\n');
-          continue;
-        }
-        if (client.hello.capabilities.includes('switchAgent') === false) {
-          write('This sessions service is older than this command and cannot switch the agent. Leave, stop it with `carrier chat --stop` (when no session is working), and the next `carrier chat` starts a new one.\n');
           continue;
         }
         try {

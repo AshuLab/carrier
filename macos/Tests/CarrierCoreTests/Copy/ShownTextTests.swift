@@ -91,7 +91,7 @@ private let es = (bundle: Copy.bundle("es"), locale: Locale(identifier: "es_AR")
 @Test func theHealthRowsShowTheDetailAndFixOfACheckThroughItsCode() {
     let check = DoctorCheck(name: "gh", status: .fail, detail: "words", fix: "more words", detailCode: "doctor.noSuchCode", fixCode: "doctor.fix.ghLogin", fixParams: [:])
     let fix = Copy.text("doctor.fix.ghLogin")
-    let facts = CarrierFacts(carrierFound: true, installedVersion: "1.4.0", hostRunning: true, hostVersion: "1.4.0", hostReportsHealth: true, configExists: true, engineRunning: true)
+    let facts = CarrierFacts(carrierFound: true, installedVersion: "1.4.0", hostRunning: true, hostVersion: "1.4.0", configExists: true, engineRunning: true)
     let rows = healthSections(host: nil, facts: facts, doctor: .checks([check])).flatMap(\.rows)
     #expect(rows.contains { $0.detail == "words" && $0.fix == fix })
 }

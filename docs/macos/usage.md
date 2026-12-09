@@ -20,7 +20,7 @@ A period or a filter with no turns draws an empty state instead, `Nothing matche
 `By model` (`usageModelRows`) shows `in · cache · out` (cache being read plus write), `$0.00 · Local` for local compute and an orange `Unpriced · Map` button for a model the price table does not know; a model the person priced (`overridden` in the host's reply) shows a `Custom` badge that opens the same sheet.
 `By workspace & source` (`usageWorkspaceRows`) groups by repository or folder and `Epic` / `Chat` / `External`.
 The Map sheet offers `$0.00 local`, a catalog model (`catalogModels`), custom `$/1M` rates (input and output required, cached read and cache write optional, each finite, from 0 to 10 000) and `Clear` for a model already priced; `UsageOverrideDraft.check` validates before `usageOverride` is called and says which field is wrong, the sheet keeps what was typed when the host refuses, and a save asks `usage` again so the cost follows.
-`CarrierCore/Usage/UsageModels.swift` holds the tolerant `Codable` mirror of the reply and the `usageOverride` request; `SessionsHost.usage` and `usageOverride` check the hello's `usage` and `usageOverride` capabilities and, with an older host, say to restart it (`usageNeedsNewerHost`).
+`CarrierCore/Usage/UsageModels.swift` holds the tolerant `Codable` mirror of the reply and the `usageOverride` request; `SessionsHost.usage` and `usageOverride` ask the host.
 Under `--fixture` the host answers `Tests/Fixtures/chat-usage.json`.
 
 ## In the conversation

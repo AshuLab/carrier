@@ -39,7 +39,7 @@ extension FixtureServer {
         if let cmd = request?["cmd"] as? String { locked { sessionsAsked[cmd, default: 0] += 1 } }
         guard let id = request?["id"] as? Int else { return Self.refused(nil, "request.invalid", "invalid request") }
         switch request?["cmd"] as? String {
-        case "subscribe" where announcesLiveUpdates:
+        case "subscribe":
             return subscribeReply(id, request ?? [:], on: fd)
         case "setWatchedRepos", "editBehavior":
             if let answer = engineConfigReply(id, request ?? [:]) { return answer }
@@ -50,9 +50,9 @@ extension FixtureServer {
             if let answer = skillListReply(id, request ?? [:]) { return answer }
         case "createSkill":
             if let answer = skillCreateReply(id, request ?? [:]) { return answer }
-        case "offers" where announcesOffers:
+        case "offers":
             return Self.answer(id, offersReply())
-        case "harnessModels" where announcesOffers:
+        case "harnessModels":
             // as the real host: an account of the harness with its program found runs the CLI and lists its models; none refuses with a code
             guard request?["harness"] as? String == "agy", (offersReply()["accounts"] as? [[String: Any]] ?? []).contains(where: { $0["harness"] as? String == "agy" }) else {
                 return Self.refused(id, "models.noAccount", "No account of agy on this host has its program", ["harness": .string("agy")])

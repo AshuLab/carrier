@@ -33,7 +33,7 @@ extension NewSessionModel {
             await openWhereSettingsSays()
             guard folder == path else { return }
             // the branches are on screen from what is on disk; the fetch runs behind them and the picker is current when it ends
-            if hostFetchesIfStale, toClone == false, info.hasOrigin { refresh = Task { if Task.isCancelled == false { await fetch(whenChosen: true) } } }
+            if toClone == false, info.hasOrigin { refresh = Task { if Task.isCancelled == false { await fetch(whenChosen: true) } } }
         } catch {
             guard folder == path else { return }
             // the draft still works in the base folder: the host refuses the same folder at `open`, in words

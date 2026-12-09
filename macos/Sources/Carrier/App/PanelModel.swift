@@ -69,7 +69,6 @@ import SwiftUI
     /// that has answered become the window's; only a list read in full lets what was seen of its vanished sessions be forgotten, and only for that host.
     @MainActor func adopt(_ change: HostSessions) {
         reconcileKnownSessions(change)
-        if change.read, let first = change.rows.first { Task { await actions.learnHost(of: first.key) } }
         guard change.read else { return }
         hostRows[change.host] = change.rows
         refreshUnread(pruning: change.canPrune ? [change.host] : [])

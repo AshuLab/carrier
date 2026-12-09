@@ -21,47 +21,46 @@ const serviceOnly = (): never => {
   throw new ChatRefused('project.needsService', 'The sessions service is not running, and this change needs it: it knows which worktrees belong to which sessions and which are open');
 };
 
-/** The requests of the `config` capability this command runs: the socket's schema (with its `id`) and the code the sessions service runs for it, which this process runs when no host answers. */
-const requests: Record<string, { schema: z.ZodType; run: (request: any, folder: string) => unknown; needs?: string }> = {
+/** The `config` requests this command runs: the socket's schema (with its `id`) and the code the sessions service runs for it, which this process runs when no host answers. */
+const requests: Record<string, { schema: z.ZodType; run: (request: any, folder: string) => unknown }> = {
   editSessionsSettings: { schema: editSessionsSettingsRequest, run: (request, folder) => editSessionsSettings(request.changes, folder) },
   setAccounts: { schema: setAccountsRequest, run: (request, folder) => providersRequests(folder).setAccounts(request) },
   addAccount: { schema: addAccountRequest, run: (request, folder) => providersRequests(folder).addAccount(request) },
   editAccount: { schema: editAccountRequest, run: (request, folder) => providersRequests(folder).editAccount(request) },
   removeAccount: { schema: removeAccountRequest, run: (request, folder) => providersRequests(folder).removeAccount(request) },
   setTextGenerator: { schema: setTextGeneratorRequest, run: (request, folder) => providersRequests(folder).setTextGenerator(request) },
-  setWatchedRepos: { schema: setWatchedReposRequest, needs: 'engineConfig', run: (request, folder) => engineRequests(folder).setWatchedRepos(request) },
-  watchProject: { schema: watchProjectRequest, needs: 'engineConfig', run: (request, folder) => engineRequests(folder).watchProject(request) },
-  unwatchProject: { schema: unwatchProjectRequest, needs: 'engineConfig', run: (request, folder) => engineRequests(folder).unwatchProject(request) },
+  setWatchedRepos: { schema: setWatchedReposRequest, run: (request, folder) => engineRequests(folder).setWatchedRepos(request) },
+  watchProject: { schema: watchProjectRequest, run: (request, folder) => engineRequests(folder).watchProject(request) },
+  unwatchProject: { schema: unwatchProjectRequest, run: (request, folder) => engineRequests(folder).unwatchProject(request) },
   // what deletes folders on the host's disk reads the sessions database (which worktree is whose, which session is open): only the sessions service can, so with none running these are refused
-  cleanProjectWorktrees: { schema: cleanProjectWorktreesRequest, needs: 'projects', run: serviceOnly },
-  deleteProjectFolder: { schema: deleteProjectFolderRequest, needs: 'deleteProjectFolder', run: serviceOnly },
-  editBehavior: { schema: editBehaviorRequest, needs: 'engineConfig', run: (request, folder) => engineRequests(folder).editBehavior(request) },
-  editRole: { schema: editRoleRequest, needs: 'engineConfig', run: (request, folder) => engineRequests(folder).editRole(request) },
-  editRepoRole: { schema: editRepoRoleRequest, needs: 'engineConfig', run: (request, folder) => engineRequests(folder).editRepoRole(request) },
-  editPersona: { schema: editPersonaRequest, needs: 'engineConfig', run: (request, folder) => engineRequests(folder).editPersona(request) },
-  editFailover: { schema: editFailoverRequest, needs: 'engineConfig', run: (request, folder) => engineRequests(folder).editFailover(request) },
-  setLeadReviewer: { schema: setLeadReviewerRequest, needs: 'engineConfig', run: (request, folder) => engineRequests(folder).setLeadReviewer(request) },
-  setOrchestratorProfile: { schema: setOrchestratorProfileRequest, needs: 'engineConfig', run: (request, folder) => engineRequests(folder).setOrchestratorProfile(request) },
-  addExtraReviewer: { schema: addExtraReviewerRequest, needs: 'extraReviewers', run: (request, folder) => engineRequests(folder).addExtraReviewer(request) },
-  removeExtraReviewer: { schema: removeExtraReviewerRequest, needs: 'extraReviewers', run: (request, folder) => engineRequests(folder).removeExtraReviewer(request) },
-  setRepoExtraReviewers: { schema: setRepoExtraReviewersRequest, needs: 'extraReviewers', run: (request, folder) => engineRequests(folder).setRepoExtraReviewers(request) },
-  editSkills: { schema: editSkillsRequest, needs: 'skills', run: (request, folder) => skillRequests(folder).editSkills(request) },
+  cleanProjectWorktrees: { schema: cleanProjectWorktreesRequest, run: serviceOnly },
+  deleteProjectFolder: { schema: deleteProjectFolderRequest, run: serviceOnly },
+  editBehavior: { schema: editBehaviorRequest, run: (request, folder) => engineRequests(folder).editBehavior(request) },
+  editRole: { schema: editRoleRequest, run: (request, folder) => engineRequests(folder).editRole(request) },
+  editRepoRole: { schema: editRepoRoleRequest, run: (request, folder) => engineRequests(folder).editRepoRole(request) },
+  editPersona: { schema: editPersonaRequest, run: (request, folder) => engineRequests(folder).editPersona(request) },
+  editFailover: { schema: editFailoverRequest, run: (request, folder) => engineRequests(folder).editFailover(request) },
+  setLeadReviewer: { schema: setLeadReviewerRequest, run: (request, folder) => engineRequests(folder).setLeadReviewer(request) },
+  setOrchestratorProfile: { schema: setOrchestratorProfileRequest, run: (request, folder) => engineRequests(folder).setOrchestratorProfile(request) },
+  addExtraReviewer: { schema: addExtraReviewerRequest, run: (request, folder) => engineRequests(folder).addExtraReviewer(request) },
+  removeExtraReviewer: { schema: removeExtraReviewerRequest, run: (request, folder) => engineRequests(folder).removeExtraReviewer(request) },
+  setRepoExtraReviewers: { schema: setRepoExtraReviewersRequest, run: (request, folder) => engineRequests(folder).setRepoExtraReviewers(request) },
+  editSkills: { schema: editSkillsRequest, run: (request, folder) => skillRequests(folder).editSkills(request) },
   // a read of the harness and a write in the skill home and the harnesses' folders, not of a config file: the host answers them and so does this process when no host does
-  listSkills: { schema: listSkillsRequest, needs: 'skillList', run: (request, folder) => skillRequests(folder).listSkills(request) },
-  createSkill: { schema: createSkillRequest, needs: 'skillCreate', run: (request, folder) => skillRequests(folder).createSkill(request) },
+  listSkills: { schema: listSkillsRequest, run: (request, folder) => skillRequests(folder).listSkills(request) },
+  createSkill: { schema: createSkillRequest, run: (request, folder) => skillRequests(folder).createSkill(request) },
 };
 // the requests that write projects.json and projectsFolder (and the icon images the service keeps): the owner's code takes the fields, not the socket's `id` and `cmd`
 for (const schema of projectRequests) {
   const cmd = schema.shape.cmd.value;
-  requests[cmd] = { schema, ...(cmd === 'setProjectIconImage' && { needs: 'projectIcons' }), run: ({ id, cmd: _, ...fields }, folder) => (projectEdits as Record<string, (fields: never, folder: string) => unknown>)[cmd]!(fields as never, folder) };
+  requests[cmd] = { schema, run: ({ id, cmd: _, ...fields }, folder) => (projectEdits as Record<string, (fields: never, folder: string) => unknown>)[cmd]!(fields as never, folder) };
 }
 
-/** The reply of the sessions service, which owns every config file (ADR 0067), when it answers and lists the capability `needs`; null when it does not, so the caller writes the file itself. */
-async function askOwner(socket: string, cmd: string, fields: Record<string, unknown>, needs = 'config'): Promise<Printed | null> {
+/** The reply of the sessions service, which owns every config file (ADR 0067), when it answers; null when no service does, so the caller writes the file itself. */
+async function askOwner(socket: string, cmd: string, fields: Record<string, unknown>): Promise<Printed | null> {
   try {
     const client = await connectControl(socket);
     try {
-      if (client.hello.capabilities.includes(needs as never) === false) return null; // an older process: it reads the file again when it needs it, so a write by this process is as good (and a read it cannot answer is asked of the harness here)
       return { ok: true, data: await client.request(cmd, fields) };
     } finally {
       client.close();
@@ -98,7 +97,7 @@ export async function configCommand(folder: string, input: Readable = process.st
     return print(reply as Printed), 2;
   }
   const { id, cmd, ...fields } = request.data as { id: number; cmd: string };
-  let reply = await askOwner(sessionsPlacesOf(folder).socket, cmd, fields, handler.needs);
+  let reply = await askOwner(sessionsPlacesOf(folder).socket, cmd, fields);
   if (reply === null) {
     try {
       reply = { ok: true, data: await handler.run(request.data, folder) };

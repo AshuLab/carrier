@@ -34,8 +34,8 @@ private func golden(_ name: String) throws -> (request: [String: Any], reply: [S
     return (try #require(entry["request"] as? [String: Any]), try #require(entry["reply"] as? [String: Any]))
 }
 
-private func hello(_ capabilities: String) -> String {
-    "{\"event\":\"hello\",\"protocol\":1,\"pid\":42,\"startedAt\":1000,\"version\":\"x\",\"capabilities\":[\(capabilities)]}\n"
+private func hello() -> String {
+    "{\"event\":\"hello\",\"protocol\":1,\"pid\":42,\"startedAt\":1000,\"version\":\"x\"}\n"
 }
 
 private func object(_ data: Data) throws -> NSDictionary {
@@ -82,12 +82,12 @@ private func refusal(of reply: [String: Any]) -> Refusal? { reply["ok"] as? Bool
     #expect(try object(Data("{\"id\":1,\"cmd\":\"\(change.cmd)\"\(change.fields)}".utf8)) == (request.merging(["id": 1]) { $1 }) as NSDictionary)
 }
 
-@Test(arguments: projectsGoldenChanges.map(\.name)) func theSocketGetsTheRequestWhenTheHelloListsProjectsV2AndItsReplyOrRefusalIsRead(name: String) async throws {
+@Test(arguments: projectsGoldenChanges.map(\.name)) func theSocketGetsTheRequestAndItsReplyOrRefusalIsRead(name: String) async throws {
     let change = try #require(projectsGoldenChanges.first { $0.name == name }?.change)
     let (request, reply) = try golden(name)
     let asked = Asked()
     let server = TestServer { connection in
-        connection.send(hello("\"projectsV2\""))
+        connection.send(hello())
         guard let line = connection.readLine(), let id = (try? JSONSerialization.jsonObject(with: Data(line.utf8)) as? [String: Any])?["id"] as? Int else { return }
         asked.add(line)
         var answer = reply
@@ -114,25 +114,18 @@ private func refusal(of reply: [String: Any]) -> Refusal? { reply["ok"] as? Bool
     #expect(runner.ran.isEmpty)
 }
 
-@Test(arguments: projectsGoldenChanges.map(\.name)) func aHostThatDoesNotListConfigIsNotAskedAndCarrierConfigGetsTheRequestOnStandardInput(name: String) async throws {
+@Test(arguments: projectsGoldenChanges.map(\.name)) func withNoHostCarrierConfigGetsTheRequestOnStandardInput(name: String) async throws {
     let change = try #require(projectsGoldenChanges.first { $0.name == name }?.change)
     let (request, reply) = try golden(name)
-    var asked = false
-    let older = TestServer { connection in
-        connection.send(hello("\"projects\""))
-        asked = connection.readRequestId() != nil
-    }
-    defer { older.stop() }
     let printed = String(decoding: try JSONSerialization.data(withJSONObject: reply.filter { $0.key != "id" }), as: UTF8.self) + "\n"
     let runner = FakeRunner(output: printed, status: refusal(of: reply) == nil ? 0 : 1)
-    let host = SessionsClient(socketPath: { older.path }, configLauncher: CarrierConfigLauncher(runner: runner) { launched })
+    let host = SessionsClient(socketPath: { "/tmp/cc-none-\(UUID().uuidString.prefix(8)).sock" }, configLauncher: CarrierConfigLauncher(runner: runner) { launched })
     if let refused = refusal(of: reply) {
         await #expect(throws: ControlError.remote(refused)) { _ = try await host.changeProjects(change) }
     } else {
         let changed = try await host.changeProjects(change)
         #expect(changed.added == (reply["data"] as? [String: Any])?["added"] as? Bool)
     }
-    #expect(asked == false)
     let command = try #require(runner.ran.first)
     #expect(runner.ran.count == 1 && command.program == launched.program && command.arguments == ["config"] && command.environment == launched.environment)
     let input = try #require(command.input)
@@ -141,7 +134,7 @@ private func refusal(of reply: [String: Any]) -> Refusal? { reply["ok"] as? Bool
 
 @Test func withNoHostAndNoCarrierToRunTheRequestIsRefusedAndNothingIsSent() async throws {
     let none = { "/tmp/cc-none-\(UUID().uuidString.prefix(8)).sock" }
-    await #expect(throws: ControlError.remote(.hostLacks("addProject"))) { _ = try await SessionsClient(socketPath: none).changeProjects(.add(folder: "/a")) }
+    await #expect(throws: ControlError.closed) { _ = try await SessionsClient(socketPath: none).changeProjects(.add(folder: "/a")) }
     await #expect(throws: ControlError.remote(.carrierNotFound)) {
         _ = try await SessionsClient(socketPath: none, configLauncher: CarrierConfigLauncher(runner: FakeRunner(output: "", status: 0)) { nil }).changeProjects(.add(folder: "/a"))
     }

@@ -57,9 +57,8 @@ afterEach(async () => {
 });
 const connect = () => connectControl(join(root, 'sessions', 'state', 'sessions.sock'));
 
-test('the hello lists githubRepos, and page 1 answers the repositories, hasMore and the login', async () => {
+test('page 1 of githubRepos answers the repositories, hasMore and the login', async () => {
   const client = await connect();
-  expect(client.hello.capabilities).toContain('githubRepos');
   expect(await client.request('githubRepos', { page: 1 })).toEqual({ repos: pages[1]!.repos, hasMore: true, login: 'vemec' });
   client.close();
 });
@@ -79,9 +78,8 @@ test('a later page answers its repositories and hasMore, and no login', async ()
   client.close();
 });
 
-test('the hello lists repoBranches, and it answers the default branch and the branches of a repository with the login, read-only', async () => {
+test('repoBranches answers the default branch and the branches of a repository with the login, read-only', async () => {
   const client = await connect();
-  expect(client.hello.capabilities).toContain('repoBranches');
   expect(await client.request('repoBranches', { repo: 'acme/app' })).toEqual({ default: 'main', branches: ['main', 'feat/x'], hasMore: false });
   expect(askedBranches).toEqual(['acme/app']);
   failure = new ChatRefused('github.notSignedIn', 'gh is not signed in to GitHub; run "gh auth login"');

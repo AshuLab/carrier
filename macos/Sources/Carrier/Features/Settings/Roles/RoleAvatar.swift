@@ -50,7 +50,7 @@ import SwiftUI
             defer { inflight.remove(key) }
             do {
                 let host = HostConnections.shared.thisMac.client
-                guard try await host.capabilities().contains(.githubRepos), let login = try await host.githubRepos(page: 1).login,
+                guard let login = try await host.githubRepos(page: 1).login,
                       isGithubLogin(login), let url = URL(string: "https://avatars.githubusercontent.com/\(login)?s=192")
                 else { return failed(key, "the host does not say the login") }
                 if let image = try await Self.picture(url) { userImage = image } else { failed(key, "it is not a usable picture") }

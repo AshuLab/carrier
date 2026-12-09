@@ -204,7 +204,8 @@ test('the socket is 0600, and a client gets a hello and the empty list', async (
   await open();
   expect(statSync(join(dir, 'sessions.sock')).mode & 0o777).toBe(0o600);
   const c = await client();
-  expect(c.hello).toMatchObject({ event: 'hello', protocol: 1, pid: process.pid, startedAt: 1234, capabilities: ['agents', 'list', 'open', 'resume', 'send', 'answer', 'interrupt', 'setOption', 'agentOptions', 'events', 'close', 'archive', 'delete', 'workspace', 'fetch', 'suggestName', 'checkName', 'deletePreview', 'githubRepos', 'repoBranches', 'health', 'providers', 'plan', 'stop', 'reasoning', 'rename', 'usage', 'usageOverride', 'accountIdentity', 'accountPalette', 'switchAgent', 'stopTask', 'worktreeStart', 'fetchIfStale', 'listsRev', 'projects', 'worktreeIntegration', 'textGenerators', 'regenerateTitle', 'regenerateTitles', 'config', 'engineConfig', 'extraReviewers', 'skills', 'skillList', 'skillCreate', 'hostInfo', 'listProjects', 'listDirectory', 'projectIcons', 'deleteProjectFolder', 'projectsV2', 'liveUpdates', 'offers', 'harnessModels', 'projectsNotices'] });
+  expect(c.hello).toMatchObject({ event: 'hello', protocol: 1, pid: process.pid, startedAt: 1234 });
+  expect(c.hello).not.toHaveProperty('capabilities');
   expect(typeof c.hello.version).toBe('string');
   expect(await c.ask('{"id":1,"cmd":"list"}')).toEqual({ id: 1, ok: true, data: { sessions: [] } });
 });
@@ -559,8 +560,6 @@ test('the removed names are invalid requests: createProject, cloneRepo, projectW
     { cmd: 'setProjectActions', path: '/a', actions: [] },
   ];
   for (const request of gone) expect(await c.ask(JSON.stringify({ id: 1, ...request }))).toMatchObject({ ok: false, code: 'request.invalid' });
-  expect(c.hello.capabilities).not.toContain('cloneRepo');
-  expect(c.hello.capabilities).not.toContain('createProject');
 });
 
 test('newProject takes a plain folder name and an optional parent, and nothing else', async () => {
@@ -774,7 +773,7 @@ test('editSessionsSettings takes only the four settings, and its request and rep
   expect(id).toBe(3);
 });
 
-// providers.json (ADR 0053): the five requests of the `config` capability that write it
+// providers.json (ADR 0053): the five requests of the `config` requests that write it
 const providersFile = () => providersPathOf(home());
 const seedProviders = (value: unknown) => (mkdirSync(home(), { recursive: true }), writeFileSync(providersFile(), typeof value === 'string' ? value : JSON.stringify(value)));
 const providersAfter = () => JSON.parse(readFileSync(providersFile(), 'utf8'));
@@ -904,7 +903,7 @@ test('the five requests and their replies are the golden files', async () => {
   await check('chat-set-text-generator', { cmd: 'setTextGenerator', choice: { server: 'ollama', model: 'qwen3:8b' } });
 });
 
-// engine.json (ADR 0067): the two requests of the `engineConfig` capability, answered whether or not an engine runs
+// engine.json (ADR 0067): the two requests of the `engineConfig` requests, answered whether or not an engine runs
 const engineFile = () => engineConfigPathOf(home());
 const seedEngine = (value: unknown = validEngineFile) => (mkdirSync(home(), { recursive: true }), addProjects(home(), [...validEngineRepos, 'new/one']), writeFileSync(engineFile(), typeof value === 'string' ? value : JSON.stringify(value)));
 const engineAfter = () => JSON.parse(readFileSync(engineFile(), 'utf8'));
@@ -1167,7 +1166,7 @@ test('the reply of editSkills is the one the engine gave: the same golden file c
   expect(reply).toEqual(golden.reply);
 });
 
-// the extra reviewers (ADR 0067): the three requests of the `extraReviewers` capability, answered whether or not an engine runs
+// the extra reviewers (ADR 0067): the three requests of the extra reviewers requests, answered whether or not an engine runs
 const sec = { type: 'security', name: 'Sec', profile: 'reviewer-bot', provider: 'claude', model: 'opus' };
 const addSec = { cmd: 'addExtraReviewer', draft: { name: 'Sec', type: 'security', identity: { kind: 'gh' }, provider: 'claude', model: 'opus' } };
 const withSec = { ...validEngineFile, agents: { ...validEngineFile.agents, extraReviewers: { sec } } };

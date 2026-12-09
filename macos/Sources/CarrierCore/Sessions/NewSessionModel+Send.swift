@@ -6,7 +6,7 @@ extension NewSessionModel {
 
     /// Whether everything but the text is ready: a long text pasted into the box is the message when there is none typed.
     public var canSendWithText: Bool {
-        guard folder != nil, hostOlder == false, noHostAnswers == false, agents.contains(where: { $0.name == agent && $0.available }), sending == false else { return false }
+        guard folder != nil, noHostAnswers == false, agents.contains(where: { $0.name == agent && $0.available }), sending == false else { return false }
         guard worktree else { return true }
         if case .problem = nameState { return false }
         return startPoint != nil && (worktreeName.isEmpty == false || toClone)
@@ -16,8 +16,7 @@ extension NewSessionModel {
     var worktreeRequest: WorktreeRequest? {
         guard worktree, let point = startPoint else { return nil }
         let name = worktreeName.isEmpty ? nil : worktreeName
-        // an older host takes no `startFrom`: a remote start is the ref `origin/<name>`, as the app always named it
-        guard hostStarts, let side = point.side else { return WorktreeRequest(from: point.ref, name: name) }
+        guard let side = point.side else { return WorktreeRequest(from: point.ref, name: name) }
         return WorktreeRequest(from: point.branch, name: name, startFrom: side)
     }
 
@@ -34,12 +33,6 @@ extension NewSessionModel {
             refusal = .hostNotRunning
             return nil
         }
-        // a host that was not running when the draft opened has not said yet whether it takes a plan
-        if let capabilities = try? await host.capabilities() {
-            hostOlder = capabilities.contains(.plan) == false
-            hostStarts = capabilities.contains(.worktreeStart)
-        }
-        guard hostOlder == false else { return nil }
         let id: String
         do {
             id = try await host.open(plan: SessionPlan(agent: agent, workspace: newProject.map(PlanWorkspace.newProject) ?? repo.map(PlanWorkspace.repo) ?? .folder(folder), branch: branchChange?.to, worktree: worktreeRequest, options: chosenOptions, text: message))

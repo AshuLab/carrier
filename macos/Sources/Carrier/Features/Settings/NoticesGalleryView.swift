@@ -55,7 +55,6 @@ struct NoticesGalleryView: View {
                     item(Copy.noticesGalleryCaptionNoProvider()) {
                         ProblemNotice(sentences: Copy.noticesGallerySampleNoProvider())
                     }
-                    item(Copy.noticesGalleryCaptionOlderHost()) { ProblemNotice(sentences: Copy.newSessionOlderHost()) }
                     item(Copy.noticesGalleryCaptionNotSignedIn()) {
                         FailureBannerView(banner: refusalBanner(agent: "claude", reason: notLoggedIn), agent: "claude", host: HostConnections.shared.thisMac.id, copyDetails: false, retry: nil)
                     }

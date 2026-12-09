@@ -21,12 +21,7 @@ struct UsageView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: Tokens.Space.s16) {
-                // an older host is a normal state after an update: told quietly, as an engine too old to reload is
-                let tooOld = store.error?.code == Refusal.usageNeedsNewerHost.code
-                if tooOld {
-                    Text(Refusal.usageNeedsNewerHost.shown()).scaledFont(12).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
-                }
-                if let problem = (tooOld ? nil : store.error?.shown()) ?? failure { ProblemLine(text: problem) }
+                if let problem = store.error?.shown() ?? failure { ProblemLine(text: problem) }
                 if store.quotas.isEmpty, store.error == nil {
                     SettingsTabCard {
                         if store.isLoading {

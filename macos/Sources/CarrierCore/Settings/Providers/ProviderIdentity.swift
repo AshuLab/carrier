@@ -4,15 +4,9 @@ import Foundation
 // `providers.json` next to its `displayName` (the engine's schema, `src/config/providers.ts`, is the source of the allowed values).
 
 /// The colors an account can have. Names, not hex: the app tints for light and dark, and a name the engine does not know reads as none.
-/// The first eight are the ones every host with `accountIdentity` knows; the rest need `accountPalette` (`offered(palette:)`).
 public enum AccountColor: String, CaseIterable {
     case red, orange, yellow, green, teal, blue, purple, pink
     case mint, cyan, indigo, brown, gray
-
-    private static let earlier = 8
-
-    /// What the editor offers: all of them when the host knows the later ones, else the first eight, which an older host takes.
-    public static func offered(palette: Bool) -> [AccountColor] { palette ? allCases : Array(allCases.prefix(earlier)) }
 
     /// The color's name as the person reads it.
     public func title(bundle: Bundle? = nil, locale: Locale = .current) -> String {
@@ -35,15 +29,9 @@ public enum AccountColor: String, CaseIterable {
 }
 
 /// The icons an account can have besides its tool's own mark (which is no icon at all): a glyph, or the account's first letter.
-/// The first twelve are the ones every host with `accountIdentity` knows; the rest need `accountPalette` (`offered(palette:)`).
 public enum AccountIcon: String, CaseIterable {
     case bolt, star, briefcase, person, people, code, flask, leaf, moon, heart, cube, letter
     case flame, sparkles, paperplane, globe, shield, key, house, book, hammer, cloud, bell
-
-    private static let earlier = 12
-
-    /// What the editor offers: all of them when the host knows the later ones, else the first twelve, which an older host takes.
-    public static func offered(palette: Bool) -> [AccountIcon] { palette ? allCases : Array(allCases.prefix(earlier)) }
 
     /// The icon's name as the person reads it.
     public func title(bundle: Bundle? = nil, locale: Locale = .current) -> String {

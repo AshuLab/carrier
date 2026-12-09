@@ -18,7 +18,6 @@ struct HealthTabView: View {
         let facts = CarrierFacts(
             carrierFound: setup.carrierRuns, installedVersion: probe.installedVersion,
             hostRunning: probe.hostRunning, hostVersion: probe.hostVersion,
-            hostReportsHealth: probe.hostReportsHealth,
             configExists: start.configExists, engineRunning: { if case .running? = state { true } else { false } }()
         )
         VStack(alignment: .leading, spacing: Tokens.Space.s12) {

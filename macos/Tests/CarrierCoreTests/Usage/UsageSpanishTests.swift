@@ -205,13 +205,6 @@ private let catalog = ["claude-opus-4-5", "gpt-5-codex"]
     #expect(bad.errors == [.input: "No puede ser negativo", .output: "Escribe un número, como 1.25", .cacheWrite: "Como máximo 10.000"])
 }
 
-@MainActor @Test func aHostWithoutOverridesIsNotAskedAndSaysWhatToDoInSpanish() async throws {
-    let host = try host()
-    host.capabilitiesAnswer = [.usage]
-    let refusal = await UsageStore(host: host).override(UsageOverride(model: "m", action: .local), bundle: b, locale: l)
-    #expect(refusal == "El servicio de sesiones que se está ejecutando es más antiguo que esta app y no tiene Uso. Reinicia el servicio de sesiones (cuando ninguna sesión esté trabajando) para usarlo.")
-}
-
 // MARK: the ring beside the microphone
 
 private func usage(five: Double? = nil, weekly: Double? = nil, monthly: Double? = nil, stale: Bool = false) -> AccountUsage {

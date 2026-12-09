@@ -20,7 +20,7 @@ private func decode<T: Decodable>(_ type: T.Type, _ json: String) throws -> T { 
     #expect(try decode(DirectoryListing.self, #"{"path":"/","parent":null,"truncated":true,"entries":[]}"#).parent == nil)
 
     let projects = try decode(ProjectsListReply.self, """
-    {"projects":[
+    {"rev":"r1","projects":[
       {"path":"~/code/app","name":"App","origin":"cloned","pinned":true,"hidden":false,"tags":["a"],"status":"ok","isGit":true,"repo":"acme/app"},
       {"path":"/gone","origin":"added","status":"notFound","isGit":false,"repo":null}]}
     """).projects
@@ -61,15 +61,7 @@ private func decode<T: Decodable>(_ type: T.Type, _ json: String) throws -> T { 
     #expect(model.rows.isEmpty && model.problems.count == 1 && model.hostProblem == nil)
 }
 
-@MainActor @Test func anOlderHostIsToldToRestartAndAHostThatDoesNotAnswerLeavesTheRowsAsTheyWere() async throws {
-    // an older host does not have the reads: refused as every request it lacks is
-    let older = CloneHost()
-    let model = projectsModel(older, repo: { _ in nil })
-    await model.refresh()
-    // a host that could not give its projects has still said something: it is loaded, with its problem
-    #expect(model.loaded)
-    #expect(model.rows.isEmpty && model.hostProblem == Refusal.projectsNeedNewerHost.shown(bundle: english.bundle, locale: english.locale))
-
+@MainActor @Test func aHostThatDoesNotAnswerLeavesTheRowsAsTheyWere() async throws {
     // one that answered and then stops answering keeps what it said, and says why
     let folder = NSTemporaryDirectory() + "carrier-host-read-\(UUID().uuidString)"
     try FileManager.default.createDirectory(atPath: folder, withIntermediateDirectories: true)

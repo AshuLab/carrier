@@ -44,14 +44,10 @@ app.server.serviceDown||=
 app.server.unauthorized||=
 app.session.folderGone||=
 app.session.hostGone||=
-app.sessionsService.commandUnsupported||=command:s
-app.sessionsService.configNeedsNewer||=
 app.sessionsService.notAnswering||=
 app.sessionsService.notRunning||=
 app.sessionsService.notUnderstood||=
-app.sessionsService.projectsNeedNewer||=
 app.sessionsService.tookTooLong||=
-app.sessionsService.usageNeedsNewer||=
 config.invalid||=
 config.problem|problem|notJson=path:s|notAnObject=path:s|notARepo=path:s|notAProject=path:s|providerNotDeclared=path:s|stepRepeated=path:s|stepOwnRole=path:s|invalidName=|exists=path:s|notWritten=path:s|invalid=path:s|empty=path:s|other=path:s
 dismiss.notClosed||=

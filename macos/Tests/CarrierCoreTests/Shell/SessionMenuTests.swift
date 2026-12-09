@@ -13,13 +13,13 @@ private func row(_ id: String, state: SessionState = .idle, archived: Bool = fal
 private func titles(_ sections: [[SessionMenuItem]]) -> [[String]] { sections.map { $0.map(\.title) } }
 
 @Test func anIdleSessionMenuHasPinRenameOpenCopyArchiveAndDelete() {
-    #expect(titles(sessionMenu(row("a"), bundle: english.bundle, locale: english.locale)) == [["Pin", "Snooze", "Send to sleep"], ["Rename…"], ["Open in Terminal", "Copy"], ["Archive", "Delete…"]])
+    #expect(titles(sessionMenu(row("a"), bundle: english.bundle, locale: english.locale)) == [["Pin", "Snooze", "Send to sleep"], ["Rename…", "Regenerate title"], ["Open in Terminal", "Copy"], ["Archive", "Delete…"]])
 }
 
 @Test func theWindowsListsAddMarkAsUnreadNewSessionOnTheBranchAndProjectSettings() {
     let context = SessionMenuContext(marksUnread: true, startsSessions: true, projectKnown: true)
     #expect(titles(sessionMenu(row("a", branch: "fix/x"), context: context, bundle: english.bundle, locale: english.locale)) == [
-        ["Pin", "Snooze", "Mark as unread", "Send to sleep"], ["Rename…"], ["New session on fix/x", "Project settings…", "Open in Terminal", "Copy"], ["Archive", "Delete…"]])
+        ["Pin", "Snooze", "Mark as unread", "Send to sleep"], ["Rename…", "Regenerate title"], ["New session on fix/x", "Project settings…", "Open in Terminal", "Copy"], ["Archive", "Delete…"]])
     let items = sessionMenu(row("a", branch: "fix/x"), context: context, bundle: english.bundle, locale: english.locale).flatMap { $0 }
     #expect(items.first { $0.title == "Mark as unread" }?.action == .markUnread)
     #expect(items.first { $0.title == "New session on fix/x" }?.action == .newSession(base: "/Users/dev/web", branch: "fix/x"))
@@ -66,9 +66,8 @@ private func titles(_ sections: [[SessionMenuItem]]) -> [[String]] { sections.ma
     #expect(sleep(background) == nil)
 }
 
-@Test func regenerateTitleIsOfferedOnlyToAHostThatListsIt() {
-    #expect(titles(sessionMenu(row("a"), canRegenerateTitle: true, bundle: english.bundle, locale: english.locale))[1] == ["Rename…", "Regenerate title"])
-    #expect(titles(sessionMenu(row("a"), canRegenerateTitle: false, bundle: english.bundle, locale: english.locale)).flatMap { $0 }.contains("Regenerate title") == false)
+@Test func regenerateTitleIsInTheMenu() {
+    #expect(titles(sessionMenu(row("a"), bundle: english.bundle, locale: english.locale))[1] == ["Rename…", "Regenerate title"])
 }
 
 @Test func aWorkingSessionCanBeStoppedAndAPinnedOneUnpinned() {
@@ -84,7 +83,7 @@ private func titles(_ sections: [[SessionMenuItem]]) -> [[String]] { sections.ma
 
 @Test func anArchivedSessionHasRestoreAndDeleteAndNoPin() {
     let menu = sessionMenu(row("a", archived: true), bundle: english.bundle, locale: english.locale)
-    #expect(titles(menu) == [["Rename…"], ["Open in Terminal", "Copy"], ["Restore", "Delete…"]])
+    #expect(titles(menu) == [["Rename…", "Regenerate title"], ["Open in Terminal", "Copy"], ["Restore", "Delete…"]])
     #expect(menu.last?.last?.destructive == true)
 }
 

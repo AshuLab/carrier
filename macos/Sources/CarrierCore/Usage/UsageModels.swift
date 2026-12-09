@@ -342,7 +342,3 @@ public struct UsageOverride: Equatable {
         return fields
     }
 }
-
-/// What a person is told when the sessions service that is running is older than the app and has no usage (or no price overrides): the app
-/// replaces an older host when no session is working, so the way out is to finish the work and restart the host.
-public let usageNeedsNewerHost = "The sessions service that is running is older than this app and does not have Usage. Restart the sessions service (when no session is working) to use it."

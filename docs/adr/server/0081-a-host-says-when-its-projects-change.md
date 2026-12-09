@@ -19,7 +19,7 @@ It is a digest of content and not a counter, so it is the same after the host re
 The `origin` of a folder, which git reads at each `listProjects`, is not in it.
 A file that does not match its schema has a revision of its own (its errors), so mending it moves it.
 
-The request `subscribe` takes `projects: true` (capability `projectsNotices`): like the other fields it is off when left out, and the notice `{ "event": "changed", "topic": "projects", "rev": "..." }` carries the revision and no data.
+The request `subscribe` takes `projects: true`: like the other fields it is off when left out, and the notice `{ "event": "changed", "topic": "projects", "rev": "..." }` carries the revision and no data.
 The reply of a `subscribe` that names the projects carries `projectsRev`, the revision now, so the client closes the gap a reconnect leaves without reading when nothing changed.
 The change hub keeps, for each connection, the revision it last told that connection (the reply or a notice) and sends a notice only when the revision is another one, so a write that changes nothing the app reads says nothing.
 Notices coalesce like the others: the first goes out at once, then at most one per 100 ms with a trailing one.
@@ -27,14 +27,9 @@ Notices coalesce like the others: the first goes out at once, then at most one p
 Every writer of `projects.json` in the sessions service tells the hub after it writes: `addProject`, `removeProject`, `updateProject`, `moveProject`, `updateProjectIcon`, `setProjectIconImage`, `updateProjectDefaults`, `updateProjectTags` and `updateProjectActions`, the project the service adds by itself when a session starts in an unlisted folder or a clone or a new project ends, and the delete of a project's folder.
 A file edited by hand says nothing: the app finds it on its slow safety read.
 
-**The capability is new.**
-`liveUpdates` does not fit: `subscribe` is a strict request, so a host that lists `liveUpdates` and not this topic refuses a `subscribe` that names `projects`, and the client would refuse its sessions with it.
-`offers` could not be reused either, which is the capability of another request.
-So the app names `projects` in `subscribe` only for a host that lists `projectsNotices` (and `liveUpdates`), and the capabilities golden lists it.
-
 In the app, each host's `ProjectsModel` (This Mac's `ProjectsModel.thisMac` and one for each remote host in `ProjectsHostsModel`) reads its host's list when its notice names a revision other than the one the last read had, when the connection is subscribed again (a reconnect) and on a safety read every 60 seconds, and never otherwise.
 A burst of notices is one read under way and one more after it, as the sessions are.
-A host without the capability keeps a periodic read as before (This Mac's every 3 seconds, a remote host's every 15, a remote host never faster than that), and a host that could not be asked is read at that pace until it can.
+There is no periodic read at the old pace and no path for a host that does not say it: every host runs the same version as the app. A host that could not be asked is read again when its connection is subscribed again.
 The Projects page and the New session sheet still read when they open.
 
 ## Alternatives considered
@@ -52,8 +47,8 @@ It restarts at zero with the host, so a client could not tell after a restart wh
 Watching `projects.json` on the host.
 Writing through the host is covered by its own notice, and a watcher is a second thing that can fail for the one case it adds, a hand edit, which the safety read finds.
 
-Reusing `liveUpdates` for the topic.
-See above: a strict request makes the topic something a client has to know a host has.
+Reusing `offers` or the sessions' notice for the topic.
+They are other topics with their own revision, and a client may want one without the other.
 
 ## Consequences
 

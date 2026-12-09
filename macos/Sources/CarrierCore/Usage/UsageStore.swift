@@ -75,10 +75,6 @@ import Observation
         defer { if mine == asked { isLoading = false; isRefreshing = false } }
         var query = UsageQuery(refresh: refresh, days: days, provider: providerFilter, source: sourceFilter, search: searchText, account: accountFilter)
         do {
-            guard try await host.capabilities().contains(.usage) else {
-                if mine == asked { error = .usageNeedsNewerHost }
-                return
-            }
             // the host filters the quotas by provider and account too: with one on, the quotas of all are asked apart (the refresh goes with them)
             var all: [UsageQuota]?
             if providerFilter != .all || accountFilter != nil {
@@ -107,7 +103,6 @@ import Observation
     /// Prices a model by the person's rule and asks again, so the cost on the page follows. Returns why it did not, in words; nil when it did.
     public func override(_ override: UsageOverride, bundle: Bundle? = nil, locale: Locale = .current) async -> String? {
         do {
-            guard try await host.capabilities().contains(.usageOverride) else { return Refusal.usageNeedsNewerHost.shown(bundle: bundle, locale: locale) }
             try await host.usageOverride(override)
         } catch {
             return ConversationModel.refusal(error).shown(bundle: bundle, locale: locale)

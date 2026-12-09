@@ -2,13 +2,13 @@ import Foundation
 import Testing
 @testable import CarrierCore
 
-// `editSessionsSettings` and the `config` capability (docs/specs/macos-app-as-the-base-for-a-web-front-end.md, section 6): the request is what the golden file says, it goes to the
-// socket when the hello lists `config` and to `carrier config` (through a `ProcessRunner`) otherwise.
+// `editSessionsSettings` (docs/specs/macos-app-as-the-base-for-a-web-front-end.md, section 6): the request is what the golden file says, it goes to the
+// socket when a host answers it and to `carrier config` (through a `ProcessRunner`) otherwise.
 
 private let fixtures = testPaths().fixtures
 
-private func hello(_ capabilities: String) -> String {
-    "{\"event\":\"hello\",\"protocol\":1,\"pid\":42,\"startedAt\":1000,\"version\":\"x\",\"capabilities\":[\(capabilities)]}\n"
+private func hello() -> String {
+    "{\"event\":\"hello\",\"protocol\":1,\"pid\":42,\"startedAt\":1000,\"version\":\"x\"}\n"
 }
 
 private func golden() throws -> (request: [String: Any], reply: [String: Any]) {
@@ -61,11 +61,11 @@ private func launcher(_ runner: FakeRunner, command: ProcessCommand? = launched)
     #expect(try object(goldenChatSettings.json) == wanted)
 }
 
-@Test func theRequestIsTheGoldenOneAndTheSocketGetsItWhenTheHelloListsConfig() async throws {
+@Test func theRequestIsTheGoldenOneAndTheSocketGetsIt() async throws {
     let (request, reply) = try golden()
     let asked = Asked()
     let server = TestServer { connection in
-        connection.send(hello("\"config\""))
+        connection.send(hello())
         guard let line = connection.readLine(), let id = (try? JSONSerialization.jsonObject(with: Data(line.utf8)) as? [String: Any])?["id"] as? Int else { return }
         asked.add(line)
         var answer = reply
@@ -85,7 +85,7 @@ private func launcher(_ runner: FakeRunner, command: ProcessCommand? = launched)
 
 @Test func aRefusalOfTheSocketKeepsItsCodeAndTheKeyPathAndKind() async throws {
     let server = TestServer { connection in
-        connection.send(hello("\"config\""))
+        connection.send(hello())
         guard let id = connection.readRequestId() else { return }
         connection.send("{\"id\":\(id),\"ok\":false,\"error\":\"idleCloseMinutes: must be 10, 30 or 60 (minutes)\",\"code\":\"config.problem\",\"params\":{\"path\":\"idleCloseMinutes\",\"problem\":\"invalid_union\"}}\n")
     }
@@ -94,18 +94,11 @@ private func launcher(_ runner: FakeRunner, command: ProcessCommand? = launched)
     await #expect(throws: ControlError.remote(refusal)) { _ = try await SessionsClient(socketPath: { server.path }).editSessionsSettings(.idleClose(.oneHour)) }
 }
 
-@Test func aHostThatDoesNotListConfigIsNotSentTheRequestAndCarrierConfigGetsItOnStandardInput() async throws {
+@Test func withNoHostCarrierConfigGetsTheGoldenRequestOnStandardInput() async throws {
     let (request, reply) = try golden()
-    var asked = false
-    let older = TestServer { connection in
-        connection.send(hello("\"projects\""))
-        asked = connection.readRequestId() != nil
-    }
-    defer { older.stop() }
     let output = String(decoding: try JSONSerialization.data(withJSONObject: reply), as: UTF8.self) + "\n"
     let runner = FakeRunner(.success(ProcessResult(output: output, status: 0)))
-    let saved = try await SessionsClient(socketPath: { older.path }, configLauncher: launcher(runner)).editSessionsSettings(goldenChatSettings)
-    #expect(asked == false)
+    let saved = try await SessionsClient(socketPath: { "/tmp/cc-none-\(UUID().uuidString.prefix(8)).sock" }, configLauncher: launcher(runner)).editSessionsSettings(goldenChatSettings)
     let command = try #require(runner.ran.first)
     #expect(runner.ran.count == 1 && command.program == launched.program && command.arguments == ["config"] && command.environment == launched.environment)
     let input = try #require(command.input)
@@ -136,7 +129,7 @@ private func launcher(_ runner: FakeRunner, command: ProcessCommand? = launched)
     await #expect(throws: ControlError.remote(.configNotRun)) { _ = try await host(.success(ProcessResult(output: "", status: 0, timedOut: true))).editSessionsSettings(.idleClose(.oneHour)) }
     await #expect(throws: ControlError.remote(.configNotRun)) { _ = try await host(.failure(CocoaError(.fileNoSuchFile))).editSessionsSettings(.idleClose(.oneHour)) }
     await #expect(throws: ControlError.remote(.carrierNotFound)) { _ = try await host(.success(ProcessResult(output: "", status: 0)), command: nil).editSessionsSettings(.idleClose(.oneHour)) }
-    await #expect(throws: ControlError.remote(.hostLacks("editSessionsSettings"))) {
+    await #expect(throws: ControlError.closed) {
         _ = try await SessionsClient(socketPath: { "/tmp/cc-none-\(UUID().uuidString.prefix(8)).sock" }).editSessionsSettings(.idleClose(.oneHour))
     }
 }
@@ -153,11 +146,11 @@ private func launcher(_ runner: FakeRunner, command: ProcessCommand? = launched)
 }
 
 @Test func aRemoteHostThatCannotTakeAConfigRequestIsRefusedAndNeverWrittenForOnThisMac() async throws {
-    // `carrier config` writes the files of This Mac: a remote host that does not answer (or is older) must not have its edit land there
+    // `carrier config` writes the files of This Mac: a remote host that does not answer must not have its edit land there
     let runner = FakeRunner(.success(ProcessResult(output: #"{"id":1,"ok":true,"data":{"saved":{}}}"# + "\n", status: 0)))
     let remote = ServiceAddress.webSocket(url: URL(string: "ws://127.0.0.1:1/sessions")!, token: "")
     let client = SessionsClient(address: { remote }, configLauncher: launcher(runner))
-    await #expect(throws: ControlError.remote(.hostLacks("editSessionsSettings"))) { _ = try await client.editSessionsSettings(.worktreeStart(.local)) }
-    await #expect(throws: ControlError.remote(.hostLacks("removeAccount"))) { _ = try await client.changeProviders(.removeAccount(name: "a")) }
+    await #expect(throws: ControlError.closed) { _ = try await client.editSessionsSettings(.worktreeStart(.local)) }
+    await #expect(throws: ControlError.closed) { _ = try await client.changeProviders(.removeAccount(name: "a")) }
     #expect(runner.ran.isEmpty)
 }

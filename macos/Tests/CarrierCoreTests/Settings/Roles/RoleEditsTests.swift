@@ -87,12 +87,6 @@ private actor Sent {
     #expect(RoleSlot.reviewer.skill(.publish, typed: "none") == .skills(role: .reviewer, [.publish: "none"]))
 }
 
-@Test func aSkillRequestNeedsTheSkillsCapabilityARoleOneTheHostsEngineConfigAndAnExtraReviewersOtherOneTheHostsExtraReviewersOne() {
-    #expect(RoleSlot.author.skill(.ship, typed: "x").capability == .skills && reviewer.skill(.review, typed: "x").capability == .skills)
-    #expect(RoleSlot.author.persona(name: "n", prompt: nil).capability == .engineConfig && RoleSlot.reviewer.edit([.gh]).capability == .engineConfig)
-    #expect(reviewer.persona(name: "n", prompt: nil).capability == .extraReviewers && reviewer.edit([.gh]).capability == .extraReviewers)
-}
-
 @Test func aPublishSkillThatIsNullIsTypedAsNoneAndTheOthersAsTheirName() {
     #expect(ResolvedStage(stage: RoleStage(title: "", detail: "", skill: "code-post"), skill: StageSkill(name: nil, origin: .role)).typed == "none")
     #expect(ResolvedStage(stage: RoleStage(title: "", detail: "", skill: "code-post"), skill: StageSkill(name: "my-post", origin: .global)).typed == "my-post")

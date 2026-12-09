@@ -27,7 +27,7 @@ private func tileIsOrange(_ bitmap: NSBitmapImageRep) -> Bool {
 }
 
 @MainActor @Test func eachKindDrawsItsOrangeSymbolInLightAndDarkAtAnyWidth() throws {
-    let kinds = [HostReadProblem(kind: .needsNewerHost, text: "long"), HostReadProblem(kind: .notAnswering, text: "long"), HostReadProblem(kind: .refused, text: "The projects file is locked")]
+    let kinds = [HostReadProblem(kind: .notAnswering, text: "long"), HostReadProblem(kind: .refused, text: "The projects file is locked")]
     for problem in kinds {
         for scheme in [ColorScheme.light, .dark] {
             for width in [CGFloat(320), 520, 780] {
@@ -40,7 +40,7 @@ private func tileIsOrange(_ bitmap: NSBitmapImageRep) -> Bool {
 }
 
 @MainActor @Test func theCardWrapsItsSentenceAndGrowsWhenItIsNarrowAndNeverCutsIt() throws {
-    let problem = HostReadProblem(kind: .needsNewerHost, text: "long")
+    let problem = HostReadProblem(kind: .notAnswering, text: "long")
     let wide = try render(problem, width: 780, scheme: .dark).pixelsHigh
     let narrow = try render(problem, host: "a host with a rather long name that goes on and on", width: 320, scheme: .dark).pixelsHigh
     #expect(wide >= 2 * (12 + 40 + 12) && narrow > wide)

@@ -15,7 +15,7 @@ The person who asked for this put the rule as a principle: the app is only a vis
 
 We make the server in use the only source of projects, folders and GitHub state for the app.
 Superseded in part by [0080](0080-settings-configure-the-server-of-this-mac-and-the-app-has-no-server-in-use.md) step 2: there is no server in use any more, and each project, row or draft reads and acts on its own host; the rule that the app never reads this Mac's disk stands.
-The sessions service answers three read-only requests, listed in `capabilities`: `hostInfo` (the home of the user it runs as, its projects folder, its Carrier folder and its name), `listProjects` (every entry of `projects.json` with `status`, `isGit` and `repo`, the repository its `origin` names, ssh aliases resolved by the server) and `listDirectory` (the folders of a path, for a folder browser).
+The sessions service answers three read-only requests: `hostInfo` (the home of the user it runs as, its projects folder, its Carrier folder and its name), `listProjects` (every entry of `projects.json` with `status`, `isGit` and `repo`, the repository its `origin` names, ssh aliases resolved by the server) and `listDirectory` (the folders of a path, for a folder browser).
 `ProjectsModel`, the project sheet and a folder browser the app draws itself (`FolderBrowserView`, in place of `NSOpenPanel` for Open a folder… and every Choose…) are built on those and on the requests that already existed (`projectDisk`, `projectClones`, the change requests), and a change is a request to the server, never a write of the file.
 The same sheet serves New session and Settings › Projects, shows the server it works on with a chip that lists the servers and Add Remote Host…, and lists the projects of every host (an All hosts choice and each host as a filter) while it acts on the server in use: choosing a host or a project of another host makes it the one in use, as in Remote Hosts.
 Superseded in part by [0080](0080-settings-configure-the-server-of-this-mac-and-the-app-has-no-server-in-use.md) step 2: in New session mode the host select changes only the draft's host, and in Add-project mode (Settings) the sheet has no host select and acts on This Mac alone.
@@ -37,7 +37,7 @@ The rest is the next stage, recorded in [the hand-off](../../specs/server-front-
 ## Consequences
 
 The server of this Mac and a remote one are drawn and tested alike, and the fixture server answers the same requests, so the app is looked at on fixtures without a disk behind it.
-Every read is a round trip: the project list, the folder browser and the name check wait for the server, and a server that is down, old (it lacks the capability) or refusing the token is a state the sheet has to draw; `hostProblem` and the host-down state of New project are that.
+Every read is a round trip: the project list, the folder browser and the name check wait for the server, and a server that is down, runs another Carrier version or refuses the token is a state the sheet has to draw; `hostProblem` and the host-down state of New project are that.
 `listDirectory` lets anyone with the token list the folders the server's user can read; it is read-only and behind the token of the remote connection, and it is the reason a per-client, revocable token and a scope for it are on the list of what is left.
 Project icon images, the Trash and Reveal work only for a server on this Mac until the server can serve them.
 The app no longer asks `ssh`: the old `SSHHostAliases` is gone, and the server resolves the alias.

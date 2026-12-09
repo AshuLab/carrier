@@ -21,7 +21,7 @@ final class HostAddress: Sendable {
 
 /// What the app keeps of one registered host (docs/adr/server/0075): a client bound to that host's address and to no other, what the host last answered, and its sessions as of the
 /// last read. The sessions are read by the one reader the address has (`SessionsLink`) at the app's pace (`PollPace`, with the back-off of `sessionsPollWait` while the host does
-/// not answer), so a host that is down, refuses the token or is older is told for itself and costs another host nothing. It starts nothing on a remote host; This Mac's service is
+/// not answer), so a host that is down or refuses the token is told for itself and costs another host nothing. It starts nothing on a remote host; This Mac's service is
 /// started by the app's launcher, which this reads and does not replace.
 @MainActor @Observable public final class HostConnection: Identifiable {
     /// The registry's id of the host: `ServerChoice.id`.
@@ -50,7 +50,7 @@ final class HostAddress: Sendable {
     @ObservationIgnored private var listenerCount = 0
     /// Where the offers of every host are kept by host and agent; this host's are dropped when its revision changes.
     @ObservationIgnored private let offerStore: AgentOfferStore
-    /// The wait between two safety reads of the offers, as the sessions' own (a notice is at most once, and a host that does not push is never told).
+    /// The wait between two safety reads of the offers, as the sessions' own (a notice is at most once and may be lost).
     @ObservationIgnored private let offersSafety: @Sendable (Bool) -> TimeInterval
     @ObservationIgnored private var offersTask: Task<Void, Never>?
     @ObservationIgnored private var offersAgain = false
@@ -181,7 +181,7 @@ final class HostAddress: Sendable {
             do { version = try await client.hostVersion() } catch { /* the hello said it once; the next read says it again */ }
             reach = .connected(version: version)
             if case .connected = before {
-                // a host that says nothing is read again on the slow safety read, as the sessions are
+                // the offers are read again on the slow safety read, as the sessions are: a notice is at most once
                 if offersDue() { askOffers() }
             } else {
                 readServerId()
@@ -212,7 +212,7 @@ extension HostConnection {
         return Date().timeIntervalSince(readAt) >= offersSafety(PollPace.shared.looking)
     }
 
-    /// Reads the host's offers now: what the Providers page asks after it saved an account, for a host that does not say it changed. Asks made while one is under way make exactly one more read after it, so a notice that
+    /// Reads the host's offers now: what the Providers page asks after it saved an account. Asks made while one is under way make exactly one more read after it, so a notice that
     /// comes during a read is never lost.
     public func refreshOffers() { askOffers() }
 
@@ -239,7 +239,7 @@ extension HostConnection {
             warming?.cancel()
             let (store, client, id) = (offerStore, client, id)
             warming = Task { await store.warm(host: id, client: client, offers: read) }
-            if read.rev != nil { watchOffers() }
+            watchOffers()
         } catch ControlError.remote(let reason) {
             // the host answered and refused (a providers.json that does not match): what it said before stays, and it is read again when the host says it changed
             NSLog("Carrier: the host %@ refused to say what it offers: %@", id, "\(reason)")

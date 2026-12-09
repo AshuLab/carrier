@@ -77,15 +77,13 @@ public func agoWords(since time: Int, now: Int, bundle: Bundle? = nil, locale: L
     return Copy.chatAgo(age: age, bundle: bundle, locale: locale)
 }
 
-/// What the Processes list says: the processes that run (with the Stop of each and of all, when the host can stop one) and the ones that ended.
+/// What the Processes list says: the processes that run (with the Stop of each and of all) and the ones that ended.
 public struct ProcessesCard: Equatable {
     public let running: [BackgroundTask]
     public let ended: [EndedProcess]
-    /// Whether the host lists `stopTask`: with no Stop the rows have none at all.
-    public let canStop: Bool
 
-    init(running: [BackgroundTask], ended: [EndedProcess], canStop: Bool) {
-        (self.running, self.ended, self.canStop) = (running, ended, canStop)
+    init(running: [BackgroundTask], ended: [EndedProcess]) {
+        (self.running, self.ended) = (running, ended)
     }
 
     public var counts: BackgroundCounts {
@@ -108,13 +106,13 @@ extension ProcessesCard {
     /// the button is gone with the last one. `scope` is nil for the main agent, else the `taskId` of the subagent whose view is open; `subagents` are the
     /// `taskId`s the events show, and a process whose `parentTaskId` is none of them is the main agent's.
     public init?(
-        _ tasks: [BackgroundTask], ended: [EndedProcess] = [], scope: String? = nil, subagents: Set<String> = [], cleared: Set<String> = [], canStop: Bool
+        _ tasks: [BackgroundTask], ended: [EndedProcess] = [], scope: String? = nil, subagents: Set<String> = [], cleared: Set<String> = []
     ) {
         func owner(_ parent: String?) -> String? { parent.flatMap { subagents.contains($0) ? $0 : nil } }
         let running = tasks.filter { $0.agentWork == false && owner($0.parentTaskId) == scope }
         let runningIds = Set(running.map(\.id))
         let ended = ended.filter { owner($0.parentTaskId) == scope && cleared.contains($0.id) == false && runningIds.contains($0.id) == false }
         guard running.isEmpty == false || ended.isEmpty == false else { return nil }
-        self.init(running: running, ended: ended, canStop: canStop)
+        self.init(running: running, ended: ended)
     }
 }

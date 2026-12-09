@@ -30118,23 +30118,6 @@
         }
       }
     },
-    "healthHostTooOld": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "The sessions service is too old to check this Mac. Restart it to use the installed Carrier."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "El servicio de sesiones es demasiado antiguo para comprobar este Mac. Reinícialo para usar el Carrier instalado."
-          }
-        }
-      }
-    },
     "healthInstallPage": {
       "extractionState": "manual",
       "localizations": {
@@ -35131,23 +35114,6 @@
         }
       }
     },
-    "newSessionOlderHost": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "The sessions service is older than this app, so it cannot start a session. Restart it to use the installed Carrier."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "El servicio de sesiones es más antiguo que esta app, así que no puede iniciar una sesión. Reinícialo para usar el Carrier instalado."
-          }
-        }
-      }
-    },
     "newSessionOn": {
       "extractionState": "manual",
       "localizations": {
@@ -36444,23 +36410,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Se rechazó el envío: sin sesión iniciada"
-          }
-        }
-      }
-    },
-    "noticesGalleryCaptionOlderHost": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "The sessions service is older than the app"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "El servicio de sesiones es más antiguo que la app"
           }
         }
       }
@@ -43738,40 +43687,6 @@
         }
       }
     },
-    "projectsHostProblemNeedsNewerLine %@": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%1$@ is running an older sessions service than this app. Restart it when no session is working, then try again."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%1$@ tiene un servicio de sesiones más viejo que esta app. Reinícialo cuando no haya sesiones trabajando y vuelve a intentar."
-          }
-        }
-      }
-    },
-    "projectsHostProblemNeedsNewerTitle": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Needs a newer Carrier"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Necesita una versión más nueva de Carrier"
-          }
-        }
-      }
-    },
     "projectsHostProblemReconnectLabel %@": {
       "extractionState": "manual",
       "localizations": {
@@ -47718,40 +47633,6 @@
         }
       }
     },
-    "providersChoosingUnavailable": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Choosing is not available"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Elegir no está disponible"
-          }
-        }
-      }
-    },
-    "providersChoosingUnavailableDetail": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Update carrier and restart the sessions service to choose one"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Actualiza carrier y reinicia el servicio de sesiones para elegir uno"
-          }
-        }
-      }
-    },
     "providersClear": {
       "extractionState": "manual",
       "localizations": {
@@ -48908,40 +48789,6 @@
         }
       }
     },
-    "providersIdentityOld": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "The installed carrier does not know them yet. Update it (brew upgrade carrier) and restart the sessions service to set them"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "El carrier instalado aún no los conoce. Actualízalo (brew upgrade carrier) y reinicia el servicio de sesiones para definirlos"
-          }
-        }
-      }
-    },
-    "providersIdentityTitle": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Label, icon and color"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Etiqueta, icono y color"
-          }
-        }
-      }
-    },
     "providersIdle.always": {
       "extractionState": "manual",
       "localizations": {
@@ -49237,23 +49084,6 @@
                 }
               }
             }
-          }
-        }
-      }
-    },
-    "providersNoGenerators": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "The sessions service does not know text generators yet. Update carrier (brew upgrade carrier) and restart the sessions service."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "El servicio de sesiones aún no conoce los generadores de texto. Actualiza carrier (brew upgrade carrier) y reinicia el servicio de sesiones."
           }
         }
       }
@@ -50260,23 +50090,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Los tokens y el costo están en la página Uso"
-          }
-        }
-      }
-    },
-    "providersTooOld": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "The sessions service is too old to list the AI tools. Restart it to use the installed Carrier."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "El servicio de sesiones es demasiado antiguo para listar las herramientas de IA. Reinícialo para usar el Carrier instalado."
           }
         }
       }
@@ -53262,23 +53075,6 @@
         }
       }
     },
-    "rolesNewUnsupported": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "This engine cannot create skills."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Este motor no puede crear skills."
-          }
-        }
-      }
-    },
     "rolesNoIdentity": {
       "extractionState": "manual",
       "localizations": {
@@ -53941,23 +53737,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "De Solve"
-          }
-        }
-      }
-    },
-    "rolesPickerNeedsNewerHost": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "The sessions service that is running is older than this app and cannot list skills. Restart it when no session is working. You can still type a name."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "El servicio de sesiones que está corriendo es más antiguo que esta app y no puede listar skills. Reinícialo cuando no haya ninguna sesión trabajando. Igual puedes escribir un nombre."
           }
         }
       }
@@ -55117,23 +54896,6 @@
                 }
               }
             }
-          }
-        }
-      }
-    },
-    "rolesSkillListNeedsNewerHost": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "The sessions service that is running is older than this app and cannot list skills. Restart it when no session is working."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "El servicio de sesiones que está corriendo es más antiguo que esta app y no puede listar skills. Reinícialo cuando no haya ninguna sesión trabajando."
           }
         }
       }
@@ -80203,40 +79965,6 @@
         }
       }
     },
-    "text.app.sessionsService.commandUnsupported %@": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "the sessions service does not support %1$@"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "el servicio de sesiones no admite %1$@"
-          }
-        }
-      }
-    },
-    "text.app.sessionsService.configNeedsNewer": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "The sessions service that is running is older than this app and cannot save this setting. Restart the sessions service (when no session is working) to use it."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "El servicio de sesiones que se está ejecutando es más antiguo que esta app y no puede guardar este ajuste. Reinicia el servicio de sesiones (cuando ninguna sesión esté trabajando) para usarlo."
-          }
-        }
-      }
-    },
     "text.app.sessionsService.notAnswering": {
       "extractionState": "manual",
       "localizations": {
@@ -80288,23 +80016,6 @@
         }
       }
     },
-    "text.app.sessionsService.projectsNeedNewer": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "The sessions service that is running is older than this app and cannot manage projects. Restart the sessions service (when no session is working) to use it."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "El servicio de sesiones que se está ejecutando es más antiguo que esta app y no puede gestionar proyectos. Reinicia el servicio de sesiones (cuando ninguna sesión esté trabajando) para usarlos."
-          }
-        }
-      }
-    },
     "text.app.sessionsService.tookTooLong": {
       "extractionState": "manual",
       "localizations": {
@@ -80318,23 +80029,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "El servicio de sesiones tardó demasiado en responder"
-          }
-        }
-      }
-    },
-    "text.app.sessionsService.usageNeedsNewer": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "The sessions service that is running is older than this app and does not have Usage. Restart the sessions service (when no session is working) to use it."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "El servicio de sesiones que se está ejecutando es más antiguo que esta app y no tiene Uso. Reinicia el servicio de sesiones (cuando ninguna sesión esté trabajando) para usarlo."
           }
         }
       }

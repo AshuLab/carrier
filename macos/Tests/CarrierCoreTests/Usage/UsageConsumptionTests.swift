@@ -223,13 +223,6 @@ private let catalog = ["claude-opus-4-5", "gpt-5-codex"]
     #expect(draft.check(model: "m", catalog: catalog, bundle: english.bundle, locale: english.locale).override == UsageOverride(model: "m", action: .rates(input: 1.5, cachedInput: 0.15, cacheWrite: 0, output: 6)))
 }
 
-@MainActor @Test func aHostWithoutOverridesIsNotAskedAndSaysWhatToDo() async throws {
-    let host = try host()
-    host.capabilitiesAnswer = [.usage]
-    let refusal = await UsageStore(host: host).override(UsageOverride(model: "m", action: .local), bundle: english.bundle, locale: english.locale)
-    #expect(refusal == usageNeedsNewerHost && host.overrides.isEmpty && host.queries.isEmpty)
-}
-
 // MARK: one of each plural, in English
 
 @Test func theCardsAndTotalsUseTheOneOfEachPlural() throws {

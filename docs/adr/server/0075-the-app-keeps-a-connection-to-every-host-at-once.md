@@ -15,7 +15,7 @@ That is several steps, and the first is to be able to hold the connections.
 ## Decision
 
 The app holds one **host connection** for each registered host at the same time: This Mac over the local connection and each remote host over the remote connection.
-A host connection has its own client, bound to the address of its host and to no other, its own state (what the host answered) and its own reads of the sessions, so a host that does not answer, refuses the token or is older than the app is reported for that host and does not slow, block or change another.
+A host connection has its own client, bound to the address of its host and to no other, its own state (what the host answered) and its own reads of the sessions, so a host that does not answer, refuses the token or runs another Carrier version is reported for that host and does not slow, block or change another.
 Its reads use the one reader per address that already exists (`SessionsLink`), at the pace the app already has (`PollPace`: fast while someone looks, slow otherwise), and a host that does not answer backs off on its own.
 The app starts nothing on a remote host and does not manage how it is reached: a host behind an SSH tunnel is `ws://127.0.0.1:<port>` and the tunnel is the person's.
 This Mac is the one host the app starts and keeps, as before, and its connection stays on the Unix socket.
@@ -43,7 +43,7 @@ A window is where the person looks, not what is reached: two windows on the same
 More connections are open at once.
 Each remote reads on a pace that slows when nobody looks (`PollPace`), and a host that is down backs off on its own up to 30 seconds, so a host that is asleep costs one failed attempt in a while and nothing else.
 This Mac's sessions service is now read for as long as the app runs, also when the server in use is a remote one, so it no longer ends itself after the last client leaves while the app is open.
-The state of a remote host is shown from what it answered, never guessed: until it has answered it is being read, and a refusal, a service that is down and an older version are what the host said.
+The state of a remote host is shown from what it answered, never guessed: until it has answered it is being read, and a refusal, a service that is down and another Carrier version are what the host said.
 The Remote Hosts page and the Projects page read their host state from these connections instead of probing on their own.
 
 Built since, in order: a session is named by its host and its id ([0077](0077-a-session-is-named-by-its-host-and-its-id.md)), every session action is routed to the host of its session, the sidebar shows the sessions of every host ([0078](0078-the-sidebar-shows-the-sessions-of-every-host.md)) and each host says its own offers ([0079](0079-a-host-says-its-own-models-and-accounts.md)); the change notices of [0076](0076-the-sessions-service-pushes-change-notices-and-the-client-pulls-the-state.md) came in between.

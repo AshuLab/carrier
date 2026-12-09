@@ -61,7 +61,6 @@ test('a subscribed client hears of each change of the projects once and of nothi
   mkdirSync(app, { recursive: true });
   mkdirSync(lib, { recursive: true });
   const a = await lines();
-  expect(a.hello.capabilities).toEqual(expect.arrayContaining(['liveUpdates', 'listProjects', 'projectsNotices']));
   const first = (await a.ask('listProjects')).data;
   expect(first).toMatchObject({ projects: [], rev: expect.stringMatching(/^[0-9a-f]{16}$/) });
   // the reply of subscribe is the revision the client holds

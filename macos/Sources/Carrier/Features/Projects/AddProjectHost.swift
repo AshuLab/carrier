@@ -163,7 +163,6 @@ extension AddProjectSheet {
     private func resetForHost() {
         others = [:]
         github = ProjectSheetGithub(defaultParent: "")
-        capabilities = []
         sessions = []
         problem = nil
         highlightedId = nil

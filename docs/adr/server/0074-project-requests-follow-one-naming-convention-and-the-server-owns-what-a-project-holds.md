@@ -10,7 +10,7 @@ It left three things on the Mac: the image of a project's icon (a file in the ap
 With a remote host in use, the page of a project on that host could not show its image, say what its engine watches or delete what Carrier made there.
 
 The project requests had also grown by accretion.
-Reads were named by their noun (`projectWorktrees`, `projectDisk`, `projectClones`) beside `listProjects`; writes mixed `edit…` and `set…` (`editProject` took a key and a value for three different fields); `cleanProjectWorktrees` previewed or ran by a boolean; `createProject` and `cloneRepo` were kept for apps older than a plan; and the list's "unsaved work" mark asked `projectWorktrees` project by project, one connection each, which over a remote connection is one handshake each.
+Reads were named by their noun (`projectWorktrees`, `projectDisk`, `projectClones`) beside `listProjects`; writes mixed `edit…` and `set…` (`editProject` took a key and a value for three different fields); `cleanProjectWorktrees` previewed or ran by a boolean; `createProject` and `cloneRepo` were kept for a plan that no client sends; and the list's "unsaved work" mark asked `projectWorktrees` project by project, one connection each, which over a remote connection is one handshake each.
 
 [0070](0070-the-chat-host-is-the-sessions-service-and-everything-is-renamed-at-once-with-no-compatibility.md) already decided that a rename is made everywhere at once with no compatibility, and the person who asked for this work repeated it for the projects: breaking changes now, the best shape once, so that what comes after has a good base.
 
@@ -24,8 +24,7 @@ A read that the list needs for many projects takes many folders: `listProjectWor
 We do not make a request that answers the whole page of a project, because its parts differ in speed: `listProjects` is instant, `listProjectDisk` answers from its cache and measures in the background, `listProjectWorktrees` runs git.
 A page asks them side by side and draws each as it arrives.
 
-The renamed requests are listed under one new capability, `projectsV2`, so a server older than the app is told it needs a newer one in the app's own words instead of refusing a request it has never heard of as "invalid request".
-The requests that are new in this change keep a capability of their own where they have one: `projectIcons`, `deleteProjectFolder` and, for the engine's list of watched repos, `engineConfig`.
+The old names are gone and no capability announces the new ones: every server runs the same version as the app, so there is no check before a request.
 
 What a project holds stays on the server:
 
@@ -46,7 +45,7 @@ Put the connections of one page on a single multiplexed connection: the requests
 
 ## Consequences
 
-An older server and a newer app (or the reverse) do not mix for projects: the app says so and the person updates the server.
+A server of another Carrier version does not mix with the app: the app says so, once, from the hello, and the person updates the server.
 `carrier config` takes the new names, so a script that wrote `editProject` stops working; `cleanProjectWorktrees` and `deleteProjectFolder` need a running service and refuse without one.
 Deleting a project's folder on a remote host cannot be undone, and the app says that in its question.
 The image of an icon is small by force, 32 KiB, which a 128-pixel icon fits.

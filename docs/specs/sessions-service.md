@@ -51,9 +51,9 @@ Text is redacted first and then cut, as in [0006](../adr/orchestration/0006-agen
 
 ### The socket
 
-`sessions.sock` is a 0600 Unix socket in a 0700 folder with newline-delimited JSON, a hello on connect and one reply per request, like the engine's, with a strict allowlist of requests and a `capabilities` list in the hello. Its line cap is 1 MiB, not the engine's 16 KiB, because a pasted spec is a request. The engine's client already connects to a path and reads a hello, so the CLI reuses it; its hello type widens to carry the chat capabilities.
+`sessions.sock` is a 0600 Unix socket in a 0700 folder with newline-delimited JSON, a hello on connect and one reply per request, like the engine's, with a strict allowlist of requests. The hello says who answers and which version (`protocol`, `version`) and lists no capabilities: every host runs the same version as the app, so a client asks for what it needs and a host of another protocol or version is refused as one state. Its line cap is 1 MiB, not the engine's 16 KiB, because a pasted spec is a request. The engine's client already connects to a path and reads a hello, so the CLI reuses it.
 
-The app keeps one connection open for what it reads again and again (`list`, `events`, the hello's capabilities: `SessionsLink`, [the app's reads](../macos/sessions.md#how-the-app-reads-the-sessions-service)) and opens one per request for everything else. That connection counts as a client for as long as the app runs, so the host's exit after the last client is gone waits for the app to quit; it names no session, so it renews no session's idle clock. The sessions' loop reads the archived list every 60 seconds for as long as the app runs, window open or not. With `liveUpdates` the app subscribes on that connection instead and reads when told, below.
+The app keeps one connection open for what it reads again and again (`list`, `events`, the hello: `SessionsLink`, [the app's reads](../macos/sessions.md#how-the-app-reads-the-sessions-service)) and opens one per request for everything else. That connection counts as a client for as long as the app runs, so the host's exit after the last client is gone waits for the app to quit; it names no session, so it renews no session's idle clock. The sessions' loop reads the archived list every 60 seconds for as long as the app runs, window open or not. The app subscribes on that connection and reads when told, below.
 
 ```ts
 // requests, all strict objects with a positive integer id
@@ -64,7 +64,7 @@ The app keeps one connection open for what it reads again and again (`list`, `ev
 { cmd: 'send'; sessionId: string; text: string; command?: string }   // refused with `session.answering` while a turn is open or an approval waits, not while only subagents run; `command` is the id of one the session lists; `text` is then what follows its name and may be empty
 { cmd: 'answer'; sessionId: string; approvalId: string; choiceId: string; answers?: Record<string, string> }   // `answers` (question text to answer, a multiple choice's picks joined with a comma, an own answer as typed; at most four) is required to `allow` an approval that has `questions`, and refused on any other approval
 { cmd: 'interrupt'; sessionId: string }                        // ends the turn that is running; with none running it stops what the agent waits for in the background (a command, a monitor, a subagent), if anything
-{ cmd: 'stopTask'; sessionId: string; taskId: string }       // stops one running subagent or one task the agent waits for in the background (`background[].id` of the session's row), and not the turn; behind the `stopTask` capability; refused for a session that is closed, an adapter without `stopTask` (Codex) and a task that is not running in that session
+{ cmd: 'stopTask'; sessionId: string; taskId: string }       // stops one running subagent or one task the agent waits for in the background (`background[].id` of the session's row), and not the turn; refused for a session that is closed, an adapter without `stopTask` (Codex) and a task that is not running in that session
 { cmd: 'setOption'; sessionId: string; option: string; value: string }
 { cmd: 'agentOptions'; agent: string }   // what an agent offers before a session exists: it is started in a folder of nobody's, read and ended; kept ten minutes
 { cmd: 'close'; sessionId: string }
@@ -82,12 +82,11 @@ The `events` reply carries the events after the cursor, the new cursor, the sess
 The reply also carries `listsRev`, the host's name for the current options and commands.
 A client that sends it back as `lists`, and only to a host whose hello lists `listsRev`, gets `listsUnchanged: true` and no `options` or `commands` while they are the same: they are most of the reply's bytes and almost never change, and a poll asks every 250 ms.
 A client that sends no `lists` gets both every time, as before.
-A client that cannot subscribe polls `events` by cursor, as the terminal client does every 200 ms; one that can (the hello lists `liveUpdates`) is told when to read, below.
+The terminal client polls `events` by cursor every 200 ms; the app subscribes and is told when to read, below.
 
 #### Change notices
 
 [0076](../adr/server/0076-the-sessions-service-pushes-change-notices-and-the-client-pulls-the-state.md): the service says that something changed and the client pulls the state with `list` and `events`; a notice carries no data.
-`subscribe` is behind the `liveUpdates` capability.
 
 ```ts
 { cmd: 'subscribe'; sessions?: boolean; sessionIds?: string[] }   // at least one of the two; sessionIds: at most 50, each a session id
@@ -101,7 +100,7 @@ A client that cannot subscribe polls `events` by cursor, as the terminal client 
 ### Offers
 
 What a host offers is its own, and the client asks it, never a file of the machine it runs on ([ADR 0079](../adr/server/0079-a-host-says-its-own-models-and-accounts.md)).
-`offers` is behind the `offers` capability; it launches no agent and runs no probe.
+`offers` launches no agent and runs no probe.
 
 ```ts
 { cmd: 'offers' }
@@ -119,7 +118,7 @@ The golden is `macos/Tests/Fixtures/chat-offers.json`.
 
 ### Projects notices
 
-The host says when its projects change, as it says its offers ([ADR 0081](../adr/server/0081-a-host-says-when-its-projects-change.md)); behind the `projectsNotices` capability, because `subscribe` is strict and a host that lacks the topic refuses a `subscribe` that names it.
+The host says when its projects change, as it says its offers ([ADR 0081](../adr/server/0081-a-host-says-when-its-projects-change.md)).
 
 ```ts
 { cmd: 'listProjects' }                                         // reply data: { rev: string; projects: ... }, as before plus `rev`
@@ -135,7 +134,7 @@ A hand edit says nothing: the client's safety read finds it.
 
 #### Models of a harness with no chat adapter
 
-Antigravity has no chat adapter, so `agentOptions` cannot list its models; the host runs its own CLI and says them (capability `harnessModels`, [ADR 0079](../adr/server/0079-a-host-says-its-own-models-and-accounts.md#models-of-a-harness-with-no-chat-adapter)).
+Antigravity has no chat adapter, so `agentOptions` cannot list its models; the host runs its own CLI and says them ([ADR 0079](../adr/server/0079-a-host-says-its-own-models-and-accounts.md#models-of-a-harness-with-no-chat-adapter)).
 
 ```ts
 { cmd: 'harnessModels'; harness: 'agy' }      // any other harness is `request.invalid`: a chat serves it
@@ -197,7 +196,7 @@ A main clone or worktree with uncommitted changes or unpushed commits, or a work
 When no host answers, `carrier config` runs the same functions in its own process.
 Every request has a golden request and reply, `macos/Tests/Fixtures/chat-*.json`, listed in `config-requests.json` (`src/sessions/config-requests.test.ts` fails for a request without a golden).
 `disk.ts`: `listProjectDisk` answers at once what `project_sizes` of `sessions.db` holds (main clone and `worktrees/` together; nulls if never measured) and `measuring`. `refresh: 'stale'` queues those never measured or a day old, `now` all; the measure (`du -sk`, faked in tests) runs in the background, a failure is logged and keeps the last figure.
-`browse.ts` holds three read-only requests that let a front-end ask the host about its disk instead of reading its own (the app may be on another machine than its server), each behind a capability of its own name:
+`browse.ts` holds three read-only requests that let a front-end ask the host about its disk instead of reading its own (the app may be on another machine than its server):
 `hostInfo` answers `{ home, projectsFolder, carrierFolder, hostname }`: the home of the user the host runs as, the projects folder as clones and new projects use it (`sessions.json`, `~` expanded, absolute), the Carrier folder and `os.hostname()`.
 `listProjects` answers `{ projects }`: each entry of `projects.json` as the file has it (hidden ones too, a file that does not match is `config.problem`), plus `status` (`ok`, or `notFound` when the folder is not there), `isGit` (the folder has a `.git`) and `repo`, the `owner/name` of a GitHub `origin` (`resolveOrigin`, so an ssh alias of GitHub counts, as in `workspace`; null for no origin or another host), all read at each request and never stored.
 `listDirectory { path }` (1 to 4096 characters, absolute or `~`) answers `{ path, parent, entries, truncated }`: `path` resolved, `parent` null at the root, and the folders in it, sorted by name without regard to case, symlinks to folders followed, each as `{ name, path, git, hidden }` (`git`: it has a `.git`; `hidden`: its name starts with a dot), at most 2000 (`truncated`).

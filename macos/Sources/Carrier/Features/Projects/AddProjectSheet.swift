@@ -28,7 +28,6 @@ struct AddProjectSheet: View {
     @State var sessions: [SessionRow] = []
     @State var github = ProjectSheetGithub(defaultParent: "")
     @State var checkTask: Task<Void, Never>?
-    @State var capabilities: Set<Capability> = []
     /// True while the person's repositories are being read from GitHub.
     @State var loadingRepos = false
     @State var creating = false
@@ -209,16 +208,14 @@ struct AddProjectSheet: View {
             .buttonStyle(SecondaryCapsuleButtonStyle())
             .keyboardShortcut("o", modifiers: .command)
             .help(Copy.projectsOpenFolderHelp())
-            if mode.actsAtOnce || newSession?.hostCreates == true {
-                Button(Copy.projectsNewProjectEllipsis()) {
-                    form = NewProjectForm(defaultParent: defaultParent)
-                    nameCheck = .idle
-                    problem = nil
-                    creating = true
-                }
-                .buttonStyle(SecondaryCapsuleButtonStyle())
-                .help(mode.actsAtOnce ? Copy.projectsNewProjectHelpSettings() : Copy.projectsNewProjectHelpNewSession())
+            Button(Copy.projectsNewProjectEllipsis()) {
+                form = NewProjectForm(defaultParent: defaultParent)
+                nameCheck = .idle
+                problem = nil
+                creating = true
             }
+            .buttonStyle(SecondaryCapsuleButtonStyle())
+            .help(mode.actsAtOnce ? Copy.projectsNewProjectHelpSettings() : Copy.projectsNewProjectHelpNewSession())
             Spacer(minLength: 8)
             Button(Copy.projectsCancel()) { dismiss() }
                 .buttonStyle(SecondaryCapsuleButtonStyle())

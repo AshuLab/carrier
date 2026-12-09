@@ -22,7 +22,7 @@ afterEach(() => {
   rmSync(dir, { recursive: true, force: true });
 });
 
-const hello: Hello = { event: 'hello', protocol: 1, pid: 1, startedAt: 2, version: '3.0.0', capabilities: ['a'] };
+const hello: Hello = { event: 'hello', protocol: 1, pid: 1, startedAt: 2, version: '3.0.0' };
 
 /** A service that answers each line with `{"echo":<line>}` and records who connected and left. */
 async function open(maxLineBytes = 64) {

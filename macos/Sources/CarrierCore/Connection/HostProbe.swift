@@ -5,8 +5,6 @@ public struct HostFacts: Equatable {
     public var installedVersion: String?
     public var hostRunning = false
     public var hostVersion: String?
-    /// A host that said nothing readable is taken to report health, so its absence is not blamed on it.
-    public var hostReportsHealth = true
 
     public init() {}
 }
@@ -28,7 +26,6 @@ public struct HostProbe {
         case .said(let hello):
             facts.hostRunning = true
             facts.hostVersion = hello.version
-            facts.hostReportsHealth = hello.capabilities.contains(.health)
         }
         return facts
     }

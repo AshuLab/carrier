@@ -1,0 +1,68 @@
+import Foundation
+
+@testable import CarrierCore
+
+/// What a fake host that speaks for only the requests a test makes answers to the rest: it refuses them in words, and does not push. `SessionsClient` is the one real host and answers all of them.
+struct NotFaked: Error, Equatable { let request: String }
+
+extension SessionsHost {
+    /// A fake that is not the socket's reads `list` by itself, at the pace of `PollPace`, by the same rules as the link's.
+    func sessionUpdates() async -> AsyncStream<SessionsUpdate> {
+        let reader = SessionsReader()
+        let (stream, continuation) = AsyncStream.makeStream(of: SessionsUpdate.self, bufferingPolicy: .bufferingNewest(1))
+        let task = Task {
+            var failures = 0
+            while Task.isCancelled == false {
+                let (update, _) = await reader.read { try await self.list(archived: $0) }
+                continuation.yield(update)
+                failures = update.stale ? failures + 1 : 0
+                try? await Task.sleep(for: .seconds(sessionsPollWait(pace: PollPace.shared.seconds, failures: failures, looking: PollPace.shared.looking)))
+            }
+        }
+        continuation.onTermination = { _ in task.cancel() }
+        return stream
+    }
+
+    func liveEvents(of id: String) async -> AsyncStream<Int>? { nil }
+    func offerNotices() async -> AsyncStream<String>? { nil }
+    func projectNotices() async -> AsyncStream<String>? { nil }
+    func readProjects() async throws -> ProjectsRead { ProjectsRead(projects: try await listProjects(), rev: "") }
+    func offers() async throws -> HostOffers { HostOffers(rev: "", agents: try await agents()) }
+    func harnessModels(_ harness: String) async throws -> [ModelOption] { throw NotFaked(request: "harnessModels") }
+    func stopTask(_ id: String, task: String) async throws { throw NotFaked(request: "stopTask") }
+    func close(_ id: String) async throws { throw NotFaked(request: "close") }
+    func retryPreparation(_ id: String) async throws { throw NotFaked(request: "retryPreparation") }
+    func cancelPreparation(_ id: String) async throws -> SessionPlan? { throw NotFaked(request: "cancelPreparation") }
+    func agentOptions(_ agent: String) async throws -> AgentOffer { AgentOffer() }
+    func repoBranches(_ repo: String) async throws -> RepoBranches { throw NotFaked(request: "repoBranches") }
+    func cloneProject(_ repo: String, into parent: String?) async throws -> ProjectClone { throw NotFaked(request: "cloneProject") }
+    func listProjectClones() async throws -> [ProjectClone] { throw NotFaked(request: "listProjectClones") }
+    func listProjectWorktrees(_ folders: [String]) async throws -> [ProjectWorktreesOf] { throw NotFaked(request: "listProjectWorktrees") }
+    func listProjectDisk(_ folders: [String], refresh: ProjectDiskRefresh) async throws -> ProjectDiskReply { throw NotFaked(request: "listProjectDisk") }
+    func removeProjectWorktree(_ folder: String, path: String) async throws { throw NotFaked(request: "removeProjectWorktree") }
+    func previewProjectCleanup(_ folder: String) async throws -> ProjectCleanup { throw NotFaked(request: "previewProjectCleanup") }
+    func cleanProjectWorktrees(_ folder: String) async throws -> ProjectCleanup { throw NotFaked(request: "cleanProjectWorktrees") }
+    func setProjectIconImage(path: String, image: ProjectIconImage) async throws { throw NotFaked(request: "setProjectIconImage") }
+    func getProjectIconImage(path: String) async throws -> ProjectIconImage? { throw NotFaked(request: "getProjectIconImage") }
+    func deleteProjectFolder(path: String) async throws -> ProjectFolderDeletion { throw NotFaked(request: "deleteProjectFolder") }
+    func listWatchedRepos() async throws -> WatchedRepos { throw NotFaked(request: "listWatchedRepos") }
+    func watchProject(_ repo: String) async throws -> WatchedReposSaved { throw NotFaked(request: "watchProject") }
+    func unwatchProject(_ repo: String) async throws -> WatchedReposSaved { throw NotFaked(request: "unwatchProject") }
+    func dismissClone(_ repo: String) async throws -> [ProjectClone] { throw NotFaked(request: "dismissClone") }
+    func newProject(_ name: String, into parent: String?) async throws -> String { throw NotFaked(request: "newProject") }
+    func health(refresh: Bool) async throws -> HostHealth { throw NotFaked(request: "health") }
+    func hostInfo() async throws -> HostInfo { throw NotFaked(request: "hostInfo") }
+    func listProjects() async throws -> [HostProject] { throw NotFaked(request: "listProjects") }
+    func listDirectory(_ path: String) async throws -> DirectoryListing { throw NotFaked(request: "listDirectory") }
+    func editSessionsSettings(_ changes: SessionsSettingChanges) async throws -> SessionsSettingsSaved { throw NotFaked(request: "editSessionsSettings") }
+    func changeProjects(_ change: ProjectsChange) async throws -> ProjectsChanged { throw NotFaked(request: "changeProjects") }
+    func changeProviders(_ request: ProvidersRequest) async throws -> ProvidersSaved { throw NotFaked(request: "changeProviders") }
+    func providers() async throws -> HostProviders { throw NotFaked(request: "providers") }
+    func usage(_ query: UsageQuery) async throws -> UsageSnapshot { throw NotFaked(request: "usage") }
+    func usageOverride(_ override: UsageOverride) async throws { throw NotFaked(request: "usageOverride") }
+    func switchAgent(_ id: String, to agent: String) async throws -> AgentSwitch { throw NotFaked(request: "switchAgent") }
+    func rename(_ id: String, _ title: String) async throws { throw NotFaked(request: "rename") }
+    func regenerateTitle(_ id: String) async throws -> String { throw NotFaked(request: "regenerateTitle") }
+    func regenerateTitles() async throws -> Int { throw NotFaked(request: "regenerateTitles") }
+    func send(_ id: String, _ text: String, command: String?) async throws { try await send(id, text) }
+}

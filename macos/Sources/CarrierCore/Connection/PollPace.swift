@@ -1,19 +1,17 @@
 import Foundation
 import Synchronization
 
-/// How often the app asks the sessions service and the engine how things are. While the person is looking (the app is active and its window is
-/// on screen) every 2 seconds, so a change shows within a moment; otherwise every 5 seconds, which is still prompt for a notification
-/// (a session that waits for the person) and a fifth of what it was, and every 10 in Low Power Mode. This pace keeps no session awake: the chat
-/// host closes an idle session that no request about it names for ten minutes, and listing the sessions names none (a conversation's own `events` do).
-/// It is the pace of a host that does not push change notices (no `liveUpdates` in its hello); one that does is read when it says something changed and, as a safety net for a
-/// notice that never came, every `safetySeconds`, which is slower than any of these (Low Power Mode included).
+/// How the app waits to ask the sessions service and the engine again. The sessions service pushes change notices, so a host that answers is read when it says something changed and, as a safety net for a
+/// notice that never came, every `safetySeconds`. While a host is not pushing on the connection (it is new, it dropped or it did not answer) the wait is the pace below: while the person is looking (the app is active and its window is
+/// on screen) every 2 seconds, so a reconnect shows within a moment; otherwise every 5 seconds, and every 10 in Low Power Mode. The engine, which pushes nothing, is read at this pace. This pace keeps no session awake: the chat
+/// host closes an idle session that no request about it names for ten minutes, and listing the sessions names none (a conversation's own `events` and its subscription do).
 /// It has no state of its own to decide: `Viewing` writes it, for the threads that cannot read an object of the main actor.
 public final class PollPace: Sendable {
     public static let shared = PollPace()
     public static let attentiveSeconds: TimeInterval = 2
     public static let backgroundSeconds: TimeInterval = 5
     public static let lowPowerSeconds: TimeInterval = 10
-    /// The longest a host that pushes notices goes unread while someone can see the window, and while nobody can: a notice is at most once and may be lost, so this is how late a change
+    /// The longest a host goes unread while someone can see the window, and while nobody can: a notice is at most once and may be lost, so this is how late a change
     /// can show, and how late a host that went silent is told as not answering (the read then waits at most 5 seconds more).
     public static let safetyLookingSeconds: TimeInterval = 20
     public static let safetyAwaySeconds: TimeInterval = 60

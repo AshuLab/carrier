@@ -7,32 +7,25 @@ import SwiftUI
 
 extension ProvidersTabView {
     /// The model that writes text for Carrier, chosen among the models the local servers list; `ProvidersStore.chooseTextGenerator` writes it. A server
-    /// that does not answer or has no model says so and cannot be chosen; a host that does not list `textGenerators` is told to update and offers nothing.
+    /// that does not answer or has no model says so and cannot be chosen.
     @ViewBuilder func textGeneratorsGroup(_ page: ProvidersPage) -> some View {
         SettingsGroup(id: "text-generators", title: Copy.providersGroupGenerators(), footer: Copy.providersGeneratorsFooter()) {
             SettingsTabRow(title: Copy.providersInUse(), detail: page.generatorInUse() ?? Copy.providersNoneChosen(), first: true) {
-                if page.textGenerator != nil, store.generatorEditable {
+                if page.textGenerator != nil {
                     Button { Task { await store.chooseTextGenerator(nil) } } label: { Text(Copy.providersClear()) }
                         .buttonStyle(SecondaryCapsuleButtonStyle()).fixedSize().help(Copy.providersClearHelp())
                 }
             }
-            if store.generatorEditable {
-                ForEach(page.servers) { server in
-                    SettingsTabRow(
-                        title: server.title, detail: server.generatorNote() ?? Copy.providersChooseModel(),
-                        leading: AnyView(ProviderTile(icon: nil, symbol: server.id == "ollama" ? .server : .desktop))
-                    ) {
-                        if server.generatorNote() == nil { generatorChoice(server) }
-                    }
+            ForEach(page.servers) { server in
+                SettingsTabRow(
+                    title: server.title, detail: server.generatorNote() ?? Copy.providersChooseModel(),
+                    leading: AnyView(ProviderTile(icon: nil, symbol: server.id == "ollama" ? .server : .desktop))
+                ) {
+                    if server.generatorNote() == nil { generatorChoice(server) }
                 }
-                if page.textGenerator != nil, store.canRegenerateTitles {
-                    retitleEarlierRow
-                }
-            } else {
-                // the installed carrier would refuse the whole file with these keys in it, so they are not offered until it is updated
-                SettingsTabRow(title: Copy.providersChoosingUnavailable(), detail: Copy.providersChoosingUnavailableDetail()) {
-                    Glyph(.refresh).foregroundStyle(.secondary).accessibilityHidden(true)
-                }
+            }
+            if page.textGenerator != nil {
+                retitleEarlierRow
             }
         }
         if let problem = store.editProblem { SettingsGroup(title: "") { ProblemLine(text: problem, size: 11) } }

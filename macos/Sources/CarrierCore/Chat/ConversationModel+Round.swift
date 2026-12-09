@@ -24,13 +24,9 @@ extension ConversationModel {
             // a full page that brought nothing new does not move the cursor: asking again would only get the same page
             } while reply.events.count >= Self.page && fresh.isEmpty == false
             let first = loaded == false
-            if hostStops == nil, let listed = try? await owner().capabilities() {
-                hostStops = listed.contains(.stopTask)
-                canStopTask = hostStops == true
-                if listed.contains(.switchAgent) {
-                    canSwitchAgent = true
-                    if let agents = try? await owner().agents() { switchTargets = agentChoices(agents) }
-                }
+            if switchTargetsAsked == false {
+                switchTargetsAsked = true
+                if let agents = try? await owner().agents() { switchTargets = agentChoices(agents) }
                 changed = true
             }
             if let facts = reply.facts {
@@ -79,7 +75,7 @@ extension ConversationModel {
             }
             if sends == sendsBefore, let state = reply.state {
                 // the feed shows a subagent that never ended as stopped only while the session is not working; a turn is open (or waits for the person
-                // or for its preparation) when the host says `turn`, else, as an older host that does not say, whenever the session is not idle
+                // or for its preparation) when the host says `turn`, else whenever the session is not idle
                 let sessionWorking = state != .idle
                 let turn = state == .waitingApproval || state == .preparing || (reply.turn ?? sessionWorking)
                 changed = changed || busy != turn || working != sessionWorking

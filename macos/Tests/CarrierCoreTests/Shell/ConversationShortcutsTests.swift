@@ -114,7 +114,7 @@ private func openGroups(_ rows: [FeedRow], flipped: Set<String>) -> [Bool] {
 @Test func theStopsAndClearsOfTheListsAreRequestsOfTheOpenConversationAndTheProcessesGoWithTheSession() {
     let shell = WindowShell()
     shell.selection = .session(SessionKey(thisMac: "s1"))
-    shell.processes = ProcessesCard([BackgroundTask(id: "p1", kind: "local_bash", description: "pnpm dev", agentWork: false)], canStop: true)
+    shell.processes = ProcessesCard([BackgroundTask(id: "p1", kind: "local_bash", description: "pnpm dev", agentWork: false)])
     shell.perform(.conversation(.stopTask("p1")))
     #expect(shell.conversationRequest == ConversationRequest(action: .stopTask("p1"), count: 1))
     shell.perform(.conversation(.stopProcesses))

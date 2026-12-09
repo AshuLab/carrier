@@ -72,7 +72,6 @@ afterAll(() => {
 test('each real host says its own accounts for the same agent name, and changing one host providers.json moves only its revision and notices only its subscribers', async () => {
   const a = await lines(studio);
   const b = await lines(laptop);
-  expect(a.hello.capabilities).toContain('offers');
   const first = { a: (await a.ask('offers')).data, b: (await b.ask('offers')).data };
   // the agent `claude` runs on an account named `claude` on both hosts, and each host's account looks as its own file says
   expect(first.a.accounts).toEqual([{ name: 'claude', harness: 'claude', found: expect.any(Boolean), label: 'Studio', icon: 'briefcase', color: 'purple' }]);
@@ -113,7 +112,6 @@ test('each real host lists the models of its own agy CLI, keeps them for its rev
   providers(laptop, { claude: { harness: 'claude' }, agy: { harness: 'agy', command: laptopAgy.script } });
   const a = await lines(studio);
   const b = await lines(laptop);
-  expect(a.hello.capabilities).toContain('harnessModels');
   // the accounts say the binary of the agy account is found, which is what a client warms the models on
   expect((await a.ask('offers')).data.accounts.find((account: any) => account.harness === 'agy')).toMatchObject({ name: 'agy', found: true });
 

@@ -89,16 +89,14 @@ test.each([
   if (text !== undefined) writeFileSync(join(root, 'engine.json'), text);
   const { stop } = await host();
   const client = await connectControl(join(root, 'sessions', 'state', 'sessions.sock'));
-  expect(client.hello.capabilities).toContain('engineConfig');
   await expect(client.request('editBehavior', { changes: { logLevel: 'debug' } })).rejects.toMatchObject({ code: 'config.problem', params: { problem } });
   client.close();
   await stop();
 });
 
-test('the host lists the skills requests and answers them with no engine.json: a role it cannot find is a problem it reports', async () => {
+test('the host answers the skills requests with no engine.json: a role it cannot find is a problem it reports', async () => {
   const { stop } = await host();
   const client = await connectControl(join(root, 'sessions', 'state', 'sessions.sock'));
-  expect(client.hello.capabilities).toEqual(expect.arrayContaining(['skills', 'skillList', 'skillCreate']));
   await expect(client.request('listSkills', { role: 'author' })).rejects.toMatchObject({ code: 'config.problem', params: { problem: 'notFound' } });
   client.close();
   await stop();
@@ -281,7 +279,6 @@ test('a client opens a conversation, sends, reads the events by cursor and close
   const work = join(root, 'w');
   mkdirSync(work);
   const client = await connectControl(join(root, 'sessions', 'state', 'sessions.sock'));
-  expect(client.hello.capabilities).toEqual(expect.arrayContaining(['agents', 'open', 'send', 'events', 'close', 'list']));
   expect(await client.request('agents')).toEqual([
     { name: 'claude', harness: 'claude', account: 'claude', found: true },
     { name: 'codex', harness: 'codex', account: 'codex', found: true },
@@ -326,7 +323,6 @@ test('a new host over the same sessions.db resumes a session of the one that end
   const second = new FakeChatRunner();
   await host(new FakeClock(), second);
   const again = await connectControl(join(root, 'sessions', 'state', 'sessions.sock'));
-  expect(again.hello.capabilities).toContain('resume');
   expect(((await again.request('list')) as any).sessions).toMatchObject([{ id: session.id, live: false }]);
   await expect(again.request('resume', { sessionId: '00000000-0000-4000-8000-000000000000' })).rejects.toThrow('no such session');
   await again.request('resume', { sessionId: session.id });
@@ -346,7 +342,6 @@ test('an approval is asked with the provider choices, survives the client leavin
   const { clock } = await host(new FakeClock(), claude);
   const path = join(root, 'sessions', 'state', 'sessions.sock');
   const first = await connectControl(path);
-  expect(first.hello.capabilities).toContain('answer');
   const { session } = (await first.request('open', { agent: 'claude', folder: work })) as { session: { id: string } };
   await first.request('send', { sessionId: session.id, text: 'touch x' });
   first.close(); // the person leaves while it waits
@@ -385,7 +380,6 @@ test('workspace tells a client what a folder is, with the fake git, and refuses 
   utimesSync(fetched, 1_700_000_000, 1_700_000_000);
   git.repos.set(repo, { head: 'feat/x', branches: ['main', 'feat/x'], remoteBranches: ['main', 'dev'], originHead: 'main', origin: 'git@github.com:acme/app.git', status: [' M a.ts', '?? b.ts'], fetchHead: fetched });
   const client = await connectControl(join(root, 'sessions', 'state', 'sessions.sock'));
-  expect(client.hello.capabilities).toContain('workspace');
   expect(await client.request('workspace', { folder: repo })).toEqual({
     folder: repo,
     git: true,
@@ -420,7 +414,6 @@ test('hostInfo, listProjects and listDirectory are answered by the host over its
   git.repos.set(app, { head: 'main', branches: ['main'], origin: 'https://github.com/acme/app.git' });
   writeFileSync(join(root, 'projects.json'), JSON.stringify({ projects: [{ path: app, origin: 'added' }] }));
   const client = await connectControl(join(root, 'sessions', 'state', 'sessions.sock'));
-  expect(client.hello.capabilities).toEqual(expect.arrayContaining(['hostInfo', 'listProjects', 'listDirectory']));
   expect(await client.request('hostInfo')).toMatchObject({ projectsFolder: join(root, 'projects'), carrierFolder: root });
   expect(await client.request('listProjects')).toEqual({ rev: expect.stringMatching(/^[0-9a-f]{16}$/), projects: [{ path: app, origin: 'added', status: 'ok', isGit: true, repo: 'acme/app' }] });
   expect(await client.request('listDirectory', { path: root })).toMatchObject({ path: root, entries: expect.arrayContaining([{ name: 'app', path: app, git: true, hidden: false }]) });
@@ -438,7 +431,6 @@ test('fetch runs git fetch origin --prune with a 60 second limit, answers the re
   utimesSync(fetched, 1_700_000_000, 1_700_000_000);
   git.repos.set(repo, { head: 'main', branches: ['main'], remoteBranches: ['main'], origin: 'git@github.com:acme/app.git', fetchHead: fetched });
   const client = await connectControl(join(root, 'sessions', 'state', 'sessions.sock'));
-  expect(client.hello.capabilities).toContain('fetch');
   const info = (await client.request('fetch', { folder: repo })) as { fetchedAt: number; branches: unknown[] };
   expect(info).toMatchObject({ folder: repo, git: true, fetchedAt: 1_700_000_000_000 });
   expect(git.calls.filter((call) => call.args[0] === 'fetch')).toEqual([{ folder: repo, args: ['fetch', 'origin', '--prune'], timeoutMs: 60_000 }]);
@@ -468,7 +460,6 @@ test('suggestName and checkName answer a free name, say why a name is invalid or
   git.repos.set(repo, { head: 'main', branches: ['main', 'carrier/local-one'], remoteBranches: ['main', 'carrier/remote-one'], origin: 'git@github.com:acme/app.git' });
   mkdirSync(join(root, 'sessions', 'worktrees', 'acme', 'app', 'folder-one'), { recursive: true });
   const client = await connectControl(join(root, 'sessions', 'state', 'sessions.sock'));
-  expect(client.hello.capabilities).toEqual(expect.arrayContaining(['suggestName', 'checkName']));
 
   const suggested = (await client.request('suggestName', { folder: repo })) as { name: string };
   expect(suggested.name).toMatch(/^[a-z]+-[a-z]+-[a-z]+$/);
@@ -509,7 +500,6 @@ const worktreeAdds = (git: FakeGit) => git.calls.filter((call) => call.args[0] =
 
 test('open with a worktree makes it under Carrier home on carrier/<name> from a local and from a remote branch, runs the session in it, leaves the base alone and lists the workspace', async () => {
   const { git, claude, client, repo, worktrees, base } = await worktreeHost();
-  expect(client.hello.capabilities).toContain('open');
   const local = (await client.request('open', { agent: 'claude', folder: repo, worktree: { from: 'main', name: 'alpha' } })) as { session: any };
   const path = join(worktrees, 'acme', 'app', 'alpha');
   expect(local.session).toMatchObject({ folder: path, workspace: { kind: 'worktree', branch: 'carrier/alpha', from: 'main', base: repo, path } });
@@ -974,7 +964,6 @@ test('the providers request answers over the socket the accounts with their stat
   const started = await startSessionsHost({ installLogging: () => {}, clock: new FakeClock(), exit: vi.fn(), signals: false, runners: { claude: new FakeChatRunner() }, binaryFound: () => true, machine });
   stops.push(started.stop);
   const client = await connectControl(join(root, 'sessions', 'state', 'sessions.sock'));
-  expect(client.hello.capabilities).toContain('providers');
   writeFileSync(join(root, 'providers.json'), JSON.stringify({ providers: { claude: { harness: 'claude' }, 'claude-work': { harness: 'claude', configDir: '/logins/work' } } }));
   expect(await client.request('providers')).toEqual({
     accounts: [
@@ -1013,7 +1002,6 @@ test('usage answers over the socket the quotas of each account and the history r
   const started = await startSessionsHost({ installLogging: () => {}, clock, exit: vi.fn(), signals: false, runners: { claude: new FakeChatRunner() }, binaryFound: () => true, usage: { ports, history: realHistoryPorts } });
   stops.push(started.stop);
   const client = await connectControl(join(root, 'sessions', 'state', 'sessions.sock'));
-  expect(client.hello.capabilities).toEqual(expect.arrayContaining(['usage', 'usageOverride']));
 
   const before = (await client.request('usage', { days: 7 })) as any;
   expect(before.checkedAt).toBe(clock.time);
@@ -1111,7 +1099,6 @@ test('offers answers from providers.json as it is now, and an edit through the h
   writeFileSync(join(root, 'providers.json'), JSON.stringify({ providers: { claude: { harness: 'claude' } } }));
   await host();
   const c = await lines();
-  expect(c.hello.capabilities).toContain('offers');
   const first = (await c.ask({ id: 1, cmd: 'offers' })).data;
   expect(first.accounts).toEqual([{ name: 'claude', harness: 'claude', found: true }]);
   expect(first.agents).toEqual([{ name: 'claude', harness: 'claude', account: 'claude', found: true }]);

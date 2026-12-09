@@ -11,7 +11,7 @@ import { ReloadRefused } from '../orchestration/reload-refused.ts';
 import { ResumeRefused } from '../orchestration/resume-refused.ts';
 import { maxSocketPathBytes, socketPathFits } from '../connection/local/socket-path.ts';
 import { openLocalListener } from '../connection/local/listener.ts';
-import { refused, type Hello, type Reply } from '../protocol/messages.ts';
+import { refused, type EngineHello, type Reply } from '../protocol/messages.ts';
 import { version } from '../protocol/version.ts';
 import type { EpicReply, EventsReply, FileDiffReply, FilesReply, SessionsReply } from './replies.ts';
 
@@ -253,7 +253,7 @@ export async function startControlServer({ stateDir, snapshot, startedAt, contro
     log.warn(`control socket not opened: ${path} is ${bytes} bytes, the limit is ${maxSocketPathBytes}; use a shorter Carrier folder`);
     return { close: () => {} };
   }
-  const hello: Hello = { event: 'hello', protocol: 1, pid: process.pid, startedAt, version, capabilities };
+  const hello: EngineHello = { event: 'hello', protocol: 1, pid: process.pid, startedAt, version, capabilities };
   try {
     return await openLocalListener({
       path,

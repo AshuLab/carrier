@@ -108,11 +108,11 @@ final class SessionsReader: Sendable {
 }
 
 /// The app's one reader of a sessions service, over the connection its address says (local or remote).
-/// One connection is kept for what the app asks again and again (the sessions, a conversation's `events`, the hello's capabilities), so a poll
+/// One connection is kept for what the app asks again and again (the sessions, a conversation's `events`, the hello's version), so a read
 /// opens no connection and a hello is read once; only requests that return at once go here (the host answers a connection one request at a time): anything that can take long (`send`, `resume`, `usage`, a clone) is an action and keeps its own connection (`SessionsClient`).
-/// The sessions are read by one loop for everyone who listens (`sessions()`) and a miss is told once, here. A host that lists `liveUpdates` is subscribed on this connection (to the sessions list while
+/// The sessions are read by one loop for everyone who listens (`sessions()`) and a miss is told once, here. The host is subscribed on this connection (to the sessions list while
 /// someone listens, and to each session a conversation `follow`s) and pushes a notice when something changed: the loop waits for one and reads when it comes, and otherwise reads every
-/// `PollPace.safetySeconds` (a notice is at most once). A host that does not is read at the pace of `PollPace`, as before.
+/// `PollPace.safetySeconds` (a notice is at most once). While the host is not pushing on the connection (it is new, it dropped or the host did not answer), the read waits at the pace of `PollPace` and backs off while the host does not answer.
 /// The loop does not renew the keep-alive of any session (the host closes an idle one that no request names for ten minutes): a conversation's own `events` do, or its subscription, which names the session for as long as it holds.
 public actor SessionsLink {
     private static let links = Mutex<[ServiceAddress: SessionsLink]>([:])
@@ -241,26 +241,24 @@ public actor SessionsLink {
         if let read = reads[archived], read.generation == generation { return try await read.task.value }
         let read = Task<[SessionRecord], Error> {
             defer { if reads[archived]?.generation == generation { reads[archived] = nil } }
-            let reply: SessionsListReply = try await self.read("list", requires: .list, fields: ",\"archived\":\(archived)")
+            let reply: SessionsListReply = try await self.read("list", fields: ",\"archived\":\(archived)")
             return reply.sessions
         }
         reads[archived] = (generation, read)
         return try await read.value
     }
 
-    /// One request the host said it can answer, on the kept connection, decoded into `Reply`.
-    public func read<Reply: Decodable & Sendable>(
-        _ command: String, requires capability: Capability, fields: String = "", also: [(capability: Capability, fields: String)] = [], timeout: TimeInterval = 5
-    ) async throws -> Reply {
+    /// One request on the kept connection, decoded into `Reply`.
+    public func read<Reply: Decodable & Sendable>(_ command: String, fields: String = "", timeout: TimeInterval = 5) async throws -> Reply {
         try await connection.perform(address) { connection in
             try await self.prepare(connection)
-            return try await sessionsExchange(connection, command, requires: capability, fields: fields, also: also, timeout: timeout)
+            return try await sessionsExchange(connection, command, fields: fields, timeout: timeout)
         }
     }
 
-    /// What the hello of the kept connection said the host can do: read once, when the connection was opened.
-    public func capabilities() async throws -> Set<Capability> {
-        try await connection.perform(address) { await $0.capabilities }
+    /// Whether the host answers: its hello can be read on the kept connection.
+    public func answers() async -> Bool {
+        (try? await connection.perform(address) { _ in true }) == true
     }
 
     /// The version the hello of the kept connection said, if it said one: read once, when the connection was opened.
@@ -268,23 +266,22 @@ public actor SessionsLink {
         try await connection.perform(address) { await $0.hello.version }
     }
 
-    // MARK: live updates (capability `liveUpdates`)
+    // MARK: live updates
 
     /// What a connection is told to push: the sessions list's changes while someone listens, and the new events of each session a conversation follows.
     struct Subscription: Equatable {
         var sessions: Bool
         var ids: [String]
-        /// The host's offers (capability `offers`): left out of the request, which a host that lacks the capability would refuse, unless wanted.
+        /// The host's offers, left out of the request unless wanted.
         var offers = false
-        /// The host's projects list (capability `projectsNotices`): left out of the request, which a host that lacks the capability would refuse, unless wanted.
+        /// The host's projects list, left out of the request unless wanted.
         var projects = false
 
         var fields: String { ",\"sessions\":\(sessions),\"sessionIds\":[" + ids.map(jsonString).joined(separator: ",") + "]" + (offers ? ",\"offers\":true" : "") + (projects ? ",\"projects\":true" : "") }
     }
 
-    private func wanted(on connection: ServiceConnection) async -> Subscription {
-        let capabilities = await connection.capabilities
-        return Subscription(sessions: loop != nil, ids: board.ids, offers: board.watchesOffers && capabilities.contains(.offers), projects: board.watchesProjects && capabilities.contains(.projectsNotices))
+    private var wanted: Subscription {
+        Subscription(sessions: loop != nil, ids: board.ids, offers: board.watchesOffers, projects: board.watchesProjects)
     }
 
     /// Whether the host pushes on the connection in use (the one it was told what to push on, still open), and, with `sessions`, pushes the sessions list's changes.
@@ -293,19 +290,13 @@ public actor SessionsLink {
         return await live.connection.isOpen
     }
 
-    /// Before each read: a host that lists `liveUpdates` is told what to push on this connection, when it is a new one (the host forgets the set with the connection) or when the set changed.
-    /// A host that does not list it ends the streams of the conversations that follow, so they read on a timer again.
+    /// Before each read: the host is told what to push on this connection, when it is a new one (the host forgets the set with the connection) or when the set changed.
     private func prepare(_ connection: ServiceConnection) async throws {
-        guard await connection.capabilities.contains(.liveUpdates) else {
-            live = nil
-            board.finishAll()
-            return
-        }
         try await subscribing.run { try await self.subscribe(on: connection) }
     }
 
     private func subscribe(on connection: ServiceConnection) async throws {
-        let wanted = await wanted(on: connection)
+        let wanted = wanted
         let sent = live?.connection === connection ? live?.sent : nil
         guard sent != wanted, connection !== refused else { return }
         // a connection nobody asked anything of has nothing to push
@@ -314,14 +305,14 @@ public actor SessionsLink {
             await connection.observe(notice: { [board] in board.route($0) }, ended: { [board] in board.connectionEnded() })
         }
         do {
-            let reply: SubscribeReply = try await sessionsExchange(connection, "subscribe", requires: .liveUpdates, fields: wanted.fields)
+            let reply: SubscribeReply = try await sessionsExchange(connection, "subscribe", fields: wanted.fields)
             live = (connection, wanted)
             // for a session that was not subscribed on this connection before, the answer closes the gap between its conversation's last read and now (the rev of the list is not used: it restarts with the service)
             board.deliver(reply.cursors.filter { sent?.ids.contains($0.key) != true })
             // the same for the projects: what the host holds now closes the gap since the watcher's last read, and is nothing to read when it is the revision the watcher holds
             if wanted.projects, sent?.projects != true, let rev = reply.projectsRev { board.deliver(projects: rev) }
         } catch ControlError.remote(let reason) {
-            log("the sessions service refused to push changes, reading on a timer: \(reason)")
+            log("the sessions service refused to push changes: \(reason)")
             refused = connection
             live = nil
         }
@@ -336,10 +327,9 @@ public actor SessionsLink {
     }
 
     /// One element (the session's latest event cursor, which may repeat) each time its host says the session changed, for as long as the stream is iterated; the subscription names the session in the host, so a
-    /// conversation that follows reads no `events` to keep it awake. nil for a host that does not push, one that refuses, a session beyond the 50 a connection takes, or one that cannot be asked now:
-    /// the conversation then reads on a timer. The stream ends when the host stops pushing.
+    /// conversation that follows reads no `events` to keep it awake. nil for a host that refuses, a session beyond the 50 a connection takes, or one that cannot be asked now:
+    /// the conversation then asks again at its next round. The stream ends when the host stops pushing.
     public func follow(_ id: String) async -> AsyncStream<Int>? {
-        guard (try? await capabilities())?.contains(.liveUpdates) == true else { return nil }
         let (stream, continuation) = AsyncStream.makeStream(of: Int.self, bufferingPolicy: .bufferingNewest(1))
         guard let token = board.add(id, continuation) else { return nil }
         continuation.onTermination = { [weak self] _ in Task { await self?.unfollow(id, token) } }
@@ -360,21 +350,20 @@ public actor SessionsLink {
     }
 
     /// One element (the revision the host's offers now have) each time the host says its agents or accounts changed, for as long as the stream is iterated: the host is told on this connection, as for the sessions.
-    /// nil for a host that does not push them, one that refuses, or one that cannot be asked now; the caller then reads `offers` on a timer. The stream ends when the host stops pushing.
+    /// nil for a host that refuses or cannot be asked now; the caller then asks again later. The stream ends when the host stops pushing.
     public func offerNotices() async -> AsyncStream<String>? {
-        await revisions(of: .offers, wanted: \.offers, watch: { board.watchOffers($0) }, unwatch: { [board] in board.unwatchOffers($0) })
+        await revisions(wanted: \.offers, watch: { board.watchOffers($0) }, unwatch: { [board] in board.unwatchOffers($0) })
     }
 
     /// One element (the revision the host's projects list has) each time the host says it changed, and when a connection is subscribed to it, for as long as the stream is iterated: the caller reads `listProjects` when it is not the
-    /// revision it holds. The host is told on this connection, as for the sessions and the offers. nil for a host that does not push them (its hello lacks `projectsNotices` or `liveUpdates`), one that refuses, or one that cannot be
-    /// asked now; the caller then reads on a timer. The stream ends when the host stops pushing.
+    /// revision it holds. The host is told on this connection, as for the sessions and the offers. nil for a host that refuses or cannot be
+    /// asked now; the caller then asks again later. The stream ends when the host stops pushing.
     public func projectNotices() async -> AsyncStream<String>? {
-        await revisions(of: .projectsNotices, wanted: \.projects, watch: { board.watchProjects($0) }, unwatch: { [board] in board.unwatchProjects($0) })
+        await revisions(wanted: \.projects, watch: { board.watchProjects($0) }, unwatch: { [board] in board.unwatchProjects($0) })
     }
 
-    /// The stream of the revisions a topic says, for a host that lists `liveUpdates` and `capability`; `watch` registers it on the board and `unwatch` takes it off when it ends, and the host is told what to push before it is returned.
-    private func revisions(of capability: Capability, wanted: KeyPath<Subscription, Bool>, watch: (AsyncStream<String>.Continuation) -> Int, unwatch: @escaping @Sendable (Int) -> Void) async -> AsyncStream<String>? {
-        guard let capabilities = try? await capabilities(), capabilities.contains(.liveUpdates), capabilities.contains(capability) else { return nil }
+    /// The stream of the revisions a topic says; `watch` registers it on the board and `unwatch` takes it off when it ends, and the host is told what to push before it is returned.
+    private func revisions(wanted: KeyPath<Subscription, Bool>, watch: (AsyncStream<String>.Continuation) -> Int, unwatch: @escaping @Sendable (Int) -> Void) async -> AsyncStream<String>? {
         let (stream, continuation) = AsyncStream.makeStream(of: String.self, bufferingPolicy: .bufferingNewest(1))
         let token = watch(continuation)
         continuation.onTermination = { [weak self] _ in

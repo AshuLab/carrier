@@ -2,11 +2,7 @@ import Foundation
 import Testing
 @testable import CarrierCore
 
-// How the app follows a host's projects (docs/adr/server/0081): a host that lists `projectsNotices` is read when it says its projects changed, when the connection is subscribed again and on a slow safety read, and a host that does
-// not is read at a pace. Each host has its own model, so a notice of one reads that host and no other.
-
-private let pushing = "\"agents\",\"list\",\"events\",\"liveUpdates\",\"listProjects\",\"projectsNotices\""
-private let older = "\"agents\",\"list\",\"events\",\"liveUpdates\",\"listProjects\""
+// How the app follows a host's projects (docs/adr/server/0081): a host is read when it says its projects changed, when the connection is subscribed again and on a slow safety read, and at a pace while the model is not listening. Each host has its own model, so a notice of one reads that host and no other.
 
 /// A model of a host on this Mac (so its pace is the one asked) over a client of `host`, and the link that client keeps (it asks for it at each request).
 @MainActor private func projectsOf(_ host: LiveHost) -> (model: ProjectsModel, link: SessionsLink) {
@@ -24,8 +20,8 @@ private let older = "\"agents\",\"list\",\"events\",\"liveUpdates\",\"listProjec
 }
 
 @MainActor @Test func aNoticeReadsTheListOfThatHostOnceAndNoOtherHostsAndAQuietHostIsNotReadAtAll() async throws {
-    let one = LiveHost(capabilities: pushing)
-    let two = LiveHost(capabilities: pushing)
+    let one = LiveHost()
+    let two = LiveHost()
     defer { one.stop(); two.stop() }
     one.set(projects: ["/one/a"])
     two.set(projects: ["/two/a"])
@@ -33,7 +29,7 @@ private let older = "\"agents\",\"list\",\"events\",\"liveUpdates\",\"listProjec
     let (second, _) = projectsOf(two)
     let following = [Task { await first.follow(every: .milliseconds(10)) }, Task { await second.follow(every: .milliseconds(10)) }]
     defer { following.forEach { $0.cancel() } }
-    #expect(await until { first.rows.map(\.path) == ["/one/a"] && second.rows.map(\.path) == ["/two/a"] && first.pushesNotices == true && second.pushesNotices == true })
+    #expect(await until { first.rows.map(\.path) == ["/one/a"] && second.rows.map(\.path) == ["/two/a"] && first.isListening && second.isListening })
     // the connection of each host is subscribed to its projects, and nothing else asks for the list
     #expect(await until { one.projectListening == 1 && two.projectListening == 1 })
     try await Task.sleep(for: .milliseconds(400))
@@ -53,7 +49,7 @@ private let older = "\"agents\",\"list\",\"events\",\"liveUpdates\",\"listProjec
 }
 
 @MainActor @Test func aBurstOfNoticesIsOneReadUnderWayAndOneMoreAndNeverAQueueOfReads() async throws {
-    let host = LiveHost(capabilities: pushing)
+    let host = LiveHost()
     defer { host.stop() }
     host.set(projects: ["/a"])
     let (model, _) = projectsOf(host)
@@ -74,7 +70,7 @@ private let older = "\"agents\",\"list\",\"events\",\"liveUpdates\",\"listProjec
 }
 
 @MainActor @Test func aHostThatPushesIsReadOnTheSafetyWaitWhenNoNoticeCame() async throws {
-    let host = LiveHost(capabilities: pushing)
+    let host = LiveHost()
     defer { host.stop() }
     host.set(projects: ["/a"])
     let (model, _) = projectsOf(host)
@@ -88,21 +84,8 @@ private let older = "\"agents\",\"list\",\"events\",\"liveUpdates\",\"listProjec
     #expect(host.asks("listProjects") == before + 1)
 }
 
-@MainActor @Test func aHostWithoutTheTopicKeepsBeingReadAtAPace() async throws {
-    let host = LiveHost(capabilities: older)
-    defer { host.stop() }
-    host.set(projects: ["/a"])
-    let (model, _) = projectsOf(host)
-    let following = Task { await model.follow(every: .milliseconds(20)) }
-    defer { following.cancel() }
-    #expect(await until { host.asks("listProjects") >= 5 })
-    #expect(model.pushesNotices == false && host.projectSubscribes == 0)
-    host.set(projects: ["/a", "/b"])
-    #expect(await until { model.rows.map(\.path) == ["/a", "/b"] })
-}
-
 @MainActor @Test func aReconnectReadsTheListOnceWhenItChangedMeanwhileAndNotAtAllWhenItDidNot() async throws {
-    let host = LiveHost(capabilities: pushing)
+    let host = LiveHost()
     defer { host.stop() }
     host.set(projects: ["/a"])
     let (model, link) = projectsOf(host)
@@ -128,18 +111,18 @@ private let older = "\"agents\",\"list\",\"events\",\"liveUpdates\",\"listProjec
 }
 
 @MainActor @Test func aHostThatCannotBeAskedIsReadAtAPaceUntilItCanAndThenOnItsNotices() async throws {
-    // its hello says it pushes, but the first ask finds nobody: the model reads at its pace and asks again for the notices
+    // the first ask finds nobody: the model reads at its pace and asks again for the notices
     let path = NSTemporaryDirectory() + "pj-\(UUID().uuidString.prefix(6)).sock"
     let link = SessionsLink(address: .unix(path: path), pace: { 0.02 }, looking: { true }, safety: { _ in 60 }, log: { _ in })
     let client = SessionsClient(address: { .unix(path: path) }, links: { _ in link })
     let model = ProjectsModel(host: client, bundle: english.bundle, locale: english.locale, isLocal: { true }, name: { "Host" })
     let following = Task { await model.follow(every: .milliseconds(20)) }
     defer { following.cancel() }
-    #expect(await until { model.loaded && model.pushesNotices == false })
-    let host = LiveHost(path: path, capabilities: pushing)
+    #expect(await until { model.loaded && model.isListening == false })
+    let host = LiveHost(path: path)
     defer { host.stop() }
     host.set(projects: ["/late"])
-    #expect(await until { model.rows.map(\.path) == ["/late"] && model.pushesNotices == true })
+    #expect(await until { model.rows.map(\.path) == ["/late"] && model.isListening })
     let reads = host.asks("listProjects")
     try await Task.sleep(for: .milliseconds(400))
     #expect(host.asks("listProjects") == reads)
@@ -151,8 +134,6 @@ private let older = "\"agents\",\"list\",\"events\",\"liveUpdates\",\"listProjec
     #expect(HostNotice(line: Data(#"{"event":"changed","topic":"projects"}"#.utf8)) == nil)
     let reply = try JSONDecoder().decode(ProjectsListReply.self, from: Data(#"{"rev":"9f3c1a07be42d815","projects":[{"path":"/p","origin":"added","status":"ok","isGit":true,"repo":null}]}"#.utf8))
     #expect(reply.rev == "9f3c1a07be42d815" && reply.projects.count == 1)
-    // a host that does not give one is read as before
-    #expect(try JSONDecoder().decode(ProjectsListReply.self, from: Data(#"{"projects":[]}"#.utf8)).rev == nil)
     let subscribed = try JSONDecoder().decode(SubscribeReply.self, from: Data(#"{"rev":3,"cursors":{},"projectsRev":"9f3c1a07be42d815"}"#.utf8))
     #expect(subscribed.projectsRev == "9f3c1a07be42d815")
 }

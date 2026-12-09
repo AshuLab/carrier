@@ -77,24 +77,11 @@ public struct Refusal: Equatable, Sendable {
 /// The text codes of the refusals the app makes itself, each with the words it always had. A refusal the app copies from Node (`WorkspaceSources`)
 /// has Node's code; one only the app makes has its own, which starts with `app.` so that it never meets one of Node's.
 extension Refusal {
-    static func hostLacks(_ command: String) -> Refusal {
-        Refusal(code: "app.sessionsService.commandUnsupported", params: ["command": .string(command)], text: "the sessions service does not support \(command)")
-    }
-
-    /// Whether `self` is `hostLacks(command)`.
-    func isHostLacking(_ command: String) -> Bool { code == "app.sessionsService.commandUnsupported" && params["command"] == .string(command) }
-
     /// Node's own refusal of a repository that is not `owner/name`, with its code.
     static func repoInvalid(_ repo: String) -> Refusal {
         Refusal(code: "project.repoInvalid", params: ["repo": .string(repo)], text: "\"\(repo)\" is not a repository; write it as owner/name")
     }
 
-    static let configNeedsNewerHost = Refusal(
-        code: "app.sessionsService.configNeedsNewer",
-        text: "The sessions service that is running is older than this app and cannot save this setting. Restart the sessions service (when no session is working) to use it."
-    )
-    static let projectsNeedNewerHost = Refusal(code: "app.sessionsService.projectsNeedNewer", text: CarrierCore.projectsNeedNewerHost)
-    public static let usageNeedsNewerHost = Refusal(code: "app.sessionsService.usageNeedsNewer", text: CarrierCore.usageNeedsNewerHost)
     static let folderGone = Refusal(code: "app.session.folderGone", text: "Its folder was deleted, so it cannot go on")
     /// An action on a session whose host is no longer in the registry (docs/adr/server/0077): it is not sent anywhere else.
     static let sessionHostGone = Refusal(code: "app.session.hostGone", text: "This session's host was removed, so nothing can be done to it")

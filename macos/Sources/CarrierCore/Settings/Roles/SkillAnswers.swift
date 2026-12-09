@@ -48,7 +48,7 @@ public enum SkillAnswer: Equatable {
 public func skillAnswer(_ list: SkillListState?, skill: String, solveDefault: Bool = false) -> SkillAnswer {
     switch list {
     case nil, .reading: return .checking
-    case .failed, .needsNewerHost: return .unreadable
+    case .failed: return .unreadable
     case .read(let reply):
         let harness = harnessTitle(reply.harness)
         let held = reply.skills.filter { listed in

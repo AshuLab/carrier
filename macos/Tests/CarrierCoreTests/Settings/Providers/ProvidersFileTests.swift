@@ -22,7 +22,6 @@ private func providers(_ file: ProvidersFile) throws -> [String: [String: Any]] 
 // MARK: first open and Add, through a fake host
 
 private final class ProvidersHost: SessionsHost, @unchecked Sendable {
-    var capabilitiesAnswer: Set<Capability> = [.providers]
     var reply: HostProviders
     var asked = 0
     var regenerateTitlesCalls = 0
@@ -47,7 +46,6 @@ private final class ProvidersHost: SessionsHost, @unchecked Sendable {
         return try JSONDecoder().decode(ProvidersSaved.self, from: Data(engineReply(engine).utf8))
     }
 
-    func capabilities() async throws -> Set<Capability> { capabilitiesAnswer }
     func providers() async throws -> HostProviders { asked += 1; return reply }
     func regenerateTitles() async throws -> Int {
         regenerateTitlesCalls += 1
@@ -141,15 +139,12 @@ private func replyJSON(accounts: [String], unadded: [String] = []) -> String {
     #expect(try text(file) == mine && host.asked == 0)
 }
 
-@MainActor @Test func theFirstOpenWritesNothingWhenTheHostCannotAnswerOrFoundNothingOrTheFileDoesNotMatch() async throws {
+@MainActor @Test func theFirstOpenWritesNothingWhenTheHostFoundNothingOrTheFileDoesNotMatch() async throws {
     let folder = try temporaryFolder()
     defer { try? FileManager.default.removeItem(atPath: folder) }
     let file = ProvidersFile(folder: folder)
     let none = try ProvidersHost(replyJSON(accounts: [account("claude", found: false)]))
     await makeStore(none, file).createFileIfMissing()
-    let old = try ProvidersHost(replyJSON(accounts: [account("claude", found: true)]))
-    old.capabilitiesAnswer = []
-    await makeStore(old, file).createFileIfMissing()
     let problem = try ProvidersHost(#"{"accounts":[],"unadded":[],"servers":[],"problem":{"path":"(file)","message":"bad"}}"#)
     await makeStore(problem, file).createFileIfMissing()
     #expect(file.exists == false)
@@ -456,7 +451,7 @@ private var work: AccountDraft {
     // no host running and no carrier to run: nothing can write the file
     let none = ProvidersStore(host: SessionsClient(socketPath: { "/tmp/cc-none-\(UUID().uuidString.prefix(8)).sock" }), file: { file }, log: { logged.append($0) }, status: ReloadStatus(), bundle: english.bundle, locale: english.locale)
     #expect(await none.remove(name: "claude") == false)
-    #expect(none.editProblem?.contains("does not support") == true)
+    #expect(none.editProblem == "providers.json could not be written; the file stays as it was.")
 }
 
 @MainActor @Test func aStoppedEngineIsAFactNotAProblemAndARefusalIsAProblem() async throws {
@@ -489,7 +484,7 @@ private var work: AccountDraft {
 
 private func object(_ data: Data) throws -> [String: Any] { try #require(JSONSerialization.jsonObject(with: data) as? [String: Any]) }
 
-@MainActor @Test func theTextGeneratorIsWrittenAndTheEngineAskedOnlyWhileTheHostListsIt() async throws {
+@MainActor @Test func theTextGeneratorIsWrittenAndTheEngineAsked() async throws {
     let folder = try temporaryFolder()
     defer { try? FileManager.default.removeItem(atPath: folder) }
     let file = ProvidersFile(folder: folder)
@@ -498,13 +493,6 @@ private func object(_ data: Data) throws -> [String: Any] { try #require(JSONSer
     let host = try ProvidersHost(replyJSON(accounts: [account("codex", found: true)]))
     let store = makeStore(host, file)
     await store.load()
-    #expect(store.generatorEditable == false)
-    // an older host would refuse the keys: nothing is asked, nothing is written, and the page says why
-    #expect(await store.chooseTextGenerator((server: "ollama", model: "qwen3:8b")) == false)
-    #expect(try text(file) == mine && host.requests.isEmpty && store.editProblem?.contains("Update") == true)
-    host.capabilitiesAnswer = [.providers, .textGenerators]
-    await store.load()
-    #expect(store.generatorEditable)
     #expect(await store.chooseTextGenerator((server: "ollama", model: "qwen3:8b")))
     await store.settled()
     #expect(host.requests == [.setTextGenerator(TextGeneratorChoice(server: "ollama", model: "qwen3:8b"))] && host.engineAsks == 1 && store.editProblem == nil)
@@ -516,9 +504,6 @@ private func object(_ data: Data) throws -> [String: Any] { try #require(JSONSer
     #expect(await refusing.chooseTextGenerator(nil))
     await refusing.settled()
     #expect(refusing.editProblem?.contains("textGenerator:") == true)
-    host.capabilitiesAnswer = []
-    await store.load()
-    #expect(store.generatorEditable == false)
 }
 
 @MainActor @Test func theChosenGeneratorIsReadFromTheHostAsSoonAsTheRequestIsAnswered() async throws {
@@ -526,7 +511,6 @@ private func object(_ data: Data) throws -> [String: Any] { try #require(JSONSer
     defer { try? FileManager.default.removeItem(atPath: folder) }
     let file = ProvidersFile(folder: folder)
     let host = try ProvidersHost(replyJSON(accounts: [account("codex", found: true)]))
-    host.capabilitiesAnswer = [.providers, .textGenerators]
     let store = makeStore(host, file)
     await store.load()
     #expect(await store.chooseTextGenerator((server: "ollama", model: "qwen3:8b")))
@@ -536,24 +520,15 @@ private func object(_ data: Data) throws -> [String: Any] { try #require(JSONSer
     #expect(host.asked == 2)
 }
 
-@MainActor @Test func earlierTitlesActionIsGatedByCapabilityAndReportsStartedZeroOrRefusal() async throws {
+@MainActor @Test func theRetitleActionReportsStartedZeroOrRefusal() async throws {
     let folder = try temporaryFolder()
     defer { try? FileManager.default.removeItem(atPath: folder) }
     let file = ProvidersFile(folder: folder)
     let host = try ProvidersHost(replyJSON(accounts: [account("codex", found: true)]))
     let store = makeStore(host, file)
 
-    // without regenerateTitles in hello, nothing is asked
-    host.capabilitiesAnswer = [.providers, .textGenerators]
+    // started count, 0, and refusal are recorded
     await store.load()
-    #expect(store.canRegenerateTitles == false)
-    await store.regenerateTitles()
-    #expect(host.regenerateTitlesCalls == 0 && store.retitleOutcome == nil)
-
-    // with regenerateTitles in hello, started count, 0, and refusal are recorded
-    host.capabilitiesAnswer = [.providers, .textGenerators, .regenerateTitles]
-    await store.load()
-    #expect(store.canRegenerateTitles)
     host.regenerateTitlesResult = .success(3)
     await store.regenerateTitles()
     #expect(host.regenerateTitlesCalls == 1 && store.retitleOutcome == .started(3))
@@ -575,33 +550,6 @@ private func object(_ data: Data) throws -> [String: Any] { try #require(JSONSer
     #expect(store.retitleOutcome != nil)
     store.dismissProblem()
     #expect(store.retitleOutcome == nil)
-
-    // losing the capability clears it too
-    host.regenerateTitlesResult = .success(1)
-    await store.regenerateTitles()
-    #expect(store.retitleOutcome == .started(1))
-    host.capabilitiesAnswer = [.providers, .textGenerators]
-    await store.load()
-    #expect(store.canRegenerateTitles == false && store.retitleOutcome == nil)
-}
-
-@MainActor @Test func labelIconAndColorAreOfferedOnlyWhileTheHostSaysItKnowsThem() async throws {
-    let host = try ProvidersHost(replyJSON(accounts: [account("claude", found: true)]))
-    let store = makeStore(host, ProvidersFile(folder: NSTemporaryDirectory() + "carrier-none"))
-    #expect(store.identityEditable == false)
-    // a host that lists providers but not accountIdentity is an older carrier: it would refuse the file with the keys in it
-    await store.load()
-    #expect(store.identityEditable == false)
-    host.capabilitiesAnswer = [.providers, .accountIdentity]
-    await store.load()
-    #expect(store.identityEditable && store.paletteEditable == false)
-    // the later icons and colors need their own word, or the older host would refuse the whole file
-    host.capabilitiesAnswer = [.providers, .accountIdentity, .accountPalette]
-    await store.load()
-    #expect(store.identityEditable && store.paletteEditable)
-    host.capabilitiesAnswer = []
-    await store.load()
-    #expect(store.identityEditable == false && store.paletteEditable == false)
 }
 
 @Test func aFolderAnotherAccountOfTheSameToolHasIsNamedAndNothingElseIs() {

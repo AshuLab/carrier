@@ -50,7 +50,7 @@ private func notPushed(_ name: String) -> ProjectWorktree {
     #expect(host.worktreesAsked.count == 2 && model.unpushed == [b, c])
 
     // a host that does not answer leaves everything as it was
-    host.failure = ControlError.remote(.projectsNeedNewerHost)
+    host.failure = ControlError.closed
     await model.refreshUnpushed()
     #expect(model.unpushed == [b, c])
 }
@@ -98,7 +98,7 @@ private func notPushed(_ name: String) -> ProjectWorktree {
 
 @MainActor @Test func aHostThatCannotSayWhatItWatchesLeavesTheRowSayingItCannotTell() async throws {
     let host = CloneHost()
-    host.failure = ControlError.remote(.configNeedsNewerHost)
+    host.failure = ControlError.closed
     let model = projectsModel(host, repo: { _ in nil })
     await model.refreshWatched()
     #expect(model.watchedRepos == nil)

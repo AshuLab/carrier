@@ -3,13 +3,13 @@ import Foundation
 /// What one host says it offers: its chat agents and its accounts, as of one answer (docs/adr/server/0079). The app keeps one for each host and looks an
 /// agent's account, tool, look and short name up in the offers of the host that owns the session it draws, so a session of another host has the identity its own host gave it.
 public struct HostOffers: Equatable {
-    /// The revision the host gave this answer (`offers`, capability `offers`); nil when the host does not say one: an older host, whose answer is the chat agents alone.
-    public var rev: String?
+    /// The revision the host gave this answer (`offers`).
+    public var rev: String
     public var agents: [ChatAgent]
-    /// The accounts of the host's `providers.json`, by account name; empty from a host that does not say them.
+    /// The accounts of the host's `providers.json`, by account name.
     public var accounts: [String: HostAccount]
 
-    public init(rev: String? = nil, agents: [ChatAgent] = [], accounts: [String: HostAccount] = [:]) {
+    public init(rev: String, agents: [ChatAgent] = [], accounts: [String: HostAccount] = [:]) {
         self.rev = rev
         self.agents = agents
         self.accounts = accounts
@@ -40,7 +40,7 @@ public struct HostAccount: Equatable {
     public var harness: String
     public var displayName: String?
     public var identity: ProviderIdentity
-    /// Whether the host found the account's program: what tells the app to ask for the models of an account no chat serves (`harnessModels`). False when the host does not say.
+    /// Whether the host found the account's program: what tells the app to ask for the models of an account no chat serves (`harnessModels`).
     public var found: Bool
 
     public init(harness: String, displayName: String? = nil, identity: ProviderIdentity = .none, found: Bool = false) {
@@ -84,7 +84,7 @@ extension HostOffers {
     public func hasFoundAccount(ofHarness harness: String) -> Bool { accounts.values.contains { $0.harness == harness && $0.found } }
 }
 
-/// The reply of `harnessModels` (capability `harnessModels`): the models the host's own CLI lists for a harness no chat serves, as the host parsed them.
+/// The reply of `harnessModels`: the models the host's own CLI lists for a harness no chat serves, as the host parsed them.
 struct HarnessModelsReply: Decodable {
     struct Model: Decodable {
         let id: String

@@ -37,7 +37,4 @@ extension ServiceConnection {
     public static func open(_ address: ServiceAddress, timeout: Duration = .seconds(5)) async throws -> ServiceConnection {
         try await open(address.transport(), timeout: timeout)
     }
-
-    /// The service's capabilities, from the hello.
-    public var capabilities: Set<Capability> { hello.capabilities }
 }

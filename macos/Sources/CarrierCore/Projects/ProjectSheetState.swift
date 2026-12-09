@@ -84,9 +84,7 @@ public func projectSheetState(
         let parent = chosen ?? github.defaultParent
         let known = listed ?? github.found[key]
         var problem: String?
-        if github.canClone == false {
-            problem = Refusal.projectsNeedNewerHost.shown(bundle: bundle, locale: locale)
-        } else if listed == nil {
+        if listed == nil {
             switch github.visibility[key] {
             case .notVisible: problem = repoNotVisibleLine(bundle: bundle, locale: locale)
             case .problem(let text): problem = text

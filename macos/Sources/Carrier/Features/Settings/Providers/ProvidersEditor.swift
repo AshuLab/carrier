@@ -58,18 +58,11 @@ struct AccountEditor: View {
                     field(Copy.providersDisplayName(), "displayName", Copy.providersDisplayNameDetail(account: account.name), first: true) {
                         TextField("", text: $draft.displayName, prompt: Text(account.name)).accessibilityLabel(Copy.providersDisplayName()).settingsField(width: Self.controlWidth)
                     }
-                    if store.identityEditable {
-                        field(Copy.providersLabel(), "label", Copy.providersLabelDetail()) {
-                            TextField("", text: $draft.label, prompt: Text(account.name)).accessibilityLabel(Copy.providersLabel()).settingsField(width: Self.controlWidth)
-                        }
-                        field(Copy.providersIcon(), "icon", Copy.providersIconDetail()) { pickerButton(.icon) }
-                        field(Copy.providersColor(), "color", Copy.providersColorDetail()) { pickerButton(.color) }
-                    } else {
-                        // the installed carrier would refuse the whole file with these keys in it, so they are not offered until it is updated
-                        SettingsTabRow(title: Copy.providersIdentityTitle(), detail: Copy.providersIdentityOld(), roomy: true) {
-                            Glyph(.refresh).foregroundStyle(.secondary).accessibilityHidden(true)
-                        }
+                    field(Copy.providersLabel(), "label", Copy.providersLabelDetail()) {
+                        TextField("", text: $draft.label, prompt: Text(account.name)).accessibilityLabel(Copy.providersLabel()).settingsField(width: Self.controlWidth)
                     }
+                    field(Copy.providersIcon(), "icon", Copy.providersIconDetail()) { pickerButton(.icon) }
+                    field(Copy.providersColor(), "color", Copy.providersColorDetail()) { pickerButton(.color) }
                 }
                 SettingsGroup(title: Copy.providersGroupRuns()) {
                     field(Copy.providersBinaryPath(), "command", Copy.providersBinaryDetail(harness: harness), first: true) {
@@ -174,7 +167,7 @@ struct AccountEditor: View {
 
     /// The tool's own mark, then each glyph and the first letter, in the color chosen below so the choice is seen as it will look.
     private var iconPicker: some View {
-        let choices: [AccountIcon?] = [nil] + AccountIcon.offered(palette: store.paletteEditable) + stored(draft.icon, in: AccountIcon.offered(palette: store.paletteEditable))
+        let choices: [AccountIcon?] = [nil] + AccountIcon.allCases
         let tint = draft.color?.color ?? Color.primary
         return LazyVGrid(columns: grid, alignment: .leading, spacing: Self.gap) {
             ForEach(choices, id: \.self) { choice in
@@ -189,12 +182,6 @@ struct AccountEditor: View {
             }
         }
         .frame(width: Self.gridWidth, alignment: .leading)
-    }
-
-    /// A value already in the file that this host does not offer (a later icon with an older host) stays on the list, so opening the editor never changes it.
-    private func stored<Value: Equatable>(_ value: Value?, in offered: [Value]) -> [Value?] {
-        guard let value, offered.contains(value) == false else { return [] }
-        return [value]
     }
 
     @ViewBuilder private func iconGlyph(_ choice: AccountIcon?) -> some View {
@@ -215,7 +202,7 @@ struct AccountEditor: View {
     }
 
     private var colorPicker: some View {
-        let choices: [AccountColor?] = [nil] + AccountColor.offered(palette: store.paletteEditable) + stored(draft.color, in: AccountColor.offered(palette: store.paletteEditable))
+        let choices: [AccountColor?] = [nil] + AccountColor.allCases
         return LazyVGrid(columns: grid, alignment: .leading, spacing: Self.gap) {
             ForEach(choices, id: \.self) { swatch($0) }
         }

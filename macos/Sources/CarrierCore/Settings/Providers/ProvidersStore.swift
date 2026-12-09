@@ -8,19 +8,10 @@ import Observation
     public private(set) var addProblem: String?
     /// Why the last Add account, edit or Remove did not write the file, in words naming the field; nil when it did or none was made.
     public private(set) var editProblem: String?
-    /// What the engine answered to the last write when that is a plain fact and not a problem (an older engine reads the file when it starts); nil when it applied it or none was made.
+    /// What the engine answered to the last write when that is a plain fact and not a problem; nil when it applied it or none was made.
     public private(set) var editNote: String?
     /// An Add is being written and the engine asked: its button waits for the answer, so a second click does not add twice. Save and Remove close at once.
     public private(set) var busy = false
-    /// Whether the host knows the `label`, `icon` and `color` of an account (its hello lists `accountIdentity`). An older `carrier` refuses a
-    /// `providers.json` that has them, accounts and all, so the editor does not offer them and writes none until it does.
-    public private(set) var identityEditable = false
-    /// Whether the host also knows the later icons and colors (`accountPalette`); an `accountIdentity` host refuses a file with one.
-    public private(set) var paletteEditable = false
-    /// Whether the host knows `textGenerators` (its hello lists it). An older `carrier` refuses a `providers.json` with the keys, so none is written until it does.
-    public private(set) var generatorEditable = false
-    /// Whether the host can title earlier sessions in the background (`regenerateTitles` in its hello).
-    public private(set) var canRegenerateTitles = false
     /// True while `regenerateTitles` is waiting for the host's answer.
     public private(set) var retitling = false
     /// What the last `regenerateTitles` answered, or nil before it ran or after leaving or changing the generator.
@@ -135,19 +126,14 @@ import Observation
         await change("remove \(name)", .removeAccount(name: name))
     }
 
-    /// Choose the text generator (a model of a local server), or clear the choice with nil; written only while the host lists `textGenerators`.
+    /// Choose the text generator (a model of a local server), or clear the choice with nil.
     @discardableResult public func chooseTextGenerator(_ choice: (server: String, model: String)?) async -> Bool {
-        guard generatorEditable else {
-            editProblem = Copy.providersNoGenerators(bundle: bundle, locale: locale)
-            return false
-        }
         retitleOutcome = nil
         return await change("choose a text generator", .setTextGenerator(choice.map { TextGeneratorChoice(server: $0.server, model: $0.model) }), showAtOnce: true)
     }
 
-    /// Asks the host to title earlier sessions whose title is still their first line, in the background. Only sent while the host lists `regenerateTitles`.
+    /// Asks the host to title earlier sessions whose title is still their first line, in the background.
     public func regenerateTitles() async {
-        guard canRegenerateTitles else { return }
         retitling = true
         retitleOutcome = nil
         defer { retitling = false }
@@ -177,26 +163,9 @@ import Observation
     public func settled() async { await follow?.value }
 
     public func load() async {
-        let capabilities: Set<Capability>
-        do { capabilities = try await host.capabilities() } catch {
-            identityEditable = false
-            paletteEditable = false
-            generatorEditable = false
-            canRegenerateTitles = false
-            retitleOutcome = nil
-            outcome = .noHost
-            return
-        }
-        identityEditable = capabilities.contains(.accountIdentity)
-        paletteEditable = capabilities.contains(.accountPalette)
-        generatorEditable = capabilities.contains(.textGenerators)
-        canRegenerateTitles = capabilities.contains(.regenerateTitles)
-        if canRegenerateTitles == false { retitleOutcome = nil }
-        guard capabilities.contains(.providers) else {
-            outcome = .tooOld
-            return
-        }
         do { outcome = .reply(try await host.providers()) } catch {
+            if case ControlError.closed = error { outcome = .noHost; return }
+            if case ControlError.timeout = error { outcome = .noHost; return }
             let reason = ConversationModel.words(error)
             log("providers: \(reason)")
             outcome = .failed(reason)

@@ -12,7 +12,6 @@ extension NewSessionModel {
     /// A project that works in a worktree stops when `git` is missing: the draft would fall back to the base folder, the palette will not choose that for the person.
     public var startBlocker: String? {
         if noHostAnswers { return noHostNotice }
-        if hostOlder { return olderHostNotice }
         if let reason = noAgentReason { return reason }
         if gitMissing, workspace?.offersWorktree == true, (projectDefaults.workIn ?? workIn()) == .newWorktree { return gitMissingReason(bundle: bundle, locale: locale) }
         return canSend ? nil : Copy.newSessionSendHelp(bundle: bundle, locale: locale)

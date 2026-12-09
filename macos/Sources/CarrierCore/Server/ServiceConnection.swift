@@ -6,11 +6,9 @@ import Foundation
 /// Nothing here knows which transport is under it, or which service is on the other side: the typed clients above know the requests.
 public actor ServiceConnection {
     /// What the service says about itself on connect.
-    /// `capabilities` are the optional requests it can answer, and a client asks only for what is in it; a name this app does not know is dropped, so a newer service never breaks an older app.
     public struct Hello: Equatable, Sendable {
         public let protocolVersion: Int
         public let version: String?
-        public let capabilities: Set<Capability>
     }
 
     private struct Pending {
@@ -27,7 +25,7 @@ public actor ServiceConnection {
     private var ended: Error?
     private var onNotice: (@Sendable (HostNotice) -> Void)?
     private var onEnd: (@Sendable () -> Void)?
-    public private(set) var hello = Hello(protocolVersion: 0, version: nil, capabilities: [])
+    public private(set) var hello = Hello(protocolVersion: 0, version: nil)
 
     /// Whether the service can still be asked.
     public var isOpen: Bool { ended == nil && transport.isOpen }
@@ -175,7 +173,7 @@ public actor ServiceConnection {
             let protocolVersion = object["protocol"] as? Int
         else { throw ControlError.badLine }
         if let refusal = protocolMatch(protocolVersion).refusal { throw ControlError.remote(refusal) }
-        hello = Hello(protocolVersion: protocolVersion, version: object["version"] as? String, capabilities: Set((object["capabilities"] as? [String] ?? []).compactMap(Capability.init(rawValue:))))
+        hello = Hello(protocolVersion: protocolVersion, version: object["version"] as? String)
     }
 
     private func helloTimedOut() {

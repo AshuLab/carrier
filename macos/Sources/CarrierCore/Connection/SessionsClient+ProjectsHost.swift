@@ -11,7 +11,7 @@ extension SessionsClient {
         let fields = ",\"folders\":[" + asked.map(jsonString).joined(separator: ",") + "]"
         let target = address()
         // each folder is read by a few git processes, four folders at a time
-        return (try await projectsRequest(target, "listProjectWorktrees", fields: fields, timeout: 60) as ProjectWorktreesReply).projects
+        return (try await sessionsRequest(target, "listProjectWorktrees", fields: fields, timeout: 60) as ProjectWorktreesReply).projects
     }
 
     public func listProjectDisk(_ folders: [String], refresh: ProjectDiskRefresh) async throws -> ProjectDiskReply {
@@ -20,7 +20,7 @@ extension SessionsClient {
         if asked.isEmpty { return ProjectDiskReply(projects: []) }
         let fields = ",\"folders\":[" + asked.map(jsonString).joined(separator: ",") + "]" + (refresh == .read ? "" : ",\"refresh\":\"\(refresh.rawValue)\"")
         let target = address()
-        return try await projectsRequest(target, "listProjectDisk", fields: fields)
+        return try await sessionsRequest(target, "listProjectDisk", fields: fields)
     }
 
     public func removeProjectWorktree(_ folder: String, path worktree: String) async throws {
@@ -29,7 +29,7 @@ extension SessionsClient {
         let fields = ",\"folder\":\(jsonString(folder)),\"path\":\(jsonString(worktree))"
         let target = address()
         // git removes the folder with what it ignores (dependencies, builds), which can take a while
-        let _: AnyReply = try await projectsRequest(target, "removeProjectWorktree", fields: fields, timeout: 120)
+        let _: AnyReply = try await sessionsRequest(target, "removeProjectWorktree", fields: fields, timeout: 120)
     }
 
     public func previewProjectCleanup(_ folder: String) async throws -> ProjectCleanup {
@@ -37,7 +37,7 @@ extension SessionsClient {
         let fields = ",\"folder\":\(jsonString(folder))"
         let target = address()
         // the host measures each folder before it answers
-        return try await projectsRequest(target, "previewProjectCleanup", fields: fields, timeout: 120)
+        return try await sessionsRequest(target, "previewProjectCleanup", fields: fields, timeout: 120)
     }
 
     public func cleanProjectWorktrees(_ folder: String) async throws -> ProjectCleanup {
@@ -45,21 +45,21 @@ extension SessionsClient {
         let fields = ",\"folder\":\(jsonString(folder))"
         let target = address()
         // removing the folders one by one takes as long as each takes
-        return try await projectsRequest(target, "cleanProjectWorktrees", fields: fields, timeout: 600)
+        return try await sessionsRequest(target, "cleanProjectWorktrees", fields: fields, timeout: 600)
     }
 
     public func setProjectIconImage(path: String, image: ProjectIconImage) async throws {
         if path.isEmpty || path.count > 4096 { throw ControlError.remote(.folderUnusable) }
         let fields = ",\"path\":\(jsonString(path)),\"mime\":\"\(image.mime.rawValue)\",\"data\":\"\(image.data.base64EncodedString())\""
         let target = address()
-        let _: ProjectsChanged = try await projectsRequest(target, "setProjectIconImage", requires: .projectIcons, fields: fields)
+        let _: ProjectsChanged = try await sessionsRequest(target, "setProjectIconImage", fields: fields)
     }
 
     public func getProjectIconImage(path: String) async throws -> ProjectIconImage? {
         if path.isEmpty || path.count > 4096 { throw ControlError.remote(.folderUnusable) }
         let fields = ",\"path\":\(jsonString(path))"
         let target = address()
-        return (try await projectsRequest(target, "getProjectIconImage", requires: .projectIcons, fields: fields) as ProjectIconImageReply).image
+        return (try await sessionsRequest(target, "getProjectIconImage", fields: fields) as ProjectIconImageReply).image
     }
 
     public func deleteProjectFolder(path: String) async throws -> ProjectFolderDeletion {
@@ -67,12 +67,12 @@ extension SessionsClient {
         let fields = ",\"path\":\(jsonString(path))"
         let target = address()
         // the host reads git and its sessions before it deletes, and removing a folder with its dependencies takes a while
-        return try await projectsRequest(target, "deleteProjectFolder", requires: .deleteProjectFolder, fields: fields, timeout: 300)
+        return try await sessionsRequest(target, "deleteProjectFolder", fields: fields, timeout: 300)
     }
 
     public func listWatchedRepos() async throws -> WatchedRepos {
         let target = address()
-        return try await engineConfigRequest(target, "listWatchedRepos")
+        return try await sessionsRequest(target, "listWatchedRepos")
     }
 
     public func watchProject(_ repo: String) async throws -> WatchedReposSaved { try await watching("watchProject", repo) }
@@ -83,6 +83,6 @@ extension SessionsClient {
     private func watching(_ command: String, _ repo: String) async throws -> WatchedReposSaved {
         guard isRepoName(repo) else { throw ControlError.remote(.repoInvalid(repo)) }
         let target = address()
-        return try await engineConfigRequest(target, command, fields: ",\"repo\":\(jsonString(repo))", timeout: 15)
+        return try await sessionsRequest(target, command, fields: ",\"repo\":\(jsonString(repo))", timeout: 15)
     }
 }

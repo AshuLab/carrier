@@ -28,6 +28,7 @@ A fork starts with a cut, "Forked" with the source's title and its turn, orange 
 All the cuts that happen while they are watched come in the same way (`CutEntrance`).
 An event the host stored with a `parentCallId` was made inside a subagent: `chatFeed` does not draw it and no group counts it, and a `task` event is not drawn either.
 The launching `Agent` call is not drawn as a tool call once the host links subagents to their calls, and a session stored before the change has no such events and draws it as before.
+A Codex session sends the same events, so the same views draw it ([the adapter](../research/codex-subagents-and-terminals.md)). Its `Agent` call has no `prompt` (Codex does not say what a subagent was asked), so the Subagent view has no brief; its edits are `apply_patch` calls, one for each file; and a command that outlives its turn is a process of the Processes list.
 While a run is live, its line starts with a **Kind chip** saying what the agent is waiting on (Thinking, Read, Search, Edit, Shell, the MCP server's name, or Needs you while an approval waits), and an MCP call reads as its server and tool name (with its arguments inside the opened step).
 The timer of a live line is the running call's own time, with the turn's beside it, quieter, while it is longer (the turn's alone while the agent thinks); a Shell or MCP call running for more than 30 seconds turns its timer amber until it ends.
 The Agent output tab's live line does the same, since it draws with the same view.

@@ -131,12 +131,15 @@ PLIST
 [ -n "$(plutil -extract NSMicrophoneUsageDescription raw "$APP/Contents/Info.plist" 2>/dev/null)" ] || { echo "error: $APP has no NSMicrophoneUsageDescription, or it is empty" >&2; exit 1; }
 # the icons and their licence must be in the app: every icon of the source folder, and the upstream MIT text
 # (the bundle's layout depends on the toolchain: Swift 6.4 nests Contents/Resources, 6.3 does not)
-ICONS="$(find "$APP/Contents/Resources/Carrier_CarrierCore.bundle" -type d -name FileIcons | head -n 1)"
-[ -n "$ICONS" ] || { echo "error: $APP has no FileIcons folder; its bundle holds:" >&2; find "$APP/Contents/Resources/Carrier_CarrierCore.bundle" -maxdepth 3 >&2; exit 1; }
-for svg in Sources/CarrierCore/Resources/FileIcons/*.svg; do
-  [ -f "$ICONS/$(basename "$svg")" ] || { echo "error: $APP lacks the icon $(basename "$svg")" >&2; exit 1; }
+for set in FileIcons CatppuccinIcons SymbolsIcons; do
+  ICONS="$(find "$APP/Contents/Resources/Carrier_CarrierCore.bundle" -type d -name "$set" | head -n 1)"
+  [ -n "$ICONS" ] || { echo "error: $APP has no $set folder; its bundle holds:" >&2; find "$APP/Contents/Resources/Carrier_CarrierCore.bundle" -maxdepth 3 >&2; exit 1; }
+  for svg in "Sources/CarrierCore/Resources/$set"/*.svg; do
+    [ -f "$ICONS/$(basename "$svg")" ] || { echo "error: $APP lacks the icon $set/$(basename "$svg")" >&2; exit 1; }
+  done
+  [ -f "$ICONS/icons.json" ] || { echo "error: $APP lacks the table of $set, icons.json" >&2; exit 1; }
+  grep -q "Permission is hereby granted" "$ICONS/LICENSE" || { echo "error: $APP lacks the licence text of $set" >&2; exit 1; }
 done
-grep -q "Permission is hereby granted" "$ICONS/LICENSE" || { echo "error: $APP lacks the Material Icon Theme licence text" >&2; exit 1; }
 # the same for the interface's own icon sets: Tabler (an outline and a filled folder, MIT) and Lucide (ISC), each with its upstream licence text
 TABLER="$(find "$APP/Contents/Resources/Carrier_CarrierCore.bundle" -type d -name TablerIcons | head -n 1)"
 [ -n "$TABLER" ] || { echo "error: $APP has no TablerIcons folder" >&2; exit 1; }

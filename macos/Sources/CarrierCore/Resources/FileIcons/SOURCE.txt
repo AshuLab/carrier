@@ -1,8 +1,11 @@
 Material Icon Theme, https://github.com/material-extensions/vscode-material-icon-theme
 Licence: MIT (see LICENSE, the upstream text unchanged).
-Pinned release: npm package material-icon-theme 5.39.0, published with SLSA provenance.
-Tarball: https://registry.npmjs.org/material-icon-theme/-/material-icon-theme-5.39.0.tgz
-Integrity: sha512-6dUQXJgNBlklaILIOlCZXhSBTsBmLkt11XMoTY7Uyb4ZikelGgZHOY4AdOWBA+SXz51cVWfOVnTHrTwGM91eYw==
-Files: the SVGs below, copied unchanged from the package's icons/ folder. LICENSE is the package's LICENSE.
-To refresh: download the tarball, check the integrity above (or the new one from the npm registry), copy the SVGs
-that fileIconNames in FileIcons.swift names, and update this file and THIRD-PARTY-NOTICES.md.
+Pinned release: npm package material-icon-theme 5.41.0, published with SLSA provenance.
+Tarball: https://registry.npmjs.org/material-icon-theme/-/material-icon-theme-5.41.0.tgz
+Integrity: sha512-IRjOqhhqX0ELmXCVMvNcnLmvE/ARlSTfTF7OtiFQWQSMcD9F0uZSZY/5og+CphDZaIbifITHpNIOldiev7/NYw==
+Files: every file and closed folder icon the package's manifest names, with the _light twins, copied unchanged from its
+icons/ folder (a *.clone.svg is saved under its icon's name). icons.json is the files and folders of
+dist/material-icons.json, keys in lower case.
+To refresh: download the tarball, check the integrity above (or the new one from the npm registry), unpack it into an
+empty folder, run `node scripts/update-file-icons.mjs material <folder>/package` from macos/, and update this file and
+THIRD-PARTY-NOTICES.md.

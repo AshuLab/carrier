@@ -1,0 +1,10 @@
+Catppuccin Icons for VSCode, https://github.com/catppuccin/vscode-icons
+Licence: MIT (see LICENSE, the upstream text unchanged).
+Pinned release: extension Catppuccin.catppuccin-vsc-icons 1.26.0 from Open VSX.
+Package: https://open-vsx.org/api/Catppuccin/catppuccin-vsc-icons/1.26.0/file/Catppuccin.catppuccin-vsc-icons-1.26.0.vsix
+SHA-256: 57566136d0a8ba8d040eb6e5be866c88ccbb04f3d219d3a7e52a19978900ff3d
+Files: every file and closed folder icon the manifest names, copied unchanged: <icon>.svg is the Mocha flavour (dark) and
+<icon>_light.svg the Latte one. icons.json is the files and folders of dist/mocha/theme.json, keys in lower case.
+To refresh: download the package, check its checksum (Open VSX serves it next to the package), unzip it into an empty
+folder, run `node scripts/update-file-icons.mjs catppuccin <folder>/extension` from macos/, and update this file and
+THIRD-PARTY-NOTICES.md.

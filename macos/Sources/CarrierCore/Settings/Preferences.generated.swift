@@ -25,6 +25,7 @@ extension TimeStyle: PreferenceValue {}
 extension ClockHours: PreferenceValue {}
 extension ColorSchemeChoice: PreferenceValue {}
 extension IconSet: PreferenceValue {}
+extension FileIconSet: PreferenceValue {}
 extension Density: PreferenceValue {}
 extension Theme: PreferenceValue {}
 extension Tint: PreferenceValue {}
@@ -70,6 +71,7 @@ public enum Preference {
     public static let appearanceTextSize = PreferenceKey<Int>("appearance.textSize", default: 100)
     public static let appearanceIconWeight = PreferenceKey<Double>("appearance.iconWeight", default: 1.5)
     public static let appearanceIconSet = PreferenceKey<IconSet>("appearance.iconSet", default: IconSet(rawValue: "tabler")!)
+    public static let appearanceFileIconSet = PreferenceKey<FileIconSet>("appearance.fileIconSet", default: FileIconSet(rawValue: "material")!)
     public static let appearanceDensity = PreferenceKey<Density>("appearance.density", default: Density(rawValue: "comfortable")!)
     public static let appearanceTheme = PreferenceKey<Theme>("appearance.theme", default: Theme(rawValue: "carrier")!)
     public static let appearanceAccent = OptionalPreferenceKey<String>("appearance.accent")
@@ -349,6 +351,7 @@ public enum Preference {
         "appearance.textSize": 100,
         "appearance.iconWeight": 1.5,
         "appearance.iconSet": "tabler",
+        "appearance.fileIconSet": "material",
         "appearance.density": "comfortable",
         "appearance.theme": "carrier",
         "appearance.tint": "off",
@@ -566,7 +569,7 @@ public enum Preference {
     /// The names each page's Reset takes out of user defaults, so the page reads as its defaults again.
     public static let resetNames: [SettingsPage: [String]] = [
         .general: [menuIconStyle.name, menuAnimate.name, menuShowEpics.name, displayTimeStyle.name, displayClock.name],
-        .appearance: [appearanceColorScheme.name, appearanceTextSize.name, appearanceIconWeight.name, appearanceIconSet.name, appearanceDensity.name, appearanceTheme.name, appearanceAccent.name, appearanceTint.name, appearanceTranslucent.name, appearanceGlass.name, appearanceCards.name, appearanceCardBorder.name, appearanceBackgroundImage.name, appearanceBackgroundPreset.name, appearanceBackgroundBlur.name, appearanceBackgroundVeil.name, appearanceBackgroundSaturation.name, appearanceStatesByShape.name, appearanceMonoFamily.name, appearanceMonoSize.name, appearanceMonoLineHeight.name, appearanceMonoLigatures.name, appearanceMonoWrap.name, appearanceMonoLineNumbers.name],
+        .appearance: [appearanceColorScheme.name, appearanceTextSize.name, appearanceIconWeight.name, appearanceIconSet.name, appearanceFileIconSet.name, appearanceDensity.name, appearanceTheme.name, appearanceAccent.name, appearanceTint.name, appearanceTranslucent.name, appearanceGlass.name, appearanceCards.name, appearanceCardBorder.name, appearanceBackgroundImage.name, appearanceBackgroundPreset.name, appearanceBackgroundBlur.name, appearanceBackgroundVeil.name, appearanceBackgroundSaturation.name, appearanceStatesByShape.name, appearanceMonoFamily.name, appearanceMonoSize.name, appearanceMonoLineHeight.name, appearanceMonoLigatures.name, appearanceMonoWrap.name, appearanceMonoLineNumbers.name],
         .notifications: [notifyNeedsYou.name, notifyReadyForTest.name, notifyProblem.name, notifyChatNeedsAttention.name, notifyChatDone.name, notifyOnlyWhenAway.name, notifyDockBadge.name, notifySound.name, notifyReminder.name, notifyQuiet.name, notifyQuietStart.name, notifyQuietEnd.name],
         .keybindings: [keybindings.name],
         .dictation: [dictationEnabled.name, dictationCleanupEnabled.name, dictationCleanupServer.name, dictationCleanupModel.name, dictationCleanupPrompt.name, dictationModel.name, dictationLanguage.name, dictationModelKeepReady.name, dictationModelReleaseAfter.name, dictationGlobal.name, dictationHistoryKeepText.name, dictationHistoryKeepAudio.name, dictationHistoryDeleteAudioAfter.name, dictationStatisticsWpm.name, dictationShortcut.name, dictationActivation.name, dictationWidgetStyle.name, dictationWidgetPosition.name, dictationWidgetTheme.name, dictationWidgetPreview.name, dictationWidgetSpot.name, dictationSoundStartOn.name, dictationSoundStart.name, dictationSoundEndOn.name, dictationSoundEnd.name, dictationSoundVolume.name],

@@ -19,6 +19,7 @@ struct AppearanceTabView: View {
     @AppStorage(Preference.appearanceTextSize) private var textSize
     @AppStorage(Preference.appearanceIconWeight) private var iconWeight
     @AppStorage(Preference.appearanceIconSet) private var iconSet
+    @AppStorage(Preference.appearanceFileIconSet) private var fileIconSet
     @AppStorage(Preference.appearanceDensity) private var density
     @AppStorage(Preference.appearanceMonoFamily) private var family
     @AppStorage(Preference.appearanceMonoSize) private var codeSize
@@ -46,11 +47,19 @@ struct AppearanceTabView: View {
     /// A few of the icons as they are drawn now, larger than in a row so the stroke the weight sets can be seen.
     private var iconsPreview: some View {
         SettingsPreview {
-            // wraps when the text size and the window leave less than the ten icons need in a row
-            FlowLayout(spacing: Tokens.Space.s22) {
-                ForEach([AppIcon.search, .settings, .folder, .copy, .bell, .trash, .refresh, .lock, .microphone, .terminal], id: \.self) { Glyph($0, size: 22) }
+            // the interface's icons over the files'; each row wraps when the text size and the window leave less than its ten icons need
+            VStack(spacing: Tokens.Space.s16) {
+                FlowLayout(spacing: Tokens.Space.s22) {
+                    ForEach([AppIcon.search, .settings, .folder, .copy, .bell, .trash, .refresh, .lock, .microphone, .terminal], id: \.self) { Glyph($0, size: 22) }
+                }
+                .foregroundStyle(.primary)
+                FlowLayout(spacing: Tokens.Space.s22) {
+                    ForEach(["src/", "docs/", "a.ts", "a.swift", "a.py", "package.json", "README.md", "a.css", "Dockerfile", ".gitignore"], id: \.self) {
+                        FileIconView(path: $0, size: 22)
+                    }
+                }
             }
-            .foregroundStyle(.primary).frame(maxWidth: .infinity)
+            .frame(maxWidth: .infinity)
         }
     }
 
@@ -158,6 +167,12 @@ struct AppearanceTabView: View {
                         shown: iconWeight.formatted(.number.precision(.fractionLength(0...2))), name: page.iconWeight.title, spoken: page.iconWeightValue
                     )
                     .frame(width: settingsSliderWidth)
+                }
+                SettingsTabRow(id: "file-icon-set", title: page.fileIconSet.title, detail: page.fileIconSet.detail) {
+                    ChoicePopUp(
+                        label: page.fileIconSet.title, options: FileIconSet.allCases.map { (value: $0, title: $0.title()) },
+                        selection: $fileIconSet
+                    )
                 }
                 iconsPreview
             }

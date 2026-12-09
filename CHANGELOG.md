@@ -6,6 +6,15 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Added
+
+- Settings > Appearance > File icons: files wear the icons of Material Icon Theme, Catppuccin or Symbols. The row for the app's own icons is now called Interface icons.
+- A folder a conversation writes as code (`src/`) has its folder icon before it.
+
+### Changed
+
+- Files wear many more icons: all of Material Icon Theme's (5.41.0) instead of 19, matched by its own rules, so configuration files, tests and most languages have one of their own, with the light variant on a light theme.
+
 ## [0.29.0] - 2026-12-09
 
 A session can be forked from the end of a turn. The conversation draws much more of the markdown agents write, shows each file with the icon of its type and marks what happened to it (a stop, a failure, a fork) with cuts across it. There are twelve more themes, and Settings > Terminal no longer freezes with Glass on.

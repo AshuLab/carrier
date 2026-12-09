@@ -38,7 +38,7 @@ A test that scans the sources reads every subfolder and fails when it scans fewe
 
 What the person sees: [the app shell](../docs/macos/app-shell.md#file-icons).
 
-The SVGs and upstream licence are in `CarrierCore/Resources/FileIcons`; `build-app.sh` copies SwiftPM's `Carrier_CarrierCore.bundle` into `Contents/Resources` and fails when it lacks an icon or the licence.
+File icons: each set's SVGs, its table (`icons.json`, written by `scripts/update-file-icons.mjs`) and upstream licence are in a folder of `CarrierCore/Resources` (`FileIcons` is Material, `CatppuccinIcons`, `SymbolsIcons`); `build-app.sh` copies SwiftPM's `Carrier_CarrierCore.bundle` into `Contents/Resources` and fails when it lacks an icon or the licence.
 Interface icons: `AppIcon` in three sets (`IconSets.swift`, `IconsTests`), drawn by `Glyph`.
 
 ## Settings

@@ -41,7 +41,7 @@ struct PiecesGalleryView: View {
         .scaledFont(13)
         .background(Color(surfaces.window), ignoresSafeAreaEdges: .all)
         .environment(\.colorScheme, dark ? .dark : .light)
-        .environment(\.pieceTheme, PieceTheme(surfaces: surfaces, iconWeight: window.iconWeight, iconSet: window.iconSet, statesByShape: window.statesByShape))
+        .environment(\.pieceTheme, PieceTheme(surfaces: surfaces, iconWeight: window.iconWeight, iconSet: window.iconSet, fileIconSet: window.fileIconSet, statesByShape: window.statesByShape))
         .tint(surfaces.accent.map(Color.init))
     }
 

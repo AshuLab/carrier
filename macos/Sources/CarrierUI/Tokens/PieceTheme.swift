@@ -10,13 +10,15 @@ public struct PieceTheme: Equatable, Sendable {
     public var surfaces: ThemeSurfaces
     public var iconWeight: Double
     public var iconSet: IconSet
+    public var fileIconSet: FileIconSet
     /// Whether a state is told apart by its shape and not by its color alone (Settings > Appearance): the state pieces draw its symbol.
     public var statesByShape = false
 
-    public init(surfaces: ThemeSurfaces, iconWeight: Double, iconSet: IconSet, statesByShape: Bool = false) {
+    public init(surfaces: ThemeSurfaces, iconWeight: Double, iconSet: IconSet, fileIconSet: FileIconSet = .defaultSet, statesByShape: Bool = false) {
         self.surfaces = surfaces
         self.iconWeight = iconWeight
         self.iconSet = iconSet
+        self.fileIconSet = fileIconSet
         self.statesByShape = statesByShape
     }
 
@@ -61,6 +63,7 @@ extension EnvironmentValues {
     public static let shared = IconAppearance()
 
     public private(set) var set = IconSet.stored()
+    public private(set) var fileSet = FileIconSet.stored()
     public private(set) var weight = IconWeight.stored()
     private(set) var statesByShape = AppPreferences().statesByShape
 
@@ -68,6 +71,8 @@ extension EnvironmentValues {
         NotificationCenter.default.addObserver(forName: UserDefaults.didChangeNotification, object: nil, queue: .main) { [self] _ in
             let stored = IconSet.stored()
             if stored != set { set = stored }
+            let storedFileSet = FileIconSet.stored()
+            if storedFileSet != fileSet { fileSet = storedFileSet }
             let storedWeight = IconWeight.stored()
             if storedWeight != weight { weight = storedWeight }
             let storedByShape = AppPreferences().statesByShape
@@ -83,7 +88,7 @@ public struct PieceEnvironment: ViewModifier {
         let icons = IconAppearance.shared
         content
             .environment(\.textScale, TextSize.shared.scale)
-            .environment(\.pieceTheme, PieceTheme(surfaces: AppTheme.shared.surfaces, iconWeight: icons.weight, iconSet: icons.set, statesByShape: icons.statesByShape))
+            .environment(\.pieceTheme, PieceTheme(surfaces: AppTheme.shared.surfaces, iconWeight: icons.weight, iconSet: icons.set, fileIconSet: icons.fileSet, statesByShape: icons.statesByShape))
     }
 }
 

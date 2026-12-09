@@ -70,7 +70,6 @@ public struct FileRow: Equatable {
     public var directory: String
     public var name: String
     public var category: FileCategory
-    public var icon: FileIcon
     public var added: Int
     public var removed: Int
     /// The titles of the other working sections that edit this file too, when this section is working as well.
@@ -116,12 +115,6 @@ extension FilesChangedModel {
 }
 
 public func filesChangedModel(_ reply: FilesReply?) -> FilesChangedModel {
-    var lookups = 0
-    return filesChangedModel(reply, lookups: &lookups)
-}
-
-/// `lookups` adds up the times the bundle was asked for an icon, one per row today.
-func filesChangedModel(_ reply: FilesReply?, lookups: inout Int) -> FilesChangedModel {
     let source = reply?.sections ?? []
     let working = Set(source.filter { $0.kind != "merged" }.map(\.id))
     let titles = Dictionary(source.map { ($0.id, $0.title) }, uniquingKeysWith: { first, _ in first })
@@ -135,7 +128,6 @@ func filesChangedModel(_ reply: FilesReply?, lookups: inout Int) -> FilesChanged
                 directory: String(file.path[..<slash]),
                 name: String(file.path[slash...]),
                 category: fileCategory(file.path),
-                icon: fileIcon(file.path, lookups: &lookups),
                 added: file.added,
                 removed: file.removed,
                 alsoIn: isWorking ? file.alsoIn.filter { working.contains($0) }.map { titles[$0] ?? $0 } : []

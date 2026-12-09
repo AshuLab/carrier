@@ -90,6 +90,7 @@ A formula on lines of its own sits on a blackboard (the glass of the code blocks
 Only `http` and `https` links open; a link to a file is its name drawn as code, and an image is never loaded (the agent wrote the address): it is a link with its host, to open.
 The text of paragraphs, headings and lists is one `MarkdownText` (`Carrier/Platform/MarkdownTextView.swift`, an `NSTextView`), so a drag selects across them, a line of a list that wraps hangs under its text and inline code, links and keys sit on boxes with round corners.
 A file that the text names has its type's icon before it (`fileMentions` and `fileIcon` in `CarrierCore/Theme/FileIcons.swift`), in loose words and in inline code that is a file name and nothing else; tables and code blocks have none.
+So does a folder written as inline code with its `/` (`src/`), never one in loose words.
 A copy of a selection leaves out what is only drawn: the icons, the air of the boxes and a link's arrow.
 
 ### Changing the agent

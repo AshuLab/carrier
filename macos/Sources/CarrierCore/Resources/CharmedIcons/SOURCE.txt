@@ -1,0 +1,10 @@
+Charmed Icons, https://github.com/littensy/charmed-icons
+Licence: MIT (see LICENSE, the upstream text unchanged).
+Pinned release: extension littensy.charmed-icons 0.10.0 from Open VSX.
+Package: https://open-vsx.org/api/littensy/charmed-icons/0.10.0/file/littensy.charmed-icons-0.10.0.vsix
+SHA-256: c0cb60f24104ff04dfbac1ae205664f6b4ebd440023fc870670767f8cae607d7
+Files: every file and closed folder icon the manifest names, copied unchanged: <icon>.svg is the base flavour (dark) and
+<icon>_light.svg the light one. icons.json is the files and folders of dist/themes/base/theme.json, keys in lower case.
+To refresh: download the package, check its checksum (Open VSX serves it next to the package), unzip it into an empty
+folder, run `node scripts/update-file-icons.mjs charmed <folder>/extension` from macos/, and update this file and
+THIRD-PARTY-NOTICES.md.

@@ -130,6 +130,7 @@ struct IndexBuilder {
                 ("text-size", "appearanceTextSize", "settingsIndexAppearanceTextSizeDetail"), ("density", "appearanceDensity", "appearanceDensityDetail"),
             ]) + page(.appearance, "icons", "appearanceIcons", [
                 ("icon-set", "appearanceIconSet", "settingsIndexAppearanceIconSetDetail"), ("icon-weight", "appearanceIconWeight", "settingsIndexAppearanceIconWeightDetail"),
+                ("file-icon-set", "appearanceFileIconSet", "settingsIndexAppearanceFileIconSetDetail"),
             ]) + page(.appearance, "accessibility", "appearanceAccessibility", [
                 ("tell-states-apart-by-shape", "appearanceByShape", "appearanceByShapeDetail"),
                 ]) + page(.appearance, "code-and-output", "appearanceCode", [

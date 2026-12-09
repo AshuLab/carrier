@@ -17,6 +17,7 @@ public struct AppearancePage: Equatable, Sendable {
     public let iconSet: PageRowText
     public let iconWeight: PageRowText
     public let iconWeightValue: String
+    public let fileIconSet: PageRowText
     public let density: PageRowText
     public let byShape: PageRowText
     public let stateWorking: String
@@ -66,6 +67,7 @@ public func appearancePage(textSize: Int, iconWeight: Double, codeSize: Int, bun
         row(Copy.appearanceIconWeight(bundle: bundle, locale: locale), Copy.appearanceIconWeightDetail(bundle: bundle, locale: locale)),
         row(Copy.appearanceDensity(bundle: bundle, locale: locale), Copy.appearanceDensityDetail(bundle: bundle, locale: locale)),
         row(Copy.appearanceByShape(bundle: bundle, locale: locale), Copy.appearanceByShapeDetail(bundle: bundle, locale: locale)))
+    let fileIcons = row(Copy.appearanceFileIconSet(bundle: bundle, locale: locale), Copy.appearanceFileIconSetDetail(bundle: bundle, locale: locale))
     let color = (
         row(Copy.appearanceAccent(bundle: bundle, locale: locale), Copy.appearanceAccentDetail(bundle: bundle, locale: locale)),
         row(Copy.appearanceTint(bundle: bundle, locale: locale), Copy.appearanceTintDetail(bundle: bundle, locale: locale)),
@@ -91,7 +93,7 @@ public func appearancePage(textSize: Int, iconWeight: Double, codeSize: Int, bun
         theme: groups.0, layout: Copy.appearanceLayout(bundle: bundle, locale: locale), glass: Copy.appearanceGlass(bundle: bundle, locale: locale),
         background: Copy.appearanceBackground(bundle: bundle, locale: locale), interface: groups.1, icons: groups.2, accessibility: groups.3, code: groups.4,
         colorScheme: look.0, textSize: look.1, textSizeValue: Copy.appearanceTextSizeValue(size: textSize, bundle: bundle, locale: locale),
-        iconSet: look.2, iconWeight: look.3, iconWeightValue: weight, density: look.4, byShape: look.5,
+        iconSet: look.2, iconWeight: look.3, iconWeightValue: weight, fileIconSet: fileIcons, density: look.4, byShape: look.5,
         stateWorking: Copy.appearanceStateWorking(bundle: bundle, locale: locale), stateNeedsAttention: Copy.appearanceStateNeedsAttention(bundle: bundle, locale: locale),
         stateReady: Copy.appearanceStateReady(bundle: bundle, locale: locale), stateProblem: Copy.appearanceStateProblem(bundle: bundle, locale: locale),
         accent: color.0, tint: color.1, translucent: color.2,

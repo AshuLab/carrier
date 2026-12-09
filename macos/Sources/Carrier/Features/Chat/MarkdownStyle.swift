@@ -11,6 +11,7 @@ import CarrierUI
     let dark: Bool
     /// The whole text quieter: a quote, a note under a report.
     var dim = false
+    var fileIcons = FileIconSet.defaultSet
 
     private static let leaves = "\u{202F}\u{2197}\u{FE0E}"
     private var color: NSColor { dim ? .secondaryLabelColor : .labelColor }
@@ -58,14 +59,14 @@ import CarrierUI
                 var from = piece.startIndex
                 for mention in files && key == false ? fileMentions(in: piece) : [] {
                     out.append(NSAttributedString(string: String(piece[from..<mention.range.lowerBound]), attributes: attributes))
-                    out.append(FileMark.string(mention.path, size: points, attributes: attributes))
+                    out.append(FileMark.string(mention.path, set: fileIcons, size: points, attributes: attributes))
                     from = mention.range.lowerBound
                 }
                 out.append(NSAttributedString(string: String(piece[from...]), attributes: attributes))
                 continue
             }
             if files, run.link == nil, key == false, let named = fileMentions(in: piece, whole: true).first {
-                out.append(FileMark.string(named.path, size: points, attributes: [.font: NSFont.chat(points)]))
+                out.append(FileMark.string(named.path, set: fileIcons, size: points, attributes: [.font: NSFont.chat(points)]))
             }
             // the air at both ends of a box, in the text's font: in the code's, where every character is as wide, it is a whole letter
             var pad = attributes
@@ -207,8 +208,8 @@ import CarrierUI
 @MainActor private enum FileMark {
     private static var made: [String: NSTextAttachment] = [:]
 
-    static func string(_ path: String, size: CGFloat, attributes: [NSAttributedString.Key: Any]) -> NSAttributedString {
-        let icon = fileIcon(path)
+    static func string(_ path: String, set: FileIconSet, size: CGFloat, attributes: [NSAttributedString.Key: Any]) -> NSAttributedString {
+        let icon = fileIcon(path, in: set)
         let key = "\(icon) \(size)"
         guard let attachment = made[key] ?? draw(icon, size: size) else { return NSAttributedString() }
         made[key] = attachment
@@ -220,7 +221,7 @@ import CarrierUI
 
     private static func draw(_ icon: FileIcon, size: CGFloat) -> NSTextAttachment? {
         let image: NSImage? = switch icon {
-        case .bundled(_, let url): NSImage(contentsOf: url)
+        case .bundled(_, let url): FileIconImages.image(url)
         case .symbol(let name):
             if case .symbol(let symbol) = iconAsset(name, in: .sfSymbols) {
                 NSImage(systemSymbolName: symbol, accessibilityDescription: nil)?

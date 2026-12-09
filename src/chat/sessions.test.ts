@@ -5286,6 +5286,16 @@ describe('forking a session', () => {
   const noticesIn = (s: Forking, sessionId: string) => eventsOf(s, sessionId).filter((e) => e.kind === 'notice').map(({ code, params }) => ({ code, params }));
   const added = (s: Forking) => s.git.calls.filter(({ args }) => args[0] === 'worktree' && args[1] === 'add');
 
+  test('a fork of a session with no title is not titled "Fork: " and its notice does not quote an empty title', async () => {
+    const s = forking();
+    const source = await sourceOf(s);
+    s.db.update(schemaSessions).set({ title: null }).where(eq(schemaSessions.id, source.id)).run();
+    const { session } = await s.sessions.fork({ sessionId: source.id, eventId: source.ends[0]! });
+    expect(session.title).toBe('Fork: Untitled');
+    await settled(s, session.id);
+    expect(noticesIn(s, session.id)[0]).toMatchObject({ params: { title: 'Untitled' } });
+  });
+
   test('in a repository the fork is a session of its own in a new worktree cut from the HEAD of that turn, with its files restored, the actions run and the conversation forked at it; the source is not changed', async () => {
     writeFileSync(join(work, 'big.bin'), '');
     truncateSync(join(work, 'big.bin'), 10 * 1024 * 1024 + 1);

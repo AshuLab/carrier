@@ -149,6 +149,14 @@ test.each([
   await expect(refusing({ code: -32600, message })).rejects.toMatchObject({ code: 'agent.forkFailed', params: { agent: 'Codex' } });
 });
 
+test('thread/fork on a Codex that has no such method is a fork it cannot make', async () => {
+  await expect(refusing({ code: -32601, message: 'method not found' })).rejects.toMatchObject({ code: 'agent.forkFailed' });
+});
+
+test('a -32600 that is not about the turn or the thread is a failed start: our own bad request is not a reason for a handoff', async () => {
+  await expect(refusing({ code: -32600, message: 'invalid cwd' })).rejects.toMatchObject({ code: 'agent.startFailed' });
+});
+
 test('a server that fails or ends at thread/fork is a failed start, not a fork it cannot make', async () => {
   await expect(refusing({ code: -32603, message: 'internal error' })).rejects.toMatchObject({ code: 'agent.startFailed' });
   await expect(refusing(undefined)).rejects.toMatchObject({ code: 'agent.startFailed' });

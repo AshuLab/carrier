@@ -1716,7 +1716,7 @@ export function createSessions({ db, agents, clock, runners, env, git, shell = r
       const launch = launchOf(chosen);
       const base = checkFolder(turn.snapshot === null ? source.folder : (source.worktreeBase ?? source.folder), carrierHome());
       const plan: ForkPlan = { fork: { snapshot: turn.snapshot, base, ...(source.worktreeFrom !== null && { from: source.worktreeFrom }), leftOut: turn.leftOut ?? [] } };
-      const title = source.title ?? '';
+      const title = source.title || 'Untitled'; // a source whose title is not made yet or failed: a fork of "" would read as broken
       const number = db.select({ n: count() }).from(chatTurns).where(and(eq(chatTurns.sessionId, sessionId), lte(chatTurns.id, turn.id))).get()!.n;
       const words = `Forked from "${title}" at the end of its turn ${number}.`;
       const now = clock.now();

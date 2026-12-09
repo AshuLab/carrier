@@ -144,7 +144,7 @@ public func chatFeed(
 
 /// Whether the host said it of a fork: where it was cut from, and what of the source it lacks.
 func isForkNotice(_ event: ChatEvent) -> Bool {
-    ["session.notice.forked", "session.notice.forkedWithoutFiles", "session.notice.forkedByHandoff", "session.notice.forkLeftOut"].contains(event.code)
+    ["session.notice.forked", "session.notice.forkedWithoutFiles", "session.notice.forkedByHandoff", "session.notice.forkLeftOut", "session.notice.leftOutOfSnapshot"].contains(event.code)
 }
 
 /// Where a fork can be asked: the last answer of each turn the host marked `forkable`, by the id of its row, with the id of the `turn_end` the request names.

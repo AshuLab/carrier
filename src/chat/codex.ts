@@ -181,7 +181,10 @@ class CodexConversation implements ChatConversation {
     // A fork is a thread of its own at once, on disk before its first turn, and takes a turn with no `thread/resume` (docs/research/session-fork-spike.md).
     const started = fork !== undefined
       ? await this.request('thread/fork', { threadId: fork.nativeId, lastTurnId: fork.turnId, ...params }).catch((error: Error & { code?: unknown }) => {
-          if (error.code !== -32600) throw error; // what it refuses a turn or a thread with; anything else is a failed start
+          // `-32600` is what it refuses a turn or a thread with (docs/research/session-fork-spike.md) and is also what a malformed request gets, so the words count too;
+          // `-32601` is a Codex that has no `thread/fork`. Anything else is a failed start.
+          const refused = (error.code === -32600 && /turn not found|in-progress turn|no rollout found/i.test(error.message)) || error.code === -32601;
+          if (refused === false) throw error;
           log.warn('codex refused to fork a thread', { error: String(error) });
           throw new ChatRefused('agent.forkFailed', 'Codex could not fork that conversation', { agent: 'Codex' });
         })

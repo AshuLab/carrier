@@ -93,9 +93,11 @@ export function claudeChatRunner(deps: ClaudeChatDeps = realClaudeDeps): ChatRun
             throw new ChatRefused('agent.startFailed', 'Claude could not be started', { agent: 'Claude' });
           }
         }
-        log.error('claude could not be started', error);
         // a source with no transcript, or a turn it does not hold any more (one from before a compaction): the host goes on by handoff on this code alone
-        if (fork !== undefined && /No conversation found|No message found/i.test(String(error instanceof Error ? error.message : error))) throw new ChatRefused('agent.forkFailed', 'Claude could not fork that conversation', { agent: 'Claude' });
+        const forkRefused = fork !== undefined && /No conversation found|No message found/i.test(String(error instanceof Error ? error.message : error));
+        if (forkRefused) log.warn('claude refused to fork a conversation', { error: String(error) });
+        else log.error('claude could not be started', error);
+        if (forkRefused) throw new ChatRefused('agent.forkFailed', 'Claude could not fork that conversation', { agent: 'Claude' });
         throw resume === undefined ? new ChatRefused('agent.startFailed', 'Claude could not be started', { agent: 'Claude' }) : new ChatRefused('agent.resumeFailed', 'Claude could not resume that conversation', { agent: 'Claude' });
       }
     },

@@ -14,12 +14,14 @@ struct TerminalSurfaceCard: ViewModifier {
     /// How far the terminal is from the card's edge with Glass on: the pane's tone is painted over the glass, so at the edge it hides the glass's rim of light (sharp on one side, flat on
     /// the other); this much of the glass is left bare all round for the rim to show.
     static let rim = 2.0
+    /// What the card adds at each side of what it holds.
+    static func inset(glassOn: Bool) -> Double { glassOn ? rim : 0 }
 
     private var shape: RoundedRectangle { RoundedRectangle(cornerRadius: LayoutMetrics.radius, style: .continuous) }
 
     func body(content: Content) -> some View {
         // the pane paints its own tone over this: with Glass off the fill is opaque, so it stays solid whatever opacity the person set
-        let inset = glassOn ? Self.rim : 0
+        let inset = Self.inset(glassOn: glassOn)
         content
             .clipShape(RoundedRectangle(cornerRadius: LayoutMetrics.radius - inset, style: .continuous))
             .padding(inset)

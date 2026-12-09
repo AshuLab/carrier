@@ -4839,6 +4839,91 @@
         }
       }
     },
+    "chatAlertCaution": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Caution"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Precaución"
+          }
+        }
+      }
+    },
+    "chatAlertImportant": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Important"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Importante"
+          }
+        }
+      }
+    },
+    "chatAlertNote": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Note"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nota"
+          }
+        }
+      }
+    },
+    "chatAlertTip": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tip"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Consejo"
+          }
+        }
+      }
+    },
+    "chatAlertWarning": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Warning"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Advertencia"
+          }
+        }
+      }
+    },
     "chatApprovalAllow %@": {
       "extractionState": "manual",
       "localizations": {
@@ -6377,6 +6462,23 @@
         }
       }
     },
+    "chatDetails": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Details"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Detalles"
+          }
+        }
+      }
+    },
     "chatDictationFailed": {
       "extractionState": "manual",
       "localizations": {
@@ -6948,6 +7050,23 @@
         }
       }
     },
+    "chatErrorDetails": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Error details"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Detalles del error"
+          }
+        }
+      }
+    },
     "chatErrorGeneric": {
       "extractionState": "manual",
       "localizations": {
@@ -7063,6 +7182,57 @@
           "stringUnit": {
             "state": "translated",
             "value": "Hacer un fork desde aquí"
+          }
+        }
+      }
+    },
+    "chatForkedTitle": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Forked"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fork"
+          }
+        }
+      }
+    },
+    "chatForkedTurn %lld": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "turn %1$lld"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "turno %1$lld"
+          }
+        }
+      }
+    },
+    "chatForkedWithoutFiles": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The files are not rewound: this fork works in the same folder, with the conversation alone."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Los archivos no vuelven atrás: este fork trabaja en la misma carpeta, solo con la conversación."
           }
         }
       }
@@ -7335,6 +7505,159 @@
           "stringUnit": {
             "state": "translated",
             "value": "El agente no ha iniciado sesión"
+          }
+        }
+      }
+    },
+    "chatNoticeActionWentOn": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A project action failed"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Falló una acción del proyecto"
+          }
+        }
+      }
+    },
+    "chatNoticeActionsNotRun": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Project actions did not run"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Las acciones del proyecto no corrieron"
+          }
+        }
+      }
+    },
+    "chatNoticeConversationLost": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "New conversation"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Conversación nueva"
+          }
+        }
+      }
+    },
+    "chatNoticeForkByHandoff": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Forked from a summary"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fork a partir de un resumen"
+          }
+        }
+      }
+    },
+    "chatNoticeForkLeftOut": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A large file was left out"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quedó fuera un archivo grande"
+          }
+        }
+      }
+    },
+    "chatNoticeForkWillLack": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A fork will not have a file"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Un fork no tendrá un archivo"
+          }
+        }
+      }
+    },
+    "chatNoticeOlderStart": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Worktree started from an older copy"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El worktree salió de una copia anterior"
+          }
+        }
+      }
+    },
+    "chatNoticeProjectNotAdded": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Project not added"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Proyecto no agregado"
+          }
+        }
+      }
+    },
+    "chatNoticeToolsUnavailable": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Carrier tools unavailable"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Herramientas de Carrier no disponibles"
           }
         }
       }
@@ -9947,13 +10270,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "■ You stopped this turn"
+            "value": "You stopped this turn"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "■ Detuviste este turno"
+            "value": "Detuviste este turno"
           }
         }
       }
@@ -12441,6 +12764,57 @@
         }
       }
     },
+    "choiceThemeCobalt2": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cobalt2"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cobalt2"
+          }
+        }
+      }
+    },
+    "choiceThemeCrimson": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Crimson"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Carmesí"
+          }
+        }
+      }
+    },
+    "choiceThemeCyberpunk": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cyberpunk"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cyberpunk"
+          }
+        }
+      }
+    },
     "choiceThemeDracula": {
       "extractionState": "manual",
       "localizations": {
@@ -12471,6 +12845,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Everforest"
+          }
+        }
+      }
+    },
+    "choiceThemeFlexoki": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Flexoki"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Flexoki"
           }
         }
       }
@@ -12526,6 +12917,23 @@
         }
       }
     },
+    "choiceThemeKanagawa": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kanagawa"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kanagawa"
+          }
+        }
+      }
+    },
     "choiceThemeLavender": {
       "extractionState": "manual",
       "localizations": {
@@ -12539,6 +12947,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Lavanda"
+          }
+        }
+      }
+    },
+    "choiceThemeMatrix": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Matrix"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Matrix"
           }
         }
       }
@@ -12590,6 +13015,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Nord"
+          }
+        }
+      }
+    },
+    "choiceThemeObsidian": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Obsidian"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Obsidiana"
           }
         }
       }
@@ -12679,6 +13121,23 @@
         }
       }
     },
+    "choiceThemeShadesOfPurple": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Shades of Purple"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Shades of Purple"
+          }
+        }
+      }
+    },
     "choiceThemeSolarized": {
       "extractionState": "manual",
       "localizations": {
@@ -12713,6 +13172,23 @@
         }
       }
     },
+    "choiceThemeSynthwave": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Synthwave '84"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Synthwave '84"
+          }
+        }
+      }
+    },
     "choiceThemeTokyoNight": {
       "extractionState": "manual",
       "localizations": {
@@ -12726,6 +13202,57 @@
           "stringUnit": {
             "state": "translated",
             "value": "Tokyo Night"
+          }
+        }
+      }
+    },
+    "choiceThemeVesper": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vesper"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vesper"
+          }
+        }
+      }
+    },
+    "choiceThemeVitesse": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vitesse"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vitesse"
+          }
+        }
+      }
+    },
+    "choiceThemeZenburn": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zenburn"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zenburn"
           }
         }
       }

@@ -67,6 +67,36 @@ private final class IconURLs: @unchecked Sendable {
     var byName: [String: URL?] = [:]
 }
 
+/// Where `text` names a file, with the path it names (less the `:line` after it): a known extension, or a name that is a file's without one. With `whole`
+/// (a code span) only a text that is a file name and nothing else counts, so a command keeps no icon.
+public func fileMentions(in text: String, whole: Bool = false) -> [(range: Range<String.Index>, path: String)] {
+    fileToken.matches(in: text, range: NSRange(text.startIndex..., in: text)).compactMap { match in
+        guard var range = Range(match.range(at: 1), in: text), let all = Range(match.range, in: text) else { return nil }
+        // the full stop of the sentence is not part of the name
+        while text[range].hasSuffix(".") { range = range.lowerBound..<text.index(before: range.upperBound) }
+        let path = String(text[range])
+        if whole, all != text.startIndex..<text.endIndex { return nil }
+        // `res.json()` calls something
+        guard text[all.upperBound...].hasPrefix("(") == false, namesFile(path) else { return nil }
+        return (range, path)
+    }
+}
+
+private func namesFile(_ path: String) -> Bool {
+    let name = path.split(separator: "/").last.map(String.init) ?? ""
+    if bareFileNames.contains(name) { return true }
+    guard let dot = name.lastIndex(of: "."), dot != name.startIndex else { return false }
+    let ending = name[name.index(after: dot)...].lowercased()
+    guard isFileExtension(ending) else { return false }
+    if path.contains("/") { return true }
+    // alone, `self.lock` and `process.env` are code, and Node.js is not a file
+    return codeLikeExtensions.contains(ending) == false && (ending == "js" && name.first?.isUppercase == true) == false
+}
+
+private let fileToken = try! NSRegularExpression(pattern: "(?<![\\w@~.+/\\-])([\\w@~.+/\\-\\[\\]]+)(?::\\d+(?:[:\\-]\\d+)?)?")
+private let codeLikeExtensions: Set<String> = ["env", "lock", "command"]
+private let bareFileNames: Set<String> = ["LICENSE", "Dockerfile", "Makefile", "CODEOWNERS", ".gitignore", ".gitattributes", ".env", ".zshrc", ".bashrc", "yarn.lock", "Cargo.lock", "Gemfile.lock"]
+
 /// The upstream licence text that ships with the icons, inside the app bundle.
 public var fileIconsLicenceURL: URL? {
     carrierResources.url(forResource: "LICENSE", withExtension: nil, subdirectory: "FileIcons")

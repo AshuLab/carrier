@@ -187,9 +187,19 @@ extension FixtureServer {
             // a session whose list entry says `fixtureRefuseSend` refuses every send with those words (a provider that is not signed in)
             if let refusal = locked({ chatSessions.first { $0["id"] as? String == session }?["fixtureRefuseSend"] as? String }) { return Self.refused(id, "agent.notLoggedIn", refusal) }
             let found = locked { () -> Bool in
-                guard chatSessions.contains(where: { $0["id"] as? String == session }) else { return false }
-                let events = chatConversations[session]?.events ?? []
-                chatConversations[session, default: ([], "")].events = events + [["id": (events.last?["id"] as? Int ?? 0) + 1, "at": Int(Date().timeIntervalSince1970 * 1000), "kind": "user", "text": text]]
+                guard let listed = chatSessions.first(where: { $0["id"] as? String == session }) else { return false }
+                var events = chatConversations[session]?.events ?? []
+                // a list entry's `fixtureReplies` says what comes after a message of those words (a stop, an error, a compaction), to see it arrive
+                let replies = (listed["fixtureReplies"] as? [String: [[String: Any]]])?[text] ?? []
+                for var event in [["kind": "user", "text": text]] + replies {
+                    event["id"] = (events.last?["id"] as? Int ?? 0) + 1
+                    event["at"] = Int(Date().timeIntervalSince1970 * 1000)
+                    event["ago"] = nil
+                    events.append(event)
+                }
+                chatConversations[session, default: ([], "")].events = events
+                // `fixtureWorksOnSend`: the session is left working, to see what the conversation shows while the agent has not answered
+                if listed["fixtureWorksOnSend"] as? Bool == true, let at = chatSessions.firstIndex(where: { $0["id"] as? String == session }) { chatSessions[at]["state"] = "working" }
                 return true
             }
             return found ? Self.answer(id, [String: Any]()) : Self.refused(id, "session.unknown", "unknown session")

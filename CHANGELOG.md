@@ -9,10 +9,26 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ### Added
 
 - A session can be forked from the end of a turn: the chat host (capability `fork`) makes a new session titled `Fork: <title>` with the conversation up to that turn and, in a git repository, a worktree of its own holding the files as they were then; where the conversation cannot be forked natively it goes on by handoff and says so. The app shows a Fork button in the footer of the last answer of each forkable turn of an idle session and opens the new session while it is made; Claude and Codex both fork natively at the turn.
+- Twelve more themes, for 32: Kanagawa, Flexoki, Vitesse, Synthwave '84, Cobalt2, Zenburn, Vesper, Shades of Purple and four of Carrier's own, Crimson, Obsidian, Matrix and Cyberpunk.
+
+### Changed
+
+- A fork starts with a cut across the conversation that names its source and turn, and what it lacks is in orange cards, instead of grey lines.
+- A file named in a conversation has the icon of its type before it, in the text and in inline code; copying it gives only the words.
+- Markdown in the conversation draws much more of what agents write: headings of three sizes, boxes for task lists, bullets that wrap under their text, GitHub's alerts, `<details>`, `<kbd>` and `<br>`, footnotes, formulas (written with Unicode signs, the ones on their own lines on a blackboard), emoji by name, images as a link to open, and inline code and links on boxes with round corners. Code blocks inside code blocks, `~~~`, `+` lists, tables without outer pipes and lists or code inside quotes no longer show as raw text.
+- A stopped turn, a failed turn and a lost conversation are cuts across the conversation, like a compaction: Continue and Try again are inside the capsule and turn into a spinner while a light runs out along the lines, a failed turn's error opens from an arrow in the capsule, in a code block with its Copy, and every cut that happens while you watch comes in the way a change of agent does.
+- The host's notices (Carrier's tools unavailable, a worktree started from an older copy, a project not added, project actions that did not run) are orange cards with the whole text instead of a line cut at two.
+- The theme gallery (Settings > Appearance and Terminal) reaches the edges of its card, so themes are cut there instead of short of it, and its arrows are larger glass circles.
+- Hiding the sidebar no longer slides it out of the window: it stays in place, fades, shrinks and blurs while the content grows over it, and comes back the same way (Reduce Motion: at once).
+- Settings' back and forward are the same glass capsule as the main window's: a round fill under the pointer that stays inside it, and the line between the two fades while the pointer is over either.
 
 ### Fixed
 
+- A link whose words look like an address opens its own address, not the words'.
 - Usage no longer counts twice what a forked Codex thread copies from the one it was forked from.
+- A session's row draws the mark of the account it works on (its icon and color), not the one of its tool's default account.
+- After a change of agent, what is above keeps the agent it happened with: a failed turn no longer says the new one could not continue, and earlier answers no longer wear its mark.
+- Settings > Terminal no longer freezes with Glass on: opening a screen with a preview (Style and theme, where the theme is chosen, and the others) grew the preview without end until the app had to be killed.
 
 ## [0.28.0] - 2026-12-08
 

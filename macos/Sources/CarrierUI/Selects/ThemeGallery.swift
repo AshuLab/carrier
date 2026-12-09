@@ -24,6 +24,8 @@ public struct ThemeGallery: View {
     // a click on a cell puts the keyboard in the gallery, so the arrows work right after picking one with the mouse
     @FocusState private var focused: Bool
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    /// The room kept before the first column and after the last where the gallery reaches its card's edges (`settingsFlushSides`).
+    @Environment(\.settingsFlushInset) private var inset
 
     private static let rows = 3
     private static let gap = Tokens.Space.s10
@@ -33,11 +35,12 @@ public struct ThemeGallery: View {
     private struct Scroll: Equatable {
         var offset: CGFloat, content: CGFloat, width: CGFloat
         var farthest: CGFloat { max(0, content - width) }
-        var canGoBack: Bool { offset > 1 }
-        var canGoForward: Bool { offset < farthest - 1 }
+        /// Whether a cell is hidden that way: the room at the ends (`inset`) is nothing to scroll to.
+        func canGoBack(past inset: CGFloat) -> Bool { offset > inset + 1 }
+        func canGoForward(past inset: CGFloat) -> Bool { offset < farthest - inset - 1 }
     }
 
-    private static func column(in width: CGFloat) -> CGFloat { max(0, (width - columnsPerPage * gap) / 3.5) }
+    private func column(in width: CGFloat) -> CGFloat { max(0, (width - inset - Self.columnsPerPage * Self.gap) / 3.5) }
 
     public var body: some View {
         ScrollView(.horizontal, showsIndicators: false) {
@@ -48,10 +51,11 @@ public struct ThemeGallery: View {
                         action(cell.id)
                     }
                         // three columns and half of the next one fill the width, so there is always something cut at the edge while there is more
-                        .frame(width: Self.column(in: viewport))
+                        .frame(width: column(in: viewport))
                         .id(cell.id)
                 }
             }
+            .padding(.horizontal, inset)
         }
         // the height is the three rows' own, whatever height is offered: flexible rows would otherwise shrink to their minimum in a view that offers little
         .fixedSize(horizontal: false, vertical: true)
@@ -60,8 +64,8 @@ public struct ThemeGallery: View {
         .onScrollGeometryChange(for: Scroll.self) { geometry in
             Scroll(offset: geometry.contentOffset.x, content: geometry.contentSize.width, width: geometry.containerSize.width)
         } action: { _, new in scroll = new }
-        .overlay(alignment: .leading) { arrow(.chevronLeft, name: Copy.pieceThemesEarlier(), visible: scroll.canGoBack, by: -1) }
-        .overlay(alignment: .trailing) { arrow(.chevronRight, name: Copy.pieceThemesMore(), visible: scroll.canGoForward, by: 1) }
+        .overlay(alignment: .leading) { arrow(.chevronLeft, name: Copy.pieceThemesEarlier(), visible: scroll.canGoBack(past: inset), by: -1) }
+        .overlay(alignment: .trailing) { arrow(.chevronRight, name: Copy.pieceThemesMore(), visible: scroll.canGoForward(past: inset), by: 1) }
         .focusable().focusEffectDisabled().focused($focused)
         .onKeyPress(keys: [.upArrow, .downArrow, .leftArrow, .rightArrow]) { press in
             guard let index = cells.firstIndex(where: { $0.id == chosen }) else { return .ignored }
@@ -89,19 +93,20 @@ public struct ThemeGallery: View {
 
     @ViewBuilder private func arrow(_ icon: AppIcon, name: String, visible: Bool, by direction: CGFloat) -> some View {
         if visible {
-            IconButton(icon: icon, name: name) {
+            IconButton(icon: icon, name: name, large: true) {
                 // the arrow can hide itself at the end of the scroll, so the keyboard goes back to the gallery rather than to nowhere
                 focused = true
                 if reduceMotion { page(direction) } else { withAnimation(.smooth(duration: 0.3)) { page(direction) } }
             }
-            .glassSurface(material: .regularMaterial, in: Circle()).overlay(Circle().strokeBorder(Color.secondary.opacity(0.3), lineWidth: 1))
-            .padding(.horizontal, Tokens.Space.s4).transition(reduceMotion ? .identity : .opacity)
+            // a 36 pt glass circle, as tall as the capsule of ‹ ›
+            .padding(Tokens.Space.s3).glassSurface(.regular.interactive(), in: Circle())
+            .padding(.horizontal, Tokens.Space.s8).transition(reduceMotion ? .identity : .opacity)
         }
     }
 
     /// About a page of columns: three of them.
     private func page(_ direction: CGFloat) {
-        let by = direction * Self.columnsPerPage * (Self.column(in: scroll.width) + Self.gap)
+        let by = direction * Self.columnsPerPage * (column(in: scroll.width) + Self.gap)
         position.scrollTo(x: min(max(0, scroll.offset + by), scroll.farthest))
     }
 }

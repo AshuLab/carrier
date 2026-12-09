@@ -1,0 +1,25 @@
+{
+  "sessionId": "b4000000-0000-4000-8000-000000000005",
+  "events": [
+    {
+      "kind": "user",
+      "text": "Run the whole test suite and fix what fails.",
+      "id": 1,
+      "ago": 240000
+    },
+    {
+      "kind": "assistant",
+      "text": "Running the suite now.",
+      "id": 2,
+      "ago": 180000
+    },
+    {
+      "kind": "error",
+      "text": "API Error: 529 {\"type\":\"error\",\"error\":{\"type\":\"overloaded_error\",\"message\":\"Overloaded. The service could not take this request right now.\"},\"request_id\":\"req_011CfixtureOverloaded\"}\nThe turn was not completed. Files already edited stay as they are.\nRetries: 3 of 3.\nSee the status page before trying again.",
+      "id": 3,
+      "ago": 120000
+    }
+  ],
+  "cursor": 3,
+  "streaming": ""
+}

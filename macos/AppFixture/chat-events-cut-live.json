@@ -1,0 +1,21 @@
+{
+  "sessionId": "b4000000-0000-4000-8000-000000000007",
+  "events": [
+    {
+      "kind": "assistant",
+      "text": "Send one of: `stop`, `error`, `compact`, `compactfail`, `lost`, `notice`. The event arrives right after your message.",
+      "id": 1,
+      "ago": 180000
+    },
+    {
+      "kind": "turn_end",
+      "outcome": "completed",
+      "model": "claude-sonnet-5-5",
+      "usage": {},
+      "id": 2,
+      "ago": 120000
+    }
+  ],
+  "cursor": 2,
+  "streaming": ""
+}

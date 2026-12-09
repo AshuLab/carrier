@@ -6,9 +6,9 @@ import SwiftUI
 /// wide ones sharing what is left when the table does not fit the message (their cells wrap).
 struct MarkdownTableView: View {
     let table: MarkdownTable
+    let style: MarkdownStyle
     @State private var hovering = false
     @State private var copied = false
-    @AppStorage(Preference.chatTextSize) private var size
 
     var body: some View {
         let columns = table.header.count
@@ -56,15 +56,12 @@ struct MarkdownTableView: View {
     }
 
     private func cell(_ text: AttributedString, column: Int, header: Bool, first: Bool) -> some View {
-        // 12.5 of the 13 a message has, so a table keeps its place beside the text at any size
-        let points = ChatText.clamped(CGFloat(size)) * 12.5 / 13
         let align: Alignment = switch table.aligns[column] {
         case .leading: .leading
         case .center: .center
         case .trailing: .trailing
         }
-        return Text(text).font(.chat(points, weight: header ? .semibold : nil)).lineSpacing(points * 2 / 12.5)
-            .multilineTextAlignment(table.aligns[column] == .trailing ? .trailing : table.aligns[column] == .center ? .center : .leading)
+        return MarkdownText(text: style.cell(text, header: header, align: table.aligns[column]))
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: align)
             .padding(.horizontal, Tokens.Space.s12).padding(.vertical, Tokens.Space.s8)
             .background(header ? Color.primary.opacity(0.06) : .clear)

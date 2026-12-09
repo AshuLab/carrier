@@ -132,8 +132,8 @@ extension Font {
 
 extension NSFont {
     /// The system font of a message at `points` (monospaced for inline code), the chat's own size.
-    public static func chat(_ points: CGFloat, mono: Bool = false) -> NSFont {
-        mono ? .monospacedSystemFont(ofSize: points, weight: .regular) : .systemFont(ofSize: points)
+    public static func chat(_ points: CGFloat, mono: Bool = false, weight: NSFont.Weight = .regular) -> NSFont {
+        mono ? .monospacedSystemFont(ofSize: points, weight: weight) : .systemFont(ofSize: points, weight: weight)
     }
 
     /// The system font at `base` points scaled by the person's text size.

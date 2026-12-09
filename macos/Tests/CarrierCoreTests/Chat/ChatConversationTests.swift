@@ -19,7 +19,9 @@ private func texts(_ rows: [FeedRow]) -> [String] {
         case .tools(_, let group): "tools: \(group.title(bundle: english.bundle, locale: english.locale)) | \(group.summary(bundle: english.bundle, locale: english.locale))"
         case .approval(_, let card): "card: \(card.question) | \(card.arg ?? "") | \(card.choices.map(\.label).joined(separator: " / "))"
         case .decided(_, let text, let allow): "\(allow ? "allowed" : "declined"): \(text)"
-        case .line(_, let text, _): "line: \(text)"
+        case .line(_, let text): "line: \(text)"
+        case .forked(_, let from, let turn, let filesRewound): "forked from \(from) at \(turn)\(filesRewound ? "" : ", files kept")"
+        case .notice(_, let notice, let text): "notice \(notice): \(text)"
         case .switched(_, let switched): "switched: \(switched.from) -> \(switched.to)"
         case .switching(_, let switched): "switching: \(switched.from) -> \(switched.to)"
         case .error(_, let text): "error: \(text)"
@@ -298,6 +300,34 @@ private func call(_ id: Int, _ tool: String, _ arg: String = "", output: [String
     #expect(openOutcome(rows) == nil)
 }
 
+@Test func aRowKeepsTheAgentItHappenedWithAfterTheSessionChangesAgent() {
+    let rows: [FeedRow] = [
+        .error(id: "first", text: "out of tokens"),
+        .switched(id: "s1", .init(from: "claude", to: "codex")),
+        .error(id: "second", text: "out of tokens"),
+        .switched(id: "s2", .init(from: "codex", to: "work")),
+        .agent(id: "last", text: "hi", inProgress: false),
+    ]
+    let agents = rowAgents(rows, now: "work")
+    #expect(["first", "second", "last"].map { agents[$0] } == ["claude", "codex", "work"])
+}
+
+@Test func aNoticeWithACodeTheAppKnowsIsItsOwnRowAndAnyOtherCodeStaysALine() throws {
+    func row(_ code: String) throws -> FeedRow? {
+        let event = try JSONDecoder().decode(ChatEvent.self, from: Data(#"{"id":1,"at":0,"kind":"notice","text":"words","code":"session.notice.\#(code)"}"#.utf8))
+        return chatFeed([event], bundle: english.bundle, locale: english.locale).last
+    }
+    let known: [(String, HostNotice)] = [
+        ("conversationLost", .conversationLost), ("mcpNotStarted", .toolsUnavailable), ("mcpNotUsed", .toolsUnavailable), ("startedFromFetched", .olderStart),
+        ("startedFromLocal", .olderStart), ("projectNotAdded", .projectNotAdded), ("actionsNotRun", .actionsNotRun), ("actionWentOn", .actionWentOn),
+    ]
+    for (code, notice) in known {
+        guard case .notice(_, let shown, _)? = try row(code) else { Issue.record("no notice for \(code)"); continue }
+        #expect(shown == notice)
+    }
+    guard case .line? = try row("somethingNewer") else { Issue.record("an unknown code is a line"); return }
+}
+
 @Test func aChangeOfAgentIsItsOwnRowWithBothAgentsAndWordsOfWhatCarriedOver() {
     let rows = chatFeed([
         ChatEvent(id: 1, at: 0, kind: "user", text: "Hola"),
@@ -364,12 +394,13 @@ private func call(_ id: Int, _ tool: String, _ arg: String = "", output: [String
         switch block {
         case .line: "line"
         case .bullet(let level, _): "bullet\(level)"
-        case .code(let language, _, let code): "code \(language ?? "-") \(code.split(separator: "\n").count)"
+        case .code(let language, _, let code, _): "code \(language ?? "-") \(code.split(separator: "\n").count)"
         case .gap: "gap"
         case .table: "table"
         case .numbered: "numbered"
         case .quote: "quote"
         case .rule: "rule"
+        default: "other"
         }
     }
     #expect(blocks.map(shape) == [
@@ -378,13 +409,13 @@ private func call(_ id: Int, _ tool: String, _ arg: String = "", output: [String
     guard case .line(let first) = blocks[0] else { return }
     #expect(first.runs.contains { $0.inlinePresentationIntent == .code && String(first.characters[$0.range]) == "Page.tsx" })
     // the code is kept as written: its indentation and the lines of a block with a blank one
-    guard case .code(_, _, let code) = blocks[11] else { return }
+    guard case .code(_, _, let code, _) = blocks[11] else { return }
     #expect(code.hasPrefix("export function Plans") && code.contains("\n    <section className="))
 }
 
 @Test func aFenceLeftOpenByAMessageStillBeingWrittenIsABlockToTheEnd() throws {
     let blocks = markdownBlocks(try golden("streaming").streaming)
-    guard case .code(let language, _, let code) = blocks.last else {
+    guard case .code(let language, _, let code, _) = blocks.last else {
         Issue.record("the open fence is not a code block")
         return
     }
@@ -1350,7 +1381,7 @@ private func actionStep(_ id: Int, _ name: String, _ when: String, _ status: Str
     host.streaming = "more"
     let model = ConversationModel(host: host, sessionId: "s", log: { _ in })
     await model.poll()
-    #expect(model.times == ["e1": 1_000, "e2": 2_000])
+    #expect(model.times == ["e1": 1_000, "e2": 2_000, "e3": 3_000])  // a turn that ended has its time too: a `/clear`'s cut is its row
     #expect(model.times["streaming"] == nil)
 }
 
@@ -1732,7 +1763,7 @@ private func answered(_ json: String) throws -> ChatEvent { try JSONDecoder().de
     func shape(_ block: MarkdownBlock) -> String {
         switch block {
         case .numbered(let level, let number, _): "numbered \(level) \(number)"
-        case .quote(let text): "quote \(String(text.characters).replacingOccurrences(of: "\n", with: "/"))"
+        case .quote(let inside): "quote \(inside.compactMap { if case .line(let text) = $0 { String(text.characters) } else { nil } }.joined(separator: "/"))"
         case .rule: "rule"
         case .line: "line"
         default: "other"
@@ -2580,12 +2611,14 @@ private func asked(_ id: Int) -> ChatEvent { ChatEvent(id: id, at: id, kind: "us
     #expect(preparationSteps([step(1, "running")], preparation: .running, bundle: spanish.bundle, locale: spanish.locale).map(\.line) == ["Restaurando los archivos…"])
 }
 
-@Test func aForksNoticesAreDrawnFromTheirCodeAndNeverCut() {
+@Test func aForkIsACutThatNamesItsSourceAndWhatItLacksIsACard() {
     var forked = ChatEvent(id: 1, at: 1, kind: "notice", text: "stored words", code: "session.notice.forkedWithoutFiles")
     forked.params = ["title": "The task", "turn": 2]
-    let other = ChatEvent(id: 2, at: 2, kind: "notice", text: "new conversation")
-    #expect(chatFeed([forked, other], bundle: english.bundle, locale: english.locale) == [
-        .line(id: "e1", text: "Forked from \"The task\" at the end of its turn 2. The files are not rewound: this fork works in the same folder, with the conversation alone.", whole: true),
-        .line(id: "e2", text: "new conversation"),
+    let lacks = ChatEvent(id: 2, at: 2, kind: "notice", text: "demo.mov was left out", code: "session.notice.forkLeftOut")
+    let other = ChatEvent(id: 3, at: 3, kind: "notice", text: "new conversation")
+    #expect(chatFeed([forked, lacks, other], bundle: english.bundle, locale: english.locale) == [
+        .forked(id: "e1", from: "The task", turn: 2, filesRewound: false),
+        .notice(id: "e2", .forkLeftOut, text: "demo.mov was left out"),
+        .line(id: "e3", text: "new conversation"),
     ])
 }

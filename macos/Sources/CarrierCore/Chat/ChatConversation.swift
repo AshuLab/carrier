@@ -24,7 +24,7 @@ import Observation
     public var atEnd = true
     /// Counts the times the view is to scroll to the end: new output arrived while it follows and the person was at the end.
     public internal(set) var scrolls = 0
-    /// When each message was written (ms since the epoch), by the id of its row; the message in progress has none yet.
+    /// When each message, cut and notice happened (ms since the epoch), by the id of its row; the message in progress has none yet.
     public internal(set) var times: [String: Int] = [:]
     /// Called when a turn fails with a quota error (the Usage page's quotas are then out of date).
     @ObservationIgnored public var onQuotaError: (@MainActor () -> Void)?

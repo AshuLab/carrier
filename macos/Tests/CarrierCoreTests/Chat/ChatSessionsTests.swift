@@ -378,6 +378,7 @@ private final class FakeHost: ChatHost, @unchecked Sendable {
     var calls: [Bool] = []
     /// What `sessionUpdates` gives, then ends.
     var updates: [SessionsUpdate] = []
+    var agentsAsked = 0
 
     func sessionUpdates() async -> AsyncStream<SessionsUpdate> {
         let given = updates
@@ -387,7 +388,10 @@ private final class FakeHost: ChatHost, @unchecked Sendable {
         }
     }
 
-    func agents() async throws -> [ChatAgent] { [] }
+    func agents() async throws -> [ChatAgent] {
+        agentsAsked += 1
+        return []
+    }
     func open(plan: SessionPlan) async throws -> String { "" }
     func workspace(_ folder: String) async throws -> WorkspaceInfo { WorkspaceInfo(folder: folder, git: false) }
     func fetch(_ folder: String, ifStale: Bool) async throws -> WorkspaceInfo { WorkspaceInfo(folder: folder, git: false) }
@@ -628,6 +632,15 @@ private func follow(_ updates: [SessionsUpdate]) async throws -> (rows: [[String
     host.updates = updates
     await poller.run()
     return (rows, authoritative)
+}
+
+@Test func thePollerReadsTheAgentsBeforeTheFirstRowThatNamesANewOneSinceItsMarkIsLookedUpByThem() async throws {
+    let host = FakeHost()
+    let a = try session("a")
+    host.updates = [SessionsUpdate(active: [a], archived: []), SessionsUpdate(active: [a], archived: [])]
+    var askedWhenDrawn: [Int] = []
+    await ChatSessionsPoller(host: host) { _ in askedWhenDrawn.append(host.agentsAsked) }.run()
+    #expect(askedWhenDrawn == [1, 1])
 }
 
 @Test func thePollerPublishesTheActiveAndTheArchivedSessionsAsRowsAndSaysTheIdsOnlyWhenTheyAreAuthoritative() async throws {

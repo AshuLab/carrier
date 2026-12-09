@@ -43,7 +43,7 @@ private struct SliceReportView: View {
             Text(Copy.chatReportDefinitionOfDone(done: done, total: report.checks.count))
                 .scaledFont(11, weight: .semibold).tracking(0.4).foregroundStyle(.tertiary).padding(.top, Tokens.Space.s6)
             ChecklistView(checks: report.checks)
-            if let note = report.note { MarkdownView(text: note).foregroundStyle(.secondary).padding(.top, Tokens.Space.s6) }
+            if let note = report.note { MarkdownView(text: note, dim: true).padding(.top, Tokens.Space.s6) }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
     }

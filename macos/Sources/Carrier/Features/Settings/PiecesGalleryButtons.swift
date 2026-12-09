@@ -61,10 +61,6 @@ struct PiecesGalleryButtons: View {
                 GalleryState(.selected) { ToolbarGlassIconButton(icon: .search, active: true, name: sample(.label), action: {}).pill() }
                 GalleryState(.disabled) { ToolbarGlassIconButton(icon: .search, name: sample(.label), action: {}).pill().disabled(true) }
             }
-            GalleryEntry("ToolbarBackForward") {
-                GalleryState(.normal) { ToolbarBackForward(backName: sample(.label), forwardName: sample(.label), canGoBack: true, canGoForward: true, back: {}, forward: {}) }
-                GalleryState(.disabled) { ToolbarBackForward(backName: sample(.label), forwardName: sample(.label), canGoBack: true, canGoForward: false, back: {}, forward: {}) }
-            }
             GalleryEntry("HeaderNavigation") {
                 GalleryState(.normal) { HeaderNavigation { SeparatedButtons { IconButton(icon: .chevronLeft, name: sample(.label), large: true) {}; IconButton(icon: .chevronRight, name: sample(.label), large: true) {} } } }
                 GalleryState(.disabled) { HeaderNavigation { SeparatedButtons { IconButton(icon: .chevronLeft, name: sample(.label), large: true) {}; IconButton(icon: .chevronRight, name: sample(.label), enabled: false, large: true) {} } } }

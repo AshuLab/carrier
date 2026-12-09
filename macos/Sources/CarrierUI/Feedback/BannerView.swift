@@ -1,7 +1,7 @@
 import CarrierCore
 import SwiftUI
 
-/// A failed turn or a refused send: a `NoticeCard` in `tint` (red for a failure, orange for a warning), with the way out as text that lights a pill under
+/// A refused send, or a failed turn in a transcript: a `NoticeCard` in `tint` (red for a failure, orange for a warning), with the way out as text that lights a pill under
 /// the pointer.
 public struct BannerView: View {
     let title: String

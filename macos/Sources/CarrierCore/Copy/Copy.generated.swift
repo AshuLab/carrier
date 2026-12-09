@@ -3262,6 +3262,82 @@ public enum Copy {
         String(localized: "chatStoppedTurn", bundle: bundle ?? carrierResources, locale: locale)
     }
 
+    public static func chatErrorDetails(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "chatErrorDetails", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func chatDetails(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "chatDetails", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func chatAlertNote(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "chatAlertNote", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func chatAlertTip(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "chatAlertTip", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func chatAlertImportant(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "chatAlertImportant", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func chatAlertWarning(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "chatAlertWarning", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func chatAlertCaution(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "chatAlertCaution", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func chatNoticeConversationLost(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "chatNoticeConversationLost", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func chatNoticeToolsUnavailable(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "chatNoticeToolsUnavailable", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func chatNoticeOlderStart(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "chatNoticeOlderStart", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func chatNoticeProjectNotAdded(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "chatNoticeProjectNotAdded", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func chatNoticeActionsNotRun(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "chatNoticeActionsNotRun", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func chatNoticeActionWentOn(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "chatNoticeActionWentOn", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func chatForkedTitle(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "chatForkedTitle", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func chatForkedTurn(turn: Int, bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "chatForkedTurn \(turn)", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func chatForkedWithoutFiles(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "chatForkedWithoutFiles", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func chatNoticeForkByHandoff(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "chatNoticeForkByHandoff", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func chatNoticeForkLeftOut(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "chatNoticeForkLeftOut", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func chatNoticeForkWillLack(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "chatNoticeForkWillLack", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
     public static func chatContinue(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "chatContinue", bundle: bundle ?? carrierResources, locale: locale)
     }
@@ -15886,6 +15962,54 @@ public enum Copy {
 
     public static func choiceThemeAyu(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "choiceThemeAyu", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func choiceThemeKanagawa(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "choiceThemeKanagawa", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func choiceThemeFlexoki(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "choiceThemeFlexoki", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func choiceThemeVitesse(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "choiceThemeVitesse", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func choiceThemeSynthwave(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "choiceThemeSynthwave", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func choiceThemeCobalt2(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "choiceThemeCobalt2", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func choiceThemeZenburn(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "choiceThemeZenburn", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func choiceThemeVesper(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "choiceThemeVesper", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func choiceThemeCrimson(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "choiceThemeCrimson", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func choiceThemeObsidian(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "choiceThemeObsidian", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func choiceThemeMatrix(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "choiceThemeMatrix", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func choiceThemeCyberpunk(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "choiceThemeCyberpunk", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func choiceThemeShadesOfPurple(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "choiceThemeShadesOfPurple", bundle: bundle ?? carrierResources, locale: locale)
     }
 
     public static func choiceAccentBlue(bundle: Bundle? = nil, locale: Locale = .current) -> String {

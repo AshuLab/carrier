@@ -106,6 +106,7 @@ struct AppearanceTabView: View {
                 ThemeGallery(
                     cells: Theme.allCases.map { ThemeCell(id: $0.rawValue, title: $0.title(), theme: $0) },
                     chosen: theme.rawValue, action: { theme = Theme(rawValue: $0) ?? theme })
+                    .settingsFlushSides()
                 SettingsTabRow(id: "color-scheme", title: page.colorScheme.title, detail: page.colorScheme.detail) {
                     ChoicePopUp(label: page.colorScheme.title, options: ColorSchemeChoice.allCases.map { (value: $0, title: $0.title()) }, selection: $colorScheme)
                 }

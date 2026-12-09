@@ -7,7 +7,7 @@ import SwiftUI
 struct FeedRowView: View, Equatable {
     @Environment(\.pieceTheme) private var theme
     let row: FeedRow
-    /// When the message was written, in ms; nil for a row that is not a stored message.
+    /// When the row's event happened, in ms; nil for a row that is not a stored message, a notice or a cut.
     let time: Int?
     /// What the turn that ended on this message says of itself (the model, how long, the tokens), shown on hover.
     let summary: TurnSummary?
@@ -86,26 +86,34 @@ struct FeedRowView: View, Equatable {
             EmptyView() // drawn over the message box, never in the feed (`visibleFeed`)
         case .decided(_, let text, let allow):
             ApprovalDecidedView(text: text, allow: allow)
-        case .line(_, let text, let whole):
-            Text(text).codeFont(12).foregroundStyle(.secondary).lineLimit(whole ? nil : 2).textSelection(.enabled)
+        case .line(_, let text):
+            Text(text).codeFont(12).foregroundStyle(.secondary).lineLimit(2).textSelection(.enabled)
+        case .forked(_, let from, let turn, let filesRewound):
+            ContextCutDivider(glyph: .gitBranch, title: Copy.chatForkedTitle(), notes: [from, Copy.chatForkedTurn(turn: turn)],
+                              detail: filesRewound ? nil : Copy.chatForkedWithoutFiles(), tint: filesRewound ? nil : .orange, arrives: arrives)
+        case .notice(_, .conversationLost, let text):
+            ContextCutDivider(glyph: .warning, title: HostNotice.conversationLost.title(), detail: text, tint: .orange, arrives: arrives)
+        case .notice(_, let notice, let text):
+            NoticeCard(symbol: .exclamation, tint: .orange, title: notice.title(), detail: text) { EmptyView() }
         case .switched(_, let switched), .switching(_, let switched):
             // one branch for both: the divider that was working is the same view when the host has recorded it, so its spinner turns into the arrow in place
             AgentSwitchDivider(switched: switched, working: { if case .switching = row { true } else { false } }())
         case .cleared(_, let freed):
-            ContextCutDivider(glyph: .brush, title: Copy.chatClearedTitle(), notes: [clearedFreedText(freed)].compactMap { $0 }, detail: clearedDetail(agent: ProviderIdentityStore.shared.shortName(of: agent)))
+            ContextCutDivider(glyph: .brush, title: Copy.chatClearedTitle(), notes: [clearedFreedText(freed)].compactMap { $0 }, detail: clearedDetail(agent: ProviderIdentityStore.shared.shortName(of: agent)), arrives: arrives)
         case .compacted(_, let cut):
             ContextCutDivider(glyph: cut.error == nil ? .arrowsMinimize : .warning, title: cut.title(), notes: [cut.sizes(), cut.saved].compactMap { $0 },
-                              detail: cut.detail(agent: ProviderIdentityStore.shared.shortName(of: agent)), failed: cut.error != nil)
+                              detail: cut.detail(agent: ProviderIdentityStore.shared.shortName(of: agent)), tint: cut.error == nil ? nil : .red, arrives: arrives)
         case .error(_, let text):
-            FailureBannerView(banner: failedTurnBanner(agent: ProviderIdentityStore.shared.shortName(of: agent), error: text), agent: agent, copyDetails: true, retry: offersWayOut ? actions.retry : nil)
+            ContextCutDivider(glyph: .warning, title: failedTurnBanner(agent: ProviderIdentityStore.shared.shortName(of: agent), error: text).title, tint: .red,
+                              action: offersWayOut ? CutAction(glyph: .refresh, title: Copy.pieceTryAgain(), run: actions.retry) : nil, error: text, arrives: arrives)
         case .stopped:
-            HStack(spacing: Tokens.Space.s6) {
-                Text(Copy.chatStoppedTurn()).foregroundStyle(.secondary)
-                if offersWayOut { Button(Copy.chatContinue(), action: actions.continueTurn).buttonStyle(.link) }
-            }
-            .scaledFont(12)
+            ContextCutDivider(glyph: .stopFilled, title: Copy.chatStoppedTurn(), tint: .orange,
+                              action: offersWayOut ? CutAction(glyph: .playFilled, title: Copy.chatContinue(), run: actions.continueTurn) : nil, arrives: arrives)
         }
     }
+
+    /// Whether the row's event is of this moment, so its cut comes in; the history, and a row scrolled back to, is simply there.
+    private var arrives: Bool { time.map { Date().timeIntervalSince(Date(ms: $0)) < 3 } ?? false }
 }
 
 extension FeedRowView {

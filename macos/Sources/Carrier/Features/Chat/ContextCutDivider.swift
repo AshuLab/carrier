@@ -2,41 +2,128 @@ import CarrierCore
 import CarrierUI
 import SwiftUI
 
-/// Where the agent's context was cut, in the feed, under the person's own command (`/clear`, `/compact`) or alone when the agent did it by itself (auto-compact): a fine line across and on it a
-/// glass capsule with what happened and, after it, what that came to (tokens freed, the sizes before and after); under it, quieter, what that means for the agent. The same anatomy as
-/// `AgentSwitchDivider`, which this reads like: a cut in the conversation, not a line of statistics. A failure is the same cut in red.
+/// Where the conversation was cut, in the feed: a fine line across and on it a glass capsule with what happened and, after it, what that came to (tokens freed, the sizes
+/// before and after) or the way out (Continue, Try again); under it, quieter, what that means. The agent's context cut (`/clear`, `/compact`), a turn the person stopped, a
+/// turn that failed, a lost conversation and the start of a fork are all this, and it reads like `AgentSwitchDivider`.
 struct ContextCutDivider: View {
     @Environment(\.pieceTheme) private var theme
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     let glyph: AppIcon
     let title: String
     /// What the capsule says beside its title, each after a thin bar.
-    let notes: [String]
-    let detail: String
-    var failed = false
+    var notes: [String] = []
+    var detail: String?
+    /// The colour of the mark; the accent when nil. Red colours the title too.
+    var tint: Color?
+    /// The way out, inside the capsule. Pressed, it sends at once and turns into a spinner while a light runs out along the lines; it is gone when the conversation goes on.
+    var action: CutAction?
+    /// A failed turn's raw error: out of sight until the arrow in the capsule opens it under the line, in a code block with its Copy.
+    var error: String?
+    /// Whether it happened just now: it comes in (`CutEntrance`). One of the history is simply there.
+    var arrives = false
+    /// The way out that was pressed: its spinner stays at least while the light runs, though what it asked for was sent at once and the row may stop offering it before.
+    @State private var pressed: CutAction?
+    @State private var lit = false
+    @State private var open = false
+    @State private var swept = false
+
+    private var offered: CutAction? { action ?? (lit ? pressed : nil) }
 
     var body: some View {
         VStack(spacing: Tokens.Space.s8) {
             HStack(spacing: Tokens.Space.s12) {
-                line
-                HStack(spacing: Tokens.Space.s10) {
-                    Glyph(glyph, size: 12).foregroundStyle(failed ? Color.red : theme.accent).accessibilityHidden(true)
-                    Text(title).scaledFont(12, weight: .semibold).foregroundStyle(failed ? Color.red : Color.primary).lineLimit(1)
-                    ForEach(notes, id: \.self) { note in
-                        Rectangle().fill(Color.primary.opacity(0.2)).frame(width: 1, height: 12).accessibilityHidden(true)
-                        Text(note).scaledFont(11.5).foregroundStyle(.secondary).lineLimit(1)
-                    }
-                }
-                .padding(.horizontal, Tokens.Space.s14).padding(.vertical, Tokens.Space.s6)
-                .glassSurface(.regular, flat: Color.primary.opacity(0.07), in: Capsule())
-                line
+                line(grows: .trailing)
+                capsule.modifier(CutEntrance.Capsule(arrives: arrives))
+                line(grows: .leading)
             }
-            Text(detail).scaledFont(11.5).foregroundStyle(.secondary).multilineTextAlignment(.center)
-                .fixedSize(horizontal: false, vertical: true).textSelection(.enabled).padding(.horizontal, Tokens.Space.s24)
+            if let detail { quiet(detail) }
+            if open, let error { CodeBlockView(language: Copy.chatCodeOutput(), code: error).transition(.opacity) }
         }
         .padding(.vertical, Tokens.Space.s6)
-        .accessibilityElement(children: .combine)
-        .accessibilityLabel(([title] + notes + [detail]).joined(separator: ". "))
+        .animation(reduceMotion ? nil : .spring(response: 0.38, dampingFraction: 0.85), value: offered == nil)
+        .onChange(of: offered == nil) { _, gone in if gone { pressed = nil } }
+        .accessibilityElement(children: .contain)
     }
 
-    private var line: some View { Rectangle().fill(Color.primary.opacity(0.12)).frame(height: 1) }
+    private var capsule: some View {
+        HStack(spacing: Tokens.Space.s10) {
+            HStack(spacing: Tokens.Space.s10) {
+                Glyph(glyph, size: 12).foregroundStyle(tint ?? theme.accent).accessibilityHidden(true)
+                Text(title).scaledFont(12, weight: .semibold).foregroundStyle(tint == .red ? Color.red : Color.primary).lineLimit(1)
+                ForEach(notes, id: \.self) { note in
+                    bar
+                    Text(note).scaledFont(11.5).foregroundStyle(.secondary).lineLimit(1)
+                }
+            }
+            .accessibilityElement(children: .combine)
+            if let offered {
+                bar
+                Button {
+                    pressed = offered
+                    lit = true
+                    offered.run()
+                    Task {
+                        try? await Task.sleep(for: .milliseconds(1300))
+                        lit = false
+                    }
+                } label: {
+                    if pressed != nil {
+                        SpinningRing(diameter: 11, lineWidth: 1.6, color: .secondaryLabelColor)
+                    } else {
+                        HStack(spacing: Tokens.Space.s5) {
+                            Glyph(offered.glyph, size: 10)
+                            Text(offered.title).scaledFont(12, weight: .semibold)
+                        }
+                        .foregroundStyle(theme.accent)
+                    }
+                }
+                .buttonStyle(.plain).disabled(pressed != nil).accessibilityLabel(offered.title)
+                .transition(.opacity.combined(with: .scale(scale: 0.5)))
+            }
+            if error != nil {
+                bar
+                Button { flipCard { open.toggle() } } label: {
+                    Glyph(open ? .chevronUp : .chevronDown, size: 10).foregroundStyle(.secondary).frame(width: 14, height: 14).contentShape(Rectangle())
+                }
+                .buttonStyle(.plain).help(Copy.chatErrorDetails()).accessibilityLabel(Copy.chatErrorDetails())
+            }
+        }
+        .padding(.horizontal, Tokens.Space.s14).padding(.vertical, Tokens.Space.s6)
+        .glassSurface(.regular, flat: Color.primary.opacity(0.07), in: Capsule())
+        .animation(reduceMotion ? nil : .spring(response: 0.38, dampingFraction: 0.85), value: pressed != nil)
+    }
+
+    private var bar: some View { Rectangle().fill(Color.primary.opacity(0.2)).frame(width: 1, height: 12).accessibilityHidden(true) }
+
+    private func quiet(_ text: String) -> some View {
+        Text(text).scaledFont(11.5).foregroundStyle(.secondary).multilineTextAlignment(.center)
+            .fixedSize(horizontal: false, vertical: true).textSelection(.enabled).padding(.horizontal, Tokens.Space.s24)
+    }
+
+    /// A line that, once the way out is pressed, carries a light twice from the capsule to the edge.
+    private func line(grows anchor: UnitPoint) -> some View {
+        let outward: CGFloat = anchor == .leading ? 1 : -1
+        return Rectangle().fill(Color.primary.opacity(0.12)).frame(height: 1)
+            .overlay {
+                if lit, reduceMotion == false {
+                    GeometryReader { room in
+                        LinearGradient(colors: [.clear, theme.accent, .clear], startPoint: .leading, endPoint: .trailing)
+                            .frame(width: room.size.width * 0.4)
+                            .frame(maxWidth: .infinity, alignment: anchor == .leading ? .leading : .trailing)
+                            .offset(x: outward * room.size.width * (swept ? 1 : -0.4))
+                    }
+                    .clipped()
+                    .onAppear { withAnimation(.easeInOut(duration: 0.65).repeatCount(2, autoreverses: false)) { swept = true } }
+                    .onDisappear { swept = false }
+                }
+            }
+            .modifier(CutEntrance.Line(arrives: arrives, anchor: anchor))
+    }
+}
+
+/// The way out a cut offers.
+struct CutAction {
+    let glyph: AppIcon
+    let title: String
+    let run: () -> Void
 }

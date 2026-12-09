@@ -544,7 +544,7 @@ struct CarrierTerminalStoreTests {
         terminal.scrollbackLimit = .mb100
         prefs.terminal = terminal
 
-        #expect(Theme.allCases.count == 20)
+        #expect(Theme.allCases.count == 32)
         for theme in Theme.allCases {
             for scheme in [ThemeScheme.light, .dark] {
                 for translucent in [true, false] {

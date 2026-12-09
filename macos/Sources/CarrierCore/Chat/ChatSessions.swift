@@ -79,9 +79,14 @@ public final class ChatSessionsPoller {
 
     /// Follows the updates until the task is cancelled.
     public func run() async {
+        var asked: Set<String> = []
         for await update in await host.sessionUpdates() {
             guard update.stale == false else { continue }
             let combined = update.active + update.archived
+            // A row's marks are looked up by chat agent (`AgentAccounts`), and a row already drawn is not drawn again when the agents
+            // arrive: they are read before the first row that names a new one. A host that does not answer is asked at the next update.
+            let named = Set(combined.flatMap(\.providers))
+            if named.isSubset(of: asked) == false, (try? await host.agents()) != nil { asked.formUnion(named) }
             onChange(sessionRows(combined))
             if update.authoritative { onAuthoritativeSessionIds(Set(combined.map(\.id))) }
         }

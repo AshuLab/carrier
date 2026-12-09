@@ -144,10 +144,11 @@ struct ConversationView: View {
                     let working = model.busy ? workInProgress(in: feed) : nil
                     let waiting = pendingApprovals(model.rows).isEmpty == false
                     let began = feed.last(where: { if case .user = $0 { true } else { false } }).flatMap { model.times[$0.id] }
+                    let agents = rowAgents(feed, now: model.agent)
                     let forks = model.offeredForks
                     ForEach(feed) { row in
                         FeedRowView(
-                            row: row, time: model.times[row.id], summary: closing[row.id], pinned: row.id == pinnedAnswer, flipped: $flipped, agent: model.agent, commands: model.shownCommands, offersWayOut: row.id == open && model.refusedText == nil,
+                            row: row, time: model.times[row.id], summary: closing[row.id], pinned: row.id == pinnedAnswer, flipped: $flipped, agent: agents[row.id] ?? model.agent, commands: model.shownCommands, offersWayOut: row.id == open && model.refusedText == nil,
                             work: WorkState(live: row.id == working, waiting: waiting, since: began), forkAt: forks[row.id]
                         )
                         .equatable()
@@ -236,8 +237,8 @@ struct ConversationView: View {
         // the card of the agent's work is there from the first moment (see the card drawn while the agent starts), so it comes in with nothing to see
         switch row {
         case .agent, .tools: return .identity
-        // the divider of a switch comes in by itself (its capsule is born at the middle, then its lines grow), so the row does not slide
-        case .switched, .switching: return .identity
+        // a cut comes in by itself (`CutEntrance`), so the row does not slide
+        case .switched, .switching, .cleared, .compacted, .forked, .stopped, .error, .notice(_, .conversationLost, _): return .identity
         default: break
         }
         return .asymmetric(insertion: .move(edge: .bottom).combined(with: .opacity), removal: .opacity)

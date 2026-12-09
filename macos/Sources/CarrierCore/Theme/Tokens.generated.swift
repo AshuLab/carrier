@@ -42,6 +42,18 @@ public enum Tokens {
         "rosePine": SchemePair(light: ThemeColors(window: 0xfaf4ed, sidebar: 0xf2e9e1, accent: 0xd7827e), dark: ThemeColors(window: 0x191724, sidebar: 0x1f1d2e, accent: 0xebbcba)),
         "everforest": SchemePair(light: ThemeColors(window: 0xfffbef, sidebar: 0xf2efdf, accent: 0x8da101), dark: ThemeColors(window: 0x2d353b, sidebar: 0x232a2e, accent: 0xa7c080)),
         "ayu": SchemePair(light: ThemeColors(window: 0xfcfcfc, sidebar: 0xf8f9fa, accent: 0xf29718), dark: ThemeColors(window: 0x242936, sidebar: 0x1f2430, accent: 0xffcc66)),
+        "kanagawa": SchemePair(light: ThemeColors(window: 0xf2ecbc, sidebar: 0xe5ddb0, accent: 0x4d699b), dark: ThemeColors(window: 0x1f1f28, sidebar: 0x16161d, accent: 0x7e9cd8)),
+        "flexoki": SchemePair(light: ThemeColors(window: 0xfffcf0, sidebar: 0xf2f0e5, accent: 0xbc5215), dark: ThemeColors(window: 0x100f0f, sidebar: 0x1c1b1a, accent: 0xda702c)),
+        "vitesse": SchemePair(light: ThemeColors(window: 0xffffff, sidebar: 0xf7f7f7, accent: 0x1c6b48), dark: ThemeColors(window: 0x121212, sidebar: 0x181818, accent: 0x4d9375)),
+        "synthwave": SchemePair(light: ThemeColors(window: 0xfbf7ff, sidebar: 0xefe8f8, accent: 0xb4278f), dark: ThemeColors(window: 0x262335, sidebar: 0x241b2f, accent: 0xff7edb)),
+        "cobalt2": SchemePair(light: ThemeColors(window: 0xf3f8fc, sidebar: 0xe3eef7, accent: 0x9a6a00), dark: ThemeColors(window: 0x193549, sidebar: 0x15232d, accent: 0xffc600)),
+        "zenburn": SchemePair(light: ThemeColors(window: 0xf0efe4, sidebar: 0xe3e2d3, accent: 0x5f7f5f), dark: ThemeColors(window: 0x3f3f3f, sidebar: 0x353535, accent: 0xf0dfaf)),
+        "vesper": SchemePair(light: ThemeColors(window: 0xfaf7f4, sidebar: 0xeee9e3, accent: 0xa65f1e), dark: ThemeColors(window: 0x101010, sidebar: 0x1a1a1a, accent: 0xffc799)),
+        "crimson": SchemePair(light: ThemeColors(window: 0xfbf4f4, sidebar: 0xf2e5e6, accent: 0xc1121f), dark: ThemeColors(window: 0x140a0c, sidebar: 0x1f0f12, accent: 0xff3b4e)),
+        "obsidian": SchemePair(light: ThemeColors(window: 0xffffff, sidebar: 0xf0f0f2, accent: 0x0066ff), dark: ThemeColors(window: 0x000000, sidebar: 0x0a0a0b, accent: 0x2f8cff)),
+        "matrix": SchemePair(light: ThemeColors(window: 0xf2faf3, sidebar: 0xe3f1e5, accent: 0x00781f), dark: ThemeColors(window: 0x030a05, sidebar: 0x07130a, accent: 0x00ff66)),
+        "cyberpunk": SchemePair(light: ThemeColors(window: 0xfdfbe9, sidebar: 0xf4f0cf, accent: 0x8a6d00), dark: ThemeColors(window: 0x0b0b10, sidebar: 0x14141c, accent: 0xfcee0a)),
+        "shadesOfPurple": SchemePair(light: ThemeColors(window: 0xf6f4ff, sidebar: 0xe9e5fb, accent: 0x6943ff), dark: ThemeColors(window: 0x2d2b55, sidebar: 0x222244, accent: 0xfad000)),
     ]
 
     /// The accent presets, in the order the picker shows them.

@@ -10,10 +10,10 @@ private let b = spanish.bundle
 private let l = spanish.locale
 
 @Test func theSidebarNamesItsGroupsAndEveryPageInSpanish() {
-    #expect(SettingsPage.Group.allCases.map { $0.heading(bundle: b, locale: l) } == [nil, nil, "Espacio de trabajo", "Carrier", "Sistema"])
+    #expect(SettingsPage.Group.allCases.map { $0.heading(bundle: b, locale: l) } == [nil, "El servidor de esta Mac", "Esta app"])
     #expect(SettingsPage.allCases.map { $0.title(bundle: b, locale: l) } == [
-        "Servidor", "General", "Proveedores", "Apariencia", "Notificaciones", "Atajos de teclado", "Dictado", "Mantener despierto", "Chat", "Sesiones", "Proyectos", "Barra lateral",
-        "Terminal", "Roles", "Identidades", "Vigilancia", "Comportamiento", "Servidores remotos", "Motor", "Estado", "Permisos", "Acerca de",
+        "Servidor", "Proveedores", "Sesiones", "Proyectos", "Roles", "Identidades", "Vigilancia", "Comportamiento", "Motor", "Estado",
+        "General", "Apariencia", "Notificaciones", "Atajos de teclado", "Dictado", "Mantener despierto", "Chat", "Barra lateral", "Terminal", "Servidores remotos", "Permisos", "Acerca de",
     ])
     #expect(SettingsPage.general.detail(bundle: b, locale: l) == "La barra de menús y cómo se leen las horas")
     #expect(SettingsPage.keybindings.detail(bundle: b, locale: l) == "Las teclas que ejecutan las acciones de la app")
@@ -179,8 +179,8 @@ private let l = spanish.locale
     #expect(Copy.settingsResetMessage(name: "Colors", bundle: e.bundle, locale: e.locale) == "Every setting in “Colors” goes back to its default. This can’t be undone.")
     #expect(Copy.settingsResetMenu(name: "Terminal", bundle: e.bundle, locale: e.locale) == "Reset “Terminal” to defaults…" && Copy.settingsResetAllMenu(name: "Terminal", bundle: e.bundle, locale: e.locale) == "Reset all of Terminal to defaults…" && Copy.settingsPageActions(bundle: e.bundle, locale: e.locale) == "Page actions")
     #expect(SettingsPage.allCases.map { $0.title(bundle: e.bundle, locale: e.locale) } == [
-        "Server", "General", "Providers", "Appearance", "Notifications", "Keybindings", "Dictation", "Keep awake", "Chat", "Sessions", "Projects", "Sidebar", "Terminal", "Roles", "Identities", "Watching",
-        "Behavior", "Remote Hosts", "Engine", "Health", "Permissions", "About",
+        "Server", "Providers", "Sessions", "Projects", "Roles", "Identities", "Watching", "Behavior", "Engine", "Health",
+        "General", "Appearance", "Notifications", "Keybindings", "Dictation", "Keep awake", "Chat", "Sidebar", "Terminal", "Remote Hosts", "Permissions", "About",
     ])
 }
 

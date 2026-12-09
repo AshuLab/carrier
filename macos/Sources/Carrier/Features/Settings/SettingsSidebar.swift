@@ -121,15 +121,17 @@ struct SettingsSidebar: View {
             title: SettingsPage.server.title(), detail: serverBlockLine(status, version: serverStatusModel.version), dot: serverTone(status).color
         )
         .tag(SettingsPage.server).help(SettingsPage.server.detail())
+            // what Carrier is missing is fixed on the Server page (Programs): the tile says so, as the badge of a row does
+            .badge(missing)
         .task { await serverStatusModel.refresh() }
         .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in Task { await serverStatusModel.refresh() } }
     }
 
     private func row(_ page: SettingsPage) -> some View {
         Label { Text(page.title()) } icon: { SettingsTile(page: page) }.tag(page).help(page == .health ? AppHealth.doctor.state.healthRowHelp(detail: page.detail()) : page.detail())
-            // what Carrier is missing is fixed on these two pages: the sidebar says so, and the banner is on them alone; Health also counts the doctor's failed checks,
+            // what Carrier is missing is fixed on the Server page and on Health: the sidebar says so, and the banner is on them alone; Health also counts the doctor's failed checks,
             // as it ran when the window opened; Permissions counts what macOS has not allowed
-            .badge(page == .engine ? missing : page == .health ? AppHealth.doctor.state.healthBadge(missing: missing) : page == .permissions ? permissions.attention.count : 0)
+            .badge(page == .health ? AppHealth.doctor.state.healthBadge(missing: missing) : page == .permissions ? permissions.attention.count : 0)
     }
 
     private var missing: Int { readinessBanner(missing: setup.missing, detecting: setup.detecting).state == .missing ? 1 : 0 }

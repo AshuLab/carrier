@@ -3,10 +3,13 @@ import CarrierCore
 import CarrierUI
 import SwiftUI
 
-/// The Engine page of Settings (docs/specs/engine-in-settings.md), drawn from `engineGroups`: Starting, Programs, GitHub identity and Files. The programs' versions are
-/// read once for the whole page, and again when a program or a detection changes.
+/// The Engine page of Settings (docs/specs/engine-in-settings.md), drawn from `engineGroups`: GitHub identity and Files, This Mac's server's. The app's own groups of the
+/// same model, Starting and stopping and Programs, are drawn on the Server page (`ServerTabView`), by the same view with `theApps`. The programs' versions are read once
+/// for the groups that show them, and again when a program or a detection changes.
 struct EngineTabView: View {
     @ObservedObject var setup: SetupController
+    /// Draws the app's groups (Starting and stopping, Programs) and not the page's.
+    var theApps = false
     @ObservedObject private var start = StartController.shared
     @AppStorage(Preference.engineStartOnOpen) private var startOnOpen
     @AppStorage(Preference.stopConfirm) private var confirmStop
@@ -15,19 +18,19 @@ struct EngineTabView: View {
     @State private var versions: ProgramVersions?
 
     var body: some View {
-        // one container, so the versions are read once and not once per group
-        SettingsPageBody { engine(notConfigured: engineNotConfiguredNotice(configExists: start.configExists)) }
-            .task(id: versionsKey) {
-                versions = nil
-                versions = await ProgramVersions.read(setup)
-            }
+        if theApps {
+            // inside the Server page's own container
+            engine(notConfigured: engineNotConfiguredNotice(configExists: start.configExists))
+        } else {
+            SettingsPageBody { engine(notConfigured: engineNotConfiguredNotice(configExists: start.configExists)) }
+        }
     }
 
     /// Changes when a program the page shows does, and when a detection ends (an upgrade keeps the path), so the versions are read again.
     private var versionsKey: String { "\(setup.carrier ?? "")|\(setup.settings.node)|\(setup.settings.path)|\(setup.detecting)" }
 
     @ViewBuilder private func engine(notConfigured: String?) -> some View {
-        if let notConfigured {
+        if let notConfigured, theApps == false {
             Label(notConfigured, icon: .warningFilled).scaledFont(12).foregroundStyle(.orange)
         }
         let programs = EnginePrograms(
@@ -40,7 +43,7 @@ struct EngineTabView: View {
                 configured: notConfigured == nil, programs: programs, identity: github.identity, identityFailure: github.failure, folder: folder,
                 home: NSHomeDirectory(),
                 exists: { FileManager.default.fileExists(atPath: $0) }
-            ),
+            ).filter { $0.isTheApps == theApps },
             id: \.title
         ) { group in
             SettingsGroup(id: group.id, title: group.title) {
@@ -75,8 +78,14 @@ struct EngineTabView: View {
                     }
                 }
             }
+            // the versions are read by the group that shows them, and again when a program or a detection changes
+            .task(id: group.id == "programs" ? versionsKey : "") {
+                guard group.id == "programs" else { return }
+                versions = nil
+                versions = await ProgramVersions.read(setup)
+            }
         }
-        ReloadNote(ReloadStatus.shared).padding(.horizontal, Tokens.Space.s4)
+        if theApps == false { ReloadNote(ReloadStatus.shared).padding(.horizontal, Tokens.Space.s4) }
     }
 
     /// The default first, then the profiles of the file; an undeclared one the file names is on the list too (`EngineIdentity.choices`).

@@ -1,6 +1,6 @@
-# Settings: the App group
+# Settings: General, Providers, Appearance, Notifications and Terminal
 
-The pages of the App group of [Settings](settings.md).
+The pages of [Settings](settings.md) described here: General, Appearance, Notifications, Keybindings and Terminal are This app's group, and Providers is This Mac's server's, since the sessions service reads its accounts.
 
 ## General
 
@@ -11,7 +11,7 @@ The row says "except in Low Power Mode", so a switch that is on with no bounce i
 
 ## Providers
 
-Settings has a Providers page (`Carrier/Features/Settings/Providers/ProvidersTab.swift`, `SettingsPage.providers`, in the App group) for the AI providers of this Mac: Claude Code, Codex, Antigravity and the local servers LM Studio and Ollama.
+Settings has a Providers page (`Carrier/Features/Settings/Providers/ProvidersTab.swift`, `SettingsPage.providers`, in This Mac's server group, first after the Server tile) for the AI providers of this Mac: Claude Code, Codex, Antigravity and the local servers LM Studio and Ollama.
 It is three screens of one form, each a place of the window's history, so ‹ › and the toolbar's title follow them (`SettingsPlace`, `SettingsTitle`): the list, one provider, one account.
 The list (`providersDirectory`, `ProvidersDirectoryTests`) has a filter that finds a provider, an account or a server by its name (a glass capsule at the size of the sidebar's search, on the panel's own background with no card behind it, `SettingsGroup(card: false)`), then **Accounts that need attention**, **AI providers**, **Local servers** and **Text generators**.
 An account needs attention when it is signed out or at 90 % or more of its 5h window (a provider that is not installed has none: there is nothing to sign in to); the first five are listed, the rest behind Show N more, and one opens straight at its account, with back going to its provider.
@@ -130,7 +130,7 @@ A release build shows only the count, and nothing at zero.
 ## Terminal
 
 The terminal itself (its tabs, split panes and the session drawer) is in [the Terminal area](terminal.md).
-The Terminal page (`Carrier/Features/Terminal/TerminalTabView.swift`, `SettingsPage.terminal`, in the Workspace group after Sidebar) configures the embedded terminal, Carrier's own `CarrierTerminal`, via `AppPreferences.terminal` (`terminal.*` keys) with the toolbar's Reset (`AppPreferences.reset(.terminal)`).
+The Terminal page (`Carrier/Features/Terminal/TerminalTabView.swift`, `SettingsPage.terminal`, in This app's group after Sidebar) configures the embedded terminal, Carrier's own `CarrierTerminal`, via `AppPreferences.terminal` (`terminal.*` keys) with the toolbar's Reset (`AppPreferences.reset(.terminal)`).
 The page is a home and nine screens (`TerminalTabView`; [the Terminal area](terminal.md#settings--terminal) lists them): the home is three families (Appearance, Blocks and command line, Behavior) of `SectionCard`s, each a full-width row one under another (the tile, the title and its one line, and a ›), and a card opens a screen (`SectionScreen`, a `SettingsPlace` of the page with the screen as its path) whose way back is the window's own ‹ (a screen has no button of its own for it), and a screen draws its subsections, one view for each group of them (a view can hold several subsections of its screen), each in its own file next to it (`TerminalStyleGroup`, `TerminalThemeGroup`, `TerminalWindowGroup`, `TerminalLegibilityGroup`, `TerminalColorsGroup`, `TerminalTypographyGroup`, `TerminalFallbackFontsGroup`, `TerminalCursorGroup`, `TerminalBlocksGroup`, `TerminalCommandLineGroup`, `TerminalFindGroup`, `TerminalInputGroup`, `TerminalPanesGroup`, `TerminalSafetyGroup`, `TerminalShellGroup`, `TerminalNewTerminalsGroup`, `TerminalClosingGroup`), so a group added later is a new file and not a longer one.
 Every row of every screen shows its ↺ when its value differs from its default (`\.settingsRestore`, read by `SettingsTabRow` and `SettingsStackedRow`; `TerminalRestore`), each screen has the Reset of its own rows in the toolbar's ⋯ menu (`SectionScreen`'s `restore`), before the page's, and no footer; the ↺ is a round container that shows only while the pointer is over the row; and the page sets `\.pointerEffects` to false so its rows, buttons and pop-ups draw no pointer-over state and no tooltip while General and the other pages keep theirs (the window's own toolbar, with the ‹ back pill and Reset, is the window's and not a Terminal screen, so it keeps its hover state and tooltips) ([the Terminal area](terminal.md#settings--terminal)).
 Blocks and Command line are hidden, with a `SectionNotice` and a button, while the style is Classic or Shell integration is off (the Find bar subsection stays, with a preview that draws only its Search mode; Blocks then has no preview); the Sidebar list group (`TerminalListGroup`, only List size: `terminal.listSize`) is drawn on the Sidebar page, and Group color (`terminal.groupStyle`) is a row of Style and theme › Theme.

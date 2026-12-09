@@ -56,10 +56,10 @@ _Avoid_: card, tab, panel.
 **Attention colours** - The two colours the macOS app uses for an epic that cannot go on alone: orange when a person's input is needed (the review limit was reached, the agent asks for help), red when something failed (retries exhausted, a timeout, failed authentication, a workspace problem, an invalid pull request). A kind the app does not know is orange, because a person has to act either way. Cancelled is neither: nothing is asked and nothing failed, so it is grey. Both colours still sit under the same "Needs you" group; only the colour tells which of the two it is.
 _Avoid_: warning colour, error orange, problem state.
 
-**Settings group** - One heading of the Settings sidebar, by what its pages are about: App (how the app looks and behaves on this Mac: the app's preferences and what both processes share, the accounts of `providers.json`), Workspace (the chat and its sessions, sidebar and terminal), Carrier (who works on an epic and what it watches) and System (the engine, whether this Mac is ready, and About). App has no heading and comes first. A page belongs to one group.
+**Settings group** - One heading of the Settings sidebar, by who owns what its pages set: This Mac's server (the accounts of `providers.json`, the sessions' ages, the projects, who works on an epic, what it watches, how it runs, the engine's identity and files, and whether this Mac is ready) and This app (how the app looks and behaves, the chat, the sidebar and the terminal, the remote hosts it knows, the permissions and About). The Server page comes first, alone and with no heading. A page belongs to one group.
 _Avoid_: tab (a page is a row of the sidebar, not a tab), section (that is a part of a page, or a sidebar section), category.
 
-**Legacy group** - The Settings group that held the pages that existed before the groups. It is gone: its last page, Health, is in the Carrier group.
+**Legacy group** - The Settings group that held the pages that existed before the groups. It is gone: its last page, Health, is in This Mac's server group.
 _Avoid_: old settings, misc, other.
 
 **Terminal owner** - The Carrier context that owns a set of embedded terminal tabs (`session` for a chat session, `epic` for an epic's Continue in Terminal, or `terminal` for a standalone terminal of the sidebar), defining their lifecycle boundary and default working folder.

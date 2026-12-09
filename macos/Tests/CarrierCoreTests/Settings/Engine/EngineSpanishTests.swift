@@ -26,7 +26,7 @@ private func page(
 
 @Test func theEnginePageSaysItsGroupsAndTheStartingRowsInSpanish() {
     let groups = page(configured: true)
-    #expect(groups.map(\.title) == ["Inicio", "Programas", "Identidad en GitHub", "Archivos"])
+    #expect(groups.map(\.title) == ["Inicio y detención", "Programas", "Identidad en GitHub", "Archivos"])
     #expect(groups[0].rows.map(\.title) == ["Iniciar Carrier al abrir la app", "Preguntar antes de detener Carrier"])
     #expect(groups[0].rows[0].detail == "Carrier empieza a trabajar en los epics listos en cuanto se abre la app")
     #expect(groups[0].rows[1].detail == "Solo cuando detenerlo interrumpiría epics en marcha")
@@ -72,7 +72,7 @@ private func page(
     #expect(readinessBanner(missing: ["carrier"], detecting: false, bundle: b, locale: l).title == "Iniciar Carrier necesita carrier")
     #expect(readinessBanner(missing: ["carrier", "node"], detecting: false, bundle: b, locale: l).title == "Iniciar Carrier necesita carrier y node")
     #expect(readinessBanner(missing: ["carrier"], detecting: false, bundle: b, locale: l).detail
-        == "Instala carrier con Homebrew, o usa “Usar otro…” y luego Detectar en Programas, en la página Motor.")
+        == "Instala carrier con Homebrew, o usa “Usar otro…” y luego Detectar en Programas, en la página Servidor.")
     #expect(readinessBanner(missing: [], detecting: true, bundle: b, locale: l).title == "Buscando lo que Carrier necesita")
 }
 

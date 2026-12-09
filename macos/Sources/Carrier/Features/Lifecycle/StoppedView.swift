@@ -47,7 +47,7 @@ struct StoppedView: View {
         }
     }
 
-    /// Why the button is off, when it is: no config (nothing to do about it here), else the Engine tab's banner text and the way to the tab.
+    /// Why the button is off, when it is: no config (nothing to do about it here), else the readiness banner's text and the way to the Server page.
     @ViewBuilder private var missing: some View {
         let banner = readinessBanner(missing: setup.missing, detecting: setup.detecting)
         if let notice = engineNotConfiguredNotice(configExists: start.configExists) {

@@ -2,7 +2,7 @@ import CarrierCore
 import CarrierUI
 import SwiftUI
 
-/// How the message box behaves (the key that sends and what the system does to the text) and what the conversation does and shows.
+/// How the message box behaves (the key that sends and what the system does to the text), what the conversation does and shows, and whether deleting a session asks first.
 struct ChatTabView: View {
     @AppStorage(Preference.chatSendKey) private var sendKey
     @AppStorage(Preference.chatWhileWorking) private var whileWorking
@@ -21,6 +21,7 @@ struct ChatTabView: View {
     @AppStorage(Preference.chatTextSize) private var textSize
     @AppStorage(Preference.chatLineSpacing) private var lineSpacing
     @AppStorage(Preference.chatMessageSpacing) private var messageSpacing
+    @AppStorage(Preference.chatConfirmDelete) private var confirmDelete
     @State private var previewRoom: CGFloat = 0
     @State private var flipped: Set<String> = []
 
@@ -111,6 +112,11 @@ struct ChatTabView: View {
                     )
                 }
                 messagePreview
+            }
+            SettingsGroup(id: "sessions", title: Copy.chatSettingsSessions()) {
+                SettingsTabRow(id: "ask-before-deleting-a-session", title: Copy.chatSettingsAskBeforeDeleting(), detail: Copy.chatSettingsAskBeforeDeletingDetail(), first: true) {
+                    Toggle(Copy.chatSettingsAskBeforeDeleting(), isOn: $confirmDelete).labelsHidden().toggleStyle(.switch)
+                }
             }
         }
     }

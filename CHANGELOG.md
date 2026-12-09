@@ -68,6 +68,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - The project requests of the sessions service are renamed: `projectWorktrees` is `listProjectWorktrees`, `projectDisk` is `listProjectDisk`, `projectClones` is `listProjectClones`, and `editProject { path, key, value }` is `updateProject { path, name?, pinned?, hidden? }`; `editProjectIcon`, `editProjectDefaults` and `editProjectTags` become `updateProjectIcon`, `updateProjectDefaults` and `updateProjectTags`, and `setProjectActions` is `updateProjectActions`.
   `updateProjectIcon` no longer takes an image name: `changes.image` is only `null`, and an image is set with `setProjectIconImage`.
   `cleanProjectWorktrees { folder, run }` is two requests, `previewProjectCleanup { folder }` and `cleanProjectWorktrees { folder }`. Nothing keeps the old names.
+- Settings are organized by who owns what they set: the Server tile stays first and alone, then "This Mac's server" (Providers, Sessions, Projects, Roles, Identities, Watching, Behavior, Engine, Health) and "This app" (General, Appearance, Notifications, Keybindings, Dictation, Keep awake, Chat, Sidebar, Terminal, Remote Hosts, Permissions, About). "Start Carrier when the app opens", "Ask before stopping Carrier" and the Programs (`carrier`, `node`, the `PATH` and Look for the tools again) moved from Engine to the end of the Server page, and "Ask before deleting a session" moved from Sessions to Chat.
 
 ### Removed
 

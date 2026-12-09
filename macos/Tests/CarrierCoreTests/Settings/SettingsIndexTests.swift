@@ -328,3 +328,17 @@ private func found(_ query: String, _ language: (bundle: Bundle, locale: Locale)
         #expect(found("shell integration").contains { terminalResultIsListed($0, hidden: causes) && $0.rowID == "shell-integration" })
     }
 }
+
+@Test func theRowsThatAreTheAppsAreOnTheAppsPagesAndTheServersStayOnTheServers() {
+    // ask before deleting a session is the app's: Chat has it and Sessions does not
+    #expect(englishIndex.contains { $0.page == .chat && $0.group == "Sessions" && $0.title == "Ask before deleting a session" && $0.rowID == "ask-before-deleting-a-session" })
+    #expect(englishIndex.contains { $0.page == .sessions && $0.rowID == "ask-before-deleting-a-session" } == false)
+    #expect(found("ask before deleting").first?.page == .chat && found("preguntar antes de eliminar", spanish).first?.page == .chat)
+    // what the app chooses about starting and stopping This Mac's server and the programs it runs are on the Server page; the Engine page keeps the server's own
+    for row in ["startOnOpen", "confirmStop", "carrier", "node", "path", "lookAgain"] {
+        #expect(englishIndex.contains { $0.page == .server && $0.rowID == row }, Comment(rawValue: row))
+        #expect(englishIndex.contains { $0.page == .engine && $0.rowID == row } == false, Comment(rawValue: row))
+    }
+    #expect(englishIndex.filter { $0.page == .engine && $0.isPage == false }.map(\.rowID) == ["orchestratorProfile", "carrierFolder", "logs", "startLog"])
+    #expect(found("ask before stopping").first?.page == .server && found("look again").first?.page == .server)
+}

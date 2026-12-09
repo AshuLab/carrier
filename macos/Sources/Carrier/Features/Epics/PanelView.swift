@@ -212,7 +212,7 @@ struct PanelView: View {
                             }
                         } else {
                             // Carrier is not answering (or has not yet): what to do about it
-                            StoppedView(state: model.state, openSettings: { WindowController.shared.showSettings(.engine) })
+                            StoppedView(state: model.state, openSettings: { WindowController.shared.showSettings(.server) })
                         }
                     }
                     .frame(maxWidth: .infinity, maxHeight: .infinity)

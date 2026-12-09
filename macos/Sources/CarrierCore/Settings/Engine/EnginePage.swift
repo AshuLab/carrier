@@ -69,6 +69,9 @@ public struct EngineGroup: Equatable {
     public let id: String
     public let title: String
     public let rows: [EngineRow]
+
+    /// What the app chooses about starting and stopping This Mac's server and the programs it runs: drawn on the Server page, not the Engine page (ADR 0080).
+    public var isTheApps: Bool { id == "starting" || id == "programs" }
 }
 
 /// `configured` is whether the engine has a config file: without one, starting when the app opens does nothing and the row says so.

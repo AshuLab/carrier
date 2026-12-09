@@ -2110,12 +2110,12 @@ public enum Copy {
         String(localized: "sessionsSettingsDeleteAfterDetail", bundle: bundle ?? carrierResources, locale: locale)
     }
 
-    public static func sessionsSettingsAskBeforeDeleting(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "sessionsSettingsAskBeforeDeleting", bundle: bundle ?? carrierResources, locale: locale)
+    public static func chatSettingsAskBeforeDeleting(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "chatSettingsAskBeforeDeleting", bundle: bundle ?? carrierResources, locale: locale)
     }
 
-    public static func sessionsSettingsAskBeforeDeletingDetail(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "sessionsSettingsAskBeforeDeletingDetail", bundle: bundle ?? carrierResources, locale: locale)
+    public static func chatSettingsAskBeforeDeletingDetail(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "chatSettingsAskBeforeDeletingDetail", bundle: bundle ?? carrierResources, locale: locale)
     }
 
     public static func sessionsSettingsWithTheseAges(bundle: Bundle? = nil, locale: Locale = .current) -> String {
@@ -3208,6 +3208,10 @@ public enum Copy {
 
     public static func chatSettingsConversation(bundle: Bundle? = nil, locale: Locale = .current) -> String {
         String(localized: "chatSettingsConversation", bundle: bundle ?? carrierResources, locale: locale)
+    }
+
+    public static func chatSettingsSessions(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "chatSettingsSessions", bundle: bundle ?? carrierResources, locale: locale)
     }
 
     public static func chatSettingsFollowOutput(bundle: Bundle? = nil, locale: Locale = .current) -> String {
@@ -13510,16 +13514,12 @@ public enum Copy {
         String(localized: "settingsCopy", bundle: bundle ?? carrierResources, locale: locale)
     }
 
-    public static func settingsGroupWorkspace(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "settingsGroupWorkspace", bundle: bundle ?? carrierResources, locale: locale)
+    public static func settingsGroupMacServer(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "settingsGroupMacServer", bundle: bundle ?? carrierResources, locale: locale)
     }
 
-    public static func settingsGroupCarrier(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "settingsGroupCarrier", bundle: bundle ?? carrierResources, locale: locale)
-    }
-
-    public static func settingsGroupSystem(bundle: Bundle? = nil, locale: Locale = .current) -> String {
-        String(localized: "settingsGroupSystem", bundle: bundle ?? carrierResources, locale: locale)
+    public static func settingsGroupApp(bundle: Bundle? = nil, locale: Locale = .current) -> String {
+        String(localized: "settingsGroupApp", bundle: bundle ?? carrierResources, locale: locale)
     }
 
     public static func settingsPageGeneral(bundle: Bundle? = nil, locale: Locale = .current) -> String {

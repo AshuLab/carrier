@@ -4,10 +4,9 @@ import Foundation
 /// title, its group and its row of the sidebar. The sidebar is built from these, in the order of the cases.
 public enum SettingsPage: String, CaseIterable, Sendable {
     case server
-    case general, providers, appearance, notifications, keybindings, dictation, keepAwake = "keep-awake"
-    case chat, sessions, projects, sidebar, terminal
-    case roles, identities, watching, behavior
-    case servers, engine, health, permissions, about
+    case providers, sessions, projects, roles, identities, watching, behavior, engine, health
+    case general, appearance, notifications, keybindings, dictation, keepAwake = "keep-awake"
+    case chat, sidebar, terminal, servers, permissions, about
 
     /// The page for what was stored as the last page: its identifier, or the English title an earlier build stored; General for anything else.
     public init(stored value: String) {
@@ -43,17 +42,16 @@ public enum SettingsPage: String, CaseIterable, Sendable {
         }
     }
 
-    /// A group of the sidebar: the Server and App ones have no heading, the others have their own. The Server one is the server's row alone, first,
-    /// bigger than the rest, since nothing else in the app works without it.
+    /// A group of the sidebar, by who owns what its pages set: the Server one has no heading and is the server's row alone, first, bigger than the
+    /// rest, since nothing else in the app works without it; the pages of This Mac's server follow, then the pages of this app (ADR 0080).
     public enum Group: CaseIterable, Sendable {
-        case server, app, workspace, carrier, system
+        case server, macServer, app
 
         public func heading(bundle: Bundle? = nil, locale: Locale = .current) -> String? {
             switch self {
-            case .server, .app: nil
-            case .workspace: Copy.settingsGroupWorkspace(bundle: bundle, locale: locale)
-            case .carrier: Copy.settingsGroupCarrier(bundle: bundle, locale: locale)
-            case .system: Copy.settingsGroupSystem(bundle: bundle, locale: locale)
+            case .server: nil
+            case .macServer: Copy.settingsGroupMacServer(bundle: bundle, locale: locale)
+            case .app: Copy.settingsGroupApp(bundle: bundle, locale: locale)
             }
         }
     }
@@ -61,10 +59,8 @@ public enum SettingsPage: String, CaseIterable, Sendable {
     public var group: Group {
         switch self {
         case .server: .server
-        case .general, .providers, .appearance, .notifications, .keybindings, .dictation, .keepAwake: .app
-        case .chat, .sessions, .projects, .sidebar, .terminal: .workspace
-        case .roles, .identities, .watching, .behavior: .carrier
-        case .servers, .engine, .health, .permissions, .about: .system
+        case .providers, .sessions, .projects, .roles, .identities, .watching, .behavior, .engine, .health: .macServer
+        case .general, .appearance, .notifications, .keybindings, .dictation, .keepAwake, .chat, .sidebar, .terminal, .servers, .permissions, .about: .app
         }
     }
 
@@ -72,7 +68,7 @@ public enum SettingsPage: String, CaseIterable, Sendable {
     /// would not hold.
     public var usesForm: Bool {
         switch self {
-        case .server, .general, .providers, .appearance, .notifications, .keybindings, .dictation, .keepAwake, .chat, .sessions, .sidebar, .terminal, .roles, .identities, .watching, .behavior, .servers, .engine, .permissions, .about: true
+        case .server, .providers, .sessions, .roles, .identities, .watching, .behavior, .engine, .general, .appearance, .notifications, .keybindings, .dictation, .keepAwake, .chat, .sidebar, .terminal, .servers, .permissions, .about: true
         case .projects, .health: false
         }
     }

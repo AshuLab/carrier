@@ -36,7 +36,7 @@ It is done in steps, in this order:
 
 1. Pin Settings and everything that configures or starts to This Mac, and take the in-use markers out of Remote Hosts. Editing or removing a host touches only its own connection. Done.
 2. Take the server in use out of New session, Add project, the `+` of the sidebar, `ProjectsModel.shared`, Usage, the model pickers and attachments, and delete `ServerRegistry.active`, `HostConnections.inUse` and the default address of `SessionsClient`. Done (below).
-3. Reorganize the Settings screens by owner (the app's, and This Mac's server's). Pending.
+3. Reorganize the Settings screens by owner (the app's, and This Mac's server's). Done (below).
 4. Move "Starts with" and "Work in" (`chat.newSession.*`) into the server's own `sessions.json`, so a host that starts a session without an app has its defaults, and add the app preference `server.startOnOpen`, which makes the app start This Mac's service only when it is on (on by default). Pending.
 
 ### What step 2 did
@@ -77,6 +77,23 @@ The sessions of This Mac attach as before.
 The context-usage button of a remote session still shows This Mac's account data (a known gap).
 
 **What was deleted:** `ServerRegistry.active`, `activeIsLocal`, `address(for:)` and `select`; the `active` field of `servers.json` (an old file that still has the key loads and the key is dropped at the next write); `HostConnections.inUse` and `inUseId`; `AllSessions.inUse`; the default address of `SessionsClient`.
+
+### What step 3 did
+
+**The sidebar is by owner.**
+The Server tile stays first and alone.
+Under it, a group "This Mac's server" has the pages whose settings the server of This Mac reads: Providers, Sessions, Projects, Roles, Identities, Watching, Behavior, Engine and Health.
+Then a group "This app" has the pages only the app uses: General, Appearance, Notifications, Keybindings, Dictation, Keep awake, Chat, Sidebar, Terminal, Remote Hosts, Permissions and About, last.
+The groups Workspace, Carrier and System are gone.
+
+**The app's choices about starting This Mac's server are on the Server page,** in two groups after Version: Starting and stopping ("Start Carrier when the app opens", "Ask before stopping Carrier") and Programs (`carrier`, `node`, the `PATH` and "Look for the tools again").
+They left the Engine page, which keeps the GitHub identity and the files of the engine.
+The readiness banner and the badge that say what Carrier is missing moved with them (Server and Health), and the stopped-Carrier view's Open Settings asks for Server.
+`stop.confirm` is read only by the menu's Stop Carrier; the Server page's Stop Server… always asks.
+
+**"Ask before deleting a session" (`chat.confirmDelete`) is on the Chat page,** in a Sessions group, since the question is the app's; the Reset of Chat puts it back and the Reset of Sessions no longer does.
+
+**A host's mute, hiding, color and icon stay where they are** (Remote Hosts and the host header of the sidebar): they are the app's choices about a host and are never sent to it.
 
 ## Alternatives considered
 

@@ -1,7 +1,7 @@
 # Keep awake
 
 Keeps the Mac from sleeping on its own, by hand or while agents work.
-It is in the menu bar's menu and on its own Settings page (`SettingsPage.keepAwake`, in the App group after Dictation).
+It is in the menu bar's menu and on its own Settings page (`SettingsPage.keepAwake`, in This app's group after Dictation).
 Why it was built and what was left out: the [spec](../specs/keep-awake.md).
 
 ## What the person sees

@@ -3,8 +3,9 @@ import CarrierUI
 import SwiftUI
 
 /// The Server page of Settings (docs/macos/settings-server.md): the server of this Mac, the first thing in the sidebar since nothing in the app works without
-/// it. Whether it runs, Start and Stop, the version it reports and whether that is the app's. The words are `ServerPage.swift`'s; what is read is `ServerStatusModel`.
+/// it. Whether it runs, Start and Stop, the version it reports and whether that is the app's, and, last, what the app chooses about starting and stopping it. The words are `ServerPage.swift`'s; what is read is `ServerStatusModel`.
 struct ServerTabView: View {
+    @ObservedObject var setup: SetupController
     private let model = ServerStatusModel.shared
     private let share = ServerShareModel.shared
     @State private var confirmingStop = false
@@ -36,6 +37,8 @@ struct ServerTabView: View {
                     Text(serverCompatibilityWord(serverCompatibility(hostVersion: model.version, appVersion: Self.appVersion))).foregroundStyle(.secondary)
                 }
             }
+            // the app's own choices about starting and stopping This Mac's server and the programs it runs (they are not the server's: ADR 0080)
+            EngineTabView(setup: setup, theApps: true)
         }
         // the page looks again every few seconds while it is open; the task goes with the page
         .task {

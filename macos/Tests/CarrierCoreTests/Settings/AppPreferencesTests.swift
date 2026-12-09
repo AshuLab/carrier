@@ -391,15 +391,16 @@ private let idle = PanelSnapshot(
     #expect(store.toolOutput == .collapsed && store.opensFailedCalls && store.outputLength == .short)
 }
 
-@Test func askingBeforeDeletingASessionIsOnByDefaultSurvivesARelaunchFallsBackAndResetsWithSessions() {
+@Test func askingBeforeDeletingASessionIsOnByDefaultSurvivesARelaunchFallsBackAndResetsWithChat() {
     let name = "delete-\(UUID().uuidString)"
     let first = AppPreferences(defaults: UserDefaults(suiteName: name)!)
     #expect(first.confirmDelete)
     first.confirmDelete = false
     #expect(AppPreferences(defaults: UserDefaults(suiteName: name)!).confirmDelete == false)
-    first.reset(.chat)
-    #expect(first.confirmDelete == false)
+    // it is the app's, so the Reset of Sessions (the server's page) leaves it and the Reset of Chat puts it back
     first.reset(.sessions)
+    #expect(first.confirmDelete == false)
+    first.reset(.chat)
     #expect(first.confirmDelete)
     let defaults = UserDefaults(suiteName: "delete-\(UUID().uuidString)")!
     defaults.set("never", forKey: AppPreferences.confirmDeleteKey)
@@ -853,7 +854,7 @@ private let todaysKeys: [KeyRow] = [
     row(Preference.chatDiffStyle, "chat.diffStyle", DiffStyle(rawValue: "unified")!, .chat),
     row(Preference.chatOutputLength, "chat.outputLength", 20, .chat),
     row(Preference.chatShowReasoning, "chat.showReasoning", true, .chat),
-    row(Preference.chatConfirmDelete, "chat.confirmDelete", true, .sessions),
+    row(Preference.chatConfirmDelete, "chat.confirmDelete", true, .chat),
     row(Preference.chatNewSessionAgent, "chat.newSession.agent", "", .sessions),
     row(Preference.chatNewSessionModel, "chat.newSession.model", "", .sessions),
     row(Preference.chatNewSessionEffort, "chat.newSession.effort", "", .sessions),

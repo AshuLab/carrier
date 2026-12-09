@@ -2,8 +2,7 @@ import CarrierCore
 import CarrierUI
 import SwiftUI
 
-/// The Sessions tab: what a new session starts with and where it opens, the two ages of the session clock (each a number of days or Never) and whether deleting
-/// asks first, and, in dates, what the ages do to a session left alone from today. A change is asked of Carrier's own code as it is made (`editSessionsSettings`: over the sessions service's socket, or
+/// The Sessions tab: what a new session starts with and where it opens, the two ages of the session clock (each a number of days or Never) and, in dates, what the ages do to a session left alone from today. A change is asked of Carrier's own code as it is made (`editSessionsSettings`: over the sessions service's socket, or
 /// `carrier config` when the host does not list `config`), which writes the sessions service's `sessions.json`; the host reads the file each pass, so nothing is restarted. Reset puts the preferences back and writes the default ages.
 struct SessionsTabView: View {
     @State private var saved = SessionAges()
@@ -23,7 +22,6 @@ struct SessionsTabView: View {
     private let host = HostConnections.shared.thisMac.client.launching(config: .app)
     /// sessions.json could not be read: the ages cannot be changed until it can
     @State private var unreadable = false
-    @AppStorage(Preference.chatConfirmDelete) private var confirmDelete
     @AppStorage(Preference.chatNewSessionAgent) private var startAgent
     @AppStorage(Preference.chatNewSessionModel) private var startModel
     @AppStorage(Preference.chatNewSessionEffort) private var startEffort
@@ -91,9 +89,6 @@ struct SessionsTabView: View {
             ) {
                 row(id: "archive-after", Copy.sessionsSettingsArchiveAfter(), Copy.sessionsSettingsArchiveAfterDetail(), .archive, off: nil, first: true, age: $draft.archive, fallback: defaultArchiveAfterDays)
                 row(id: "delete-after", Copy.sessionsSettingsDeleteAfter(), Copy.sessionsSettingsDeleteAfterDetail(), .delete, off: deleteAgeOffReason(draft), age: $draft.delete, fallback: defaultDeleteAfterDays)
-                SettingsTabRow(id: "ask-before-deleting-a-session", title: Copy.sessionsSettingsAskBeforeDeleting(), detail: Copy.sessionsSettingsAskBeforeDeletingDetail()) {
-                    Toggle(Copy.sessionsSettingsAskBeforeDeleting(), isOn: $confirmDelete).labelsHidden().toggleStyle(.switch)
-                }
             }
             SettingsGroup(id: "with-these-ages", title: Copy.sessionsSettingsWithTheseAges()) {
                 // with sessions.json unreadable the draft is only the defaults, not what the host will use

@@ -8945,6 +8945,40 @@
         }
       }
     },
+    "chatSettingsAskBeforeDeleting": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ask before deleting a session"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Preguntar antes de eliminar una sesión"
+          }
+        }
+      }
+    },
+    "chatSettingsAskBeforeDeletingDetail": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The question says its worktree goes with it"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La pregunta dice que su worktree se va con ella"
+          }
+        }
+      }
+    },
     "chatSettingsCheckSpelling": {
       "extractionState": "manual",
       "localizations": {
@@ -9451,6 +9485,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "La otra tecla hace un salto de línea"
+          }
+        }
+      }
+    },
+    "chatSettingsSessions": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sessions"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sesiones"
           }
         }
       }
@@ -21521,13 +21572,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Starting"
+            "value": "Starting and stopping"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Inicio"
+            "value": "Inicio y detención"
           }
         }
       }
@@ -21895,13 +21946,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Install carrier with Homebrew, or use “Use another…” and then Detect under Programs on the Engine page."
+            "value": "Install carrier with Homebrew, or use “Use another…” and then Detect under Programs on the Server page."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Instala carrier con Homebrew, o usa “Usar otro…” y luego Detectar en Programas, en la página Motor."
+            "value": "Instala carrier con Homebrew, o usa “Usar otro…” y luego Detectar en Programas, en la página Servidor."
           }
         }
       }
@@ -55994,13 +56045,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Carrier's command line is missing. Fix it in Settings › Engine, then try again."
+            "value": "Carrier's command line is missing. Fix it in Settings › Server, then try again."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Falta la línea de comandos de Carrier. Arréglalo en Ajustes › Motor y vuelve a intentar."
+            "value": "Falta la línea de comandos de Carrier. Arréglalo en Ajustes › Servidor y vuelve a intentar."
           }
         }
       }
@@ -61343,40 +61394,6 @@
         }
       }
     },
-    "sessionsSettingsAskBeforeDeleting": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ask before deleting a session"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Preguntar antes de eliminar una sesión"
-          }
-        }
-      }
-    },
-    "sessionsSettingsAskBeforeDeletingDetail": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "The question says its worktree goes with it"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "La pregunta dice que su worktree se va con ella"
-          }
-        }
-      }
-    },
     "sessionsSettingsDays": {
       "extractionState": "manual",
       "localizations": {
@@ -62161,53 +62178,36 @@
         }
       }
     },
-    "settingsGroupCarrier": {
+    "settingsGroupApp": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Carrier"
+            "value": "This app"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Carrier"
+            "value": "Esta app"
           }
         }
       }
     },
-    "settingsGroupSystem": {
+    "settingsGroupMacServer": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "System"
+            "value": "This Mac's server"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Sistema"
-          }
-        }
-      }
-    },
-    "settingsGroupWorkspace": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Workspace"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Espacio de trabajo"
+            "value": "El servidor de esta Mac"
           }
         }
       }
@@ -64275,13 +64275,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "How the app runs Carrier"
+            "value": "The engine's GitHub identity, folder and logs"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Cómo la app ejecuta Carrier"
+            "value": "La identidad de GitHub, la carpeta y los registros del motor"
           }
         }
       }

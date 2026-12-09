@@ -4,7 +4,7 @@ import Testing
 
 @Test func startingHoldsTheTwoSwitchesAboutStartingAndStoppingCarrier() {
     let groups = page(configured: true)
-    #expect(groups.map(\.title) == ["Starting", "Programs", "GitHub identity", "Files"])
+    #expect(groups.map(\.title) == ["Starting and stopping", "Programs", "GitHub identity", "Files"])
     #expect(groups[0].rows == [
         EngineRow(id: .startOnOpen, title: "Start Carrier when the app opens", detail: "Carrier starts working on ready epics as soon as the app opens"),
         EngineRow(id: .confirmStop, title: "Ask before stopping Carrier", detail: "Only when stopping would interrupt epics that are running"),
@@ -95,7 +95,7 @@ private func programRows(_ programs: EnginePrograms) -> [EngineRow] { page(confi
 
 @Test func programsSitAfterStartingAndShowWhatTheAppRunsCarrierWith() {
     let groups = page(configured: true)
-    #expect(groups.map(\.title) == ["Starting", "Programs", "GitHub identity", "Files"])
+    #expect(groups.map(\.title) == ["Starting and stopping", "Programs", "GitHub identity", "Files"])
     #expect(groups[1].rows.map(\.id) == [.carrier, .node, .path, .lookAgain])
     let rows = groups[1].rows
     #expect(rows[0].note == "/opt/homebrew/bin/carrier" && rows[0].detail == "Version 1.4.2" && rows[0].offersHomebrew == false)

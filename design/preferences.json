@@ -46,7 +46,7 @@
   "chat.diffStyle": { "values": ["unified", "split"], "swift": "DiffStyle", "default": "unified", "page": "chat" },
   "chat.outputLength": { "type": "int", "default": 20, "page": "chat" },
   "chat.showReasoning": { "type": "bool", "default": true, "page": "chat" },
-  "chat.confirmDelete": { "type": "bool", "default": true, "page": "sessions" },
+  "chat.confirmDelete": { "type": "bool", "default": true, "page": "chat" },
   "chat.newSession.agent": { "type": "string", "default": "", "page": "sessions" },
   "chat.newSession.model": { "type": "string", "default": "", "page": "sessions" },
   "chat.newSession.effort": { "type": "string", "default": "", "page": "sessions" },

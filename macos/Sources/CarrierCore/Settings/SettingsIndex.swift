@@ -224,6 +224,8 @@ struct IndexBuilder {
                 ("diff-style", "chatSettingsDiffStyle", "chatSettingsDiffStyleDetail"), ("output-length", "chatSettingsOutputLength", "chatSettingsOutputLengthDetail"),
                 ("show-reasoning", "chatSettingsShowReasoning", "settingsIndexChatShowReasoningDetail"), ("message-width", "chatSettingsMessageWidth", "chatSettingsMessageWidthDetail"), ("message-text-size", "chatSettingsTextSize", "settingsIndexChatMessageTextSizeDetail"),
                 ("line-spacing", "chatSettingsLineSpacing", "settingsIndexChatLineSpacingDetail"), ("message-spacing", "chatSettingsMessageSpacing", "chatSettingsMessageSpacingDetail"),
+            ]) + page(.chat, "sessions", "chatSettingsSessions", [
+                ("ask-before-deleting-a-session", "chatSettingsAskBeforeDeleting", "chatSettingsAskBeforeDeletingDetail"),
             ])
         case .sessions:
             return page(.sessions, "new-sessions", "sessionsSettingsNewSessions", [("starts-with", "sessionsSettingsStartsWith", "sessionsSettingsStartsWithDetail"), ("work-in", "sessionsSettingsWorkIn", "sessionsSettingsWorkInDetail"),
@@ -232,7 +234,6 @@ struct IndexBuilder {
                     ("sleep-after", "sessionsSettingsSleepAfter", "settingsIndexSessionsSleepAfterDetail"),
                 ], keywords: ["sleep-after": "settingsIndexSessionsSleepAfterKeywords"]) + page(.sessions, "archive-and-delete", "sessionsSettingsArchiveAndDelete", [
                     ("archive-after", "sessionsSettingsArchiveAfter", "sessionsSettingsArchiveAfterDetail"), ("delete-after", "sessionsSettingsDeleteAfter", "sessionsSettingsDeleteAfterDetail"),
-                    ("ask-before-deleting-a-session", "sessionsSettingsAskBeforeDeleting", "sessionsSettingsAskBeforeDeletingDetail"),
                 ]) + page(.sessions, "with-these-ages", "sessionsSettingsWithTheseAges", [("with-these-ages", "sessionsSettingsWithTheseAges", "settingsIndexSessionsWithTheseAgesDetail")])
         case .projects:
             // the list and each project's screen are per-project, so their rows are not statically indexed: the page is found by its name and its line
@@ -292,16 +293,18 @@ struct IndexBuilder {
                 + page(.server, "ssh", "serverGroupSSH", [("ssh-remote-login", "serverShareRemoteLoginTitle", "serverShareRemoteLoginInfo"), ("ssh-line", "serverShareSSHTitle", ""), ("ssh-address", "serverShareSSHAddressTitle", "serverShareSSHAddressDetail"), ("ssh-test", "serverShareTestTitle", "serverShareTestInfo")])
                 + page(.server, "token", "serverShareTokenTitle", [("token-value", "serverShareTokenTitle", "serverShareTokenDetail")])
                 + page(.server, "version", "serverGroupVersion", [("installed", "serverInstalledTitle", "serverInstalledDetail"), ("compatibility", "serverCompatibilityTitle", "serverCompatibilityDetail")])
+                // the app's own choices about starting This Mac's server and the programs it runs (ADR 0080)
+                + page(.server, "starting", "engineGroupStarting", [
+                    ("startOnOpen", "engineStartOnOpenTitle", "engineStartOnOpenDetail"),
+                    ("confirmStop", "engineConfirmStopTitle", "engineConfirmStopDetail"),
+                ]) + page(.server, "programs", "engineGroupPrograms", [
+                    ("carrier", "settingsIndexEngineCarrierTitle", "settingsIndexEngineCarrierDetail"), ("node", "settingsIndexEngineNodeTitle", "settingsIndexEngineNodeDetail"), ("path", "settingsIndexEnginePathTitle", "settingsIndexEnginePathDetail"),
+                    ("lookAgain", "engineLookAgainTitle", "settingsIndexEngineLookAgainDetail"),
+                ])
         case .servers:
             return page(.servers, "hosts", "serversGroupHosts", [("hosts", "serversGroupHosts", "settingsIndexServersDetail")])
         case .engine:
-            return page(.engine, "starting", "engineGroupStarting", [
-                ("startOnOpen", "engineStartOnOpenTitle", "engineStartOnOpenDetail"),
-                ("confirmStop", "engineConfirmStopTitle", "engineConfirmStopDetail"),
-            ]) + page(.engine, "programs", "engineGroupPrograms", [
-                ("carrier", "settingsIndexEngineCarrierTitle", "settingsIndexEngineCarrierDetail"), ("node", "settingsIndexEngineNodeTitle", "settingsIndexEngineNodeDetail"), ("path", "settingsIndexEnginePathTitle", "settingsIndexEnginePathDetail"),
-                ("lookAgain", "engineLookAgainTitle", "settingsIndexEngineLookAgainDetail"),
-            ]) + page(.engine, "github-identity", "engineGroupGitHub", [("orchestratorProfile", "engineProfileTitle", "settingsIndexEngineOrchestratorProfileDetail")])
+            return page(.engine, "github-identity", "engineGroupGitHub", [("orchestratorProfile", "engineProfileTitle", "settingsIndexEngineOrchestratorProfileDetail")])
                 + page(.engine, "files", "engineGroupFiles", [
                     ("carrierFolder", "engineFolderTitle", "engineFolderDetail"), ("logs", "engineLogsTitle", "engineLogsDetail"),
                     ("startLog", "engineStartLogTitle", "engineStartLogDetail"),

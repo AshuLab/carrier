@@ -73,7 +73,7 @@ struct SettingsPages: View {
     }
 
     /// The readiness banner and what detecting said belong to the pages where it is fixed, not to every page.
-    private var showsReadiness: Bool { (page == .engine || page == .health) && (banner.state != .ready || setup.message != nil) }
+    private var showsReadiness: Bool { (page == .server || page == .health) && (banner.state != .ready || setup.message != nil) }
     /// An older host left running because a session is working is said on every page: what it cannot answer is refused with the same words.
     private var restartNotice: SessionsHostNotice? { settingsRestartNotice(restartAdvised: SessionsHostStarter.shared.restartAdvised) }
     private var showsNotices: Bool { restartNotice != nil || showsReadiness }
@@ -99,7 +99,7 @@ struct SettingsPages: View {
 
     @ViewBuilder private var pageContent: some View {
         switch page {
-        case .server: ServerTabView()
+        case .server: ServerTabView(setup: setup)
         case .general: GeneralTabView()
         case .appearance: AppearanceTabView()
         case .terminal: TerminalTabView(place: navigator.place, go: navigator.go)
